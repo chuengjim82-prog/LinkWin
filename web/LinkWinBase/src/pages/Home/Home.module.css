@@ -1,0 +1,37 @@
+.page {
+  min-height: 0;
+  padding-bottom: 24px;
+  overflow: auto;
+}
+.panel {
+  padding: 32px;
+  background: var(--app-surface);
+  border: 0;
+  border-radius: 0;
+}
+.emblem {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 24px;
+}
+.welcome {
+  margin-bottom: 12px;
+  color: var(--app-heading);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.description {
+  color: var(--app-text-secondary);
+  font-size: 14px;
+  line-height: 1.8;
+}
+@media (max-width: 767px) {
+  .panel {
+    padding: 24px;
+  }
+  .welcome {
+    font-size: 24px;
+  }
+}

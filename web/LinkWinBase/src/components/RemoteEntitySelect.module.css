@@ -1,0 +1,16 @@
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 4px 8px;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+
+.feedback {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  color: var(--app-warning);
+  font-size: 13px;
+}

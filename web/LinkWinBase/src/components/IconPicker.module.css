@@ -1,0 +1,100 @@
+.trigger {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.selection {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.preview {
+  font-size: 18px;
+}
+.placeholder {
+  color: var(--app-text-placeholder);
+}
+
+.dialog :global(.ant-modal-container) {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  align-content: start;
+  gap: 8px;
+  min-height: 100px;
+  max-height: 50dvh;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.option {
+  gap: 4px;
+  min-width: 0;
+  padding-inline: 6px;
+}
+
+.optionIcon {
+  flex-shrink: 0;
+  font-size: 16px;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+.selected {
+  color: var(--app-primary);
+  border-color: currentColor;
+  background: var(--app-accent-bg);
+}
+.check {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.empty {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 480px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .dialog :global(.ant-modal-footer) {
+    text-align: center;
+  }
+  .dialog :global(.ant-pagination-total-text) {
+    display: block;
+  }
+}
+
+@media (max-width: 767px) {
+  .dialog {
+    width: calc(100vw - 16px) !important;
+    max-width: none;
+  }
+  .dialog :global(.ant-modal-container) {
+    max-height: calc(100dvh - 16px);
+    padding: 16px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .grid {
+    max-height: 40dvh;
+  }
+}

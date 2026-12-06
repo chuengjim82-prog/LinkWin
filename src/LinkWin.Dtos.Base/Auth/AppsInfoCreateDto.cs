@@ -1,0 +1,10 @@
+namespace LinkWin.Dtos.Base.Auth;
+
+public class AppsInfoCreateDto
+{
+    public string? AppsCode { get; set; }
+    public string? AppsName { get; set; }
+    public string AppKey { get; set; } = "";
+    public string AppSecret { get; set; } = "";
+    public string? Remark { get; set; }
+}

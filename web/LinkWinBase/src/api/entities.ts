@@ -1,0 +1,171 @@
+import { createCrudApi, withAll } from './crud'
+import type {
+  UserDto,
+  UserCreateDto,
+  UserUpdateDto,
+  UserQueryDto,
+  TenantDto,
+  TenantCreateDto,
+  TenantUpdateDto,
+  TenantQueryDto,
+  AppsInfoDto,
+  AppsInfoCreateDto,
+  AppsInfoUpdateDto,
+  AppsInfoQueryDto,
+  AppsUserDto,
+  AppsUserCreateDto,
+  AppsUserUpdateDto,
+  AppsUserQueryDto,
+  CrudInfoDto,
+  CrudInfoCreateDto,
+  CrudInfoUpdateDto,
+  CrudInfoQueryDto,
+  CrudItemDto,
+  CrudItemCreateDto,
+  CrudItemUpdateDto,
+  CrudItemQueryDto,
+  CrudMenuDto,
+  CrudMenuCreateDto,
+  CrudMenuUpdateDto,
+  CrudMenuQueryDto,
+  CrudRoleDto,
+  CrudRoleCreateDto,
+  CrudRoleUpdateDto,
+  CrudRoleQueryDto,
+  CrudRoleCrudDto,
+  CrudRoleCrudCreateDto,
+  CrudRoleCrudUpdateDto,
+  CrudRoleCrudQueryDto,
+  CrudRoleUserDto,
+  CrudRoleUserCreateDto,
+  CrudRoleUserUpdateDto,
+  CrudRoleUserQueryDto,
+  DataRoleDto,
+  DataRoleCreateDto,
+  DataRoleUpdateDto,
+  DataRoleQueryDto,
+  DataRoleUserDto,
+  DataRoleUserCreateDto,
+  DataRoleUserUpdateDto,
+  DataRoleUserQueryDto,
+  BaseRoleDto,
+  BaseRoleCreateDto,
+  BaseRoleUpdateDto,
+  BaseRoleQueryDto
+} from '@/types/auth'
+import type {
+  DepartmentDto,
+  DepartmentCreateDto,
+  DepartmentUpdateDto,
+  DepartmentQueryDto,
+  EmployeeDto,
+  EmployeeCreateDto,
+  EmployeeUpdateDto,
+  EmployeeQueryDto
+} from '@/types/unit'
+import type {
+  CompanyDto,
+  CompanyCreateDto,
+  CompanyUpdateDto,
+  CompanyQueryDto,
+  ProjectDto,
+  ProjectCreateDto,
+  ProjectUpdateDto,
+  ProjectQueryDto
+} from '@/types/bzss'
+export const userApi = createCrudApi<UserDto, UserCreateDto, UserUpdateDto, UserQueryDto>(
+  '/auth/users'
+)
+export const tenantApi = createCrudApi<TenantDto, TenantCreateDto, TenantUpdateDto, TenantQueryDto>(
+  '/auth/tenants'
+)
+export const appsInfoApi = withAll(
+  createCrudApi<AppsInfoDto, AppsInfoCreateDto, AppsInfoUpdateDto, AppsInfoQueryDto>(
+    '/auth/apps-infos'
+  ),
+  { all: true }
+)
+export const appsUserApi = createCrudApi<
+  AppsUserDto,
+  AppsUserCreateDto,
+  AppsUserUpdateDto,
+  AppsUserQueryDto
+>('/auth/apps-users')
+export const crudInfoApi = withAll(
+  createCrudApi<CrudInfoDto, CrudInfoCreateDto, CrudInfoUpdateDto, CrudInfoQueryDto>(
+    '/auth/crud-infos'
+  ),
+  { all: true }
+)
+export const crudItemApi = withAll(
+  createCrudApi<CrudItemDto, CrudItemCreateDto, CrudItemUpdateDto, CrudItemQueryDto>(
+    '/auth/crud-items'
+  ),
+  { all: true }
+)
+export const crudMenuApi = withAll(
+  createCrudApi<CrudMenuDto, CrudMenuCreateDto, CrudMenuUpdateDto, CrudMenuQueryDto>(
+    '/auth/crud-menus'
+  ),
+  { all: true }
+)
+export const crudRoleApi = withAll(
+  createCrudApi<CrudRoleDto, CrudRoleCreateDto, CrudRoleUpdateDto, CrudRoleQueryDto>(
+    '/auth/crud-roles'
+  ),
+  { all: true }
+)
+export const crudRoleCrudApi = createCrudApi<
+  CrudRoleCrudDto,
+  CrudRoleCrudCreateDto,
+  CrudRoleCrudUpdateDto,
+  CrudRoleCrudQueryDto
+>('/auth/crud-role-cruds')
+export const crudRoleUserApi = createCrudApi<
+  CrudRoleUserDto,
+  CrudRoleUserCreateDto,
+  CrudRoleUserUpdateDto,
+  CrudRoleUserQueryDto
+>('/auth/crud-role-users')
+export const dataRoleApi = withAll(
+  createCrudApi<DataRoleDto, DataRoleCreateDto, DataRoleUpdateDto, DataRoleQueryDto>(
+    '/auth/data-roles'
+  ),
+  { all: true }
+)
+export const dataRoleUserApi = createCrudApi<
+  DataRoleUserDto,
+  DataRoleUserCreateDto,
+  DataRoleUserUpdateDto,
+  DataRoleUserQueryDto
+>('/auth/data-role-users')
+export const baseRoleApi = createCrudApi<
+  BaseRoleDto,
+  BaseRoleCreateDto,
+  BaseRoleUpdateDto,
+  BaseRoleQueryDto
+>('/auth/base-roles')
+export const companyApi = createCrudApi<
+  CompanyDto,
+  CompanyCreateDto,
+  CompanyUpdateDto,
+  CompanyQueryDto
+>('/bass/companies')
+export const projectApi = createCrudApi<
+  ProjectDto,
+  ProjectCreateDto,
+  ProjectUpdateDto,
+  ProjectQueryDto
+>('/bzss/projects')
+export const departmentApi = createCrudApi<
+  DepartmentDto,
+  DepartmentCreateDto,
+  DepartmentUpdateDto,
+  DepartmentQueryDto
+>('/unit/departments')
+export const employeeApi = createCrudApi<
+  EmployeeDto,
+  EmployeeCreateDto,
+  EmployeeUpdateDto,
+  EmployeeQueryDto
+>('/unit/employees')

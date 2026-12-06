@@ -1,0 +1,88 @@
+using FreeSql;
+using LinkWin.Dtos.Base.Auth;
+using LinkWin.Ent.Base.Auth;
+using LinkWin.Repo.Base.Abstractions;
+using LinkWin.Serv.Base.Abstractions;
+
+namespace LinkWin.Api.Base.Infrastructure;
+
+/// <summary>
+/// 开发库为空时写入管理员和侧边栏菜单。菜单路径与 CodeGen 的 CRUD 路由一致。
+/// </summary>
+public static class DevDataSeeder
+{
+    public static async Task SeedAsync(IServiceProvider services)
+    {
+        var fsql = services.GetRequiredKeyedService<IFreeSql>(DbKeys.Base);
+
+        if (!await fsql.Select<User>().AnyAsync())
+        {
+            var (hash, salt) = PasswordHelper.Hash("Admin@123");
+            await fsql.Insert(new User
+            {
+                UserName = "admin",
+                NickName = "管理员",
+                Password = hash,
+                PwdSalt = salt,
+                Avatar = "",
+                Phone = "",
+                Email = "admin@linkwin.local",
+                IsAdmin = true,
+                IsActived = true,
+                IsDeleted = false,
+                CreatorId = 0,
+                CreatorNic = "seed",
+                CreateTime = DateTime.Now
+            }).ExecuteAffrowsAsync();
+        }
+
+        if (!await fsql.Select<CrudMenu>().AnyAsync())
+            await SeedMenusAsync(fsql);
+    }
+
+    static async Task SeedMenusAsync(IFreeSql fsql)
+    {
+        var authId = await AddAsync(fsql, 0, "auth", "权限", CrudMenuType.Directory, "Lock", null, 10);
+        var bassId = await AddAsync(fsql, 0, "bass", "基础资料", CrudMenuType.Directory, "Briefcase", null, 20);
+
+        var auth = new (string Code, string Name, string Icon, string Path)[]
+        {
+            ("auth.users", "用户", "User", "/auth/users"),
+            ("auth.apps-infos", "应用", "Grid", "/auth/apps-infos"),
+            ("auth.apps-users", "应用用户", "Connection", "/auth/apps-users"),
+            ("auth.base-roles", "基础角色", "Key", "/auth/base-roles"),
+            ("auth.crud-infos", "功能", "List", "/auth/crud-infos"),
+            ("auth.crud-items", "功能接口", "Tickets", "/auth/crud-items"),
+            ("auth.crud-menus", "菜单", "Menu", "/auth/crud-menus"),
+            ("auth.crud-roles", "功能角色", "Key", "/auth/crud-roles"),
+            ("auth.crud-role-cruds", "角色功能", "Share", "/auth/crud-role-cruds"),
+            ("auth.crud-role-users", "角色用户", "UserFilled", "/auth/crud-role-users"),
+        };
+        for (var i = 0; i < auth.Length; i++)
+            await AddAsync(fsql, authId, auth[i].Code, auth[i].Name, CrudMenuType.Menu, auth[i].Icon, auth[i].Path, (i + 1) * 10);
+
+        await AddAsync(fsql, bassId, "bass.companies", "公司", CrudMenuType.Menu, "Suitcase", "/bass/companies", 10);
+    }
+
+    static async Task<long> AddAsync(
+        IFreeSql fsql, long parentId, string code, string name, CrudMenuType type, string icon, string? route, int sort)
+    {
+        var id = await fsql.Insert(new CrudMenu
+        {
+            ParentId = parentId,
+            MenuCode = code,
+            MenuName = name,
+            MenuType = type.ToCode(),
+            IconName = icon,
+            RoutePath = route,
+            SortIndex = sort,
+            IsHided = false,
+            AllowAny = true,
+            IsDeleted = false,
+            CreatorId = 0,
+            CreatorNic = "seed",
+            CreateTime = DateTime.Now
+        }).ExecuteIdentityAsync();
+        return id;
+    }
+}

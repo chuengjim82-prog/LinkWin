@@ -1,0 +1,374 @@
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: min-content;
+  min-width: 0;
+}
+.searchBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: center;
+}
+.keywordInput {
+  flex: 0 1 360px;
+  min-width: 0;
+  height: 32px;
+  padding-block: 0;
+}
+.searchActions {
+  display: flex;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.editButton,
+.deleteButton {
+  display: flex;
+  background: var(--app-button-bg);
+}
+
+.editButton:hover,
+.editButton:focus-visible {
+  color: var(--app-primary) !important;
+  background: var(--app-accent-bg) !important;
+}
+
+.resultTable {
+  width: 100%;
+}
+
+.resultTable :global(.ant-table-content),
+.resultTable :global(.ant-table-body) {
+  scrollbar-width: none;
+}
+
+.resultTable :global(.ant-table-content)::-webkit-scrollbar,
+.resultTable :global(.ant-table-body)::-webkit-scrollbar {
+  display: none;
+}
+
+/* 使用独立滚动条，隐藏 Ant Design sticky 自带的第二条横向滚动条。 */
+.resultTable :global(.ant-table-sticky-scroll) {
+  display: none;
+}
+
+.resultTable :global(.ant-table-tbody > tr > td.ant-table-cell) {
+  padding: 6px 12px;
+  height: 44px;
+}
+
+.resultTable :global(.ant-table-thead > tr > th.ant-table-cell) {
+  padding: 12px;
+  color: var(--app-table-heading);
+  font-weight: 600;
+  background: var(--app-table-header);
+}
+
+.resultTable :global(.ant-table-thead) .actionColumn {
+  right: 0 !important;
+  z-index: 12;
+  text-align: center;
+  background: var(--app-table-header);
+}
+
+.resultTable :global(.ant-table-tbody) .actionColumn {
+  right: 0 !important;
+  z-index: 11;
+  text-align: center;
+  background: var(--app-surface);
+}
+
+.resultTable :global(.ant-table-tbody > tr:hover > td.ant-table-cell) {
+  background: var(--app-row-hover);
+}
+
+.resultTable :global(.ant-table-placeholder) {
+  height: var(--table-empty-height, 210px);
+}
+
+.resultTable :global(.ant-table-placeholder > td) {
+  vertical-align: middle;
+}
+
+.resultTable :global(.ant-empty-image) {
+  height: auto;
+  margin-bottom: 4px;
+}
+
+.emptyImage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  color: var(--app-accent);
+  font-size: 48px;
+}
+
+.horizontalScroll {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 14px;
+  height: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--app-scroll-track);
+  scrollbar-color: var(--app-scroll-horizontal-thumb) var(--app-scroll-track);
+  scrollbar-width: thin;
+}
+
+.horizontalScroll[data-overflow='false'] {
+  overflow-x: hidden;
+  flex-basis: 0;
+  height: 0;
+}
+
+.horizontalScroll:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+}
+
+.horizontalScrollContent {
+  height: 1px;
+}
+
+.horizontalScroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.horizontalScroll::-webkit-scrollbar-track {
+  background: var(--app-scroll-track);
+}
+
+.horizontalScroll::-webkit-scrollbar-thumb {
+  background: var(--app-scroll-horizontal-thumb);
+  border-radius: 6px;
+}
+
+.loadingMask,
+.failureMask {
+  position: absolute;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-accent);
+  font-size: 14px;
+  font-weight: 500;
+  background: var(--app-loading-mask);
+  backdrop-filter: blur(1px);
+  border-radius: 0;
+}
+
+.failureMask {
+  color: var(--app-text-secondary);
+}
+
+.editDialog:global(.ant-modal) {
+  top: 0;
+  padding-bottom: 0;
+}
+.editDialog:global(.ant-modal) .dialogContainer {
+  --edit-pad-top: 20px;
+  --edit-pad-x: 32px;
+  --edit-pad-bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 48px);
+  padding: var(--edit-pad-top) var(--edit-pad-x) var(--edit-pad-bottom);
+}
+.editDialog :global(.ant-modal-close) {
+  top: calc(var(--edit-pad-top) - 4px);
+  inset-inline-end: calc(var(--edit-pad-x) - 8px);
+}
+.editDialog:global(.ant-modal) .dialogBody {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 8px 0 0;
+  margin-right: -8px;
+  scrollbar-width: thin;
+}
+.editForm :global(.ant-form-item) {
+  margin-bottom: 6px;
+}
+.editForm :global(.ant-form-item-row) {
+  flex-wrap: nowrap;
+}
+.editForm :global(.ant-form-item-label) {
+  overflow: visible;
+  white-space: nowrap;
+}
+.requiredMark {
+  margin-inline-start: 4px;
+  color: var(--ant-color-error);
+  font-family: sans-serif;
+  line-height: 1;
+}
+.editForm :global(.ant-form-item-control) {
+  min-width: 0;
+}
+.editForm :global(.ant-form-item-label > label) {
+  height: 28px;
+}
+.editForm :global(.ant-input:not(textarea)),
+.editForm :global(.ant-input-affix-wrapper),
+.editForm :global(.ant-select),
+.editForm :global(.ant-input-number),
+.editForm :global(.ant-picker),
+.editForm :global(.ant-btn) {
+  height: 28px;
+  font-size: 13px;
+}
+.editForm :global(.ant-input:not(textarea)),
+.editForm :global(textarea.ant-input),
+.editForm :global(.ant-input-affix-wrapper),
+.editForm :global(.ant-select),
+.editForm :global(.ant-input-number),
+.editForm :global(.ant-picker) {
+  padding-block: 2px;
+  padding-inline: 8px;
+}
+.editForm :global(.ant-input-affix-wrapper .ant-input) {
+  height: auto;
+  padding: 0;
+}
+.editForm :global(.ant-input),
+.editForm :global(.ant-input-number-input),
+.editForm :global(.ant-select-content),
+.editForm :global(.ant-select-input),
+.editForm :global(.ant-picker-input > input),
+.editForm :global(.ant-btn) {
+  font-size: 13px;
+}
+.editForm :global(.ant-form-item-extra),
+.editForm :global(.ant-form-item-explain),
+.editForm [role='alert'],
+.editForm [role='status'] {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.editForm :global(.ant-form-item-control-input-content) > div > [role='alert'] {
+  color: var(--app-warning);
+}
+.editForm :global(.ant-form-item-control-input-content) > div > [role='status'] {
+  color: var(--app-text-secondary);
+}
+.resultTable mark {
+  border-radius: 3px;
+  background: var(--app-accent-bg);
+  color: var(--app-text-strong);
+  font-weight: 600;
+}
+.resultTable :global(.ant-table),
+.resultTable :global(.ant-table-header),
+.resultTable :global(.ant-table-container),
+.resultTable :global(table),
+.resultTable :global(.ant-table-thead > tr > th) {
+  border-radius: 0 !important;
+}
+@media (max-width: 767px) {
+  .keywordInput {
+    flex: 1 1 100%;
+  }
+  .searchActions {
+    width: 100%;
+    margin: 0;
+  }
+  .searchActions :global(.ant-btn) {
+    flex: 1;
+  }
+  .editDialog:global(.ant-modal) {
+    width: calc(100vw - 16px) !important;
+    max-width: none;
+    margin: 0 auto;
+  }
+  .editDialog:global(.ant-modal) .dialogContainer {
+    --edit-pad-top: 20px;
+    --edit-pad-x: 20px;
+    max-height: calc(100dvh - 16px);
+    padding: var(--edit-pad-top) var(--edit-pad-x);
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .editDialog :global(.ant-modal-footer) {
+    display: flex;
+    gap: 8px;
+  }
+  .editDialog :global(.ant-modal-footer .ant-btn) {
+    flex: 1;
+    margin: 0;
+  }
+  .resultTable :global(.ant-table-tbody > tr > td.ant-table-cell) {
+    padding: 8px;
+    height: 52px;
+  }
+  .editForm :global(.ant-input:not(textarea)),
+  .editForm :global(.ant-input-affix-wrapper),
+  .editForm :global(.ant-select),
+  .editForm :global(.ant-input-number),
+  .editForm :global(.ant-picker),
+  .editForm :global(.ant-form-item-label > label),
+  .editForm :global(.ant-btn) {
+    height: 36px;
+  }
+  .editForm :global(.ant-input),
+  .editForm :global(.ant-select-selection-search-input) {
+    font-size: 16px;
+  }
+}
+
+.treeName {
+  display: inline-flex;
+  flex-direction: column;
+  max-width: calc(100% - 28px);
+  vertical-align: middle;
+}
+
+.treeNameText,
+.treeIssue {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.treeIssue {
+  color: var(--app-warning);
+  font-size: 12px;
+}
+
+.resultTable .locatedRow > td {
+  background: var(--app-accent-bg) !important;
+}
+
+/* 配合浮层边界平移，手机日期与时间纵向排列，长内容内部滚动且保留确认区。 */
+@media (max-width: 767px) {
+  .datePopup:global(.ant-picker-dropdown) {
+    max-width: calc(100vw - 16px);
+  }
+  .datePopup :global(.ant-picker-panel-container) {
+    width: 100%;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .datePopup :global(.ant-picker-datetime-panel) {
+    flex-direction: column;
+  }
+  .datePopup :global(.ant-picker-time-panel) {
+    border-inline-start: 0;
+    border-top: 1px solid var(--app-border);
+  }
+  .datePopup :global(.ant-picker-time-panel .ant-picker-content) {
+    height: 120px;
+  }
+  .datePopup :global(.ant-picker-footer) {
+    position: sticky;
+    bottom: 0;
+    background: var(--app-elevated);
+  }
+}

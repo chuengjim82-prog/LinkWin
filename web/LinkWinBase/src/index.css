@@ -1,0 +1,38 @@
+/* 色板由 theme/palette 与主题状态统一写入根节点，浮层无需复制变量。 */
+:root {
+  --app-radius: 10px;
+  --app-panel-radius: 16px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  color: var(--app-text);
+  background: var(--app-bg);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  height: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--app-text);
+  background: var(--app-accent-bg);
+}
