@@ -6,6 +6,7 @@ namespace LinkWin.CodeGen.Generators;
 public class EntityGenerator
 {
     public string EntityProjectPath { get; init; } = "";
+    public AreaTarget Target { get; init; } = new();
 
     // 接口 IAuditEntity 要求的审计字段；若 DB 表缺失，则补成 [Column(IsIgnore=true)] 占位以满足接口
     private static readonly (string Name, string Type)[] RequiredAuditFields = new[]
@@ -30,9 +31,9 @@ public class EntityGenerator
 
         var sb = new StringBuilder();
         sb.AppendLine("using FreeSql.DataAnnotations;");
-        sb.AppendLine("using LinkWin.Ent.Base.Abstractions;");
+        sb.AppendLine($"using {AreaTarget.EntityAbstractions};");
         sb.AppendLine();
-        sb.AppendLine($"namespace LinkWin.Ent.Base.{t.Module};");
+        sb.AppendLine($"namespace {Target.EntityNamespace}.{t.Module};");
         sb.AppendLine();
         sb.AppendLine($"[Table(Name = \"{t.TableName}\")]");
         sb.AppendLine($"public class {t.EntityName} : IAuditEntity");
@@ -47,7 +48,7 @@ public class EntityGenerator
             parts.Add($"Name = \"{c.Name}\"");
             sb.Append(string.Join(", ", parts));
             sb.AppendLine(")]");
-            var type = TypeMapper.ToCSharp(c);
+            var type = AlignAuditType(c.Name, TypeMapper.ToCSharp(c));
             var defaultInit = type == "string" ? " = \"\";" : "";
             sb.AppendLine($"    public {type} {c.Name} {{ get; set; }}{defaultInit}");
             sb.AppendLine();
@@ -64,5 +65,16 @@ public class EntityGenerator
         sb.AppendLine("}");
 
         File.WriteAllText(file, sb.ToString());
+    }
+
+    static string AlignAuditType(string columnName, string mapped)
+    {
+        foreach (var (name, type) in RequiredAuditFields)
+        {
+            if (!name.Equals(columnName, StringComparison.OrdinalIgnoreCase)) continue;
+            if (mapped == type || mapped == type + "?") return type;
+            return mapped;
+        }
+        return mapped;
     }
 }

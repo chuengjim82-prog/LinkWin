@@ -1,0 +1,101 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Text;
+using FluentValidation;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using LinkWin.Api.Bzss.Filters;
+using LinkWin.Api.Bzss.Infrastructure;
+using LinkWin.Api.Bzss.Middlewares;
+using LinkWin.Api.Bzss.Services;
+using LinkWin.Repo.Base.Abstractions;
+using LinkWin.Repo.Bzss.Base;
+using LinkWin.Serv.Base.Abstractions;
+using LinkWin.Serv.Bzss.Base;
+using Mapster;
+using Serilog;
+
+JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
+
+builder.Services.AddKeyedSingleton<IFreeSql>(DbKeys.Bzss, (sp, _) =>
+    FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Bzss", "LwBzss"));
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
+
+builder.Services.AddLinkWinRepositories(typeof(CountryRepository).Assembly);
+builder.Services.AddLinkWinServices(typeof(CountryService).Assembly);
+builder.Services.AddMapster();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
+builder.Services.AddControllers(opt =>
+{
+    opt.Filters.Add<FluentValidationActionFilter>();
+    opt.Filters.Add<ApiResultFilter>();
+});
+
+var jwt = builder.Configuration.GetSection("Jwt");
+var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SecretKey"]!));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true, ValidIssuer = jwt["Issuer"],
+            ValidateAudience = true, ValidAudience = jwt["Audience"],
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true, IssuerSigningKey = key,
+            NameClaimType = "nic", RoleClaimType = "role"
+        };
+    });
+builder.Services.AddAuthorization();
+
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+    .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>())
+    .AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new() { Title = "LinkWin.Api.Bzss", Version = "v1" });
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    });
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        { new OpenApiSecurityScheme { Reference = new OpenApiReference { Id = "Bearer", Type = ReferenceType.SecurityScheme } }, Array.Empty<string>() }
+    });
+});
+
+builder.Services.AddHealthChecks()
+    .AddSqlServer(builder.Configuration["Db:Bzss"]!, name: "LwBzss");
+
+var app = builder.Build();
+
+app.UseMiddleware<GlobalExceptionMiddleware>();
+app.UseCors();
+
+if (builder.Configuration.GetValue<bool>("Swagger:Enabled"))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+app.MapHealthChecks("/health");
+
+Log.Information("LinkWin.Api.Bzss starting on {Url}", "http://localhost:6610");
+app.Run();
+
+public partial class Program { }

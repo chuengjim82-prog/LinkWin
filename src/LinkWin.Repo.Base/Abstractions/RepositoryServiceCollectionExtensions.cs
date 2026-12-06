@@ -5,9 +5,9 @@ namespace LinkWin.Repo.Base.Abstractions;
 
 public static class RepositoryServiceCollectionExtensions
 {
-    public static IServiceCollection AddLinkWinRepositories(this IServiceCollection services)
+    public static IServiceCollection AddLinkWinRepositories(this IServiceCollection services, Assembly? assembly = null)
     {
-        var asm = typeof(IRepository).Assembly;
+        var asm = assembly ?? typeof(IRepository).Assembly;
         var impls = asm.GetTypes()
             .Where(t => t.IsClass && !t.IsAbstract && typeof(IRepository).IsAssignableFrom(t));
         foreach (var impl in impls)

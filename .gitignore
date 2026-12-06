@@ -28,6 +28,9 @@ logs/
 Thumbs.db
 .DS_Store
 
+# SVN working copy
+.svn/
+
 # Secrets
 **/appsettings.*.Local.json
 **/secrets.json

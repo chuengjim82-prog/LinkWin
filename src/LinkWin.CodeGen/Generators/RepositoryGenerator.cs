@@ -6,6 +6,7 @@ namespace LinkWin.CodeGen.Generators;
 public class RepositoryGenerator
 {
     public string RepositoryProjectPath { get; init; } = "";
+    public AreaTarget Target { get; init; } = new();
 
     public void Generate(TableInfo t)
     {
@@ -19,10 +20,10 @@ public class RepositoryGenerator
     string BuildInterface(TableInfo t)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"using LinkWin.Ent.Base.{t.Module};");
-        sb.AppendLine("using LinkWin.Repo.Base.Abstractions;");
+        sb.AppendLine($"using {Target.EntityNamespace}.{t.Module};");
+        sb.AppendLine($"using {AreaTarget.RepositoryAbstractions};");
         sb.AppendLine();
-        sb.AppendLine($"namespace LinkWin.Repo.Base.{t.Module};");
+        sb.AppendLine($"namespace {Target.RepositoryNamespace}.{t.Module};");
         sb.AppendLine();
         sb.AppendLine($"public partial interface I{t.EntityName}Repository : IRepository");
         sb.AppendLine("{");
@@ -37,14 +38,14 @@ public class RepositoryGenerator
 
     string BuildImplementation(TableInfo t)
     {
-        var dbKey = t.DatabaseName == "LwBase" ? "DbKeys.Base" : "DbKeys.Bzss";
+        var dbKey = Target.DbKey;
         var sb = new StringBuilder();
         sb.AppendLine("using FreeSql;");
         sb.AppendLine("using Microsoft.Extensions.DependencyInjection;");
-        sb.AppendLine($"using LinkWin.Ent.Base.{t.Module};");
-        sb.AppendLine("using LinkWin.Repo.Base.Abstractions;");
+        sb.AppendLine($"using {Target.EntityNamespace}.{t.Module};");
+        sb.AppendLine($"using {AreaTarget.RepositoryAbstractions};");
         sb.AppendLine();
-        sb.AppendLine($"namespace LinkWin.Repo.Base.{t.Module};");
+        sb.AppendLine($"namespace {Target.RepositoryNamespace}.{t.Module};");
         sb.AppendLine();
 
         sb.AppendLine($"public partial class {t.EntityName}Repository : RepositoryBase<{t.EntityName}>, I{t.EntityName}Repository");

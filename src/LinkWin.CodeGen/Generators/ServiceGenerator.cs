@@ -6,6 +6,7 @@ namespace LinkWin.CodeGen.Generators;
 public class ServiceGenerator
 {
     public string ServiceProjectPath { get; init; } = "";
+    public AreaTarget Target { get; init; } = new();
 
     public void Generate(TableInfo t)
     {
@@ -19,11 +20,11 @@ public class ServiceGenerator
     string BuildInterface(TableInfo t)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("using LinkWin.Serv.Base.Abstractions;");
-        sb.AppendLine("using LinkWin.Dtos.Base;");
-        sb.AppendLine($"using LinkWin.Dtos.Base.{t.Module};");
+        sb.AppendLine($"using {AreaTarget.ServiceAbstractions};");
+        sb.AppendLine($"using {AreaTarget.SharedDtos};");
+        sb.AppendLine($"using {Target.DtosNamespace}.{t.Module};");
         sb.AppendLine();
-        sb.AppendLine($"namespace LinkWin.Serv.Base.{t.Module};");
+        sb.AppendLine($"namespace {Target.ServiceNamespace}.{t.Module};");
         sb.AppendLine();
         sb.AppendLine($"public partial interface I{t.EntityName}Service : IService");
         sb.AppendLine("{");
@@ -39,14 +40,14 @@ public class ServiceGenerator
     string BuildImplementation(TableInfo t)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"using LinkWin.Ent.Base.{t.Module};");
-        sb.AppendLine($"using LinkWin.Repo.Base.{t.Module};");
-        sb.AppendLine("using LinkWin.Serv.Base.Abstractions;");
-        sb.AppendLine("using LinkWin.Dtos.Base;");
-        sb.AppendLine($"using LinkWin.Dtos.Base.{t.Module};");
+        sb.AppendLine($"using {Target.EntityNamespace}.{t.Module};");
+        sb.AppendLine($"using {Target.RepositoryNamespace}.{t.Module};");
+        sb.AppendLine($"using {AreaTarget.ServiceAbstractions};");
+        sb.AppendLine($"using {AreaTarget.SharedDtos};");
+        sb.AppendLine($"using {Target.DtosNamespace}.{t.Module};");
         sb.AppendLine("using Mapster;");
         sb.AppendLine();
-        sb.AppendLine($"namespace LinkWin.Serv.Base.{t.Module};");
+        sb.AppendLine($"namespace {Target.ServiceNamespace}.{t.Module};");
         sb.AppendLine();
         sb.AppendLine($"public partial class {t.EntityName}Service : I{t.EntityName}Service");
         sb.AppendLine("{");

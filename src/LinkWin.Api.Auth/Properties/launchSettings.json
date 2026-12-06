@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "LinkWin.Api.Auth": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "launchUrl": "auth/swagger",
+      "applicationUrl": "http://localhost:6620",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using LinkWin.CodeGen;
 using LinkWin.CodeGen.Generators;
 using LinkWin.CodeGen.Schema;
 
@@ -12,43 +13,68 @@ var cfg = new ConfigurationBuilder()
 var slnRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
 Console.WriteLine($"[Debug] slnRoot = {slnRoot}");
 
+var targets = cfg.GetSection("Targets").GetChildren().Select(section => new AreaTarget
+{
+    Area = section["Area"] ?? "",
+    DatabaseName = section["DatabaseName"] ?? "",
+    ConnectionString = section["ConnectionString"] ?? "",
+    DbKey = section["DbKey"] ?? "",
+    EntityProject = section["EntityProject"] ?? "",
+    RepositoryProject = section["RepositoryProject"] ?? "",
+    DtosProject = section["DtosProject"] ?? "",
+    ServiceProject = section["ServiceProject"] ?? "",
+    ApiProject = section["ApiProject"]
+}).Where(t => t.Area.Length > 0).ToList();
+
+if (args.Length > 0)
+{
+    var selected = new HashSet<string>(args, StringComparer.OrdinalIgnoreCase);
+    targets = targets.Where(t => selected.Contains(t.Area)).ToList();
+}
+
+if (targets.Count == 0)
+{
+    Console.Error.WriteLine("没有匹配的生成目标。请在 appsettings.json 的 Targets 中配置，或传入区域名，例如：dotnet run -- Bzss");
+    return 1;
+}
+
 var reader = new SchemaReader();
-var entityGen = new EntityGenerator { EntityProjectPath = Path.Combine(slnRoot, cfg["Output:EntityProject"]!) };
-var repoGen = new RepositoryGenerator { RepositoryProjectPath = Path.Combine(slnRoot, cfg["Output:RepositoryProject"]!) };
-var dtoGen = new DtoGenerator { DtosProjectPath = Path.Combine(slnRoot, cfg["Output:DtosProject"]!) };
-var mapGen = new MappingGenerator { ServiceProjectPath = Path.Combine(slnRoot, cfg["Output:ServiceProject"]!) };
-var svcGen = new ServiceGenerator { ServiceProjectPath = Path.Combine(slnRoot, cfg["Output:ServiceProject"]!) };
-var ctrlGen = new ControllerGenerator { ApiProjectPath = Path.Combine(slnRoot, cfg["Output:ApiProject"]!) };
-
-var validatorGen = new ValidatorGenerator
-{
-    ApiProjectPath = Path.Combine(slnRoot, cfg["Output:ApiProject"]!),
-    DtosProjectPath = Path.Combine(slnRoot, cfg["Output:DtosProject"]!)
-};
-
-// 物理库只有 LinkWin。LwBase / LwBzss 是两套 FreeSql 键，表按模块拆开。
-var baseConn = cfg.GetSection("Databases").GetChildren().First(d => d["Name"] == "LwBase")["ConnectionString"]!;
-var allTables = reader.Read("LwBase", baseConn);
-foreach (var t in allTables)
-{
-    if (t.Module == "Bzss")
-        t.DatabaseName = "LwBzss";
-
-    entityGen.Generate(t);
-    repoGen.Generate(t);
-    dtoGen.Generate(t);
-    svcGen.Generate(t);
-    ctrlGen.Generate(t);
-    Console.WriteLine($"Generated: {t.DatabaseName}/{t.Module}/{t.EntityName}");
-}
-
-validatorGen.Generate(allTables);
-Console.WriteLine("Generated: Validators/Generated/*.g.cs");
-
-foreach (var grp in allTables.GroupBy(x => x.Module))
-{
-    mapGen.GenerateForModule(grp.First().DatabaseName, grp.Key, grp);
-    Console.WriteLine($"Mapping profile: {grp.Key}Mapping.cs");
-}
+foreach (var target in targets)
+    GenerateArea(slnRoot, reader, target);
 
 Console.WriteLine("Done.");
+return 0;
+
+static void GenerateArea(string slnRoot, SchemaReader reader, AreaTarget target)
+{
+    Console.WriteLine($"Area {target.Area} -> {target.DatabaseName}");
+    var entityGen = new EntityGenerator { EntityProjectPath = Path.Combine(slnRoot, target.EntityProject), Target = target };
+    var repoGen = new RepositoryGenerator { RepositoryProjectPath = Path.Combine(slnRoot, target.RepositoryProject), Target = target };
+    var dtoGen = new DtoGenerator { DtosProjectPath = Path.Combine(slnRoot, target.DtosProject), Target = target };
+    var svcGen = new ServiceGenerator { ServiceProjectPath = Path.Combine(slnRoot, target.ServiceProject), Target = target };
+
+    var tables = reader.Read(target.DatabaseName, target.ConnectionString);
+    foreach (var table in tables)
+    {
+        entityGen.Generate(table);
+        repoGen.Generate(table);
+        dtoGen.Generate(table);
+        svcGen.Generate(table);
+        Console.WriteLine($"Generated: {target.Area}/{table.Module}/{table.EntityName}");
+    }
+
+    if (string.IsNullOrWhiteSpace(target.ApiProject))
+        return;
+
+    var apiPath = Path.Combine(slnRoot, target.ApiProject);
+    var controllers = new ControllerGenerator { ApiProjectPath = apiPath, Target = target };
+    foreach (var table in tables)
+        controllers.Generate(table);
+    new ValidatorGenerator
+    {
+        ApiProjectPath = apiPath,
+        DtosProjectPath = Path.Combine(slnRoot, target.DtosProject),
+        Target = target
+    }.Generate(tables);
+    Console.WriteLine($"Generated: {target.Area} API controllers and validators");
+}

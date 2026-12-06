@@ -6,6 +6,7 @@ namespace LinkWin.CodeGen.Generators;
 public class DtoGenerator
 {
     public string DtosProjectPath { get; init; } = "";
+    public AreaTarget Target { get; init; } = new();
 
     public void Generate(TableInfo t)
     {
@@ -21,7 +22,7 @@ public class DtoGenerator
     string BuildDto(TableInfo t)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"namespace LinkWin.Dtos.Base.{t.Module};");
+        sb.AppendLine($"namespace {Target.DtosNamespace}.{t.Module};");
         sb.AppendLine();
         sb.AppendLine($"public class {t.EntityName}Dto");
         sb.AppendLine("{");
@@ -39,7 +40,7 @@ public class DtoGenerator
     string BuildCreateDto(TableInfo t)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"namespace LinkWin.Dtos.Base.{t.Module};");
+        sb.AppendLine($"namespace {Target.DtosNamespace}.{t.Module};");
         sb.AppendLine();
         sb.AppendLine($"public class {t.EntityName}CreateDto");
         sb.AppendLine("{");
@@ -57,7 +58,7 @@ public class DtoGenerator
     string BuildUpdateDto(TableInfo t)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"namespace LinkWin.Dtos.Base.{t.Module};");
+        sb.AppendLine($"namespace {Target.DtosNamespace}.{t.Module};");
         sb.AppendLine();
         sb.AppendLine($"public class {t.EntityName}UpdateDto");
         sb.AppendLine("{");
@@ -81,9 +82,9 @@ public class DtoGenerator
     string BuildQueryDto(TableInfo t)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("using LinkWin.Dtos.Base;");
+        sb.AppendLine($"using {AreaTarget.SharedDtos};");
         sb.AppendLine();
-        sb.AppendLine($"namespace LinkWin.Dtos.Base.{t.Module};");
+        sb.AppendLine($"namespace {Target.DtosNamespace}.{t.Module};");
         sb.AppendLine();
         if (QueryResourceRules.SupportsAll(t))
         {

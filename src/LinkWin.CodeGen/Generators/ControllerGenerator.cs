@@ -6,6 +6,7 @@ namespace LinkWin.CodeGen.Generators;
 public class ControllerGenerator
 {
     public string ApiProjectPath { get; init; } = "";
+    public AreaTarget Target { get; init; } = new();
 
     public void Generate(TableInfo t)
     {
@@ -20,13 +21,13 @@ public class ControllerGenerator
         var sb = new StringBuilder();
         sb.AppendLine("using Microsoft.AspNetCore.Authorization;");
         sb.AppendLine("using Microsoft.AspNetCore.Mvc;");
-        sb.AppendLine("using LinkWin.Api.Base.Filters;");
-        sb.AppendLine("using LinkWin.Serv.Base.Abstractions;");
-        sb.AppendLine("using LinkWin.Dtos.Base;");
-        sb.AppendLine($"using LinkWin.Dtos.Base.{t.Module};");
-        sb.AppendLine($"using LinkWin.Serv.Base.{t.Module};");
+        sb.AppendLine($"using {Target.ApiNamespace}.Filters;");
+        sb.AppendLine($"using {AreaTarget.ServiceAbstractions};");
+        sb.AppendLine($"using {AreaTarget.SharedDtos};");
+        sb.AppendLine($"using {Target.DtosNamespace}.{t.Module};");
+        sb.AppendLine($"using {Target.ServiceNamespace}.{t.Module};");
         sb.AppendLine();
-        sb.AppendLine($"namespace LinkWin.Api.Base.Controllers.{t.Module};");
+        sb.AppendLine($"namespace {Target.ApiNamespace}.Controllers.{t.Module};");
         sb.AppendLine();
         sb.AppendLine("[ApiController]");
         sb.AppendLine($"[Route(\"api/{moduleLower}/{resource}\")]");

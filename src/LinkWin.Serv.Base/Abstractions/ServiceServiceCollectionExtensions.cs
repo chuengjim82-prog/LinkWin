@@ -5,9 +5,9 @@ namespace LinkWin.Serv.Base.Abstractions;
 
 public static class ServiceServiceCollectionExtensions
 {
-    public static IServiceCollection AddLinkWinServices(this IServiceCollection services)
+    public static IServiceCollection AddLinkWinServices(this IServiceCollection services, Assembly? assembly = null)
     {
-        var asm = typeof(IService).Assembly;
+        var asm = assembly ?? typeof(IService).Assembly;
         var impls = asm.GetTypes()
             .Where(t => t.IsClass && !t.IsAbstract && typeof(IService).IsAssignableFrom(t));
         foreach (var impl in impls)
