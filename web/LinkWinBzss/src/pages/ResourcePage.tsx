@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Button, Form, Input, InputNumber, Modal, Popconfirm, Space, Switch, Table, message } from 'antd'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ApiError, api } from '../api'
-import type { FieldDef, ResourceDef } from '../resources'
-import { clearSession } from '../session'
+import { Button, Empty, Form, Input, InputNumber, Modal, Pagination, Popconfirm, Space, Spin, Switch, Table, Tooltip, message } from 'antd'
+import { DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
+import { ApiError, api } from '@/api'
+import DataListLayout from '@/components/DataListLayout'
+import type { FieldDef, ResourceDef } from '@/resources'
+import { clearSession } from '@/session'
+import styles from './ResourcePage.module.css'
 
 type Row = { id: number } & Record<string, unknown>
 type Page = { total: number; items: Row[] }
@@ -11,21 +14,25 @@ type FormValues = Record<string, string | number | boolean | null | undefined>
 
 export function ResourcePage({ resource }: { resource: ResourceDef }) {
   const navigate = useNavigate()
+  const queryButtonRef = useRef<HTMLButtonElement>(null)
+  const [draft, setDraft] = useState('')
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const [loading, setLoading] = useState(false)
   const [rows, setRows] = useState<Row[]>([])
   const [total, setTotal] = useState(0)
   const [editing, setEditing] = useState<Row | null | undefined>(undefined)
+  const [initialValues, setInitialValues] = useState<FormValues>({})
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm<FormValues>()
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const query = new URLSearchParams({ page: String(page), size: '20' })
+      const query = new URLSearchParams({ page: String(page), size: String(pageSize) })
       if (keyword.trim()) query.set('keyword', keyword.trim())
-      const data = await api<Page>(`/api${resource.path}?${query.toString()}`)
+      const data = await api<Page>(`/bzss/api${resource.path}?${query.toString()}`)
       setRows(data.items ?? [])
       setTotal(data.total ?? 0)
     } catch (error) {
@@ -38,21 +45,21 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
     } finally {
       setLoading(false)
     }
-  }, [keyword, navigate, page, resource.path])
+  }, [keyword, navigate, page, pageSize, resource.path])
 
   useEffect(() => {
     void load()
   }, [load])
 
   function openCreate() {
-    form.resetFields()
+    setInitialValues({})
     setEditing(null)
   }
 
   function openEdit(row: Row) {
     const values: FormValues = {}
     for (const field of resource.fields) values[field.name] = row[field.name] as FormValues[string]
-    form.setFieldsValue(values)
+    setInitialValues(values)
     setEditing(row)
   }
 
@@ -62,12 +69,12 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
     setSaving(true)
     try {
       if (editing) {
-        await api(`/api${resource.path}/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) })
+        await api(`/bzss/api${resource.path}/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) })
       } else {
-        await api(`/api${resource.path}`, { method: 'POST', body: JSON.stringify(body) })
+        await api(`/bzss/api${resource.path}`, { method: 'POST', body: JSON.stringify(body) })
       }
       setEditing(undefined)
-      message.success('已保存')
+      message.success('保存成功')
       await load()
     } catch (error) {
       message.error(error instanceof Error ? error.message : '保存失败')
@@ -78,67 +85,186 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
 
   async function remove(row: Row) {
     try {
-      await api(`/api${resource.path}/${row.id}`, { method: 'DELETE' })
-      message.success('已删除')
+      await api(`/bzss/api${resource.path}/${row.id}`, { method: 'DELETE' })
+      message.success('删除成功')
       await load()
     } catch (error) {
       message.error(error instanceof Error ? error.message : '删除失败')
     }
   }
 
+  const columns = [
+    ...resource.columns.map((column) => ({
+      dataIndex: column.dataIndex,
+      title: column.title,
+      width: 160,
+      ellipsis: true,
+      render: (value: unknown) => (typeof value === 'boolean' ? (value ? '是' : '否') : (value ?? ''))
+    })),
+    {
+      title: '操作',
+      key: 'actions',
+      width: 112,
+      fixed: 'right' as const,
+      align: 'center' as const,
+      className: styles.actionColumn,
+      render: (_: unknown, row: Row) => (
+        <Space size={4}>
+          <Tooltip title="编辑">
+            <Button
+              type="text"
+              size="small"
+              className={styles.editButton}
+              icon={<EditOutlined />}
+              aria-label="编辑"
+              onClick={() => openEdit(row)}
+            />
+          </Tooltip>
+          <Popconfirm title="确认删除？" onConfirm={() => remove(row)}>
+            <Tooltip title="删除">
+              <Button
+                type="text"
+                size="small"
+                className={styles.deleteButton}
+                icon={<DeleteOutlined />}
+                aria-label="删除"
+                danger
+              />
+            </Tooltip>
+          </Popconfirm>
+        </Space>
+      )
+    }
+  ]
+
   return (
-    <>
-      <Space style={{ marginBottom: 16 }}>
-        <Input.Search
-          allowClear
-          placeholder="关键字"
-          onSearch={(value) => {
-            setPage(1)
-            setKeyword(value)
-          }}
-          style={{ width: 240 }}
-        />
-        <Button type="primary" onClick={openCreate}>
-          新增
-        </Button>
-      </Space>
-      <Table<Row>
-        rowKey="id"
+    <section className={styles.page} aria-label={`${resource.title}管理`}>
+      <DataListLayout
         loading={loading}
-        dataSource={rows}
-        pagination={{ current: page, pageSize: 20, total, onChange: setPage, showSizeChanger: false }}
-        columns={[
-          ...resource.columns.map((column) => ({
-            dataIndex: column.dataIndex,
-            title: column.title,
-            render: (value: unknown) => (typeof value === 'boolean' ? (value ? '是' : '否') : (value ?? ''))
-          })),
-          {
-            title: '操作',
-            render: (_: unknown, row: Row) => (
-              <Space>
-                <Button type="link" onClick={() => openEdit(row)}>
-                  编辑
-                </Button>
-                <Popconfirm title="删除这条记录？" onConfirm={() => remove(row)}>
-                  <Button type="link" danger>
-                    删除
-                  </Button>
-                </Popconfirm>
-              </Space>
-            )
-          }
-        ]}
+        interactionBlocked={loading}
+        focusReturnRef={queryButtonRef}
+        filters={
+          <form
+            className={styles.searchBar}
+            onSubmit={(event) => {
+              event.preventDefault()
+              setPage(1)
+              setKeyword(draft)
+            }}
+          >
+            <Input
+              className={styles.keywordInput}
+              aria-label="关键字"
+              allowClear
+              placeholder="请输入关键字"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <div className={styles.searchActions}>
+              <Button
+                onClick={() => {
+                  setDraft('')
+                  setPage(1)
+                  setKeyword('')
+                }}
+              >
+                重置
+              </Button>
+              <Button ref={queryButtonRef} type="primary" htmlType="submit">
+                查询
+              </Button>
+            </div>
+          </form>
+        }
+        toolbar={
+          <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={loading} onClick={openCreate}>
+            新增
+          </Button>
+        }
+        table={
+          <Table<Row>
+            className={styles.resultTable}
+            tableLayout="fixed"
+            rowKey="id"
+            size="middle"
+            columns={columns}
+            dataSource={rows}
+            pagination={false}
+            scroll={{ x: resource.columns.length * 160 + 112 }}
+            locale={{
+              emptyText: (
+                <Empty image={<InboxOutlined className={styles.emptyImage} aria-hidden />} description="暂无数据" />
+              )
+            }}
+          />
+        }
+        pagination={
+          total > 0 ? (
+            <Pagination
+              size="small"
+              current={page}
+              pageSize={pageSize}
+              total={total}
+              showSizeChanger
+              showQuickJumper
+              disabled={loading}
+              showTotal={(count, range) => `第 ${range[0]}–${range[1]} 条 / 总共 ${count} 条`}
+              onChange={(nextPage, nextSize) => {
+                setPageSize(nextSize)
+                setPage(nextSize === pageSize ? nextPage : 1)
+              }}
+            />
+          ) : null
+        }
+        loadingOverlay={
+          loading ? (
+            <div className={styles.loadingMask} role="status">
+              <Spin size="large" />
+              <span>正在加载中</span>
+            </div>
+          ) : null
+        }
       />
       <Modal
         title={editing ? `编辑${resource.title}` : `新增${resource.title}`}
         open={editing !== undefined}
+        width={560}
+        centered
+        className={styles.editDialog}
+        classNames={{ container: styles.dialogContainer, body: styles.dialogBody }}
         confirmLoading={saving}
-        onCancel={() => setEditing(undefined)}
-        onOk={() => form.submit()}
+        okButtonProps={{ htmlType: 'submit', form: `${resource.key}-edit-form` }}
+        onCancel={() => {
+          if (!saving) setEditing(undefined)
+        }}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" onFinish={save}>
+        <Form
+          id={`${resource.key}-edit-form`}
+          form={form}
+          key={editing ? String(editing.id) : 'create'}
+          initialValues={initialValues}
+          layout="horizontal"
+          colon={false}
+          labelAlign="start"
+          labelCol={{ flex: '96px' }}
+          wrapperCol={{ flex: 'auto' }}
+          size="small"
+          className={styles.editForm}
+          requiredMark={(label, { required }) =>
+            required ? (
+              <>
+                {label}
+                <span className={styles.requiredMark} aria-hidden="true">
+                  *
+                </span>
+              </>
+            ) : (
+              label
+            )
+          }
+          onFinish={save}
+        >
           {resource.fields.map((field) => (
             <Form.Item
               key={field.name}
@@ -147,12 +273,18 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
               rules={field.required ? [{ required: true, message: `请填写${field.label}` }] : undefined}
               valuePropName={field.type === 'bool' ? 'checked' : 'value'}
             >
-              {field.type === 'number' ? <InputNumber style={{ width: '100%' }} /> : field.type === 'bool' ? <Switch /> : <Input />}
+              {field.type === 'number' ? (
+                <InputNumber style={{ width: '100%' }} />
+              ) : field.type === 'bool' ? (
+                <Switch />
+              ) : (
+                <Input />
+              )}
             </Form.Item>
           ))}
         </Form>
       </Modal>
-    </>
+    </section>
   )
 }
 

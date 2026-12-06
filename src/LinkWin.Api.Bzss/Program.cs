@@ -95,7 +95,7 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
-Log.Information("LinkWin.Api.Bzss starting on {Url}", "http://localhost:6610");
+Log.Information("LinkWin.Api.Bzss starting on {Url}", "http://localhost:6603");
 app.Run();
 
 public partial class Program { }

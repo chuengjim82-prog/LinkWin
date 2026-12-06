@@ -15,13 +15,19 @@ export class ApiError extends Error {
   }
 }
 
+function resolveUrl(path: string) {
+  const base = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')
+  if (!base) return path
+  return `${base}${path.startsWith('/') ? path : `/${path}`}`
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body) headers.set('Content-Type', 'application/json')
   const token = readSession()?.token
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
-  const response = await fetch(path, { ...init, headers })
+  const response = await fetch(resolveUrl(path), { ...init, headers })
   const body = (await response.json()) as Envelope<T>
   if (response.status === 401 || body.code === 401) {
     clearSession()

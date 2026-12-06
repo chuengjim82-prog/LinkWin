@@ -1,19 +1,21 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
-import { App as AntApp, ConfigProvider } from 'antd'
-import zhCN from 'antd/locale/zh_CN'
+import { ConfigProvider } from 'antd'
+import ThemeBoundary from '@/components/ThemeBoundary'
 import { App } from './App'
 import './styles.css'
 
-createRoot(document.getElementById('root')!).render(
+ConfigProvider.config({
+  holderRender: (children) => <ThemeBoundary>{children}</ThemeBoundary>
+})
+
+const root = document.getElementById('root')
+if (!root) throw new Error('页面缺少 root 挂载节点')
+
+createRoot(root).render(
   <StrictMode>
-    <ConfigProvider locale={zhCN}>
-      <AntApp>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
-      </AntApp>
-    </ConfigProvider>
+    <ThemeBoundary>
+      <App />
+    </ThemeBoundary>
   </StrictMode>
 )

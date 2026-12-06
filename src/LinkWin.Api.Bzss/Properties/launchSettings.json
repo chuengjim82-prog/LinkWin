@@ -4,7 +4,7 @@
       "commandName": "Project",
       "launchBrowser": true,
       "launchUrl": "swagger",
-      "applicationUrl": "http://localhost:6610",
+      "applicationUrl": "http://localhost:6603",
       "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
     }
   }

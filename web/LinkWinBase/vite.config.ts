@@ -37,7 +37,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:6600',
+        target: 'http://localhost:6602',
         changeOrigin: true
       }
     }

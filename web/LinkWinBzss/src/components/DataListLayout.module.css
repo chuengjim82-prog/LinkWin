@@ -1,0 +1,134 @@
+.container {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  width: 100%;
+  gap: 0;
+  min-height: min-content;
+  padding-bottom: 0;
+}
+
+.controlsPanel {
+  flex: 0 0 auto;
+  padding: 12px;
+  background: var(--app-surface);
+  border: 0;
+  border-bottom: 1px solid var(--app-border-soft);
+  border-radius: 0;
+}
+
+.tablePanel {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: min-content;
+  background: var(--app-surface);
+  border: 0;
+  border-radius: 0;
+}
+
+.tableContents {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: min-content;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--app-border-soft);
+}
+
+.toolbarActions {
+  margin-inline-start: auto;
+}
+
+.tableViewport {
+  flex: 1 0 240px;
+  /* 不让数据行的固有高度撑开列表；空间不足时由主内容区滚动。 */
+  height: 0;
+  min-height: 240px;
+  overflow-x: clip;
+  overflow-y: auto;
+  scrollbar-color: var(--app-scroll-thumb) var(--app-scroll-track);
+  scrollbar-width: thin;
+}
+
+.tableViewport::-webkit-scrollbar {
+  width: 8px;
+  height: 0;
+}
+
+.tableViewport::-webkit-scrollbar-track {
+  background: var(--app-scroll-track);
+}
+
+.tableViewport::-webkit-scrollbar-thumb {
+  background: var(--app-scroll-thumb);
+  border: 1px solid var(--app-scroll-track);
+  border-radius: 6px;
+}
+
+.tableViewport::-webkit-scrollbar-thumb:hover {
+  background: var(--app-scroll-thumb-hover);
+}
+
+.tablePanel[data-loading='true'] :global(.ant-table-placeholder .ant-empty) {
+  visibility: hidden;
+}
+
+.paginationBar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 56px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--app-divider);
+}
+.paginationBar :global(.ant-pagination) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 0;
+  width: 100%;
+  font-size: 13px;
+}
+.paginationBar :global(.ant-pagination-total-text) {
+  height: auto;
+  margin-inline-end: auto;
+  padding-inline-end: 12px;
+  white-space: normal;
+  line-height: 1.6;
+}
+.paginationBar :global(.ant-pagination-options) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: 8px;
+}
+.paginationBar :global(.ant-pagination-options-quick-jumper) {
+  margin-inline-start: 0;
+}
+@media (max-width: 767px) {
+  .paginationBar {
+    padding: 12px;
+  }
+  .paginationBar :global(.ant-pagination) {
+    justify-content: flex-start;
+  }
+  .paginationBar :global(.ant-pagination-total-text) {
+    flex-basis: 100%;
+  }
+  .paginationBar :global(.ant-pagination-options) {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+}

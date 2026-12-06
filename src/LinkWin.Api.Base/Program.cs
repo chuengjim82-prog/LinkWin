@@ -122,7 +122,7 @@ if (app.Environment.IsDevelopment())
     }
 }
 
-Log.Information("LinkWin.Api.Base starting on {Url}", "http://localhost:6600");
+Log.Information("LinkWin.Api.Base starting on {Url}", "http://localhost:6602");
 app.Run();
 
 public partial class Program { }

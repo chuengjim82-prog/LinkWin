@@ -124,7 +124,7 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
-Log.Information("LinkWin.Api.Auth starting on {Url}", "http://localhost:6620");
+Log.Information("LinkWin.Api.Auth starting on {Url}", "http://localhost:6601");
 app.Run();
 
 public partial class Program { }

@@ -6,7 +6,7 @@
       "DownstreamPathTemplate": "/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
-        { "Host": "localhost", "Port": 6620 }
+        { "Host": "localhost", "Port": 6601 }
       ]
     },
     {
@@ -15,7 +15,7 @@
       "DownstreamPathTemplate": "/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
-        { "Host": "localhost", "Port": 6600 }
+        { "Host": "localhost", "Port": 6602 }
       ]
     },
     {
@@ -24,7 +24,7 @@
       "DownstreamPathTemplate": "/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
-        { "Host": "localhost", "Port": 6610 }
+        { "Host": "localhost", "Port": 6603 }
       ]
     },
     {
@@ -34,7 +34,7 @@
       "DownstreamPathTemplate": "/swagger/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
-        { "Host": "localhost", "Port": 6620 }
+        { "Host": "localhost", "Port": 6601 }
       ]
     },
     {
@@ -44,7 +44,7 @@
       "DownstreamPathTemplate": "/swagger/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
-        { "Host": "localhost", "Port": 6600 }
+        { "Host": "localhost", "Port": 6602 }
       ]
     },
     {
@@ -54,11 +54,11 @@
       "DownstreamPathTemplate": "/swagger/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
-        { "Host": "localhost", "Port": 6610 }
+        { "Host": "localhost", "Port": 6603 }
       ]
     }
   ],
   "GlobalConfiguration": {
-    "BaseUrl": "http://localhost:6680"
+    "BaseUrl": "http://localhost:6600"
   }
 }
