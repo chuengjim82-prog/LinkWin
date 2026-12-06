@@ -108,22 +108,27 @@
 }
 
 .formHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   margin-bottom: 38px;
 }
 
 .formTitle {
-  color: var(--login-heading);
-  font-size: 34px;
-  font-weight: 600;
+  color: var(--login-secondary);
+  font-size: 18px;
+  font-weight: 500;
   line-height: 1.4;
   letter-spacing: 1px;
 }
 
 .formDescription {
-  margin-top: 12px;
-  color: var(--login-secondary);
-  font-size: 14px;
-  line-height: 1.7;
+  margin-top: 0;
+  color: var(--login-heading);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 1px;
 }
 
 .storageAlert {
@@ -151,12 +156,17 @@
   margin-top: 16px;
 }
 
+.form {
+  padding-bottom: 100px;
+}
+
 .form .submitItem {
   margin-top: 24px;
   margin-bottom: 0;
 }
 
 .submitButton {
+  height: 54px;
   transition:
     box-shadow 180ms ease,
     transform 180ms ease;
@@ -270,10 +280,10 @@
     margin-bottom: 28px;
   }
   .formTitle {
-    font-size: 29px;
+    font-size: 16px;
   }
   .formDescription {
-    font-size: 13px;
+    font-size: 28px;
   }
 }
 

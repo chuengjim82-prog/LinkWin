@@ -51,9 +51,9 @@ export function LoginPage() {
           <section className={styles.formWrap} aria-labelledby="login-form-title">
             <div className={styles.formHeading}>
               <h1 id="login-form-title" className={styles.formTitle}>
-                欢迎回来
+                登录
               </h1>
-              <p className={styles.formDescription}>登录你的账号，继续今天的工作。</p>
+              <p className={styles.formDescription}>业务系统</p>
             </div>
             <Form
               className={styles.form}
