@@ -5,6 +5,8 @@ const BasicLayout = lazy(() => import('@/layouts/BasicLayout'))
 const Login = lazy(() => import('@/pages/Login'))
 const Home = lazy(() => import('@/pages/Home'))
 const CrudPage = lazy(() => import('@/pages/Crud'))
+const FileBucketsPage = lazy(() => import('@/pages/File/BucketsPage'))
+const FileFilesPage = lazy(() => import('@/pages/File/FilesPage'))
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <Login /> },
@@ -14,6 +16,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Navigate to="/home" replace /> },
       { path: 'home', element: <Home /> },
+      { path: 'file/buckets', element: <FileBucketsPage /> },
+      { path: 'file/files', element: <FileFilesPage /> },
       { path: '*', element: <CrudPage /> }
     ]
   }

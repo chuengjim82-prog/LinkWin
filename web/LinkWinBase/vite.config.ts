@@ -33,11 +33,19 @@ export default defineConfig({
   },
   server: {
     host: '127.0.0.1',
-    port: 6603,
+    port: 6670,
     strictPort: true,
     proxy: {
       '/api': {
         target: 'http://localhost:6602',
+        changeOrigin: true
+      },
+      '/base': {
+        target: 'http://localhost:6600',
+        changeOrigin: true
+      },
+      '/file': {
+        target: 'http://localhost:6600',
         changeOrigin: true
       }
     }

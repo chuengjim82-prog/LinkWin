@@ -38,6 +38,8 @@ public static class DevDataSeeder
 
         if (!await fsql.Select<CrudMenu>().AnyAsync())
             await SeedMenusAsync(fsql);
+
+        await EnsureFileMenusAsync(fsql);
     }
 
     static async Task SeedMenusAsync(IFreeSql fsql)
@@ -62,6 +64,24 @@ public static class DevDataSeeder
             await AddAsync(fsql, authId, auth[i].Code, auth[i].Name, CrudMenuType.Menu, auth[i].Icon, auth[i].Path, (i + 1) * 10);
 
         await AddAsync(fsql, bassId, "bass.companies", "公司", CrudMenuType.Menu, "Suitcase", "/bass/companies", 10);
+    }
+
+    static async Task EnsureFileMenusAsync(IFreeSql fsql)
+    {
+        var parent = await fsql.Select<CrudMenu>()
+            .Where(x => !x.IsDeleted && x.MenuCode == "file")
+            .ToOneAsync();
+        var fileId = parent?.Id ?? await AddAsync(fsql, 0, "file", "文件服务", CrudMenuType.Directory, "FolderOutlined", null, 30);
+        await EnsureMenuAsync(fsql, fileId, "file.buckets", "存储桶", "CloudServerOutlined", "/file/buckets", 10);
+        await EnsureMenuAsync(fsql, fileId, "file.files", "文件", "FileOutlined", "/file/files", 20);
+    }
+
+    static async Task EnsureMenuAsync(
+        IFreeSql fsql, long parentId, string code, string name, string icon, string route, int sort)
+    {
+        var exists = await fsql.Select<CrudMenu>().AnyAsync(x => !x.IsDeleted && x.MenuCode == code);
+        if (!exists)
+            await AddAsync(fsql, parentId, code, name, CrudMenuType.Menu, icon, route, sort);
     }
 
     static async Task<long> AddAsync(

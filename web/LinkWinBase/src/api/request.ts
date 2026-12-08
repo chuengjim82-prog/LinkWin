@@ -1,4 +1,8 @@
-import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
+import axios, {
+  type AxiosInstance,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig
+} from 'axios'
 import { message } from 'antd'
 import type { ApiResponse } from '@/types/api'
 import {
@@ -17,15 +21,34 @@ import {
   replaceWithLogin
 } from '@/auth/loginRedirect'
 
+function apiOrigin() {
+  return (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')
+}
+
+function isRelativeApiBase(raw: string) {
+  return !raw || raw === '/api' || raw.endsWith('/api')
+}
+
 function resolveApiBaseURL() {
-  const raw = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')
-  if (!raw || raw === '/api' || raw.endsWith('/api')) return raw || '/api'
-  return `${raw}/api`
+  const raw = apiOrigin()
+  if (isRelativeApiBase(raw)) return raw || '/api'
+  return `${raw}/base/api`
+}
+
+function resolveFileBaseURL() {
+  const raw = apiOrigin()
+  if (isRelativeApiBase(raw)) return '/file'
+  return `${raw}/file`
 }
 
 const request = axios.create({
   baseURL: resolveApiBaseURL(),
   timeout: 30000
+})
+
+const fileRequest = axios.create({
+  baseURL: resolveFileBaseURL(),
+  timeout: 120000
 })
 
 const ERROR_MESSAGE_KEY = 'api-request-error'
@@ -65,75 +88,81 @@ async function handleUnauthorized(config: object | undefined) {
   return true
 }
 
-request.interceptors.request.use(
-  (config: InternalAxiosRequestConfig<unknown, unknown>) => {
-    const session = captureRequestSession()
-    assertCurrentRequestSession(session)
-    requestSessions.set(config, session)
-    if (session.record?.status === 'authenticated') {
-      config.headers.Authorization = `Bearer ${session.record.token}`
-    }
-    return config
-  },
-  (error: unknown) => {
-    throw error
-  },
-  { synchronous: true }
-)
+function bindApiClient(client: AxiosInstance) {
+  client.interceptors.request.use(
+    (config: InternalAxiosRequestConfig<unknown, unknown>) => {
+      const session = captureRequestSession()
+      assertCurrentRequestSession(session)
+      requestSessions.set(config, session)
+      if (session.record?.status === 'authenticated') {
+        config.headers.Authorization = `Bearer ${session.record.token}`
+      }
+      return config
+    },
+    (error: unknown) => {
+      throw error
+    },
+    { synchronous: true }
+  )
+  client.interceptors.response.use(handleApiResponse, handleApiError)
+}
+
+bindApiClient(request)
+bindApiClient(fileRequest)
 
 function assertResponseSession(config: object | undefined) {
   const session = config && requestSessions.get(config)
   if (session) assertCurrentRequestSession(session)
 }
 
-request.interceptors.response.use(
-  async (response: AxiosResponse<unknown, unknown, object, unknown>) => {
-    assertResponseSession(response.config)
-    const data = response.data
-    if (
-      !data ||
-      typeof data !== 'object' ||
-      Array.isArray(data) ||
-      !('code' in data) ||
-      !Number.isInteger(data.code) ||
-      ('message' in data && typeof data.message !== 'string')
-    )
-      return invalidApiResponse()
-    if (data.code !== 0 && data.code !== 200) {
-      const errorMessage = 'message' in data && typeof data.message === 'string' ? data.message : ''
-      if (!(data.code === 401 && (await handleUnauthorized(response.config)))) {
-        message.error({ content: errorMessage || '请求失败', key: ERROR_MESSAGE_KEY })
-      }
-      return Promise.reject(new Error(errorMessage || '请求失败'))
+async function handleApiResponse(response: AxiosResponse<unknown, unknown, object, unknown>) {
+  assertResponseSession(response.config)
+  if (response.config.responseType === 'blob') return response
+  const data = response.data
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    Array.isArray(data) ||
+    !('code' in data) ||
+    !Number.isInteger(data.code) ||
+    ('message' in data && typeof data.message !== 'string')
+  )
+    return invalidApiResponse()
+  if (data.code !== 0 && data.code !== 200) {
+    const errorMessage = 'message' in data && typeof data.message === 'string' ? data.message : ''
+    if (!(data.code === 401 && (await handleUnauthorized(response.config)))) {
+      message.error({ content: errorMessage || '请求失败', key: ERROR_MESSAGE_KEY })
     }
-    if (!Object.hasOwn(data, 'data')) return invalidApiResponse()
-    return response
-  },
-  async (error: unknown) => {
-    if (error instanceof StaleSessionError) return Promise.reject(error)
-    const axiosError = axios.isAxiosError<unknown, unknown, unknown>(error) ? error : undefined
-    assertResponseSession(axiosError?.config)
-    const response = axiosError?.response
-    const body = response?.data
-    const errorMessage =
-      body && typeof body === 'object' && 'message' in body && typeof body.message === 'string'
-        ? body.message
-        : ''
-    if (response?.status === 401) {
-      const handled = await handleUnauthorized(axiosError?.config)
-      // 未登录时的空 401 不当成网络错误；服务端给出的说明仍要显示。
-      if (!handled && errorMessage) {
-        message.error({ content: errorMessage, key: ERROR_MESSAGE_KEY })
-      }
-    } else {
-      message.error({
-        content: errorMessage || '网络错误',
-        key: ERROR_MESSAGE_KEY
-      })
-    }
-    return Promise.reject(error instanceof Error ? error : new Error('网络错误', { cause: error }))
+    return Promise.reject(new Error(errorMessage || '请求失败'))
   }
-)
+  if (!Object.hasOwn(data, 'data')) return invalidApiResponse()
+  return response
+}
+
+async function handleApiError(error: unknown) {
+  if (error instanceof StaleSessionError) return Promise.reject(error)
+  const axiosError = axios.isAxiosError<unknown, unknown, unknown>(error) ? error : undefined
+  assertResponseSession(axiosError?.config)
+  const response = axiosError?.response
+  const body = response?.data
+  const errorMessage =
+    body && typeof body === 'object' && 'message' in body && typeof body.message === 'string'
+      ? body.message
+      : ''
+  if (response?.status === 401) {
+    const handled = await handleUnauthorized(axiosError?.config)
+    // 未登录时的空 401 不当成网络错误；服务端给出的说明仍要显示。
+    if (!handled && errorMessage) {
+      message.error({ content: errorMessage, key: ERROR_MESSAGE_KEY })
+    }
+  } else {
+    message.error({
+      content: errorMessage || '网络错误',
+      key: ERROR_MESSAGE_KEY
+    })
+  }
+  return Promise.reject(error instanceof Error ? error : new Error('网络错误', { cause: error }))
+}
 
 // 响应、请求体和查询分别传入泛型，阻断 Axios 默认 any 进入自有接口。
 type Response<T, D, Q> = AxiosResponse<ApiResponse<T>, D, object, Q>
@@ -159,4 +188,54 @@ export async function apiPut<T, D>(url: string, data: D): Promise<T> {
 export async function apiDelete<T>(url: string): Promise<T> {
   const res = await request.delete<ApiResponse<T>, Response<T, never, never>, never, never>(url)
   return res.data.data
+}
+
+export async function fileGet<T>(url: string): Promise<T> {
+  const res = await fileRequest.get<ApiResponse<T>, Response<T, never, never>, never, never>(url)
+  return res.data.data
+}
+
+export async function filePost<T, D>(url: string, data: D): Promise<T> {
+  const res = await fileRequest.post<ApiResponse<T>, Response<T, D, never>, D, never>(url, data)
+  return res.data.data
+}
+
+export async function filePut<T, D>(url: string, data: D): Promise<T> {
+  const res = await fileRequest.put<ApiResponse<T>, Response<T, D, never>, D, never>(url, data)
+  return res.data.data
+}
+
+export async function fileDelete<T>(url: string): Promise<T> {
+  const res = await fileRequest.delete<ApiResponse<T>, Response<T, never, never>, never, never>(url)
+  return res.data.data
+}
+
+export async function fileDownload(url: string): Promise<Blob> {
+  const res = await fileRequest.get<Blob, AxiosResponse<Blob, never, object, never>, never, never>(
+    url,
+    { responseType: 'blob' }
+  )
+  const header = res.headers['content-type']
+  const type = typeof header === 'string' ? header : ''
+  if (!type.includes('json')) return res.data
+  const text = await res.data.text()
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch {
+    return new Blob([text], { type })
+  }
+  if (
+    value &&
+    typeof value === 'object' &&
+    'code' in value &&
+    typeof value.code === 'number' &&
+    value.code !== 0
+  ) {
+    const errorMessage =
+      'message' in value && typeof value.message === 'string' ? value.message : '下载失败'
+    message.error({ content: errorMessage, key: ERROR_MESSAGE_KEY })
+    throw new Error(errorMessage)
+  }
+  return new Blob([text], { type })
 }
