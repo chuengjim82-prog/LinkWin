@@ -62,7 +62,7 @@ function createAppearance(palette: LoginPalette) {
         colorPrimaryHover: palette['--login-button-hover'],
         colorPrimaryActive: palette['--login-button-hover'],
         primaryColor: palette['--login-on-button'],
-        primaryShadow: '0 5px 12px rgb(27 57 40 / 8%)',
+        primaryShadow: '0 5px 12px rgb(20 60 74 / 8%)',
         colorBgContainerDisabled: palette['--login-button'],
         colorTextDisabled: palette['--login-on-button'],
         colorBorderDisabled: palette['--login-button'],

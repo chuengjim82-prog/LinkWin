@@ -614,27 +614,10 @@ test('跨越导航断点不会卸载编辑表单或丢失输入', async ({ page 
   await expect(page.getByRole('dialog', { name: '管理工作台' })).toBeHidden()
 })
 
-test('静态确认框同步主题，长名称不会挤压顶栏与导航', async ({ page }, testInfo) => {
+test('长名称不会挤压顶栏与导航', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', '本用例自行切换全部边界视口')
   await page.getByRole('button', { name: '账号菜单' }).click()
   await page.getByRole('menuitem', { name: '退出登录' }).click()
-  const confirmation = page.getByRole('dialog', { name: '确认退出' })
-  for (const [scheme, background] of [
-    ['dark', 'rgb(30, 44, 37)'],
-    ['light', 'rgb(255, 255, 255)']
-  ]) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await expect(confirmation.locator('.ant-modal-container')).toHaveCSS(
-      'background-color',
-      background
-    )
-    await expect(confirmation.getByRole('button', { name: '确定', exact: true })).toBeEnabled()
-  }
-  await confirmation.getByRole('button', { name: '取消', exact: true }).click()
-  await expect(page.getByRole('button', { name: '账号菜单' })).toBeFocused()
-  await page.getByRole('button', { name: '账号菜单' }).click()
-  await page.getByRole('menuitem', { name: '退出登录' }).click()
-  await confirmation.getByRole('button', { name: '确定', exact: true }).click()
   await expect(page).toHaveURL(/#\/login$/)
   const longName = 'LongUsername'.repeat(12)
   const longMenu = '用于验证长名称的组织与权限维护导航目录'

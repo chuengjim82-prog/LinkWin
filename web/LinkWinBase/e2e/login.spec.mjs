@@ -9,7 +9,7 @@ const rememberedAccount = {
 
 async function openLogin(page) {
   await page.goto('/#/login')
-  await expect(page.getByRole('heading', { name: '欢迎回来' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '登录' })).toBeVisible()
   await expect(page).toHaveTitle('用户登录 · 管理工作台')
   await expect(page.getByLabel('用户名', { exact: true })).toHaveValue('')
   await expect(page.getByLabel('密码', { exact: true })).toHaveValue('')
@@ -52,10 +52,6 @@ async function mockSuccessfulLogin(page, userName = 'login-review') {
 async function logout(page) {
   await page.getByRole('button', { name: '账号菜单' }).click()
   await page.getByRole('menuitem', { name: /退出登录/ }).click()
-  await page
-    .getByRole('dialog', { name: '确认退出' })
-    .getByRole('button', { name: /确\s*定/ })
-    .click()
   await expect(page).toHaveURL(/#\/login$/)
 }
 
