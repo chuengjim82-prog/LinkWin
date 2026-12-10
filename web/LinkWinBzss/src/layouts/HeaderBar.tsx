@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Breadcrumb, Button, Dropdown, Modal } from 'antd'
+import { Breadcrumb, Button, Dropdown } from 'antd'
 import {
   LogoutOutlined,
   MenuFoldOutlined,
@@ -40,14 +40,8 @@ export default function HeaderBar({
       label: '退出登录',
       onClick: () => {
         setOpen(false)
-        Modal.confirm({
-          title: '确认退出',
-          content: '确定要退出登录吗？',
-          onOk: () => {
-            clearSession()
-            navigate('/login', { replace: true })
-          }
-        })
+        clearSession()
+        navigate('/login', { replace: true })
       }
     }
   ]
