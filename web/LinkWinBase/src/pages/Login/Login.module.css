@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(440px, 0.88fr);
   min-height: 100dvh;
-  padding: 20px;
+  padding: 0;
   color: var(--login-heading);
   background: var(--login-bg);
 }
@@ -12,9 +12,8 @@
   isolation: isolate;
   overflow: hidden;
   min-height: 660px;
-  border-radius: 24px;
   color: #fff;
-  background: #5f7162;
+  background: #5a7d8c;
 }
 
 .visualImage,
@@ -40,26 +39,11 @@
   z-index: -1;
   background: linear-gradient(
     180deg,
-    rgb(16 36 25 / 22%),
+    rgb(14 36 46 / 22%),
     transparent 25%,
     transparent 42%,
-    rgb(17 36 25 / 68%)
+    rgb(15 38 48 / 68%)
   );
-}
-
-.wordmark {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 36px 40px;
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: 2px;
-}
-
-.wordmark img {
-  width: 36px;
-  height: 36px;
 }
 
 .visualCopy {
@@ -124,39 +108,27 @@
 }
 
 .formHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   margin-bottom: 38px;
 }
 
-.welcomeMark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 28px;
-  border: 1px solid var(--login-border);
-  border-radius: 18px;
-  background: var(--login-field);
-}
-
-.welcomeMark img {
-  width: 34px;
-  height: 34px;
-}
-
 .formTitle {
-  color: var(--login-heading);
-  font-size: 34px;
-  font-weight: 600;
+  color: var(--login-secondary);
+  font-size: 18px;
+  font-weight: 500;
   line-height: 1.4;
   letter-spacing: 1px;
 }
 
 .formDescription {
-  margin-top: 12px;
-  color: var(--login-secondary);
-  font-size: 14px;
-  line-height: 1.7;
+  margin-top: 0;
+  color: var(--login-heading);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 1px;
 }
 
 .storageAlert {
@@ -184,19 +156,24 @@
   margin-top: 16px;
 }
 
+.form {
+  padding-bottom: 150px;
+}
+
 .form .submitItem {
   margin-top: 24px;
   margin-bottom: 0;
 }
 
 .submitButton {
+  height: 54px;
   transition:
     box-shadow 180ms ease,
     transform 180ms ease;
 }
 
 .submitButton:not(:disabled):hover {
-  box-shadow: 0 7px 18px rgb(27 57 40 / 15%);
+  box-shadow: 0 7px 18px rgb(20 60 74 / 15%);
   transform: translateY(-1px);
 }
 
@@ -241,13 +218,10 @@
 @media (max-width: 1050px) {
   .container {
     grid-template-columns: minmax(0, 1fr) minmax(380px, 1fr);
-    padding: 16px;
+    padding: 0;
   }
   .panel {
     padding-inline: 36px;
-  }
-  .wordmark {
-    padding: 28px;
   }
   .visualCopy {
     inset: auto 32px 32px;
@@ -262,28 +236,17 @@
     position: relative;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    padding: 12px;
+    padding: 0;
   }
   .visual {
     min-height: 0;
     height: 200px;
-    border-radius: 18px;
   }
   .visualImage {
     object-position: center 42%;
   }
   .visualShade {
-    background: linear-gradient(180deg, rgb(16 36 25 / 40%), rgb(16 36 25 / 4%) 80%);
-  }
-  .wordmark {
-    gap: 10px;
-    padding: 22px;
-    font-size: 15px;
-    letter-spacing: 1px;
-  }
-  .wordmark img {
-    width: 30px;
-    height: 30px;
+    background: linear-gradient(180deg, rgb(14 36 46 / 40%), rgb(14 36 46 / 4%) 80%);
   }
   .visualCopy {
     display: none;
@@ -300,11 +263,11 @@
     min-height: 32px;
     margin: 0;
     border-radius: 6px;
-    background: rgb(21 43 30 / 48%);
+    background: rgb(16 42 54 / 48%);
     backdrop-filter: blur(8px);
   }
   .header:hover {
-    background: rgb(21 43 30 / 64%);
+    background: rgb(16 42 54 / 64%);
   }
   .header:focus-within {
     outline: 2px solid #fff;
@@ -313,32 +276,20 @@
   .formWrap {
     padding: 36px 0 28px;
   }
-  .welcomeMark {
-    display: none;
-  }
   .formHeading {
     margin-bottom: 28px;
   }
   .formTitle {
-    font-size: 29px;
+    font-size: 16px;
   }
   .formDescription {
-    font-size: 13px;
+    font-size: 28px;
   }
 }
 
 @media (max-width: 360px) {
   .visual {
     height: 168px;
-  }
-  .wordmark {
-    padding: 18px;
-    font-size: 13px;
-    gap: 8px;
-  }
-  .wordmark img {
-    width: 26px;
-    height: 26px;
   }
   .header {
     top: 27px;

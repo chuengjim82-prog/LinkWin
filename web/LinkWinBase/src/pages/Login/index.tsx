@@ -6,7 +6,7 @@ import { login } from '@/api/auth'
 import type { LoginRequest } from '@/types/auth'
 import { useApp } from '@/store/AppContext'
 import ThemeSwitch from '@/components/ThemeSwitch'
-import { appEmblem as loginEmblem, appName, usePageTitle } from '@/branding'
+import { appName, usePageTitle } from '@/branding'
 import courtyard from '@/assets/login-courtyard.jpg'
 import styles from './Login.module.css'
 import type { LoginDestination } from '@/auth/recovery'
@@ -136,10 +136,6 @@ export default function Login() {
         <aside className={styles.visual} aria-label={appName}>
           <img className={styles.visualImage} src={courtyard} alt="" fetchPriority="high" />
           <div className={styles.visualShade} />
-          <div className={styles.wordmark}>
-            <img src={loginEmblem} alt="" />
-            <span>{appName}</span>
-          </div>
           <div className={styles.visualCopy}>
             <span className={styles.visualLine} aria-hidden="true" />
             <p className={styles.visualTitle}>
@@ -161,13 +157,10 @@ export default function Login() {
           </header>
           <section className={styles.formWrap} aria-labelledby="login-form-title">
             <div className={styles.formHeading}>
-              <div className={styles.welcomeMark} aria-hidden="true">
-                <img src={loginEmblem} alt="" />
-              </div>
               <h1 id="login-form-title" className={styles.formTitle}>
-                欢迎回来
+                登录
               </h1>
-              <p className={styles.formDescription}>登录你的账号，继续今天的工作。</p>
+              <p className={styles.formDescription}>{appName}</p>
             </div>
             {session.storageError && (
               <Alert
