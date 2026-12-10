@@ -51,7 +51,7 @@ function formatSize(size?: number) {
 }
 
 export default function FilesPage() {
-  usePageTitle('文件')
+  usePageTitle('文件列表')
   const [buckets, setBuckets] = useState<Bucket[]>([])
   const [draftBucketId, setDraftBucketId] = useState<number>()
   const [bucketId, setBucketId] = useState<number>()

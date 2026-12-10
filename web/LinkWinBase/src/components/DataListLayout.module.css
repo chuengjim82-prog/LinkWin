@@ -3,7 +3,7 @@
   flex: 1 1 0;
   flex-direction: column;
   width: 100%;
-  gap: 0;
+  gap: 12px;
   min-height: min-content;
   padding-bottom: 0;
 }
@@ -13,7 +13,6 @@
   padding: 12px;
   background: var(--app-surface);
   border: 0;
-  border-bottom: 1px solid var(--app-border-soft);
   border-radius: 0;
 }
 
@@ -41,7 +40,6 @@
   flex: 0 0 auto;
   align-items: center;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--app-border-soft);
 }
 
 .toolbarActions {
@@ -118,6 +116,9 @@
   margin-inline-start: 0;
 }
 @media (max-width: 767px) {
+  .container {
+    gap: 12px;
+  }
   .paginationBar {
     padding: 12px;
   }

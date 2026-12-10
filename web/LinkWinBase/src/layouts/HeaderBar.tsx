@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Breadcrumb, Button, Dropdown, Modal } from 'antd'
+import { Breadcrumb, Button, Dropdown } from 'antd'
 import {
   LogoutOutlined,
   MenuFoldOutlined,
@@ -33,10 +33,8 @@ export default function HeaderBar({
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const focusFrameRef = useRef<number | null>(null)
-  const confirmationRef = useRef<ReturnType<typeof Modal.confirm> | null>(null)
   useEffect(
     () => () => {
-      confirmationRef.current?.destroy()
       if (focusFrameRef.current !== null) cancelAnimationFrame(focusFrameRef.current)
     },
     []
@@ -53,12 +51,7 @@ export default function HeaderBar({
 
   const handleLogout = () => {
     setOpen(false)
-    confirmationRef.current = Modal.confirm({
-      title: '确认退出',
-      content: '确定要退出登录吗？',
-      afterClose: restoreButtonFocus,
-      onOk: logout
-    })
+    void logout()
   }
 
   const userMenuItems: MenuProps['items'] = [

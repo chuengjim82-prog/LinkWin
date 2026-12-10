@@ -73,15 +73,25 @@ public static class DevDataSeeder
             .ToOneAsync();
         var fileId = parent?.Id ?? await AddAsync(fsql, 0, "file", "文件服务", CrudMenuType.Directory, "FolderOutlined", null, 30);
         await EnsureMenuAsync(fsql, fileId, "file.buckets", "存储桶", "CloudServerOutlined", "/file/buckets", 10);
-        await EnsureMenuAsync(fsql, fileId, "file.files", "文件", "FileOutlined", "/file/files", 20);
+        await EnsureMenuAsync(fsql, fileId, "file.files", "文件列表", "FileOutlined", "/file/files", 20);
     }
 
     static async Task EnsureMenuAsync(
         IFreeSql fsql, long parentId, string code, string name, string icon, string route, int sort)
     {
-        var exists = await fsql.Select<CrudMenu>().AnyAsync(x => !x.IsDeleted && x.MenuCode == code);
-        if (!exists)
+        var existing = await fsql.Select<CrudMenu>()
+            .Where(x => !x.IsDeleted && x.MenuCode == code)
+            .ToOneAsync();
+        if (existing == null)
+        {
             await AddAsync(fsql, parentId, code, name, CrudMenuType.Menu, icon, route, sort);
+            return;
+        }
+        if (existing.MenuName == name) return;
+        await fsql.Update<CrudMenu>()
+            .Set(x => x.MenuName, name)
+            .Where(x => x.Id == existing.Id)
+            .ExecuteAffrowsAsync();
     }
 
     static async Task<long> AddAsync(
