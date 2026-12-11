@@ -13,7 +13,8 @@
   padding: 12px;
   background: var(--app-surface);
   border: 0;
-  border-radius: 0;
+  border-radius: 8px;
+  overflow: clip;
 }
 
 .tablePanel {
@@ -24,7 +25,8 @@
   min-height: min-content;
   background: var(--app-surface);
   border: 0;
-  border-radius: 0;
+  border-radius: 8px;
+  overflow: clip;
 }
 
 .tableContents {
@@ -47,6 +49,7 @@
 }
 
 .tableViewport {
+  margin: 12px 12px 0;
   flex: 1 0 240px;
   /* 不让数据行的固有高度撑开列表；空间不足时由主内容区滚动。 */
   height: 0;

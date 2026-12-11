@@ -32,7 +32,43 @@ export default function DataListLayout({
 }: DataListLayoutProps) {
   const contentRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
+  const viewportRef = useRef<HTMLDivElement>(null)
   const ownsFocusRef = useRef(false)
+
+  const setViewportRef = (node: HTMLDivElement | null) => {
+    viewportRef.current = node
+    if (typeof tableViewportRef === 'function') tableViewportRef(node)
+    else if (tableViewportRef) tableViewportRef.current = node
+  }
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport) return
+
+    const measure = () => {
+      const header = viewport.querySelector<HTMLElement>('.ant-table-header, .ant-table-thead')
+      viewport.style.setProperty(
+        '--table-empty-height',
+        `${Math.max(0, viewport.clientHeight - (header?.offsetHeight ?? 0) - 1)}px`
+      )
+    }
+
+    const observer = new ResizeObserver(measure)
+    observer.observe(viewport)
+    const watch = () => {
+      viewport.querySelectorAll<HTMLElement>('.ant-table, .ant-table-header, .ant-table-thead').forEach((node) => {
+        observer.observe(node)
+      })
+      measure()
+    }
+    watch()
+    const mutations = new MutationObserver(watch)
+    mutations.observe(viewport, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      mutations.disconnect()
+    }
+  }, [loading])
 
   useEffect(() => {
     const trackOverlayFocus = (event: FocusEvent) => {
@@ -75,7 +111,7 @@ export default function DataListLayout({
               <div className={styles.toolbarActions}>{toolbar}</div>
             </div>
           )}
-          <div ref={tableViewportRef} className={styles.tableViewport}>
+          <div ref={setViewportRef} className={styles.tableViewport}>
             {table}
           </div>
           {horizontalScrollbar}

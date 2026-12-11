@@ -25,7 +25,7 @@
   gap: 12px;
   height: 48px;
   padding: 0 16px;
-  background: var(--app-nav-selected);
+  background: var(--app-field);
   border-bottom: 0;
   color: var(--app-heading);
   font-size: 17px;
