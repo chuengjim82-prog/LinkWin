@@ -3,14 +3,18 @@ import type { PagedQuery } from './api'
 /** Bzss 传输契约：与后端 DTO 对齐；日期为 JSON 字符串，可空属性仍会出现在响应中。 */
 export interface CompanyDto {
   id: number
-  nameCn: string | null
-  nameEn: string | null
-  registratioNo: string | null
-  legalName: string | null
-  countryId: number | null
-  regDate: string | null
-  classify: number | null
-  currency: string | null
+  statusI: number
+  statusS: string
+  enName: string
+  cnName: string
+  crNumber: string
+  legalMan: string
+  regDate: string
+  countryId: number
+  cityName: string
+  address: string
+  phone: string
+  email: string
   remark: string | null
   isDeleted: boolean
   creatorId: number
@@ -25,30 +29,311 @@ export interface CompanyDto {
 }
 
 export interface CompanyCreateDto {
-  nameCn: string | null
-  nameEn: string | null
-  registratioNo: string | null
-  legalName: string | null
-  countryId: number | null
-  regDate: string | null
-  classify: number | null
-  currency: string | null
+  statusI: number
+  statusS: string
+  enName: string
+  cnName: string
+  crNumber: string
+  legalMan: string
+  regDate: string
+  countryId: number
+  cityName: string
+  address: string
+  phone: string
+  email: string
   remark: string | null
 }
 
 export interface CompanyUpdateDto {
-  nameCn: string | null
-  nameEn: string | null
-  registratioNo: string | null
-  legalName: string | null
-  countryId: number | null
-  regDate: string | null
-  classify: number | null
-  currency: string | null
+  statusI: number
+  statusS: string
+  enName: string
+  cnName: string
+  crNumber: string
+  legalMan: string
+  regDate: string
+  countryId: number
+  cityName: string
+  address: string
+  phone: string
+  email: string
   remark: string | null
 }
 
 export type CompanyQueryDto = PagedQuery
+
+export interface CountryDto {
+  id: number
+  code2: string
+  code3: string
+  cnName: string
+  enName: string
+  currency: string
+  timeZone: number
+  remark: string | null
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface CountryCreateDto {
+  code2: string
+  code3: string
+  cnName: string
+  enName: string
+  currency: string
+  timeZone: number
+  remark: string | null
+}
+
+export interface CountryUpdateDto {
+  code2: string
+  code3: string
+  cnName: string
+  enName: string
+  currency: string
+  timeZone: number
+  remark: string | null
+}
+
+export type CountryQueryDto = PagedQuery
+
+export interface CityDto {
+  id: number
+  nameEn: string
+  nameLc: string
+  countryId: number
+  remark: string | null
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface CityCreateDto {
+  nameEn: string
+  nameLc: string
+  countryId: number
+  remark: string | null
+}
+
+export interface CityUpdateDto {
+  nameEn: string
+  nameLc: string
+  countryId: number
+  remark: string | null
+}
+
+export type CityQueryDto = PagedQuery
+
+export interface CustomerDto {
+  id: number
+  code: string
+  nameEn: string
+  nameCn: string
+  countryId: number
+  cityName: string | null
+  contact: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  saleManId: number | null
+  mercherId: number | null
+  remark: string | null
+  isActived: boolean
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface CustomerCreateDto {
+  code: string
+  nameEn: string
+  nameCn: string
+  countryId: number
+  cityName: string | null
+  contact: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  saleManId: number | null
+  mercherId: number | null
+  remark: string | null
+  isActived: boolean
+}
+
+export interface CustomerUpdateDto {
+  code: string
+  nameEn: string
+  nameCn: string
+  countryId: number
+  cityName: string | null
+  contact: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  saleManId: number | null
+  mercherId: number | null
+  remark: string | null
+  isActived: boolean
+}
+
+export type CustomerQueryDto = PagedQuery
+
+export interface CsReceiverDto {
+  id: number
+  customerId: number
+  countryId: number
+  contact: string
+  phone: string
+  address: string
+  isActived: boolean
+  remark: string | null
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface CsReceiverCreateDto {
+  customerId: number
+  countryId: number
+  contact: string
+  phone: string
+  address: string
+  isActived: boolean
+  remark: string | null
+}
+
+export interface CsReceiverUpdateDto {
+  customerId: number
+  countryId: number
+  contact: string
+  phone: string
+  address: string
+  isActived: boolean
+  remark: string | null
+}
+
+export type CsReceiverQueryDto = PagedQuery
+
+export interface SupplierDto {
+  id: number
+  code: string
+  nameEn: string
+  nameCn: string
+  nameLc: string
+  countryId: number
+  suppType: string
+  contact: string | null
+  phone: string | null
+  webUrl: string | null
+  address: string | null
+  remark: string | null
+  isActived: boolean
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface SupplierCreateDto {
+  code: string
+  nameEn: string
+  nameCn: string
+  nameLc: string
+  countryId: number
+  suppType: string
+  contact: string | null
+  phone: string | null
+  webUrl: string | null
+  address: string | null
+  remark: string | null
+  isActived: boolean
+}
+
+export interface SupplierUpdateDto {
+  code: string
+  nameEn: string
+  nameCn: string
+  nameLc: string
+  countryId: number
+  suppType: string
+  contact: string | null
+  phone: string | null
+  webUrl: string | null
+  address: string | null
+  remark: string | null
+  isActived: boolean
+}
+
+export type SupplierQueryDto = PagedQuery
+
+export interface CurrencyDto {
+  id: number
+  code: string
+  name: string
+  symbol: string
+  remark: string | null
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface CurrencyCreateDto {
+  code: string
+  name: string
+  symbol: string
+  remark: string | null
+}
+
+export interface CurrencyUpdateDto {
+  code: string
+  name: string
+  symbol: string
+  remark: string | null
+}
+
+export type CurrencyQueryDto = PagedQuery
 
 export interface ProjectDto {
   id: number

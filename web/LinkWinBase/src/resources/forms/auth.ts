@@ -97,7 +97,6 @@ export function userToUpdate(values: UserForm): UserUpdateDto {
 }
 
 export interface AppsInfoForm {
-  parentId: number | null | undefined
   appsCode: string
   appsName: string
   appKey: string
@@ -107,7 +106,6 @@ export interface AppsInfoForm {
 
 export function appsInfoToForm(row?: AppsInfoDto): AppsInfoForm {
   return {
-    parentId: row?.parentId ?? null,
     appsCode: row?.appsCode ?? '',
     appsName: row?.appsName ?? '',
     appKey: row?.appKey ?? '',
@@ -118,7 +116,6 @@ export function appsInfoToForm(row?: AppsInfoDto): AppsInfoForm {
 
 export function appsInfoToCreate(values: AppsInfoForm): AppsInfoCreateDto {
   return {
-    parentId: nullableNumber(values.parentId, '上级'),
     appsCode: values.appsCode,
     appsName: values.appsName,
     appKey: values.appKey,
@@ -129,7 +126,6 @@ export function appsInfoToCreate(values: AppsInfoForm): AppsInfoCreateDto {
 
 export function appsInfoToUpdate(values: AppsInfoForm): AppsInfoUpdateDto {
   return {
-    parentId: nullableNumber(values.parentId, '上级'),
     appsCode: values.appsCode,
     appsName: values.appsName,
     appKey: values.appKey,
@@ -257,6 +253,7 @@ export function crudItemToUpdate(values: CrudItemForm): CrudItemUpdateDto {
 }
 
 export interface CrudMenuForm {
+  appsId: number | null
   crudId: number | null
   parentId: number | null | undefined
   menuCode: string
@@ -274,6 +271,7 @@ export interface CrudMenuForm {
 
 export function crudMenuToForm(row?: CrudMenuDto): CrudMenuForm {
   return {
+    appsId: row?.appsId ?? null,
     crudId: row?.crudId ?? null,
     parentId: row?.parentId ?? 0,
     menuCode: row?.menuCode ?? '',
@@ -306,6 +304,7 @@ function requiredCrudMenuType(value: unknown): CrudMenuType {
 
 export function crudMenuToCreate(values: CrudMenuForm): CrudMenuCreateDto {
   return {
+    appsId: nullableNumber(values.appsId, '应用'),
     crudId: nullableNumber(values.crudId, '所属功能'),
     parentId: requiredNumber(values.parentId, '上级'),
     menuCode: values.menuCode,
@@ -324,6 +323,7 @@ export function crudMenuToCreate(values: CrudMenuForm): CrudMenuCreateDto {
 
 export function crudMenuToUpdate(values: CrudMenuForm): CrudMenuUpdateDto {
   return {
+    appsId: nullableNumber(values.appsId, '应用'),
     crudId: nullableNumber(values.crudId, '所属功能'),
     parentId: requiredNumber(values.parentId, '上级'),
     menuCode: values.menuCode,

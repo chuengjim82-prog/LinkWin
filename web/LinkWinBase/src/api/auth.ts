@@ -1,3 +1,4 @@
+import { appsCode } from '@/branding'
 import { apiGet, apiPost, invalidApiResponse } from './request'
 import type { LoginRequest, LoginResult, MenuNode } from '@/types/auth'
 
@@ -43,7 +44,7 @@ function isMenuTree(value: unknown): value is MenuNode[] {
 }
 
 export async function fetchMenuTree() {
-  const result = await apiGet<unknown>('/auth/menus')
+  const result = await apiGet<unknown, { appsCode: string }>('/auth/menus', { appsCode })
   if (!isMenuTree(result)) return invalidApiResponse()
   return result
 }

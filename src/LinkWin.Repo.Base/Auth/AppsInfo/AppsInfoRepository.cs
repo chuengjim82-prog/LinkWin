@@ -13,6 +13,11 @@ public partial class AppsInfoRepository : RepositoryBase<AppsInfo>, IAppsInfoRep
         : base(fsql, currentUser) { }
 
     public Task<AppsInfo?> GetAsync(long id) => GetByIdAsync(id);
+    public async Task<AppsInfo?> GetByCodeAsync(string appsCode)
+    {
+        AppsInfo? app = await Repo.Select.Where(x => !x.IsDeleted && x.AppsCode == appsCode).FirstAsync();
+        return app;
+    }
     public Task<long> InsertAsync(AppsInfo entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(AppsInfo entity) => UpdateEntityAsync(entity);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);

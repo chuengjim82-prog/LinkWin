@@ -64,6 +64,30 @@ import type {
   CompanyCreateDto,
   CompanyUpdateDto,
   CompanyQueryDto,
+  CountryDto,
+  CountryCreateDto,
+  CountryUpdateDto,
+  CountryQueryDto,
+  CityDto,
+  CityCreateDto,
+  CityUpdateDto,
+  CityQueryDto,
+  CustomerDto,
+  CustomerCreateDto,
+  CustomerUpdateDto,
+  CustomerQueryDto,
+  CsReceiverDto,
+  CsReceiverCreateDto,
+  CsReceiverUpdateDto,
+  CsReceiverQueryDto,
+  SupplierDto,
+  SupplierCreateDto,
+  SupplierUpdateDto,
+  SupplierQueryDto,
+  CurrencyDto,
+  CurrencyCreateDto,
+  CurrencyUpdateDto,
+  CurrencyQueryDto,
   ProjectDto,
   ProjectCreateDto,
   ProjectUpdateDto,
@@ -72,12 +96,12 @@ import type {
 export const userApi = createCrudApi<UserDto, UserCreateDto, UserUpdateDto, UserQueryDto>(
   '/auth/users'
 )
-export const appsInfoApi = withAll(
-  createCrudApi<AppsInfoDto, AppsInfoCreateDto, AppsInfoUpdateDto, AppsInfoQueryDto>(
-    '/auth/apps-infos'
-  ),
-  { all: true }
-)
+export const appsInfoApi = createCrudApi<
+  AppsInfoDto,
+  AppsInfoCreateDto,
+  AppsInfoUpdateDto,
+  AppsInfoQueryDto
+>('/auth/apps-infos')
 export const appsUserApi = createCrudApi<
   AppsUserDto,
   AppsUserCreateDto,
@@ -143,7 +167,40 @@ export const companyApi = createCrudApi<
   CompanyCreateDto,
   CompanyUpdateDto,
   CompanyQueryDto
->('/bass/companies')
+>('/base/company')
+export const countryApi = createCrudApi<
+  CountryDto,
+  CountryCreateDto,
+  CountryUpdateDto,
+  CountryQueryDto
+>('/base/country')
+export const cityApi = createCrudApi<CityDto, CityCreateDto, CityUpdateDto, CityQueryDto>(
+  '/base/city'
+)
+export const customerApi = createCrudApi<
+  CustomerDto,
+  CustomerCreateDto,
+  CustomerUpdateDto,
+  CustomerQueryDto
+>('/base/customer')
+export const csReceiverApi = createCrudApi<
+  CsReceiverDto,
+  CsReceiverCreateDto,
+  CsReceiverUpdateDto,
+  CsReceiverQueryDto
+>('/base/cs-receiver')
+export const supplierApi = createCrudApi<
+  SupplierDto,
+  SupplierCreateDto,
+  SupplierUpdateDto,
+  SupplierQueryDto
+>('/base/supplier')
+export const currencyApi = createCrudApi<
+  CurrencyDto,
+  CurrencyCreateDto,
+  CurrencyUpdateDto,
+  CurrencyQueryDto
+>('/base/currency')
 export const projectApi = createCrudApi<
   ProjectDto,
   ProjectCreateDto,

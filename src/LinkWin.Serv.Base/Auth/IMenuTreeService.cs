@@ -5,5 +5,5 @@ namespace LinkWin.Serv.Base.Auth;
 
 public interface IMenuTreeService : IService
 {
-    Task<List<MenuTreeDto>> GetMenuTreeAsync();
+    Task<List<MenuTreeDto>> GetMenuTreeAsync(string? appsCode);
 }

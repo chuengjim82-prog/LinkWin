@@ -14,5 +14,5 @@ public class RbacController : ControllerBase
     public RbacController(IMenuTreeService menu) => _menu = menu;
 
     [HttpGet("menus")]
-    public Task<List<MenuTreeDto>> Menus() => _menu.GetMenuTreeAsync();
+    public Task<List<MenuTreeDto>> Menus([FromQuery] string? appsCode) => _menu.GetMenuTreeAsync(appsCode);
 }

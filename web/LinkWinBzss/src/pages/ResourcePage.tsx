@@ -33,7 +33,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
     try {
       const query = new URLSearchParams({ page: String(page), size: String(pageSize) })
       if (keyword.trim()) query.set('keyword', keyword.trim())
-      const data = await api<Page>(`/bzss/api${resource.path}?${query.toString()}`)
+      const data = await api<Page>(`${resource.apiRoot ?? '/bzss/api'}${resource.path}?${query.toString()}`)
       setRows(data.items ?? [])
       setTotal(data.total ?? 0)
     } catch (error) {
@@ -53,13 +53,17 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
   }, [load])
 
   function openCreate() {
-    setInitialValues({})
+    const values: FormValues = {}
+    for (const field of resource.fields) {
+      if (field.defaultValue !== undefined) values[field.name] = field.defaultValue
+    }
+    setInitialValues(values)
     setEditing(null)
   }
 
   function openEdit(row: Row) {
     const values: FormValues = {}
-    for (const field of resource.fields) values[field.name] = row[field.name] as FormValues[string]
+    for (const field of resource.fields) values[field.name] = toFormValue(field, row[field.name])
     setInitialValues(values)
     setEditing(row)
   }
@@ -70,9 +74,9 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
     setSaving(true)
     try {
       if (editing) {
-        await api(`/bzss/api${resource.path}/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) })
+        await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) })
       } else {
-        await api(`/bzss/api${resource.path}`, { method: 'POST', body: JSON.stringify(body) })
+        await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}`, { method: 'POST', body: JSON.stringify(body) })
       }
       setEditing(undefined)
       message.success('保存成功')
@@ -86,7 +90,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
 
   async function remove(row: Row) {
     try {
-      await api(`/bzss/api${resource.path}/${row.id}`, { method: 'DELETE' })
+      await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}/${row.id}`, { method: 'DELETE' })
       message.success('删除成功')
       await load()
     } catch (error) {
@@ -100,7 +104,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
       title: column.title,
       width: 160,
       ellipsis: true,
-      render: (value: unknown) => (typeof value === 'boolean' ? (value ? '是' : '否') : (value ?? ''))
+      render: (value: unknown) => displayValue(resource, column.dataIndex, value)
     })),
     {
       title: '操作',
@@ -283,6 +287,8 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
                 <InputNumber style={{ width: '100%' }} />
               ) : field.type === 'bool' ? (
                 <Switch />
+              ) : field.type === 'date' ? (
+                <Input type="date" />
               ) : (
                 <Input />
               )}
@@ -294,11 +300,27 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
   )
 }
 
+function displayValue(resource: ResourceDef, name: string, value: unknown) {
+  if (typeof value === 'boolean') return value ? '是' : '否'
+  const field = resource.fields.find((item) => item.name === name)
+  if (field?.type === 'date' && typeof value === 'string') return value.slice(0, 10)
+  return value ?? ''
+}
+
+function toFormValue(field: FieldDef, value: unknown): FormValues[string] {
+  if (field.type === 'date' && typeof value === 'string') return value.slice(0, 10)
+  return value as FormValues[string]
+}
+
 function normalize(field: FieldDef, value: FormValues[string]) {
   if (field.type === 'bool') return Boolean(value)
   if (field.type === 'number') {
     if (value === undefined || value === null || value === '') return null
     return Number(value)
+  }
+  if (field.type === 'date') {
+    if (typeof value !== 'string' || value.trim() === '') return null
+    return `${value.trim()}T00:00:00`
   }
   if (typeof value !== 'string' || value.trim() === '') return field.required ? '' : null
   return value.trim()

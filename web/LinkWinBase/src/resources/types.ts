@@ -100,6 +100,8 @@ export interface ResourceDef<E extends Entity, F extends object, C, U> {
   toForm: (row?: E) => F
   toCreate: (values: F) => C
   toUpdate: (values: F) => U
+  /** 查询栏提供应用下拉，选中后随查询一起筛选。 */
+  queryApps?: boolean
   relations?: {
     departmentId?: (row: E) => number | null
     appsId?: (row: E) => number | null

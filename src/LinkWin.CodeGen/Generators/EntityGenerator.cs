@@ -52,6 +52,15 @@ public class EntityGenerator
             var defaultInit = type == "string" ? " = \"\";" : "";
             sb.AppendLine($"    public {type} {c.Name} {{ get; set; }}{defaultInit}");
             sb.AppendLine();
+            if (c.IsPrimaryKey && c.Name.Equals("Id", StringComparison.OrdinalIgnoreCase) && type != "long")
+            {
+                sb.AppendLine("    long IEntity.Id");
+                sb.AppendLine("    {");
+                sb.AppendLine("        get => Id;");
+                sb.AppendLine($"        set => Id = checked(({type})value);");
+                sb.AppendLine("    }");
+                sb.AppendLine();
+            }
         }
         // 补齐 IAuditEntity 要求但 DB 表缺失的字段（不参与持久化）
         foreach (var (name, type) in RequiredAuditFields)

@@ -91,7 +91,7 @@ const cases = [
     name: '查询变量不能反向扩大非树资源的查询契约',
     code: 'withAll(userApi, allQuery)'
   },
-  { name: '全量查询不能配置为 false', code: 'withAll(appsInfoApi, { all: false })' },
+  { name: '全量查询不能配置为 false', code: 'withAll(crudMenuApi, { all: false })' },
   {
     name: '响应可空属性不等于可省略',
     code: 'const { remark, ...withoutRemark } = userRecord; void remark; const incomplete: UserDto = withoutRemark; void incomplete'
@@ -128,11 +128,11 @@ field.form('remark', '备注', { kind: 'textarea' }, row => row.remark)
 fieldsFor<CompanyDto, CompanyForm>().form('regDate', '注册日期', { kind: 'date' }, row => row.regDate)
 appsUserField.form('userId', '用户', { kind: 'number', numberKind: 'safeInteger', formControl: 'user' }, row => row.userId)
 const allQuery = { all: true } as const
-withAll(appsInfoApi, allQuery).all()
+withAll(crudMenuApi, allQuery).all()
 userApi.update(1, { ...userCreate, password: null })
-appsInfoApi.all()
+crudMenuApi.all()
 companyApi.create(companyToCreate(companyForm))
-companyApi.create(companyToCreate({ ...companyForm, countryId: '9007199254740991', classify: '-1' }))
+companyApi.create(companyToCreate({ ...companyForm, countryId: '9007199254740991', statusI: '-1' }))
 `
 const source = prelude + cases.map(({ code }) => `{ ${code} }`).join('\n')
 const firstLine = prelude.split('\n').length - 1

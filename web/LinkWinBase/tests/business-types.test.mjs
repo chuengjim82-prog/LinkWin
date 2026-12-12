@@ -52,12 +52,88 @@ test('用户编辑空密码省略；输入新密码按原文提交', () => {
   )
 })
 
+test('城市信息要求英文名、本地名和国家', () => {
+  const form = bzssForms.cityToForm()
+  assert.throws(() => bzssForms.cityToCreate(form), /请填写国家/)
+  const created = bzssForms.cityToCreate({
+    ...form,
+    nameEn: 'Shanghai',
+    nameLc: '上海',
+    countryId: '8'
+  })
+  assert.equal(created.nameEn, 'Shanghai')
+  assert.equal(created.nameLc, '上海')
+  assert.equal(created.countryId, 8)
+  assert.equal(created.remark, '')
+})
+
+test('供应商信息要求编码、中文名、英文名、本地名和国家，网址可空', () => {
+  const form = bzssForms.supplierToForm()
+  assert.throws(() => bzssForms.supplierToCreate(form), /请填写国家/)
+  const created = bzssForms.supplierToCreate({
+    ...form,
+    code: 'S001',
+    nameCn: '示例供应商',
+    nameEn: 'Sample',
+    nameLc: '示例供应商',
+    countryId: '8',
+    suppType: '工厂'
+  })
+  assert.equal(created.code, 'S001')
+  assert.equal(created.nameEn, 'Sample')
+  assert.equal(created.nameCn, '示例供应商')
+  assert.equal(created.nameLc, '示例供应商')
+  assert.equal(created.countryId, 8)
+  assert.equal(created.suppType, '工厂')
+  assert.equal(created.webUrl, '')
+  assert.equal(created.isActived, true)
+  assert.equal(bzssForms.supplierToForm({ isActived: false }).isActived, false)
+})
+
+test('客户收货地址要求客户、国家和地址信息', () => {
+  const form = bzssForms.csReceiverToForm()
+  assert.throws(() => bzssForms.csReceiverToCreate(form), /请填写客户/)
+  const created = bzssForms.csReceiverToCreate({
+    ...form,
+    customerId: '3',
+    countryId: '8',
+    contact: '张三',
+    phone: '13800000000',
+    address: '示例路 1 号'
+  })
+  assert.equal(created.customerId, 3)
+  assert.equal(created.countryId, 8)
+  assert.equal(created.contact, '张三')
+  assert.equal(created.remark, '')
+  assert.equal(created.isActived, false)
+})
+
+test('客户信息要求编码、名称和国家，业务员和跟单员可空', () => {
+  const form = bzssForms.customerToForm()
+  assert.equal(form.countryId, null)
+  assert.equal(form.saleManId, null)
+  assert.throws(() => bzssForms.customerToCreate(form), /请填写国家/)
+  const created = bzssForms.customerToCreate({
+    ...form,
+    code: 'C001',
+    nameCn: '示例客户',
+    nameEn: 'Sample',
+    countryId: '8',
+    saleManId: '12'
+  })
+  assert.equal(created.code, 'C001')
+  assert.equal(created.nameCn, '示例客户')
+  assert.equal(created.countryId, 8)
+  assert.equal(created.saleManId, 12)
+  assert.equal(created.mercherId, null)
+  assert.equal(created.isActived, true)
+  assert.equal(bzssForms.customerToForm({ isActived: false }).isActived, false)
+})
+
 test('应用密钥编辑保留原值，转换不套用用户密码的省略规则', () => {
-  const form = authForms.appsInfoToForm({ appSecret: 'original', parentId: 0 })
+  const form = authForms.appsInfoToForm({ appSecret: 'original' })
   assert.equal(authForms.appsInfoToUpdate(form).appSecret, 'original')
   assert.equal(authForms.appsInfoToUpdate({ ...form, appSecret: '' }).appSecret, '')
-  assert.equal(form.parentId, 0)
-  assert.equal(authForms.appsInfoToForm().parentId, null)
   assert.equal(authForms.crudInfoToForm().parentId, 0)
 })
 
@@ -106,6 +182,23 @@ test('树保持稳定排序、搜索祖先与后代，并排除自身与后代�
     trees.parentOptions(model, 2, 1).map((option) => option.value),
     [1, 3]
   )
+})
+
+test('应用筛选只保留所选应用，关键字仍带出同应用的祖先与后代', () => {
+  const model = trees.buildTree(
+    [
+      row(1, 0, '根'),
+      row(2, 1, '分支'),
+      row(3, 2, '叶子'),
+      row(4, 1, '其他应用', 2)
+    ],
+    treeConfig
+  )
+  assert.deepEqual([...trees.treeView(model, '', 1).visible].sort(), [1, 2, 3])
+  const view = trees.treeView(model, '叶子', 1)
+  assert.deepEqual([...view.matches], [3])
+  assert.deepEqual([...view.visible].sort(), [1, 2, 3])
+  assert.deepEqual([...trees.treeView(model, '', 2).visible], [4])
 })
 
 test('孤儿、自环、无根环和跨应用父链归入异常分组，不假扮实体', () => {

@@ -143,24 +143,32 @@ export function ancestors<E extends Entity>(model: TreeModel<E>, id: number) {
   return found
 }
 
-export function treeView<E extends Entity>(model: TreeModel<E>, keyword: string) {
+function sameApp<E extends Entity>(model: TreeModel<E>, id: number, appsId: number | null) {
+  if (appsId == null) return true
+  const row = model.byId.get(id)
+  return !!row && model.config.appId?.(row) === appsId
+}
+
+export function treeView<E extends Entity>(
+  model: TreeModel<E>,
+  keyword: string,
+  appsId: number | null = null
+) {
   const needle = keyword.trim().toLowerCase()
   const matches = new Set<number>()
   for (const row of model.sorted) {
-    if (
+    const textMatched =
       !needle ||
       model.config.searchFields.some((field) =>
         fieldText(row[field] ?? '')
           .toLowerCase()
           .includes(needle)
       )
-    ) {
-      matches.add(Number(row.id))
-    }
+    if (textMatched && sameApp(model, Number(row.id), appsId)) matches.add(Number(row.id))
   }
   const visible = new Set(matches)
   if (needle) {
-    // 分别遍历一次上下两个方向，避免父级命中时重复扫描整条分支。
+    // 分别遍历一次上下两个方向，避免父级命中时重复扫描整条分支。应用筛选不带出其他应用。
     for (const direction of ['up', 'down'] as const) {
       const seen = new Set<number>()
       const pending = [...matches]
@@ -169,6 +177,7 @@ export function treeView<E extends Entity>(model: TreeModel<E>, keyword: string)
         if (id === undefined) break
         if (seen.has(id)) continue
         seen.add(id)
+        if (!sameApp(model, id, appsId)) continue
         visible.add(id)
         const next = direction === 'up' ? [parentIdOf(model, id)] : (model.children.get(id) ?? [])
         for (const child of next) if (model.byId.has(child)) pending.push(child)

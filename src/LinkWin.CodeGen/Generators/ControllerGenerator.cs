@@ -17,6 +17,8 @@ public class ControllerGenerator
 
         var moduleLower = t.Module.ToLowerInvariant();
         var resource = Naming.ToKebabPlural(t.EntityName);
+        var idType = TypeMapper.IdClrType(t);
+        var idRoute = TypeMapper.IdRouteConstraint(idType);
 
         var sb = new StringBuilder();
         sb.AppendLine("using Microsoft.AspNetCore.Authorization;");
@@ -38,17 +40,17 @@ public class ControllerGenerator
         sb.AppendLine($"    [HttpGet]");
         sb.AppendLine($"    public Task<PagedResult<{t.EntityName}Dto>> Page([FromQuery] {t.EntityName}QueryDto q) => _svc.PageAsync(q);");
         sb.AppendLine();
-        sb.AppendLine($"    [HttpGet(\"{{id:long}}\")]");
-        sb.AppendLine($"    public Task<{t.EntityName}Dto?> Get(long id) => _svc.GetAsync(id);");
+        sb.AppendLine($"    [HttpGet(\"{{id:{idRoute}}}\")]");
+        sb.AppendLine($"    public Task<{t.EntityName}Dto?> Get({idType} id) => _svc.GetAsync(id);");
         sb.AppendLine();
         sb.AppendLine($"    [HttpPost]");
-        sb.AppendLine($"    public Task<long> Create([FromBody] {t.EntityName}CreateDto dto) => _svc.CreateAsync(dto);");
+        sb.AppendLine($"    public Task<{idType}> Create([FromBody] {t.EntityName}CreateDto dto) => _svc.CreateAsync(dto);");
         sb.AppendLine();
-        sb.AppendLine($"    [HttpPut(\"{{id:long}}\")]");
-        sb.AppendLine($"    public Task Update(long id, [FromBody] {t.EntityName}UpdateDto dto) => _svc.UpdateAsync(id, dto);");
+        sb.AppendLine($"    [HttpPut(\"{{id:{idRoute}}}\")]");
+        sb.AppendLine($"    public Task Update({idType} id, [FromBody] {t.EntityName}UpdateDto dto) => _svc.UpdateAsync(id, dto);");
         sb.AppendLine();
-        sb.AppendLine($"    [HttpDelete(\"{{id:long}}\")]");
-        sb.AppendLine($"    public Task Delete(long id) => _svc.DeleteAsync(id);");
+        sb.AppendLine($"    [HttpDelete(\"{{id:{idRoute}}}\")]");
+        sb.AppendLine($"    public Task Delete({idType} id) => _svc.DeleteAsync(id);");
         sb.AppendLine("}");
 
         File.WriteAllText(file, sb.ToString());

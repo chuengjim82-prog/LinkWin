@@ -10,8 +10,8 @@ public partial class CrudMenuService
     public Task<long> CreateAsync(CrudMenuCreateDto dto)
         => _repo.WithHierarchyAsync(async session =>
         {
-            HierarchyRules.ValidateParent(session.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, null)),
-                0, dto.ParentId, null, false);
+            var nodes = session.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, x.AppsId));
+            HierarchyRules.ValidateParent(nodes, 0, dto.ParentId, dto.AppsId, true);
             return await session.InsertAsync(dto.Adapt<CrudMenu>());
         });
 
@@ -20,8 +20,9 @@ public partial class CrudMenuService
         {
             var current = session.Items.FirstOrDefault(x => x.Id == id)
                 ?? throw new BusinessException("记录不存在", 404);
-            HierarchyRules.ValidateParent(session.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, null)),
-                id, dto.ParentId, null, false);
+            var nodes = session.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, x.AppsId));
+            HierarchyRules.ValidateAppChange(nodes, id, current.AppsId, dto.AppsId);
+            HierarchyRules.ValidateParent(nodes, id, dto.ParentId, dto.AppsId, true);
             dto.Adapt(current);
             current.Id = id;
             return await session.UpdateAsync(current);

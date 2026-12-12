@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 using LinkWin.Repo.Base.Auth;
 using LinkWin.Dtos.Base.Auth;
 
@@ -6,12 +7,23 @@ namespace LinkWin.Serv.Base.Auth;
 public class MenuTreeService : IMenuTreeService
 {
     private readonly ICrudMenuRepository _menuRepo;
+    private readonly IAppsInfoRepository _appsRepo;
 
-    public MenuTreeService(ICrudMenuRepository menuRepo) => _menuRepo = menuRepo;
-
-    public async Task<List<MenuTreeDto>> GetMenuTreeAsync()
+    public MenuTreeService(ICrudMenuRepository menuRepo, IAppsInfoRepository appsRepo)
     {
-        var all = await _menuRepo.ListAllAsync();
+        _menuRepo = menuRepo;
+        _appsRepo = appsRepo;
+    }
+
+    public async Task<List<MenuTreeDto>> GetMenuTreeAsync(string? appsCode)
+    {
+        if (string.IsNullOrWhiteSpace(appsCode))
+            throw new BusinessException("请指定应用编码");
+
+        var app = await _appsRepo.GetByCodeAsync(appsCode.Trim());
+        if (app == null) throw new BusinessException("应用不存在", 404);
+
+        var all = await _menuRepo.ListByAppAsync(app.Id);
         var nodes = all
             .Where(m => !m.IsHided)
             .OrderBy(m => m.SortIndex)

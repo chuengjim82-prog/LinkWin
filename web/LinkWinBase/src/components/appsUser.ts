@@ -1,5 +1,5 @@
 import type { AppsInfoDto, UserDto } from '@/types/auth'
-export type AppOption = Pick<AppsInfoDto, 'id' | 'parentId' | 'appsName'>
+export type AppOption = Pick<AppsInfoDto, 'id' | 'appsName'>
 export type UserOption = Pick<UserDto, 'id' | 'userName'>
 
 export function appLabel(app: AppOption) {

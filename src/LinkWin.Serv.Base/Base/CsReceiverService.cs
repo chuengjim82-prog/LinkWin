@@ -1,0 +1,45 @@
+using LinkWin.Ent.Base.Base;
+using LinkWin.Repo.Base.Base;
+using LinkWin.Dtos.Base.Base;
+using Mapster;
+
+namespace LinkWin.Serv.Base.Base;
+
+public partial class CsReceiverService : ICsReceiverService
+{
+    private readonly ICsReceiverRepository _repo;
+
+    public CsReceiverService(ICsReceiverRepository repo)
+    {
+        _repo = repo;
+    }
+
+    public async Task<CsReceiverDto?> GetAsync(long id)
+    {
+        var e = await _repo.GetAsync(id);
+        return e == null ? null : e.Adapt<CsReceiverDto>();
+    }
+
+    public async Task<PagedResult<CsReceiverDto>> PageAsync(CsReceiverQueryDto q)
+    {
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        return new PagedResult<CsReceiverDto>
+        {
+            Total = total,
+            Items = items.Adapt<List<CsReceiverDto>>()
+        };
+    }
+
+    public Task<long> CreateAsync(CsReceiverCreateDto dto)
+        => _repo.InsertAsync(dto.Adapt<CsReceiver>());
+
+    public async Task UpdateAsync(long id, CsReceiverUpdateDto dto)
+    {
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        dto.Adapt(e);
+        e.Id = id;
+        await _repo.UpdateAsync(e);
+    }
+
+    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+}

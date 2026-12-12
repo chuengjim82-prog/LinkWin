@@ -26,13 +26,14 @@ public class ServiceGenerator
         sb.AppendLine();
         sb.AppendLine($"namespace {Target.ServiceNamespace}.{t.Module};");
         sb.AppendLine();
+        var idType = TypeMapper.IdClrType(t);
         sb.AppendLine($"public partial interface I{t.EntityName}Service : IService");
         sb.AppendLine("{");
-        sb.AppendLine($"    Task<{t.EntityName}Dto?> GetAsync(long id);");
+        sb.AppendLine($"    Task<{t.EntityName}Dto?> GetAsync({idType} id);");
         sb.AppendLine($"    Task<PagedResult<{t.EntityName}Dto>> PageAsync({t.EntityName}QueryDto q);");
-        sb.AppendLine($"    Task<long> CreateAsync({t.EntityName}CreateDto dto);");
-        sb.AppendLine($"    Task UpdateAsync(long id, {t.EntityName}UpdateDto dto);");
-        sb.AppendLine($"    Task DeleteAsync(long id);");
+        sb.AppendLine($"    Task<{idType}> CreateAsync({t.EntityName}CreateDto dto);");
+        sb.AppendLine($"    Task UpdateAsync({idType} id, {t.EntityName}UpdateDto dto);");
+        sb.AppendLine($"    Task DeleteAsync({idType} id);");
         sb.AppendLine("}");
         return sb.ToString();
     }
@@ -57,7 +58,8 @@ public class ServiceGenerator
         sb.AppendLine("        _repo = repo;");
         sb.AppendLine("    }");
         sb.AppendLine();
-        sb.AppendLine($"    public async Task<{t.EntityName}Dto?> GetAsync(long id)");
+        var idType = TypeMapper.IdClrType(t);
+        sb.AppendLine($"    public async Task<{t.EntityName}Dto?> GetAsync({idType} id)");
         sb.AppendLine("    {");
         sb.AppendLine("        var e = await _repo.GetAsync(id);");
         sb.AppendLine($"        return e == null ? null : e.Adapt<{t.EntityName}Dto>();");
@@ -80,14 +82,14 @@ public class ServiceGenerator
         else if (HasPasswordColumn(t))
         {
             sb.AppendLine($"    // CreateAsync / UpdateAsync 含密码哈希，见 {t.EntityName}Service.Extensions.cs");
-            sb.AppendLine($"    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);");
+            sb.AppendLine($"    public Task DeleteAsync({idType} id) => _repo.SoftDeleteAsync(id);");
         }
         else
         {
-            sb.AppendLine($"    public Task<long> CreateAsync({t.EntityName}CreateDto dto)");
+            sb.AppendLine($"    public Task<{idType}> CreateAsync({t.EntityName}CreateDto dto)");
             sb.AppendLine($"        => _repo.InsertAsync(dto.Adapt<{t.EntityName}>());");
             sb.AppendLine();
-            sb.AppendLine($"    public async Task UpdateAsync(long id, {t.EntityName}UpdateDto dto)");
+            sb.AppendLine($"    public async Task UpdateAsync({idType} id, {t.EntityName}UpdateDto dto)");
             sb.AppendLine("    {");
             sb.AppendLine("        var e = await _repo.GetAsync(id) ?? throw new BusinessException(\"记录不存在\", 404);");
             sb.AppendLine("        dto.Adapt(e);");
@@ -95,7 +97,7 @@ public class ServiceGenerator
             sb.AppendLine("        await _repo.UpdateAsync(e);");
             sb.AppendLine("    }");
             sb.AppendLine();
-            sb.AppendLine($"    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);");
+            sb.AppendLine($"    public Task DeleteAsync({idType} id) => _repo.SoftDeleteAsync(id);");
         }
         sb.AppendLine("}");
         return sb.ToString();

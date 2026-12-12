@@ -17,6 +17,9 @@
   height: 32px;
   padding-block: 0;
 }
+.filterSelect {
+  width: 200px;
+}
 .searchActions {
   display: flex;
   gap: 8px;

@@ -12,20 +12,18 @@ export const resourcePages = [
   ['/auth/crud-role-users', '角色用户'],
   ['/auth/data-roles', '数据角色'],
   ['/auth/data-role-users', '数据角色用户'],
-  ['/bzss/companies', '公司'],
+  ['/base/company', '公司'],
+  ['/base/country', '国家信息'],
+  ['/base/city', '城市信息'],
+  ['/base/customer', '客户信息'],
+  ['/base/cs-receiver', '客户收货地址'],
+  ['/base/supplier', '供应商信息'],
   ['/bzss/projects', '项目'],
   ['/unit/departments', '部门'],
   ['/unit/employees', '员工']
 ]
 
-const treePaths = new Set([
-  'apps-infos',
-  'crud-infos',
-  'crud-items',
-  'crud-menus',
-  'crud-roles',
-  'data-roles'
-])
+const treePaths = new Set(['crud-infos', 'crud-items', 'crud-menus', 'crud-roles', 'data-roles'])
 const audit = {
   parentId: 0,
   sortIndex: 0,
@@ -123,18 +121,22 @@ function records() {
   result.set('/auth/crud-role-cruds', [{ ...audit, id: 1, crudRoleId: 1, crudInfoId: 1 }])
   result.set('/auth/crud-role-users', [{ ...audit, id: 1, crudRoleId: 1, userId: 1 }])
   result.set('/auth/data-role-users', [{ ...audit, id: 1, dataRoleId: 1, userId: 1 }])
-  result.set('/bzss/companies', [
+  result.set('/base/company', [
     {
       ...audit,
       id: 1,
-      nameCn: '演示公司',
-      nameEn: 'Demo',
-      registratioNo: 'D001',
-      legalName: '演示人员',
-      countryId: null,
+      statusI: 1,
+      statusS: '正常',
+      enName: 'Demo',
+      cnName: '演示公司',
+      crNumber: 'D001',
+      legalMan: '演示人员',
       regDate: '2026-01-01T08:00:00',
-      classify: null,
-      currency: 'CNY'
+      countryId: 1,
+      cityName: '上海',
+      address: '演示地址',
+      phone: '02100000000',
+      email: 'company@example.test'
     }
   ])
   result.set('/bzss/projects', [{ ...audit, id: 1, projCode: 'P01', projName: '演示项目' }])

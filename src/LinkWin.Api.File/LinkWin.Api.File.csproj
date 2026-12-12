@@ -21,6 +21,11 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
   </PropertyGroup>
+
+  <Target Name="CreateIisRuntimeFolders" AfterTargets="Publish">
+    <MakeDir Directories="$(PublishDir)logs;$(PublishDir)storage" />
+  </Target>
 
 </Project>
