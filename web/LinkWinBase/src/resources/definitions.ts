@@ -57,9 +57,18 @@ import type {
   CountryDto,
   CountryCreateDto,
   CountryUpdateDto,
+  CityDto,
+  CityCreateDto,
+  CityUpdateDto,
   CustomerDto,
   CustomerCreateDto,
   CustomerUpdateDto,
+  CsReceiverDto,
+  CsReceiverCreateDto,
+  CsReceiverUpdateDto,
+  SupplierDto,
+  SupplierCreateDto,
+  SupplierUpdateDto,
   CurrencyDto,
   CurrencyCreateDto,
   CurrencyUpdateDto,
@@ -934,6 +943,39 @@ export const countryResource = {
   ]
 } satisfies ResourceDef<CountryDto, bzssForms.CountryForm, CountryCreateDto, CountryUpdateDto>
 
+const cityFields = fieldsFor<CityDto, bzssForms.CityForm>()
+export const cityResource = {
+  path: '/base/city',
+  title: '城市信息',
+  api: api.cityApi,
+  load: (page, size, keyword) => api.cityApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: bzssForms.cityToForm,
+  toCreate: bzssForms.cityToCreate,
+  toUpdate: bzssForms.cityToUpdate,
+  fields: [
+    cityFields.id,
+    cityFields.form(
+      'nameEn',
+      '英文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameEn
+    ),
+    cityFields.form(
+      'nameLc',
+      '本地名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameLc
+    ),
+    cityFields.form(
+      'countryId',
+      '国家',
+      { kind: 'number', numberKind: 'safeInteger', required: true, table: true },
+      (row) => row.countryId
+    ),
+    cityFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+  ]
+} satisfies ResourceDef<CityDto, bzssForms.CityForm, CityCreateDto, CityUpdateDto>
+
 const customerFields = fieldsFor<CustomerDto, bzssForms.CustomerForm>()
 export const customerResource = {
   path: '/base/customer',
@@ -991,6 +1033,115 @@ export const customerResource = {
     customerFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
   ]
 } satisfies ResourceDef<CustomerDto, bzssForms.CustomerForm, CustomerCreateDto, CustomerUpdateDto>
+
+const csReceiverFields = fieldsFor<CsReceiverDto, bzssForms.CsReceiverForm>()
+export const csReceiverResource = {
+  path: '/base/cs-receiver',
+  title: '客户收货地址',
+  api: api.csReceiverApi,
+  load: (page, size, keyword) =>
+    api.csReceiverApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: bzssForms.csReceiverToForm,
+  toCreate: bzssForms.csReceiverToCreate,
+  toUpdate: bzssForms.csReceiverToUpdate,
+  fields: [
+    csReceiverFields.id,
+    csReceiverFields.form(
+      'customerId',
+      '客户',
+      { kind: 'number', numberKind: 'safeInteger', required: true, table: true },
+      (row) => row.customerId
+    ),
+    csReceiverFields.form(
+      'countryId',
+      '国家',
+      { kind: 'number', numberKind: 'safeInteger', required: true, table: true },
+      (row) => row.countryId
+    ),
+    csReceiverFields.form(
+      'contact',
+      '联系人',
+      { kind: 'string', required: true, table: true },
+      (row) => row.contact
+    ),
+    csReceiverFields.form(
+      'phone',
+      '电话',
+      { kind: 'string', required: true, table: true },
+      (row) => row.phone
+    ),
+    csReceiverFields.form(
+      'address',
+      '地址',
+      { kind: 'string', required: true, table: true },
+      (row) => row.address
+    ),
+    csReceiverFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
+    csReceiverFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+  ]
+} satisfies ResourceDef<
+  CsReceiverDto,
+  bzssForms.CsReceiverForm,
+  CsReceiverCreateDto,
+  CsReceiverUpdateDto
+>
+
+const supplierFields = fieldsFor<SupplierDto, bzssForms.SupplierForm>()
+export const supplierResource = {
+  path: '/base/supplier',
+  title: '供应商信息',
+  api: api.supplierApi,
+  load: (page, size, keyword) =>
+    api.supplierApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: bzssForms.supplierToForm,
+  toCreate: bzssForms.supplierToCreate,
+  toUpdate: bzssForms.supplierToUpdate,
+  fields: [
+    supplierFields.id,
+    supplierFields.form(
+      'code',
+      '编码',
+      { kind: 'string', required: true, table: true },
+      (row) => row.code
+    ),
+    supplierFields.form(
+      'nameEn',
+      '英文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameEn
+    ),
+    supplierFields.form(
+      'nameCn',
+      '中文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameCn
+    ),
+    supplierFields.form(
+      'nameLc',
+      '本地名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameLc
+    ),
+    supplierFields.form(
+      'countryId',
+      '国家',
+      { kind: 'number', numberKind: 'safeInteger', required: true, table: true },
+      (row) => row.countryId
+    ),
+    supplierFields.form(
+      'suppType',
+      '类别',
+      { kind: 'string', required: true, table: true },
+      (row) => row.suppType
+    ),
+    supplierFields.form('contact', '联系人', { kind: 'string', table: true }, (row) => row.contact),
+    supplierFields.form('phone', '电话', { kind: 'string', table: true }, (row) => row.phone),
+    supplierFields.form('webUrl', '网址', { kind: 'string', table: true }, (row) => row.webUrl),
+    supplierFields.form('address', '地址', { kind: 'string', table: true }, (row) => row.address),
+    supplierFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
+    supplierFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+  ]
+} satisfies ResourceDef<SupplierDto, bzssForms.SupplierForm, SupplierCreateDto, SupplierUpdateDto>
 
 const currencyFields = fieldsFor<CurrencyDto, bzssForms.CurrencyForm>()
 export const currencyResource = {

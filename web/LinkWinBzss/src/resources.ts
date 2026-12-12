@@ -5,6 +5,8 @@ export type FieldDef = {
   label: string
   type: FieldType
   required?: boolean
+  /** 新增时的初始值。编辑仍使用接口返回的原值。 */
+  defaultValue?: string | number | boolean | null
 }
 
 export type ColumnDef = {
@@ -99,6 +101,24 @@ export const resources: ResourceDef[] = [
     ]
   },
   {
+    key: 'cities',
+    title: '城市信息',
+    path: '/base/city',
+    apiRoot: '/base/api',
+    columns: [
+      { dataIndex: 'nameEn', title: '英文名' },
+      { dataIndex: 'nameLc', title: '本地名' },
+      { dataIndex: 'countryId', title: '国家' },
+      { dataIndex: 'remark', title: '备注' }
+    ],
+    fields: [
+      { name: 'nameEn', label: '英文名', type: 'text', required: true },
+      { name: 'nameLc', label: '本地名', type: 'text', required: true },
+      { name: 'countryId', label: '国家', type: 'number', required: true },
+      { name: 'remark', label: '备注', type: 'text' }
+    ]
+  },
+  {
     key: 'customers',
     title: '客户信息',
     path: '/base/customer',
@@ -130,7 +150,65 @@ export const resources: ResourceDef[] = [
       { name: 'address', label: '地址', type: 'text' },
       { name: 'saleManId', label: '业务员', type: 'number' },
       { name: 'mercherId', label: '跟单员', type: 'number' },
+      { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
+      { name: 'remark', label: '备注', type: 'text' }
+    ]
+  },
+  {
+    key: 'customer-receivers',
+    title: '客户收货地址',
+    path: '/base/cs-receiver',
+    apiRoot: '/base/api',
+    columns: [
+      { dataIndex: 'customerId', title: '客户' },
+      { dataIndex: 'countryId', title: '国家' },
+      { dataIndex: 'contact', title: '联系人' },
+      { dataIndex: 'phone', title: '电话' },
+      { dataIndex: 'address', title: '地址' },
+      { dataIndex: 'isActived', title: '启用' },
+      { dataIndex: 'remark', title: '备注' }
+    ],
+    fields: [
+      { name: 'customerId', label: '客户', type: 'number', required: true },
+      { name: 'countryId', label: '国家', type: 'number', required: true },
+      { name: 'contact', label: '联系人', type: 'text', required: true },
+      { name: 'phone', label: '电话', type: 'text', required: true },
+      { name: 'address', label: '地址', type: 'text', required: true },
       { name: 'isActived', label: '启用', type: 'bool' },
+      { name: 'remark', label: '备注', type: 'text' }
+    ]
+  },
+  {
+    key: 'suppliers',
+    title: '供应商信息',
+    path: '/base/supplier',
+    apiRoot: '/base/api',
+    columns: [
+      { dataIndex: 'code', title: '编码' },
+      { dataIndex: 'nameEn', title: '英文名' },
+      { dataIndex: 'nameCn', title: '中文名' },
+      { dataIndex: 'nameLc', title: '本地名' },
+      { dataIndex: 'countryId', title: '国家' },
+      { dataIndex: 'suppType', title: '类别' },
+      { dataIndex: 'contact', title: '联系人' },
+      { dataIndex: 'phone', title: '电话' },
+      { dataIndex: 'webUrl', title: '网址' },
+      { dataIndex: 'address', title: '地址' },
+      { dataIndex: 'isActived', title: '启用' },
+      { dataIndex: 'remark', title: '备注' }
+    ],
+    fields: [
+      { name: 'code', label: '编码', type: 'text', required: true },
+      { name: 'nameEn', label: '英文名', type: 'text', required: true },
+      { name: 'nameCn', label: '中文名', type: 'text', required: true },
+      { name: 'nameLc', label: '本地名', type: 'text', required: true },
+      { name: 'countryId', label: '国家', type: 'number', required: true },
+      { name: 'suppType', label: '类别', type: 'text', required: true },
+      { name: 'contact', label: '联系人', type: 'text' },
+      { name: 'phone', label: '电话', type: 'text' },
+      { name: 'webUrl', label: '网址', type: 'text' },
+      { name: 'address', label: '地址', type: 'text' },
+      { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
       { name: 'remark', label: '备注', type: 'text' }
     ]
   },

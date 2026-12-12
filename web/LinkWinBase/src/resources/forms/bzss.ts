@@ -8,9 +8,18 @@ import type {
   CountryDto,
   CountryCreateDto,
   CountryUpdateDto,
+  CityDto,
+  CityCreateDto,
+  CityUpdateDto,
   CustomerDto,
   CustomerCreateDto,
   CustomerUpdateDto,
+  CsReceiverDto,
+  CsReceiverCreateDto,
+  CsReceiverUpdateDto,
+  SupplierDto,
+  SupplierCreateDto,
+  SupplierUpdateDto,
   CurrencyDto,
   CurrencyCreateDto,
   CurrencyUpdateDto,
@@ -141,6 +150,39 @@ export function countryToUpdate(values: CountryForm): CountryUpdateDto {
   }
 }
 
+export interface CityForm {
+  nameEn: string
+  nameLc: string
+  countryId: IntegerInputValue
+  remark: string
+}
+
+export function cityToForm(row?: CityDto): CityForm {
+  return {
+    nameEn: row?.nameEn ?? '',
+    nameLc: row?.nameLc ?? '',
+    countryId: row?.countryId ?? null,
+    remark: row?.remark ?? ''
+  }
+}
+
+function cityBody(values: CityForm) {
+  return {
+    nameEn: values.nameEn,
+    nameLc: values.nameLc,
+    countryId: requiredNumber(values.countryId, '国家'),
+    remark: values.remark
+  }
+}
+
+export function cityToCreate(values: CityForm): CityCreateDto {
+  return cityBody(values)
+}
+
+export function cityToUpdate(values: CityForm): CityUpdateDto {
+  return cityBody(values)
+}
+
 export interface CustomerForm {
   code: string
   nameEn: string
@@ -171,7 +213,7 @@ export function customerToForm(row?: CustomerDto): CustomerForm {
     saleManId: row?.saleManId ?? null,
     mercherId: row?.mercherId ?? null,
     remark: row?.remark ?? '',
-    isActived: row?.isActived ?? false
+    isActived: row?.isActived ?? true
   }
 }
 
@@ -199,6 +241,105 @@ export function customerToCreate(values: CustomerForm): CustomerCreateDto {
 
 export function customerToUpdate(values: CustomerForm): CustomerUpdateDto {
   return customerBody(values)
+}
+
+export interface CsReceiverForm {
+  customerId: IntegerInputValue
+  countryId: IntegerInputValue
+  contact: string
+  phone: string
+  address: string
+  isActived: boolean
+  remark: string
+}
+
+export function csReceiverToForm(row?: CsReceiverDto): CsReceiverForm {
+  return {
+    customerId: row?.customerId ?? null,
+    countryId: row?.countryId ?? null,
+    contact: row?.contact ?? '',
+    phone: row?.phone ?? '',
+    address: row?.address ?? '',
+    isActived: row?.isActived ?? false,
+    remark: row?.remark ?? ''
+  }
+}
+
+function csReceiverBody(values: CsReceiverForm) {
+  return {
+    customerId: requiredNumber(values.customerId, '客户'),
+    countryId: requiredNumber(values.countryId, '国家'),
+    contact: values.contact,
+    phone: values.phone,
+    address: values.address,
+    isActived: values.isActived,
+    remark: values.remark
+  }
+}
+
+export function csReceiverToCreate(values: CsReceiverForm): CsReceiverCreateDto {
+  return csReceiverBody(values)
+}
+
+export function csReceiverToUpdate(values: CsReceiverForm): CsReceiverUpdateDto {
+  return csReceiverBody(values)
+}
+
+export interface SupplierForm {
+  code: string
+  nameEn: string
+  nameCn: string
+  nameLc: string
+  countryId: IntegerInputValue
+  suppType: string
+  contact: string
+  phone: string
+  webUrl: string
+  address: string
+  remark: string
+  isActived: boolean
+}
+
+export function supplierToForm(row?: SupplierDto): SupplierForm {
+  return {
+    code: row?.code ?? '',
+    nameEn: row?.nameEn ?? '',
+    nameCn: row?.nameCn ?? '',
+    nameLc: row?.nameLc ?? '',
+    countryId: row?.countryId ?? null,
+    suppType: row?.suppType ?? '',
+    contact: row?.contact ?? '',
+    phone: row?.phone ?? '',
+    webUrl: row?.webUrl ?? '',
+    address: row?.address ?? '',
+    remark: row?.remark ?? '',
+    isActived: row?.isActived ?? true
+  }
+}
+
+function supplierBody(values: SupplierForm) {
+  return {
+    code: values.code,
+    nameEn: values.nameEn,
+    nameCn: values.nameCn,
+    nameLc: values.nameLc,
+    countryId: requiredNumber(values.countryId, '国家'),
+    suppType: values.suppType,
+    contact: values.contact,
+    phone: values.phone,
+    webUrl: values.webUrl,
+    address: values.address,
+    remark: values.remark,
+    isActived: values.isActived
+  }
+}
+
+export function supplierToCreate(values: SupplierForm): SupplierCreateDto {
+  return supplierBody(values)
+}
+
+export function supplierToUpdate(values: SupplierForm): SupplierUpdateDto {
+  return supplierBody(values)
 }
 
 export interface CurrencyForm {

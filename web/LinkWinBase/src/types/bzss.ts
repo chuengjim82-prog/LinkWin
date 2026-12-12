@@ -105,6 +105,40 @@ export interface CountryUpdateDto {
 
 export type CountryQueryDto = PagedQuery
 
+export interface CityDto {
+  id: number
+  nameEn: string
+  nameLc: string
+  countryId: number
+  remark: string | null
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface CityCreateDto {
+  nameEn: string
+  nameLc: string
+  countryId: number
+  remark: string | null
+}
+
+export interface CityUpdateDto {
+  nameEn: string
+  nameLc: string
+  countryId: number
+  remark: string | null
+}
+
+export type CityQueryDto = PagedQuery
+
 export interface CustomerDto {
   id: number
   code: string
@@ -165,6 +199,107 @@ export interface CustomerUpdateDto {
 }
 
 export type CustomerQueryDto = PagedQuery
+
+export interface CsReceiverDto {
+  id: number
+  customerId: number
+  countryId: number
+  contact: string
+  phone: string
+  address: string
+  isActived: boolean
+  remark: string | null
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface CsReceiverCreateDto {
+  customerId: number
+  countryId: number
+  contact: string
+  phone: string
+  address: string
+  isActived: boolean
+  remark: string | null
+}
+
+export interface CsReceiverUpdateDto {
+  customerId: number
+  countryId: number
+  contact: string
+  phone: string
+  address: string
+  isActived: boolean
+  remark: string | null
+}
+
+export type CsReceiverQueryDto = PagedQuery
+
+export interface SupplierDto {
+  id: number
+  code: string
+  nameEn: string
+  nameCn: string
+  nameLc: string
+  countryId: number
+  suppType: string
+  contact: string | null
+  phone: string | null
+  webUrl: string | null
+  address: string | null
+  remark: string | null
+  isActived: boolean
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface SupplierCreateDto {
+  code: string
+  nameEn: string
+  nameCn: string
+  nameLc: string
+  countryId: number
+  suppType: string
+  contact: string | null
+  phone: string | null
+  webUrl: string | null
+  address: string | null
+  remark: string | null
+  isActived: boolean
+}
+
+export interface SupplierUpdateDto {
+  code: string
+  nameEn: string
+  nameCn: string
+  nameLc: string
+  countryId: number
+  suppType: string
+  contact: string | null
+  phone: string | null
+  webUrl: string | null
+  address: string | null
+  remark: string | null
+  isActived: boolean
+}
+
+export type SupplierQueryDto = PagedQuery
 
 export interface CurrencyDto {
   id: number

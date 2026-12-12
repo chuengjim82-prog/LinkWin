@@ -5,10 +5,13 @@ import type { MenuProps } from 'antd'
 import {
   AppstoreOutlined,
   BankOutlined,
+  CompassOutlined,
   ContainerOutlined,
   DollarOutlined,
+  EnvironmentOutlined,
   GlobalOutlined,
   SettingOutlined,
+  ShopOutlined,
   TagsOutlined,
   TeamOutlined
 } from '@ant-design/icons'
@@ -37,7 +40,10 @@ const menuIcons: Record<string, ReactNode> = {
   currencies: <DollarOutlined />,
   companies: <BankOutlined />,
   countries: <GlobalOutlined />,
+  cities: <CompassOutlined />,
   customers: <TeamOutlined />,
+  'customer-receivers': <EnvironmentOutlined />,
+  suppliers: <ShopOutlined />,
   'option-types': <AppstoreOutlined />,
   'option-items': <TagsOutlined />,
   parameters: <SettingOutlined />
@@ -48,10 +54,13 @@ const iconsByName: Record<string, ReactNode> = {
   AppstoreOutlined: <AppstoreOutlined />,
   BankOutlined: <BankOutlined />,
   Briefcase: <ContainerOutlined />,
+  CompassOutlined: <CompassOutlined />,
   ContainerOutlined: <ContainerOutlined />,
   DollarOutlined: <DollarOutlined />,
   GlobalOutlined: <GlobalOutlined />,
+  EnvironmentOutlined: <EnvironmentOutlined />,
   SettingOutlined: <SettingOutlined />,
+  ShopOutlined: <ShopOutlined />,
   TagsOutlined: <TagsOutlined />,
   TeamOutlined: <TeamOutlined />
 }

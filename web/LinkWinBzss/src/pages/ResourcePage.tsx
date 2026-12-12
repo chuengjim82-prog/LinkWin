@@ -53,7 +53,11 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
   }, [load])
 
   function openCreate() {
-    setInitialValues({})
+    const values: FormValues = {}
+    for (const field of resource.fields) {
+      if (field.defaultValue !== undefined) values[field.name] = field.defaultValue
+    }
+    setInitialValues(values)
     setEditing(null)
   }
 

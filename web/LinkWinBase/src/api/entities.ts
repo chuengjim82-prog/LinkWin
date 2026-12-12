@@ -68,10 +68,22 @@ import type {
   CountryCreateDto,
   CountryUpdateDto,
   CountryQueryDto,
+  CityDto,
+  CityCreateDto,
+  CityUpdateDto,
+  CityQueryDto,
   CustomerDto,
   CustomerCreateDto,
   CustomerUpdateDto,
   CustomerQueryDto,
+  CsReceiverDto,
+  CsReceiverCreateDto,
+  CsReceiverUpdateDto,
+  CsReceiverQueryDto,
+  SupplierDto,
+  SupplierCreateDto,
+  SupplierUpdateDto,
+  SupplierQueryDto,
   CurrencyDto,
   CurrencyCreateDto,
   CurrencyUpdateDto,
@@ -162,12 +174,27 @@ export const countryApi = createCrudApi<
   CountryUpdateDto,
   CountryQueryDto
 >('/base/country')
+export const cityApi = createCrudApi<CityDto, CityCreateDto, CityUpdateDto, CityQueryDto>(
+  '/base/city'
+)
 export const customerApi = createCrudApi<
   CustomerDto,
   CustomerCreateDto,
   CustomerUpdateDto,
   CustomerQueryDto
 >('/base/customer')
+export const csReceiverApi = createCrudApi<
+  CsReceiverDto,
+  CsReceiverCreateDto,
+  CsReceiverUpdateDto,
+  CsReceiverQueryDto
+>('/base/cs-receiver')
+export const supplierApi = createCrudApi<
+  SupplierDto,
+  SupplierCreateDto,
+  SupplierUpdateDto,
+  SupplierQueryDto
+>('/base/supplier')
 export const currencyApi = createCrudApi<
   CurrencyDto,
   CurrencyCreateDto,
