@@ -115,7 +115,6 @@
 .horizontalScroll {
   position: relative;
   z-index: 5;
-  margin-inline: 12px;
   flex: 0 0 14px;
   height: 14px;
   overflow-x: auto;
@@ -272,21 +271,12 @@
   font-weight: 600;
 }
 .resultTable :global(.ant-table),
+.resultTable :global(.ant-table-header),
 .resultTable :global(.ant-table-container),
+.resultTable :global(.ant-table-content),
 .resultTable :global(table),
 .resultTable :global(.ant-table-thead > tr > th) {
   border-radius: 0 !important;
-}
-.resultTable :global(.ant-table-content),
-.resultTable :global(.ant-table-header) {
-  border-radius: 8px 8px 0 0 !important;
-  overflow: hidden;
-}
-.resultTable :global(.ant-table-thead > tr > th:first-child) {
-  border-start-start-radius: 8px !important;
-}
-.resultTable :global(.ant-table-thead > tr > th:last-child) {
-  border-start-end-radius: 8px !important;
 }
 .resultTable :global(.ant-table-tbody > tr:last-child > td) {
   border-bottom: 0;

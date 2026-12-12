@@ -18,7 +18,7 @@ const lightPalette = {
   menuIndicator: 'transparent',
   disabled: '#f2f3f5',
   disabledText: '#a9aeb8',
-  tableHeader: '#f5f5f5',
+  tableHeader: '#dbe4f2',
   tableHeading: '#909399',
   warning: '#99580b',
   mask: 'rgb(245 245 245 / 88%)',
