@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using LinkWin.Api.Shared.Dtos;
 
-namespace LinkWin.Api.Bzss.Filters;
+namespace LinkWin.Api.Shared.Filters;
 
 /// <summary>
 /// 统一响应包装：把 Controller 的返回值套进 ApiResult { code, message, data, traceId }。
@@ -9,6 +10,7 @@ namespace LinkWin.Api.Bzss.Filters;
 /// - 无返回值 action（void/Task）→ code:0 + data:null
 /// - ProblemDetails / 验证失败 → 按其状态码作为业务 code（HTTP 仍 200，与 BusinessException 一致）
 /// - 已是 ApiResult 的不再二次包装
+/// - 文件下载原样返回
 /// </summary>
 public class ApiResultFilter : IAsyncResultFilter
 {
@@ -63,6 +65,9 @@ public class ApiResultFilter : IAsyncResultFilter
                     Data = null,
                     TraceId = traceId
                 });
+                break;
+
+            case FileResult:
                 break;
         }
 

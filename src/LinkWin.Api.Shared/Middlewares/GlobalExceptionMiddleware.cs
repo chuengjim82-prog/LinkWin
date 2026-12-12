@@ -1,6 +1,10 @@
-﻿using System.Text.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using LinkWin.Api.Shared.Dtos;
+using LinkWin.Core.Dtos;
 
-namespace LinkWin.Api.Bzss.Middlewares;
+namespace LinkWin.Api.Shared.Middlewares;
 
 public class GlobalExceptionMiddleware
 {
@@ -41,7 +45,7 @@ public class GlobalExceptionMiddleware
     static async Task Write(HttpContext ctx, int code, string message)
     {
         ctx.Response.ContentType = "application/json";
-        ctx.Response.StatusCode = code switch { 401 => 401, 403 => 403, 4011 => 401, _ => 200 };
+        ctx.Response.StatusCode = code switch { 401 => 401, 403 => 403, 404 => 404, 4011 => 401, _ => 200 };
         var body = JsonSerializer.Serialize(new ApiResult
         {
             Code = code, Message = message, TraceId = ctx.TraceIdentifier
@@ -49,4 +53,3 @@ public class GlobalExceptionMiddleware
         await ctx.Response.WriteAsync(body);
     }
 }
-

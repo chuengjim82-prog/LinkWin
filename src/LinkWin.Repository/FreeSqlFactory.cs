@@ -1,7 +1,8 @@
-﻿using FreeSql;
+using FreeSql;
+using Microsoft.Extensions.Configuration;
 using Serilog;
 
-namespace LinkWin.Api.Bzss.Infrastructure;
+namespace LinkWin.Repository;
 
 public static class FreeSqlFactory
 {

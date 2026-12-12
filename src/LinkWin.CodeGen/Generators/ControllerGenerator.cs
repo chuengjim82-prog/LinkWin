@@ -21,7 +21,6 @@ public class ControllerGenerator
         var sb = new StringBuilder();
         sb.AppendLine("using Microsoft.AspNetCore.Authorization;");
         sb.AppendLine("using Microsoft.AspNetCore.Mvc;");
-        sb.AppendLine($"using {Target.ApiNamespace}.Filters;");
         sb.AppendLine($"using {AreaTarget.SharedDtos};");
         sb.AppendLine($"using {Target.DtosNamespace}.{t.Module};");
         sb.AppendLine($"using {Target.ServiceNamespace}.{t.Module};");

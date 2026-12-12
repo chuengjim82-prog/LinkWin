@@ -1,7 +1,8 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using LinkWin.Repository;
 
-namespace LinkWin.Api.Auth.Services;
+namespace LinkWin.Api.Shared.Services;
 
 public class CurrentUserAccessor : ICurrentUser
 {

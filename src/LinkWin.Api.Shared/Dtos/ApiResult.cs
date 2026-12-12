@@ -1,4 +1,4 @@
-namespace LinkWin.Core.Dtos;
+namespace LinkWin.Api.Shared.Dtos;
 
 public class ApiResult
 {

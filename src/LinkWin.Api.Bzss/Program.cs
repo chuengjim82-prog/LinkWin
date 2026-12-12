@@ -4,10 +4,9 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using LinkWin.Api.Bzss.Filters;
-using LinkWin.Api.Bzss.Infrastructure;
-using LinkWin.Api.Bzss.Middlewares;
-using LinkWin.Api.Bzss.Services;
+using LinkWin.Api.Shared.Filters;
+using LinkWin.Api.Shared.Middlewares;
+using LinkWin.Api.Shared.Services;
 using LinkWin.Repository;
 using LinkWin.Repo.Bzss.Base;
 using LinkWin.Service;
@@ -21,8 +20,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
 
+var connection = builder.Configuration["Db:Bzss"]
+    ?? throw new InvalidOperationException("»±…Ÿ Db:Bzss ¡¨Ω”¥Æ");
+
 builder.Services.AddKeyedSingleton<IFreeSql>(DbKeys.Bzss, (sp, _) =>
-    FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Bzss", "LwBzss"));
+    FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Bzss", DbKeys.Bzss));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();

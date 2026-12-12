@@ -1,9 +1,11 @@
-﻿using FluentValidation;
+using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace LinkWin.Api.Auth.Filters;
+namespace LinkWin.Api.Shared.Filters;
 
 /// <summary>
 /// 替代已弃用的 FluentValidation.AspNetCore 自动校验：对 Action 复杂类型参数调用已注册的 IValidator&lt;T&gt;。

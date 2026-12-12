@@ -5,10 +5,10 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using LinkWin.Api.Base.Filters;
+using LinkWin.Api.Shared.Filters;
 using LinkWin.Api.Base.Infrastructure;
-using LinkWin.Api.Base.Middlewares;
-using LinkWin.Api.Base.Services;
+using LinkWin.Api.Shared.Middlewares;
+using LinkWin.Api.Shared.Services;
 using LinkWin.Api.Base.Validators;
 using LinkWin.Repository;
 using LinkWin.Repo.Base.Auth;
@@ -24,7 +24,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
 
 builder.Services.AddKeyedSingleton<IFreeSql>(DbKeys.Base, (sp, _) =>
-    FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Base", "LwBase"));
+    FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Base", DbKeys.Base));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();

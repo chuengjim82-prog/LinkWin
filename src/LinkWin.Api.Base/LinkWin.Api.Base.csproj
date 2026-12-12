@@ -4,6 +4,7 @@
     <ProjectReference Include="..\LinkWin.Dtos.Base\LinkWin.Dtos.Base.csproj" />
     <ProjectReference Include="..\LinkWin.Serv.Base\LinkWin.Serv.Base.csproj" />
     <ProjectReference Include="..\LinkWin.Repository\LinkWin.Repository.csproj" />
+    <ProjectReference Include="..\LinkWin.Api.Shared\LinkWin.Api.Shared.csproj" />
     <ProjectReference Include="..\LinkWin.Service\LinkWin.Service.csproj" />
   </ItemGroup>
 
