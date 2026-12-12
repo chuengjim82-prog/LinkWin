@@ -1,4 +1,4 @@
-namespace LinkWin.Serv.Base.Abstractions;
+namespace LinkWin.Service;
 
 /// <summary>BCrypt 密码哈希，与登录校验（password + PwdSalt）保持一致。</summary>
 public static class PasswordHelper

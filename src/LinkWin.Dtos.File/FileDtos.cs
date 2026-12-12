@@ -33,6 +33,34 @@ public class BucketSaveDto
     public bool? IsActived { get; set; }
 }
 
+public class FileAreaDto
+{
+    public int Id { get; set; }
+    public int? BucketId { get; set; }
+    public string? BucketName { get; set; }
+    public string? AppName { get; set; }
+    public string? AreaName { get; set; }
+    public string? OwnerKey { get; set; }
+    public int? SortIndex { get; set; }
+    public string? Remark { get; set; }
+    public long? CreatorId { get; set; }
+    public string? CreatorNic { get; set; }
+    public DateTime? CreateTime { get; set; }
+    public long? UpdaterId { get; set; }
+    public string? UpdaterNic { get; set; }
+    public DateTime? UpdateTime { get; set; }
+}
+
+public class FileAreaSaveDto
+{
+    public int BucketId { get; set; }
+    public string? AppName { get; set; }
+    public string? AreaName { get; set; }
+    public string? OwnerKey { get; set; }
+    public int? SortIndex { get; set; }
+    public string? Remark { get; set; }
+}
+
 public class FileDto
 {
     public long Id { get; set; }

@@ -1,14 +1,13 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace LinkWin.Repo.Base.Abstractions;
+namespace LinkWin.Repository;
 
 public static class RepositoryServiceCollectionExtensions
 {
-    public static IServiceCollection AddLinkWinRepositories(this IServiceCollection services, Assembly? assembly = null)
+    public static IServiceCollection AddLinkWinRepositories(this IServiceCollection services, Assembly assembly)
     {
-        var asm = assembly ?? typeof(IRepository).Assembly;
-        var impls = asm.GetTypes()
+        var impls = assembly.GetTypes()
             .Where(t => t.IsClass && !t.IsAbstract && typeof(IRepository).IsAssignableFrom(t));
         foreach (var impl in impls)
         {

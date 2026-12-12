@@ -2,7 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LinkWin.Ent.Bzss\LinkWin.Ent.Bzss.csproj" />
-    <ProjectReference Include="..\LinkWin.Repo.Base\LinkWin.Repo.Base.csproj" />
+    <ProjectReference Include="..\LinkWin.Repository\LinkWin.Repository.csproj" />
   </ItemGroup>
 
   <ItemGroup>

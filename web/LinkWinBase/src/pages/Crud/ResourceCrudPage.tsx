@@ -71,6 +71,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     keys: Key[]
   }>({ keys: [] })
   const [locatedId, setLocatedId] = useState<number | null>(null)
+  const [selectedId, setSelectedId] = useState<number | string | null>(null)
   const initializedTree = useRef(false)
   const pendingLocate = useRef<number | null>(null)
   const [total, setTotal] = useState(0)
@@ -209,7 +210,10 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
               ...path
             ])
           ])
-          if (focusId !== null) setLocatedId(focusId)
+          if (focusId !== null) {
+            setLocatedId(focusId)
+            setSelectedId(focusId)
+          }
         }
         setLoadResult({ request, failed: false })
       })
@@ -560,7 +564,11 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
               view?.roots ??
               items.map((record): TreeRow<E> => ({ kind: 'record', id: record.id, record }))
             }
-            rowClassName={(row) => (row.id === locatedId ? (styles.locatedRow ?? '') : '')}
+            rowClassName={(row) => (row.id === selectedId ? (styles.selectedRow ?? '') : '')}
+            onRow={(row) => ({
+              onClick: () => setSelectedId(row.id),
+              'aria-selected': row.id === selectedId
+            })}
             {...(resource.tree
               ? {
                   expandable: {

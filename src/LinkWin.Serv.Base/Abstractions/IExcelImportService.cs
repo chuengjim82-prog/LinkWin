@@ -1,3 +1,5 @@
+using LinkWin.Service;
+
 namespace LinkWin.Serv.Base.Abstractions;
 
 /// <summary>Excel 导入结果</summary>

@@ -8,7 +8,7 @@ using LinkWin.Api.Bzss.Filters;
 using LinkWin.Api.Bzss.Infrastructure;
 using LinkWin.Api.Bzss.Middlewares;
 using LinkWin.Api.Bzss.Services;
-using LinkWin.Repo.Base.Abstractions;
+using LinkWin.Repository;
 using LinkWin.Repo.Bzss.Base;
 using LinkWin.Serv.Base.Abstractions;
 using LinkWin.Serv.Bzss.Base;

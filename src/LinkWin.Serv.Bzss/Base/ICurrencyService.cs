@@ -1,4 +1,4 @@
-using LinkWin.Serv.Base.Abstractions;
+using LinkWin.Service;
 using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Bzss.Base;
 

@@ -10,7 +10,8 @@ using LinkWin.Api.Auth.Infrastructure;
 using LinkWin.Api.Auth.Middlewares;
 using LinkWin.Api.Auth.Services;
 using LinkWin.Api.Auth.Validators;
-using LinkWin.Repo.Base.Abstractions;
+using LinkWin.Repository;
+using LinkWin.Repo.Base.Auth;
 using LinkWin.Serv.Base.Abstractions;
 using Mapster;
 using Serilog;
@@ -27,7 +28,7 @@ builder.Services.AddKeyedSingleton<IFreeSql>(DbKeys.Base, (sp, _) =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
-builder.Services.AddLinkWinRepositories();
+builder.Services.AddLinkWinRepositories(typeof(UserRepository).Assembly);
 builder.Services.AddLinkWinServices();
 builder.Services.AddMapster();
 builder.Services.AddValidatorsFromAssemblyContaining<LoginDtoValidator>();

@@ -1,4 +1,4 @@
-namespace LinkWin.Repo.Base.Abstractions;
+namespace LinkWin.Repository;
 
 public static class KeywordQueryExtensions
 {

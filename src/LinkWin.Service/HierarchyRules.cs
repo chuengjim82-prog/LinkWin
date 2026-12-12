@@ -1,4 +1,6 @@
-namespace LinkWin.Serv.Base.Abstractions;
+using LinkWin.Core.Dtos;
+
+namespace LinkWin.Service;
 
 public sealed record HierarchyNode(long Id, long ParentId, long? AppsId);
 

@@ -3,10 +3,11 @@
   <ItemGroup>
     <ProjectReference Include="..\LinkWin.Dtos.Base\LinkWin.Dtos.Base.csproj" />
     <ProjectReference Include="..\LinkWin.Repo.Base\LinkWin.Repo.Base.csproj" />
+    <ProjectReference Include="..\LinkWin.Repository\LinkWin.Repository.csproj" />
+    <ProjectReference Include="..\LinkWin.Service\LinkWin.Service.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="EPPlus" Version="8.6.0" />
     <PackageReference Include="MailKit" Version="4.16.0" />
     <PackageReference Include="Mapster" Version="10.0.0" />

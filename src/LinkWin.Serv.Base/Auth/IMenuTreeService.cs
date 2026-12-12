@@ -1,4 +1,4 @@
-using LinkWin.Serv.Base.Abstractions;
+using LinkWin.Service;
 using LinkWin.Dtos.Base.Auth;
 
 namespace LinkWin.Serv.Base.Auth;

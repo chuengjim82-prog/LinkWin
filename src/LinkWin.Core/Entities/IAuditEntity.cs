@@ -1,4 +1,4 @@
-namespace LinkWin.Ent.Base.Abstractions;
+namespace LinkWin.Core.Entities;
 
 public interface IAuditEntity : IEntity
 {

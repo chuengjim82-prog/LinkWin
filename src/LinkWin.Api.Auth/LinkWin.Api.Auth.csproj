@@ -12,6 +12,7 @@
     <ProjectReference Include="..\LinkWin.Dtos.Base\LinkWin.Dtos.Base.csproj" />
     <ProjectReference Include="..\LinkWin.Repo.Base\LinkWin.Repo.Base.csproj" />
     <ProjectReference Include="..\LinkWin.Serv.Base\LinkWin.Serv.Base.csproj" />
+    <ProjectReference Include="..\LinkWin.Repository\LinkWin.Repository.csproj" />
   </ItemGroup>
 
   <ItemGroup>

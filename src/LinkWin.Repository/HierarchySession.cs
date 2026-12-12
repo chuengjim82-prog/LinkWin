@@ -1,9 +1,9 @@
 using System.Data;
 using System.Data.Common;
 using FreeSql;
-using LinkWin.Ent.Base.Abstractions;
+using LinkWin.Core.Entities;
 
-namespace LinkWin.Repo.Base.Abstractions;
+namespace LinkWin.Repository;
 
 /// <summary>仅供菜单和功能的层级写操作使用，校验快照与写入共享同一数据库事务。</summary>
 public sealed class HierarchySession<TEntity> where TEntity : class, IAuditEntity, new()

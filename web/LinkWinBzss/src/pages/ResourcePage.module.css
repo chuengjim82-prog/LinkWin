@@ -87,8 +87,17 @@
   background: var(--app-surface);
 }
 
+.resultTable :global(.ant-table-tbody > tr.ant-table-row) {
+  cursor: pointer;
+}
+
 .resultTable :global(.ant-table-tbody > tr:hover > td.ant-table-cell) {
   background: var(--app-row-hover);
+}
+
+.resultTable :global(.ant-table-tbody > tr.ant-table-row).selectedRow > :global(td.ant-table-cell),
+.resultTable :global(.ant-table-tbody > tr.ant-table-row).selectedRow:hover > :global(td.ant-table-cell) {
+  background: var(--app-accent-bg);
 }
 
 .resultTable :global(.ant-table-placeholder) {

@@ -43,6 +43,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentOperator, CurrentOperator>();
 builder.Services.AddScoped<FileRepository>();
 builder.Services.AddScoped<IBucketService, BucketService>();
+builder.Services.AddScoped<IFileAreaService, FileAreaService>();
 builder.Services.AddScoped<FileService>();
 builder.Services.AddScoped<IFileService>(sp => sp.GetRequiredService<FileService>());
 builder.Services.AddScoped<IChunkedUploadService, ChunkedUploadService>();

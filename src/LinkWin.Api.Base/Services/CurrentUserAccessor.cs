@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using LinkWin.Repo.Base.Abstractions;
+using LinkWin.Repository;
 
 namespace LinkWin.Api.Base.Services;
 

@@ -59,6 +59,7 @@ export default function BucketsPage() {
     total: number
   }>()
   const loading = loadResult?.request !== request
+  const [selectedId, setSelectedId] = useState<number | null>(null)
   const rows = loadResult?.request === request ? loadResult.rows : []
   const total = loadResult?.request === request ? loadResult.total : 0
   const [open, setOpen] = useState(false)
@@ -281,6 +282,11 @@ export default function BucketsPage() {
             rowKey="id"
             columns={columns}
             dataSource={rows}
+            rowClassName={(row) => (row.id === selectedId ? (styles.selectedRow ?? '') : '')}
+            onRow={(row) => ({
+              onClick: () => setSelectedId(row.id),
+              'aria-selected': row.id === selectedId
+            })}
             pagination={false}
             tableLayout="fixed"
             scroll={{ x: tableWidth }}

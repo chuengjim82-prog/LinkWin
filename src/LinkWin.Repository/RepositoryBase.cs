@@ -1,7 +1,7 @@
 using FreeSql;
-using LinkWin.Ent.Base.Abstractions;
+using LinkWin.Core.Entities;
 
-namespace LinkWin.Repo.Base.Abstractions;
+namespace LinkWin.Repository;
 
 public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntity, new()
 {

@@ -10,7 +10,8 @@ using LinkWin.Api.Base.Infrastructure;
 using LinkWin.Api.Base.Middlewares;
 using LinkWin.Api.Base.Services;
 using LinkWin.Api.Base.Validators;
-using LinkWin.Repo.Base.Abstractions;
+using LinkWin.Repository;
+using LinkWin.Repo.Base.Auth;
 using LinkWin.Serv.Base.Abstractions;
 using LinkWin.Serv.Base.Auth;
 using Mapster;
@@ -29,7 +30,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
 
-builder.Services.AddLinkWinRepositories();
+builder.Services.AddLinkWinRepositories(typeof(UserRepository).Assembly);
 builder.Services.AddLinkWinServices();
 builder.Services.AddMapster();
 

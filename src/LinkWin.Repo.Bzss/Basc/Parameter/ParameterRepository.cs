@@ -1,7 +1,7 @@
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Bzss.Basc;
-using LinkWin.Repo.Base.Abstractions;
+using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Basc;
 
