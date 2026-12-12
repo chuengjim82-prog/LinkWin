@@ -5,7 +5,7 @@ export type FieldDef = {
   label: string
   type: FieldType
   required?: boolean
-  control?: 'country'
+  control?: 'country' | 'optionType'
   /** 新增时的初始值。编辑仍使用接口返回的原值。 */
   defaultValue?: string | number | boolean | null
 }
@@ -23,6 +23,40 @@ export type ResourceDef = {
   apiRoot?: string
   columns: ColumnDef[]
   fields: FieldDef[]
+}
+
+export type ResourceFormDef = Omit<ResourceDef, 'key' | 'columns'>
+
+// 选项管理只注册 /options，两栏分别保留自己的接口和表单。
+export const optionTypes: ResourceFormDef = {
+  title: '选项类型',
+  path: '/basc/option-types',
+  fields: [
+    { name: 'code', label: '编码', type: 'text', required: true },
+    { name: 'name', label: '名称', type: 'text', required: true },
+    { name: 'sortIdx', label: '排序', type: 'number' },
+    { name: 'remark', label: '备注', type: 'text' }
+  ]
+}
+
+export const optionItems: Omit<ResourceDef, 'key'> = {
+  title: '选项项',
+  path: '/basc/option-items',
+  columns: [
+    { dataIndex: 'itemId', title: '项编号' },
+    { dataIndex: 'itemCode', title: '项编码' },
+    { dataIndex: 'itemName', title: '项名称' },
+    { dataIndex: 'sortIndex', title: '排序' },
+    { dataIndex: 'remark', title: '备注' }
+  ],
+  fields: [
+    { name: 'typeId', label: '所属类型', type: 'number', control: 'optionType', required: true },
+    { name: 'itemId', label: '项编号', type: 'number', required: true },
+    { name: 'itemCode', label: '项编码', type: 'text', required: true },
+    { name: 'itemName', label: '项名称', type: 'text', required: true },
+    { name: 'sortIndex', label: '排序', type: 'number' },
+    { name: 'remark', label: '备注', type: 'text' }
+  ]
 }
 
 export const resources: ResourceDef[] = [
@@ -210,44 +244,6 @@ export const resources: ResourceDef[] = [
       { name: 'webUrl', label: '网址', type: 'text' },
       { name: 'address', label: '地址', type: 'text' },
       { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
-      { name: 'remark', label: '备注', type: 'text' }
-    ]
-  },
-  {
-    key: 'option-types',
-    title: '选项类型',
-    path: '/basc/option-types',
-    columns: [
-      { dataIndex: 'code', title: '编码' },
-      { dataIndex: 'name', title: '名称' },
-      { dataIndex: 'sortIdx', title: '排序' },
-      { dataIndex: 'remark', title: '备注' }
-    ],
-    fields: [
-      { name: 'code', label: '编码', type: 'text', required: true },
-      { name: 'name', label: '名称', type: 'text', required: true },
-      { name: 'sortIdx', label: '排序', type: 'number' },
-      { name: 'remark', label: '备注', type: 'text' }
-    ]
-  },
-  {
-    key: 'option-items',
-    title: '选项项',
-    path: '/basc/option-items',
-    columns: [
-      { dataIndex: 'typeId', title: '类型' },
-      { dataIndex: 'itemId', title: '项编号' },
-      { dataIndex: 'itemCode', title: '项编码' },
-      { dataIndex: 'itemName', title: '项名称' },
-      { dataIndex: 'sortIndex', title: '排序' },
-      { dataIndex: 'remark', title: '备注' }
-    ],
-    fields: [
-      { name: 'typeId', label: '类型', type: 'number', required: true },
-      { name: 'itemId', label: '项编号', type: 'number', required: true },
-      { name: 'itemCode', label: '项编码', type: 'text', required: true },
-      { name: 'itemName', label: '项名称', type: 'text', required: true },
-      { name: 'sortIndex', label: '排序', type: 'number' },
       { name: 'remark', label: '备注', type: 'text' }
     ]
   },

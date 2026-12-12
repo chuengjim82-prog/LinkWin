@@ -1,0 +1,144 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Form, Input, InputNumber, Modal, Select, Switch, message } from 'antd'
+import { ApiError, api } from '@/api'
+import CountrySelect, { type useCountries } from '@/components/CountrySelect'
+import type { FieldDef, ResourceFormDef } from '@/resources'
+import styles from './ResourcePage.module.css'
+
+type Row = { id: number } & Record<string, unknown>
+type FormValues = Record<string, string | number | boolean | null | undefined>
+
+type Props = {
+  resource: ResourceFormDef & { key?: string }
+  editing: Row | null | undefined
+  countries?: ReturnType<typeof useCountries>
+  typeOptions?: { value: number; label: string }[]
+  defaults?: FormValues
+  onCancel: () => void
+  onSaved: (id: number, body: FormValues) => void
+}
+
+export function ResourceDialog({ resource, editing, countries, typeOptions, defaults, onCancel, onSaved }: Props) {
+  const navigate = useNavigate()
+  const editFormId = `${resource.key ?? resource.path}-edit-form`
+  const [saving, setSaving] = useState(false)
+  const initialValues: FormValues = { ...defaults }
+  for (const field of resource.fields) {
+    if (editing) initialValues[field.name] = toFormValue(field, editing[field.name])
+    else if (field.defaultValue !== undefined) initialValues[field.name] = field.defaultValue
+  }
+
+  async function save(values: FormValues) {
+    if (saving) return
+    const body: FormValues = {}
+    for (const field of resource.fields) body[field.name] = normalize(field, values[field.name])
+    const path = (resource.apiRoot ?? '/bzss/api') + resource.path
+    setSaving(true)
+    try {
+      const result = await api<number>(editing ? path + '/' + editing.id : path, {
+        method: editing ? 'PUT' : 'POST',
+        body: JSON.stringify(body)
+      })
+      message.success('保存成功')
+      onSaved(editing?.id ?? result, body)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
+      else message.error(error instanceof Error ? error.message : '保存失败')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal
+      title={editing ? `编辑${resource.title}` : `新增${resource.title}`}
+      open={editing !== undefined}
+      width={560}
+      centered
+      className={styles.editDialog}
+      classNames={{ container: styles.dialogContainer, body: styles.dialogBody }}
+      confirmLoading={saving}
+      okButtonProps={{ htmlType: 'submit', form: editFormId }}
+      onCancel={() => {
+        if (!saving) onCancel()
+      }}
+      destroyOnHidden
+    >
+      {/* 让表单实例随弹窗内容一起销毁。StrictMode 会重放清理，此时清空实例会丢失初值。 */}
+      <Form<FormValues>
+        id={editFormId}
+        key={editing ? String(editing.id) : 'create'}
+        initialValues={initialValues}
+        layout="horizontal"
+        colon={false}
+        labelAlign="start"
+        labelCol={{ flex: '96px' }}
+        wrapperCol={{ flex: 'auto' }}
+        size="small"
+        className={styles.editForm}
+        requiredMark={(label, { required }) =>
+          required ? (
+            <>
+              {label}
+              <span className={styles.requiredMark} aria-hidden="true">
+                *
+              </span>
+            </>
+          ) : (
+            label
+          )
+        }
+        onFinish={save}
+      >
+        {resource.fields.map((field) => (
+          <Form.Item
+            key={field.name}
+            name={field.name}
+            label={field.label}
+            rules={field.required ? [{ required: true, message: field.control ? '请选择' + field.label : `请填写${field.label}` }] : undefined}
+            valuePropName={field.type === 'bool' ? 'checked' : 'value'}
+          >
+            {field.control === 'optionType' ? (
+              <Select
+                options={typeOptions}
+                showSearch={{ optionFilterProp: 'label' }}
+                placeholder="搜索类型名称或编码"
+                notFoundContent="未找到匹配的类型"
+              />
+            ) : field.control === 'country' && countries ? (
+              <CountrySelect countries={countries} />
+            ) : field.type === 'number' ? (
+              <InputNumber style={{ width: '100%' }} />
+            ) : field.type === 'bool' ? (
+              <Switch />
+            ) : field.type === 'date' ? (
+              <Input type="date" />
+            ) : (
+              <Input />
+            )}
+          </Form.Item>
+        ))}
+      </Form>
+    </Modal>
+  )
+}
+
+function toFormValue(field: FieldDef, value: unknown): FormValues[string] {
+  if (field.type === 'date' && typeof value === 'string') return value.slice(0, 10)
+  return value as FormValues[string]
+}
+
+function normalize(field: FieldDef, value: FormValues[string]) {
+  if (field.type === 'bool') return Boolean(value)
+  if (field.type === 'number') {
+    if (value === undefined || value === null || value === '') return null
+    return Number(value)
+  }
+  if (field.type === 'date') {
+    if (typeof value !== 'string' || value.trim() === '') return null
+    return `${value.trim()}T00:00:00`
+  }
+  if (typeof value !== 'string' || value.trim() === '') return field.required ? '' : null
+  return value.trim()
+}

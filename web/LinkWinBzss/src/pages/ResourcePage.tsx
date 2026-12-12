@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Empty, Form, Input, InputNumber, Modal, Pagination, Popconfirm, Space, Spin, Switch, Table, Tooltip, message } from 'antd'
+import { Button, Empty, Input, Pagination, Popconfirm, Space, Spin, Table, Tooltip, message } from 'antd'
 import { DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
 import { ApiError, api } from '@/api'
-import CountrySelect, { useCountries } from '@/components/CountrySelect'
+import { useCountries } from '@/components/CountrySelect'
 import DataListLayout from '@/components/DataListLayout'
-import type { FieldDef, ResourceDef } from '@/resources'
+import type { ResourceDef } from '@/resources'
 import { clearSession } from '@/session'
+import { ResourceDialog } from './ResourceDialog'
 import styles from './ResourcePage.module.css'
 
 type Row = { id: number } & Record<string, unknown>
 type Page = { total: number; items: Row[] }
-type FormValues = Record<string, string | number | boolean | null | undefined>
 
 export function ResourcePage({ resource }: { resource: ResourceDef }) {
   const navigate = useNavigate()
@@ -25,11 +25,8 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [total, setTotal] = useState(0)
   const [editing, setEditing] = useState<Row | null | undefined>(undefined)
-  const [initialValues, setInitialValues] = useState<FormValues>({})
-  const [saving, setSaving] = useState(false)
   const countryField = resource.fields.find((field) => field.control === 'country')
   const countries = useCountries(Boolean(countryField))
-  const [form] = Form.useForm<FormValues>()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -54,42 +51,6 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
   useEffect(() => {
     void load()
   }, [load])
-
-  function openCreate() {
-    const values: FormValues = {}
-    for (const field of resource.fields) {
-      if (field.defaultValue !== undefined) values[field.name] = field.defaultValue
-    }
-    setInitialValues(values)
-    setEditing(null)
-  }
-
-  function openEdit(row: Row) {
-    const values: FormValues = {}
-    for (const field of resource.fields) values[field.name] = toFormValue(field, row[field.name])
-    setInitialValues(values)
-    setEditing(row)
-  }
-
-  async function save(values: FormValues) {
-    const body: Record<string, unknown> = {}
-    for (const field of resource.fields) body[field.name] = normalize(field, values[field.name])
-    setSaving(true)
-    try {
-      if (editing) {
-        await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) })
-      } else {
-        await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}`, { method: 'POST', body: JSON.stringify(body) })
-      }
-      setEditing(undefined)
-      message.success('保存成功')
-      await load()
-    } catch (error) {
-      message.error(error instanceof Error ? error.message : '保存失败')
-    } finally {
-      setSaving(false)
-    }
-  }
 
   async function remove(row: Row) {
     try {
@@ -132,7 +93,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
               className={styles.editButton}
               icon={<EditOutlined />}
               aria-label="编辑"
-              onClick={() => openEdit(row)}
+              onClick={() => setEditing(row)}
             />
           </Tooltip>
           <Popconfirm title="确认删除？" onConfirm={() => remove(row)}>
@@ -193,7 +154,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
         }
         toolbar={
           <>
-            <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={loading} onClick={openCreate}>
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={loading} onClick={() => setEditing(null)}>
               新增
             </Button>
             {countries.error && (
@@ -250,70 +211,16 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
           ) : null
         }
       />
-      <Modal
-        title={editing ? `编辑${resource.title}` : `新增${resource.title}`}
-        open={editing !== undefined}
-        width={560}
-        centered
-        className={styles.editDialog}
-        classNames={{ container: styles.dialogContainer, body: styles.dialogBody }}
-        confirmLoading={saving}
-        okButtonProps={{ htmlType: 'submit', form: `${resource.key}-edit-form` }}
-        onCancel={() => {
-          if (!saving) setEditing(undefined)
+      <ResourceDialog
+        resource={resource}
+        editing={editing}
+        countries={countries}
+        onCancel={() => setEditing(undefined)}
+        onSaved={() => {
+          setEditing(undefined)
+          void load()
         }}
-        destroyOnHidden
-      >
-        <Form
-          id={`${resource.key}-edit-form`}
-          form={form}
-          key={editing ? String(editing.id) : 'create'}
-          clearOnDestroy={resource.key === 'cities'}
-          initialValues={initialValues}
-          layout="horizontal"
-          colon={false}
-          labelAlign="start"
-          labelCol={{ flex: '96px' }}
-          wrapperCol={{ flex: 'auto' }}
-          size="small"
-          className={styles.editForm}
-          requiredMark={(label, { required }) =>
-            required ? (
-              <>
-                {label}
-                <span className={styles.requiredMark} aria-hidden="true">
-                  *
-                </span>
-              </>
-            ) : (
-              label
-            )
-          }
-          onFinish={save}
-        >
-          {resource.fields.map((field) => (
-            <Form.Item
-              key={field.name}
-              name={field.name}
-              label={field.label}
-              rules={field.required ? [{ required: true, message: field.control === 'country' ? '请选择国家' : `请填写${field.label}` }] : undefined}
-              valuePropName={field.type === 'bool' ? 'checked' : 'value'}
-            >
-              {field.control === 'country' ? (
-                <CountrySelect countries={countries} />
-              ) : field.type === 'number' ? (
-                <InputNumber style={{ width: '100%' }} />
-              ) : field.type === 'bool' ? (
-                <Switch />
-              ) : field.type === 'date' ? (
-                <Input type="date" />
-              ) : (
-                <Input />
-              )}
-            </Form.Item>
-          ))}
-        </Form>
-      </Modal>
+      />
     </section>
   )
 }
@@ -323,23 +230,4 @@ function displayValue(resource: ResourceDef, name: string, value: unknown) {
   const field = resource.fields.find((item) => item.name === name)
   if (field?.type === 'date' && typeof value === 'string') return value.slice(0, 10)
   return value ?? ''
-}
-
-function toFormValue(field: FieldDef, value: unknown): FormValues[string] {
-  if (field.type === 'date' && typeof value === 'string') return value.slice(0, 10)
-  return value as FormValues[string]
-}
-
-function normalize(field: FieldDef, value: FormValues[string]) {
-  if (field.type === 'bool') return Boolean(value)
-  if (field.type === 'number') {
-    if (value === undefined || value === null || value === '') return null
-    return Number(value)
-  }
-  if (field.type === 'date') {
-    if (typeof value !== 'string' || value.trim() === '') return null
-    return `${value.trim()}T00:00:00`
-  }
-  if (typeof value !== 'string' || value.trim() === '') return field.required ? '' : null
-  return value.trim()
 }

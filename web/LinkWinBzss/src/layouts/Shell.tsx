@@ -12,12 +12,12 @@ import {
   GlobalOutlined,
   SettingOutlined,
   ShopOutlined,
-  TagsOutlined,
   TeamOutlined
 } from '@ant-design/icons'
 import useMediaQuery from '@/components/useMediaQuery'
 import mark from '@/assets/lw-mark.png'
 import { api } from '@/api'
+import { OptionsPage } from '@/pages/OptionsPage'
 import { ResourcePage } from '@/pages/ResourcePage'
 import { findResource } from '@/resources'
 import { readSession } from '@/session'
@@ -44,8 +44,7 @@ const menuIcons: Record<string, ReactNode> = {
   customers: <TeamOutlined />,
   'customer-receivers': <EnvironmentOutlined />,
   suppliers: <ShopOutlined />,
-  'option-types': <AppstoreOutlined />,
-  'option-items': <TagsOutlined />,
+  options: <AppstoreOutlined />,
   parameters: <SettingOutlined />
 }
 
@@ -61,7 +60,6 @@ const iconsByName: Record<string, ReactNode> = {
   EnvironmentOutlined: <EnvironmentOutlined />,
   SettingOutlined: <SettingOutlined />,
   ShopOutlined: <ShopOutlined />,
-  TagsOutlined: <TagsOutlined />,
   TeamOutlined: <TeamOutlined />
 }
 
@@ -181,6 +179,7 @@ export function Shell() {
 
   const key = location.pathname.replace(/^\//, '')
   const resource = findResource(key)
+  const title = key === 'options' ? '选项管理' : resource?.title
   const navigation = (
     <Menu
       className={styles.menu}
@@ -223,10 +222,12 @@ export function Shell() {
               setPopupOpenKeys([])
               setCollapsed((value) => !value)
             }}
-            breadcrumb={resource ? [{ title: resource.title }] : undefined}
+            breadcrumb={title ? [{ title }] : undefined}
           />
           <Content className={styles.content}>
-            {resource ? (
+            {key === 'options' ? (
+              <OptionsPage />
+            ) : resource ? (
               <ResourcePage key={resource.key} resource={resource} />
             ) : (
               <Navigate to="/currencies" replace />
