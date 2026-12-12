@@ -14,6 +14,7 @@ export const resourcePages = [
   ['/auth/data-role-users', '数据角色用户'],
   ['/base/company', '公司'],
   ['/base/country', '国家信息'],
+  ['/base/customer', '客户信息'],
   ['/bzss/projects', '项目'],
   ['/unit/departments', '部门'],
   ['/unit/employees', '员工']

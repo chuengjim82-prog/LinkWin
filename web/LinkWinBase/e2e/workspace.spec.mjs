@@ -106,7 +106,6 @@ test('品牌、主题、首页及导航在深浅模式和窄屏下保持一致',
     await expect(drawer).toBeHidden()
     await expect(trigger).toBeFocused()
     await trigger.click()
-    await drawer.getByRole('menuitem', { name: '系统维护' }).click()
     await page.screenshot({ path: testInfo.outputPath('navigation-dark.png'), fullPage: true })
     await drawer.getByRole('menuitem', { name: '用户', exact: true }).click()
     await expect(drawer).toBeHidden()
@@ -114,7 +113,6 @@ test('品牌、主题、首页及导航在深浅模式和窄屏下保持一致',
   } else {
     await page.getByRole('button', { name: '收起菜单' }).click()
     await page.getByRole('button', { name: '展开菜单' }).click()
-    await page.getByRole('menuitem', { name: '系统维护' }).click()
     await page.getByRole('menuitem', { name: '用户', exact: true }).click()
   }
   await expect(page).toHaveTitle('用户 · 管理工作台')
@@ -167,7 +165,7 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
     await expect(page.locator('aside .ant-menu-inline')).toHaveCount(0)
   }
   await expect(accounts).toHaveAttribute('aria-expanded', 'true')
-  await other.click()
+  await expect(other).toHaveAttribute('aria-expanded', 'true')
   await accounts.click()
   await expect(accounts).toHaveAttribute('aria-expanded', 'false')
   await collapse()
@@ -651,8 +649,10 @@ test('长名称不会挤压顶栏与导航', async ({ page }, testInfo) => {
   }
   await page.getByRole('button', { name: '打开导航菜单' }).click()
   const drawer = page.getByRole('dialog', { name: '管理工作台' })
-  await drawer.getByRole('menuitem', { name: longMenu, exact: true }).click()
   await expect(drawer).toBeInViewport({ ratio: 1 })
+  await expect(drawer.getByRole('menuitem', { name: longMenu, exact: true })).toBeInViewport({
+    ratio: 1
+  })
   await drawer.getByRole('menuitem', { name: '用户', exact: true }).click()
   await expect(drawer).toBeHidden()
   await noPageOverflow(page)

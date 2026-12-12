@@ -68,6 +68,10 @@ import type {
   CountryCreateDto,
   CountryUpdateDto,
   CountryQueryDto,
+  CustomerDto,
+  CustomerCreateDto,
+  CustomerUpdateDto,
+  CustomerQueryDto,
   CurrencyDto,
   CurrencyCreateDto,
   CurrencyUpdateDto,
@@ -158,6 +162,12 @@ export const countryApi = createCrudApi<
   CountryUpdateDto,
   CountryQueryDto
 >('/base/country')
+export const customerApi = createCrudApi<
+  CustomerDto,
+  CustomerCreateDto,
+  CustomerUpdateDto,
+  CustomerQueryDto
+>('/base/customer')
 export const currencyApi = createCrudApi<
   CurrencyDto,
   CurrencyCreateDto,

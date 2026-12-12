@@ -57,6 +57,9 @@ import type {
   CountryDto,
   CountryCreateDto,
   CountryUpdateDto,
+  CustomerDto,
+  CustomerCreateDto,
+  CustomerUpdateDto,
   CurrencyDto,
   CurrencyCreateDto,
   CurrencyUpdateDto,
@@ -930,6 +933,64 @@ export const countryResource = {
     countryFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
   ]
 } satisfies ResourceDef<CountryDto, bzssForms.CountryForm, CountryCreateDto, CountryUpdateDto>
+
+const customerFields = fieldsFor<CustomerDto, bzssForms.CustomerForm>()
+export const customerResource = {
+  path: '/base/customer',
+  title: '客户信息',
+  api: api.customerApi,
+  load: (page, size, keyword) =>
+    api.customerApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: bzssForms.customerToForm,
+  toCreate: bzssForms.customerToCreate,
+  toUpdate: bzssForms.customerToUpdate,
+  fields: [
+    customerFields.id,
+    customerFields.form(
+      'code',
+      '编码',
+      { kind: 'string', required: true, table: true },
+      (row) => row.code
+    ),
+    customerFields.form(
+      'nameCn',
+      '中文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameCn
+    ),
+    customerFields.form(
+      'nameEn',
+      '英文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameEn
+    ),
+    customerFields.form(
+      'countryId',
+      '国家',
+      { kind: 'number', numberKind: 'safeInteger', required: true, table: true },
+      (row) => row.countryId
+    ),
+    customerFields.form('cityName', '城市', { kind: 'string', table: true }, (row) => row.cityName),
+    customerFields.form('contact', '联系人', { kind: 'string', table: true }, (row) => row.contact),
+    customerFields.form('phone', '电话', { kind: 'string', table: true }, (row) => row.phone),
+    customerFields.form('email', '邮箱', { kind: 'string', table: true }, (row) => row.email),
+    customerFields.form('address', '地址', { kind: 'string', table: true }, (row) => row.address),
+    customerFields.form(
+      'saleManId',
+      '业务员',
+      { kind: 'number', numberKind: 'safeInteger', table: true, nullable: true },
+      (row) => row.saleManId
+    ),
+    customerFields.form(
+      'mercherId',
+      '跟单员',
+      { kind: 'number', numberKind: 'safeInteger', table: true, nullable: true },
+      (row) => row.mercherId
+    ),
+    customerFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
+    customerFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+  ]
+} satisfies ResourceDef<CustomerDto, bzssForms.CustomerForm, CustomerCreateDto, CustomerUpdateDto>
 
 const currencyFields = fieldsFor<CurrencyDto, bzssForms.CurrencyForm>()
 export const currencyResource = {

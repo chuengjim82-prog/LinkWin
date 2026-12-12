@@ -1,12 +1,16 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Drawer, Layout, Menu, message } from 'antd'
 import type { MenuProps } from 'antd'
 import {
   AppstoreOutlined,
+  BankOutlined,
+  ContainerOutlined,
   DollarOutlined,
+  GlobalOutlined,
   SettingOutlined,
-  TagsOutlined
+  TagsOutlined,
+  TeamOutlined
 } from '@ant-design/icons'
 import useMediaQuery from '@/components/useMediaQuery'
 import mark from '@/assets/lw-mark.png'
@@ -31,9 +35,25 @@ type MenuNode = {
 
 const menuIcons: Record<string, ReactNode> = {
   currencies: <DollarOutlined />,
+  companies: <BankOutlined />,
+  countries: <GlobalOutlined />,
+  customers: <TeamOutlined />,
   'option-types': <AppstoreOutlined />,
   'option-items': <TagsOutlined />,
   parameters: <SettingOutlined />
+}
+
+// 一级目录没有路由，图标名来自菜单记录。Briefcase 是管理后台沿用的旧名称。
+const iconsByName: Record<string, ReactNode> = {
+  AppstoreOutlined: <AppstoreOutlined />,
+  BankOutlined: <BankOutlined />,
+  Briefcase: <ContainerOutlined />,
+  ContainerOutlined: <ContainerOutlined />,
+  DollarOutlined: <DollarOutlined />,
+  GlobalOutlined: <GlobalOutlined />,
+  SettingOutlined: <SettingOutlined />,
+  TagsOutlined: <TagsOutlined />,
+  TeamOutlined: <TeamOutlined />
 }
 
 function isMenuNode(value: unknown): value is MenuNode {
@@ -56,8 +76,28 @@ function isMenuNode(value: unknown): value is MenuNode {
 }
 
 function iconFor(node: MenuNode) {
+  const named = node.menuIcon ? iconsByName[node.menuIcon] : undefined
+  if (named) return named
   const key = node.menuUrl.replace(/^\//, '')
   return menuIcons[key] ?? <AppstoreOutlined />
+}
+
+function directoryKeys(nodes: MenuNode[]): string[] {
+  return nodes.flatMap((node) =>
+    node.children.length ? [node.menuUrl || `dir-${node.id}`, ...directoryKeys(node.children)] : []
+  )
+}
+
+function findChain(nodes: MenuNode[], pathname: string, trail: MenuNode[] = []): MenuNode[] {
+  for (const node of nodes) {
+    const next = [...trail, node]
+    if (node.menuUrl === pathname) return next
+    if (node.children.length) {
+      const hit = findChain(node.children, pathname, next)
+      if (hit.length) return hit
+    }
+  }
+  return []
 }
 
 function toMenuItem(node: MenuNode): NonNullable<MenuProps['items']>[number] {
@@ -86,6 +126,24 @@ export function Shell() {
   const isMobile = useMediaQuery('(max-width: 767px)')
   const [navOpen, setNavOpen] = useState(false)
   const [menus, setMenus] = useState<MenuNode[]>([])
+  const [openKeys, setOpenKeys] = useState<string[]>([])
+  const [popupOpenKeys, setPopupOpenKeys] = useState<string[]>([])
+  const [seededMenus, setSeededMenus] = useState<MenuNode[]>([])
+  const [expandedChain, setExpandedChain] = useState<MenuNode[]>([])
+  const collapsedNavigation = !isMobile && collapsed
+  const chain = useMemo(() => findChain(menus, location.pathname), [menus, location.pathname])
+
+  // 菜单第一次到达时展开全部目录。之后只补当前页的父级，手动收起的目录保持收起。
+  if (seededMenus !== menus || expandedChain !== chain) {
+    const previous = new Set(directoryKeys(seededMenus))
+    const added = directoryKeys(menus).filter((key) => !previous.has(key))
+    const parentKeys = chain.slice(0, -1).map((node) => node.menuUrl || `dir-${node.id}`)
+    if (seededMenus !== menus) setSeededMenus(menus)
+    if (expandedChain !== chain) setExpandedChain(chain)
+    if (added.length || expandedChain !== chain) {
+      setOpenKeys((current) => [...new Set([...current, ...added, ...parentKeys])])
+    }
+  }
 
   useEffect(() => {
     if (!token) return
@@ -119,10 +177,13 @@ export function Shell() {
       className={styles.menu}
       mode="inline"
       inlineIndent={12}
-      inlineCollapsed={!isMobile && collapsed}
+      inlineCollapsed={collapsedNavigation}
       selectedKeys={[location.pathname]}
+      openKeys={collapsedNavigation ? popupOpenKeys : openKeys}
+      onOpenChange={collapsedNavigation ? setPopupOpenKeys : setOpenKeys}
       onClick={({ key: next }) => {
         if (next.startsWith('/')) {
+          setPopupOpenKeys([])
           void navigate(next)
           setNavOpen(false)
         }
@@ -149,7 +210,10 @@ export function Shell() {
             navigationOpen={navOpen}
             onOpenNavigation={() => setNavOpen(true)}
             collapsed={collapsed}
-            onToggleCollapsed={() => setCollapsed((value) => !value)}
+            onToggleCollapsed={() => {
+              setPopupOpenKeys([])
+              setCollapsed((value) => !value)
+            }}
             breadcrumb={resource ? [{ title: resource.title }] : undefined}
           />
           <Content className={styles.content}>

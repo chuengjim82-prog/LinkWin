@@ -34,6 +34,14 @@ function toMenuItem(node: MenuNode): MenuItemResult {
   }
 }
 
+function directoryKeys(nodes: MenuNode[]): string[] {
+  return nodes.flatMap((node) =>
+    node.children?.length
+      ? [node.menuUrl || `dir-${node.id}`, ...directoryKeys(node.children)]
+      : []
+  )
+}
+
 function findChain(nodes: MenuNode[], pathname: string, trail: MenuNode[] = []): MenuNode[] {
   for (const node of nodes) {
     const next = [...trail, node]
@@ -69,6 +77,7 @@ function SessionLayout() {
   // 折叠后的浮层单独管理，关闭浮层时仍保留侧栏目录的展开状态。
   const [popupOpenKeys, setPopupOpenKeys] = useState<string[]>([])
   const [expandedChain, setExpandedChain] = useState<MenuNode[]>([])
+  const [seededMenus, setSeededMenus] = useState<MenuNode[]>([])
   const isMobile = useMediaQuery('(max-width: 767px)')
   const collapsedNavigation = !isMobile && collapsed
   const [mobileNavigation, setMobileNavigation] = useState({ viewport: isMobile, open: false })
@@ -104,11 +113,16 @@ function SessionLayout() {
 
   const chain = useMemo(() => findChain(menus, location.pathname), [menus, location.pathname])
 
-  // 导航变化时展开新的父级；同一路由内仍允许用户手动收起目录。
-  if (expandedChain !== chain) {
-    setExpandedChain(chain)
+  // 菜单第一次到达时展开全部目录。之后只补当前页的父级，手动收起的目录保持收起。
+  if (seededMenus !== menus || expandedChain !== chain) {
+    const previous = new Set(directoryKeys(seededMenus))
+    const added = directoryKeys(menus).filter((key) => !previous.has(key))
     const parentKeys = chain.slice(0, -1).map((node) => node.menuUrl || `dir-${node.id}`)
-    setOpenKeys((current) => [...new Set([...current, ...parentKeys])])
+    if (seededMenus !== menus) setSeededMenus(menus)
+    if (expandedChain !== chain) setExpandedChain(chain)
+    if (added.length || expandedChain !== chain) {
+      setOpenKeys((current) => [...new Set([...current, ...added, ...parentKeys])])
+    }
   }
 
   if (!isLoggedIn) {

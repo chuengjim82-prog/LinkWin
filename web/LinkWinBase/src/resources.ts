@@ -33,6 +33,7 @@ export const resources: ResourceRegistration[] = [
   bindResource(definitions.crudRoleUserResource),
   bindResource(definitions.companyResource),
   bindResource(definitions.countryResource),
+  bindResource(definitions.customerResource),
   bindResource(definitions.currencyResource)
 ]
 

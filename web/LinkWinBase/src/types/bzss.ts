@@ -105,6 +105,67 @@ export interface CountryUpdateDto {
 
 export type CountryQueryDto = PagedQuery
 
+export interface CustomerDto {
+  id: number
+  code: string
+  nameEn: string
+  nameCn: string
+  countryId: number
+  cityName: string | null
+  contact: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  saleManId: number | null
+  mercherId: number | null
+  remark: string | null
+  isActived: boolean
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface CustomerCreateDto {
+  code: string
+  nameEn: string
+  nameCn: string
+  countryId: number
+  cityName: string | null
+  contact: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  saleManId: number | null
+  mercherId: number | null
+  remark: string | null
+  isActived: boolean
+}
+
+export interface CustomerUpdateDto {
+  code: string
+  nameEn: string
+  nameCn: string
+  countryId: number
+  cityName: string | null
+  contact: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  saleManId: number | null
+  mercherId: number | null
+  remark: string | null
+  isActived: boolean
+}
+
+export type CustomerQueryDto = PagedQuery
+
 export interface CurrencyDto {
   id: number
   code: string

@@ -59,7 +59,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
 
   function openEdit(row: Row) {
     const values: FormValues = {}
-    for (const field of resource.fields) values[field.name] = row[field.name] as FormValues[string]
+    for (const field of resource.fields) values[field.name] = toFormValue(field, row[field.name])
     setInitialValues(values)
     setEditing(row)
   }
@@ -100,7 +100,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
       title: column.title,
       width: 160,
       ellipsis: true,
-      render: (value: unknown) => (typeof value === 'boolean' ? (value ? '是' : '否') : (value ?? ''))
+      render: (value: unknown) => displayValue(resource, column.dataIndex, value)
     })),
     {
       title: '操作',
@@ -283,6 +283,8 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
                 <InputNumber style={{ width: '100%' }} />
               ) : field.type === 'bool' ? (
                 <Switch />
+              ) : field.type === 'date' ? (
+                <Input type="date" />
               ) : (
                 <Input />
               )}
@@ -294,11 +296,27 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
   )
 }
 
+function displayValue(resource: ResourceDef, name: string, value: unknown) {
+  if (typeof value === 'boolean') return value ? '是' : '否'
+  const field = resource.fields.find((item) => item.name === name)
+  if (field?.type === 'date' && typeof value === 'string') return value.slice(0, 10)
+  return value ?? ''
+}
+
+function toFormValue(field: FieldDef, value: unknown): FormValues[string] {
+  if (field.type === 'date' && typeof value === 'string') return value.slice(0, 10)
+  return value as FormValues[string]
+}
+
 function normalize(field: FieldDef, value: FormValues[string]) {
   if (field.type === 'bool') return Boolean(value)
   if (field.type === 'number') {
     if (value === undefined || value === null || value === '') return null
     return Number(value)
+  }
+  if (field.type === 'date') {
+    if (typeof value !== 'string' || value.trim() === '') return null
+    return `${value.trim()}T00:00:00`
   }
   if (typeof value !== 'string' || value.trim() === '') return field.required ? '' : null
   return value.trim()

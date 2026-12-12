@@ -1,6 +1,6 @@
 import type { IntegerInputValue } from '../formValues'
 import dayjs, { type Dayjs } from 'dayjs'
-import { FormValueError, requiredNumber } from '../formValues'
+import { FormValueError, nullableNumber, requiredNumber } from '../formValues'
 import type {
   CompanyDto,
   CompanyCreateDto,
@@ -8,6 +8,9 @@ import type {
   CountryDto,
   CountryCreateDto,
   CountryUpdateDto,
+  CustomerDto,
+  CustomerCreateDto,
+  CustomerUpdateDto,
   CurrencyDto,
   CurrencyCreateDto,
   CurrencyUpdateDto,
@@ -136,6 +139,66 @@ export function countryToUpdate(values: CountryForm): CountryUpdateDto {
     timeZone: requiredNumber(values.timeZone, '时区', 'int32'),
     remark: values.remark
   }
+}
+
+export interface CustomerForm {
+  code: string
+  nameEn: string
+  nameCn: string
+  countryId: IntegerInputValue
+  cityName: string
+  contact: string
+  phone: string
+  email: string
+  address: string
+  saleManId: IntegerInputValue
+  mercherId: IntegerInputValue
+  remark: string
+  isActived: boolean
+}
+
+export function customerToForm(row?: CustomerDto): CustomerForm {
+  return {
+    code: row?.code ?? '',
+    nameEn: row?.nameEn ?? '',
+    nameCn: row?.nameCn ?? '',
+    countryId: row?.countryId ?? null,
+    cityName: row?.cityName ?? '',
+    contact: row?.contact ?? '',
+    phone: row?.phone ?? '',
+    email: row?.email ?? '',
+    address: row?.address ?? '',
+    saleManId: row?.saleManId ?? null,
+    mercherId: row?.mercherId ?? null,
+    remark: row?.remark ?? '',
+    isActived: row?.isActived ?? false
+  }
+}
+
+function customerBody(values: CustomerForm) {
+  return {
+    code: values.code,
+    nameEn: values.nameEn,
+    nameCn: values.nameCn,
+    countryId: requiredNumber(values.countryId, '国家'),
+    cityName: values.cityName,
+    contact: values.contact,
+    phone: values.phone,
+    email: values.email,
+    address: values.address,
+    saleManId: nullableNumber(values.saleManId, '业务员'),
+    mercherId: nullableNumber(values.mercherId, '跟单员'),
+    remark: values.remark,
+    isActived: values.isActived
+  }
+}
+
+export function customerToCreate(values: CustomerForm): CustomerCreateDto {
+  return customerBody(values)
+}
+
+export function customerToUpdate(values: CustomerForm): CustomerUpdateDto {
+  return customerBody(values)
 }
 
 export interface CurrencyForm {

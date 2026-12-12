@@ -52,6 +52,27 @@ test('用户编辑空密码省略；输入新密码按原文提交', () => {
   )
 })
 
+test('客户信息要求编码、名称和国家，业务员和跟单员可空', () => {
+  const form = bzssForms.customerToForm()
+  assert.equal(form.countryId, null)
+  assert.equal(form.saleManId, null)
+  assert.throws(() => bzssForms.customerToCreate(form), /请填写国家/)
+  const created = bzssForms.customerToCreate({
+    ...form,
+    code: 'C001',
+    nameCn: '示例客户',
+    nameEn: 'Sample',
+    countryId: '8',
+    saleManId: '12'
+  })
+  assert.equal(created.code, 'C001')
+  assert.equal(created.nameCn, '示例客户')
+  assert.equal(created.countryId, 8)
+  assert.equal(created.saleManId, 12)
+  assert.equal(created.mercherId, null)
+  assert.equal(created.isActived, false)
+})
+
 test('应用密钥编辑保留原值，转换不套用用户密码的省略规则', () => {
   const form = authForms.appsInfoToForm({ appSecret: 'original' })
   assert.equal(authForms.appsInfoToUpdate(form).appSecret, 'original')
