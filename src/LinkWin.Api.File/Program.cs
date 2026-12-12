@@ -1,9 +1,17 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Text;
 using FreeSql;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using LinkWin.Api.File.Filters;
+using LinkWin.Api.File.Infrastructure;
 using LinkWin.Api.File.Middlewares;
+using LinkWin.Api.File.Services;
 using LinkWin.Repo.File;
 using LinkWin.Serv.File;
 using Serilog;
+
+JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
@@ -31,6 +39,8 @@ if (!Path.IsPathRooted(storageRoot))
     storageRoot = Path.Combine(builder.Environment.ContentRootPath, string.IsNullOrWhiteSpace(storageRoot) ? "storage" : storageRoot);
 var objectStore = RoutingObjectStore.Create(storageRoot, storage);
 builder.Services.AddSingleton<IObjectStore>(objectStore);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentOperator, CurrentOperator>();
 builder.Services.AddScoped<FileRepository>();
 builder.Services.AddScoped<IBucketService, BucketService>();
 builder.Services.AddScoped<FileService>();
@@ -46,7 +56,29 @@ builder.WebHost.ConfigureKestrel(options =>
     options.Limits.MaxRequestBodySize = 128 * 1024 * 1024;
 });
 
-builder.Services.AddControllers(options => options.Filters.Add<ApiResultFilter>());
+builder.Services.AddControllers(options => options.Filters.Add<ApiResultFilter>())
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter()));
+
+var jwt = builder.Configuration.GetSection("Jwt");
+var jwtKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SecretKey"]!));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt["Issuer"],
+            ValidateAudience = true,
+            ValidAudience = jwt["Audience"],
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = jwtKey,
+            NameClaimType = "nic"
+        };
+    });
+builder.Services.AddAuthorization();
+
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
         .AllowAnyHeader()
@@ -58,6 +90,8 @@ builder.Services.AddHealthChecks().AddSqlServer(connection, name: "LwFile");
 var app = builder.Build();
 app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
 if (builder.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();

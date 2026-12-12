@@ -1,5 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Empty, Form, Input, Modal, Pagination, Space, Table, message } from 'antd'
+import {
+  Button,
+  Empty,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Pagination,
+  Select,
+  Space,
+  Switch,
+  Table,
+  Tooltip,
+  message
+} from 'antd'
 import type { TableColumnsType } from 'antd'
 import {
   DeleteOutlined,
@@ -10,15 +24,26 @@ import {
 } from '@ant-design/icons'
 import DataListLayout from '@/components/DataListLayout'
 import { usePageTitle } from '@/branding'
+import { useTableViewport } from '../Crud/useTableViewport'
 import {
+  bucketKindLabel,
+  bucketKindOptions,
   createBucket,
-  disableBucket,
+  deactivateBucket,
+  deleteBucket,
+  formatUtcLocal,
   pageBuckets,
-  purgeBucket,
   updateBucket,
-  type Bucket
+  type Bucket,
+  type BucketSave
 } from '@/api/file'
 import styles from '../Crud/Crud.module.css'
+
+function remarkBytes(value: string) {
+  let size = 0
+  for (const char of value.trim()) size += char.charCodeAt(0) <= 0x7f ? 1 : 2
+  return size
+}
 
 export default function BucketsPage() {
   usePageTitle('存储桶')
@@ -39,7 +64,7 @@ export default function BucketsPage() {
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState<Bucket | null>(null)
-  const [form] = Form.useForm<{ bucketName: string; bindDomain: string }>()
+  const [form] = Form.useForm<BucketSave>()
 
   useEffect(() => {
     let cancelled = false
@@ -57,13 +82,27 @@ export default function BucketsPage() {
 
   function openCreate() {
     setEditing(null)
-    form.setFieldsValue({ bucketName: '', bindDomain: '' })
+    form.setFieldsValue({
+      bucketKind: 'Local',
+      bucketName: '',
+      bindDomain: '',
+      sortIndex: null,
+      remark: '',
+      isActived: true
+    })
     setOpen(true)
   }
 
   function openEdit(row: Bucket) {
     setEditing(row)
-    form.setFieldsValue({ bucketName: row.bucketName ?? '', bindDomain: row.bindDomain ?? '' })
+    form.setFieldsValue({
+      bucketKind: row.bucketKind ?? 'Local',
+      bucketName: row.bucketName ?? '',
+      bindDomain: row.bindDomain ?? '',
+      sortIndex: row.sortIndex ?? null,
+      remark: row.remark ?? '',
+      isActived: row.isActived ?? true
+    })
     setOpen(true)
   }
 
@@ -83,51 +122,115 @@ export default function BucketsPage() {
     }
   }
 
-  function remove(row: Bucket, purge: boolean) {
+  function deactivate(row: Bucket) {
     Modal.confirm({
-      title: purge ? '物理删除存储桶' : '停用存储桶',
-      content: purge
-        ? `将从数据库删除「${row.bucketName}」。桶内仍有文件时会拒绝。`
-        : `将标记「${row.bucketName}」为已删除。`,
-      okText: purge ? '删除' : '停用',
+      title: '停用存储桶',
+      content: `将停用「${row.bucketName}」。`,
+      okText: '停用',
+      onOk: async () => {
+        await deactivateBucket(row.id)
+        message.success('已停用')
+        setVersion((current) => current + 1)
+      }
+    })
+  }
+
+  function remove(row: Bucket) {
+    Modal.confirm({
+      title: '删除存储桶',
+      content: `将标记「${row.bucketName}」为已删除。`,
+      okText: '删除',
       okButtonProps: { danger: true },
       onOk: async () => {
-        if (purge) await purgeBucket(row.id)
-        else await disableBucket(row.id)
-        message.success(purge ? '已删除' : '已停用')
+        await deleteBucket(row.id)
+        message.success('已删除')
         setVersion((current) => current + 1)
       }
     })
   }
 
   const columns: TableColumnsType<Bucket> = [
-    { title: 'ID', dataIndex: 'id', width: 80 },
-    { title: '存储桶名称', dataIndex: 'bucketName', ellipsis: true },
-    { title: '绑定域名', dataIndex: 'bindDomain', ellipsis: true },
+    { title: 'ID', dataIndex: 'id', width: 80, fixed: 'left' },
+    { title: '存储桶名称', dataIndex: 'bucketName', width: 180, ellipsis: true, fixed: 'left' },
+    {
+      title: '存储类型',
+      dataIndex: 'bucketKind',
+      width: 120,
+      render: (value?: string) => bucketKindLabel(value)
+    },
+    { title: '排序', dataIndex: 'sortIndex', width: 80 },
+    { title: '绑定域名', dataIndex: 'bindDomain', width: 280, ellipsis: true },
+    { title: '备注', dataIndex: 'remark', width: 160, ellipsis: true },
+    {
+      title: '启用',
+      dataIndex: 'isActived',
+      width: 80,
+      render: (value?: boolean) => (value === false ? '否' : '是')
+    },
+    { title: '创建人', dataIndex: 'creatorNic', width: 120, ellipsis: true },
     {
       title: '创建时间',
       dataIndex: 'createTime',
       width: 180,
-      render: (value?: string) => (value ? new Date(value).toLocaleString('zh-CN') : '')
+      render: (value?: string) => formatUtcLocal(value)
+    },
+    { title: '更新人', dataIndex: 'updaterNic', width: 120, ellipsis: true },
+    {
+      title: '更新时间',
+      dataIndex: 'updateTime',
+      width: 180,
+      render: (value?: string) => formatUtcLocal(value)
     },
     {
       title: '操作',
-      width: 220,
+      key: 'actions',
+      width: 132,
+      fixed: 'right',
+      align: 'center',
+      className: styles.actionColumn ?? '',
       render: (_, row) => (
-        <Space>
-          <Button type="link" icon={<EditOutlined />} onClick={() => openEdit(row)}>
-            编辑
-          </Button>
-          <Button type="link" icon={<StopOutlined />} onClick={() => remove(row, false)}>
-            停用
-          </Button>
-          <Button type="link" danger icon={<DeleteOutlined />} onClick={() => remove(row, true)}>
-            删除
-          </Button>
+        <Space size={4}>
+          <Tooltip title="编辑">
+            <Button
+              type="text"
+              size="small"
+              className={styles.editButton ?? ''}
+              icon={<EditOutlined />}
+              aria-label="编辑"
+              onClick={() => openEdit(row)}
+            />
+          </Tooltip>
+          <Tooltip title="停用">
+            <Button
+              type="text"
+              size="small"
+              className={styles.editButton ?? ''}
+              icon={<StopOutlined />}
+              aria-label="停用"
+              disabled={row.isActived === false}
+              onClick={() => deactivate(row)}
+            />
+          </Tooltip>
+          <Tooltip title="删除">
+            <Button
+              type="text"
+              size="small"
+              className={styles.deleteButton ?? ''}
+              icon={<DeleteOutlined />}
+              aria-label="删除"
+              danger
+              onClick={() => remove(row)}
+            />
+          </Tooltip>
         </Space>
       )
     }
   ]
+  const tableWidth = columns.reduce((width, column) => width + Number(column.width ?? 0), 0)
+  const { viewportRef, scrollbarRef, scrollWidth, isOverflowing } = useTableViewport(
+    tableWidth,
+    rows
+  )
 
   return (
     <section className={styles.page ?? ''} aria-label="存储桶管理">
@@ -146,7 +249,7 @@ export default function BucketsPage() {
               className={styles.keywordInput ?? ''}
               aria-label="关键字"
               allowClear
-              placeholder="存储桶名称或绑定域名"
+              placeholder="存储桶名称、存储类型、域名或备注"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
             />
@@ -171,6 +274,7 @@ export default function BucketsPage() {
             添加存储桶
           </Button>
         }
+        tableViewportRef={viewportRef}
         table={
           <Table
             className={styles.resultTable ?? ''}
@@ -178,6 +282,8 @@ export default function BucketsPage() {
             columns={columns}
             dataSource={rows}
             pagination={false}
+            tableLayout="fixed"
+            scroll={{ x: tableWidth }}
             locale={{
               emptyText: (
                 <Empty
@@ -187,6 +293,18 @@ export default function BucketsPage() {
               )
             }}
           />
+        }
+        horizontalScrollbar={
+          <div
+            ref={scrollbarRef}
+            className={styles.horizontalScroll ?? ''}
+            data-overflow={isOverflowing}
+            role="region"
+            aria-label="表格横向滚动"
+            tabIndex={isOverflowing ? 0 : -1}
+          >
+            <div className={styles.horizontalScrollContent ?? ''} style={{ width: scrollWidth }} />
+          </div>
         }
         pagination={
           total > 0 ? (
@@ -225,11 +343,49 @@ export default function BucketsPage() {
             <Input />
           </Form.Item>
           <Form.Item
+            name="bucketKind"
+            label="存储类型"
+            rules={[{ required: true, message: '请选择存储类型' }]}
+          >
+            <Select options={[...bucketKindOptions]} placeholder="请选择存储类型" />
+          </Form.Item>
+          <Form.Item
             name="bindDomain"
             label="绑定域名"
             rules={[{ required: true, max: 100, message: '请填写绑定域名' }]}
           >
             <Input placeholder="例如 files.example.com" />
+          </Form.Item>
+          <div className={styles.formPair ?? ''}>
+            <Form.Item className={styles.sortField ?? ''} name="sortIndex" label="排序">
+              <InputNumber
+                className={styles.sortInput ?? ''}
+                precision={0}
+                placeholder="数字越小越靠前"
+              />
+            </Form.Item>
+            <Form.Item
+              className={styles.activeField ?? ''}
+              name="isActived"
+              label="启用"
+              valuePropName="checked"
+            >
+              <Switch />
+            </Form.Item>
+          </div>
+          <Form.Item
+            name="remark"
+            label="备注"
+            rules={[
+              {
+                validator: (_, value: string | undefined) =>
+                  value && remarkBytes(value) > 250
+                    ? Promise.reject(new Error('备注不能超过 250 个字节'))
+                    : Promise.resolve()
+              }
+            ]}
+          >
+            <Input.TextArea rows={3} placeholder="选填" />
           </Form.Item>
         </Form>
       </Modal>

@@ -33,6 +33,6 @@ body {
 }
 
 ::selection {
-  color: var(--app-text);
-  background: var(--app-accent-bg);
+  color: HighlightText;
+  background: Highlight;
 }

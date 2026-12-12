@@ -110,16 +110,24 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
+// 种子数据必须在开始监听之后执行。写在 app.Run() 之前时，数据库连不上会卡住十几秒，
+// Kestrel 还没绑定端口，Visual Studio 就会报「无法连接到 Web 服务器」。
 if (app.Environment.IsDevelopment())
 {
-    try
+    app.Lifetime.ApplicationStarted.Register(() =>
     {
-        await DevDataSeeder.SeedAsync(app.Services);
-    }
-    catch (Exception ex)
-    {
-        Log.Error(ex, "开发环境种子数据写入失败，API 仍会启动");
-    }
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await DevDataSeeder.SeedAsync(app.Services);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "开发环境种子数据写入失败，API 仍会启动");
+            }
+        });
+    });
 }
 
 Log.Information("LinkWin.Api.Base starting on {Url}", "http://localhost:6602");

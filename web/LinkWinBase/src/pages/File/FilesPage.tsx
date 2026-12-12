@@ -11,6 +11,7 @@ import {
   Select,
   Space,
   Table,
+  Tooltip,
   message
 } from 'antd'
 import type { TableColumnsType } from 'antd'
@@ -29,6 +30,7 @@ import {
   completeUpload,
   deleteFile,
   downloadFile,
+  formatUtcLocal,
   initiateUpload,
   listBuckets,
   pageFiles,
@@ -196,31 +198,55 @@ export default function FilesPage() {
       title: '创建时间',
       dataIndex: 'createTime',
       width: 180,
-      render: (value?: string) => (value ? new Date(value).toLocaleString('zh-CN') : '')
+      render: (value?: string) => formatUtcLocal(value)
     },
     {
       title: '操作',
-      width: 280,
+      key: 'actions',
+      width: 132,
+      fixed: 'right',
+      align: 'center',
+      className: styles.actionColumn ?? '',
       render: (_, row) => (
-        <Space>
-          <Button type="link" icon={<DownloadOutlined />} onClick={() => void download(row)}>
-            下载
-          </Button>
-          <Button
-            type="link"
-            icon={<CopyOutlined />}
-            disabled={!row.fileUrl}
-            onClick={() => {
-              if (!row.fileUrl) return
-              void navigator.clipboard.writeText(row.fileUrl)
-              message.success('已复制访问地址')
-            }}
-          >
-            复制地址
-          </Button>
-          <Button type="link" danger icon={<DeleteOutlined />} onClick={() => remove(row)}>
-            删除
-          </Button>
+        <Space size={4}>
+          <Tooltip title="下载">
+            <Button
+              type="text"
+              size="small"
+              className={styles.editButton ?? ''}
+              icon={<DownloadOutlined />}
+              aria-label="下载"
+              onClick={() => void download(row)}
+            />
+          </Tooltip>
+          <Tooltip title={row.fileUrl ? '复制地址' : '暂无访问地址'}>
+            <span>
+              <Button
+                type="text"
+                size="small"
+                className={styles.editButton ?? ''}
+                icon={<CopyOutlined />}
+                aria-label="复制地址"
+                disabled={!row.fileUrl}
+                onClick={() => {
+                  if (!row.fileUrl) return
+                  void navigator.clipboard.writeText(row.fileUrl)
+                  message.success('已复制访问地址')
+                }}
+              />
+            </span>
+          </Tooltip>
+          <Tooltip title="删除">
+            <Button
+              type="text"
+              size="small"
+              className={styles.deleteButton ?? ''}
+              icon={<DeleteOutlined />}
+              aria-label="删除"
+              danger
+              onClick={() => remove(row)}
+            />
+          </Tooltip>
         </Space>
       )
     }
@@ -294,7 +320,8 @@ export default function FilesPage() {
             columns={columns}
             dataSource={rows}
             pagination={false}
-            scroll={{ x: 1200 }}
+            tableLayout="fixed"
+            scroll={{ x: 'max-content' }}
             locale={{
               emptyText: (
                 <Empty

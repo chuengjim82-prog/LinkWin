@@ -105,7 +105,7 @@ public sealed class TencentObjectStore : IObjectStore
         }
         catch (CosServerException ex)
         {
-            throw new BusinessException($"腾讯云 COS 操作失败: {ex.errorCode} {ex.errorMessage}", 502);
+            throw new BusinessException($"腾讯云 COS 操作失败: {Describe(ex)}", 502);
         }
         catch (CosClientException ex)
         {
@@ -115,6 +115,21 @@ public sealed class TencentObjectStore : IObjectStore
         {
             throw new BusinessException($"腾讯云 COS 操作失败: {ex.Message}", 502);
         }
+    }
+
+    private static string Describe(CosServerException ex)
+    {
+        var code = ex.errorCode?.Trim();
+        var message = ex.errorMessage?.Trim();
+        if (!string.IsNullOrEmpty(code) || !string.IsNullOrEmpty(message))
+        {
+            var status = ex.statusCode > 0 ? ex.statusCode.ToString() : null;
+            return string.Join(" ", new[] { status, code, message }.Where(part => !string.IsNullOrEmpty(part)));
+        }
+
+        if (ex.statusCode == 403)
+            return "403 没有写入权限。请检查该存储桶的 SecretId、SecretKey，以及密钥是否允许上传对象";
+        return ex.statusCode > 0 ? ex.statusCode.ToString() : "未知错误";
     }
 
     private void EnsureBucket(string bucketName)

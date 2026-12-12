@@ -9,7 +9,7 @@ export interface Entity {
 }
 type StringControl = 'httpMethod' | 'menuType'
 type NumberControl =
-  'tenant' | 'department' | 'crudInfo' | 'app' | 'user' | 'crudRole' | 'dataRole' | 'crudInfoId'
+  'department' | 'crudInfo' | 'app' | 'user' | 'crudRole' | 'dataRole' | 'crudInfoId'
 interface FieldOptionsBase {
   required?: boolean
   table?: boolean
@@ -101,7 +101,6 @@ export interface ResourceDef<E extends Entity, F extends object, C, U> {
   toCreate: (values: F) => C
   toUpdate: (values: F) => U
   relations?: {
-    tenantId?: (row: E) => number | null
     departmentId?: (row: E) => number | null
     appsId?: (row: E) => number | null
     userId?: (row: E) => number | null

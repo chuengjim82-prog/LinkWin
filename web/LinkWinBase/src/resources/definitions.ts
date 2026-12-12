@@ -8,9 +8,6 @@ import type {
   UserDto,
   UserCreateDto,
   UserUpdateDto,
-  TenantDto,
-  TenantCreateDto,
-  TenantUpdateDto,
   AppsInfoDto,
   AppsInfoCreateDto,
   AppsInfoUpdateDto,
@@ -67,25 +64,12 @@ export const userResource = {
   path: '/auth/users',
   title: '用户',
   api: api.userApi,
-  relations: { tenantId: (row) => row.tenantId },
   load: (page, size, keyword) => api.userApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: authForms.userToForm,
   toCreate: authForms.userToCreate,
   toUpdate: authForms.userToUpdate,
   fields: [
     userFields.id,
-    userFields.form(
-      'tenantId',
-      '租户',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        table: true,
-        nullable: true,
-        formControl: 'tenant'
-      },
-      (row) => row.tenantId
-    ),
     userFields.form(
       'userName',
       '用户名',
@@ -118,41 +102,11 @@ export const userResource = {
   ]
 } satisfies ResourceDef<UserDto, authForms.UserForm, UserCreateDto, UserUpdateDto>
 
-const tenantFields = fieldsFor<TenantDto, authForms.TenantForm>()
-export const tenantResource = {
-  path: '/auth/tenants',
-  title: '租户',
-  api: api.tenantApi,
-  load: (page, size, keyword) =>
-    api.tenantApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
-  toForm: authForms.tenantToForm,
-  toCreate: authForms.tenantToCreate,
-  toUpdate: authForms.tenantToUpdate,
-  fields: [
-    tenantFields.id,
-    tenantFields.form(
-      'tenantCode',
-      '租户编码',
-      { kind: 'string', table: true },
-      (row) => row.tenantCode
-    ),
-    tenantFields.form(
-      'tenantName',
-      '租户名称',
-      { kind: 'string', table: true },
-      (row) => row.tenantName
-    ),
-    tenantFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
-    tenantFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
-  ]
-} satisfies ResourceDef<TenantDto, authForms.TenantForm, TenantCreateDto, TenantUpdateDto>
-
 const appsInfoFields = fieldsFor<AppsInfoDto, authForms.AppsInfoForm>()
 export const appsInfoResource = {
   path: '/auth/apps-infos',
   title: '应用',
   api: api.appsInfoApi,
-  relations: { tenantId: (row) => row.tenantId },
   load: () => api.appsInfoApi.all(),
   toForm: authForms.appsInfoToForm,
   toCreate: authForms.appsInfoToCreate,
@@ -178,18 +132,6 @@ export const appsInfoResource = {
   },
   fields: [
     appsInfoFields.id,
-    appsInfoFields.form(
-      'tenantId',
-      '租户',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        table: true,
-        nullable: true,
-        formControl: 'tenant'
-      },
-      (row) => row.tenantId
-    ),
     appsInfoFields.form(
       'parentId',
       '上级',
@@ -230,7 +172,6 @@ export const appsUserResource = {
   title: '应用用户',
   api: api.appsUserApi,
   relations: {
-    tenantId: (row) => row.tenantId,
     appsId: (row) => row.appsId,
     userId: (row) => row.userId
   },
@@ -241,18 +182,6 @@ export const appsUserResource = {
   toUpdate: authForms.appsUserToUpdate,
   fields: [
     appsUserFields.id,
-    appsUserFields.form(
-      'tenantId',
-      '租户',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        table: true,
-        nullable: true,
-        formControl: 'tenant'
-      },
-      (row) => row.tenantId
-    ),
     appsUserFields.form(
       'appsId',
       '应用',
@@ -531,7 +460,7 @@ export const crudRoleResource = {
   path: '/auth/crud-roles',
   title: '功能角色',
   api: api.crudRoleApi,
-  relations: { tenantId: (row) => row.tenantId, appsId: (row) => row.appsId },
+  relations: { appsId: (row) => row.appsId },
   load: () => api.crudRoleApi.all(),
   toForm: authForms.crudRoleToForm,
   toCreate: authForms.crudRoleToCreate,
@@ -550,18 +479,6 @@ export const crudRoleResource = {
   },
   fields: [
     crudRoleFields.id,
-    crudRoleFields.form(
-      'tenantId',
-      '租户',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        table: true,
-        nullable: true,
-        formControl: 'tenant'
-      },
-      (row) => row.tenantId
-    ),
     crudRoleFields.form(
       'appsId',
       '应用',
@@ -709,7 +626,7 @@ export const dataRoleResource = {
   path: '/auth/data-roles',
   title: '数据角色',
   api: api.dataRoleApi,
-  relations: { tenantId: (row) => row.tenantId, appsId: (row) => row.appsId },
+  relations: { appsId: (row) => row.appsId },
   load: () => api.dataRoleApi.all(),
   toForm: authForms.dataRoleToForm,
   toCreate: authForms.dataRoleToCreate,
@@ -728,18 +645,6 @@ export const dataRoleResource = {
   },
   fields: [
     dataRoleFields.id,
-    dataRoleFields.form(
-      'tenantId',
-      '租户',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        table: true,
-        nullable: true,
-        formControl: 'tenant'
-      },
-      (row) => row.tenantId
-    ),
     dataRoleFields.form(
       'appsId',
       '应用',
@@ -892,7 +797,6 @@ export const companyResource = {
   path: '/bass/companies',
   title: '公司',
   api: api.companyApi,
-  relations: { tenantId: (row) => row.tenantId },
   load: (page, size, keyword) =>
     api.companyApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: bzssForms.companyToForm,
@@ -900,18 +804,6 @@ export const companyResource = {
   toUpdate: bzssForms.companyToUpdate,
   fields: [
     companyFields.id,
-    companyFields.form(
-      'tenantId',
-      '租户',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        table: true,
-        nullable: true,
-        formControl: 'tenant'
-      },
-      (row) => row.tenantId
-    ),
     companyFields.form('nameCn', '中文名', { kind: 'string', table: true }, (row) => row.nameCn),
     companyFields.form('nameEn', '英文名', { kind: 'string', table: true }, (row) => row.nameEn),
     companyFields.form(
@@ -949,7 +841,6 @@ export const projectResource = {
   path: '/bzss/projects',
   title: '项目',
   api: api.projectApi,
-  relations: { tenantId: (row) => row.tenantId },
   load: (page, size, keyword) =>
     api.projectApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: bzssForms.projectToForm,
@@ -957,18 +848,6 @@ export const projectResource = {
   toUpdate: bzssForms.projectToUpdate,
   fields: [
     projectFields.id,
-    projectFields.form(
-      'tenantId',
-      '租户',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        table: true,
-        nullable: true,
-        formControl: 'tenant'
-      },
-      (row) => row.tenantId
-    ),
     projectFields.form(
       'projCode',
       '项目编码',
@@ -990,7 +869,6 @@ export const departmentResource = {
   path: '/unit/departments',
   title: '部门',
   api: api.departmentApi,
-  relations: { tenantId: (row) => row.tenantId },
   load: (page, size, keyword) =>
     api.departmentApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: unitForms.departmentToForm,
@@ -998,18 +876,6 @@ export const departmentResource = {
   toUpdate: unitForms.departmentToUpdate,
   fields: [
     departmentFields.id,
-    departmentFields.form(
-      'tenantId',
-      '租户',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        table: true,
-        nullable: true,
-        formControl: 'tenant'
-      },
-      (row) => row.tenantId
-    ),
     departmentFields.form(
       'deptName',
       '部门名称',

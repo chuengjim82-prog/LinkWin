@@ -23,7 +23,6 @@ import type { TableColumnsType } from 'antd'
 import dayjs from 'dayjs'
 import DataListLayout from '@/components/DataListLayout'
 import IconPicker from '@/components/IconPicker'
-import TenantSelect from '@/components/TenantSelect'
 import DepartmentSelect from '@/components/DepartmentSelect'
 import UserSelect from '@/components/UserSelect'
 import AppSelect from './AppSelect'
@@ -45,7 +44,6 @@ import {
 } from './tree'
 import { useTableViewport } from './useTableViewport'
 import { useDepartmentLabels } from './useDepartmentLabels'
-import { useTenantLabels } from './useTenantLabels'
 import { useCrudInfoLabels } from './useCrudInfoLabels'
 import { fieldText } from './fieldText'
 import styles from './Crud.module.css'
@@ -55,36 +53,6 @@ import { useCrudRelationOptions } from './useCrudRelationOptions'
 import { crudMenuTypeLabel, crudMenuTypeOptions } from './menuType'
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
-
-const DIALOG_SCREEN_MARGIN = 16
-
-/** 视口居中相对屏幕中心的偏移。工具栏在视口外，只在页面里居中会偏下。 */
-function screenCenterShift(modalHeight: number): number {
-  const { outerHeight, innerHeight, screenY, screen } = window
-  const chrome = outerHeight - innerHeight
-  // 嵌入式或未完成布局的窗口会给出无效坐标，这时保持在页面视口内居中。
-  if (
-    innerHeight <= 0 ||
-    screen.height <= 0 ||
-    chrome < 0 ||
-    chrome > 400 ||
-    screenY < -100 ||
-    screenY > screen.height
-  ) {
-    return 0
-  }
-  const viewportTop = screenY + chrome
-  const viewportCenter = viewportTop + innerHeight / 2
-  // 屏幕中心再上移 50px。
-  let shift = screen.height / 2 - viewportCenter - 50
-  const centeredTop = (innerHeight - modalHeight) / 2
-  const minTop = DIALOG_SCREEN_MARGIN
-  const maxTop = Math.max(minTop, innerHeight - modalHeight - DIALOG_SCREEN_MARGIN)
-  const nextTop = centeredTop + shift
-  if (nextTop < minTop) shift -= nextTop - minTop
-  else if (nextTop > maxTop) shift -= nextTop - maxTop
-  return Math.round(shift)
-}
 
 export default function ResourceCrudPage<E extends Entity, F extends object, C, U>({
   resource,
@@ -113,7 +81,6 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     resource.relations?.userId
   )
   const departmentLabel = useDepartmentLabels(items, resource.relations?.departmentId)
-  const tenantLabel = useTenantLabels(items, resource.relations?.tenantId)
   const crudInfoLabel = useCrudInfoLabels(items, resource.relations?.crudId)
   const roleOptions = useCrudRelationOptions(
     'crudRole',
@@ -204,30 +171,10 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     }
   }, [])
 
-  const [dialogShift, setDialogShift] = useState(0)
-
   useLayoutEffect(() => {
     // 弹出层退出动画和异步校验可能保留旧回调，操作前必须读取最新状态。
     actionStateRef.current = { blocked: interactionBlocked, open, formSession }
   }, [interactionBlocked, open, formSession])
-
-  useLayoutEffect(() => {
-    const dialogClass = styles.editDialog
-    if (!open || !dialogClass) return
-    const apply = () => {
-      const modal = document.querySelector<HTMLElement>(`.${dialogClass}`)
-      if (!modal) return
-      const next = screenCenterShift(modal.getBoundingClientRect().height)
-      setDialogShift((current) => (current === next ? current : next))
-    }
-    apply()
-    const frame = requestAnimationFrame(apply)
-    window.addEventListener('resize', apply)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('resize', apply)
-    }
-  }, [open])
 
   useEffect(() => {
     let cancelled = false
@@ -352,7 +299,6 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
           return appsUserLabel('userId', resource.relations?.userId?.(row))
         if (field.formControl === 'department')
           return departmentLabel(resource.relations?.departmentId?.(row))
-        if (field.formControl === 'tenant') return tenantLabel(resource.relations?.tenantId?.(row))
         if (field.formControl === 'crudInfo' && resource.relations?.crudId)
           return crudInfoLabel(resource.relations.crudId(row))
         if (value === null || value === undefined || value === '') return ''
@@ -697,7 +643,6 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         open={open}
         width={560}
         centered
-        style={{ top: dialogShift }}
         className={styles.editDialog ?? ''}
         classNames={{ container: styles.dialogContainer ?? '', body: styles.dialogBody ?? '' }}
         title={editingId ? `编辑${resource.title}` : `新增${resource.title}`}
@@ -989,7 +934,6 @@ function renderControl<E, F>(
     }
     return <Select options={options} placeholder="请选择方法" disabled={!active || saving} />
   }
-  if (field.formControl === 'tenant') return <TenantSelect active={active} disabled={saving} />
   if (field.formControl === 'department')
     return <DepartmentSelect active={active} disabled={saving} />
   if (field.kind === 'icon') return <IconPicker active={active} disabled={saving} />

@@ -11,7 +11,7 @@ const probePath = path.resolve('src/__type_contract_probe__.ts')
 const cases = [
   {
     name: '原文数字输入不能绑定只接受 number 的关联选择器',
-    code: "fieldsFor<CompanyDto, CompanyForm>().form('countryId', '国家', { kind: 'number', numberKind: 'safeInteger', formControl: 'tenant' }, row => row.countryId)"
+    code: "fieldsFor<CompanyDto, CompanyForm>().form('countryId', '国家', { kind: 'number', numberKind: 'safeInteger', formControl: 'user' }, row => row.countryId)"
   },
   {
     name: '原文数字表单不能直接作为数字 DTO 提交',
@@ -19,11 +19,11 @@ const cases = [
   },
   {
     name: '数字字段必须声明后端整数范围',
-    code: "field.form('tenantId', '租户', { kind: 'number' }, row => row.tenantId)"
+    code: "appsUserField.form('userId', '用户', { kind: 'number' }, row => row.userId)"
   },
   {
     name: '整数范围不能使用未知类型',
-    code: "field.form('tenantId', '租户', { kind: 'number', numberKind: 'float' }, row => row.tenantId)"
+    code: "appsUserField.form('userId', '用户', { kind: 'number', numberKind: 'float' }, row => row.userId)"
   },
   {
     name: '菜单新增不能提交任意字符串',
@@ -44,11 +44,11 @@ const cases = [
   },
   {
     name: '数字字段不能使用文本控件',
-    code: "field.form('tenantId', '租户', { kind: 'string' }, row => row.tenantId)"
+    code: "appsUserField.form('userId', '用户', { kind: 'string' }, row => row.userId)"
   },
   {
-    name: '字符串字段不能使用租户选择器',
-    code: "field.form('userName', '用户名', { kind: 'string', formControl: 'tenant' }, row => row.userName)"
+    name: '字符串字段不能使用关联选择器',
+    code: "field.form('userName', '用户名', { kind: 'string', formControl: 'user' }, row => row.userName)"
   },
   {
     name: '文本字段不能读取布尔属性',
@@ -68,7 +68,7 @@ const cases = [
   },
   {
     name: '展开字段配置不能将文本字段改为关联选择器',
-    code: "const invalid: FieldDef<UserDto, UserForm> = { ...userNameField, formControl: 'tenant' }; void invalid"
+    code: "const invalid: FieldDef<UserDto, UserForm> = { ...userNameField, formControl: 'user' }; void invalid"
   },
   {
     name: '展开字段配置不能替换为不匹配的读取函数',
@@ -94,7 +94,7 @@ const cases = [
   { name: '全量查询不能配置为 false', code: 'withAll(appsInfoApi, { all: false })' },
   {
     name: '响应可空属性不等于可省略',
-    code: 'const { tenantName, ...withoutName } = tenant; void tenantName; const incomplete: TenantDto = withoutName; void incomplete'
+    code: 'const { remark, ...withoutRemark } = userRecord; void remark; const incomplete: UserDto = withoutRemark; void incomplete'
   },
   { name: '页面不能把用户对象当作公司表单', code: 'companyToCreate(userForm)' }
 ]
@@ -105,9 +105,9 @@ import { withAll } from './api/crud'
 import { userApi, appsInfoApi, companyApi, crudMenuApi } from './api/entities'
 import { companyToCreate } from './resources/forms/bzss'
 import { CrudMenuType } from './types/auth'
-import type { UserDto, UserCreateDto, AppsInfoUpdateDto, TenantDto, CrudMenuCreateDto } from './types/auth'
+import type { UserDto, UserCreateDto, AppsInfoUpdateDto, AppsUserDto, CrudMenuCreateDto } from './types/auth'
 import type { CompanyDto } from './types/bzss'
-import type { UserForm, CrudMenuForm } from './resources/forms/auth'
+import type { UserForm, AppsUserForm, CrudMenuForm } from './resources/forms/auth'
 import type { CompanyForm } from './resources/forms/bzss'
 declare const menuCreate: CrudMenuCreateDto
 declare const menuForm: CrudMenuForm
@@ -115,17 +115,18 @@ crudMenuApi.create({ ...menuCreate, menuType: CrudMenuType.Directory })
 crudMenuApi.update(1, { ...menuCreate, menuType: CrudMenuType.Menu })
 declare const userCreate: UserCreateDto
 declare const userForm: UserForm
+declare const userRecord: UserDto
 declare const companyForm: CompanyForm
 declare const appUpdate: AppsInfoUpdateDto
-declare const tenant: TenantDto
 const field = fieldsFor<UserDto, UserForm>()
+const appsUserField = fieldsFor<AppsUserDto, AppsUserForm>()
 const userNameField = field.form('userName', '用户名', { kind: 'string' }, row => row.userName)
 const textAreaField: FieldDef<UserDto, UserForm> = { ...userNameField, kind: 'textarea' }
 void textAreaField
 field.form('password', '密码', { kind: 'password' }, () => undefined)
 field.form('remark', '备注', { kind: 'textarea' }, row => row.remark)
 fieldsFor<CompanyDto, CompanyForm>().form('regDate', '注册日期', { kind: 'date' }, row => row.regDate)
-field.form('tenantId', '租户', { kind: 'number', numberKind: 'safeInteger', formControl: 'tenant' }, row => row.tenantId)
+appsUserField.form('userId', '用户', { kind: 'number', numberKind: 'safeInteger', formControl: 'user' }, row => row.userId)
 const allQuery = { all: true } as const
 withAll(appsInfoApi, allQuery).all()
 userApi.update(1, { ...userCreate, password: null })
