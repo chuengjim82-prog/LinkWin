@@ -1,6 +1,5 @@
 using Aliyun.OSS;
 using Aliyun.OSS.Common;
-using LinkWin.Dtos.File;
 
 namespace LinkWin.Serv.File;
 

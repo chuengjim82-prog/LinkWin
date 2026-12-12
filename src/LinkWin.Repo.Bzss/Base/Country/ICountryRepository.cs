@@ -1,5 +1,5 @@
 using LinkWin.Ent.Bzss.Base;
-using LinkWin.Repo.Base.Abstractions;
+using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 

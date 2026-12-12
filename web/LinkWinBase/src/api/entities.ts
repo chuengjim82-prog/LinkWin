@@ -4,10 +4,6 @@ import type {
   UserCreateDto,
   UserUpdateDto,
   UserQueryDto,
-  TenantDto,
-  TenantCreateDto,
-  TenantUpdateDto,
-  TenantQueryDto,
   AppsInfoDto,
   AppsInfoCreateDto,
   AppsInfoUpdateDto,
@@ -75,9 +71,6 @@ import type {
 } from '@/types/bzss'
 export const userApi = createCrudApi<UserDto, UserCreateDto, UserUpdateDto, UserQueryDto>(
   '/auth/users'
-)
-export const tenantApi = createCrudApi<TenantDto, TenantCreateDto, TenantUpdateDto, TenantQueryDto>(
-  '/auth/tenants'
 )
 export const appsInfoApi = withAll(
   createCrudApi<AppsInfoDto, AppsInfoCreateDto, AppsInfoUpdateDto, AppsInfoQueryDto>(

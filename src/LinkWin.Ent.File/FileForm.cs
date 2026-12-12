@@ -8,16 +8,7 @@ public class FileForm
     [Column(IsPrimary = true, IsIdentity = true)]
     public long Id { get; set; }
 
-    public int? ButcketId { get; set; }
-
-    [Column(StringLength = 100)]
-    public string? AppName { get; set; }
-
-    [Column(StringLength = 50)]
-    public string? AreaName { get; set; }
-
-    [Column(StringLength = 100)]
-    public string? OwnerKey { get; set; }
+    public int? FileAreaId { get; set; }
 
     public long? OwnerId { get; set; }
 

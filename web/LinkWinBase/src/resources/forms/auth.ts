@@ -6,9 +6,6 @@ import type {
   UserDto,
   UserCreateDto,
   UserUpdateDto,
-  TenantDto,
-  TenantCreateDto,
-  TenantUpdateDto,
   AppsInfoDto,
   AppsInfoCreateDto,
   AppsInfoUpdateDto,
@@ -46,7 +43,6 @@ import type {
 
 /** Auth 编辑状态与传输 DTO 分离，数字字段允许暂时清空。 */
 export interface UserForm {
-  tenantId: number | null
   userName: string
   nickName: string
   password: string
@@ -60,7 +56,6 @@ export interface UserForm {
 
 export function userToForm(row?: UserDto): UserForm {
   return {
-    tenantId: row?.tenantId ?? null,
     userName: row?.userName ?? '',
     nickName: row?.nickName ?? '',
     password: '',
@@ -75,7 +70,6 @@ export function userToForm(row?: UserDto): UserForm {
 
 export function userToCreate(values: UserForm): UserCreateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     userName: values.userName,
     nickName: values.nickName,
     password: values.password,
@@ -90,7 +84,6 @@ export function userToCreate(values: UserForm): UserCreateDto {
 
 export function userToUpdate(values: UserForm): UserUpdateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     userName: values.userName,
     nickName: values.nickName,
     ...(values.password ? { password: values.password } : {}),
@@ -103,42 +96,7 @@ export function userToUpdate(values: UserForm): UserUpdateDto {
   }
 }
 
-export interface TenantForm {
-  tenantCode: string
-  tenantName: string
-  isActived: boolean
-  remark: string
-}
-
-export function tenantToForm(row?: TenantDto): TenantForm {
-  return {
-    tenantCode: row?.tenantCode ?? '',
-    tenantName: row?.tenantName ?? '',
-    isActived: row?.isActived ?? false,
-    remark: row?.remark ?? ''
-  }
-}
-
-export function tenantToCreate(values: TenantForm): TenantCreateDto {
-  return {
-    tenantCode: values.tenantCode,
-    tenantName: values.tenantName,
-    isActived: values.isActived,
-    remark: values.remark
-  }
-}
-
-export function tenantToUpdate(values: TenantForm): TenantUpdateDto {
-  return {
-    tenantCode: values.tenantCode,
-    tenantName: values.tenantName,
-    isActived: values.isActived,
-    remark: values.remark
-  }
-}
-
 export interface AppsInfoForm {
-  tenantId: number | null
   parentId: number | null | undefined
   appsCode: string
   appsName: string
@@ -149,7 +107,6 @@ export interface AppsInfoForm {
 
 export function appsInfoToForm(row?: AppsInfoDto): AppsInfoForm {
   return {
-    tenantId: row?.tenantId ?? null,
     parentId: row?.parentId ?? null,
     appsCode: row?.appsCode ?? '',
     appsName: row?.appsName ?? '',
@@ -161,7 +118,6 @@ export function appsInfoToForm(row?: AppsInfoDto): AppsInfoForm {
 
 export function appsInfoToCreate(values: AppsInfoForm): AppsInfoCreateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     parentId: nullableNumber(values.parentId, '上级'),
     appsCode: values.appsCode,
     appsName: values.appsName,
@@ -173,7 +129,6 @@ export function appsInfoToCreate(values: AppsInfoForm): AppsInfoCreateDto {
 
 export function appsInfoToUpdate(values: AppsInfoForm): AppsInfoUpdateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     parentId: nullableNumber(values.parentId, '上级'),
     appsCode: values.appsCode,
     appsName: values.appsName,
@@ -184,7 +139,6 @@ export function appsInfoToUpdate(values: AppsInfoForm): AppsInfoUpdateDto {
 }
 
 export interface AppsUserForm {
-  tenantId: number | null
   appsId: number | null
   userId: number | null
   isAdmin: boolean
@@ -193,7 +147,6 @@ export interface AppsUserForm {
 
 export function appsUserToForm(row?: AppsUserDto): AppsUserForm {
   return {
-    tenantId: row?.tenantId ?? null,
     appsId: row?.appsId ?? null,
     userId: row?.userId ?? null,
     isAdmin: row?.isAdmin ?? false,
@@ -203,7 +156,6 @@ export function appsUserToForm(row?: AppsUserDto): AppsUserForm {
 
 export function appsUserToCreate(values: AppsUserForm): AppsUserCreateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     appsId: nullableNumber(values.appsId, '所属应用'),
     userId: nullableNumber(values.userId, '用户'),
     isAdmin: values.isAdmin,
@@ -213,7 +165,6 @@ export function appsUserToCreate(values: AppsUserForm): AppsUserCreateDto {
 
 export function appsUserToUpdate(values: AppsUserForm): AppsUserUpdateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     appsId: nullableNumber(values.appsId, '所属应用'),
     userId: nullableNumber(values.userId, '用户'),
     isAdmin: values.isAdmin,
@@ -390,7 +341,6 @@ export function crudMenuToUpdate(values: CrudMenuForm): CrudMenuUpdateDto {
 }
 
 export interface CrudRoleForm {
-  tenantId: number | null
   appsId: number | null
   parentId: number | null | undefined
   roleCode: string
@@ -402,7 +352,6 @@ export interface CrudRoleForm {
 
 export function crudRoleToForm(row?: CrudRoleDto): CrudRoleForm {
   return {
-    tenantId: row?.tenantId ?? null,
     appsId: row?.appsId ?? null,
     parentId: row?.parentId ?? 0,
     roleCode: row?.roleCode ?? '',
@@ -415,7 +364,6 @@ export function crudRoleToForm(row?: CrudRoleDto): CrudRoleForm {
 
 export function crudRoleToCreate(values: CrudRoleForm): CrudRoleCreateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     appsId: nullableNumber(values.appsId, '所属应用'),
     parentId: requiredNumber(values.parentId, '上级'),
     roleCode: values.roleCode,
@@ -428,7 +376,6 @@ export function crudRoleToCreate(values: CrudRoleForm): CrudRoleCreateDto {
 
 export function crudRoleToUpdate(values: CrudRoleForm): CrudRoleUpdateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     appsId: nullableNumber(values.appsId, '所属应用'),
     parentId: requiredNumber(values.parentId, '上级'),
     roleCode: values.roleCode,
@@ -493,7 +440,6 @@ export function crudRoleUserToUpdate(values: CrudRoleUserForm): CrudRoleUserUpda
 }
 
 export interface DataRoleForm {
-  tenantId: number | null
   appsId: number | null
   parentId: number | null | undefined
   roleCode: string
@@ -505,7 +451,6 @@ export interface DataRoleForm {
 
 export function dataRoleToForm(row?: DataRoleDto): DataRoleForm {
   return {
-    tenantId: row?.tenantId ?? null,
     appsId: row?.appsId ?? null,
     parentId: row?.parentId ?? 0,
     roleCode: row?.roleCode ?? '',
@@ -518,7 +463,6 @@ export function dataRoleToForm(row?: DataRoleDto): DataRoleForm {
 
 export function dataRoleToCreate(values: DataRoleForm): DataRoleCreateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     appsId: nullableNumber(values.appsId, '所属应用'),
     parentId: requiredNumber(values.parentId, '上级'),
     roleCode: values.roleCode,
@@ -531,7 +475,6 @@ export function dataRoleToCreate(values: DataRoleForm): DataRoleCreateDto {
 
 export function dataRoleToUpdate(values: DataRoleForm): DataRoleUpdateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     appsId: nullableNumber(values.appsId, '所属应用'),
     parentId: requiredNumber(values.parentId, '上级'),
     roleCode: values.roleCode,

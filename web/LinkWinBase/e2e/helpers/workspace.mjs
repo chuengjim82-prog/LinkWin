@@ -2,7 +2,6 @@ import { expect } from './browser.mjs'
 
 export const resourcePages = [
   ['/auth/users', '用户'],
-  ['/auth/tenants', '租户'],
   ['/auth/apps-infos', '应用'],
   ['/auth/apps-users', '应用用户'],
   ['/auth/crud-infos', '功能'],
@@ -28,7 +27,6 @@ const treePaths = new Set([
   'data-roles'
 ])
 const audit = {
-  tenantId: null,
   parentId: 0,
   sortIndex: 0,
   remark: '',
@@ -57,16 +55,6 @@ function records() {
       phone: '010-12345678',
       email: `user${index + 1}@example.test`,
       isAdmin: index === 0,
-      isActived: true
-    }))
-  )
-  result.set(
-    '/auth/tenants',
-    Array.from({ length: 25 }, (_, index) => ({
-      ...audit,
-      id: index + 1,
-      tenantCode: `T${index + 1}`,
-      tenantName: `演示租户 ${index + 1}`,
       isActived: true
     }))
   )

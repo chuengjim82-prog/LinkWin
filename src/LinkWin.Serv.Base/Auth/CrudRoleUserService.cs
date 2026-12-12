@@ -1,7 +1,6 @@
 using LinkWin.Ent.Base.Auth;
 using LinkWin.Repo.Base.Auth;
-using LinkWin.Serv.Base.Abstractions;
-using LinkWin.Dtos.Base;
+using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Base.Auth;
 using Mapster;
 

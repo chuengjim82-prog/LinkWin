@@ -1,0 +1,8 @@
+namespace LinkWin.Repository;
+
+public static class DbKeys
+{
+    public const string Base = "LwBase";
+    public const string Bzss = "LwBzss";
+    public const string File = "LwFile";
+}

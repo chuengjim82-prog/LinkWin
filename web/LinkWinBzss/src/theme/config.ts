@@ -100,8 +100,8 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
         iconMarginInlineEnd: 5
       },
       Table: {
-        headerBg: palette.field,
-        headerColor: palette.secondary,
+        headerBg: palette.tableHeader,
+        headerColor: palette.tableHeading,
         rowHoverBg: palette.hover,
         borderColor: palette.border,
         cellPaddingBlockMD: 6,

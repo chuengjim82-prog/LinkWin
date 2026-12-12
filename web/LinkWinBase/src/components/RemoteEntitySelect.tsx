@@ -53,7 +53,7 @@ function previousPage<T>(result: PageResult<T> | undefined, request: PageRequest
 
 const PAGE_SIZE = 20
 
-// 租户、部门与用户共用分页、搜索和失效绑定处理，各自提供接口及展示文案。
+// 部门与用户等远程选择器共用分页、搜索和失效绑定处理，各自提供接口及展示文案。
 export default function RemoteEntitySelect<T extends { id: number }>({
   api,
   entityName,

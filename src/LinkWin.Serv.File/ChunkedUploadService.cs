@@ -44,7 +44,7 @@ public class ChunkedUploadService : IChunkedUploadService
         var objectKey = ObjectKeys.Build(request.AreaName, request.OwnerKey, request.OwnerId, fileNameN);
         var uploadId = await _store.BeginMultipartAsync(bucket.BucketName!, objectKey, ct);
         var now = DateTime.UtcNow;
-        var session = new FileUploadSession
+        var session = new UploadSession
         {
             SessionKey = Guid.NewGuid().ToString("N"),
             OssUploadId = uploadId,
@@ -95,7 +95,7 @@ public class ChunkedUploadService : IChunkedUploadService
         if (partNumber < 1 || partNumber > session.TotalChunks)
             throw new BusinessException($"分片编号必须在 1 到 {session.TotalChunks} 之间");
 
-        var existing = await _repo.Select<FileUploadChunk>()
+        var existing = await _repo.Select<UploadChunk>()
             .Where(x => x.SessionId == session.Id && x.PartNumber == partNumber && x.Status == "Uploaded")
             .FirstAsync();
         if (existing != null)
@@ -105,7 +105,7 @@ public class ChunkedUploadService : IChunkedUploadService
 
         var bucket = await _files.RequireBucketAsync(session.BucketId);
         var etag = await _store.SavePartAsync(bucket.BucketName!, session.ObjectKey, session.OssUploadId, partNumber, content, ct);
-        await _repo.InsertAsync(new FileUploadChunk
+        await _repo.InsertAsync(new UploadChunk
         {
             SessionId = session.Id,
             PartNumber = partNumber,
@@ -115,7 +115,7 @@ public class ChunkedUploadService : IChunkedUploadService
             UploadTime = DateTime.UtcNow
         });
 
-        session.UploadedChunks = (int)await _repo.Select<FileUploadChunk>()
+        session.UploadedChunks = (int)await _repo.Select<UploadChunk>()
             .Where(x => x.SessionId == session.Id && x.Status == "Uploaded")
             .CountAsync();
         session.UpdateTime = DateTime.UtcNow;
@@ -126,7 +126,7 @@ public class ChunkedUploadService : IChunkedUploadService
     public async Task<UploadStatusDto> GetStatusAsync(string sessionKey)
     {
         var session = await RequireSessionAsync(sessionKey);
-        var parts = await _repo.Select<FileUploadChunk>()
+        var parts = await _repo.Select<UploadChunk>()
             .Where(x => x.SessionId == session.Id && x.Status == "Uploaded")
             .ToListAsync(x => x.PartNumber);
         parts.Sort();
@@ -164,7 +164,7 @@ public class ChunkedUploadService : IChunkedUploadService
         }
 
         EnsureActive(session);
-        var uploadedParts = await _repo.Select<FileUploadChunk>()
+        var uploadedParts = await _repo.Select<UploadChunk>()
             .Where(x => x.SessionId == session.Id && x.Status == "Uploaded")
             .ToListAsync();
         if (uploadedParts.Count != session.TotalChunks)
@@ -174,13 +174,12 @@ public class ChunkedUploadService : IChunkedUploadService
             .OrderBy(item => item.PartNumber)
             .Select(item => new ObjectPart(item.PartNumber, item.ETag ?? ""))
             .ToList();
+        FileService.ValidateOwner(session.AppName, session.AreaName, session.OwnerKey, session.OwnerId ?? 0);
+        var areaId = await _files.EnsureFileAreaIdAsync(session.BucketId, session.AppName!.Trim(), session.AreaName!.Trim(), session.OwnerKey!.Trim());
         var etag = await _store.CompleteMultipartAsync(bucket.BucketName!, session.ObjectKey, session.OssUploadId, parts, ct);
         var fileId = await _repo.InsertAsync(new FileForm
         {
-            ButcketId = session.BucketId,
-            AppName = session.AppName,
-            AreaName = session.AreaName,
-            OwnerKey = session.OwnerKey,
+            FileAreaId = areaId,
             OwnerId = session.OwnerId,
             FileNameO = session.FileNameOriginal,
             FileNameN = session.FileNameNew,
@@ -207,12 +206,12 @@ public class ChunkedUploadService : IChunkedUploadService
 
     public async Task AbortAsync(string sessionKey, CancellationToken ct = default)
     {
-        var session = await _repo.Select<FileUploadSession>().Where(x => x.SessionKey == sessionKey).FirstAsync();
+        var session = await _repo.Select<UploadSession>().Where(x => x.SessionKey == sessionKey).FirstAsync();
         if (session == null) return;
         if (session.Status == "Completed") throw new BusinessException("已完成的上传不能取消");
         try
         {
-            var bucket = await _repo.GetAsync<FileBucket>(session.BucketId);
+            var bucket = await _repo.GetAsync<Bucket>(session.BucketId);
             if (!string.IsNullOrWhiteSpace(bucket?.BucketName))
                 await _store.AbortMultipartAsync(bucket.BucketName, session.ObjectKey, session.OssUploadId, ct);
         }
@@ -223,20 +222,20 @@ public class ChunkedUploadService : IChunkedUploadService
         await _repo.UpdateAsync(session);
     }
 
-    private async Task<FileUploadSession> RequireSessionAsync(string sessionKey)
+    private async Task<UploadSession> RequireSessionAsync(string sessionKey)
     {
         if (string.IsNullOrWhiteSpace(sessionKey)) throw new BusinessException("SessionKey 不能为空");
-        return await _repo.Select<FileUploadSession>().Where(x => x.SessionKey == sessionKey).FirstAsync()
+        return await _repo.Select<UploadSession>().Where(x => x.SessionKey == sessionKey).FirstAsync()
             ?? throw new BusinessException("上传会话不存在", 404);
     }
 
-    private static void EnsureActive(FileUploadSession session)
+    private static void EnsureActive(UploadSession session)
     {
         if (session.Status != "InProgress") throw new BusinessException($"上传会话状态无效: {session.Status}");
         if (DateTime.UtcNow > session.ExpireTime) throw new BusinessException("上传会话已过期");
     }
 
-    private static UploadChunkResultDto Result(FileUploadSession session, int partNumber, string etag) => new()
+    private static UploadChunkResultDto Result(UploadSession session, int partNumber, string etag) => new()
     {
         PartNumber = partNumber,
         ETag = etag,

@@ -1,8 +1,8 @@
 using FreeSql;
 using LinkWin.Dtos.Base.Auth;
 using LinkWin.Ent.Base.Auth;
-using LinkWin.Repo.Base.Abstractions;
-using LinkWin.Serv.Base.Abstractions;
+using LinkWin.Repository;
+using LinkWin.Service;
 
 namespace LinkWin.Api.Base.Infrastructure;
 
@@ -73,6 +73,7 @@ public static class DevDataSeeder
             .ToOneAsync();
         var fileId = parent?.Id ?? await AddAsync(fsql, 0, "file", "文件服务", CrudMenuType.Directory, "FolderOutlined", null, 30);
         await EnsureMenuAsync(fsql, fileId, "file.buckets", "存储桶", "CloudServerOutlined", "/file/buckets", 10);
+        await EnsureMenuAsync(fsql, fileId, "file.areas", "文件夹", "FolderOpenOutlined", "/file/areas", 15);
         await EnsureMenuAsync(fsql, fileId, "file.files", "文件列表", "FileOutlined", "/file/files", 20);
     }
 

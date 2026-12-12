@@ -5,13 +5,14 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using LinkWin.Api.Base.Filters;
+using LinkWin.Api.Shared.Filters;
 using LinkWin.Api.Base.Infrastructure;
-using LinkWin.Api.Base.Middlewares;
-using LinkWin.Api.Base.Services;
+using LinkWin.Api.Shared.Middlewares;
+using LinkWin.Api.Shared.Services;
 using LinkWin.Api.Base.Validators;
-using LinkWin.Repo.Base.Abstractions;
-using LinkWin.Serv.Base.Abstractions;
+using LinkWin.Repository;
+using LinkWin.Repo.Base.Auth;
+using LinkWin.Service;
 using LinkWin.Serv.Base.Auth;
 using Mapster;
 using Serilog;
@@ -23,14 +24,15 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
 
 builder.Services.AddKeyedSingleton<IFreeSql>(DbKeys.Base, (sp, _) =>
-    FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Base", "LwBase"));
+    FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Base", DbKeys.Base));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
 
-builder.Services.AddLinkWinRepositories();
-builder.Services.AddLinkWinServices();
+builder.Services.AddLinkWinRepositories(typeof(UserRepository).Assembly);
+builder.Services.AddLinkWinServices(typeof(UserService).Assembly);
+builder.Services.AddLinkWinServices(typeof(IService).Assembly);
 builder.Services.AddMapster();
 
 builder.Services.AddValidatorsFromAssemblyContaining<LoginDtoValidator>();
@@ -110,16 +112,24 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
+// 种子数据必须在开始监听之后执行。写在 app.Run() 之前时，数据库连不上会卡住十几秒，
+// Kestrel 还没绑定端口，Visual Studio 就会报「无法连接到 Web 服务器」。
 if (app.Environment.IsDevelopment())
 {
-    try
+    app.Lifetime.ApplicationStarted.Register(() =>
     {
-        await DevDataSeeder.SeedAsync(app.Services);
-    }
-    catch (Exception ex)
-    {
-        Log.Error(ex, "开发环境种子数据写入失败，API 仍会启动");
-    }
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await DevDataSeeder.SeedAsync(app.Services);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "开发环境种子数据写入失败，API 仍会启动");
+            }
+        });
+    });
 }
 
 Log.Information("LinkWin.Api.Base starting on {Url}", "http://localhost:6602");

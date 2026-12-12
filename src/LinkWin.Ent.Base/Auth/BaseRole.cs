@@ -1,5 +1,5 @@
 using FreeSql.DataAnnotations;
-using LinkWin.Ent.Base.Abstractions;
+using LinkWin.Core.Entities;
 
 namespace LinkWin.Ent.Base.Auth;
 

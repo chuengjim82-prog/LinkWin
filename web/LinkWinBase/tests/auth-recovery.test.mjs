@@ -206,7 +206,7 @@ test('写入新记录失败但删除可用时立即移除旧目标，刷新后�
       throw new DOMException('存储容量不足', 'QuotaExceededError')
     }
   }))
-  const record = { reason: 'direct', target: '/auth/tenants?new=1' }
+  const record = { reason: 'direct', target: '/auth/apps-infos?new=1' }
   assert.equal(store.save(record).storageUnavailable, true)
   assert.deepEqual(store.read().state, { kind: 'record', record })
   assert.equal(storage.getItem(recovery.LOGIN_RECOVERY_KEY), null)
@@ -230,7 +230,7 @@ test('写入及删除曾失败后，清理仍重试删除；恢复存储权限�
       storage.removeItem(key)
     }
   }))
-  store.save({ reason: 'direct', target: '/auth/tenants?new=1' })
+  store.save({ reason: 'direct', target: '/auth/apps-infos?new=1' })
   assert.notEqual(storage.getItem(recovery.LOGIN_RECOVERY_KEY), null)
   deletionBlocked = false
   assert.equal(store.clear().storageUnavailable, true)

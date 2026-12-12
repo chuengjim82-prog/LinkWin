@@ -1,25 +1,71 @@
+using LinkWin.Core.Dtos;
+
 namespace LinkWin.Dtos.File;
 
 public class BucketDto
 {
     public int Id { get; set; }
+    public string? BucketKind { get; set; }
     public string? BucketName { get; set; }
     public string? BindDomain { get; set; }
+    public int? SortIndex { get; set; }
+    public string? Remark { get; set; }
+    public bool? IsActived { get; set; }
     public bool? IsDeleted { get; set; }
+    public long? CreatorId { get; set; }
+    public string? CreatorNic { get; set; }
     public DateTime? CreateTime { get; set; }
+    public long? UpdaterId { get; set; }
+    public string? UpdaterNic { get; set; }
+    public DateTime? UpdateTime { get; set; }
+    public long? DeleterId { get; set; }
+    public string? DeleterNic { get; set; }
     public DateTime? DeleteTime { get; set; }
 }
 
 public class BucketSaveDto
 {
+    public string? BucketKind { get; set; }
     public string? BucketName { get; set; }
     public string? BindDomain { get; set; }
+    public int? SortIndex { get; set; }
+    public string? Remark { get; set; }
+    public bool? IsActived { get; set; }
+}
+
+public class FileAreaDto
+{
+    public int Id { get; set; }
+    public int? BucketId { get; set; }
+    public string? BucketName { get; set; }
+    public string? AppName { get; set; }
+    public string? AreaName { get; set; }
+    public string? OwnerKey { get; set; }
+    public int? SortIndex { get; set; }
+    public string? Remark { get; set; }
+    public long? CreatorId { get; set; }
+    public string? CreatorNic { get; set; }
+    public DateTime? CreateTime { get; set; }
+    public long? UpdaterId { get; set; }
+    public string? UpdaterNic { get; set; }
+    public DateTime? UpdateTime { get; set; }
+}
+
+public class FileAreaSaveDto
+{
+    public int BucketId { get; set; }
+    public string? AppName { get; set; }
+    public string? AreaName { get; set; }
+    public string? OwnerKey { get; set; }
+    public int? SortIndex { get; set; }
+    public string? Remark { get; set; }
 }
 
 public class FileDto
 {
     public long Id { get; set; }
-    public int? ButcketId { get; set; }
+    public int? BucketId { get; set; }
+    public int? FileAreaId { get; set; }
     public string? BucketName { get; set; }
     public string? AppName { get; set; }
     public string? AreaName { get; set; }

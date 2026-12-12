@@ -5,13 +5,14 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using LinkWin.Api.Auth.Filters;
-using LinkWin.Api.Auth.Infrastructure;
-using LinkWin.Api.Auth.Middlewares;
-using LinkWin.Api.Auth.Services;
+using LinkWin.Api.Shared.Filters;
+using LinkWin.Api.Shared.Middlewares;
+using LinkWin.Api.Shared.Services;
 using LinkWin.Api.Auth.Validators;
-using LinkWin.Repo.Base.Abstractions;
-using LinkWin.Serv.Base.Abstractions;
+using LinkWin.Repository;
+using LinkWin.Repo.Base.Auth;
+using LinkWin.Service;
+using LinkWin.Serv.Base.Auth;
 using Mapster;
 using Serilog;
 
@@ -22,13 +23,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
 
 builder.Services.AddKeyedSingleton<IFreeSql>(DbKeys.Base, (sp, _) =>
-    FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Base", "LwBase"));
+    FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Base", DbKeys.Base));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
-builder.Services.AddLinkWinRepositories();
-builder.Services.AddLinkWinServices();
+builder.Services.AddLinkWinRepositories(typeof(UserRepository).Assembly);
+builder.Services.AddLinkWinServices(typeof(UserService).Assembly);
+builder.Services.AddLinkWinServices(typeof(IService).Assembly);
 builder.Services.AddMapster();
 builder.Services.AddValidatorsFromAssemblyContaining<LoginDtoValidator>();
 

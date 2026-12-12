@@ -24,7 +24,6 @@ export interface MenuNode {
 /** Auth 传输契约：与后端 DTO 对齐；日期为 JSON 字符串，可空属性仍会出现在响应中。 */
 export interface UserDto {
   id: number
-  tenantId: number | null
   userName: string
   nickName: string
   avatar: string
@@ -46,7 +45,6 @@ export interface UserDto {
 }
 
 export interface UserCreateDto {
-  tenantId: number | null
   userName: string
   nickName: string
   password: string
@@ -59,7 +57,6 @@ export interface UserCreateDto {
 }
 
 export interface UserUpdateDto {
-  tenantId: number | null
   userName: string
   nickName: string
   password?: string | null
@@ -73,43 +70,8 @@ export interface UserUpdateDto {
 
 export type UserQueryDto = PagedQuery
 
-export interface TenantDto {
-  id: number
-  tenantCode: string | null
-  tenantName: string | null
-  isActived: boolean
-  remark: string | null
-  isDeleted: boolean
-  creatorId: number
-  creatorNic: string
-  createTime: string
-  updaterId: number | null
-  updaterNic: string | null
-  updateTime: string | null
-  deleterId: number | null
-  deleterNic: string | null
-  deleteTime: string | null
-}
-
-export interface TenantCreateDto {
-  tenantCode: string | null
-  tenantName: string | null
-  isActived: boolean
-  remark: string | null
-}
-
-export interface TenantUpdateDto {
-  tenantCode: string | null
-  tenantName: string | null
-  isActived: boolean
-  remark: string | null
-}
-
-export type TenantQueryDto = PagedQuery
-
 export interface AppsInfoDto {
   id: number
-  tenantId: number | null
   parentId: number | null
   appsCode: string | null
   appsName: string | null
@@ -129,7 +91,6 @@ export interface AppsInfoDto {
 }
 
 export interface AppsInfoCreateDto {
-  tenantId: number | null
   parentId: number | null
   appsCode: string | null
   appsName: string | null
@@ -139,7 +100,6 @@ export interface AppsInfoCreateDto {
 }
 
 export interface AppsInfoUpdateDto {
-  tenantId: number | null
   parentId: number | null
   appsCode: string | null
   appsName: string | null
@@ -154,7 +114,6 @@ export interface AppsInfoQueryDto extends PagedQuery {
 
 export interface AppsUserDto {
   id: number
-  tenantId: number | null
   appsId: number | null
   userId: number | null
   isAdmin: boolean
@@ -172,7 +131,6 @@ export interface AppsUserDto {
 }
 
 export interface AppsUserCreateDto {
-  tenantId: number | null
   appsId: number | null
   userId: number | null
   isAdmin: boolean
@@ -180,7 +138,6 @@ export interface AppsUserCreateDto {
 }
 
 export interface AppsUserUpdateDto {
-  tenantId: number | null
   appsId: number | null
   userId: number | null
   isAdmin: boolean
@@ -348,7 +305,6 @@ export interface CrudMenuQueryDto extends PagedQuery {
 
 export interface CrudRoleDto {
   id: number
-  tenantId: number | null
   appsId: number | null
   parentId: number
   roleCode: string | null
@@ -369,7 +325,6 @@ export interface CrudRoleDto {
 }
 
 export interface CrudRoleCreateDto {
-  tenantId: number | null
   appsId: number | null
   parentId: number
   roleCode: string | null
@@ -380,7 +335,6 @@ export interface CrudRoleCreateDto {
 }
 
 export interface CrudRoleUpdateDto {
-  tenantId: number | null
   appsId: number | null
   parentId: number
   roleCode: string | null
@@ -446,7 +400,6 @@ export type CrudRoleUserQueryDto = PagedQuery
 
 export interface DataRoleDto {
   id: number
-  tenantId: number | null
   appsId: number | null
   parentId: number
   roleCode: string | null
@@ -467,7 +420,6 @@ export interface DataRoleDto {
 }
 
 export interface DataRoleCreateDto {
-  tenantId: number | null
   appsId: number | null
   parentId: number
   roleCode: string | null
@@ -478,7 +430,6 @@ export interface DataRoleCreateDto {
 }
 
 export interface DataRoleUpdateDto {
-  tenantId: number | null
   appsId: number | null
   parentId: number
   roleCode: string | null

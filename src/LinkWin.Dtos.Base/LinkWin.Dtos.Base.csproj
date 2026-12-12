@@ -7,4 +7,8 @@
     <RootNamespace>LinkWin.Dtos.Base</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\LinkWin.Core\LinkWin.Core.csproj" />
+  </ItemGroup>
+
 </Project>

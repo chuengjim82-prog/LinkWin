@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using LinkWin.Core.Dtos;
 using LinkWin.Dtos.File;
 using LinkWin.Serv.File;
 
@@ -27,6 +28,9 @@ public class BucketsController : ControllerBase
 
     [HttpPut("{id:int}")]
     public Task Update(int id, [FromBody] BucketSaveDto dto) => _buckets.UpdateAsync(id, dto);
+
+    [HttpPut("{id:int}/deactivate")]
+    public Task Deactivate(int id) => _buckets.DeactivateAsync(id);
 
     [HttpDelete("{id:int}")]
     public Task SoftDelete(int id) => _buckets.SoftDeleteAsync(id);

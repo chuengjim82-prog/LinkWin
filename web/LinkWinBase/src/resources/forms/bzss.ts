@@ -12,7 +12,6 @@ import type {
 
 /** 日期使用 Dayjs 编辑，由转换函数生成接口约定的字符串或 null。 */
 export interface CompanyForm {
-  tenantId: number | null
   nameCn: string
   nameEn: string
   registratioNo: string
@@ -26,7 +25,6 @@ export interface CompanyForm {
 
 export function companyToForm(row?: CompanyDto): CompanyForm {
   return {
-    tenantId: row?.tenantId ?? null,
     nameCn: row?.nameCn ?? '',
     nameEn: row?.nameEn ?? '',
     registratioNo: row?.registratioNo ?? '',
@@ -42,7 +40,6 @@ export function companyToForm(row?: CompanyDto): CompanyForm {
 export function companyToCreate(values: CompanyForm): CompanyCreateDto {
   if (values.regDate && !values.regDate.isValid()) throw new FormValueError('注册日期无效')
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     nameCn: values.nameCn,
     nameEn: values.nameEn,
     registratioNo: values.registratioNo,
@@ -58,7 +55,6 @@ export function companyToCreate(values: CompanyForm): CompanyCreateDto {
 export function companyToUpdate(values: CompanyForm): CompanyUpdateDto {
   if (values.regDate && !values.regDate.isValid()) throw new FormValueError('注册日期无效')
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     nameCn: values.nameCn,
     nameEn: values.nameEn,
     registratioNo: values.registratioNo,
@@ -72,7 +68,6 @@ export function companyToUpdate(values: CompanyForm): CompanyUpdateDto {
 }
 
 export interface ProjectForm {
-  tenantId: number | null
   projCode: string
   projName: string
   remark: string
@@ -80,7 +75,6 @@ export interface ProjectForm {
 
 export function projectToForm(row?: ProjectDto): ProjectForm {
   return {
-    tenantId: row?.tenantId ?? null,
     projCode: row?.projCode ?? '',
     projName: row?.projName ?? '',
     remark: row?.remark ?? ''
@@ -89,7 +83,6 @@ export function projectToForm(row?: ProjectDto): ProjectForm {
 
 export function projectToCreate(values: ProjectForm): ProjectCreateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     projCode: values.projCode,
     projName: values.projName,
     remark: values.remark
@@ -98,7 +91,6 @@ export function projectToCreate(values: ProjectForm): ProjectCreateDto {
 
 export function projectToUpdate(values: ProjectForm): ProjectUpdateDto {
   return {
-    tenantId: nullableNumber(values.tenantId, '租户'),
     projCode: values.projCode,
     projName: values.projName,
     remark: values.remark

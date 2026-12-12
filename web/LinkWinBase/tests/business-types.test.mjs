@@ -39,7 +39,7 @@ const row = (id, parentId, name, appsId = 1, sortIndex = 0) => ({
 })
 
 test('用户编辑空密码省略；输入新密码按原文提交', () => {
-  const form = authForms.userToForm({ userName: 'tester', nickName: '测试', tenantId: null })
+  const form = authForms.userToForm({ userName: 'tester', nickName: '测试' })
   assert.equal(form.password, '')
   assert.equal(Object.hasOwn(authForms.userToUpdate(form), 'password'), false)
   assert.equal(

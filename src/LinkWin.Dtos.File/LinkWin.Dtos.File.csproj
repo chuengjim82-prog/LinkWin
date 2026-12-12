@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\LinkWin.Core\LinkWin.Core.csproj" />
+  </ItemGroup>
+
 </Project>

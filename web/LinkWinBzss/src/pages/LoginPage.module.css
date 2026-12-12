@@ -13,7 +13,7 @@
   overflow: hidden;
   min-height: 660px;
   color: #fff;
-  background: #5a7d8c;
+  background: #8d95a3;
 }
 
 .visualImage,
@@ -39,10 +39,10 @@
   z-index: -1;
   background: linear-gradient(
     180deg,
-    rgb(14 36 46 / 22%),
+    rgb(22 28 40 / 22%),
     transparent 25%,
     transparent 42%,
-    rgb(15 38 48 / 68%)
+    rgb(16 22 34 / 68%)
   );
 }
 
@@ -173,7 +173,7 @@
 }
 
 .submitButton:not(:disabled):hover {
-  box-shadow: 0 7px 18px rgb(20 60 74 / 15%);
+  box-shadow: 0 7px 18px rgb(50 90 200 / 18%);
   transform: translateY(-1px);
 }
 
@@ -246,7 +246,7 @@
     object-position: center 42%;
   }
   .visualShade {
-    background: linear-gradient(180deg, rgb(14 36 46 / 40%), rgb(14 36 46 / 4%) 80%);
+    background: linear-gradient(180deg, rgb(22 28 40 / 40%), rgb(22 28 40 / 4%) 80%);
   }
   .visualCopy {
     display: none;
@@ -263,11 +263,11 @@
     min-height: 32px;
     margin: 0;
     border-radius: 6px;
-    background: rgb(16 42 54 / 48%);
+    background: rgb(22 32 52 / 48%);
     backdrop-filter: blur(8px);
   }
   .header:hover {
-    background: rgb(16 42 54 / 64%);
+    background: rgb(22 32 52 / 64%);
   }
   .header:focus-within {
     outline: 2px solid #fff;

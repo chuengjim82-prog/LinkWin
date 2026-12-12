@@ -4,9 +4,9 @@ using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using LinkWin.Ent.Base.Auth;
-using LinkWin.Repo.Base.Abstractions;
+using LinkWin.Repository;
 using LinkWin.Repo.Base.Auth;
-using LinkWin.Serv.Base.Abstractions;
+using LinkWin.Service;
 using LinkWin.Dtos.Base.Auth;
 
 namespace LinkWin.Serv.Base.Auth;

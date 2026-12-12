@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LinkWin.Ent.Base\LinkWin.Ent.Base.csproj" />
+    <ProjectReference Include="..\LinkWin.Repository\LinkWin.Repository.csproj" />
   </ItemGroup>
 
   <ItemGroup>

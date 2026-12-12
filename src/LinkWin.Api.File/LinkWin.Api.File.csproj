@@ -4,10 +4,13 @@
     <ProjectReference Include="..\LinkWin.Serv.File\LinkWin.Serv.File.csproj" />
     <ProjectReference Include="..\LinkWin.Dtos.File\LinkWin.Dtos.File.csproj" />
     <ProjectReference Include="..\LinkWin.Repo.File\LinkWin.Repo.File.csproj" />
+    <ProjectReference Include="..\LinkWin.Repository\LinkWin.Repository.csproj" />
+    <ProjectReference Include="..\LinkWin.Api.Shared\LinkWin.Api.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.SqlServer" Version="8.0.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.*" />
     <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />

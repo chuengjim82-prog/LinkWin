@@ -18,7 +18,13 @@ export default function ThemeBoundary({ children }: PropsWithChildren) {
 
   // 主树和静态弹层各自订阅同一状态；始终提供 theme，保持组件树及表单状态稳定。
   return (
-    <ConfigProvider locale={zhCN} theme={theme} button={{ autoInsertSpace: false }}>
+    <ConfigProvider
+      locale={zhCN}
+      theme={theme}
+      button={{ autoInsertSpace: false }}
+      // 声明式弹窗和 Modal.confirm 都停在内容区正中。
+      modal={{ centered: true }}
+    >
       {children}
     </ConfigProvider>
   )

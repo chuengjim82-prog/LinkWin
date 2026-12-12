@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import emblem from '@/assets/login-emblem.svg'
+import emblem from '@/assets/lw-mark.png'
 
 export const appName = '管理工作台'
 export const appEmblem = emblem

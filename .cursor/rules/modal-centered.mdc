@@ -1,0 +1,23 @@
+---
+description: 前端弹窗停在浏览器内容区正中，不要按物理屏幕改位置
+globs: web/**/*.{tsx,ts}
+alwaysApply: false
+---
+
+# 弹窗位置
+
+管理工作台和业务系统的弹窗都停在浏览器内容区正中。`ThemeBoundary` 已设置 `modal={{ centered: true }}`，`<Modal>` 和 `Modal.confirm` 都会继承。
+
+不要按物理屏幕重新计算位置。不要读取 `screenY`、`screen.height` 或浏览器工具栏高度来改弹窗 `top`，也不要给弹窗写 `style.top`。
+
+```tsx
+// 正确：沿用主题边界的 centered，需要时显式写出即可
+<Modal open={open} title="新增用户" onCancel={close}>
+  {form}
+</Modal>
+
+// 错误：相对屏幕中心再平移
+<Modal open={open} style={{ top: screenCenterShift(height) }} />
+```
+
+`Popconfirm` 仍然贴着触发按钮，抽屉仍然从侧边滑出。这两类不是居中弹窗。

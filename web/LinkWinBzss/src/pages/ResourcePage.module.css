@@ -60,16 +60,22 @@
 }
 
 .resultTable :global(.ant-table-thead > tr > th.ant-table-cell) {
-  padding: 12px;
+  padding: 8px 12px;
   color: var(--app-table-heading);
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 400;
   background: var(--app-table-header);
+}
+
+.resultTable :global(.ant-table-thead > tr > th::before) {
+  display: none;
 }
 
 .resultTable :global(.ant-table-thead) .actionColumn {
   right: 0 !important;
   z-index: 12;
   text-align: center;
+  white-space: nowrap;
   background: var(--app-table-header);
 }
 
@@ -77,11 +83,21 @@
   right: 0 !important;
   z-index: 11;
   text-align: center;
+  white-space: nowrap;
   background: var(--app-surface);
+}
+
+.resultTable :global(.ant-table-tbody > tr.ant-table-row) {
+  cursor: pointer;
 }
 
 .resultTable :global(.ant-table-tbody > tr:hover > td.ant-table-cell) {
   background: var(--app-row-hover);
+}
+
+.resultTable :global(.ant-table-tbody > tr.ant-table-row).selectedRow > :global(td.ant-table-cell),
+.resultTable :global(.ant-table-tbody > tr.ant-table-row).selectedRow:hover > :global(td.ant-table-cell) {
+  background: var(--app-accent-bg);
 }
 
 .resultTable :global(.ant-table-placeholder) {
@@ -268,9 +284,13 @@
 .resultTable :global(.ant-table),
 .resultTable :global(.ant-table-header),
 .resultTable :global(.ant-table-container),
+.resultTable :global(.ant-table-content),
 .resultTable :global(table),
 .resultTable :global(.ant-table-thead > tr > th) {
   border-radius: 0 !important;
+}
+.resultTable :global(.ant-table-tbody > tr:last-child > td) {
+  border-bottom: 0;
 }
 @media (max-width: 767px) {
   .keywordInput {

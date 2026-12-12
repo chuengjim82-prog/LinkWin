@@ -21,6 +21,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
   const [pageSize, setPageSize] = useState(20)
   const [loading, setLoading] = useState(false)
   const [rows, setRows] = useState<Row[]>([])
+  const [selectedId, setSelectedId] = useState<number | null>(null)
   const [total, setTotal] = useState(0)
   const [editing, setEditing] = useState<Row | null | undefined>(undefined)
   const [initialValues, setInitialValues] = useState<FormValues>({})
@@ -189,6 +190,11 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
             size="middle"
             columns={columns}
             dataSource={rows}
+            rowClassName={(row) => (row.id === selectedId ? (styles.selectedRow ?? '') : '')}
+            onRow={(row) => ({
+              onClick: () => setSelectedId(row.id),
+              'aria-selected': row.id === selectedId
+            })}
             pagination={false}
             scroll={{ x: resource.columns.length * 160 + 112 }}
             locale={{
