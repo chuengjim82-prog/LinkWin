@@ -19,7 +19,7 @@ const lightPalette = {
   disabled: '#f2f3f5',
   disabledText: '#a9aeb8',
   tableHeader: '#dbe4f2',
-  tableHeading: '#909399',
+  tableHeading: '#000000',
   warning: '#99580b',
   mask: 'rgb(245 245 245 / 88%)',
   scrollThumb: '#c9cdd4',
