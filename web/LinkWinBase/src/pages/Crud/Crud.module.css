@@ -44,6 +44,16 @@
   background: var(--app-button-bg);
 }
 
+.editButton[aria-label='编辑']:not(:disabled) {
+  color: var(--app-button);
+}
+
+.editButton[aria-label='停用']:not(:disabled),
+.editButton[aria-label='停用']:not(:disabled):hover,
+.editButton[aria-label='停用']:not(:disabled):focus-visible {
+  color: #f5a623 !important;
+}
+
 .editButton:hover,
 .editButton:focus-visible {
   color: var(--app-primary) !important;
@@ -100,6 +110,11 @@
   text-align: center;
   white-space: nowrap;
   background: var(--app-surface);
+}
+
+.resultTable :global(.ant-table-thead > tr > th).actionColumn,
+.resultTable :global(.ant-table-tbody > tr > td).actionColumn {
+  padding-inline: 4px;
 }
 
 .resultTable :global(.ant-table-thead > tr > th.ant-table-cell-fix-start) {
@@ -340,6 +355,10 @@
   .resultTable :global(.ant-table-tbody > tr > td.ant-table-cell) {
     padding: 8px;
     height: 52px;
+  }
+  .resultTable :global(.ant-table-thead > tr > th).actionColumn,
+  .resultTable :global(.ant-table-tbody > tr > td).actionColumn {
+    padding-inline: 4px;
   }
   .editForm :global(.ant-input:not(textarea)),
   .editForm :global(.ant-input-affix-wrapper),

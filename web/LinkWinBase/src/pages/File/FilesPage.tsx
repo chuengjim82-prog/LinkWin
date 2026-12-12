@@ -188,6 +188,7 @@ export default function FilesPage() {
   }
 
   const columns: TableColumnsType<FileRow> = [
+    { title: 'ID', dataIndex: 'id', width: 80 },
     { title: '原文件名', dataIndex: 'fileNameO', ellipsis: true },
     { title: '存储桶', dataIndex: 'bucketName', width: 140 },
     { title: '应用', dataIndex: 'appName', width: 120 },

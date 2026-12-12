@@ -26,5 +26,5 @@ public class FileRepository
     public Task<int> DeleteAsync<T>(object id) where T : class => _db.Delete<T>(id).ExecuteAffrowsAsync();
 
     public Task<int> DeleteChunksAsync(long sessionId) =>
-        _db.Delete<FileUploadChunk>().Where(x => x.SessionId == sessionId).ExecuteAffrowsAsync();
+        _db.Delete<UploadChunk>().Where(x => x.SessionId == sessionId).ExecuteAffrowsAsync();
 }

@@ -111,7 +111,7 @@ export function deleteBucket(id: number) {
 }
 
 export function pageFiles(page: number, size: number, keyword: string, bucketId?: number) {
-  return fileGet<Page<FileRow>>(`/api/file/files${query({ page, size, keyword, bucketId })}`)
+  return fileGet<Page<FileRow>>(`/api/file/form-file-vw${query({ page, size, keyword, bucketId })}`)
 }
 
 export function uploadFile(meta: UploadMeta, file: File) {

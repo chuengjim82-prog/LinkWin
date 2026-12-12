@@ -3,7 +3,7 @@ using FreeSql.DataAnnotations;
 namespace LinkWin.Ent.File;
 
 [Table(Name = "tb_File_UploadChunk")]
-public class FileUploadChunk
+public class UploadChunk
 {
     [Column(IsPrimary = true, IsIdentity = true)]
     public long Id { get; set; }

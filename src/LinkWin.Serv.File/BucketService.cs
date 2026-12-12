@@ -29,19 +29,19 @@ public class BucketService : IBucketService
 
     public async Task<BucketDto?> GetAsync(int id)
     {
-        var entity = await _repo.GetAsync<FileBucket>(id);
+        var entity = await _repo.GetAsync<Bucket>(id);
         return entity == null ? null : Map(entity);
     }
 
     public async Task<List<BucketDto>> ListAsync()
     {
-        var items = await _repo.Select<FileBucket>().Where(x => x.IsDeleted != true).OrderBy(x => x.SortIndex).OrderBy(x => x.Id).ToListAsync();
+        var items = await _repo.Select<Bucket>().Where(x => x.IsDeleted != true).OrderBy(x => x.SortIndex).OrderBy(x => x.Id).ToListAsync();
         return items.Select(Map).ToList();
     }
 
     public async Task<PagedResult<BucketDto>> PageAsync(PagedQuery query)
     {
-        var select = _repo.Select<FileBucket>().Where(x => x.IsDeleted != true);
+        var select = _repo.Select<Bucket>().Where(x => x.IsDeleted != true);
         var keyword = query.Keyword?.Trim();
         if (!string.IsNullOrEmpty(keyword))
         {
@@ -70,10 +70,10 @@ public class BucketService : IBucketService
         var name = RequireName(dto.BucketName);
         var kind = RequireKind(dto.BucketKind);
         var domain = NormalizeDomain(dto.BindDomain);
-        var exists = await _repo.Select<FileBucket>().Where(x => x.BucketName == name && x.IsDeleted != true).AnyAsync();
+        var exists = await _repo.Select<Bucket>().Where(x => x.BucketName == name && x.IsDeleted != true).AnyAsync();
         if (exists) throw new BusinessException("存储桶名称已存在");
 
-        var entity = new FileBucket
+        var entity = new Bucket
         {
             BucketKind = kind,
             BucketName = name,
@@ -90,10 +90,10 @@ public class BucketService : IBucketService
 
     public async Task UpdateAsync(int id, BucketSaveDto dto)
     {
-        var entity = await _repo.GetAsync<FileBucket>(id) ?? throw new BusinessException("存储桶不存在", 404);
+        var entity = await _repo.GetAsync<Bucket>(id) ?? throw new BusinessException("存储桶不存在", 404);
         var name = RequireName(dto.BucketName);
         var kind = RequireKind(dto.BucketKind);
-        var duplicated = await _repo.Select<FileBucket>()
+        var duplicated = await _repo.Select<Bucket>()
             .Where(x => x.Id != id && x.BucketName == name && x.IsDeleted != true)
             .AnyAsync();
         if (duplicated) throw new BusinessException("存储桶名称已存在");
@@ -109,7 +109,7 @@ public class BucketService : IBucketService
 
     public async Task DeactivateAsync(int id)
     {
-        var entity = await _repo.GetAsync<FileBucket>(id) ?? throw new BusinessException("存储桶不存在", 404);
+        var entity = await _repo.GetAsync<Bucket>(id) ?? throw new BusinessException("存储桶不存在", 404);
         if (entity.IsDeleted == true) throw new BusinessException("存储桶已删除", 404);
         entity.IsActived = false;
         StampUpdate(entity);
@@ -118,16 +118,19 @@ public class BucketService : IBucketService
 
     public async Task SoftDeleteAsync(int id)
     {
-        var entity = await _repo.GetAsync<FileBucket>(id) ?? throw new BusinessException("存储桶不存在", 404);
+        var entity = await _repo.GetAsync<Bucket>(id) ?? throw new BusinessException("存储桶不存在", 404);
         StampDelete(entity);
         await _repo.UpdateAsync(entity);
     }
 
     public async Task DeleteAsync(int id)
     {
-        var used = await _repo.Select<FileForm>().Where(x => x.ButcketId == id && x.IsDeleted != true).AnyAsync();
+        var used = await _repo.Select<FileForm, FileArea>()
+            .InnerJoin((file, area) => file.FileAreaId == area.Id)
+            .Where((file, area) => area.BucketId == id && file.IsDeleted != true)
+            .AnyAsync();
         if (used) throw new BusinessException("存储桶下仍有文件，不能物理删除");
-        var rows = await _repo.DeleteAsync<FileBucket>(id);
+        var rows = await _repo.DeleteAsync<Bucket>(id);
         if (rows == 0) throw new BusinessException("存储桶不存在", 404);
     }
 
@@ -173,21 +176,21 @@ public class BucketService : IBucketService
         return value;
     }
 
-    private void StampCreate(FileBucket entity)
+    private void StampCreate(Bucket entity)
     {
         entity.CreatorId = _operator.UserId;
         entity.CreatorNic = FitNic(_operator.UserNic);
         entity.CreateTime = DateTime.UtcNow;
     }
 
-    private void StampUpdate(FileBucket entity)
+    private void StampUpdate(Bucket entity)
     {
         entity.UpdaterId = _operator.UserId;
         entity.UpdaterNic = FitNic(_operator.UserNic);
         entity.UpdateTime = DateTime.UtcNow;
     }
 
-    private void StampDelete(FileBucket entity)
+    private void StampDelete(Bucket entity)
     {
         entity.IsDeleted = true;
         entity.DeleterId = _operator.UserId;
@@ -201,7 +204,7 @@ public class BucketService : IBucketService
         return value.Length <= 64 ? value : value[..64];
     }
 
-    private static BucketDto Map(FileBucket entity) => new()
+    private static BucketDto Map(Bucket entity) => new()
     {
         Id = entity.Id,
         BucketKind = entity.BucketKind,

@@ -3,7 +3,7 @@ using FreeSql.DataAnnotations;
 namespace LinkWin.Ent.File;
 
 [Table(Name = "tb_File_UploadSession")]
-public class FileUploadSession
+public class UploadSession
 {
     [Column(IsPrimary = true, IsIdentity = true)]
     public long Id { get; set; }

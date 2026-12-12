@@ -34,7 +34,8 @@ public class BucketSaveDto
 public class FileDto
 {
     public long Id { get; set; }
-    public int? ButcketId { get; set; }
+    public int? BucketId { get; set; }
+    public int? FileAreaId { get; set; }
     public string? BucketName { get; set; }
     public string? AppName { get; set; }
     public string? AreaName { get; set; }

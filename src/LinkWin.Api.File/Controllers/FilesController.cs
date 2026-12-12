@@ -17,9 +17,6 @@ public class FilesController : ControllerBase
         _store = store;
     }
 
-    [HttpGet]
-    public Task<PagedResult<FileDto>> Page([FromQuery] FileQueryDto query) => _files.PageAsync(query);
-
     [HttpGet("{id:long}")]
     public async Task<FileDto> Get(long id) =>
         await _files.GetAsync(id) ?? throw new BusinessException("文件不存在", 404);
