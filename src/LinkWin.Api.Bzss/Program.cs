@@ -10,7 +10,7 @@ using LinkWin.Api.Bzss.Middlewares;
 using LinkWin.Api.Bzss.Services;
 using LinkWin.Repository;
 using LinkWin.Repo.Bzss.Base;
-using LinkWin.Serv.Base.Abstractions;
+using LinkWin.Service;
 using LinkWin.Serv.Bzss.Base;
 using Mapster;
 using Serilog;

@@ -1,4 +1,4 @@
-namespace LinkWin.Serv.Base.Abstractions;
+namespace LinkWin.Service;
 
 /// <summary>Excel 列定义</summary>
 public class ExcelColumn<T>

@@ -1,8 +1,6 @@
 using OfficeOpenXml;
-using LinkWin.Service;
-using LinkWin.Serv.Base.Abstractions;
 
-namespace LinkWin.Serv.Base.Infrastructure;
+namespace LinkWin.Service;
 
 public class ExcelExportService : IService, IExcelExportService
 {
@@ -52,9 +50,10 @@ public class ExcelExportService : IService, IExcelExportService
             // 再应用用户手动指定的特殊宽度（覆盖自适应）
             for (int c = 0; c < columns.Count; c++)
             {
-                if (columns[c].Width.HasValue)
+                var width = columns[c].Width;
+                if (width.HasValue)
                 {
-                    sheet.Column(c + 1).Width = columns[c].Width.Value;
+                    sheet.Column(c + 1).Width = width.Value;
                 }
                 else
                 {
@@ -68,10 +67,9 @@ public class ExcelExportService : IService, IExcelExportService
 
             return package.GetAsByteArray();
         }
-        catch (Exception ex )
+        catch (Exception)
         {
-
-            return null;
+            return null!;
         }
 
     }

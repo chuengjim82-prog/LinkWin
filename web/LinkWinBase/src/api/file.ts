@@ -110,6 +110,46 @@ export function deleteBucket(id: number) {
   return fileDelete<unknown>(`/api/file/buckets/${id}`)
 }
 
+export interface FileAreaSave {
+  bucketId: number
+  appName: string
+  areaName: string
+  ownerKey: string
+  sortIndex?: number | null
+  remark?: string
+}
+
+export interface FileArea {
+  id: number
+  bucketId?: number
+  bucketName?: string
+  appName?: string
+  areaName?: string
+  ownerKey?: string
+  sortIndex?: number | null
+  remark?: string
+  creatorNic?: string
+  createTime?: string
+  updaterNic?: string
+  updateTime?: string
+}
+
+export function pageAreas(page: number, size: number, keyword: string) {
+  return fileGet<Page<FileArea>>(`/api/file/areas${query({ page, size, keyword })}`)
+}
+
+export function createArea(body: FileAreaSave) {
+  return filePost<unknown, FileAreaSave>('/api/file/areas', body)
+}
+
+export function updateArea(id: number, body: FileAreaSave) {
+  return filePut<unknown, FileAreaSave>(`/api/file/areas/${id}`, body)
+}
+
+export function deleteArea(id: number) {
+  return fileDelete<unknown>(`/api/file/areas/${id}`)
+}
+
 export function pageFiles(page: number, size: number, keyword: string, bucketId?: number) {
   return fileGet<Page<FileRow>>(`/api/file/form-file-vw${query({ page, size, keyword, bucketId })}`)
 }

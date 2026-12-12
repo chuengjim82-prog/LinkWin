@@ -1,6 +1,4 @@
-using LinkWin.Service;
-
-namespace LinkWin.Serv.Base.Abstractions;
+namespace LinkWin.Service;
 
 /// <summary>Excel 导入结果</summary>
 public class ExcelImportResult
@@ -20,6 +18,6 @@ public interface IExcelImportService : IService
     /// <param name="rowHandler">参数：(行号, 取值函数) -> 返回 (组装好的实体, 错误信息)。两者二选一</param>
     Task<(List<T> Data, ExcelImportResult Result)> ImportAsync<T>(
         Stream stream,
-        Func<int, Func<int, string>, Task<(T? Entity, string? Error)>> rowHandler,
+        Func<int, Func<int, string?>, Task<(T? Entity, string? Error)>> rowHandler,
         int headerRow = 1) where T : class;
 }

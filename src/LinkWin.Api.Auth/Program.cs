@@ -12,7 +12,8 @@ using LinkWin.Api.Auth.Services;
 using LinkWin.Api.Auth.Validators;
 using LinkWin.Repository;
 using LinkWin.Repo.Base.Auth;
-using LinkWin.Serv.Base.Abstractions;
+using LinkWin.Service;
+using LinkWin.Serv.Base.Auth;
 using Mapster;
 using Serilog;
 
@@ -29,7 +30,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
 builder.Services.AddLinkWinRepositories(typeof(UserRepository).Assembly);
-builder.Services.AddLinkWinServices();
+builder.Services.AddLinkWinServices(typeof(UserService).Assembly);
+builder.Services.AddLinkWinServices(typeof(IService).Assembly);
 builder.Services.AddMapster();
 builder.Services.AddValidatorsFromAssemblyContaining<LoginDtoValidator>();
 
