@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using LinkWin.Api.Base.Filters;
-using LinkWin.Serv.Base.Abstractions;
-using LinkWin.Dtos.Base;
+using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Base.Auth;
 using LinkWin.Serv.Base.Auth;
 

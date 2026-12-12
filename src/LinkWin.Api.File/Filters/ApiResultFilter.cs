@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using LinkWin.Dtos.File;
 
 namespace LinkWin.Api.File.Filters;
 

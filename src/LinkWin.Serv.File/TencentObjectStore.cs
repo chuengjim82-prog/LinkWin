@@ -2,7 +2,6 @@ using COSXML;
 using COSXML.Auth;
 using COSXML.CosException;
 using COSXML.Model.Object;
-using LinkWin.Dtos.File;
 
 namespace LinkWin.Serv.File;
 

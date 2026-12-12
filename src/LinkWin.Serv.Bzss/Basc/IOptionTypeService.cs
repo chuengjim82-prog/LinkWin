@@ -1,5 +1,5 @@
 using LinkWin.Serv.Base.Abstractions;
-using LinkWin.Dtos.Base;
+using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Bzss.Basc;
 
 namespace LinkWin.Serv.Bzss.Basc;

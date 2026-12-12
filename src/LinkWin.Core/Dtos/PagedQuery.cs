@@ -1,4 +1,4 @@
-﻿namespace LinkWin.Dtos.Base;
+namespace LinkWin.Core.Dtos;
 
 public class PagedQuery
 {

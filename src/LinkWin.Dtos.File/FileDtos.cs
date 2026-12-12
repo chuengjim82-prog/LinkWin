@@ -1,3 +1,5 @@
+using LinkWin.Core.Dtos;
+
 namespace LinkWin.Dtos.File;
 
 public class BucketDto

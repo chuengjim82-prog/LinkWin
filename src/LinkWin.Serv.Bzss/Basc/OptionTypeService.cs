@@ -1,7 +1,6 @@
 using LinkWin.Ent.Bzss.Basc;
 using LinkWin.Repo.Bzss.Basc;
-using LinkWin.Serv.Base.Abstractions;
-using LinkWin.Dtos.Base;
+using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Bzss.Basc;
 using Mapster;
 

@@ -1,4 +1,4 @@
-namespace LinkWin.Serv.Base.Abstractions;
+namespace LinkWin.Core.Dtos;
 
 public class ApiResult
 {

@@ -1,1 +1,1 @@
-global using LinkWin.Dtos.Base;
+global using LinkWin.Core.Dtos;

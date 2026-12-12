@@ -1,5 +1,3 @@
-using LinkWin.Dtos.File;
-
 namespace LinkWin.Serv.File;
 
 internal static class ObjectKeyRules

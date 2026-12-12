@@ -1,5 +1,4 @@
 ﻿using System.Text.Json;
-using LinkWin.Serv.Base.Abstractions;
 
 namespace LinkWin.Api.Auth.Middlewares;
 

@@ -1,7 +1,6 @@
 using LinkWin.Ent.Base.Bass;
 using LinkWin.Repo.Base.Bass;
-using LinkWin.Serv.Base.Abstractions;
-using LinkWin.Dtos.Base;
+using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Base.Bass;
 using Mapster;
 

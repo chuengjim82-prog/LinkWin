@@ -42,7 +42,6 @@ public class ServiceGenerator
         var sb = new StringBuilder();
         sb.AppendLine($"using {Target.EntityNamespace}.{t.Module};");
         sb.AppendLine($"using {Target.RepositoryNamespace}.{t.Module};");
-        sb.AppendLine($"using {AreaTarget.ServiceAbstractions};");
         sb.AppendLine($"using {AreaTarget.SharedDtos};");
         sb.AppendLine($"using {Target.DtosNamespace}.{t.Module};");
         sb.AppendLine("using Mapster;");

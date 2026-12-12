@@ -1,6 +1,6 @@
 namespace LinkWin.CodeGen;
 
-/// <summary>一次代码生成的目标库。生成类型进对应区域项目，公共基类仍来自 Base 项目。</summary>
+/// <summary>一次代码生成的目标库。生成类型进对应区域项目，实体/仓储/服务基类仍来自 Base 项目，分页和统一响应契约来自 LinkWin.Core。</summary>
 public sealed class AreaTarget
 {
     public string Area { get; init; } = "";
@@ -22,5 +22,5 @@ public sealed class AreaTarget
     public const string EntityAbstractions = "LinkWin.Ent.Base.Abstractions";
     public const string RepositoryAbstractions = "LinkWin.Repo.Base.Abstractions";
     public const string ServiceAbstractions = "LinkWin.Serv.Base.Abstractions";
-    public const string SharedDtos = "LinkWin.Dtos.Base";
+    public const string SharedDtos = "LinkWin.Core.Dtos";
 }

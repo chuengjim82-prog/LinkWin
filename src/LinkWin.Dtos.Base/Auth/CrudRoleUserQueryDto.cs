@@ -1,4 +1,4 @@
-using LinkWin.Dtos.Base;
+using LinkWin.Core.Dtos;
 
 namespace LinkWin.Dtos.Base.Auth;
 

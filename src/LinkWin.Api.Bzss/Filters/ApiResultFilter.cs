@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using LinkWin.Serv.Base.Abstractions;
 
 namespace LinkWin.Api.Bzss.Filters;
 
