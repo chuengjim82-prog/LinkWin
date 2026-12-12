@@ -53,11 +53,9 @@ test('用户编辑空密码省略；输入新密码按原文提交', () => {
 })
 
 test('应用密钥编辑保留原值，转换不套用用户密码的省略规则', () => {
-  const form = authForms.appsInfoToForm({ appSecret: 'original', parentId: 0 })
+  const form = authForms.appsInfoToForm({ appSecret: 'original' })
   assert.equal(authForms.appsInfoToUpdate(form).appSecret, 'original')
   assert.equal(authForms.appsInfoToUpdate({ ...form, appSecret: '' }).appSecret, '')
-  assert.equal(form.parentId, 0)
-  assert.equal(authForms.appsInfoToForm().parentId, null)
   assert.equal(authForms.crudInfoToForm().parentId, 0)
 })
 
@@ -106,6 +104,23 @@ test('树保持稳定排序、搜索祖先与后代，并排除自身与后代�
     trees.parentOptions(model, 2, 1).map((option) => option.value),
     [1, 3]
   )
+})
+
+test('应用筛选只保留所选应用，关键字仍带出同应用的祖先与后代', () => {
+  const model = trees.buildTree(
+    [
+      row(1, 0, '根'),
+      row(2, 1, '分支'),
+      row(3, 2, '叶子'),
+      row(4, 1, '其他应用', 2)
+    ],
+    treeConfig
+  )
+  assert.deepEqual([...trees.treeView(model, '', 1).visible].sort(), [1, 2, 3])
+  const view = trees.treeView(model, '叶子', 1)
+  assert.deepEqual([...view.matches], [3])
+  assert.deepEqual([...view.visible].sort(), [1, 2, 3])
+  assert.deepEqual([...trees.treeView(model, '', 2).visible], [4])
 })
 
 test('孤儿、自环、无根环和跨应用父链归入异常分组，不假扮实体', () => {

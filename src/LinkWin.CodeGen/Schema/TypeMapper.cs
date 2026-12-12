@@ -29,4 +29,17 @@ public static class TypeMapper
         }
         return baseType;
     }
+
+    /// <summary>主键 Id 的 CLR 类型。未找到时按 bigint 处理。</summary>
+    public static string IdClrType(TableInfo table)
+    {
+        var id = table.Columns.FirstOrDefault(c =>
+            c.IsPrimaryKey && c.Name.Equals("Id", StringComparison.OrdinalIgnoreCase));
+        if (id == null) return "long";
+        var type = ToCSharp(id);
+        return type.EndsWith('?') ? type[..^1] : type;
+    }
+
+    /// <summary>ASP.NET 路由约束。int 以外仍用 long，避免 short 等没有对应约束。</summary>
+    public static string IdRouteConstraint(string idClrType) => idClrType == "int" ? "int" : "long";
 }

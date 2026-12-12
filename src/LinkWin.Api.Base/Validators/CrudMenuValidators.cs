@@ -8,6 +8,7 @@ public sealed class CrudMenuCreateDtoValidator : AbstractValidator<CrudMenuCreat
 {
     public CrudMenuCreateDtoValidator()
     {
+        RuleFor(x => x.AppsId).GreaterThan(0).When(x => x.AppsId.HasValue);
         RuleFor(x => x.MenuCode).NotEmpty().MaximumLength(50);
         RuleFor(x => x.MenuName).MaximumLength(50);
         RuleFor(x => x.MenuType).Must(value => CrudMenuTypeCodes.TryParse(value, out _))
@@ -23,6 +24,7 @@ public sealed class CrudMenuUpdateDtoValidator : AbstractValidator<CrudMenuUpdat
 {
     public CrudMenuUpdateDtoValidator()
     {
+        RuleFor(x => x.AppsId).GreaterThan(0).When(x => x.AppsId.HasValue);
         RuleFor(x => x.MenuCode).NotEmpty().MaximumLength(50);
         RuleFor(x => x.MenuName).MaximumLength(50);
         RuleFor(x => x.MenuType).Must(value => CrudMenuTypeCodes.TryParse(value, out _))

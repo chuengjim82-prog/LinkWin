@@ -25,13 +25,14 @@ public class RepositoryGenerator
         sb.AppendLine();
         sb.AppendLine($"namespace {Target.RepositoryNamespace}.{t.Module};");
         sb.AppendLine();
+        var idType = TypeMapper.IdClrType(t);
         sb.AppendLine($"public partial interface I{t.EntityName}Repository : IRepository");
         sb.AppendLine("{");
-        sb.AppendLine($"    Task<{t.EntityName}?> GetAsync(long id);");
+        sb.AppendLine($"    Task<{t.EntityName}?> GetAsync({idType} id);");
         sb.AppendLine($"    Task<(long total, List<{t.EntityName}> items)> PageAsync(int page, int size, string? keyword{(QueryResourceRules.SupportsAll(t) ? ", bool all = false" : "")});");
-        sb.AppendLine($"    Task<long> InsertAsync({t.EntityName} entity);");
+        sb.AppendLine($"    Task<{idType}> InsertAsync({t.EntityName} entity);");
         sb.AppendLine($"    Task<int> UpdateAsync({t.EntityName} entity);");
-        sb.AppendLine($"    Task<int> SoftDeleteAsync(long id);");
+        sb.AppendLine($"    Task<int> SoftDeleteAsync({idType} id);");
         sb.AppendLine("}");
         return sb.ToString();
     }
@@ -55,10 +56,13 @@ public class RepositoryGenerator
         sb.AppendLine("        ICurrentUser currentUser)");
         sb.AppendLine("        : base(fsql, currentUser) { }");
         sb.AppendLine();
-        sb.AppendLine($"    public Task<{t.EntityName}?> GetAsync(long id) => GetByIdAsync(id);");
-        sb.AppendLine($"    public Task<long> InsertAsync({t.EntityName} entity) => InsertEntityAsync(entity);");
+        var idType = TypeMapper.IdClrType(t);
+        sb.AppendLine($"    public Task<{t.EntityName}?> GetAsync({idType} id) => GetByIdAsync(id);");
+        sb.AppendLine(idType == "long"
+            ? $"    public Task<long> InsertAsync({t.EntityName} entity) => InsertEntityAsync(entity);"
+            : $"    public async Task<{idType}> InsertAsync({t.EntityName} entity) => ({idType})await InsertEntityAsync(entity);");
         sb.AppendLine($"    public Task<int> UpdateAsync({t.EntityName} entity) => UpdateEntityAsync(entity);");
-        sb.AppendLine($"    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);");
+        sb.AppendLine($"    public Task<int> SoftDeleteAsync({idType} id) => SoftDeleteByIdAsync(id);");
         sb.AppendLine(BuildPlainPageAsync(t));
         sb.AppendLine("}");
         return sb.ToString();

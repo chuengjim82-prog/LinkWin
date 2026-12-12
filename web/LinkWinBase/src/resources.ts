@@ -31,7 +31,9 @@ export const resources: ResourceRegistration[] = [
   bindResource(definitions.crudRoleResource),
   bindResource(definitions.crudRoleCrudResource),
   bindResource(definitions.crudRoleUserResource),
-  bindResource(definitions.companyResource)
+  bindResource(definitions.companyResource),
+  bindResource(definitions.countryResource),
+  bindResource(definitions.currencyResource)
 ]
 
 export function findResource(pathname: string) {

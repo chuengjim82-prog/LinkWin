@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import emblem from '@/assets/lw-mark.png'
 
 export const appName = '管理工作台'
+export const appsCode = 'BASE'
 export const appEmblem = emblem
 
 /** 路由离开后先回到应用标题，避免异步页面加载期间残留上一页名称。 */

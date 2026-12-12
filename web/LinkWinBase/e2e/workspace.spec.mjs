@@ -418,7 +418,7 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
 })
 
 test('远程选择器分页、失败重试、失效值及日期面板正确显示', async ({ page }, testInfo) => {
-  await openResource(page, '/bzss/companies', '公司')
+  await openResource(page, '/base/company', '公司')
   await page.getByRole('button', { name: '新增', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新增公司' })
   await dialog.getByLabel('注册日期', { exact: true }).click()
@@ -514,7 +514,7 @@ test('远程选择器分页、失败重试、失效值及日期面板正确显�
 test('日期的月、年、年代面板在深浅主题下完整可见并可选择', async ({ page }, testInfo) => {
   test.setTimeout(60000)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await openResource(page, '/bzss/companies', '公司')
+  await openResource(page, '/base/company', '公司')
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme })
     await page.getByRole('button', { name: '编辑', exact: true }).first().click()

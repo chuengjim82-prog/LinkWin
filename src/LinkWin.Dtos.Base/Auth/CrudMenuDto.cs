@@ -3,6 +3,7 @@ namespace LinkWin.Dtos.Base.Auth;
 public class CrudMenuDto
 {
     public long Id { get; set; }
+    public long? AppsId { get; set; }
     public long ParentId { get; set; }
     public string MenuCode { get; set; } = "";
     public string? MenuName { get; set; }

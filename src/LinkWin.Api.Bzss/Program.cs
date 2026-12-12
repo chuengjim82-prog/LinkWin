@@ -8,9 +8,9 @@ using LinkWin.Api.Shared.Filters;
 using LinkWin.Api.Shared.Middlewares;
 using LinkWin.Api.Shared.Services;
 using LinkWin.Repository;
-using LinkWin.Repo.Bzss.Base;
+using LinkWin.Repo.Bzss.Basc;
 using LinkWin.Service;
-using LinkWin.Serv.Bzss.Base;
+using LinkWin.Serv.Bzss.Basc;
 using Mapster;
 using Serilog;
 
@@ -29,8 +29,8 @@ builder.Services.AddKeyedSingleton<IFreeSql>(DbKeys.Bzss, (sp, _) =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
 
-builder.Services.AddLinkWinRepositories(typeof(CountryRepository).Assembly);
-builder.Services.AddLinkWinServices(typeof(CountryService).Assembly);
+builder.Services.AddLinkWinRepositories(typeof(OptionTypeRepository).Assembly);
+builder.Services.AddLinkWinServices(typeof(OptionTypeService).Assembly);
 builder.Services.AddMapster();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 

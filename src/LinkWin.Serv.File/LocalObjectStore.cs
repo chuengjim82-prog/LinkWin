@@ -9,7 +9,14 @@ public class LocalObjectStore : IObjectStore
     public LocalObjectStore(string root)
     {
         _root = Path.GetFullPath(string.IsNullOrWhiteSpace(root) ? "storage" : root);
-        Directory.CreateDirectory(_root);
+        // 站点目录不可写时不要在启动阶段抛出，否则 IIS 会返回 500.30。真正写入时再创建。
+        try
+        {
+            Directory.CreateDirectory(_root);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     public async Task SaveAsync(string bucketName, string objectKey, Stream content, CancellationToken ct = default)

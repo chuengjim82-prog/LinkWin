@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { Button, ConfigProvider, Form, Input, message } from 'antd'
+import { Alert, Button, Checkbox, ConfigProvider, Form, Input, message } from 'antd'
 import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icons'
 import yard from '@/assets/port-container-trucks.jpg'
 import ThemeSwitch from '@/components/ThemeSwitch'
@@ -9,6 +9,13 @@ import { api } from '@/api'
 import { readSession, writeSession } from '@/session'
 import { loginAppearances, loginInputConfig } from './loginTheme'
 import styles from './LoginPage.module.css'
+import {
+  clearRememberedCredentials,
+  readRememberedCredentials,
+  saveRememberedCredentials,
+  subscribeRememberedCredentials,
+  type LoginCredentials
+} from './rememberedCredentials'
 
 type LoginResult = {
   token: string
@@ -21,7 +28,94 @@ export function LoginPage() {
   const { resolvedTheme } = useTheme()
   const appearance = loginAppearances[resolvedTheme]
   const [loading, setLoading] = useState(false)
-  if (readSession()) return <Navigate to="/countries" replace />
+  const [remembered] = useState(readRememberedCredentials)
+  const [rememberPassword, setRememberPassword] = useState(!!remembered.credentials)
+  const [rememberError, setRememberError] = useState(remembered.error)
+  const rememberSelectionRef = useRef({ checked: rememberPassword, raw: remembered.raw })
+  const [clearingRemembered, setClearingRemembered] = useState(false)
+  const submittingRef = useRef(false)
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  useEffect(
+    () =>
+      subscribeRememberedCredentials((value) => {
+        if (value.raw === rememberSelectionRef.current.raw && !value.error) return
+        const checked = !!value.credentials
+        rememberSelectionRef.current = { checked, raw: value.raw }
+        setRememberPassword(checked)
+        setRememberError(value.error)
+      }),
+    []
+  )
+
+  if (readSession()) return <Navigate to="/currencies" replace />
+
+  const onFinish = async (values: LoginCredentials) => {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    setLoading(true)
+    try {
+      const data = await api<LoginResult>('/auth/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(values)
+      })
+      if (!mountedRef.current) return
+      const selection = rememberSelectionRef.current
+      if (selection.checked) {
+        try {
+          saveRememberedCredentials(
+            values,
+            selection.raw,
+            () => rememberSelectionRef.current === selection && mountedRef.current
+          )
+        } catch {
+          // 登录已经完成，密码记忆失败只提示，不撤销会话或阻断跳转。
+          if (mountedRef.current) message.warning('记住密码失败，请检查浏览器存储设置')
+        }
+      }
+      writeSession(data)
+      message.success('登录成功')
+      navigate('/currencies', { replace: true })
+    } catch (error) {
+      if (mountedRef.current) message.error(error instanceof Error ? error.message : '登录失败')
+    } finally {
+      submittingRef.current = false
+      if (mountedRef.current) setLoading(false)
+    }
+  }
+
+  const onRememberChange = (checked: boolean) => {
+    if (clearingRemembered) return
+    const current = checked ? readRememberedCredentials() : null
+    rememberSelectionRef.current = {
+      checked,
+      raw: current ? current.raw : rememberSelectionRef.current.raw
+    }
+    setRememberPassword(checked)
+    setRememberError(current?.error ?? null)
+    if (checked) return
+
+    setClearingRemembered(true)
+    try {
+      // 取消时立即清除，不等下次登录；清除期间阻止重复操作，保留表单输入。
+      clearRememberedCredentials()
+      const latest = readRememberedCredentials()
+      rememberSelectionRef.current = { checked: !!latest.credentials, raw: latest.raw }
+      setRememberPassword(!!latest.credentials)
+      setRememberError(latest.error)
+    } catch {
+      setRememberError('清除记住的密码失败，请检查浏览器存储设置后重试')
+    } finally {
+      setClearingRemembered(false)
+    }
+  }
 
   return (
     <ConfigProvider theme={appearance.theme} input={loginInputConfig}>
@@ -55,25 +149,13 @@ export function LoginPage() {
               </h1>
               <p className={styles.formDescription}>业务系统</p>
             </div>
-            <Form
+            <Form<LoginCredentials>
               className={styles.form}
               layout="vertical"
               requiredMark={false}
-              onFinish={async (values: { userName: string; password: string }) => {
-                setLoading(true)
-                try {
-                  const data = await api<LoginResult>('/auth/api/auth/login', {
-                    method: 'POST',
-                    body: JSON.stringify(values)
-                  })
-                  writeSession(data)
-                  message.success('登录成功')
-                  navigate('/countries', { replace: true })
-                } catch (error) {
-                  message.error(error instanceof Error ? error.message : '登录失败')
-                } finally {
-                  setLoading(false)
-                }
+              initialValues={remembered.credentials ?? { userName: '', password: '' }}
+              onFinish={(values) => {
+                void onFinish(values)
               }}
             >
               <Form.Item
@@ -103,6 +185,29 @@ export function LoginPage() {
                   autoComplete="current-password"
                 />
               </Form.Item>
+              <div className={styles.rememberRow}>
+                <Checkbox
+                  checked={rememberPassword}
+                  disabled={clearingRemembered}
+                  aria-describedby="remember-password-hint"
+                  onChange={(event) => {
+                    onRememberChange(event.target.checked)
+                  }}
+                >
+                  记住密码
+                </Checkbox>
+                <span id="remember-password-hint" className={styles.rememberHint}>
+                  请勿在公共设备上使用
+                </span>
+              </div>
+              {rememberError && (
+                <Alert
+                  className={styles.rememberAlert}
+                  type="warning"
+                  showIcon
+                  title={rememberError}
+                />
+              )}
               <Form.Item className={styles.submitItem}>
                 <Button
                   size="large"
@@ -110,6 +215,8 @@ export function LoginPage() {
                   type="primary"
                   htmlType="submit"
                   loading={loading}
+                  disabled={loading}
+                  aria-busy={loading}
                   block
                 >
                   <span>{loading ? '登录中' : '登录'}</span>

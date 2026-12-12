@@ -22,6 +22,8 @@ import { DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined } from '@ant-
 import type { TableColumnsType } from 'antd'
 import dayjs from 'dayjs'
 import DataListLayout from '@/components/DataListLayout'
+import { appLabel, type AppOption } from '@/components/appsUser'
+import { appsInfoApi } from '@/api/entities'
 import IconPicker from '@/components/IconPicker'
 import DepartmentSelect from '@/components/DepartmentSelect'
 import UserSelect from '@/components/UserSelect'
@@ -63,7 +65,13 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
 } & ResourcePageProps) {
   const { refreshMenus, isCurrentSession } = useApp()
   const [searchKeyword, setSearchKeyword] = useState('')
-  const [query, setQuery] = useState({ page: 1, keyword: '' })
+  const [draftAppsId, setDraftAppsId] = useState<number>()
+  const [apps, setApps] = useState<AppOption[]>([])
+  const [query, setQuery] = useState<{ page: number; keyword: string; appsId: number | null }>({
+    page: 1,
+    keyword: '',
+    appsId: null
+  })
   const [reloadVersion, setReloadVersion] = useState(0)
   const [expandedKeys, setExpandedKeys] = useState<Key[]>([])
   const [searchExpansion, setSearchExpansion] = useState<{
@@ -119,13 +127,13 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     [items, resource.tree]
   )
   const view = useMemo(
-    () => (treeModel ? treeView(treeModel, query.keyword) : undefined),
-    [treeModel, query.keyword]
+    () => (treeModel ? treeView(treeModel, query.keyword, query.appsId) : undefined),
+    [treeModel, query.keyword, query.appsId]
   )
   const searchExpandedKeys =
     searchExpansion.view === view ? searchExpansion.keys : (view?.expandable ?? [])
   const setSearchExpandedKeys = (keys: Key[]) => setSearchExpansion({ view, keys })
-  const searching = Boolean(resource.tree && query.keyword.trim())
+  const searching = Boolean(resource.tree && (query.keyword.trim() || query.appsId != null))
   const tableFields = resource.fields.filter((field) => field.table !== false)
   const tree = resource.tree
   if (tree)
@@ -139,6 +147,21 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   const requestPage = resource.tree ? 1 : query.page
   const requestSize = resource.tree ? 0 : size
   const requestKeyword = resource.tree ? '' : query.keyword
+  useEffect(() => {
+    if (!resource.queryApps) return
+    let cancelled = false
+    appsInfoApi
+      .page({ page: 1, size: 200 })
+      .then((data) => {
+        if (!cancelled) setApps(data.items)
+      })
+      .catch(() => {
+        if (!cancelled) setApps([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [resource.queryApps])
   const request = useMemo(
     () => ({
       load: resource.load,
@@ -479,10 +502,21 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
             className={styles.searchBar ?? ''}
             onSubmit={(event) => {
               event.preventDefault()
-              setQuery({ page: 1, keyword: searchKeyword })
-              if (!resource.tree) setReloadVersion((current) => current + 1)
+              setQuery({ page: 1, keyword: searchKeyword, appsId: draftAppsId ?? null })
+              setReloadVersion((current) => current + 1)
             }}
           >
+            {resource.queryApps && (
+              <Select
+                className={styles.filterSelect ?? ''}
+                allowClear
+                placeholder="全部应用"
+                aria-label="应用"
+                value={draftAppsId}
+                options={apps.map((app) => ({ value: app.id, label: appLabel(app) }))}
+                onChange={(value) => setDraftAppsId(value)}
+              />
+            )}
             <Input
               id={keywordId}
               className={styles.keywordInput ?? ''}
@@ -496,8 +530,9 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
               <Button
                 onClick={() => {
                   setSearchKeyword('')
-                  setQuery({ page: 1, keyword: '' })
-                  if (!resource.tree) setReloadVersion((current) => current + 1)
+                  setDraftAppsId(undefined)
+                  setQuery({ page: 1, keyword: '', appsId: null })
+                  setReloadVersion((current) => current + 1)
                 }}
               >
                 重置
@@ -519,7 +554,8 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
                       type="link"
                       onClick={() => {
                         setSearchKeyword('')
-                        setQuery({ page: 1, keyword: '' })
+                        setDraftAppsId(undefined)
+                        setQuery({ page: 1, keyword: '', appsId: null })
                       }}
                     >
                       清空搜索查看

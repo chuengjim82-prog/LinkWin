@@ -72,7 +72,6 @@ export type UserQueryDto = PagedQuery
 
 export interface AppsInfoDto {
   id: number
-  parentId: number | null
   appsCode: string | null
   appsName: string | null
   appKey: string
@@ -91,7 +90,6 @@ export interface AppsInfoDto {
 }
 
 export interface AppsInfoCreateDto {
-  parentId: number | null
   appsCode: string | null
   appsName: string | null
   appKey: string
@@ -100,7 +98,6 @@ export interface AppsInfoCreateDto {
 }
 
 export interface AppsInfoUpdateDto {
-  parentId: number | null
   appsCode: string | null
   appsName: string | null
   appKey: string
@@ -108,9 +105,7 @@ export interface AppsInfoUpdateDto {
   remark: string | null
 }
 
-export interface AppsInfoQueryDto extends PagedQuery {
-  all?: boolean
-}
+export type AppsInfoQueryDto = PagedQuery
 
 export interface AppsUserDto {
   id: number
@@ -242,6 +237,7 @@ export function isCrudMenuType(value: unknown): value is CrudMenuType {
 
 export interface CrudMenuDto {
   id: number
+  appsId: number | null
   crudId: number | null
   parentId: number
   menuCode: string
@@ -268,6 +264,7 @@ export interface CrudMenuDto {
 }
 
 export interface CrudMenuCreateDto {
+  appsId: number | null
   crudId: number | null
   parentId: number
   menuCode: string
@@ -284,6 +281,7 @@ export interface CrudMenuCreateDto {
 }
 
 export interface CrudMenuUpdateDto {
+  appsId: number | null
   crudId: number | null
   parentId: number
   menuCode: string

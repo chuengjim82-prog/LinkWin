@@ -16,38 +16,18 @@ export type ResourceDef = {
   key: string
   title: string
   path: string
+  /** 网关前缀。币种数据在基础库，其余资源仍走业务库。 */
+  apiRoot?: string
   columns: ColumnDef[]
   fields: FieldDef[]
 }
 
 export const resources: ResourceDef[] = [
   {
-    key: 'countries',
-    title: '国家',
-    path: '/base/countries',
-    columns: [
-      { dataIndex: 'code2', title: '二字码' },
-      { dataIndex: 'code3', title: '三字码' },
-      { dataIndex: 'cnName', title: '中文名' },
-      { dataIndex: 'enName', title: '英文名' },
-      { dataIndex: 'currency', title: '币种' },
-      { dataIndex: 'timeZone', title: '时区' },
-      { dataIndex: 'remark', title: '备注' }
-    ],
-    fields: [
-      { name: 'code2', label: '二字码', type: 'text', required: true },
-      { name: 'code3', label: '三字码', type: 'text', required: true },
-      { name: 'cnName', label: '中文名', type: 'text', required: true },
-      { name: 'enName', label: '英文名', type: 'text', required: true },
-      { name: 'currency', label: '币种', type: 'text', required: true },
-      { name: 'timeZone', label: '时区', type: 'number', required: true },
-      { name: 'remark', label: '备注', type: 'text' }
-    ]
-  },
-  {
     key: 'currencies',
     title: '币种',
-    path: '/base/currencies',
+    path: '/base/currency',
+    apiRoot: '/base/api',
     columns: [
       { dataIndex: 'code', title: '代码' },
       { dataIndex: 'name', title: '名称' },

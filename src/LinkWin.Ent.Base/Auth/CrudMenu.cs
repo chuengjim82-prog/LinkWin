@@ -9,6 +9,9 @@ public class CrudMenu : IAuditEntity
     [Column(IsPrimary = true, IsIdentity = true, Name = "Id")]
     public long Id { get; set; }
 
+    [Column(Name = "AppsId")]
+    public long? AppsId { get; set; }
+
     [Column(Name = "ParentId")]
     public long ParentId { get; set; }
 

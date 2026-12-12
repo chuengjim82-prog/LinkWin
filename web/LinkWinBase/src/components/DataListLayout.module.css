@@ -124,14 +124,4 @@
   .paginationBar {
     padding: 12px;
   }
-  .paginationBar :global(.ant-pagination) {
-    justify-content: flex-start;
-  }
-  .paginationBar :global(.ant-pagination-total-text) {
-    flex-basis: 100%;
-  }
-  .paginationBar :global(.ant-pagination-options) {
-    flex-basis: 100%;
-    margin-inline-start: 0;
-  }
 }

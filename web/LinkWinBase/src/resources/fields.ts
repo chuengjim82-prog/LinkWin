@@ -12,7 +12,7 @@ export function fieldsFor<E extends Entity, F extends object>() {
   return {
     id: {
       name: 'id',
-      label: '编号',
+      label: 'ID',
       kind: 'number',
       form: false,
       read: (row: E) => row.id,

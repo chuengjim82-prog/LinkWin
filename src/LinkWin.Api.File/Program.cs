@@ -15,7 +15,28 @@ using Serilog;
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
+// IIS 工作进程的当前目录是 System32。相对路径 logs\ 会写到那里并因权限失败，进程直接退出，站点返回 500.30。
+Directory.SetCurrentDirectory(builder.Environment.ContentRootPath);
+builder.Host.UseSerilog((ctx, lc) =>
+{
+    lc.ReadFrom.Configuration(ctx.Configuration);
+    var logDir = Path.Combine(ctx.HostingEnvironment.ContentRootPath, "logs");
+    try
+    {
+        Directory.CreateDirectory(logDir);
+        var probe = Path.Combine(logDir, ".write-probe");
+        File.WriteAllText(probe, "ok");
+        File.Delete(probe);
+        lc.WriteTo.File(
+            Path.Combine(logDir, "linkwin-file-.log"),
+            rollingInterval: RollingInterval.Day,
+            retainedFileCountLimit: 14);
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    {
+        Console.Error.WriteLine($"文件日志未启用: {ex.Message}");
+    }
+});
 
 var connection = builder.Configuration["Db:File"]
     ?? throw new InvalidOperationException("缺少 Db:File 连接串");

@@ -36,16 +36,26 @@ public static class DevDataSeeder
             }).ExecuteAffrowsAsync();
         }
 
+        var baseAppId = await BaseAppIdAsync(fsql);
         if (!await fsql.Select<CrudMenu>().AnyAsync())
-            await SeedMenusAsync(fsql);
+            await SeedMenusAsync(fsql, baseAppId);
 
-        await EnsureFileMenusAsync(fsql);
+        await EnsureCountryMenuAsync(fsql, baseAppId);
+        await EnsureFileMenusAsync(fsql, baseAppId);
     }
 
-    static async Task SeedMenusAsync(IFreeSql fsql)
+    static async Task<long?> BaseAppIdAsync(IFreeSql fsql)
     {
-        var authId = await AddAsync(fsql, 0, "auth", "权限", CrudMenuType.Directory, "Lock", null, 10);
-        var bassId = await AddAsync(fsql, 0, "bass", "基础资料", CrudMenuType.Directory, "Briefcase", null, 20);
+        var app = await fsql.Select<AppsInfo>()
+            .Where(x => !x.IsDeleted && x.AppsCode == "BASE")
+            .ToOneAsync();
+        return app?.Id;
+    }
+
+    static async Task SeedMenusAsync(IFreeSql fsql, long? appsId)
+    {
+        var authId = await AddAsync(fsql, appsId, 0, "auth", "权限", CrudMenuType.Directory, "Lock", null, 10);
+        var bassId = await AddAsync(fsql, appsId, 0, "bass", "基础资料", CrudMenuType.Directory, "Briefcase", null, 20);
 
         var auth = new (string Code, string Name, string Icon, string Path)[]
         {
@@ -61,31 +71,47 @@ public static class DevDataSeeder
             ("auth.crud-role-users", "角色用户", "UserFilled", "/auth/crud-role-users"),
         };
         for (var i = 0; i < auth.Length; i++)
-            await AddAsync(fsql, authId, auth[i].Code, auth[i].Name, CrudMenuType.Menu, auth[i].Icon, auth[i].Path, (i + 1) * 10);
+            await AddAsync(fsql, appsId, authId, auth[i].Code, auth[i].Name, CrudMenuType.Menu, auth[i].Icon, auth[i].Path, (i + 1) * 10);
 
-        await AddAsync(fsql, bassId, "bass.companies", "公司", CrudMenuType.Menu, "Suitcase", "/bass/companies", 10);
+        await AddAsync(fsql, appsId, bassId, "bass.companies", "公司", CrudMenuType.Menu, "Suitcase", "/base/company", 10);
+        await AddAsync(fsql, appsId, bassId, "bass.countries", "国家信息", CrudMenuType.Menu, "GlobalOutlined", "/base/country", 20);
     }
 
-    static async Task EnsureFileMenusAsync(IFreeSql fsql)
+    static async Task EnsureCountryMenuAsync(IFreeSql fsql, long? appsId)
+    {
+        var parent = await fsql.Select<CrudMenu>()
+            .Where(x => !x.IsDeleted && x.MenuCode == "bass")
+            .ToOneAsync();
+        if (parent == null)
+        {
+            parent = await fsql.Select<CrudMenu>()
+                .Where(x => !x.IsDeleted && x.MenuName == "基础资料" && x.MenuType == CrudMenuType.Directory.ToCode())
+                .ToOneAsync();
+        }
+        var bassId = parent?.Id ?? await AddAsync(fsql, appsId, 0, "bass", "基础资料", CrudMenuType.Directory, "Briefcase", null, 20);
+        await EnsureMenuAsync(fsql, appsId, bassId, "bass.countries", "国家信息", "GlobalOutlined", "/base/country", 20);
+    }
+
+    static async Task EnsureFileMenusAsync(IFreeSql fsql, long? appsId)
     {
         var parent = await fsql.Select<CrudMenu>()
             .Where(x => !x.IsDeleted && x.MenuCode == "file")
             .ToOneAsync();
-        var fileId = parent?.Id ?? await AddAsync(fsql, 0, "file", "文件服务", CrudMenuType.Directory, "FolderOutlined", null, 30);
-        await EnsureMenuAsync(fsql, fileId, "file.buckets", "存储桶", "CloudServerOutlined", "/file/buckets", 10);
-        await EnsureMenuAsync(fsql, fileId, "file.areas", "文件夹", "FolderOpenOutlined", "/file/areas", 15);
-        await EnsureMenuAsync(fsql, fileId, "file.files", "文件列表", "FileOutlined", "/file/files", 20);
+        var fileId = parent?.Id ?? await AddAsync(fsql, appsId, 0, "file", "文件服务", CrudMenuType.Directory, "FolderOutlined", null, 30);
+        await EnsureMenuAsync(fsql, appsId, fileId, "file.buckets", "存储桶", "CloudServerOutlined", "/file/buckets", 10);
+        await EnsureMenuAsync(fsql, appsId, fileId, "file.areas", "文件夹", "FolderOpenOutlined", "/file/areas", 15);
+        await EnsureMenuAsync(fsql, appsId, fileId, "file.files", "文件列表", "FileOutlined", "/file/files", 20);
     }
 
     static async Task EnsureMenuAsync(
-        IFreeSql fsql, long parentId, string code, string name, string icon, string route, int sort)
+        IFreeSql fsql, long? appsId, long parentId, string code, string name, string icon, string route, int sort)
     {
         var existing = await fsql.Select<CrudMenu>()
             .Where(x => !x.IsDeleted && x.MenuCode == code)
             .ToOneAsync();
         if (existing == null)
         {
-            await AddAsync(fsql, parentId, code, name, CrudMenuType.Menu, icon, route, sort);
+            await AddAsync(fsql, appsId, parentId, code, name, CrudMenuType.Menu, icon, route, sort);
             return;
         }
         if (existing.MenuName == name) return;
@@ -96,10 +122,11 @@ public static class DevDataSeeder
     }
 
     static async Task<long> AddAsync(
-        IFreeSql fsql, long parentId, string code, string name, CrudMenuType type, string icon, string? route, int sort)
+        IFreeSql fsql, long? appsId, long parentId, string code, string name, CrudMenuType type, string icon, string? route, int sort)
     {
         var id = await fsql.Insert(new CrudMenu
         {
+            AppsId = appsId,
             ParentId = parentId,
             MenuCode = code,
             MenuName = name,

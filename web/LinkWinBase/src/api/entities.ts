@@ -64,6 +64,14 @@ import type {
   CompanyCreateDto,
   CompanyUpdateDto,
   CompanyQueryDto,
+  CountryDto,
+  CountryCreateDto,
+  CountryUpdateDto,
+  CountryQueryDto,
+  CurrencyDto,
+  CurrencyCreateDto,
+  CurrencyUpdateDto,
+  CurrencyQueryDto,
   ProjectDto,
   ProjectCreateDto,
   ProjectUpdateDto,
@@ -72,12 +80,12 @@ import type {
 export const userApi = createCrudApi<UserDto, UserCreateDto, UserUpdateDto, UserQueryDto>(
   '/auth/users'
 )
-export const appsInfoApi = withAll(
-  createCrudApi<AppsInfoDto, AppsInfoCreateDto, AppsInfoUpdateDto, AppsInfoQueryDto>(
-    '/auth/apps-infos'
-  ),
-  { all: true }
-)
+export const appsInfoApi = createCrudApi<
+  AppsInfoDto,
+  AppsInfoCreateDto,
+  AppsInfoUpdateDto,
+  AppsInfoQueryDto
+>('/auth/apps-infos')
 export const appsUserApi = createCrudApi<
   AppsUserDto,
   AppsUserCreateDto,
@@ -143,7 +151,19 @@ export const companyApi = createCrudApi<
   CompanyCreateDto,
   CompanyUpdateDto,
   CompanyQueryDto
->('/bass/companies')
+>('/base/company')
+export const countryApi = createCrudApi<
+  CountryDto,
+  CountryCreateDto,
+  CountryUpdateDto,
+  CountryQueryDto
+>('/base/country')
+export const currencyApi = createCrudApi<
+  CurrencyDto,
+  CurrencyCreateDto,
+  CurrencyUpdateDto,
+  CurrencyQueryDto
+>('/base/currency')
 export const projectApi = createCrudApi<
   ProjectDto,
   ProjectCreateDto,
