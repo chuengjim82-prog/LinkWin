@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Form, Input, InputNumber, Modal, Pagination, Popconfirm, Space, Spin, Switch, Table, Tooltip, message } from 'antd'
 import { DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
 import { ApiError, api } from '@/api'
+import CountrySelect, { useCountries } from '@/components/CountrySelect'
 import DataListLayout from '@/components/DataListLayout'
 import type { FieldDef, ResourceDef } from '@/resources'
 import { clearSession } from '@/session'
@@ -26,6 +27,8 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
   const [editing, setEditing] = useState<Row | null | undefined>(undefined)
   const [initialValues, setInitialValues] = useState<FormValues>({})
   const [saving, setSaving] = useState(false)
+  const countryField = resource.fields.find((field) => field.control === 'country')
+  const countries = useCountries(Boolean(countryField))
   const [form] = Form.useForm<FormValues>()
 
   const load = useCallback(async () => {
@@ -104,7 +107,14 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
       title: column.title,
       width: 160,
       ellipsis: true,
-      render: (value: unknown) => displayValue(resource, column.dataIndex, value)
+      render: (value: unknown) => {
+        if (column.dataIndex !== countryField?.name) return displayValue(resource, column.dataIndex, value)
+        if (value == null) return '—'
+        if (countries.error) return '加载失败'
+        if (!countries.options) return '加载中…'
+        const country = countries.options.find((option) => option.value === value)
+        return country ? <Tooltip title={country.label}>{country.label}</Tooltip> : '国家不可用'
+      }
     })),
     {
       title: '操作',
@@ -182,9 +192,14 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
           </form>
         }
         toolbar={
-          <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={loading} onClick={openCreate}>
-            新增
-          </Button>
+          <>
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={loading} onClick={openCreate}>
+              新增
+            </Button>
+            {countries.error && (
+              <Button onClick={countries.retry} title={countries.error}>重新加载国家</Button>
+            )}
+          </>
         }
         table={
           <Table<Row>
@@ -253,6 +268,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
           id={`${resource.key}-edit-form`}
           form={form}
           key={editing ? String(editing.id) : 'create'}
+          clearOnDestroy={resource.key === 'cities'}
           initialValues={initialValues}
           layout="horizontal"
           colon={false}
@@ -280,10 +296,12 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
               key={field.name}
               name={field.name}
               label={field.label}
-              rules={field.required ? [{ required: true, message: `请填写${field.label}` }] : undefined}
+              rules={field.required ? [{ required: true, message: field.control === 'country' ? '请选择国家' : `请填写${field.label}` }] : undefined}
               valuePropName={field.type === 'bool' ? 'checked' : 'value'}
             >
-              {field.type === 'number' ? (
+              {field.control === 'country' ? (
+                <CountrySelect countries={countries} />
+              ) : field.type === 'number' ? (
                 <InputNumber style={{ width: '100%' }} />
               ) : field.type === 'bool' ? (
                 <Switch />

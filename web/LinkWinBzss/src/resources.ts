@@ -5,6 +5,7 @@ export type FieldDef = {
   label: string
   type: FieldType
   required?: boolean
+  control?: 'country'
   /** 新增时的初始值。编辑仍使用接口返回的原值。 */
   defaultValue?: string | number | boolean | null
 }
@@ -114,7 +115,7 @@ export const resources: ResourceDef[] = [
     fields: [
       { name: 'nameEn', label: '英文名', type: 'text', required: true },
       { name: 'nameLc', label: '本地名', type: 'text', required: true },
-      { name: 'countryId', label: '国家', type: 'number', required: true },
+      { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
       { name: 'remark', label: '备注', type: 'text' }
     ]
   },
