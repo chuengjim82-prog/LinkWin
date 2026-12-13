@@ -99,9 +99,10 @@ export default function AreasPage() {
 
   async function openCreate() {
     const items = await loadBuckets()
+    const bucketId = items[0]?.id
     setEditing(null)
     form.setFieldsValue({
-      bucketId: items[0]?.id,
+      ...(typeof bucketId === 'number' ? { bucketId } : {}),
       appName: '',
       areaName: '',
       ownerKey: '',
@@ -113,9 +114,10 @@ export default function AreasPage() {
 
   async function openEdit(row: FileArea) {
     await loadBuckets()
+    const bucketId = row.bucketId
     setEditing(row)
     form.setFieldsValue({
-      bucketId: row.bucketId,
+      ...(typeof bucketId === 'number' ? { bucketId } : {}),
       appName: row.appName ?? '',
       areaName: row.areaName ?? '',
       ownerKey: row.ownerKey ?? '',

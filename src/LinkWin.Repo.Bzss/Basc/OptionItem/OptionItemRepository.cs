@@ -15,7 +15,7 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
 
     public Task<OptionItem?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(OptionItem entity) =>
-        OptionTypeRepository.WithActiveTypeAsync(Fsql, entity.TypeId, transaction =>
+        OptionKindRepository.WithActiveKindAsync(Fsql, entity.KindId, transaction =>
         {
             entity.CreatorId = Current.UserId;
             entity.CreatorNic = Current.UserNic;
@@ -25,7 +25,7 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
         });
 
     public Task<int> UpdateAsync(OptionItem entity) =>
-        OptionTypeRepository.WithActiveTypeAsync(Fsql, entity.TypeId, async transaction =>
+        OptionKindRepository.WithActiveKindAsync(Fsql, entity.KindId, async transaction =>
         {
             entity.UpdaterId = Current.UserId;
             entity.UpdaterNic = Current.UserNic;
@@ -37,11 +37,11 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
 
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<OptionItem> items)> PageAsync(int page, int size, string? keyword, long? typeId = null)
+    public async Task<(long total, List<OptionItem> items)> PageAsync(int page, int size, string? keyword, long? kindId = null)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
-        if (typeId is long id)
-            select = select.Where(x => x.TypeId == id);
+        if (kindId is long id)
+            select = select.Where(x => x.KindId == id);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {

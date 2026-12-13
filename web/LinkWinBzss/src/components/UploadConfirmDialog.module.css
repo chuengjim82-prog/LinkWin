@@ -1,0 +1,64 @@
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  border: 1px dashed var(--ant-color-border, #d9d9d9);
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.dropActive {
+  border-color: var(--ant-color-primary, #1677ff);
+  background: color-mix(in srgb, var(--ant-color-primary, #1677ff) 8%, transparent);
+}
+
+.dropIcon {
+  font-size: 28px;
+  color: var(--ant-color-text-secondary, #8c8c8c);
+}
+
+.input {
+  display: none;
+}
+
+.file {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--ant-color-fill-quaternary, #fafafa);
+}
+
+.fileIcon {
+  font-size: 28px;
+  color: #1677ff;
+}
+
+.fileName {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  color: var(--ant-color-text-secondary, #8c8c8c);
+  font-size: 12px;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.chunk {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

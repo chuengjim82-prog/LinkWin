@@ -112,25 +112,25 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
-// ç§å­æ•°æ®å¿…é¡»åœ¨å¼€å§‹ç›‘å¬ä¹‹åŽæ‰§è¡Œã€‚å†™åœ¨ app.Run() ä¹‹å‰æ—¶ï¼Œæ•°æ®åº“è¿žä¸ä¸Šä¼šå¡ä½åå‡ ç§’ï¼Œ
-// Kestrel è¿˜æ²¡ç»‘å®šç«¯å£ï¼ŒVisual Studio å°±ä¼šæŠ¥ã€Œæ— æ³•è¿žæŽ¥åˆ° Web æœåŠ¡å™¨ã€ã€‚
-if (app.Environment.IsDevelopment())
-{
-    app.Lifetime.ApplicationStarted.Register(() =>
-    {
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await DevDataSeeder.SeedAsync(app.Services);
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "å¼€å‘çŽ¯å¢ƒç§å­æ•°æ®å†™å…¥å¤±è´¥ï¼ŒAPI ä»ä¼šå¯åŠ¨");
-            }
-        });
-    });
-}
+////// ÖÖ×ÓÊý¾Ý±ØÐëÔÚ¿ªÊ¼¼àÌýÖ®ºóÖ´ÐÐ¡£Ð´ÔÚ app.Run() Ö®Ç°Ê±£¬Êý¾Ý¿âÁ¬²»ÉÏ»á¿¨×¡Ê®¼¸Ãë£¬
+////// Kestrel »¹Ã»°ó¶¨¶Ë¿Ú£¬Visual Studio ¾Í»á±¨¡¸ÎÞ·¨Á¬½Óµ½ Web ·þÎñÆ÷¡¹¡£
+////if (app.Environment.IsDevelopment())
+////{
+////    app.Lifetime.ApplicationStarted.Register(() =>
+////    {
+////        _ = Task.Run(async () =>
+////        {
+////            try
+////            {
+////                await DevDataSeeder.SeedAsync(app.Services);
+////            }
+////            catch (Exception ex)
+////            {
+////                Log.Error(ex, "¿ª·¢»·¾³ÖÖ×ÓÊý¾ÝÐ´ÈëÊ§°Ü£¬API ÈÔ»áÆô¶¯");
+////            }
+////        });
+////    });
+////}
 
 Log.Information("LinkWin.Api.Base starting on {Url}", "http://localhost:6602");
 app.Run();

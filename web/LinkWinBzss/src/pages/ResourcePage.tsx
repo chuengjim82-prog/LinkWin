@@ -1,19 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Input, Pagination, Popconfirm, Space, Spin, Table, Tooltip, message } from 'antd'
 import { DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
 import { ApiError, api } from '@/api'
 import { useCountries } from '@/components/CountrySelect'
 import DataListLayout from '@/components/DataListLayout'
+import { useTableViewport } from '@/components/useTableViewport'
 import type { ResourceDef } from '@/resources'
 import { clearSession } from '@/session'
 import { ResourceDialog } from './ResourceDialog'
 import styles from './ResourcePage.module.css'
 
-type Row = { id: number } & Record<string, unknown>
-type Page = { total: number; items: Row[] }
+export type ResourceRow = { id: number } & Record<string, unknown>
+type Page = { total: number; items: ResourceRow[] }
 
-export function ResourcePage({ resource }: { resource: ResourceDef }) {
+type ExtraColumn = {
+  title: string
+  width: number
+  render: (row: ResourceRow, reload: () => void) => ReactNode
+}
+
+export function ResourcePage({ resource, extraColumn }: { resource: ResourceDef; extraColumn?: ExtraColumn }) {
   const navigate = useNavigate()
   const queryButtonRef = useRef<HTMLButtonElement>(null)
   const [draft, setDraft] = useState('')
@@ -21,12 +28,14 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [loading, setLoading] = useState(false)
-  const [rows, setRows] = useState<Row[]>([])
+  const [rows, setRows] = useState<ResourceRow[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [total, setTotal] = useState(0)
-  const [editing, setEditing] = useState<Row | null | undefined>(undefined)
+  const [editing, setEditing] = useState<ResourceRow | null | undefined>(undefined)
   const countryField = resource.fields.find((field) => field.control === 'country')
   const countries = useCountries(Boolean(countryField))
+  const tableWidth = resource.columns.length * 160 + 112 + (extraColumn?.width ?? 0)
+  const { viewportRef, scrollbarRef, scrollWidth, isOverflowing } = useTableViewport(tableWidth, rows)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -46,13 +55,13 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
     } finally {
       setLoading(false)
     }
-  }, [keyword, navigate, page, pageSize, resource.path])
+  }, [keyword, navigate, page, pageSize, resource.apiRoot, resource.path])
 
   useEffect(() => {
     void load()
   }, [load])
 
-  async function remove(row: Row) {
+  async function remove(row: ResourceRow) {
     try {
       await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}/${row.id}`, { method: 'DELETE' })
       message.success('删除成功')
@@ -77,6 +86,18 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
         return country ? <Tooltip title={country.label}>{country.label}</Tooltip> : '国家不可用'
       }
     })),
+    ...(extraColumn
+      ? [
+          {
+            title: extraColumn.title,
+            key: 'extra',
+            width: extraColumn.width,
+            fixed: 'right' as const,
+            className: styles.filesColumn,
+            render: (_: unknown, row: ResourceRow) => extraColumn.render(row, () => void load())
+          }
+        ]
+      : []),
     {
       title: '操作',
       key: 'actions',
@@ -84,7 +105,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
       fixed: 'right' as const,
       align: 'center' as const,
       className: styles.actionColumn,
-      render: (_: unknown, row: Row) => (
+      render: (_: unknown, row: ResourceRow) => (
         <Space size={4}>
           <Tooltip title="编辑">
             <Button
@@ -119,6 +140,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
         loading={loading}
         interactionBlocked={loading}
         focusReturnRef={queryButtonRef}
+        tableViewportRef={viewportRef}
         filters={
           <form
             className={styles.searchBar}
@@ -163,7 +185,7 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
           </>
         }
         table={
-          <Table<Row>
+          <Table<ResourceRow>
             className={styles.resultTable}
             tableLayout="fixed"
             rowKey="id"
@@ -176,13 +198,25 @@ export function ResourcePage({ resource }: { resource: ResourceDef }) {
               'aria-selected': row.id === selectedId
             })}
             pagination={false}
-            scroll={{ x: resource.columns.length * 160 + 112 }}
+            scroll={{ x: tableWidth }}
             locale={{
               emptyText: (
                 <Empty image={<InboxOutlined className={styles.emptyImage} aria-hidden />} description="暂无数据" />
               )
             }}
           />
+        }
+        horizontalScrollbar={
+          <div
+            ref={scrollbarRef}
+            className={styles.horizontalScroll}
+            data-overflow={isOverflowing ? 'true' : 'false'}
+            role="region"
+            aria-label="表格横向滚动"
+            tabIndex={isOverflowing ? 0 : -1}
+          >
+            <div className={styles.horizontalScrollContent} style={{ width: scrollWidth }} />
+          </div>
         }
         pagination={
           total > 0 ? (

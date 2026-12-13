@@ -1,12 +1,19 @@
-namespace LinkWin.Dtos.Bzss.Basc;
+namespace LinkWin.Dtos.Base.Base;
 
-public class OptionTypeDto
+public class ConsigneeDto
 {
     public long Id { get; set; }
     public string Code { get; set; } = "";
-    public string Name { get; set; } = "";
-    public int? SortIdx { get; set; }
+    public string NameEn { get; set; } = "";
+    public string NameLc { get; set; } = "";
+    public long CountryId { get; set; }
+    public string? CustRegNo { get; set; }
+    public string? CustVatNo { get; set; }
+    public string? Contact { get; set; }
+    public string? Phone { get; set; }
+    public string? Address { get; set; }
     public string? Remark { get; set; }
+    public bool IsActived { get; set; }
     public bool IsDeleted { get; set; }
     public long CreatorId { get; set; }
     public string CreatorNic { get; set; } = "";
@@ -17,4 +24,5 @@ public class OptionTypeDto
     public long? DeleterId { get; set; }
     public string? DeleterNic { get; set; }
     public DateTime? DeleteTime { get; set; }
+    public List<ConsigneeFileDto> Files { get; set; } = [];
 }

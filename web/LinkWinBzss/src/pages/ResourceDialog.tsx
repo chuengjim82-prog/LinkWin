@@ -145,14 +145,14 @@ export function ResourceDialog({
                     ? '搜索业务类别名称或编码'
                     : field.label === '产品服务'
                       ? '搜索服务类型名称或编码'
-                      : '搜索类型名称或编码'
+                      : '搜索类别名称或编码'
                 }
                 notFoundContent={
                   field.label === '业务类别'
                     ? '未找到匹配的业务类别'
                     : field.label === '产品服务'
                       ? '未找到匹配的服务类型'
-                      : '未找到匹配的类型'
+                      : '未找到匹配的类别'
                 }
               />
             ) : field.control === 'country' && countries ? (

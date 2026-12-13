@@ -30,7 +30,7 @@ export default function SuppTypeSelect({
       .catch((error: unknown) => {
         if (cancelled) return
         setLoaded({ token, failed: true, items: [] })
-        if (error instanceof Error && error.message.startsWith('供应商类型')) {
+        if (error instanceof Error && error.message.startsWith('供应商类别')) {
           message.error(error.message)
         }
       })
@@ -62,14 +62,14 @@ export default function SuppTypeSelect({
             .toLowerCase()
             .includes(input.trim().toLowerCase())
       }}
-      placeholder="请选择供应商类型"
+      placeholder="请选择供应商类别"
       notFoundContent={
         loaded?.failed ? (
           <button type="button" onClick={() => setReload((count) => count + 1)}>
             重新加载
           </button>
         ) : (
-          '未找到匹配的供应商类型'
+          '未找到匹配的供应商类别'
         )
       }
       onChange={(next) => onChange?.(typeof next === 'string' ? next : '')}

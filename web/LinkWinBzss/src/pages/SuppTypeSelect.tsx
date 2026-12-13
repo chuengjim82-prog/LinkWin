@@ -27,24 +27,24 @@ async function loadAll<T extends { id: number }>(path: string, signal: AbortSign
   for (let page = 1; ; page++) {
     const separator = path.includes('?') ? '&' : '?'
     const data = await api<Page<T>>(`/bzss/api${path}${separator}page=${page}&size=200`, { signal })
-    if (!isPage(data)) throw new Error('供应商类型列表格式不正确')
+    if (!isPage(data)) throw new Error('供应商类别列表格式不正确')
     rows.push(...data.items)
     if (rows.length >= data.total) {
       if (rows.length !== data.total || new Set(rows.map((item) => item.id)).size !== rows.length) {
-        throw new Error('供应商类型已发生变化，请重新打开')
+        throw new Error('供应商类别已发生变化，请重新打开')
       }
       return rows
     }
-    if (!data.items.length) throw new Error('供应商类型列表不完整')
+    if (!data.items.length) throw new Error('供应商类别列表不完整')
   }
 }
 
 async function loadSupplierTypeItems(signal: AbortSignal) {
-  const types = await loadAll<OptionType>('/basc/option-types', signal)
+  const types = await loadAll<OptionType>('/basc/option-kinds', signal)
   const type =
-    types.find((item) => item.code === 'SuppType') ?? types.find((item) => item.name === '供应商类型')
+    types.find((item) => item.code === 'SuppType') ?? types.find((item) => item.name === '供应商类别')
   if (!type) return []
-  const items = await loadAll<OptionItem>(`/basc/option-items?typeId=${type.id}`, signal)
+  const items = await loadAll<OptionItem>(`/basc/option-items?kindId=${type.id}`, signal)
   const codes = new Set<string>()
   return items.filter((item) => {
     const code = item.itemCode?.trim()
@@ -80,7 +80,7 @@ export default function SuppTypeSelect({
         if (controller.signal.aborted) return
         setFailed(true)
         if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
-        else message.error(error instanceof Error ? error.message : '供应商类型加载失败')
+        else message.error(error instanceof Error ? error.message : '供应商类别加载失败')
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)
@@ -110,14 +110,14 @@ export default function SuppTypeSelect({
             .toLowerCase()
             .includes(input.trim().toLowerCase())
       }}
-      placeholder="请选择供应商类型"
+      placeholder="请选择供应商类别"
       notFoundContent={
         failed ? (
           <button type="button" onClick={() => setReload((count) => count + 1)}>
             重新加载
           </button>
         ) : (
-          '未找到匹配的供应商类型'
+          '未找到匹配的供应商类别'
         )
       }
       onChange={(next) => onChange?.(typeof next === 'string' ? next : undefined)}

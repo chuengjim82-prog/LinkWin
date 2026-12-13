@@ -23,7 +23,7 @@ public partial class OptionItemService : IOptionItemService
 
     public async Task<PagedResult<OptionItemDto>> PageAsync(OptionItemQueryDto q)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.TypeId);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.KindId);
         return new PagedResult<OptionItemDto>
         {
             Total = total,

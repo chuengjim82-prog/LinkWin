@@ -12,9 +12,11 @@ import {
   EnvironmentOutlined,
   FileDoneOutlined,
   FileTextOutlined,
+  IdcardOutlined,
   GlobalOutlined,
   PaperClipOutlined,
   PayCircleOutlined,
+  SafetyCertificateOutlined,
   SettingOutlined,
   ShopOutlined,
   TagsOutlined,
@@ -31,6 +33,8 @@ import { BjTemplatePage } from '@/pages/BjTemplatePage'
 import { CgBjTemplatePage } from '@/pages/CgBjTemplatePage'
 import { BjQuotePage } from '@/pages/BjQuotePage'
 import { CgBjQuotePage } from '@/pages/CgBjQuotePage'
+import { ConsigneeNoPage } from '@/pages/ConsigneeNoPage'
+import { ConsigneePage } from '@/pages/ConsigneePage'
 import { ResourcePage } from '@/pages/ResourcePage'
 import { findResource } from '@/resources'
 import { readSession } from '@/session'
@@ -62,6 +66,8 @@ const menuIcons: Record<string, ReactNode> = {
   'bj-templates': <FileTextOutlined />,
   'cg-bj-templates': <FileTextOutlined />,
   'bj-quotes': <FileDoneOutlined />,
+  consignees: <IdcardOutlined />,
+  'consignee-nos': <SafetyCertificateOutlined />,
   'cg-bj-quotes': <FileDoneOutlined />,
   'customer-receivers': <EnvironmentOutlined />,
   suppliers: <ShopOutlined />,
@@ -84,6 +90,8 @@ const iconsByName: Record<string, ReactNode> = {
   EnvironmentOutlined: <EnvironmentOutlined />,
   FileDoneOutlined: <FileDoneOutlined />,
   FileTextOutlined: <FileTextOutlined />,
+  IdcardOutlined: <IdcardOutlined />,
+  SafetyCertificateOutlined: <SafetyCertificateOutlined />,
   SettingOutlined: <SettingOutlined />,
   ShopOutlined: <ShopOutlined />,
   TagsOutlined: <TagsOutlined />,
@@ -210,6 +218,8 @@ export function Shell() {
   const cgTemplatePage = key === 'cg-bj-templates' || key.startsWith('cg-bj-templates/')
   const cgQuotePage = key === 'cg-bj-quotes' || key.startsWith('cg-bj-quotes/')
   const quotePage = key === 'bj-quotes' || key.startsWith('bj-quotes/')
+  const consigneePage = key === 'consignees'
+  const consigneeNoPage = key === 'consignee-nos'
   const title = cgQuotePage
     ? '采购报价管理'
     : cgTemplatePage
@@ -218,6 +228,10 @@ export function Shell() {
     ? '销售报价管理'
     : templatePage
     ? '销售报价模板'
+    : consigneePage
+      ? '提单收件人'
+      : consigneeNoPage
+        ? '清关授权码'
     : key === 'options'
       ? '选项管理'
       : key === 'serv-kinds'
@@ -296,6 +310,10 @@ export function Shell() {
               <BjQuotePage />
             ) : templatePage ? (
               <BjTemplatePage />
+            ) : consigneePage ? (
+              <ConsigneePage />
+            ) : consigneeNoPage ? (
+              <ConsigneeNoPage />
             ) : key === 'options' ? (
               <OptionsPage />
             ) : key === 'serv-kinds' ? (

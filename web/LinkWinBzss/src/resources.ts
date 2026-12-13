@@ -28,9 +28,9 @@ export type ResourceDef = {
 export type ResourceFormDef = Omit<ResourceDef, 'key' | 'columns'>
 
 // 选项管理只注册 /options，两栏分别保留自己的接口和表单。
-export const optionTypes: ResourceFormDef = {
-  title: '选项类型',
-  path: '/basc/option-types',
+export const optionKinds: ResourceFormDef = {
+  title: '选项类别',
+  path: '/basc/option-kinds',
   fields: [
     { name: 'code', label: '编码', type: 'text', required: true },
     { name: 'name', label: '名称', type: 'text', required: true },
@@ -84,15 +84,13 @@ export const optionItems: Omit<ResourceDef, 'key'> = {
   title: '选项项目',
   path: '/basc/option-items',
   columns: [
-    { dataIndex: 'itemId', title: '项编号' },
     { dataIndex: 'itemCode', title: '项编码' },
     { dataIndex: 'itemName', title: '项名称' },
     { dataIndex: 'sortIndex', title: '排序' },
     { dataIndex: 'remark', title: '备注' }
   ],
   fields: [
-    { name: 'typeId', label: '所属类型', type: 'number', control: 'optionType', required: true },
-    { name: 'itemId', label: '项编号', type: 'number', required: true },
+    { name: 'kindId', label: '所属类别', type: 'number', control: 'optionType', required: true },
     { name: 'itemCode', label: '项编码', type: 'text', required: true },
     { name: 'itemName', label: '项名称', type: 'text', required: true },
     { name: 'sortIndex', label: '排序', type: 'number' },
@@ -345,6 +343,38 @@ export const resources: ResourceDef[] = [
     ]
   },
   {
+    key: 'consignees',
+    title: '提单收件人',
+    path: '/base/consignee',
+    apiRoot: '/base/api',
+    columns: [
+      { dataIndex: 'code', title: '编码' },
+      { dataIndex: 'nameEn', title: '英文名称' },
+      { dataIndex: 'nameLc', title: '本地名称' },
+      { dataIndex: 'custRegNo', title: 'CR登记号' },
+      { dataIndex: 'custVatNo', title: 'VAT登记号' },
+      { dataIndex: 'countryId', title: '国家' },
+      { dataIndex: 'contact', title: '联系人' },
+      { dataIndex: 'phone', title: '电话' },
+      { dataIndex: 'address', title: '地址' },
+      { dataIndex: 'isActived', title: '启用' },
+      { dataIndex: 'remark', title: '备注' }
+    ],
+    fields: [
+      { name: 'code', label: '编码', type: 'text', required: true },
+      { name: 'nameEn', label: '英文名称', type: 'text', required: true },
+      { name: 'nameLc', label: '本地名称', type: 'text', required: true },
+      { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
+      { name: 'custRegNo', label: 'CR登记号', type: 'text' },
+      { name: 'custVatNo', label: 'VAT登记号', type: 'text' },
+      { name: 'contact', label: '联系人', type: 'text' },
+      { name: 'phone', label: '电话', type: 'text' },
+      { name: 'address', label: '地址', type: 'text' },
+      { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
+      { name: 'remark', label: '备注', type: 'textarea' }
+    ]
+  },
+  {
     key: 'suppliers',
     title: '供应商信息',
     path: '/base/supplier',
@@ -369,7 +399,7 @@ export const resources: ResourceDef[] = [
       { name: 'nameCn', label: '中文名', type: 'text', required: true },
       { name: 'nameLc', label: '本地名', type: 'text', required: true },
       { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
-      { name: 'suppType', label: '类别', type: 'text', required: true },
+      { name: 'suppType', label: '类别', type: 'text', control: 'suppType', required: true },
       { name: 'contact', label: '联系人', type: 'text' },
       { name: 'phone', label: '电话', type: 'text' },
       { name: 'webUrl', label: '网址', type: 'text' },

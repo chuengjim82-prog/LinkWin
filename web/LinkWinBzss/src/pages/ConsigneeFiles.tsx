@@ -1,0 +1,238 @@
+import { useState } from 'react'
+import { Button, Modal, Popconfirm, Tooltip, message } from 'antd'
+import { DeleteOutlined, UploadOutlined } from '@ant-design/icons'
+import { ApiError, api } from '@/api'
+import {
+  deleteFormFile,
+  ensureBucketName,
+  fetchFormFileContent,
+  uploadFormFile,
+  type UploadOptions
+} from '@/api/formFile'
+import { UploadConfirmDialog } from '@/components/UploadConfirmDialog'
+import { readSession } from '@/session'
+import styles from './ResourcePage.module.css'
+
+const fileKinds = ['ConsigneeCR', 'VATCertificate', 'NationalAddress', 'ConsigneeLOA']
+const imageExtensions = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'])
+
+type Preview = { url: string; kind: 'image' | 'pdf'; name: string }
+
+function previewKind(name: string, contentType: string): Preview['kind'] | null {
+  const type = contentType.split(';')[0].trim().toLowerCase()
+  if (type.startsWith('image/')) return 'image'
+  if (type === 'application/pdf') return 'pdf'
+  const extension = name.split('.').pop()?.toLowerCase() ?? ''
+  if (imageExtensions.has(extension)) return 'image'
+  if (extension === 'pdf') return 'pdf'
+  return null
+}
+
+function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+type ConsigneeFile = {
+  id: number
+  attnType?: string | null
+  formFileId?: number | null
+  fileNameO?: string | null
+}
+
+export function ConsigneeFiles({
+  consigneeId,
+  files,
+  onChanged
+}: {
+  consigneeId: number
+  files: ConsigneeFile[]
+  onChanged: () => void
+}) {
+  const [target, setTarget] = useState<ConsigneeFile | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const ordered = [...files].sort((a, b) => {
+    const left = fileKinds.indexOf(a.attnType ?? '')
+    const right = fileKinds.indexOf(b.attnType ?? '')
+    return (left < 0 ? fileKinds.length : left) - (right < 0 ? fileKinds.length : right)
+  })
+
+  async function confirm(file: File, options: UploadOptions) {
+    if (!target || uploading) return
+    const previousId = target.formFileId && target.formFileId > 0 ? target.formFileId : 0
+    setUploading(true)
+    setProgress(0)
+    try {
+      const bucketName = await ensureBucketName()
+      const uploaded = await uploadFormFile(
+        file,
+        { bucketName, appName: 'LinkWin', areaName: 'base', ownerKey: 'consignee', ownerId: consigneeId },
+        options,
+        setProgress
+      )
+      await api(`/base/api/base/consignee/files/${target.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          formFileId: uploaded.id,
+          fileNameO: uploaded.fileNameO || file.name,
+          fileNameN: uploaded.fileNameN
+        })
+      })
+      if (previousId > 0 && previousId !== uploaded.id) {
+        try {
+          await deleteFormFile(previousId, readSession()?.nickName || readSession()?.userName || '')
+        } catch {
+          message.warning('新文件已保存，旧文件未能删除')
+        }
+      }
+      message.success(previousId > 0 ? '文件已更新' : '文件上传成功')
+      setTarget(null)
+      onChanged()
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '上传失败')
+    } finally {
+      setUploading(false)
+      setProgress(0)
+    }
+  }
+
+  async function remove(file: ConsigneeFile) {
+    const fileId = file.formFileId
+    if (!fileId || fileId <= 0) return
+    try {
+      try {
+        await deleteFormFile(fileId, readSession()?.nickName || readSession()?.userName || '')
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 404) throw error
+      }
+      await api(`/base/api/base/consignee/files/${file.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ formFileId: 0, fileNameO: '', fileNameN: '' })
+      })
+      message.success('文件已删除')
+      onChanged()
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '删除失败')
+    }
+  }
+
+  function closePreview() {
+    setPreview((current) => {
+      if (current) URL.revokeObjectURL(current.url)
+      return null
+    })
+  }
+
+  async function openFile(file: ConsigneeFile) {
+    const fileId = file.formFileId
+    if (!fileId || fileId <= 0) return
+    const hide = message.loading('正在打开文件', 0)
+    try {
+      const { blob, contentType } = await fetchFormFileContent(fileId)
+      const name = file.fileNameO?.trim() || file.attnType || '文件'
+      const kind = previewKind(name, contentType)
+      if (!kind) {
+        downloadBlob(blob, name)
+        return
+      }
+      const url = URL.createObjectURL(blob)
+      setPreview((current) => {
+        if (current) URL.revokeObjectURL(current.url)
+        return { url, kind, name }
+      })
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '无法打开文件')
+    } finally {
+      hide()
+    }
+  }
+
+  if (ordered.length === 0) return <span>—</span>
+
+  return (
+    <>
+      <div className={styles.fileList} onClick={(event) => event.stopPropagation()}>
+        {ordered.map((file) => {
+          const name = file.attnType || ''
+          const stored = file.formFileId != null && file.formFileId > 0
+          return (
+            <div key={file.id} className={styles.fileRow}>
+              {stored ? (
+                <Popconfirm title={`删除${name}？`} onConfirm={() => remove(file)}>
+                  <Tooltip title="删除文件">
+                    <Button
+                      type="link"
+                      size="small"
+                      danger
+                      className={styles.fileAction}
+                      icon={<DeleteOutlined />}
+                      aria-label={`删除${name}`}
+                    />
+                  </Tooltip>
+                </Popconfirm>
+              ) : (
+                <Button
+                  type="link"
+                  size="small"
+                  className={styles.fileAction}
+                  icon={<UploadOutlined />}
+                  aria-label={`上传${name}`}
+                  onClick={() => setTarget(file)}
+                />
+              )}
+              <Button
+                type="link"
+                size="small"
+                className={stored ? styles.fileLink : styles.fileName}
+                title={stored ? file.fileNameO || name : `上传${name}`}
+                aria-label={stored ? `打开${name}` : `上传${name}`}
+                onClick={() => (stored ? void openFile(file) : setTarget(file))}
+              >
+                {name}
+              </Button>
+            </div>
+          )
+        })}
+      </div>
+      <UploadConfirmDialog
+        open={target != null}
+        uploading={uploading}
+        progress={progress}
+        onCancel={() => {
+          if (!uploading) setTarget(null)
+        }}
+        onConfirm={(file, options) => void confirm(file, options)}
+      />
+      <Modal
+        open={preview != null}
+        title={preview?.name}
+        footer={null}
+        width={preview?.kind === 'pdf' ? 900 : 720}
+        centered
+        destroyOnHidden
+        onCancel={closePreview}
+      >
+        {preview?.kind === 'image' ? (
+          <img src={preview.url} alt={preview.name} className={styles.previewImage} />
+        ) : preview?.kind === 'pdf' ? (
+          <iframe title={preview.name} src={preview.url} className={styles.previewPdf} />
+        ) : null}
+      </Modal>
+    </>
+  )
+}
+
+export function readConsigneeFiles(value: unknown): ConsigneeFile[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object' || !('id' in item) || typeof item.id !== 'number') return []
+    const file = item as ConsigneeFile
+    return [file]
+  })
+}

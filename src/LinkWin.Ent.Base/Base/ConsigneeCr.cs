@@ -1,25 +1,28 @@
 using FreeSql.DataAnnotations;
 using LinkWin.Core.Entities;
 
-namespace LinkWin.Ent.Bzss.Basc;
+namespace LinkWin.Ent.Base.Base;
 
-[Table(Name = "tb_Basc_OptionType")]
-public class OptionType : IAuditEntity
+[Table(Name = "tb_Base_ConsigneeCr")]
+public class ConsigneeCr : IAuditEntity
 {
     [Column(IsPrimary = true, IsIdentity = true, Name = "Id")]
     public long Id { get; set; }
 
-    [Column(Name = "Code")]
-    public string Code { get; set; } = "";
+    [Column(Name = "ConsigneeId")]
+    public long? ConsigneeId { get; set; }
 
-    [Column(Name = "Name")]
-    public string Name { get; set; } = "";
+    [Column(Name = "AttnType")]
+    public string? AttnType { get; set; }
 
-    [Column(Name = "SortIdx")]
-    public int? SortIdx { get; set; }
+    [Column(Name = "FormFileId")]
+    public long? FormFileId { get; set; }
 
-    [Column(Name = "Remark")]
-    public string? Remark { get; set; }
+    [Column(Name = "FileNameO")]
+    public string? FileNameO { get; set; }
+
+    [Column(Name = "FileNameN")]
+    public string? FileNameN { get; set; }
 
     [Column(Name = "IsDeleted")]
     public bool IsDeleted { get; set; }
@@ -50,5 +53,4 @@ public class OptionType : IAuditEntity
 
     [Column(Name = "DeleteTime")]
     public DateTime? DeleteTime { get; set; }
-
 }
