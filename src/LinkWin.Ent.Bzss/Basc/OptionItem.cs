@@ -9,11 +9,8 @@ public class OptionItem : IAuditEntity
     [Column(IsPrimary = true, IsIdentity = true, Name = "Id")]
     public long Id { get; set; }
 
-    [Column(Name = "TypeId")]
-    public long TypeId { get; set; }
-
-    [Column(Name = "ItemId")]
-    public int ItemId { get; set; }
+    [Column(Name = "KindId")]
+    public long KindId { get; set; }
 
     [Column(Name = "ItemCode")]
     public string ItemCode { get; set; } = "";

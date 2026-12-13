@@ -1,6 +1,6 @@
 namespace LinkWin.Dtos.Bzss.Basc;
 
-public class OptionTypeUpdateDto
+public class OptionKindUpdateDto
 {
     public string Code { get; set; } = "";
     public string Name { get; set; } = "";

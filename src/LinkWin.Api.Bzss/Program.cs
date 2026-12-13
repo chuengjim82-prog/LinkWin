@@ -21,7 +21,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
 
 var connection = builder.Configuration["Db:Bzss"]
-    ?? throw new InvalidOperationException("È±ÉÙ Db:Bzss Á¬½Ó´®");
+    ?? throw new InvalidOperationException("ç¼ºå°‘ Db:Bzss è¿žæŽ¥ä¸²");
 
 builder.Services.AddKeyedSingleton<IFreeSql>(DbKeys.Bzss, (sp, _) =>
     FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Bzss", DbKeys.Bzss));
@@ -29,8 +29,8 @@ builder.Services.AddKeyedSingleton<IFreeSql>(DbKeys.Bzss, (sp, _) =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
 
-builder.Services.AddLinkWinRepositories(typeof(OptionTypeRepository).Assembly);
-builder.Services.AddLinkWinServices(typeof(OptionTypeService).Assembly);
+builder.Services.AddLinkWinRepositories(typeof(OptionKindRepository).Assembly);
+builder.Services.AddLinkWinServices(typeof(OptionKindService).Assembly);
 builder.Services.AddMapster();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
@@ -65,6 +65,8 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new() { Title = "LinkWin.Api.Bzss", Version = "v1" });
+    // FinsCg and FinsXs share DTO names; the default SchemaId collides and swagger.json fails.
+    c.CustomSchemaIds(SwaggerSchemaId);
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -99,5 +101,18 @@ app.MapHealthChecks("/health");
 
 Log.Information("LinkWin.Api.Bzss starting on {Url}", "http://localhost:6603");
 app.Run();
+
+static string SwaggerSchemaId(Type type)
+{
+    if (type.IsGenericType)
+    {
+        var args = string.Concat(type.GetGenericArguments().Select(SwaggerSchemaId));
+        return args + type.Name.Split('`')[0];
+    }
+
+    var name = type.Name.Replace("[]", "Array");
+    var marker = type.Namespace?.Split('.').LastOrDefault();
+    return marker is "FinsCg" or "FinsXs" or "Basc" ? marker + name : name;
+}
 
 public partial class Program { }

@@ -173,6 +173,8 @@ public static class DevDataSeeder
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.receivers", "客户收货地址", "EnvironmentOutlined", "/customer-receivers", 20);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.bj-tpls", "销售报价模板", "FileTextOutlined", "/bj-templates", 30);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.bj-quotes", "销售报价管理", "FileDoneOutlined", "/bj-quotes", 40);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.consignees", "提单收件人", "IdcardOutlined", "/consignees", 50);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.consignee-nos", "清关授权码", "SafetyCertificateOutlined", "/consignee-nos", 60);
     }
 
     static async Task EnsureSupplierMenuAsync(IFreeSql fsql, long? appsId)

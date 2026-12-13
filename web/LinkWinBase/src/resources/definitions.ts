@@ -1396,7 +1396,7 @@ export const supplierResource = {
     supplierFields.form(
       'suppType',
       '类别',
-      { kind: 'string', required: true, table: true },
+      { kind: 'string', required: true, table: true, formControl: 'suppType' },
       (row) => row.suppType
     ),
     supplierFields.form('contact', '联系人', { kind: 'string', table: true }, (row) => row.contact),

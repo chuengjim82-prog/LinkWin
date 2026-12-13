@@ -3,8 +3,7 @@ namespace LinkWin.Dtos.Bzss.Basc;
 public class OptionItemDto
 {
     public long Id { get; set; }
-    public long TypeId { get; set; }
-    public int ItemId { get; set; }
+    public long KindId { get; set; }
     public string ItemCode { get; set; } = "";
     public string ItemName { get; set; } = "";
     public int? SortIndex { get; set; }

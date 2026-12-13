@@ -6,35 +6,35 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Basc;
 
-public partial class OptionTypeService : IOptionTypeService
+public partial class OptionKindService : IOptionKindService
 {
-    private readonly IOptionTypeRepository _repo;
+    private readonly IOptionKindRepository _repo;
 
-    public OptionTypeService(IOptionTypeRepository repo)
+    public OptionKindService(IOptionKindRepository repo)
     {
         _repo = repo;
     }
 
-    public async Task<OptionTypeDto?> GetAsync(long id)
+    public async Task<OptionKindDto?> GetAsync(long id)
     {
         var e = await _repo.GetAsync(id);
-        return e == null ? null : e.Adapt<OptionTypeDto>();
+        return e == null ? null : e.Adapt<OptionKindDto>();
     }
 
-    public async Task<PagedResult<OptionTypeDto>> PageAsync(OptionTypeQueryDto q)
+    public async Task<PagedResult<OptionKindDto>> PageAsync(OptionKindQueryDto q)
     {
         var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
-        return new PagedResult<OptionTypeDto>
+        return new PagedResult<OptionKindDto>
         {
             Total = total,
-            Items = items.Adapt<List<OptionTypeDto>>()
+            Items = items.Adapt<List<OptionKindDto>>()
         };
     }
 
-    public Task<long> CreateAsync(OptionTypeCreateDto dto)
-        => _repo.InsertAsync(dto.Adapt<OptionType>());
+    public Task<long> CreateAsync(OptionKindCreateDto dto)
+        => _repo.InsertAsync(dto.Adapt<OptionKind>());
 
-    public async Task UpdateAsync(long id, OptionTypeUpdateDto dto)
+    public async Task UpdateAsync(long id, OptionKindUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
         dto.Adapt(e);

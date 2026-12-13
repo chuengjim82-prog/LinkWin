@@ -1,6 +1,6 @@
 namespace LinkWin.Dtos.Bzss.Basc;
 
-public class OptionTypeCreateDto
+public class OptionKindCreateDto
 {
     public string Code { get; set; } = "";
     public string Name { get; set; } = "";

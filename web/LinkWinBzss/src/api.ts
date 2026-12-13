@@ -15,7 +15,7 @@ export class ApiError extends Error {
   }
 }
 
-function resolveUrl(path: string) {
+export function resolveUrl(path: string) {
   const base = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')
   if (!base) return path
   return `${base}${path.startsWith('/') ? path : `/${path}`}`
@@ -23,7 +23,7 @@ function resolveUrl(path: string) {
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
-  if (init.body) headers.set('Content-Type', 'application/json')
+  if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   const token = readSession()?.token
   if (token) headers.set('Authorization', `Bearer ${token}`)
 

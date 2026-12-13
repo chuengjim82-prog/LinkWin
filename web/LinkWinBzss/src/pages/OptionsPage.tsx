@@ -5,7 +5,7 @@ import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SearchOutli
 import { ApiError, api } from '@/api'
 import DataListLayout from '@/components/DataListLayout'
 import useMediaQuery from '@/components/useMediaQuery'
-import { optionItems, optionTypes, type ResourceFormDef } from '@/resources'
+import { optionItems, optionKinds, type ResourceFormDef } from '@/resources'
 import { ResourceDialog } from './ResourceDialog'
 import common from './ResourcePage.module.css'
 import styles from './OptionsPage.module.css'
@@ -19,27 +19,27 @@ type OptionType = {
   updaterNic?: string
   deleterNic?: string
 }
-type OptionItem = { id: number; typeId: number; itemName: string } & Record<string, unknown>
+type OptionItem = { id: number; kindId: number; itemName: string } & Record<string, unknown>
 type Page<T> = { items: T[]; total: number }
 type Query = { keyword: string; page: number; size: number }
 const initialQuery: Query = { keyword: '', page: 1, size: 20 }
 
 async function loadTypes(signal: AbortSignal) {
-  // 左侧分页、表单搜索和跨页定位共用完整的类型列表。选项项始终由后端按类型分页。
+  // 左侧分页、表单搜索和跨页定位共用完整的类别列表。选项项目始终由后端按类别分页。
   const types: OptionType[] = []
   for (let page = 1; ; page++) {
-    const data = await api<Page<OptionType>>(`/bzss/api${optionTypes.path}?page=${page}&size=200`, { signal })
+    const data = await api<Page<OptionType>>(`/bzss/api${optionKinds.path}?page=${page}&size=200`, { signal })
     if (!Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items)) {
-      throw new Error('选项类型列表格式不正确')
+      throw new Error('选项类别列表格式不正确')
     }
     types.push(...data.items)
     if (types.length >= data.total) {
       if (types.length !== data.total || new Set(types.map((type) => type.id)).size !== types.length) {
-        throw new Error('选项类型已发生变化，请重新加载')
+        throw new Error('选项类别已发生变化，请重新加载')
       }
       return types
     }
-    if (!data.items.length) throw new Error('选项类型列表不完整')
+    if (!data.items.length) throw new Error('选项类别列表不完整')
   }
 }
 
@@ -174,7 +174,7 @@ export function OptionsPage() {
       }
       const index = matches.findIndex((type) => type.id === target)
       if (index >= 0) next = { ...next, page: Math.floor(index / next.size) + 1 }
-      else message.warning('目标类型已不可用，请刷新后重试')
+      else message.warning('目标类别已不可用，请刷新后重试')
     }
     const page = Math.min(next.page, Math.max(1, Math.ceil(matches.length / next.size)))
     const current = matches.slice((page - 1) * next.size, page * next.size)
@@ -195,7 +195,7 @@ export function OptionsPage() {
     }).catch((reason) => {
       if (signal.aborted) return
       if (reason instanceof ApiError && reason.status === 401) navigate('/login', { replace: true })
-      else setError(reason instanceof Error ? reason.message : '选项类型加载失败')
+      else setError(reason instanceof Error ? reason.message : '选项类别加载失败')
     }).finally(() => {
       if (!signal.aborted) setLoading(false)
     })
@@ -209,10 +209,10 @@ export function OptionsPage() {
   const blocked = loading || !!error
   return (
     <section className={styles.page} aria-label="选项管理">
-      <section className={styles.types} aria-label="选项类型">
+      <section className={styles.types} aria-label="选项类别">
         <DataListLayout
           loading={loading} interactionBlocked={blocked} tableViewportRef={viewport}
-          filters={<Controls title={optionTypes.title} disabled={blocked} draft={draft} setDraft={setDraft}
+          filters={<Controls title={optionKinds.title} disabled={blocked} draft={draft} setDraft={setDraft}
             search={(keyword) => changePage({ ...query, keyword, page: 1 })} create={() => setEditing(null)} />}
           table={visible.length ? visible.map((type) => (
             <div key={type.id} className={styles.typeRow} data-selected={selected?.id === type.id}>
@@ -221,14 +221,14 @@ export function OptionsPage() {
                 <strong>{type.name}</strong>
                 <span>{type.code}</span>
               </button>
-              <Actions resource={optionTypes} row={type} name={type.name} edit={() => setEditing(type)}
+              <Actions resource={optionKinds} row={type} name={type.name} edit={() => setEditing(type)}
                 removed={() => setReload({})} />
             </div>
-          )) : !blocked && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={query.keyword ? '未找到匹配的类型' : '暂无选项类型'} />}
+          )) : !blocked && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={query.keyword ? '未找到匹配的类别' : '暂无选项类别'} />}
           pagination={<Pager query={query} total={filtered.length} change={changePage} compact />}
           loadingOverlay={<Overlay loading={loading} error={error} retry={() => setReload({ ...reload })} />}
         />
-        <ResourceDialog resource={optionTypes} editing={editing} onCancel={() => setEditing(undefined)}
+        <ResourceDialog resource={optionKinds} editing={editing} onCancel={() => setEditing(undefined)}
           onSaved={(id) => {
             setReload({ target: editing ? selected?.id : id })
             setEditing(undefined)
@@ -240,7 +240,7 @@ export function OptionsPage() {
   )
 }
 
-// 以类型 ID 为组件 key。切换时释放旧请求，并一起重置右栏筛选、分页和表单。
+// 以类别 ID 为组件 key。切换时释放旧请求，并一起重置右栏筛选、分页和表单。
 function ItemPanel({ type, types, blocked, locate }: {
   type?: OptionType
   types: OptionType[]
@@ -250,7 +250,7 @@ function ItemPanel({ type, types, blocked, locate }: {
   const navigate = useNavigate()
   const compact = useMediaQuery('(max-width: 1280px)')
   const narrow = useMediaQuery('(max-width: 900px)')
-  const typeId = type?.id
+  const kindId = type?.id
   const [query, setQuery] = useState(initialQuery)
   const [draft, setDraft] = useState('')
   const [data, setData] = useState<Page<OptionItem>>({ items: [], total: 0 })
@@ -260,17 +260,17 @@ function ItemPanel({ type, types, blocked, locate }: {
   const viewport = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (typeId === undefined) return
+    if (kindId === undefined) return
     const controller = new AbortController()
     const { signal } = controller
-    const params = new URLSearchParams({ typeId: String(typeId), page: String(query.page), size: String(query.size) })
+    const params = new URLSearchParams({ kindId: String(kindId), page: String(query.page), size: String(query.size) })
     if (query.keyword) params.set('keyword', query.keyword)
     setLoading(true)
     setError('')
     api<Page<OptionItem>>(`/bzss/api${optionItems.path}?${params}`, { signal }).then((page) => {
       if (signal.aborted) return
-      // 后端尚未升级或返回错误归属时，不允许把其他类型的项展示为当前类型。
-      if (page.items.some((item) => item.typeId !== typeId)) throw new Error('选项项所属类型不匹配，请检查服务端筛选')
+      // 后端尚未升级或返回错误归属时，不允许把其他类别的项展示为当前类别。
+      if (page.items.some((item) => item.kindId !== kindId)) throw new Error('选项项目所属类别不匹配，请检查服务端筛选')
       const last = Math.max(1, Math.ceil(page.total / query.size))
       if (query.page > last) {
         setQuery({ ...query, page: last })
@@ -286,7 +286,7 @@ function ItemPanel({ type, types, blocked, locate }: {
       if (!signal.aborted) setLoading(false)
     })
     return () => controller.abort()
-  }, [typeId, query, navigate])
+  }, [kindId, query, navigate])
 
   // 窄屏优先露出项名称，避免固定操作列把可读区域压到只剩编号。
   const fields = narrow
@@ -296,7 +296,7 @@ function ItemPanel({ type, types, blocked, locate }: {
     ...fields.map((column) => ({
       ...column,
       ellipsis: true,
-      width: column.dataIndex === 'itemId' || column.dataIndex === 'sortIndex' ? 90 : 144
+      width: column.dataIndex === 'sortIndex' ? 90 : 144
     })),
     {
       title: '操作',
@@ -323,18 +323,18 @@ function ItemPanel({ type, types, blocked, locate }: {
           <Table<OptionItem> className={common.resultTable} rowKey="id" tableLayout="fixed" size="middle"
             columns={columns} dataSource={data.items} pagination={false} scroll={{ x: 700 }}
             locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={query.keyword ? '未找到匹配的选项项目' : '该类型暂无选项项目'} /> }} />
-        ) : !blocked && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择选项类型" />}
+              description={query.keyword ? '未找到匹配的选项项目' : '该类别暂无选项项目'} /> }} />
+        ) : !blocked && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择选项类别" />}
         pagination={<Pager query={query} total={data.total} change={setQuery} compact={compact} />}
         loadingOverlay={<Overlay loading={loading} error={error} retry={() => setQuery({ ...query })} />}
       />
       {editing !== undefined && (
-        <ResourceDialog resource={optionItems} editing={editing} defaults={{ typeId }}
+        <ResourceDialog resource={optionItems} editing={editing} defaults={{ kindId }}
           typeOptions={types.map((row) => ({ value: row.id, label: `${row.name}（${row.code}）` }))}
           onCancel={() => setEditing(undefined)}
           onSaved={(_, body) => {
             setEditing(undefined)
-            if (typeof body.typeId === 'number' && body.typeId !== typeId) locate(body.typeId)
+            if (typeof body.kindId === 'number' && body.kindId !== kindId) locate(body.kindId)
             else if (editing) setQuery({ ...query })
             else {
               setDraft('')

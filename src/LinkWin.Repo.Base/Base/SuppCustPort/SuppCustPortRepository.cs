@@ -1,0 +1,30 @@
+using FreeSql;
+using Microsoft.Extensions.DependencyInjection;
+using LinkWin.Ent.Base.Base;
+using LinkWin.Repository;
+
+namespace LinkWin.Repo.Base.Base;
+
+public class SuppCustPortRepository : ISuppCustPortRepository
+{
+    private readonly IFreeSql _db;
+
+    public SuppCustPortRepository([FromKeyedServices(DbKeys.Base)] IFreeSql fsql) => _db = fsql;
+
+    public async Task<(long total, List<SuppCustPort> items)> PageAsync(int page, int size, string? keyword)
+    {
+        var select = _db.Select<SuppCustPort>().Where(x => x.IsActived);
+        var kw = KeywordQueryExtensions.Normalize(keyword);
+        if (kw != null)
+        {
+            select = select.Where(x =>
+                (x.Code != null && x.Code.Contains(kw)) ||
+                (x.NameEn != null && x.NameEn.Contains(kw)) ||
+                (x.NameCn != null && x.NameCn.Contains(kw)) ||
+                (x.NameLc != null && x.NameLc.Contains(kw)));
+        }
+        var total = await select.CountAsync();
+        var items = await select.OrderBy(x => x.Code).Page(page, size).ToListAsync();
+        return (total, items);
+    }
+}

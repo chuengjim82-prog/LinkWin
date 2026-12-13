@@ -25,9 +25,9 @@ public sealed class OptionItemUpdateDtoValidator : AbstractValidator<OptionItemU
     }
 }
 
-public sealed class OptionTypeCreateDtoValidator : AbstractValidator<OptionTypeCreateDto>
+public sealed class OptionKindCreateDtoValidator : AbstractValidator<OptionKindCreateDto>
 {
-    public OptionTypeCreateDtoValidator()
+    public OptionKindCreateDtoValidator()
     {
         RuleFor(x => x.Code).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
@@ -35,9 +35,9 @@ public sealed class OptionTypeCreateDtoValidator : AbstractValidator<OptionTypeC
     }
 }
 
-public sealed class OptionTypeUpdateDtoValidator : AbstractValidator<OptionTypeUpdateDto>
+public sealed class OptionKindUpdateDtoValidator : AbstractValidator<OptionKindUpdateDto>
 {
-    public OptionTypeUpdateDtoValidator()
+    public OptionKindUpdateDtoValidator()
     {
         RuleFor(x => x.Code).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);

@@ -45,12 +45,12 @@ function readPage<T>(data: unknown, read: (value: unknown) => T | null) {
     !('items' in data) ||
     !Array.isArray(data.items)
   ) {
-    throw new Error('供应商类型列表格式不正确')
+    throw new Error('供应商类别列表格式不正确')
   }
   const items: T[] = []
   for (const value of data.items) {
     const item = read(value)
-    if (!item) throw new Error('供应商类型列表格式不正确')
+    if (!item) throw new Error('供应商类别列表格式不正确')
     items.push(item)
   }
   return { total: data.total, items }
@@ -67,23 +67,22 @@ async function loadAll<T>(path: string, read: (value: unknown) => T | null, idOf
     rows.push(...parsed.items)
     if (rows.length >= parsed.total) {
       if (rows.length !== parsed.total || new Set(rows.map(idOf)).size !== rows.length) {
-        throw new Error('供应商类型已发生变化，请重新打开')
+        throw new Error('供应商类别已发生变化，请重新打开')
       }
       return rows
     }
-    if (!parsed.items.length) throw new Error('供应商类型列表不完整')
+    if (!parsed.items.length) throw new Error('供应商类别列表不完整')
   }
 }
 
-/** 选项类型 SuppType（供应商类型）下的选项项目，按服务端排序返回。 */
+/** 选项类别 SuppType（供应商类别）下的选项项目，按服务端排序返回。 */
 export async function loadSupplierTypeItems() {
-  const types = await loadAll('/basc/option-types', readType, (item) => item.id)
+  const types = await loadAll('/basc/option-kinds', readType, (item) => item.id)
   const type =
-    types.find((item) => item.code === 'SuppType') ??
-    types.find((item) => item.name === '供应商类型')
+    types.find((item) => item.code === 'SuppType') ?? types.find((item) => item.name === '供应商类别')
   if (!type) return []
   const items = await loadAll(
-    `/basc/option-items?typeId=${type.id}`,
+    `/basc/option-items?kindId=${type.id}`,
     readItem,
     (item) => item.id
   )
