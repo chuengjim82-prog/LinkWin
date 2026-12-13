@@ -1,0 +1,18 @@
+namespace LinkWin.Dtos.Bzss.FinsXs;
+
+public class BjInfoCreateDto
+{
+    public int Statusi { get; set; }
+    public string Statuss { get; set; } = "";
+    public string BjCode { get; set; } = "";
+    public string BjName { get; set; } = "";
+    public long XsBjTplId { get; set; }
+    public long CustomerId { get; set; }
+    public long ServKindId { get; set; }
+    public string SettType { get; set; } = "";
+    public string Currency { get; set; } = "";
+    public DateTime QuoDate { get; set; }
+    public DateTime BegDate { get; set; }
+    public DateTime EndDate { get; set; }
+    public string? Remark { get; set; }
+}

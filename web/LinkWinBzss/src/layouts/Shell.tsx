@@ -10,6 +10,8 @@ import {
   ContainerOutlined,
   DollarOutlined,
   EnvironmentOutlined,
+  FileDoneOutlined,
+  FileTextOutlined,
   GlobalOutlined,
   PaperClipOutlined,
   PayCircleOutlined,
@@ -25,6 +27,10 @@ import { OptionsPage } from '@/pages/OptionsPage'
 import { AttnPage } from '@/pages/AttnPage'
 import { CostPage } from '@/pages/CostPage'
 import { ServicesPage } from '@/pages/ServicesPage'
+import { BjTemplatePage } from '@/pages/BjTemplatePage'
+import { CgBjTemplatePage } from '@/pages/CgBjTemplatePage'
+import { BjQuotePage } from '@/pages/BjQuotePage'
+import { CgBjQuotePage } from '@/pages/CgBjQuotePage'
 import { ResourcePage } from '@/pages/ResourcePage'
 import { findResource } from '@/resources'
 import { readSession } from '@/session'
@@ -53,6 +59,10 @@ const menuIcons: Record<string, ReactNode> = {
   'fee-items': <AccountBookOutlined />,
   'serv-costs': <PayCircleOutlined />,
   customers: <TeamOutlined />,
+  'bj-templates': <FileTextOutlined />,
+  'cg-bj-templates': <FileTextOutlined />,
+  'bj-quotes': <FileDoneOutlined />,
+  'cg-bj-quotes': <FileDoneOutlined />,
   'customer-receivers': <EnvironmentOutlined />,
   suppliers: <ShopOutlined />,
   options: <AppstoreOutlined />,
@@ -72,6 +82,8 @@ const iconsByName: Record<string, ReactNode> = {
   PaperClipOutlined: <PaperClipOutlined />,
   PayCircleOutlined: <PayCircleOutlined />,
   EnvironmentOutlined: <EnvironmentOutlined />,
+  FileDoneOutlined: <FileDoneOutlined />,
+  FileTextOutlined: <FileTextOutlined />,
   SettingOutlined: <SettingOutlined />,
   ShopOutlined: <ShopOutlined />,
   TagsOutlined: <TagsOutlined />,
@@ -194,14 +206,40 @@ export function Shell() {
 
   const key = location.pathname.replace(/^\//, '')
   const resource = findResource(key)
-  const title = key === 'options' ? '选项管理' : key === 'serv-kinds' ? '产品服务' : resource?.title
+  const templatePage = key === 'bj-templates' || key.startsWith('bj-templates/')
+  const cgTemplatePage = key === 'cg-bj-templates' || key.startsWith('cg-bj-templates/')
+  const cgQuotePage = key === 'cg-bj-quotes' || key.startsWith('cg-bj-quotes/')
+  const quotePage = key === 'bj-quotes' || key.startsWith('bj-quotes/')
+  const title = cgQuotePage
+    ? '采购报价管理'
+    : cgTemplatePage
+    ? '采购报价模板'
+    : quotePage
+    ? '销售报价管理'
+    : templatePage
+    ? '销售报价模板'
+    : key === 'options'
+      ? '选项管理'
+      : key === 'serv-kinds'
+        ? '产品服务'
+        : resource?.title
   const navigation = (
     <Menu
       className={styles.menu}
       mode="inline"
       inlineIndent={12}
       inlineCollapsed={collapsedNavigation}
-      selectedKeys={[location.pathname]}
+      selectedKeys={[
+        cgQuotePage
+          ? '/cg-bj-quotes'
+          : cgTemplatePage
+            ? '/cg-bj-templates'
+            : quotePage
+              ? '/bj-quotes'
+              : templatePage
+                ? '/bj-templates'
+                : location.pathname
+      ]}
       openKeys={collapsedNavigation ? popupOpenKeys : openKeys}
       onOpenChange={collapsedNavigation ? setPopupOpenKeys : setOpenKeys}
       onClick={({ key: next }) => {
@@ -250,7 +288,15 @@ export function Shell() {
             breadcrumb={title ? [{ title }] : undefined}
           />
           <Content className={styles.content}>
-            {key === 'options' ? (
+            {cgQuotePage ? (
+              <CgBjQuotePage />
+            ) : cgTemplatePage ? (
+              <CgBjTemplatePage />
+            ) : quotePage ? (
+              <BjQuotePage />
+            ) : templatePage ? (
+              <BjTemplatePage />
+            ) : key === 'options' ? (
               <OptionsPage />
             ) : key === 'serv-kinds' ? (
               <ServicesPage />

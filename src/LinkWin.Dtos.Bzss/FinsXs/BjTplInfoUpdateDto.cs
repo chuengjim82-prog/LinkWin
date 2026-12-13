@@ -1,0 +1,10 @@
+namespace LinkWin.Dtos.Bzss.FinsXs;
+
+public class BjTplInfoUpdateDto
+{
+    public string BjCode { get; set; } = "";
+    public string BjName { get; set; } = "";
+    public long ServKindId { get; set; }
+    public string? Remark { get; set; }
+    public bool IsActived { get; set; }
+}

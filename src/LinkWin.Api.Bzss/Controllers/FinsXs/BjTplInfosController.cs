@@ -1,0 +1,31 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using LinkWin.Core.Dtos;
+using LinkWin.Dtos.Bzss.FinsXs;
+using LinkWin.Serv.Bzss.FinsXs;
+
+namespace LinkWin.Api.Bzss.Controllers.FinsXs;
+
+[ApiController]
+[Route("api/finsxs/bj-tpl-infos")]
+[Authorize]
+public partial class BjTplInfosController : ControllerBase
+{
+    private readonly IBjTplInfoService _svc;
+    public BjTplInfosController(IBjTplInfoService svc) => _svc = svc;
+
+    [HttpGet]
+    public Task<PagedResult<BjTplInfoDto>> Page([FromQuery] BjTplInfoQueryDto q) => _svc.PageAsync(q);
+
+    [HttpGet("{id:long}")]
+    public Task<BjTplInfoDto?> Get(long id) => _svc.GetAsync(id);
+
+    [HttpPost]
+    public Task<long> Create([FromBody] BjTplInfoCreateDto dto) => _svc.CreateAsync(dto);
+
+    [HttpPut("{id:long}")]
+    public Task Update(long id, [FromBody] BjTplInfoUpdateDto dto) => _svc.UpdateAsync(id, dto);
+
+    [HttpDelete("{id:long}")]
+    public Task Delete(long id) => _svc.DeleteAsync(id);
+}

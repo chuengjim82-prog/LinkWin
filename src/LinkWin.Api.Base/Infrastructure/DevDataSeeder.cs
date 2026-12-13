@@ -171,6 +171,8 @@ public static class DevDataSeeder
             fsql, app.Id, 0, "bzss.customers", "客户管理", CrudMenuType.Directory, "TeamOutlined", null, 15);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.info", "客户信息", "TeamOutlined", "/customers", 10);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.receivers", "客户收货地址", "EnvironmentOutlined", "/customer-receivers", 20);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.bj-tpls", "销售报价模板", "FileTextOutlined", "/bj-templates", 30);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.bj-quotes", "销售报价管理", "FileDoneOutlined", "/bj-quotes", 40);
     }
 
     static async Task EnsureSupplierMenuAsync(IFreeSql fsql, long? appsId)
@@ -201,6 +203,8 @@ public static class DevDataSeeder
         var parentId = parent?.Id ?? await AddAsync(
             fsql, app.Id, 0, "bzss.suppliers", "供应商管理", CrudMenuType.Directory, "ShopOutlined", null, 18);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.suppliers.info", "供应商信息", "ShopOutlined", "/suppliers", 10);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.suppliers.cg-bj-tpls", "采购报价模板", "FileTextOutlined", "/cg-bj-templates", 20);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.suppliers.cg-bj-quotes", "采购报价管理", "FileDoneOutlined", "/cg-bj-quotes", 30);
     }
 
     static async Task EnsureBzssBaseMenusAsync(IFreeSql fsql)

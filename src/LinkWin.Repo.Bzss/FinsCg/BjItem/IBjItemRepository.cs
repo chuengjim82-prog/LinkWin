@@ -1,0 +1,13 @@
+using LinkWin.Ent.Bzss.FinsCg;
+using LinkWin.Repository;
+
+namespace LinkWin.Repo.Bzss.FinsCg;
+
+public partial interface IBjItemRepository : IRepository
+{
+    Task<BjItem?> GetAsync(long id);
+    Task<(long total, List<BjItem> items)> PageAsync(int page, int size, string? keyword, long? xsBjInfoId = null);
+    Task<long> InsertAsync(BjItem entity);
+    Task<int> UpdateAsync(BjItem entity);
+    Task<int> SoftDeleteAsync(long id);
+}
