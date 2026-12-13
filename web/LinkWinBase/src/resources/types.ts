@@ -7,7 +7,7 @@ import type { PagedQuery, PagedResult } from '@/types/api'
 export interface Entity {
   id: number
 }
-type StringControl = 'httpMethod' | 'menuType'
+type StringControl = 'httpMethod' | 'menuType' | 'suppType'
 type NumberControl =
   'department' | 'crudInfo' | 'app' | 'user' | 'crudRole' | 'dataRole' | 'crudInfoId'
 interface FieldOptionsBase {

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Form, Input, InputNumber, Modal, Select, Switch, message } from 'antd'
 import { ApiError, api } from '@/api'
 import CountrySelect, { type useCountries } from '@/components/CountrySelect'
+import SuppTypeSelect from './SuppTypeSelect'
 import type { FieldDef, ResourceFormDef } from '@/resources'
 import styles from './ResourcePage.module.css'
 
@@ -14,12 +15,22 @@ type Props = {
   editing: Row | null | undefined
   countries?: ReturnType<typeof useCountries>
   typeOptions?: { value: number; label: string }[]
+  feeItemOptions?: { value: number; label: string }[]
   defaults?: FormValues
   onCancel: () => void
   onSaved: (id: number, body: FormValues) => void
 }
 
-export function ResourceDialog({ resource, editing, countries, typeOptions, defaults, onCancel, onSaved }: Props) {
+export function ResourceDialog({
+  resource,
+  editing,
+  countries,
+  typeOptions,
+  feeItemOptions,
+  defaults,
+  onCancel,
+  onSaved
+}: Props) {
   const navigate = useNavigate()
   const editFormId = `${resource.key ?? resource.path}-edit-form`
   const [saving, setSaving] = useState(false)
@@ -96,15 +107,45 @@ export function ResourceDialog({ resource, editing, countries, typeOptions, defa
             key={field.name}
             name={field.name}
             label={field.label}
-            rules={field.required ? [{ required: true, message: field.control ? '请选择' + field.label : `请填写${field.label}` }] : undefined}
+            rules={
+              field.required
+                ? [
+                    {
+                      required: true,
+                      message: field.control ? '请选择' + field.label : `请填写${field.label}`
+                    }
+                  ]
+                : undefined
+            }
             valuePropName={field.type === 'bool' ? 'checked' : 'value'}
           >
-            {field.control === 'optionType' ? (
+            {field.control === 'suppType' ? (
+              <SuppTypeSelect />
+            ) : field.control === 'feeItem' ? (
+              <Select
+                options={feeItemOptions}
+                showSearch={{ optionFilterProp: 'label' }}
+                placeholder="搜索费用项目名称"
+                notFoundContent="未找到匹配的费用项目"
+              />
+            ) : field.control === 'optionType' ? (
               <Select
                 options={typeOptions}
                 showSearch={{ optionFilterProp: 'label' }}
-                placeholder="搜索类型名称或编码"
-                notFoundContent="未找到匹配的类型"
+                placeholder={
+                  field.label === '业务类别'
+                    ? '搜索业务类别名称或编码'
+                    : field.label === '产品服务'
+                      ? '搜索服务类型名称或编码'
+                      : '搜索类型名称或编码'
+                }
+                notFoundContent={
+                  field.label === '业务类别'
+                    ? '未找到匹配的业务类别'
+                    : field.label === '产品服务'
+                      ? '未找到匹配的服务类型'
+                      : '未找到匹配的类型'
+                }
               />
             ) : field.control === 'country' && countries ? (
               <CountrySelect countries={countries} />
@@ -114,6 +155,8 @@ export function ResourceDialog({ resource, editing, countries, typeOptions, defa
               <Switch />
             ) : field.type === 'date' ? (
               <Input type="date" />
+            ) : field.type === 'textarea' ? (
+              <Input.TextArea rows={3} />
             ) : (
               <Input />
             )}

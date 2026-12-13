@@ -9,5 +9,5 @@ public partial class CrudMenuRepository
         => Repo.Select.Where(x => !x.IsDeleted).OrderBy(x => x.SortIndex).ToListAsync();
 
     public Task<List<CrudMenu>> ListByAppAsync(long appsId)
-        => Repo.Select.Where(x => !x.IsDeleted && x.AppsId == appsId).OrderBy(x => x.SortIndex).ToListAsync();
+        => Repo.Select.Where(x => x.IsDeleted == false && x.AppsId == appsId).OrderBy(x => x.SortIndex).ToListAsync();
 }

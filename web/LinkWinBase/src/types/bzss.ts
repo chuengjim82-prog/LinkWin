@@ -139,6 +139,271 @@ export interface CityUpdateDto {
 
 export type CityQueryDto = PagedQuery
 
+export interface ServKindDto {
+  id: number
+  code: string
+  nameEn: string
+  nameCn: string
+  sortIndex: number
+  remark: string | null
+  isActived: boolean
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface ServKindCreateDto {
+  code: string
+  nameEn: string
+  nameCn: string
+  sortIndex: number
+  remark: string | null
+  isActived: boolean
+}
+
+export interface ServKindUpdateDto {
+  code: string
+  nameEn: string
+  nameCn: string
+  sortIndex: number
+  remark: string | null
+  isActived: boolean
+}
+
+export type ServKindQueryDto = PagedQuery
+
+export interface ServTypeDto {
+  id: number
+  kindId: number
+  code: string
+  nameEn: string
+  nameCn: string
+  sortIndex: number
+  isSale: boolean
+  isBuy: boolean
+  remark: string | null
+  isActived: boolean
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface ServTypeCreateDto {
+  kindId: number
+  code: string
+  nameEn: string
+  nameCn: string
+  sortIndex: number
+  isSale: boolean
+  isBuy: boolean
+  remark: string | null
+  isActived: boolean
+}
+
+export interface ServTypeUpdateDto {
+  kindId: number
+  code: string
+  nameEn: string
+  nameCn: string
+  sortIndex: number
+  isSale: boolean
+  isBuy: boolean
+  remark: string | null
+  isActived: boolean
+}
+
+export interface ServTypeQueryDto extends PagedQuery {
+  kindId?: number | null
+}
+
+export interface ServAttnDto {
+  id: number
+  servTypeId: number
+  fileNameEn: string
+  fileNameCn: string
+  attnType: string
+  fileType: string
+  sortIndex: number
+  dirtType: number
+  neAudit: boolean
+  neExtract: boolean
+  remark: string | null
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface ServAttnCreateDto {
+  servTypeId: number
+  fileNameEn: string
+  fileNameCn: string
+  attnType: string
+  fileType: string
+  sortIndex: number
+  dirtType: number
+  neAudit: boolean
+  neExtract: boolean
+  remark: string | null
+}
+
+export interface ServAttnUpdateDto {
+  servTypeId: number
+  fileNameEn: string
+  fileNameCn: string
+  attnType: string
+  fileType: string
+  sortIndex: number
+  dirtType: number
+  neAudit: boolean
+  neExtract: boolean
+  remark: string | null
+}
+
+export interface ServAttnQueryDto extends PagedQuery {
+  servTypeId?: number | null
+}
+
+export interface ServCostDto {
+  id: number
+  servTypeId: number
+  feeItemId: number
+  sortIndex: number
+  payType: number
+  isNecessary: boolean
+  remark: string | null
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface ServCostCreateDto {
+  servTypeId: number
+  feeItemId: number
+  sortIndex: number
+  payType: number
+  isNecessary: boolean
+  remark: string | null
+}
+
+export interface ServCostUpdateDto {
+  servTypeId: number
+  feeItemId: number
+  sortIndex: number
+  payType: number
+  isNecessary: boolean
+  remark: string | null
+}
+
+export interface ServCostQueryDto extends PagedQuery {
+  servTypeId?: number | null
+}
+
+export interface FeeItemDto {
+  id: number
+  nameEn: string
+  nameCn: string
+  itemUnit: string
+  suppType: string | null
+  isReimb: boolean
+  isSale: boolean
+  isBuy: boolean
+  remark: string | null
+  isActived: boolean
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface FeeItemCreateDto {
+  nameEn: string
+  nameCn: string
+  itemUnit: string
+  suppType: string | null
+  isReimb: boolean
+  isSale: boolean
+  isBuy: boolean
+  remark: string | null
+  isActived: boolean
+}
+
+export interface FeeItemUpdateDto {
+  nameEn: string
+  nameCn: string
+  itemUnit: string
+  suppType: string | null
+  isReimb: boolean
+  isSale: boolean
+  isBuy: boolean
+  remark: string | null
+  isActived: boolean
+}
+
+export type FeeItemQueryDto = PagedQuery
+
+export interface ServTypeViewDto {
+  id: number
+  kindId: number
+  code: string
+  nameEn: string
+  nameCn: string
+  sortIndex: number
+  isSale: boolean
+  isBuy: boolean
+  remark: string | null
+  isActived: boolean
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+  servKindCode: string
+  servKindNameEn: string
+  servKindNameCn: string
+  servKindIndex: number
+}
+
+export type ServTypeViewQueryDto = PagedQuery
+
 export interface CustomerDto {
   id: number
   code: string

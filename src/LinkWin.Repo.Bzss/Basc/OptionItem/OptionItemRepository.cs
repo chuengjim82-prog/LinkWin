@@ -48,7 +48,8 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
             select = select.Where(x => (x.ItemCode != null && x.ItemCode.Contains(kw)) || (x.ItemName != null && x.ItemName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)) || (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
         }
         var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        // 按排序号升序；未填排序号视为 0。相同排序号再按编号稳定分页。
+        var items = await select.OrderBy(x => x.SortIndex ?? 0).OrderBy(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

@@ -46,10 +46,6 @@
   text-overflow: ellipsis;
 }
 
-.heading > button {
-  margin-inline-start: auto;
-}
-
 .search > :global(.ant-input-affix-wrapper) {
   min-width: 0;
   max-width: 360px;
@@ -178,7 +174,7 @@
     font-size: 12px;
   }
 
-  .heading > button {
+  .search > button {
     padding-inline: 6px;
     gap: 3px;
   }
@@ -221,10 +217,6 @@
 
   .actions {
     gap: 12px;
-  }
-
-  .types .heading > button {
-    width: 100%;
   }
 
   .search :global(.ant-input-affix-wrapper) {

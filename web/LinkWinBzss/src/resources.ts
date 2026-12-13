@@ -1,11 +1,11 @@
-export type FieldType = 'text' | 'number' | 'bool' | 'date'
+export type FieldType = 'text' | 'textarea' | 'number' | 'bool' | 'date'
 
 export type FieldDef = {
   name: string
   label: string
   type: FieldType
   required?: boolean
-  control?: 'country' | 'optionType'
+  control?: 'country' | 'optionType' | 'suppType' | 'feeItem'
   /** 新增时的初始值。编辑仍使用接口返回的原值。 */
   defaultValue?: string | number | boolean | null
 }
@@ -35,12 +35,53 @@ export const optionTypes: ResourceFormDef = {
     { name: 'code', label: '编码', type: 'text', required: true },
     { name: 'name', label: '名称', type: 'text', required: true },
     { name: 'sortIdx', label: '排序', type: 'number' },
-    { name: 'remark', label: '备注', type: 'text' }
+    { name: 'remark', label: '备注', type: 'textarea' }
+  ]
+}
+
+export const servKinds: ResourceFormDef = {
+  title: '业务类别',
+  path: '/base/serv-kind',
+  apiRoot: '/base/api',
+  fields: [
+    { name: 'code', label: '编码', type: 'text', required: true },
+    { name: 'nameEn', label: '英文名', type: 'text', required: true },
+    { name: 'nameCn', label: '中文名', type: 'text', required: true },
+    { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
+    { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
+    { name: 'remark', label: '备注', type: 'textarea' }
+  ]
+}
+
+export const servTypes: Omit<ResourceDef, 'key'> = {
+  title: '服务类型',
+  path: '/base/serv-type',
+  apiRoot: '/base/api',
+  columns: [
+    { dataIndex: 'code', title: '编码' },
+    { dataIndex: 'nameEn', title: '英文名' },
+    { dataIndex: 'nameCn', title: '中文名' },
+    { dataIndex: 'sortIndex', title: '排序' },
+    { dataIndex: 'isSale', title: '销售' },
+    { dataIndex: 'isBuy', title: '采购' },
+    { dataIndex: 'isActived', title: '启用' },
+    { dataIndex: 'remark', title: '备注' }
+  ],
+  fields: [
+    { name: 'kindId', label: '业务类别', type: 'number', control: 'optionType', required: true },
+    { name: 'code', label: '编码', type: 'text', required: true },
+    { name: 'nameEn', label: '英文名', type: 'text', required: true },
+    { name: 'nameCn', label: '中文名', type: 'text', required: true },
+    { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
+    { name: 'isSale', label: '销售', type: 'bool', defaultValue: false },
+    { name: 'isBuy', label: '采购', type: 'bool', defaultValue: false },
+    { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
+    { name: 'remark', label: '备注', type: 'textarea' }
   ]
 }
 
 export const optionItems: Omit<ResourceDef, 'key'> = {
-  title: '选项项',
+  title: '选项项目',
   path: '/basc/option-items',
   columns: [
     { dataIndex: 'itemId', title: '项编号' },
@@ -55,7 +96,7 @@ export const optionItems: Omit<ResourceDef, 'key'> = {
     { name: 'itemCode', label: '项编码', type: 'text', required: true },
     { name: 'itemName', label: '项名称', type: 'text', required: true },
     { name: 'sortIndex', label: '排序', type: 'number' },
-    { name: 'remark', label: '备注', type: 'text' }
+    { name: 'remark', label: '备注', type: 'textarea' }
   ]
 }
 
@@ -75,7 +116,7 @@ export const resources: ResourceDef[] = [
       { name: 'code', label: '代码', type: 'text', required: true },
       { name: 'name', label: '名称', type: 'text', required: true },
       { name: 'symbol', label: '符号', type: 'text', required: true },
-      { name: 'remark', label: '备注', type: 'text' }
+      { name: 'remark', label: '备注', type: 'textarea' }
     ]
   },
   {
@@ -108,7 +149,7 @@ export const resources: ResourceDef[] = [
       { name: 'address', label: '地址', type: 'text', required: true },
       { name: 'phone', label: '电话', type: 'text', required: true },
       { name: 'email', label: '邮箱', type: 'text', required: true },
-      { name: 'remark', label: '备注', type: 'text' }
+      { name: 'remark', label: '备注', type: 'textarea' }
     ]
   },
   {
@@ -132,7 +173,7 @@ export const resources: ResourceDef[] = [
       { name: 'enName', label: '英文名', type: 'text', required: true },
       { name: 'currency', label: '币种', type: 'text', required: true },
       { name: 'timeZone', label: '时区', type: 'number', required: true },
-      { name: 'remark', label: '备注', type: 'text' }
+      { name: 'remark', label: '备注', type: 'textarea' }
     ]
   },
   {
@@ -150,7 +191,97 @@ export const resources: ResourceDef[] = [
       { name: 'nameEn', label: '英文名', type: 'text', required: true },
       { name: 'nameLc', label: '本地名', type: 'text', required: true },
       { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
-      { name: 'remark', label: '备注', type: 'text' }
+      { name: 'remark', label: '备注', type: 'textarea' }
+    ]
+  },
+  {
+    key: 'serv-attns',
+    title: '产品服务附件',
+    path: '/base/serv-attn',
+    apiRoot: '/base/api',
+    columns: [
+      { dataIndex: 'fileNameEn', title: '英文名' },
+      { dataIndex: 'fileNameCn', title: '中文名' },
+      { dataIndex: 'attnType', title: '附件类型' },
+      { dataIndex: 'fileType', title: '文件类型' },
+      { dataIndex: 'sortIndex', title: '排序' },
+      { dataIndex: 'dirtType', title: '收集/存入' },
+      { dataIndex: 'neAudit', title: '需要审核' },
+      { dataIndex: 'neExtract', title: '提取内容' },
+      { dataIndex: 'remark', title: '备注' }
+    ],
+    fields: [
+      {
+        name: 'servTypeId',
+        label: '产品服务',
+        type: 'number',
+        control: 'optionType',
+        required: true
+      },
+      { name: 'fileNameEn', label: '英文名', type: 'text', required: true },
+      { name: 'fileNameCn', label: '中文名', type: 'text', required: true },
+      { name: 'attnType', label: '附件类型', type: 'text', required: true },
+      { name: 'fileType', label: '文件类型', type: 'text', required: true },
+      { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
+      { name: 'dirtType', label: '收集/存入', type: 'number', required: true },
+      { name: 'neAudit', label: '需要审核', type: 'bool', defaultValue: false },
+      { name: 'neExtract', label: '提取内容', type: 'bool', defaultValue: false },
+      { name: 'remark', label: '备注', type: 'textarea' }
+    ]
+  },
+  {
+    key: 'fee-items',
+    title: '费用项目',
+    path: '/base/fee-item',
+    apiRoot: '/base/api',
+    columns: [
+      { dataIndex: 'nameEn', title: '英文名' },
+      { dataIndex: 'nameCn', title: '中文名' },
+      { dataIndex: 'itemUnit', title: '费用单位' },
+      { dataIndex: 'suppType', title: '收费对象' },
+      { dataIndex: 'isReimb', title: '实报实销' },
+      { dataIndex: 'isSale', title: '销售' },
+      { dataIndex: 'isBuy', title: '采购' },
+      { dataIndex: 'isActived', title: '启用' },
+      { dataIndex: 'remark', title: '备注' }
+    ],
+    fields: [
+      { name: 'nameEn', label: '英文名', type: 'text', required: true },
+      { name: 'nameCn', label: '中文名', type: 'text', required: true },
+      { name: 'itemUnit', label: '费用单位', type: 'text', required: true },
+      { name: 'suppType', label: '收费对象', type: 'text', control: 'suppType' },
+      { name: 'isReimb', label: '实报实销', type: 'bool', defaultValue: false },
+      { name: 'isSale', label: '销售', type: 'bool', defaultValue: false },
+      { name: 'isBuy', label: '采购', type: 'bool', defaultValue: false },
+      { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
+      { name: 'remark', label: '备注', type: 'textarea' }
+    ]
+  },
+  {
+    key: 'serv-costs',
+    title: '产品服务费用',
+    path: '/base/serv-cost',
+    apiRoot: '/base/api',
+    columns: [
+      { dataIndex: 'feeItemId', title: '费用项目' },
+      { dataIndex: 'sortIndex', title: '排序' },
+      { dataIndex: 'payType', title: '缴费类型' },
+      { dataIndex: 'isNecessary', title: '是否必缴' },
+      { dataIndex: 'remark', title: '备注' }
+    ],
+    fields: [
+      {
+        name: 'servTypeId',
+        label: '产品服务',
+        type: 'number',
+        control: 'optionType',
+        required: true
+      },
+      { name: 'feeItemId', label: '费用项目', type: 'number', control: 'feeItem', required: true },
+      { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
+      { name: 'payType', label: '缴费类型', type: 'number', required: true },
+      { name: 'isNecessary', label: '是否必缴', type: 'bool', defaultValue: false },
+      { name: 'remark', label: '备注', type: 'textarea' }
     ]
   },
   {
@@ -186,7 +317,7 @@ export const resources: ResourceDef[] = [
       { name: 'saleManId', label: '业务员', type: 'number' },
       { name: 'mercherId', label: '跟单员', type: 'number' },
       { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
-      { name: 'remark', label: '备注', type: 'text' }
+      { name: 'remark', label: '备注', type: 'textarea' }
     ]
   },
   {
@@ -210,7 +341,7 @@ export const resources: ResourceDef[] = [
       { name: 'phone', label: '电话', type: 'text', required: true },
       { name: 'address', label: '地址', type: 'text', required: true },
       { name: 'isActived', label: '启用', type: 'bool' },
-      { name: 'remark', label: '备注', type: 'text' }
+      { name: 'remark', label: '备注', type: 'textarea' }
     ]
   },
   {
@@ -244,7 +375,7 @@ export const resources: ResourceDef[] = [
       { name: 'webUrl', label: '网址', type: 'text' },
       { name: 'address', label: '地址', type: 'text' },
       { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
-      { name: 'remark', label: '备注', type: 'text' }
+      { name: 'remark', label: '备注', type: 'textarea' }
     ]
   },
   {
@@ -265,7 +396,7 @@ export const resources: ResourceDef[] = [
       { name: 'paramType', label: '类型', type: 'text' },
       { name: 'isSysParam', label: '系统参数', type: 'bool' },
       { name: 'sortIndex', label: '排序', type: 'number' },
-      { name: 'remark', label: '备注', type: 'text' }
+      { name: 'remark', label: '备注', type: 'textarea' }
     ]
   }
 ]

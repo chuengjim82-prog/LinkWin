@@ -66,14 +66,15 @@ function Controls({ title, name, disabled, draft, setDraft, search, create }: {
       <div className={styles.heading}>
         <h2>{title}</h2>
         {name && <span title={name}>{name}</span>}
-        <Button type="primary" disabled={disabled} icon={<PlusOutlined />} onClick={create} aria-label={`新增${title}`}>
-          新增
-        </Button>
       </div>
       <form className={styles.search} onSubmit={(event) => {
         event.preventDefault()
         if (!disabled) search(draft.trim())
       }}>
+        <Button type="primary" htmlType="button" disabled={disabled} icon={<PlusOutlined />} onClick={create}
+          aria-label={`新增${title}`}>
+          新增
+        </Button>
         <Input allowClear value={draft} onChange={(event) => setDraft(event.target.value)}
           placeholder="请输入关键字" aria-label={`${title}关键字`} disabled={disabled} />
         <div>
@@ -312,7 +313,7 @@ function ItemPanel({ type, types, blocked, locate }: {
   ]
 
   return (
-    <section className={styles.items} aria-label="选项项">
+    <section className={styles.items} aria-label="选项项目">
       <DataListLayout
         loading={loading} interactionBlocked={blocked || loading || !!error} tableViewportRef={viewport}
         filters={<Controls title={optionItems.title} name={type?.name} disabled={!type || blocked || loading}
@@ -322,7 +323,7 @@ function ItemPanel({ type, types, blocked, locate }: {
           <Table<OptionItem> className={common.resultTable} rowKey="id" tableLayout="fixed" size="middle"
             columns={columns} dataSource={data.items} pagination={false} scroll={{ x: 700 }}
             locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={query.keyword ? '未找到匹配的选项项' : '该类型暂无选项项'} /> }} />
+              description={query.keyword ? '未找到匹配的选项项目' : '该类型暂无选项项目'} /> }} />
         ) : !blocked && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择选项类型" />}
         pagination={<Pager query={query} total={data.total} change={setQuery} compact={compact} />}
         loadingOverlay={<Overlay loading={loading} error={error} retry={() => setQuery({ ...query })} />}

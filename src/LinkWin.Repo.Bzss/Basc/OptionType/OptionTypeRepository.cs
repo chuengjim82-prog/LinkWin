@@ -63,8 +63,8 @@ public partial class OptionTypeRepository : RepositoryBase<OptionType>, IOptionT
             select = select.Where(x => (x.Code != null && x.Code.Contains(kw)) || (x.Name != null && x.Name.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)) || (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
         }
         var total = await select.CountAsync();
-        // 同一时间创建的类型也要有稳定的页内顺序，便于保存后定位。
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        // 按排序号升序；未填排序号视为 0。相同排序号再按编号稳定分页。
+        var items = await select.OrderBy(x => x.SortIdx ?? 0).OrderBy(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

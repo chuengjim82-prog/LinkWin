@@ -50,6 +50,7 @@ import { useCrudInfoLabels } from './useCrudInfoLabels'
 import { fieldText } from './fieldText'
 import styles from './Crud.module.css'
 import CrudInfoSelect from './CrudInfoSelect'
+import SuppTypeSelect from './SuppTypeSelect'
 import CrudRelationSelect from './CrudRelationSelect'
 import { useCrudRelationOptions } from './useCrudRelationOptions'
 import { crudMenuTypeLabel, crudMenuTypeOptions } from './menuType'
@@ -980,6 +981,8 @@ function renderControl<E, F>(
   }
   if (field.formControl === 'department')
     return <DepartmentSelect active={active} disabled={saving} />
+  if (field.formControl === 'suppType')
+    return <SuppTypeSelect disabled={!active || saving} />
   if (field.kind === 'icon') return <IconPicker active={active} disabled={saving} />
   if (field.kind === 'bool') return <Switch />
   if (field.kind === 'number') return <IntegerInput style={{ width: '100%' }} controls={false} />

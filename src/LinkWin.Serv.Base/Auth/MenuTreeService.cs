@@ -25,7 +25,7 @@ public class MenuTreeService : IMenuTreeService
 
         var all = await _menuRepo.ListByAppAsync(app.Id);
         var nodes = all
-            .Where(m => !m.IsHided)
+            .Where(m => m.IsDeleted == false && !m.IsHided)
             .OrderBy(m => m.SortIndex)
             .Select(m => new MenuTreeDto
             {

@@ -72,6 +72,28 @@ import type {
   CityCreateDto,
   CityUpdateDto,
   CityQueryDto,
+  ServKindDto,
+  ServKindCreateDto,
+  ServKindUpdateDto,
+  ServKindQueryDto,
+  ServTypeDto,
+  ServTypeCreateDto,
+  ServTypeUpdateDto,
+  ServTypeQueryDto,
+  ServAttnDto,
+  ServAttnCreateDto,
+  ServAttnUpdateDto,
+  ServAttnQueryDto,
+  ServCostDto,
+  ServCostCreateDto,
+  ServCostUpdateDto,
+  ServCostQueryDto,
+  FeeItemDto,
+  FeeItemCreateDto,
+  FeeItemUpdateDto,
+  FeeItemQueryDto,
+  ServTypeViewDto,
+  ServTypeViewQueryDto,
   CustomerDto,
   CustomerCreateDto,
   CustomerUpdateDto,
@@ -176,6 +198,39 @@ export const countryApi = createCrudApi<
 >('/base/country')
 export const cityApi = createCrudApi<CityDto, CityCreateDto, CityUpdateDto, CityQueryDto>(
   '/base/city'
+)
+export const servKindApi = createCrudApi<
+  ServKindDto,
+  ServKindCreateDto,
+  ServKindUpdateDto,
+  ServKindQueryDto
+>('/base/serv-kind')
+export const servTypeApi = createCrudApi<
+  ServTypeDto,
+  ServTypeCreateDto,
+  ServTypeUpdateDto,
+  ServTypeQueryDto
+>('/base/serv-type')
+export const servAttnApi = createCrudApi<
+  ServAttnDto,
+  ServAttnCreateDto,
+  ServAttnUpdateDto,
+  ServAttnQueryDto
+>('/base/serv-attn')
+export const servCostApi = createCrudApi<
+  ServCostDto,
+  ServCostCreateDto,
+  ServCostUpdateDto,
+  ServCostQueryDto
+>('/base/serv-cost')
+export const feeItemApi = createCrudApi<
+  FeeItemDto,
+  FeeItemCreateDto,
+  FeeItemUpdateDto,
+  FeeItemQueryDto
+>('/base/fee-item')
+export const servTypeViewApi = createCrudApi<ServTypeViewDto, never, never, ServTypeViewQueryDto>(
+  '/base/serv-type-view'
 )
 export const customerApi = createCrudApi<
   CustomerDto,

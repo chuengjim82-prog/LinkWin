@@ -60,6 +60,21 @@ import type {
   CityDto,
   CityCreateDto,
   CityUpdateDto,
+  ServKindDto,
+  ServKindCreateDto,
+  ServKindUpdateDto,
+  ServTypeDto,
+  ServTypeCreateDto,
+  ServTypeUpdateDto,
+  ServAttnDto,
+  ServAttnCreateDto,
+  ServAttnUpdateDto,
+  ServCostDto,
+  ServCostCreateDto,
+  ServCostUpdateDto,
+  FeeItemDto,
+  FeeItemCreateDto,
+  FeeItemUpdateDto,
   CustomerDto,
   CustomerCreateDto,
   CustomerUpdateDto,
@@ -976,6 +991,251 @@ export const cityResource = {
   ]
 } satisfies ResourceDef<CityDto, bzssForms.CityForm, CityCreateDto, CityUpdateDto>
 
+const servKindFields = fieldsFor<ServKindDto, bzssForms.ServKindForm>()
+export const servKindResource = {
+  path: '/base/serv-kind',
+  title: '产品服务',
+  api: api.servKindApi,
+  load: (page, size, keyword) =>
+    api.servKindApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: bzssForms.servKindToForm,
+  toCreate: bzssForms.servKindToCreate,
+  toUpdate: bzssForms.servKindToUpdate,
+  fields: [
+    servKindFields.id,
+    servKindFields.form(
+      'code',
+      '编码',
+      { kind: 'string', required: true, table: true },
+      (row) => row.code
+    ),
+    servKindFields.form(
+      'nameEn',
+      '英文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameEn
+    ),
+    servKindFields.form(
+      'nameCn',
+      '中文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameCn
+    ),
+    servKindFields.form(
+      'sortIndex',
+      '排序',
+      { kind: 'number', numberKind: 'int32', required: true, table: true },
+      (row) => row.sortIndex
+    ),
+    servKindFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
+    servKindFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+  ]
+} satisfies ResourceDef<ServKindDto, bzssForms.ServKindForm, ServKindCreateDto, ServKindUpdateDto>
+
+const servTypeFields = fieldsFor<ServTypeDto, bzssForms.ServTypeForm>()
+export const servTypeResource = {
+  path: '/base/serv-type',
+  title: '服务类型',
+  api: api.servTypeApi,
+  load: (page, size, keyword) =>
+    api.servTypeApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: bzssForms.servTypeToForm,
+  toCreate: bzssForms.servTypeToCreate,
+  toUpdate: bzssForms.servTypeToUpdate,
+  fields: [
+    servTypeFields.id,
+    servTypeFields.form(
+      'kindId',
+      '业务类别',
+      { kind: 'number', numberKind: 'safeInteger', required: true, table: true },
+      (row) => row.kindId
+    ),
+    servTypeFields.form(
+      'code',
+      '编码',
+      { kind: 'string', required: true, table: true },
+      (row) => row.code
+    ),
+    servTypeFields.form(
+      'nameEn',
+      '英文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameEn
+    ),
+    servTypeFields.form(
+      'nameCn',
+      '中文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameCn
+    ),
+    servTypeFields.form(
+      'sortIndex',
+      '排序',
+      { kind: 'number', numberKind: 'int32', required: true, table: true },
+      (row) => row.sortIndex
+    ),
+    servTypeFields.form('isSale', '销售', { kind: 'bool', table: true }, (row) => row.isSale),
+    servTypeFields.form('isBuy', '采购', { kind: 'bool', table: true }, (row) => row.isBuy),
+    servTypeFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
+    servTypeFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+  ]
+} satisfies ResourceDef<ServTypeDto, bzssForms.ServTypeForm, ServTypeCreateDto, ServTypeUpdateDto>
+
+const servAttnFields = fieldsFor<ServAttnDto, bzssForms.ServAttnForm>()
+export const servAttnResource = {
+  path: '/base/serv-attn',
+  title: '产品服务附件',
+  api: api.servAttnApi,
+  load: (page, size, keyword) =>
+    api.servAttnApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: bzssForms.servAttnToForm,
+  toCreate: bzssForms.servAttnToCreate,
+  toUpdate: bzssForms.servAttnToUpdate,
+  fields: [
+    servAttnFields.id,
+    servAttnFields.form(
+      'servTypeId',
+      '产品服务',
+      { kind: 'number', numberKind: 'safeInteger', required: true, table: true },
+      (row) => row.servTypeId
+    ),
+    servAttnFields.form(
+      'fileNameEn',
+      '英文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.fileNameEn
+    ),
+    servAttnFields.form(
+      'fileNameCn',
+      '中文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.fileNameCn
+    ),
+    servAttnFields.form(
+      'attnType',
+      '附件类型',
+      { kind: 'string', required: true, table: true },
+      (row) => row.attnType
+    ),
+    servAttnFields.form(
+      'fileType',
+      '文件类型',
+      { kind: 'string', required: true, table: true },
+      (row) => row.fileType
+    ),
+    servAttnFields.form(
+      'sortIndex',
+      '排序',
+      { kind: 'number', numberKind: 'int32', required: true, table: true },
+      (row) => row.sortIndex
+    ),
+    servAttnFields.form(
+      'dirtType',
+      '收集/存入',
+      { kind: 'number', numberKind: 'int32', required: true, table: true },
+      (row) => row.dirtType
+    ),
+    servAttnFields.form('neAudit', '需要审核', { kind: 'bool', table: true }, (row) => row.neAudit),
+    servAttnFields.form(
+      'neExtract',
+      '提取内容',
+      { kind: 'bool', table: true },
+      (row) => row.neExtract
+    ),
+    servAttnFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+  ]
+} satisfies ResourceDef<ServAttnDto, bzssForms.ServAttnForm, ServAttnCreateDto, ServAttnUpdateDto>
+
+const servCostFields = fieldsFor<ServCostDto, bzssForms.ServCostForm>()
+export const servCostResource = {
+  path: '/base/serv-cost',
+  title: '产品服务费用',
+  api: api.servCostApi,
+  load: (page, size, keyword) =>
+    api.servCostApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: bzssForms.servCostToForm,
+  toCreate: bzssForms.servCostToCreate,
+  toUpdate: bzssForms.servCostToUpdate,
+  fields: [
+    servCostFields.id,
+    servCostFields.form(
+      'servTypeId',
+      '产品服务',
+      { kind: 'number', numberKind: 'safeInteger', required: true },
+      (row) => row.servTypeId
+    ),
+    servCostFields.form(
+      'feeItemId',
+      '费用项目',
+      { kind: 'number', numberKind: 'safeInteger', required: true, table: true },
+      (row) => row.feeItemId
+    ),
+    servCostFields.form(
+      'sortIndex',
+      '排序',
+      { kind: 'number', numberKind: 'int32', required: true, table: true },
+      (row) => row.sortIndex
+    ),
+    servCostFields.form(
+      'payType',
+      '缴费类型',
+      { kind: 'number', numberKind: 'int32', required: true, table: true },
+      (row) => row.payType
+    ),
+    servCostFields.form(
+      'isNecessary',
+      '是否必缴',
+      { kind: 'bool', table: true },
+      (row) => row.isNecessary
+    ),
+    servCostFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+  ]
+} satisfies ResourceDef<ServCostDto, bzssForms.ServCostForm, ServCostCreateDto, ServCostUpdateDto>
+
+const feeItemFields = fieldsFor<FeeItemDto, bzssForms.FeeItemForm>()
+export const feeItemResource = {
+  path: '/base/fee-item',
+  title: '费用项目',
+  api: api.feeItemApi,
+  load: (page, size, keyword) =>
+    api.feeItemApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: bzssForms.feeItemToForm,
+  toCreate: bzssForms.feeItemToCreate,
+  toUpdate: bzssForms.feeItemToUpdate,
+  fields: [
+    feeItemFields.id,
+    feeItemFields.form(
+      'nameEn',
+      '英文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameEn
+    ),
+    feeItemFields.form(
+      'nameCn',
+      '中文名',
+      { kind: 'string', required: true, table: true },
+      (row) => row.nameCn
+    ),
+    feeItemFields.form(
+      'itemUnit',
+      '费用单位',
+      { kind: 'string', required: true, table: true },
+      (row) => row.itemUnit
+    ),
+    feeItemFields.form(
+      'suppType',
+      '收费对象',
+      { kind: 'string', table: true, formControl: 'suppType' },
+      (row) => row.suppType
+    ),
+    feeItemFields.form('isReimb', '实报实销', { kind: 'bool', table: true }, (row) => row.isReimb),
+    feeItemFields.form('isSale', '销售', { kind: 'bool', table: true }, (row) => row.isSale),
+    feeItemFields.form('isBuy', '采购', { kind: 'bool', table: true }, (row) => row.isBuy),
+    feeItemFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
+    feeItemFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+  ]
+} satisfies ResourceDef<FeeItemDto, bzssForms.FeeItemForm, FeeItemCreateDto, FeeItemUpdateDto>
+
 const customerFields = fieldsFor<CustomerDto, bzssForms.CustomerForm>()
 export const customerResource = {
   path: '/base/customer',
@@ -1076,7 +1336,12 @@ export const csReceiverResource = {
       { kind: 'string', required: true, table: true },
       (row) => row.address
     ),
-    csReceiverFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
+    csReceiverFields.form(
+      'isActived',
+      '启用',
+      { kind: 'bool', table: true },
+      (row) => row.isActived
+    ),
     csReceiverFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
   ]
 } satisfies ResourceDef<

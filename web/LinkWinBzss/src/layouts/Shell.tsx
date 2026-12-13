@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Drawer, Layout, Menu, message } from 'antd'
 import type { MenuProps } from 'antd'
 import {
+  AccountBookOutlined,
   AppstoreOutlined,
   BankOutlined,
   CompassOutlined,
@@ -10,14 +11,20 @@ import {
   DollarOutlined,
   EnvironmentOutlined,
   GlobalOutlined,
+  PaperClipOutlined,
+  PayCircleOutlined,
   SettingOutlined,
   ShopOutlined,
+  TagsOutlined,
   TeamOutlined
 } from '@ant-design/icons'
 import useMediaQuery from '@/components/useMediaQuery'
 import mark from '@/assets/lw-mark.png'
 import { api } from '@/api'
 import { OptionsPage } from '@/pages/OptionsPage'
+import { AttnPage } from '@/pages/AttnPage'
+import { CostPage } from '@/pages/CostPage'
+import { ServicesPage } from '@/pages/ServicesPage'
 import { ResourcePage } from '@/pages/ResourcePage'
 import { findResource } from '@/resources'
 import { readSession } from '@/session'
@@ -41,6 +48,10 @@ const menuIcons: Record<string, ReactNode> = {
   companies: <BankOutlined />,
   countries: <GlobalOutlined />,
   cities: <CompassOutlined />,
+  'serv-kinds': <TagsOutlined />,
+  'serv-attns': <PaperClipOutlined />,
+  'fee-items': <AccountBookOutlined />,
+  'serv-costs': <PayCircleOutlined />,
   customers: <TeamOutlined />,
   'customer-receivers': <EnvironmentOutlined />,
   suppliers: <ShopOutlined />,
@@ -50,6 +61,7 @@ const menuIcons: Record<string, ReactNode> = {
 
 // 一级目录没有路由，图标名来自菜单记录。Briefcase 是管理后台沿用的旧名称。
 const iconsByName: Record<string, ReactNode> = {
+  AccountBookOutlined: <AccountBookOutlined />,
   AppstoreOutlined: <AppstoreOutlined />,
   BankOutlined: <BankOutlined />,
   Briefcase: <ContainerOutlined />,
@@ -57,9 +69,12 @@ const iconsByName: Record<string, ReactNode> = {
   ContainerOutlined: <ContainerOutlined />,
   DollarOutlined: <DollarOutlined />,
   GlobalOutlined: <GlobalOutlined />,
+  PaperClipOutlined: <PaperClipOutlined />,
+  PayCircleOutlined: <PayCircleOutlined />,
   EnvironmentOutlined: <EnvironmentOutlined />,
   SettingOutlined: <SettingOutlined />,
   ShopOutlined: <ShopOutlined />,
+  TagsOutlined: <TagsOutlined />,
   TeamOutlined: <TeamOutlined />
 }
 
@@ -179,7 +194,7 @@ export function Shell() {
 
   const key = location.pathname.replace(/^\//, '')
   const resource = findResource(key)
-  const title = key === 'options' ? '选项管理' : resource?.title
+  const title = key === 'options' ? '选项管理' : key === 'serv-kinds' ? '产品服务' : resource?.title
   const navigation = (
     <Menu
       className={styles.menu}
@@ -204,8 +219,18 @@ export function Shell() {
     <Layout className={styles.layout}>
       <Layout className={styles.body}>
         {!isMobile && (
-          <Sider className={styles.sider} width={220} collapsedWidth={56} collapsed={collapsed} trigger={null}>
-            <Link className={styles.siderBrand} to="/currencies" aria-label={collapsed ? '业务系统' : undefined}>
+          <Sider
+            className={styles.sider}
+            width={220}
+            collapsedWidth={56}
+            collapsed={collapsed}
+            trigger={null}
+          >
+            <Link
+              className={styles.siderBrand}
+              to="/currencies"
+              aria-label={collapsed ? '业务系统' : undefined}
+            >
               <img src={mark} alt="" />
               <span>业务系统</span>
             </Link>
@@ -227,6 +252,12 @@ export function Shell() {
           <Content className={styles.content}>
             {key === 'options' ? (
               <OptionsPage />
+            ) : key === 'serv-kinds' ? (
+              <ServicesPage />
+            ) : key === 'serv-attns' ? (
+              <AttnPage />
+            ) : key === 'serv-costs' ? (
+              <CostPage />
             ) : resource ? (
               <ResourcePage key={resource.key} resource={resource} />
             ) : (

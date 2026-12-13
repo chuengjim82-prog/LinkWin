@@ -11,6 +11,21 @@ import type {
   CityDto,
   CityCreateDto,
   CityUpdateDto,
+  ServKindDto,
+  ServKindCreateDto,
+  ServKindUpdateDto,
+  ServTypeDto,
+  ServTypeCreateDto,
+  ServTypeUpdateDto,
+  ServAttnDto,
+  ServAttnCreateDto,
+  ServAttnUpdateDto,
+  ServCostDto,
+  ServCostCreateDto,
+  ServCostUpdateDto,
+  FeeItemDto,
+  FeeItemCreateDto,
+  FeeItemUpdateDto,
   CustomerDto,
   CustomerCreateDto,
   CustomerUpdateDto,
@@ -181,6 +196,231 @@ export function cityToCreate(values: CityForm): CityCreateDto {
 
 export function cityToUpdate(values: CityForm): CityUpdateDto {
   return cityBody(values)
+}
+
+export interface ServKindForm {
+  code: string
+  nameEn: string
+  nameCn: string
+  sortIndex: IntegerInputValue
+  remark: string
+  isActived: boolean
+}
+
+export function servKindToForm(row?: ServKindDto): ServKindForm {
+  return {
+    code: row?.code ?? '',
+    nameEn: row?.nameEn ?? '',
+    nameCn: row?.nameCn ?? '',
+    sortIndex: row?.sortIndex ?? 0,
+    remark: row?.remark ?? '',
+    isActived: row?.isActived ?? true
+  }
+}
+
+function servKindBody(values: ServKindForm) {
+  return {
+    code: values.code,
+    nameEn: values.nameEn,
+    nameCn: values.nameCn,
+    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    remark: values.remark,
+    isActived: values.isActived
+  }
+}
+
+export function servKindToCreate(values: ServKindForm): ServKindCreateDto {
+  return servKindBody(values)
+}
+
+export function servKindToUpdate(values: ServKindForm): ServKindUpdateDto {
+  return servKindBody(values)
+}
+
+export interface ServTypeForm {
+  kindId: IntegerInputValue
+  code: string
+  nameEn: string
+  nameCn: string
+  sortIndex: IntegerInputValue
+  isSale: boolean
+  isBuy: boolean
+  remark: string
+  isActived: boolean
+}
+
+export function servTypeToForm(row?: ServTypeDto): ServTypeForm {
+  return {
+    kindId: row?.kindId ?? null,
+    code: row?.code ?? '',
+    nameEn: row?.nameEn ?? '',
+    nameCn: row?.nameCn ?? '',
+    sortIndex: row?.sortIndex ?? 0,
+    isSale: row?.isSale ?? false,
+    isBuy: row?.isBuy ?? false,
+    remark: row?.remark ?? '',
+    isActived: row?.isActived ?? true
+  }
+}
+
+function servTypeBody(values: ServTypeForm) {
+  return {
+    kindId: requiredNumber(values.kindId, '业务类别'),
+    code: values.code,
+    nameEn: values.nameEn,
+    nameCn: values.nameCn,
+    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    isSale: values.isSale,
+    isBuy: values.isBuy,
+    remark: values.remark,
+    isActived: values.isActived
+  }
+}
+
+export function servTypeToCreate(values: ServTypeForm): ServTypeCreateDto {
+  return servTypeBody(values)
+}
+
+export function servTypeToUpdate(values: ServTypeForm): ServTypeUpdateDto {
+  return servTypeBody(values)
+}
+
+export interface ServAttnForm {
+  servTypeId: IntegerInputValue
+  fileNameEn: string
+  fileNameCn: string
+  attnType: string
+  fileType: string
+  sortIndex: IntegerInputValue
+  dirtType: IntegerInputValue
+  neAudit: boolean
+  neExtract: boolean
+  remark: string
+}
+
+export function servAttnToForm(row?: ServAttnDto): ServAttnForm {
+  return {
+    servTypeId: row?.servTypeId ?? null,
+    fileNameEn: row?.fileNameEn ?? '',
+    fileNameCn: row?.fileNameCn ?? '',
+    attnType: row?.attnType ?? '',
+    fileType: row?.fileType ?? '',
+    sortIndex: row?.sortIndex ?? 0,
+    dirtType: row?.dirtType ?? null,
+    neAudit: row?.neAudit ?? false,
+    neExtract: row?.neExtract ?? false,
+    remark: row?.remark ?? ''
+  }
+}
+
+function servAttnBody(values: ServAttnForm) {
+  return {
+    servTypeId: requiredNumber(values.servTypeId, '产品服务'),
+    fileNameEn: values.fileNameEn,
+    fileNameCn: values.fileNameCn,
+    attnType: values.attnType,
+    fileType: values.fileType,
+    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    dirtType: requiredNumber(values.dirtType, '收集/存入', 'int32'),
+    neAudit: values.neAudit,
+    neExtract: values.neExtract,
+    remark: values.remark
+  }
+}
+
+export function servAttnToCreate(values: ServAttnForm): ServAttnCreateDto {
+  return servAttnBody(values)
+}
+
+export function servAttnToUpdate(values: ServAttnForm): ServAttnUpdateDto {
+  return servAttnBody(values)
+}
+
+export interface ServCostForm {
+  servTypeId: IntegerInputValue
+  feeItemId: IntegerInputValue
+  sortIndex: IntegerInputValue
+  payType: IntegerInputValue
+  isNecessary: boolean
+  remark: string
+}
+
+export function servCostToForm(row?: ServCostDto): ServCostForm {
+  return {
+    servTypeId: row?.servTypeId ?? null,
+    feeItemId: row?.feeItemId ?? null,
+    sortIndex: row?.sortIndex ?? 0,
+    payType: row?.payType ?? null,
+    isNecessary: row?.isNecessary ?? false,
+    remark: row?.remark ?? ''
+  }
+}
+
+function servCostBody(values: ServCostForm) {
+  return {
+    servTypeId: requiredNumber(values.servTypeId, '产品服务'),
+    feeItemId: requiredNumber(values.feeItemId, '费用项目'),
+    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    payType: requiredNumber(values.payType, '缴费类型', 'int32'),
+    isNecessary: values.isNecessary,
+    remark: values.remark
+  }
+}
+
+export function servCostToCreate(values: ServCostForm): ServCostCreateDto {
+  return servCostBody(values)
+}
+
+export function servCostToUpdate(values: ServCostForm): ServCostUpdateDto {
+  return servCostBody(values)
+}
+
+export interface FeeItemForm {
+  nameEn: string
+  nameCn: string
+  itemUnit: string
+  suppType: string
+  isReimb: boolean
+  isSale: boolean
+  isBuy: boolean
+  remark: string
+  isActived: boolean
+}
+
+export function feeItemToForm(row?: FeeItemDto): FeeItemForm {
+  return {
+    nameEn: row?.nameEn ?? '',
+    nameCn: row?.nameCn ?? '',
+    itemUnit: row?.itemUnit ?? '',
+    suppType: row?.suppType ?? '',
+    isReimb: row?.isReimb ?? false,
+    isSale: row?.isSale ?? false,
+    isBuy: row?.isBuy ?? false,
+    remark: row?.remark ?? '',
+    isActived: row?.isActived ?? true
+  }
+}
+
+function feeItemBody(values: FeeItemForm) {
+  return {
+    nameEn: values.nameEn,
+    nameCn: values.nameCn,
+    itemUnit: values.itemUnit,
+    suppType: values.suppType,
+    isReimb: values.isReimb,
+    isSale: values.isSale,
+    isBuy: values.isBuy,
+    remark: values.remark,
+    isActived: values.isActived
+  }
+}
+
+export function feeItemToCreate(values: FeeItemForm): FeeItemCreateDto {
+  return feeItemBody(values)
+}
+
+export function feeItemToUpdate(values: FeeItemForm): FeeItemUpdateDto {
+  return feeItemBody(values)
 }
 
 export interface CustomerForm {
