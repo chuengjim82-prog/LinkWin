@@ -5,7 +5,7 @@ export type FieldDef = {
   label: string
   type: FieldType
   required?: boolean
-  control?: 'country' | 'optionType' | 'suppType' | 'feeItem'
+  control?: 'country' | 'city' | 'optionType' | 'suppType' | 'feeItem'
   /** 新增时的初始值。编辑仍使用接口返回的原值。 */
   defaultValue?: string | number | boolean | null
 }
@@ -144,8 +144,8 @@ export const resources: ResourceDef[] = [
       { name: 'crNumber', label: '注册号', type: 'text', required: true },
       { name: 'legalMan', label: '法人', type: 'text', required: true },
       { name: 'regDate', label: '注册日期', type: 'date', required: true },
-      { name: 'countryId', label: '国家', type: 'number', required: true },
-      { name: 'cityName', label: '城市', type: 'text', required: true },
+      { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
+      { name: 'cityName', label: '城市', type: 'text', control: 'city', required: true },
       { name: 'address', label: '地址', type: 'text', required: true },
       { name: 'phone', label: '电话', type: 'text', required: true },
       { name: 'email', label: '邮箱', type: 'text', required: true },
@@ -308,8 +308,8 @@ export const resources: ResourceDef[] = [
       { name: 'code', label: '编码', type: 'text', required: true },
       { name: 'nameCn', label: '中文名', type: 'text', required: true },
       { name: 'nameEn', label: '英文名', type: 'text', required: true },
-      { name: 'countryId', label: '国家', type: 'number', required: true },
-      { name: 'cityName', label: '城市', type: 'text' },
+      { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
+      { name: 'cityName', label: '城市', type: 'text', control: 'city' },
       { name: 'contact', label: '联系人', type: 'text' },
       { name: 'phone', label: '电话', type: 'text' },
       { name: 'email', label: '邮箱', type: 'text' },
@@ -336,7 +336,7 @@ export const resources: ResourceDef[] = [
     ],
     fields: [
       { name: 'customerId', label: '客户', type: 'number', required: true },
-      { name: 'countryId', label: '国家', type: 'number', required: true },
+      { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
       { name: 'contact', label: '联系人', type: 'text', required: true },
       { name: 'phone', label: '电话', type: 'text', required: true },
       { name: 'address', label: '地址', type: 'text', required: true },
@@ -368,7 +368,7 @@ export const resources: ResourceDef[] = [
       { name: 'nameEn', label: '英文名', type: 'text', required: true },
       { name: 'nameCn', label: '中文名', type: 'text', required: true },
       { name: 'nameLc', label: '本地名', type: 'text', required: true },
-      { name: 'countryId', label: '国家', type: 'number', required: true },
+      { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
       { name: 'suppType', label: '类别', type: 'text', required: true },
       { name: 'contact', label: '联系人', type: 'text' },
       { name: 'phone', label: '电话', type: 'text' },

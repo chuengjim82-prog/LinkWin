@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Form, Input, InputNumber, Modal, Select, Switch, message } from 'antd'
+import { Form, type FormInstance, Input, InputNumber, Modal, Select, Switch, message } from 'antd'
 import { ApiError, api } from '@/api'
+import CitySelect from '@/components/CitySelect'
 import CountrySelect, { type useCountries } from '@/components/CountrySelect'
 import SuppTypeSelect from './SuppTypeSelect'
 import type { FieldDef, ResourceFormDef } from '@/resources'
@@ -32,6 +33,8 @@ export function ResourceDialog({
   onSaved
 }: Props) {
   const navigate = useNavigate()
+  const formRef = useRef<FormInstance<FormValues>>(null)
+  const cityField = resource.fields.find((field) => field.control === 'city')
   const editFormId = `${resource.key ?? resource.path}-edit-form`
   const [saving, setSaving] = useState(false)
   const initialValues: FormValues = { ...defaults }
@@ -78,6 +81,7 @@ export function ResourceDialog({
     >
       {/* 让表单实例随弹窗内容一起销毁。StrictMode 会重放清理，此时清空实例会丢失初值。 */}
       <Form<FormValues>
+        ref={formRef}
         id={editFormId}
         key={editing ? String(editing.id) : 'create'}
         initialValues={initialValues}
@@ -100,6 +104,10 @@ export function ResourceDialog({
             label
           )
         }
+        onValuesChange={(changed) => {
+          // 只在用户改选国家时清空城市，编辑回填和字典加载都不能覆盖历史名称。
+          if (cityField && 'countryId' in changed) formRef.current?.setFieldValue(cityField.name, undefined)
+        }}
         onFinish={save}
       >
         {resource.fields.map((field) => (
@@ -149,6 +157,8 @@ export function ResourceDialog({
               />
             ) : field.control === 'country' && countries ? (
               <CountrySelect countries={countries} />
+            ) : field.control === 'city' ? (
+              <CitySelect allowClear={!field.required} />
             ) : field.type === 'number' ? (
               <InputNumber style={{ width: '100%' }} />
             ) : field.type === 'bool' ? (
@@ -183,5 +193,6 @@ function normalize(field: FieldDef, value: FormValues[string]) {
     return `${value.trim()}T00:00:00`
   }
   if (typeof value !== 'string' || value.trim() === '') return field.required ? '' : null
+  if (field.control === 'city') return value
   return value.trim()
 }
