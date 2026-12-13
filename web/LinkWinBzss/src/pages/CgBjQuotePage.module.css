@@ -1,0 +1,143 @@
+.list {
+  container-type: inline-size;
+}
+
+.filters {
+  --control-height: 36px;
+  --gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(304px, 1fr);
+  gap: var(--gap);
+  align-items: center;
+}
+
+.filters :global(.ant-form-item) {
+  min-width: 0;
+  margin: 0;
+}
+
+.filters :global(.ant-picker) {
+  width: 100%;
+}
+
+.range :global(.ant-picker-prefix) {
+  margin-inline-end: 10px;
+  color: var(--app-text);
+  white-space: nowrap;
+}
+
+.codes {
+  grid-row: span 2;
+}
+
+.codes :global(.ant-input-affix-wrapper) {
+  height: calc(2 * var(--control-height) + var(--gap));
+  padding-bottom: 20px;
+}
+
+.codes textarea.textarea {
+  height: 100%;
+  resize: none;
+  scrollbar-width: thin;
+}
+
+.codes .count {
+  position: absolute;
+  inset: auto 10px 4px auto;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  pointer-events: none;
+}
+
+.codes :global(.ant-input-out-of-range) .count {
+  color: var(--ant-color-error);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+
+.actions :global(.ant-btn-link) {
+  padding-inline: 0;
+  gap: 4px;
+}
+
+.actions :global(.anticon) {
+  font-size: 11px;
+}
+
+/* 仅本页的工具区横跨表格，用同一条分隔线承接状态页签和新增操作。 */
+.list div:has(> .toolbar) {
+  width: 100%;
+  min-width: 0;
+}
+
+.toolbar :global(.ant-tabs-nav) {
+  margin: 0 0 10px;
+}
+
+.toolbar :global(.ant-tabs-tab) {
+  padding: 4px 6px 10px;
+  font-size: 15px;
+}
+
+@container (max-width: 940px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .codes {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+
+@container (max-width: 650px) {
+  .filters {
+    --gap: 10px;
+  }
+
+  .range,
+  .template,
+  .actions {
+    grid-column: 1 / -1;
+  }
+
+  .actions :global(.ant-btn:not(.ant-btn-link)) {
+    flex: 1;
+  }
+}
+
+@media (max-width: 767px) {
+  .filters {
+    --control-height: 44px;
+  }
+
+  .datePopup :global(.ant-picker-panel-container) {
+    max-width: calc(100vw - 16px);
+    max-height: min(410px, 44dvh);
+    overflow: auto;
+  }
+
+  .datePopup :global(.ant-picker-panels) {
+    flex-direction: column;
+  }
+}
+
+@container (max-width: 322px) {
+  .range :global(.ant-picker) {
+    padding-inline: 6px;
+  }
+
+  .range :global(.ant-picker-prefix) {
+    margin-inline-end: 4px;
+  }
+
+  .range :global(.ant-picker-input) input {
+    font-size: 13px;
+  }
+}

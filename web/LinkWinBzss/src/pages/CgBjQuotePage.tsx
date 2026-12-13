@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Button,
+  DatePicker,
   Empty,
   Form,
   Input,
@@ -14,9 +15,12 @@ import {
   Spin,
   Switch,
   Table,
+  Tabs,
   Tooltip,
   message
 } from 'antd'
+import type { RangePickerProps } from 'antd/es/date-picker'
+import 'dayjs/locale/zh-cn'
 import {
   ArrowLeftOutlined,
   DeleteOutlined,
@@ -29,6 +33,7 @@ import { ApiError, api } from '@/api'
 import DataListLayout from '@/components/DataListLayout'
 import common from './ResourcePage.module.css'
 import styles from './BjTemplatePage.module.css'
+import search from './CgBjQuotePage.module.css'
 
 type Page<T> = { items: T[]; total: number }
 type Kind = { id: number; code: string; nameCn: string }
@@ -139,13 +144,102 @@ function dateBody(value: string) {
   return `${value}T00:00:00`
 }
 
-async function loadAll<T>(path: string, extra?: Record<string, string>) {
+async function loadAll<T>(path: string, extra?: Record<string, string>, signal?: AbortSignal) {
   const rows: T[] = []
   for (let page = 1; ; page++) {
     const query = new URLSearchParams({ page: String(page), size: '200', ...extra })
-    const data = await api<Page<T>>(`${path}?${query}`)
-    rows.push(...(data.items ?? []))
-    if (rows.length >= (data.total ?? 0) || !data.items?.length) return rows
+    const data = await api<Page<T>>(`${path}?${query}`, { signal })
+    if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total) || data.total < 0) {
+      throw new Error('分页数据格式不正确')
+    }
+    rows.push(...data.items)
+    if (rows.length === data.total) return rows
+    if (!data.items.length || rows.length > data.total) throw new Error('分页数据不完整，请重试')
+  }
+}
+
+type Filters = {
+  codes?: string
+  bjName?: string
+  keyword?: string
+  supplierId?: number
+  servKindId?: number
+  settType?: string
+  currency?: string
+  cgBjTplId?: number
+  quoteDates?: RangePickerProps['value']
+  validDates?: RangePickerProps['value']
+}
+
+type QuoteQuery = Omit<Filters, 'codes' | 'quoteDates' | 'validDates'> & {
+  page: number
+  size: number
+  bjCodes?: string[]
+  statusi?: number
+  quoDateFrom?: string
+  quoDateTo?: string
+  validFrom?: string
+  validTo?: string
+}
+
+const maxCodes = 500
+const statusTabs = [
+  { key: 'all', label: '全部' },
+  { key: '1', label: '草稿' },
+  { key: '2', label: '待审核' }
+]
+const searchByLabel = { optionFilterProp: 'label' }
+const rangeProps: RangePickerProps = {
+  format: 'YYYY-MM-DD',
+  separator: '至',
+  allowEmpty: [true, true],
+  // 回车只确认日期，避免填写起止日期时触发表单的默认提交。
+  onKeyDown: (event) => {
+    if (event.key === 'Enter') event.preventDefault()
+  },
+  classNames: { popup: { root: search.datePopup } }
+}
+
+function parseCodes(value = '') {
+  return [...new Set(value.split(/[\s,，]+/).filter(Boolean))]
+}
+
+// 各下拉框独立加载，某一类资料请求失败时仍可使用其他条件。
+function useQuoteOptions<T>(path: string, label: string) {
+  const navigate = useNavigate()
+  const [rows, setRows] = useState<T[]>()
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    loadAll<T>(path, undefined, signal).then((items) => {
+      if (!signal.aborted) setRows(items)
+    }).catch((reason) => {
+      if (signal.aborted) return
+      if (reason instanceof ApiError && reason.status === 401) navigate('/login', { replace: true })
+      else setError(reason instanceof Error ? reason.message : '加载失败')
+    })
+    return () => controller.abort()
+  }, [path, attempt, navigate])
+
+  function retry() {
+    setError('')
+    setAttempt((current) => current + 1)
+  }
+
+  return {
+    rows: rows ?? [],
+    props: {
+      'aria-label': label,
+      placeholder: error ? `${label}加载失败` : label,
+      loading: !rows && !error,
+      allowClear: true,
+      showSearch: searchByLabel,
+      notFoundContent: error
+        ? <Button type="link" title={error} onClick={retry}>重新加载{label}</Button>
+        : rows ? '暂无匹配项' : '加载中…'
+    }
   }
 }
 
@@ -156,54 +250,86 @@ export function CgBjQuotePage() {
 
 function QuoteList() {
   const navigate = useNavigate()
-  const [draft, setDraft] = useState('')
-  const [keyword, setKeyword] = useState('')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const [form] = Form.useForm<Filters>()
+  const [expanded, setExpanded] = useState(false)
+  const advancedCount = Form.useWatch((values: Filters) => [
+    values.settType, values.currency, values.cgBjTplId, values.validDates?.some(Boolean)
+  ].filter(Boolean).length, form)
+  const [query, setQuery] = useState<QuoteQuery>({ page: 1, size: 20 })
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const [rows, setRows] = useState<Quote[]>([])
   const [total, setTotal] = useState(0)
-  const [kinds, setKinds] = useState<Kind[]>([])
-  const [suppliers, setSuppliers] = useState<Supplier[]>([])
+  const viewport = useRef<HTMLDivElement>(null)
+  const kinds = useQuoteOptions<Kind>('/base/api/base/serv-kind', '产品类别')
+  const suppliers = useQuoteOptions<Supplier>('/base/api/base/supplier', '供应商')
+  const currencies = useQuoteOptions<Currency>('/base/api/base/currency', '结算币种')
+  const templates = useQuoteOptions<Template>('/bzss/api/finscg/bj-tpl-infos', '报价模板')
 
-  const load = useCallback(async () => {
+  // 表单是未提交的草稿。查询和状态页签一起提交当前输入，翻页只改上次提交的分页参数。
+  function submit(statusi?: number) {
+    const { codes, keyword, bjName, quoteDates, validDates, ...fields } = form.getFieldsValue()
+    const bjCodes = parseCodes(codes)
+    if (bjCodes.length > maxCodes) {
+      message.error(`报价单号去重后最多可查询 ${maxCodes} 个，当前有 ${bjCodes.length} 个`)
+      return
+    }
+    setQuery({
+      ...fields,
+      page: 1,
+      size: query.size,
+      statusi,
+      bjCodes: bjCodes.length ? bjCodes : undefined,
+      keyword: keyword?.trim() || undefined,
+      bjName: bjName?.trim() || undefined,
+      // 按本地日历日期传值，避免转换为 UTC 后偏移一天。
+      quoDateFrom: quoteDates?.[0]?.format('YYYY-MM-DD'),
+      quoDateTo: quoteDates?.[1]?.format('YYYY-MM-DD'),
+      validFrom: validDates?.[0]?.format('YYYY-MM-DD'),
+      validTo: validDates?.[1]?.format('YYYY-MM-DD')
+    })
+  }
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
     setLoading(true)
-    try {
-      const query = new URLSearchParams({ page: String(page), size: String(pageSize) })
-      if (keyword) query.set('keyword', keyword)
-      const data = await api<Page<Quote>>(`${infoApi}?${query}`)
-      setRows(data.items ?? [])
-      setTotal(data.total ?? 0)
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
+    setError('')
+    api<Page<Quote>>(`${infoApi}/search`, {
+      method: 'POST',
+      body: JSON.stringify(query),
+      signal
+    }).then((data) => {
+      if (signal.aborted) return
+      if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total) || data.total < 0) {
+        throw new Error('采购报价列表格式不正确')
+      }
+      const last = Math.max(1, Math.ceil(data.total / query.size))
+      if (query.page > last) {
+        setQuery({ ...query, page: last })
+        return
+      }
+      setRows(data.items)
+      setTotal(data.total)
+      viewport.current?.scrollTo(0, 0)
+    }).catch((reason) => {
+      if (signal.aborted) return
+      if (reason instanceof ApiError && reason.status === 401) {
         navigate('/login', { replace: true })
         return
       }
-      fail(error, '加载失败')
-    } finally {
-      setLoading(false)
-    }
-  }, [keyword, navigate, page, pageSize])
+      setRows([])
+      setTotal(0)
+      setError(reason instanceof Error ? reason.message : '加载采购报价失败')
+    }).finally(() => {
+      if (!signal.aborted) setLoading(false)
+    })
+    return () => controller.abort()
+  }, [navigate, query])
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  useEffect(() => {
-    void Promise.all([loadAll<Kind>('/base/api/base/serv-kind'), loadAll<Supplier>('/base/api/base/supplier')])
-      .then(([kindRows, supplierRows]) => {
-        setKinds(kindRows)
-        setSuppliers(supplierRows)
-      })
-      .catch(() => {
-        setKinds([])
-        setSuppliers([])
-      })
-  }, [])
-
-  const kindName = (id: number) => kinds.find((item) => item.id === id)?.nameCn ?? String(id)
+  const kindName = (id: number) => kinds.rows.find((item) => item.id === id)?.nameCn ?? String(id)
   const supplierName = (id: number) => {
-    const supplier = suppliers.find((item) => item.id === id)
+    const supplier = suppliers.rows.find((item) => item.id === id)
     return supplier ? `${supplier.code}-${supplier.nameCn}` : String(id)
   }
   const settName = (value: string) => settTypes.find((item) => item.value === value)?.label ?? value
@@ -212,52 +338,110 @@ function QuoteList() {
     try {
       await api(`${infoApi}/${row.id}`, { method: 'DELETE' })
       message.success('删除成功')
-      await load()
+      setQuery((current) => ({ ...current }))
     } catch (error) {
       fail(error, '删除失败')
     }
   }
 
   return (
-    <section className={styles.page} aria-label="采购报价管理">
+    <section className={`${styles.page} ${search.list}`} aria-label="采购报价管理">
       <DataListLayout
         loading={loading}
         interactionBlocked={loading}
+        tableViewportRef={viewport}
         filters={
-          <form
-            className={common.searchBar}
-            onSubmit={(event) => {
-              event.preventDefault()
-              setPage(1)
-              setKeyword(draft.trim())
-            }}
-          >
+          <Form form={form} className={search.filters} onFinish={() => submit(query.statusi)}>
+            <Form.Item className={search.codes} name="codes">
+              <Input.TextArea
+                aria-label="报价单号"
+                allowClear
+                placeholder="请输入报价单号，多个单号用逗号、空格或换行分隔"
+                count={{ max: maxCodes, strategy: (value) => parseCodes(value).length, show: true }}
+                classNames={{ count: search.count, textarea: search.textarea }}
+              />
+            </Form.Item>
+            <Form.Item name="bjName">
+              <Input aria-label="报价名称" placeholder="报价名称" allowClear />
+            </Form.Item>
+            <Form.Item name="supplierId">
+              <Select
+                {...suppliers.props}
+                options={suppliers.rows.map((item) => ({ value: item.id, label: `${item.code}-${item.nameCn}` }))}
+              />
+            </Form.Item>
+            <div className={search.range} role="group" aria-label="报价日期">
+              {/* 只手动填写一端后直接离开输入框，也要保留已经输入的有效日期。 */}
+              <Form.Item name="quoteDates" trigger="onCalendarChange">
+                <DatePicker.RangePicker {...rangeProps} prefix="报价日期" />
+              </Form.Item>
+            </div>
+            <Form.Item name="keyword">
+              <Input aria-label="综合关键字" placeholder="综合关键字" allowClear />
+            </Form.Item>
+            <Form.Item name="servKindId">
+              <Select
+                {...kinds.props}
+                options={kinds.rows.map((item) => ({ value: item.id, label: item.nameCn }))}
+              />
+            </Form.Item>
+            <div className={search.actions}>
+              <Button onClick={() => {
+                form.resetFields()
+                setQuery({ page: 1, size: query.size })
+              }}>重置</Button>
+              <Button type="primary" htmlType="submit">查询</Button>
+              <Button type="link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                {expanded ? '收起' : advancedCount ? `展开 (${advancedCount})` : '展开'}
+                {expanded ? <UpOutlined /> : <DownOutlined />}
+              </Button>
+            </div>
+            <Form.Item name="settType" hidden={!expanded}>
+              <Select
+                aria-label="结算类型"
+                placeholder="结算类型"
+                allowClear
+                showSearch={searchByLabel}
+                options={settTypes}
+              />
+            </Form.Item>
+            <Form.Item name="currency" hidden={!expanded}>
+              <Select
+                {...currencies.props}
+                options={currencies.rows.map((item) => ({
+                  value: item.code,
+                  label: item.name ? `${item.code} - ${item.name}` : item.code
+                }))}
+              />
+            </Form.Item>
+            <Form.Item name="cgBjTplId" className={search.template} hidden={!expanded}>
+              <Select
+                {...templates.props}
+                options={templates.rows.map((item) => ({
+                  value: item.id,
+                  label: item.bjName ? `${item.bjCode} - ${item.bjName}` : item.bjCode
+                }))}
+              />
+            </Form.Item>
+            <div className={search.range} role="group" aria-label="有效期" hidden={!expanded}>
+              <Form.Item name="validDates" trigger="onCalendarChange">
+                <DatePicker.RangePicker {...rangeProps} prefix="有效期" />
+              </Form.Item>
+            </div>
+          </Form>
+        }
+        toolbar={
+          <div className={search.toolbar}>
+            <Tabs
+              aria-label="报价状态"
+              activeKey={String(query.statusi ?? 'all')}
+              items={statusTabs}
+              onTabClick={(key) => submit(key === 'all' ? undefined : Number(key))}
+            />
             <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/cg-bj-quotes/new')}>
               新增
             </Button>
-            <Input
-              className={common.keywordInput}
-              allowClear
-              placeholder="请输入关键字"
-              aria-label="采购报价关键字"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <div className={common.searchActions}>
-              <Button
-                onClick={() => {
-                  setDraft('')
-                  setPage(1)
-                  setKeyword('')
-                }}
-              >
-                重置
-              </Button>
-              <Button type="primary" htmlType="submit">
-                查询
-              </Button>
-            </div>
-          </form>
+          </div>
         }
         table={
           <Table<Quote>
@@ -267,7 +451,13 @@ function QuoteList() {
             dataSource={rows}
             pagination={false}
             scroll={{ x: 1200 }}
-            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无采购报价" /> }}
+            locale={{
+              emptyText: error ? (
+                <Empty description={error}>
+                  <Button onClick={() => setQuery({ ...query })}>重新加载</Button>
+                </Empty>
+              ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无采购报价" />
+            }}
             columns={[
               { title: '报价单号', dataIndex: 'bjCode', width: 220 },
               { title: '报价名称', dataIndex: 'bjName', ellipsis: true },
@@ -317,15 +507,14 @@ function QuoteList() {
           total > 0 ? (
             <Pagination
               size="small"
-              current={page}
-              pageSize={pageSize}
+              current={query.page}
+              pageSize={query.size}
               total={total}
               showSizeChanger
               disabled={loading}
               showTotal={(count) => `总共 ${count} 条`}
               onChange={(next, size) => {
-                setPageSize(size)
-                setPage(size === pageSize ? next : 1)
+                setQuery({ ...query, size, page: size === query.size ? next : 1 })
               }}
             />
           ) : null
