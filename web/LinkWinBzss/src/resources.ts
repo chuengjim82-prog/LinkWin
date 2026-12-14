@@ -42,7 +42,7 @@ export const optionKinds: ResourceFormDef = {
 export const servKinds: ResourceFormDef = {
   title: '业务类别',
   path: '/base/serv-kind',
-  apiRoot: '/base/api',
+  apiRoot: '/bzss/api',
   fields: [
     { name: 'code', label: '编码', type: 'text', required: true },
     { name: 'nameEn', label: '英文名', type: 'text', required: true },
@@ -56,7 +56,7 @@ export const servKinds: ResourceFormDef = {
 export const servTypes: Omit<ResourceDef, 'key'> = {
   title: '服务类型',
   path: '/base/serv-type',
-  apiRoot: '/base/api',
+  apiRoot: '/bzss/api',
   columns: [
     { dataIndex: 'code', title: '编码' },
     { dataIndex: 'nameEn', title: '英文名' },
@@ -196,7 +196,7 @@ export const resources: ResourceDef[] = [
     key: 'serv-attns',
     title: '产品服务附件',
     path: '/base/serv-attn',
-    apiRoot: '/base/api',
+    apiRoot: '/bzss/api',
     columns: [
       { dataIndex: 'fileNameEn', title: '英文名' },
       { dataIndex: 'fileNameCn', title: '中文名' },
@@ -231,7 +231,7 @@ export const resources: ResourceDef[] = [
     key: 'fee-items',
     title: '费用项目',
     path: '/base/fee-item',
-    apiRoot: '/base/api',
+    apiRoot: '/bzss/api',
     columns: [
       { dataIndex: 'nameEn', title: '英文名' },
       { dataIndex: 'nameCn', title: '中文名' },
@@ -259,7 +259,7 @@ export const resources: ResourceDef[] = [
     key: 'serv-costs',
     title: '产品服务费用',
     path: '/base/serv-cost',
-    apiRoot: '/base/api',
+    apiRoot: '/bzss/api',
     columns: [
       { dataIndex: 'feeItemId', title: '费用项目' },
       { dataIndex: 'sortIndex', title: '排序' },
@@ -286,7 +286,7 @@ export const resources: ResourceDef[] = [
     key: 'customers',
     title: '客户信息',
     path: '/base/customer',
-    apiRoot: '/base/api',
+    apiRoot: '/bzss/api',
     columns: [
       { dataIndex: 'code', title: '编码' },
       { dataIndex: 'nameCn', title: '中文名' },
@@ -322,7 +322,7 @@ export const resources: ResourceDef[] = [
     key: 'customer-receivers',
     title: '客户收货地址',
     path: '/base/cs-receiver',
-    apiRoot: '/base/api',
+    apiRoot: '/bzss/api',
     columns: [
       { dataIndex: 'customerId', title: '客户' },
       { dataIndex: 'countryId', title: '国家' },
@@ -346,7 +346,7 @@ export const resources: ResourceDef[] = [
     key: 'consignees',
     title: '提单收件人',
     path: '/base/consignee',
-    apiRoot: '/base/api',
+    apiRoot: '/bzss/api',
     columns: [
       { dataIndex: 'code', title: '编码' },
       { dataIndex: 'nameEn', title: '英文名称' },
@@ -378,7 +378,7 @@ export const resources: ResourceDef[] = [
     key: 'suppliers',
     title: '供应商信息',
     path: '/base/supplier',
-    apiRoot: '/base/api',
+    apiRoot: '/bzss/api',
     columns: [
       { dataIndex: 'code', title: '编码' },
       { dataIndex: 'nameEn', title: '英文名' },

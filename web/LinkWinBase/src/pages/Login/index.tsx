@@ -216,6 +216,7 @@ export default function Login() {
               </Form.Item>
               <div className={styles.rememberRow}>
                 <Checkbox
+                  className={styles.rememberCheck ?? ''}
                   checked={rememberPassword}
                   disabled={clearingRemembered}
                   aria-describedby="remember-password-hint"

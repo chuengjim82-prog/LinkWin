@@ -36,6 +36,10 @@ export default defineConfig({
     port: 6670,
     strictPort: true,
     proxy: {
+      '/bzss/api': {
+        target: 'http://localhost:6600',
+        changeOrigin: true
+      },
       '/api': {
         target: 'http://localhost:6602',
         changeOrigin: true

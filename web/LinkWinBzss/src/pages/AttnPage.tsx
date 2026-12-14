@@ -47,7 +47,7 @@ async function loadTypes(signal: AbortSignal) {
   const types: ServTypeView[] = []
   for (let page = 1; ; page++) {
     const data = await api<Page<ServTypeView>>(
-      `/base/api/base/serv-type-view?page=${page}&size=200`,
+      `/bzss/api/base/serv-type-view?page=${page}&size=200`,
       { signal }
     )
     if (!Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items)) {
@@ -179,7 +179,7 @@ function Actions({
   const navigate = useNavigate()
   async function remove() {
     try {
-      await api(`${attachments.apiRoot ?? '/base/api'}${attachments.path}/${row.id}`, {
+      await api(`${attachments.apiRoot ?? '/bzss/api'}${attachments.path}/${row.id}`, {
         method: 'DELETE'
       })
       message.success('删除成功')
@@ -431,7 +431,7 @@ function AttnPanel({
     if (query.keyword) params.set('keyword', query.keyword)
     setLoading(true)
     setError('')
-    api<Page<ServAttn>>(`${attachments.apiRoot ?? '/base/api'}${attachments.path}?${params}`, {
+    api<Page<ServAttn>>(`${attachments.apiRoot ?? '/bzss/api'}${attachments.path}?${params}`, {
       signal
     })
       .then((page) => {

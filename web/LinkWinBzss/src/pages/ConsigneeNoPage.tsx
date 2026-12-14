@@ -123,7 +123,7 @@ export function ConsigneeNoPage() {
     try {
       const query = new URLSearchParams({ page: String(page), size: String(pageSize) })
       if (keyword.trim()) query.set('keyword', keyword.trim())
-      const data = await api<Page<Row>>(`/base/api/base/consignee-no?${query.toString()}`)
+      const data = await api<Page<Row>>(`/bzss/api/base/consignee-no?${query.toString()}`)
       setRows(data.items ?? [])
       setTotal(data.total ?? 0)
     } catch (error) {
@@ -146,8 +146,8 @@ export function ConsigneeNoPage() {
     if (editing === undefined) return
     let cancelled = false
     Promise.all([
-      loadAll<{ id: number; code: string; nameEn: string }>('/base/api/base/consignee'),
-      loadAll<{ id: number; code: string; nameEn: string }>('/base/api/base/supp-cust-port')
+      loadAll<{ id: number; code: string; nameEn: string }>('/bzss/api/base/consignee'),
+      loadAll<{ id: number; code: string; nameEn: string }>('/bzss/api/base/supp-cust-port')
     ])
       .then(([consigneeRows, portRows]) => {
         if (cancelled) return
@@ -164,7 +164,7 @@ export function ConsigneeNoPage() {
 
   async function remove(row: Row) {
     try {
-      await api(`/base/api/base/consignee-no/${row.id}`, { method: 'DELETE' })
+      await api(`/bzss/api/base/consignee-no/${row.id}`, { method: 'DELETE' })
       message.success('删除成功')
       await load()
     } catch (error) {
@@ -187,7 +187,7 @@ export function ConsigneeNoPage() {
     }
     setSaving(true)
     try {
-      await api(editing ? `/base/api/base/consignee-no/${editing.id}` : '/base/api/base/consignee-no', {
+      await api(editing ? `/bzss/api/base/consignee-no/${editing.id}` : '/bzss/api/base/consignee-no', {
         method: editing ? 'PUT' : 'POST',
         body: JSON.stringify(body)
       })
@@ -250,7 +250,7 @@ export function ConsigneeNoPage() {
         options,
         setProgress
       )
-      await api(`/base/api/base/consignee-no/${letter.id}/file`, {
+      await api(`/bzss/api/base/consignee-no/${letter.id}/file`, {
         method: 'PUT',
         body: JSON.stringify({
           formFileId: uploaded.id,
@@ -285,7 +285,7 @@ export function ConsigneeNoPage() {
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 404) throw error
       }
-      await api(`/base/api/base/consignee-no/${row.id}/file`, {
+      await api(`/bzss/api/base/consignee-no/${row.id}/file`, {
         method: 'PUT',
         body: JSON.stringify({ formFileId: 0, fileNameO: '', fileNameN: '' })
       })

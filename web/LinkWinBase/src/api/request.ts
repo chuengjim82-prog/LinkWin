@@ -91,6 +91,11 @@ async function handleUnauthorized(config: object | undefined) {
 function bindApiClient(client: AxiosInstance) {
   client.interceptors.request.use(
     (config: InternalAxiosRequestConfig<unknown, unknown>) => {
+      // 业务接口路径已包含网关前缀，避免再拼接 /base/api。
+      if (client === request && config.url?.startsWith('/bzss/api/')) {
+        const origin = apiOrigin()
+        config.baseURL = isRelativeApiBase(origin) ? '' : origin
+      }
       const session = captureRequestSession()
       assertCurrentRequestSession(session)
       requestSessions.set(config, session)

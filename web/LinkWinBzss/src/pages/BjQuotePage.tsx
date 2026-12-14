@@ -190,7 +190,7 @@ function QuoteList() {
   }, [load])
 
   useEffect(() => {
-    void Promise.all([loadAll<Kind>('/base/api/base/serv-kind'), loadAll<Customer>('/base/api/base/customer')])
+    void Promise.all([loadAll<Kind>('/bzss/api/base/serv-kind'), loadAll<Customer>('/bzss/api/base/customer')])
       .then(([kindRows, customerRows]) => {
         setKinds(kindRows)
         setCustomers(customerRows)
@@ -371,12 +371,12 @@ function QuoteEditor() {
   useEffect(() => {
     let cancelled = false
     void Promise.all([
-      loadAll<Kind>('/base/api/base/serv-kind'),
-      loadAll<Customer>('/base/api/base/customer'),
+      loadAll<Kind>('/bzss/api/base/serv-kind'),
+      loadAll<Customer>('/bzss/api/base/customer'),
       loadAll<Currency>('/base/api/base/currency'),
       loadAll<Template>('/bzss/api/finsxs/bj-tpl-infos'),
-      loadAll<ServType>('/base/api/base/serv-type'),
-      loadAll<FeeItem>('/base/api/base/fee-item')
+      loadAll<ServType>('/bzss/api/base/serv-type'),
+      loadAll<FeeItem>('/bzss/api/base/fee-item')
     ])
       .then(([kindRows, customerRows, currencyRows, templateRows, typeRows, feeRows]) => {
         if (cancelled) return

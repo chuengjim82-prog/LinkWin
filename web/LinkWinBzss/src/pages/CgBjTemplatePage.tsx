@@ -147,7 +147,7 @@ function TemplateList() {
   }, [load])
 
   useEffect(() => {
-    void loadAll<Kind>('/base/api/base/serv-kind').then(setKinds).catch(() => setKinds([]))
+    void loadAll<Kind>('/bzss/api/base/serv-kind').then(setKinds).catch(() => setKinds([]))
   }, [])
 
   const kindName = (id: number) => kinds.find((item) => item.id === id)?.nameCn ?? String(id)
@@ -305,9 +305,9 @@ function TemplateEditor() {
   useEffect(() => {
     let cancelled = false
     void Promise.all([
-      loadAll<Kind>('/base/api/base/serv-kind'),
-      loadAll<ServType>('/base/api/base/serv-type'),
-      loadAll<FeeItem>('/base/api/base/fee-item')
+      loadAll<Kind>('/bzss/api/base/serv-kind'),
+      loadAll<ServType>('/bzss/api/base/serv-type'),
+      loadAll<FeeItem>('/bzss/api/base/fee-item')
     ])
       .then(([kindRows, typeRows, feeRows]) => {
         if (cancelled) return

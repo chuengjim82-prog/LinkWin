@@ -76,7 +76,7 @@ export function ConsigneeFiles({
         options,
         setProgress
       )
-      await api(`/base/api/base/consignee/files/${target.id}`, {
+      await api(`/bzss/api/base/consignee/files/${target.id}`, {
         method: 'PUT',
         body: JSON.stringify({
           formFileId: uploaded.id,
@@ -111,7 +111,7 @@ export function ConsigneeFiles({
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 404) throw error
       }
-      await api(`/base/api/base/consignee/files/${file.id}`, {
+      await api(`/bzss/api/base/consignee/files/${file.id}`, {
         method: 'PUT',
         body: JSON.stringify({ formFileId: 0, fileNameO: '', fileNameN: '' })
       })

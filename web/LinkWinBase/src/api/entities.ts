@@ -204,52 +204,52 @@ export const servKindApi = createCrudApi<
   ServKindCreateDto,
   ServKindUpdateDto,
   ServKindQueryDto
->('/base/serv-kind')
+>('/bzss/api/base/serv-kind')
 export const servTypeApi = createCrudApi<
   ServTypeDto,
   ServTypeCreateDto,
   ServTypeUpdateDto,
   ServTypeQueryDto
->('/base/serv-type')
+>('/bzss/api/base/serv-type')
 export const servAttnApi = createCrudApi<
   ServAttnDto,
   ServAttnCreateDto,
   ServAttnUpdateDto,
   ServAttnQueryDto
->('/base/serv-attn')
+>('/bzss/api/base/serv-attn')
 export const servCostApi = createCrudApi<
   ServCostDto,
   ServCostCreateDto,
   ServCostUpdateDto,
   ServCostQueryDto
->('/base/serv-cost')
+>('/bzss/api/base/serv-cost')
 export const feeItemApi = createCrudApi<
   FeeItemDto,
   FeeItemCreateDto,
   FeeItemUpdateDto,
   FeeItemQueryDto
->('/base/fee-item')
+>('/bzss/api/base/fee-item')
 export const servTypeViewApi = createCrudApi<ServTypeViewDto, never, never, ServTypeViewQueryDto>(
-  '/base/serv-type-view'
+  '/bzss/api/base/serv-type-view'
 )
 export const customerApi = createCrudApi<
   CustomerDto,
   CustomerCreateDto,
   CustomerUpdateDto,
   CustomerQueryDto
->('/base/customer')
+>('/bzss/api/base/customer')
 export const csReceiverApi = createCrudApi<
   CsReceiverDto,
   CsReceiverCreateDto,
   CsReceiverUpdateDto,
   CsReceiverQueryDto
->('/base/cs-receiver')
+>('/bzss/api/base/cs-receiver')
 export const supplierApi = createCrudApi<
   SupplierDto,
   SupplierCreateDto,
   SupplierUpdateDto,
   SupplierQueryDto
->('/base/supplier')
+>('/bzss/api/base/supplier')
 export const currencyApi = createCrudApi<
   CurrencyDto,
   CurrencyCreateDto,

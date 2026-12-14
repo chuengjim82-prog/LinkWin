@@ -261,8 +261,8 @@ function QuoteList() {
   const [rows, setRows] = useState<Quote[]>([])
   const [total, setTotal] = useState(0)
   const viewport = useRef<HTMLDivElement>(null)
-  const kinds = useQuoteOptions<Kind>('/base/api/base/serv-kind', '产品类别')
-  const suppliers = useQuoteOptions<Supplier>('/base/api/base/supplier', '供应商')
+  const kinds = useQuoteOptions<Kind>('/bzss/api/base/serv-kind', '产品类别')
+  const suppliers = useQuoteOptions<Supplier>('/bzss/api/base/supplier', '供应商')
   const currencies = useQuoteOptions<Currency>('/base/api/base/currency', '结算币种')
   const templates = useQuoteOptions<Template>('/bzss/api/finscg/bj-tpl-infos', '报价模板')
 
@@ -560,12 +560,12 @@ function QuoteEditor() {
   useEffect(() => {
     let cancelled = false
     void Promise.all([
-      loadAll<Kind>('/base/api/base/serv-kind'),
-      loadAll<Supplier>('/base/api/base/supplier'),
+      loadAll<Kind>('/bzss/api/base/serv-kind'),
+      loadAll<Supplier>('/bzss/api/base/supplier'),
       loadAll<Currency>('/base/api/base/currency'),
       loadAll<Template>('/bzss/api/finscg/bj-tpl-infos'),
-      loadAll<ServType>('/base/api/base/serv-type'),
-      loadAll<FeeItem>('/base/api/base/fee-item')
+      loadAll<ServType>('/bzss/api/base/serv-type'),
+      loadAll<FeeItem>('/bzss/api/base/fee-item')
     ])
       .then(([kindRows, supplierRows, currencyRows, templateRows, typeRows, feeRows]) => {
         if (cancelled) return

@@ -515,7 +515,13 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
                 aria-label="应用"
                 value={draftAppsId}
                 options={apps.map((app) => ({ value: app.id, label: appLabel(app) }))}
-                onChange={(value) => setDraftAppsId(value)}
+                onChange={(value) => {
+                  const appsId = typeof value === 'number' ? value : null
+                  setDraftAppsId(appsId ?? undefined)
+                  setQuery((current) =>
+                    current.appsId === appsId ? current : { ...current, page: 1, appsId }
+                  )
+                }}
               />
             )}
             <Input

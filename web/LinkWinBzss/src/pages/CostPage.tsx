@@ -47,7 +47,7 @@ async function loadTypes(signal: AbortSignal) {
   const types: ServTypeView[] = []
   for (let page = 1; ; page++) {
     const data = await api<Page<ServTypeView>>(
-      `/base/api/base/serv-type-view?page=${page}&size=200`,
+      `/bzss/api/base/serv-type-view?page=${page}&size=200`,
       { signal }
     )
     if (!Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items)) {
@@ -95,7 +95,7 @@ type FeeItem = { id: number; nameCn: string; nameEn: string }
 async function loadFeeItems(signal: AbortSignal) {
   const items: FeeItem[] = []
   for (let page = 1; ; page++) {
-    const data = await api<Page<FeeItem>>(`/base/api/base/fee-item?page=${page}&size=200`, { signal })
+    const data = await api<Page<FeeItem>>(`/bzss/api/base/fee-item?page=${page}&size=200`, { signal })
     if (!Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items)) {
       throw new Error('费用项目列表格式不正确')
     }
@@ -198,7 +198,7 @@ function Actions({
   const navigate = useNavigate()
   async function remove() {
     try {
-      await api(`${costs.apiRoot ?? '/base/api'}${costs.path}/${row.id}`, {
+      await api(`${costs.apiRoot ?? '/bzss/api'}${costs.path}/${row.id}`, {
         method: 'DELETE'
       })
       message.success('删除成功')
@@ -470,7 +470,7 @@ function CostPanel({
     if (query.keyword) params.set('keyword', query.keyword)
     setLoading(true)
     setError('')
-    api<Page<ServCost>>(`${costs.apiRoot ?? '/base/api'}${costs.path}?${params}`, {
+    api<Page<ServCost>>(`${costs.apiRoot ?? '/bzss/api'}${costs.path}?${params}`, {
       signal
     })
       .then((page) => {
