@@ -7,6 +7,7 @@ import {
   type ReactNode
 } from 'react'
 import { message, Spin } from 'antd'
+import { sso } from '@/sso'
 import {
   captureRequestSession,
   clearSession,
@@ -60,6 +61,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     if (!isCurrentSession()) return
     try {
+      await sso.logout()
       const result = await clearSession(session, () => {
         notifyRecoveryStorage(loginRecovery.clear())
         replaceWithLogin()
@@ -67,7 +69,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (result.error && isCurrentRequestSession(result.session))
         message.error(result.error.message)
     } catch (error: unknown) {
-      if (!(error instanceof StaleSessionError)) throw error
+      if (!(error instanceof StaleSessionError)) message.error('退出失败，请检查网络后重试')
     }
   }, [session, isCurrentSession])
 

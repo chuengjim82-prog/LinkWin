@@ -11,6 +11,8 @@ public sealed class HierarchySession<TEntity> where TEntity : class, IAuditEntit
     private readonly IFreeSql _orm;
     private readonly DbTransaction _transaction;
     private readonly ICurrentUser _current;
+    private readonly List<Action> _committed = new();
+    private Dictionary<long,object?> _before = new();
     public IReadOnlyList<TEntity> Items { get; }
 
     private HierarchySession(IFreeSql orm, DbTransaction transaction, ICurrentUser current, List<TEntity> items)
@@ -24,8 +26,11 @@ public sealed class HierarchySession<TEntity> where TEntity : class, IAuditEntit
         // Serializable 的范围锁覆盖空结果和新插入；更新锁避免两个写请求同时持有共享快照。
         var items = await orm.Select<TEntity>().WithTransaction(transaction)
             .Where(x => !x.IsDeleted).OrderBy(x => x.Id).ForUpdate().ToListAsync();
-        var result = await action(new HierarchySession<TEntity>(orm, transaction, current, items));
+        var session = new HierarchySession<TEntity>(orm,transaction,current,items);
+        session._before = items.ToDictionary(e=>e.Id,e=>AuditChanges.Copy(e));
+        var result = await action(session);
         unit.Commit();
+        foreach (var emit in session._committed) emit();
         return result;
     }
 
@@ -35,7 +40,9 @@ public sealed class HierarchySession<TEntity> where TEntity : class, IAuditEntit
         entity.CreatorNic = _current.UserNic;
         entity.CreateTime = DateTime.UtcNow;
         entity.IsDeleted = false;
-        return await _orm.Insert(entity).WithTransaction(_transaction).ExecuteIdentityAsync();
+        entity.Id = await _orm.Insert(entity).WithTransaction(_transaction).ExecuteIdentityAsync();
+        _committed.Add(()=>AuditChanges.Record(null,entity));
+        return entity.Id;
     }
 
     public Task<int> UpdateAsync(TEntity entity)
@@ -55,6 +62,10 @@ public sealed class HierarchySession<TEntity> where TEntity : class, IAuditEntit
         return SaveAsync(entity);
     }
 
-    private Task<int> SaveAsync(TEntity entity)
-        => _orm.Update<TEntity>().WithTransaction(_transaction).SetSource(entity).ExecuteAffrowsAsync();
+    private async Task<int> SaveAsync(TEntity entity)
+    {
+        var count = await _orm.Update<TEntity>().WithTransaction(_transaction).SetSource(entity).ExecuteAffrowsAsync();
+        if (count>0) _committed.Add(()=>AuditChanges.Record(_before.GetValueOrDefault(entity.Id),entity));
+        return count;
+    }
 }

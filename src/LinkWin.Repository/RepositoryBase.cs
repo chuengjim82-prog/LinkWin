@@ -23,6 +23,7 @@ public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntit
     {
         FillAuditOnInsert(entity);
         var inserted = await Repo.InsertAsync(entity);
+        AuditChanges.Record(null, inserted);
         return inserted.Id;
     }
 
@@ -30,24 +31,31 @@ public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntit
     {
         var list = entities.ToList();
         foreach (var e in list) FillAuditOnInsert(e);
-        await Repo.InsertAsync(list);
+        var inserted = await Repo.InsertAsync(list);
+        foreach (var row in inserted) AuditChanges.Record(null,row);
     }
 
     protected async Task<int> UpdateEntityAsync(TEntity entity)
     {
+        var before = AuditChanges.Sink == null ? null : await GetByIdAsync(entity.Id);
         FillAuditOnUpdate(entity);
-        return await Repo.UpdateAsync(entity);
+        var count = await Repo.UpdateAsync(entity);
+        if (count > 0) AuditChanges.Record(before,entity);
+        return count;
     }
 
     protected async Task<int> SoftDeleteByIdAsync(long id)
     {
         var e = await GetByIdAsync(id);
         if (e == null) return 0;
+        var before = AuditChanges.Copy(e);
         e.IsDeleted = true;
         e.DeleterId = Current.UserId;
         e.DeleterNic = Current.UserNic;
         e.DeleteTime = DateTime.UtcNow;
-        return await Repo.UpdateAsync(e);
+        var count = await Repo.UpdateAsync(e);
+        if (count > 0) AuditChanges.Record(before,e);
+        return count;
     }
 
     void FillAuditOnInsert(TEntity e)

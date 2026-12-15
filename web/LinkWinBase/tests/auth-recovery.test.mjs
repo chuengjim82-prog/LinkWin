@@ -55,6 +55,9 @@ const pending = []
 axios.defaults.adapter = (config) =>
   new Promise((resolve, reject) => pending.push({ config, resolve, reject }))
 const api = await server.ssrLoadModule('/src/api/request.ts')
+// Use the in-memory fixture as the access-token provider for Axios transport tests.
+const { sso } = await server.ssrLoadModule('/src/sso.ts')
+sso.token = async () => sessions.captureRequestSession().record?.token
 axios.defaults.adapter = originalAdapter
 const redirects = await server.ssrLoadModule('/src/auth/loginRedirect.ts')
 
@@ -287,7 +290,7 @@ for (const transport of ['http', 'business']) {
     await second.result
     assert.equal(location.hash, '#/login')
     assert.equal(sessions.captureRequestSession().record, null)
-    assert.equal(JSON.parse(localStorage.getItem(sessions.SESSION_KEY)).status, 'signed-out')
+    assert.equal(localStorage.getItem(sessions.SESSION_KEY), null)
     assert.equal(notices.length, 0)
     assert.deepEqual(recovery.loginRecovery.read().state, {
       kind: 'record',
@@ -463,35 +466,25 @@ test('同 token 新登录使旧成功响应、网络错误和登录响应静默�
   assert.equal(sessions.captureRequestSession().record.user.userName, 'alice')
 })
 
-test('请求同步捕获发起账号；磁盘会话先变化时拒绝旧页面提交，静默同步到首页', async () => {
+test('本地存储写入的旧凭据不能覆盖内存会话', async () => {
   await beginSession()
   const old = sessions.captureRequestSession()
-  localStorage.setItem(
-    sessions.SESSION_KEY,
-    JSON.stringify({
-      version: 1,
-      status: 'authenticated',
-      sessionId: 'other-tab',
-      token: 'new-token',
-      user: { userName: 'bob', nickName: '新账号' }
-    })
-  )
-  await assert.rejects(api.apiPost('/test', { oldDraft: true }), sessions.StaleSessionError)
-  assert.equal(pending.length, 0)
-  assert.equal(sessions.isCurrentRequestSession(old), false)
-  assert.equal(location.hash, '#/home')
-  assert.equal(notices.length, 0)
+  localStorage.setItem(sessions.SESSION_KEY, JSON.stringify({
+    version: 1, status: 'authenticated', sessionId: 'other-tab', token: 'new-token',
+    user: { userName: 'bob', nickName: '新账号' }
+  }))
   const next = await issueRequest()
-  assert.equal(next.request.config.headers.Authorization, 'Bearer new-token')
+  assert.equal(next.request.config.headers.Authorization, 'Bearer old-test-token')
+  assert.equal(sessions.isCurrentRequestSession(old), true)
   respond(next.request, { code: 0, data: null })
   assert.equal((await next.result).failed, false)
+  localStorage.removeItem(sessions.SESSION_KEY)
 })
 
 for (const transport of ['http', 'business']) {
-  test(`${transport} 401 等待写锁时出现新登录，不退出新账号或改动恢复目标`, async () => {
+  test(`${transport} 401 返回前已有新登录，不退出新账号或改动恢复目标`, async () => {
     await beginSession()
     const old = await issueRequest()
-    const release = idb.hold()
     const save = sessions.saveSession(
       { userName: 'bob', nickName: '新账号' },
       'new-token',
@@ -501,7 +494,6 @@ for (const transport of ['http', 'business']) {
     unauthorized(old.request, transport)
     await new Promise((resolve) => setImmediate(resolve))
     assert.equal(location.hash, '#/auth/users?keyword=a%20b&page=3#row-7')
-    release()
     await save
     assert.equal((await old.result).failed, true)
     assert.equal(sessions.captureRequestSession().record.user.userName, 'bob')

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Breadcrumb, Button, Dropdown } from 'antd'
+import { Breadcrumb, Button, Dropdown, message } from 'antd'
+import { sso } from '@/sso'
 import {
   LogoutOutlined,
   MenuFoldOutlined,
@@ -55,6 +56,16 @@ export default function HeaderBar({
   }
 
   const userMenuItems: MenuProps['items'] = [
+    {
+      key: 'switch',
+      label: '切换到业务系统',
+      onClick: () => {
+        setOpen(false)
+        void sso.switchApp().catch((error: unknown) => {
+          message.error(error instanceof Error ? error.message : '切换系统失败')
+        })
+      }
+    },
     {
       key: 'logout',
       icon: <LogoutOutlined />,

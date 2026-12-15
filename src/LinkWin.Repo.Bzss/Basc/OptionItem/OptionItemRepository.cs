@@ -14,8 +14,9 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
         : base(fsql, currentUser) { }
 
     public Task<OptionItem?> GetAsync(long id) => GetByIdAsync(id);
-    public Task<long> InsertAsync(OptionItem entity) =>
-        OptionKindRepository.WithActiveKindAsync(Fsql, entity.KindId, transaction =>
+    public async Task<long> InsertAsync(OptionItem entity)
+    {
+        var id=await OptionKindRepository.WithActiveKindAsync(Fsql, entity.KindId, transaction =>
         {
             entity.CreatorId = Current.UserId;
             entity.CreatorNic = Current.UserNic;
@@ -23,10 +24,17 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
             entity.IsDeleted = false;
             return Fsql.Insert(entity).WithTransaction(transaction).ExecuteIdentityAsync();
         });
+        entity.Id=id;
+        AuditChanges.Record(null,entity);
+        return id;
+    }
 
-    public Task<int> UpdateAsync(OptionItem entity) =>
-        OptionKindRepository.WithActiveKindAsync(Fsql, entity.KindId, async transaction =>
+    public async Task<int> UpdateAsync(OptionItem entity)
+    {
+        OptionItem? before=null;
+        var result=await OptionKindRepository.WithActiveKindAsync(Fsql, entity.KindId, async transaction =>
         {
+            before=await Fsql.Select<OptionItem>().WithTransaction(transaction).Where(x=>x.Id==entity.Id).ForUpdate().FirstAsync();
             entity.UpdaterId = Current.UserId;
             entity.UpdaterNic = Current.UserNic;
             entity.UpdateTime = DateTime.UtcNow;
@@ -34,6 +42,9 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
                 .SetSource(entity).Where(x => !x.IsDeleted).ExecuteAffrowsAsync();
             return count > 0 ? count : throw new BusinessException("选项项不存在", 404);
         });
+        AuditChanges.Record(before,entity);
+        return result;
+    }
 
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 

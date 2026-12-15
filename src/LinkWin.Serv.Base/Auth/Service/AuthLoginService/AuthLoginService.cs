@@ -25,7 +25,7 @@ public class AuthLoginService : IAuthLoginService
         _current = current;
     }
 
-    public async Task<LoginResultDto> LoginAsync(LoginDto dto)
+    public async Task<User> AuthenticateAsync(LoginDto dto)
     {
         var account = dto.UserName.Trim();
         var user = await ResolveUserByAccountAsync(account)
@@ -34,8 +34,13 @@ public class AuthLoginService : IAuthLoginService
         if (!PasswordHelper.Verify(dto.Password, user.PwdSalt, user.Password))
             throw new BusinessException("用户名或密码错误");
 
-        var minutes = _cfg.GetValue<int?>("Jwt:AccessTokenMinutes") ?? 120;
-        var token = IssueJwt(user.Id, user.NickName, TimeSpan.FromMinutes(minutes));
+        return user;
+    }
+
+    public LoginResultDto Issue(User user, Guid sessionId, string appsCode, long appId, string appName)
+    {
+        var minutes = Math.Clamp(_cfg.GetValue<int?>("Jwt:AccessTokenMinutes") ?? 15, 3, 60);
+        var token = IssueJwt(user.Id, user.NickName, TimeSpan.FromMinutes(minutes), sessionId, appsCode, user.UserName, appId, appName);
         return new LoginResultDto
         {
             Token = token,
@@ -69,7 +74,7 @@ public class AuthLoginService : IAuthLoginService
         await _userRepo.UpdateAsync(user);
     }
 
-    string IssueJwt(long userId, string nic, TimeSpan ttl)
+    string IssueJwt(long userId, string nic, TimeSpan ttl, Guid sessionId, string appsCode, string account, long appId, string appName)
     {
         var secret = _cfg["Jwt:SecretKey"];
         if (string.IsNullOrWhiteSpace(secret))
@@ -78,6 +83,11 @@ public class AuthLoginService : IAuthLoginService
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
         var claims = new List<Claim>
         {
+            new("sid", sessionId.ToString("N")),
+            new("app", appsCode),
+            new("account", account),
+            new("app_id", appId.ToString()),
+            new("app_name", appName),
             new("sub", userId.ToString()),
             new("nic", nic ?? "")
         };

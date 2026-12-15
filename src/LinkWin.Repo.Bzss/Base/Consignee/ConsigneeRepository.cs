@@ -57,8 +57,11 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
             CreatorNic = Current.UserNic,
             CreateTime = now
         }).ToList();
-        await Fsql.Insert(rows).WithTransaction(tx).ExecuteAffrowsAsync();
+        var inserted=await Fsql.Insert(rows).WithTransaction(tx).ExecuteInsertedAsync();
         unit.Commit();
+        entity.Id=id;
+        AuditChanges.Record(null,entity);
+        foreach(var row in inserted) AuditChanges.Record(null,row);
         return id;
     }
 
@@ -71,6 +74,7 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
             .FirstAsync();
         if (entity == null) return 0;
         var now = DateTime.UtcNow;
+        var files=await Fsql.Select<ConsigneeCr>().WithTransaction(tx).Where(x=>x.ConsigneeId==id && !x.IsDeleted).ToListAsync();
         await Fsql.Update<Consignee>().WithTransaction(tx)
             .Set(x => x.IsDeleted, true)
             .Set(x => x.DeleterId, Current.UserId)
@@ -86,6 +90,21 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
             .Where(x => x.ConsigneeId == id && !x.IsDeleted)
             .ExecuteAffrowsAsync();
         unit.Commit();
+        var prior=AuditChanges.Copy(entity);
+        entity.IsDeleted=true;
+        entity.DeleterId=Current.UserId;
+        entity.DeleterNic=Current.UserNic;
+        entity.DeleteTime=now;
+        AuditChanges.Record(prior,entity);
+        foreach(var file in files)
+        {
+            var old=AuditChanges.Copy(file);
+            file.IsDeleted=true;
+            file.DeleterId=Current.UserId;
+            file.DeleterNic=Current.UserNic;
+            file.DeleteTime=now;
+            AuditChanges.Record(old,file);
+        }
         return 1;
     }
 
@@ -106,6 +125,8 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
         entity.UpdaterId = Current.UserId;
         entity.UpdaterNic = Current.UserNic;
         entity.UpdateTime = DateTime.UtcNow;
-        await Fsql.Update<ConsigneeCr>().SetSource(entity).ExecuteAffrowsAsync();
+        var before=await GetFileAsync(entity.Id);
+        if(await Fsql.Update<ConsigneeCr>().SetSource(entity).ExecuteAffrowsAsync()>0)
+            AuditChanges.Record(before,entity);
     }
 }

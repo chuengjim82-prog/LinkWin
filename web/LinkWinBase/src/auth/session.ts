@@ -1,4 +1,3 @@
-import { loginRecovery } from './recovery'
 import { withSessionLock, type SessionLock } from './sessionLock'
 
 export const TOKEN_KEY = 'linkwin-token'
@@ -278,17 +277,16 @@ export function createSessionStore(
   }
 }
 
+// Only this page owns the access token. Reloading restores from the gateway cookie.
+const memory = new Map<string, string>()
 const sessionStore = createSessionStore(
-  () => localStorage,
-  (previous, next) => {
-    // 跨标签页变化必须静默同步，不消费或继承旧账号的恢复目标。
-    loginRecovery.clear()
-    const before = previous.record
-    const after = next.record
-    if (after?.status !== 'authenticated') window.location.replace('#/login')
-    else if (before?.status !== 'authenticated' || before.user.userName !== after.user.userName)
-      window.location.replace('#/home')
-  }
+  () => ({
+    getItem: key => memory.get(key) ?? null,
+    setItem: (key, value) => { memory.set(key, value) },
+    removeItem: key => { memory.delete(key) }
+  }),
+  undefined,
+  async work => work()
 )
 
 export const initializeSession = sessionStore.initialize
@@ -297,23 +295,4 @@ export const isCurrentRequestSession = sessionStore.isCurrent
 export const assertCurrentRequestSession = sessionStore.assertCurrent
 export const saveSession = sessionStore.login
 export const clearSession = sessionStore.clear
-
-export function subscribeSession(listener: () => void) {
-  const unsubscribe = sessionStore.subscribe(listener)
-  const onStorage = (event: StorageEvent) => {
-    if (event.key !== SESSION_KEY && event.key !== null) return
-    try {
-      if (event.storageArea !== localStorage) return
-    } catch {
-      /* 同步函数会报告读取失败。 */
-    }
-    sessionStore.synchronize()
-  }
-  window.addEventListener('storage', onStorage)
-  // 补上 render 与订阅之间发生的存储变化。
-  void sessionStore.initialize().then(() => sessionStore.synchronize())
-  return () => {
-    unsubscribe()
-    window.removeEventListener('storage', onStorage)
-  }
-}
+export const subscribeSession = sessionStore.subscribe

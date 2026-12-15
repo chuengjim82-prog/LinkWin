@@ -14,9 +14,10 @@ builder.Configuration.AddJsonFile("ocelot.json", optional: false, reloadOnChange
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
+    options.AddPolicy("Frontends", policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+            .AllowCredentials()
             .AllowAnyMethod()
             .AllowAnyHeader();
     });
@@ -53,13 +54,20 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 app.UseRouting();
-app.UseCors("AllowAll");
+app.Use(async (context,next) =>
+{
+    var id = Guid.NewGuid().ToString("N");
+    context.Request.Headers["X-LinkWin-Trace"] = id;
+    context.Request.Headers["X-LinkWin-Client"] = context.Connection.RemoteIpAddress?.ToString();
+    context.Response.Headers["X-LinkWin-Trace"] = id;
+    await next();
+});
+app.UseCors("Frontends");
 app.UseAuthentication();
 app.UseMiddleware<GatewayJwtEnforcementMiddleware>();
 
 app.UseSwaggerUI(c =>
 {
-    c.SwaggerEndpoint("/auth/swagger/v1/swagger.json", "Auth API");
     c.SwaggerEndpoint("/base/swagger/v1/swagger.json", "Base API");
     c.SwaggerEndpoint("/bzss/swagger/v1/swagger.json", "Bzss API");
     c.SwaggerEndpoint("/file/swagger/v1/swagger.json", "File API");

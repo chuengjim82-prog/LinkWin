@@ -14,5 +14,17 @@ public class RbacController : ControllerBase
     public RbacController(IMenuTreeService menu) => _menu = menu;
 
     [HttpGet("menus")]
-    public Task<List<MenuTreeDto>> Menus([FromQuery] string? appsCode) => _menu.GetMenuTreeAsync(appsCode);
+    public async Task<List<MenuTreeDto>> Menus([FromQuery] string? appsCode)
+    {
+        var tree = await _menu.GetMenuTreeAsync(appsCode);
+        if (HttpContext.Items["grants"] is not List<LinkWin.Api.Base.Infrastructure.AppGrant> grants || !grants.Any(x=>x.IsAdmin))
+            RemoveLogs(tree);
+        return tree;
+    }
+
+    private static void RemoveLogs(List<MenuTreeDto> nodes)
+    {
+        nodes.RemoveAll(x=>x.MenuName=="系统日志" || x.MenuUrl.StartsWith("/logs/", StringComparison.OrdinalIgnoreCase));
+        foreach (var node in nodes) RemoveLogs(node.Children);
+    }
 }

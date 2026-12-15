@@ -1,5 +1,6 @@
 import { ApiError, api, resolveUrl } from '@/api'
-import { clearSession, readSession } from '@/session'
+import { clearSession } from '@/session'
+import { sso } from '@/sso'
 
 export type FormFileTarget = {
   bucketName: string
@@ -54,7 +55,7 @@ export function formFileUrl(id: number) {
 
 export async function fetchFormFileContent(id: number) {
   const headers = new Headers()
-  const token = readSession()?.token
+  const token = await sso.token()
   if (token) headers.set('Authorization', `Bearer ${token}`)
   const response = await fetch(resolveUrl(`/file/api/file/files/${id}/content`), { headers })
   if (response.status === 401) {
@@ -136,11 +137,11 @@ async function uploadInChunks(
   return completed
 }
 
-function send<T>(path: string, body: FormData, onProgress?: (loaded: number, total: number) => void) {
+async function send<T>(path: string, body: FormData, onProgress?: (loaded: number, total: number) => void) {
+  const token = await sso.token()
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', resolveUrl(path))
-    const token = readSession()?.token
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
     if (onProgress) {
       xhr.upload.onprogress = (event) => {

@@ -22,7 +22,9 @@ public partial class OptionKindRepository : RepositoryBase<OptionKind>, IOptionK
         entity.UpdaterId = Current.UserId;
         entity.UpdaterNic = Current.UserNic;
         entity.UpdateTime = DateTime.UtcNow;
+        var original = await GetAsync(entity.Id);
         var count = await Fsql.Update<OptionKind>().SetSource(entity).Where(x => !x.IsDeleted).ExecuteAffrowsAsync();
+        if(count>0) AuditChanges.Record(original,entity);
         return count > 0 ? count : throw new BusinessException("选项类别不存在", 404);
     }
 
@@ -39,10 +41,10 @@ public partial class OptionKindRepository : RepositoryBase<OptionKind>, IOptionK
             .Set(x => x.DeleterNic, Current.UserNic)
             .Set(x => x.DeleteTime, DateTime.UtcNow)
             .ExecuteAffrowsAsync();
-    });
+    }, deleting:true);
 
     // 删除类型和写入选项项先锁同一条类型记录，避免在检查与写入之间留下无归属的项。
-    internal static async Task<T> WithActiveKindAsync<T>(IFreeSql orm, long id, Func<DbTransaction, Task<T>> write)
+    internal static async Task<T> WithActiveKindAsync<T>(IFreeSql orm, long id, Func<DbTransaction, Task<T>> write, bool deleting=false)
     {
         using var unit = orm.CreateUnitOfWork();
         var transaction = unit.GetOrBeginTransaction();
@@ -51,6 +53,12 @@ public partial class OptionKindRepository : RepositoryBase<OptionKind>, IOptionK
         if (type == null) throw new BusinessException("选项类别不存在或已删除，请刷新后重试", 404);
         var result = await write(transaction);
         unit.Commit();
+        if(result is int count && count>0 && deleting)
+        {
+            var original=AuditChanges.Copy(type);
+            type.IsDeleted=true;
+            AuditChanges.Record(original,type);
+        }
         return result;
     }
 

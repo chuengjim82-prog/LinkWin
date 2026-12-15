@@ -1,9 +1,14 @@
 import { appsCode } from '@/branding'
-import { apiGet, apiPost, invalidApiResponse } from './request'
-import type { LoginRequest, LoginResult, MenuNode } from '@/types/auth'
+import { apiGet, invalidApiResponse } from './request'
+import { sso } from '@/sso'
+import { message } from 'antd'
+import type { MenuNode } from '@/types/auth'
 
 export async function login(userName: string, password: string) {
-  const result = await apiPost<LoginResult, LoginRequest>('/auth/login', { userName, password })
+  const result = await sso.login({ userName, password }).catch((error: unknown) => {
+    message.error(error instanceof Error ? error.message : '登录失败')
+    throw error
+  })
   if (
     !result ||
     typeof result.token !== 'string' ||

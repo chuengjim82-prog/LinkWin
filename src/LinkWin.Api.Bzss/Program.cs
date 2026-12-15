@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using LinkWin.Api.Shared.Filters;
+using LinkWin.Api.Shared.Logging;
 using LinkWin.Api.Shared.Middlewares;
 using LinkWin.Api.Shared.Services;
 using LinkWin.Repository;
@@ -27,6 +28,7 @@ builder.Services.AddKeyedSingleton<IFreeSql>(DbKeys.Bzss, (sp, _) =>
     FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Bzss", DbKeys.Bzss));
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddLinkWinLogs(builder.Configuration, "Bzss");
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
 
 builder.Services.AddLinkWinRepositories(typeof(OptionKindRepository).Assembly);
@@ -56,6 +58,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddHttpClient("sso", c => c.Timeout = TimeSpan.FromSeconds(6))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false });
 
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>())
@@ -85,6 +89,7 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+app.UseMiddleware<AccessLogMiddleware>();
 app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseCors();
 
@@ -95,6 +100,18 @@ if (builder.Configuration.GetValue<bool>("Swagger:Enabled"))
 }
 
 app.UseAuthentication();
+app.UseMiddleware<SessionValidationMiddleware>();
+app.Use(async (ctx, next) =>
+{
+    // Base uses shared master data under /api/base and /api/basc.
+    if (ctx.User.Identity?.IsAuthenticated == true && ctx.User.FindFirst("app")?.Value != "BZSS"
+        && !ctx.Request.Path.StartsWithSegments("/api/base") && !ctx.Request.Path.StartsWithSegments("/api/basc"))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next();
+});
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");

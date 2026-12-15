@@ -1,4 +1,5 @@
-import { clearSession, readSession } from './session'
+import { clearSession } from './session'
+import { sso } from './sso'
 
 type Envelope<T> = {
   code?: number
@@ -24,11 +25,11 @@ export function resolveUrl(path: string) {
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
-  const token = readSession()?.token
+  const token = await sso.token()
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const response = await fetch(resolveUrl(path), { ...init, headers })
-  const body = (await response.json()) as Envelope<T>
+  const body = (await response.json().catch(() => ({}))) as Envelope<T>
   if (response.status === 401 || body.code === 401) {
     clearSession()
     throw new ApiError(body.message || '登录已失效', 401)

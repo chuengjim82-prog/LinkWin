@@ -1,4 +1,5 @@
 using FreeSql;
+using LinkWin.Repository;
 using LinkWin.Ent.File;
 
 namespace LinkWin.Repo.File;
@@ -19,12 +20,32 @@ public class FileRepository
         return entity;
     }
 
-    public Task<long> InsertAsync<T>(T entity) where T : class => _db.Insert(entity).ExecuteIdentityAsync();
+    public async Task<long> InsertAsync<T>(T entity) where T : class
+    {
+        var id = await _db.Insert(entity).ExecuteIdentityAsync();
+        AuditChanges.Record(null,entity,id);
+        return id;
+    }
 
-    public Task<int> UpdateAsync<T>(T entity) where T : class => _db.Update<T>().SetSource(entity).ExecuteAffrowsAsync();
+    public async Task<int> UpdateAsync<T>(T entity) where T : class
+    {
+        var before = AuditChanges.Sink==null ? null : await GetAsync<T>(entity);
+        var count = await _db.Update<T>().SetSource(entity).ExecuteAffrowsAsync();
+        if(count>0) AuditChanges.Record(before,entity);
+        return count;
+    }
 
-    public Task<int> DeleteAsync<T>(object id) where T : class => _db.Delete<T>(id).ExecuteAffrowsAsync();
+    public async Task<int> DeleteAsync<T>(object id) where T : class
+    {
+        var rows=await _db.Delete<T>(id).ExecuteDeletedAsync();
+        foreach(var row in rows) AuditChanges.Record(row,null);
+        return rows.Count;
+    }
 
-    public Task<int> DeleteChunksAsync(long sessionId) =>
-        _db.Delete<UploadChunk>().Where(x => x.SessionId == sessionId).ExecuteAffrowsAsync();
+    public async Task<int> DeleteChunksAsync(long sessionId)
+    {
+        var rows=await _db.Delete<UploadChunk>().Where(x=>x.SessionId==sessionId).ExecuteDeletedAsync();
+        foreach(var row in rows) AuditChanges.Record(row,null);
+        return rows.Count;
+    }
 }

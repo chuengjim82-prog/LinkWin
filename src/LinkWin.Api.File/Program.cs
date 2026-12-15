@@ -4,6 +4,7 @@ using FreeSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using LinkWin.Api.Shared.Filters;
+using LinkWin.Api.Shared.Logging;
 using LinkWin.Api.File.Infrastructure;
 using LinkWin.Api.Shared.Middlewares;
 using LinkWin.Api.File.Services;
@@ -51,6 +52,7 @@ if (!Path.IsPathRooted(storageRoot))
 var objectStore = RoutingObjectStore.Create(storageRoot, storage);
 builder.Services.AddSingleton<IObjectStore>(objectStore);
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddLinkWinLogs(builder.Configuration, "File");
 builder.Services.AddScoped<ICurrentOperator, CurrentOperator>();
 builder.Services.AddScoped<FileRepository>();
 builder.Services.AddScoped<IBucketService, BucketService>();
@@ -90,6 +92,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddHttpClient("sso", c => c.Timeout = TimeSpan.FromSeconds(6))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false });
 
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
@@ -100,16 +104,18 @@ builder.Services.AddSwaggerGen(c => c.SwaggerDoc("v1", new() { Title = "LinkWin.
 builder.Services.AddHealthChecks().AddSqlServer(connection, name: "LwFile");
 
 var app = builder.Build();
+app.UseMiddleware<AccessLogMiddleware>();
 app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseCors();
 app.UseAuthentication();
+app.UseMiddleware<SessionValidationMiddleware>();
 app.UseAuthorization();
 if (builder.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.MapControllers();
+app.MapControllers().RequireAuthorization();
 app.MapHealthChecks("/health");
 Log.Information("对象存储: {Summary}", objectStore.Summary);
 Log.Information("LinkWin.Api.File starting on {Url}", "http://localhost:6604");

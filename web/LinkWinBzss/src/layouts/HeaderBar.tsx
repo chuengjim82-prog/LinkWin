@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Breadcrumb, Button, Dropdown } from 'antd'
+import { Breadcrumb, Button, Dropdown, message } from 'antd'
+import { sso } from '@/sso'
 import {
   LogoutOutlined,
   MenuFoldOutlined,
@@ -10,7 +11,7 @@ import {
 } from '@ant-design/icons'
 import type { BreadcrumbProps, MenuProps } from 'antd'
 import ThemeSwitch from '@/components/ThemeSwitch'
-import { clearSession, readSession } from '@/session'
+import { readSession } from '@/session'
 import styles from './HeaderBar.module.css'
 
 export default function HeaderBar({
@@ -35,13 +36,23 @@ export default function HeaderBar({
 
   const userMenuItems: MenuProps['items'] = [
     {
+      key: 'switch',
+      label: '切换到管理后台',
+      onClick: () => {
+        setOpen(false)
+        void sso.switchApp().catch((error: unknown) => {
+          message.error(error instanceof Error ? error.message : '切换系统失败')
+        })
+      }
+    },
+    {
       key: 'logout',
       icon: <LogoutOutlined />,
       label: '退出登录',
       onClick: () => {
         setOpen(false)
-        clearSession()
-        navigate('/login', { replace: true })
+        void sso.logout().then(() => navigate('/login', { replace: true }))
+          .catch(() => message.error('退出失败，请检查网络后重试'))
       }
     }
   ]

@@ -1,0 +1,69 @@
+using FreeSql;
+using LinkWin.Dtos.Logs;
+using LinkWin.Ent.Logs;
+using LinkWin.Repository;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace LinkWin.Repo.Logs;
+
+public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db)
+{
+    public async Task SaveAsync(IEnumerable<LogEntry> rows)
+    {
+        foreach (var group in rows.GroupBy(r => r.GetType()))
+        {
+            switch (group.First())
+            {
+                case LoginLog: await Insert(group.Cast<LoginLog>().ToList()); break;
+                case AccessLog: await Insert(group.Cast<AccessLog>().ToList()); break;
+                case OperationLog: await Insert(group.Cast<OperationLog>().ToList()); break;
+                case ExceptionLog: await Insert(group.Cast<ExceptionLog>().ToList()); break;
+                case DataChangeLog: await Insert(group.Cast<DataChangeLog>().ToList()); break;
+            }
+        }
+    }
+
+    private async Task Insert<T>(List<T> batch) where T : LogEntry
+    {
+        var ids = batch.Select(x => x.EventId).ToArray();
+        var existing = await db.Select<T>().Where(x => ids.Contains(x.EventId)).ToListAsync(x => x.EventId);
+        var pending = batch.Where(row => !existing.Contains(row.EventId)).DistinctBy(row => row.EventId).ToList();
+        if (pending.Count > 0) await db.Insert(pending).ExecuteAffrowsAsync();
+    }
+
+    public async Task<T?> Detail<T>(long id) where T : LogEntry =>
+        await db.Select<T>().Where(x => x.Id == id).FirstAsync();
+
+    public async Task<(long Total, List<LogSummary> Items)> List<T>(LogQuery q, DateTime from, DateTime to) where T : LogEntry
+    {
+        // All identifiers come from the fixed mapping; request values are parameters.
+        var (table, category, summary, source, result) = typeof(T).Name switch
+        {
+            nameof(AccessLog) => ("Access","RequestMethod","RequestPath","ServiceName","IsSuccess, StatusCode, ElapsedMs"),
+            nameof(OperationLog) => ("Operation","OperationType","OperationName","ModuleName","IsSuccess"),
+            nameof(LoginLog) => ("Login","LoginType","FailReason","BrowserName","IsSuccess"),
+            nameof(ExceptionLog) => ("Exception","ExceptionType","ExceptionMessage","RequestPath","CAST(0 AS bit) IsSuccess"),
+            nameof(DataChangeLog) => ("DataChange","ChangeType","TableName","DatabaseName","CAST(NULL AS bit) IsSuccess"),
+            _ => throw new ArgumentException("Unsupported log type")
+        };
+        var where = $"FROM dbo.tb_Logs_{table} WHERE CreateTime >= @fromTime AND CreateTime < @toTime";
+        if (!string.IsNullOrWhiteSpace(q.AppsCode)) where += " AND AppsCode=@apps";
+        if (!string.IsNullOrWhiteSpace(q.TraceId)) where += " AND TraceId=@trace";
+        if (q.UserId.HasValue) where += " AND UserId=@uid";
+        if (!string.IsNullOrWhiteSpace(q.UserName)) where += " AND (CHARINDEX(@account,UserName)>0 OR CHARINDEX(@account,NickName)>0)";
+        if (!string.IsNullOrWhiteSpace(q.Keyword))
+            where += $" AND (CHARINDEX(@kw,{category})>0 OR CHARINDEX(@kw,{summary})>0 OR CHARINDEX(@kw,{source})>0 OR CHARINDEX(@kw,ClientIp)>0 OR CHARINDEX(@kw,ServiceName)>0)";
+        if (q.IsSuccess.HasValue && table is "Login" or "Operation" or "Access") where += " AND IsSuccess=@success";
+        if (table=="Access" && !string.IsNullOrWhiteSpace(q.RequestMethod)) where += " AND RequestMethod=@method";
+        var args = new { fromTime=from, toTime=to, apps=q.AppsCode, trace=q.TraceId, uid=q.UserId,
+            account=q.UserName, kw=q.Keyword, success=q.IsSuccess, method=q.RequestMethod, skip=(q.Page-1)*q.Size, take=q.Size };
+        var total = Convert.ToInt64(await db.Ado.ExecuteScalarAsync("SELECT COUNT_BIG(*) "+where,args));
+        var rows = await db.Ado.QueryAsync<LogSummary>($"""
+            SELECT Id,CreateTime,TraceId,AppsCode,AppsName,UserName,NickName,ServiceName,ClientIp,
+                {category} Category, {summary} Summary, {source} Source, {result}
+            {where} ORDER BY CreateTime DESC,Id DESC OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY
+            """,args);
+        foreach (var row in rows) row.CreateTime=DateTime.SpecifyKind(row.CreateTime,DateTimeKind.Utc);
+        return (total,rows);
+    }
+}

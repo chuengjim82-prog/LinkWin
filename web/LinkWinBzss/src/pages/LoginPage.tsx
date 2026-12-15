@@ -5,8 +5,8 @@ import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icon
 import yard from '@/assets/port-container-trucks.jpg'
 import ThemeSwitch from '@/components/ThemeSwitch'
 import { useTheme } from '@/store/theme'
-import { api } from '@/api'
-import { readSession, writeSession } from '@/session'
+import { sso } from '@/sso'
+import { readSession } from '@/session'
 import { loginAppearances, loginInputConfig } from './loginTheme'
 import styles from './LoginPage.module.css'
 import {
@@ -17,11 +17,6 @@ import {
   type LoginCredentials
 } from './rememberedCredentials'
 
-type LoginResult = {
-  token: string
-  userName: string
-  nickName: string
-}
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -62,10 +57,7 @@ export function LoginPage() {
     submittingRef.current = true
     setLoading(true)
     try {
-      const data = await api<LoginResult>('/auth/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify(values)
-      })
+      await sso.login(values)
       if (!mountedRef.current) return
       const selection = rememberSelectionRef.current
       if (selection.checked) {
@@ -80,7 +72,6 @@ export function LoginPage() {
           if (mountedRef.current) message.warning('记住密码失败，请检查浏览器存储设置')
         }
       }
-      writeSession(data)
       message.success('登录成功')
       navigate('/currencies', { replace: true })
     } catch (error) {

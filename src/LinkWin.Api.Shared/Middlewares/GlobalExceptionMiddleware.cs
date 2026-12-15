@@ -37,6 +37,7 @@ public class GlobalExceptionMiddleware
         }
         catch (Exception ex)
         {
+            ctx.Items["log.exception"] = ex;
             _logger.LogError(ex, "Unhandled exception");
             await Write(ctx, 500, "服务器内部错误");
         }
@@ -44,6 +45,7 @@ public class GlobalExceptionMiddleware
 
     static async Task Write(HttpContext ctx, int code, string message)
     {
+        ctx.Items["log.code"] = code;
         ctx.Response.ContentType = "application/json";
         ctx.Response.StatusCode = code switch { 401 => 401, 403 => 403, 404 => 404, 4011 => 401, _ => 200 };
         var body = JsonSerializer.Serialize(new ApiResult

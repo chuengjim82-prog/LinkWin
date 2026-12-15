@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\LinkWin.Core\LinkWin.Core.csproj" />
     <ProjectReference Include="..\LinkWin.Repository\LinkWin.Repository.csproj" />
+    <ProjectReference Include="../LinkWin.Serv.Logs/LinkWin.Serv.Logs.csproj" />
   </ItemGroup>
 
   <ItemGroup>

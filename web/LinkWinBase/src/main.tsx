@@ -1,4 +1,7 @@
 import { StrictMode } from 'react'
+import { sso } from './sso'
+import { message } from 'antd'
+import { initializeSession, saveSession, SESSION_KEY, TOKEN_KEY, ACCOUNT_KEY } from './auth/session'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { installErrorNotice } from './feedback/errorNotice'
@@ -9,8 +12,20 @@ installErrorNotice()
 const root = document.getElementById('root')
 if (!root) throw new Error('页面缺少 root 挂载节点')
 
-createRoot(root).render(
+async function restore() {
+  try {
+    for (const key of [SESSION_KEY, TOKEN_KEY, ACCOUNT_KEY]) localStorage.removeItem(key)
+  } catch { /* browser storage may be disabled */ }
+  const session = await initializeSession()
+  const login = await sso.start()
+  if (login) await saveSession({ userName: login.userName, nickName: login.nickName }, login.token, session)
+}
+
+const appRoot = createRoot(root)
+void restore().catch((error: unknown) => {
+  message.warning(error instanceof Error ? error.message : '恢复登录失败，请重新登录')
+}).finally(() => appRoot.render(
   <StrictMode>
     <App />
   </StrictMode>
-)
+))

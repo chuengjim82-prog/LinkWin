@@ -1,3 +1,4 @@
+import { sso } from '@/sso'
 import axios, {
   type AxiosInstance,
   type AxiosResponse,
@@ -69,6 +70,7 @@ async function handleUnauthorized(config: object | undefined) {
   if (!isCurrentRequestSession(session)) return true
   if (session.record?.status !== 'authenticated') return false
 
+  sso.reset()
   const userName = session.record.user.userName
   try {
     const result = await clearSession(session, () => {
@@ -90,7 +92,7 @@ async function handleUnauthorized(config: object | undefined) {
 
 function bindApiClient(client: AxiosInstance) {
   client.interceptors.request.use(
-    (config: InternalAxiosRequestConfig<unknown, unknown>) => {
+    async (config: InternalAxiosRequestConfig<unknown, unknown>) => {
       // 业务接口路径已包含网关前缀，避免再拼接 /base/api。
       if (client === request && config.url?.startsWith('/bzss/api/')) {
         const origin = apiOrigin()
@@ -100,14 +102,13 @@ function bindApiClient(client: AxiosInstance) {
       assertCurrentRequestSession(session)
       requestSessions.set(config, session)
       if (session.record?.status === 'authenticated') {
-        config.headers.Authorization = `Bearer ${session.record.token}`
+        const token = await sso.token()
+        assertCurrentRequestSession(session)
+        if (!token) throw new StaleSessionError()
+        config.headers.Authorization = `Bearer ${token}`
       }
       return config
-    },
-    (error: unknown) => {
-      throw error
-    },
-    { synchronous: true }
+    }
   )
   client.interceptors.response.use(handleApiResponse, handleApiError)
 }

@@ -10,10 +10,15 @@ export default defineConfig({
     }
   },
   server: {
+    fs: { allow: [import.meta.dirname, path.resolve(import.meta.dirname, '../shared')] },
     host: '127.0.0.1',
     port: 6680,
     strictPort: true,
     proxy: {
+      '/base/api': {
+        target: 'http://localhost:6600',
+        changeOrigin: true
+      },
       '/bzss/api': {
         target: 'http://localhost:6600',
         changeOrigin: true

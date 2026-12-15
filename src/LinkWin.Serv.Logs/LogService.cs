@@ -1,0 +1,21 @@
+using LinkWin.Core.Dtos;
+using LinkWin.Dtos.Logs;
+using LinkWin.Ent.Logs;
+using LinkWin.Repo.Logs;
+
+namespace LinkWin.Serv.Logs;
+
+public sealed class LogService(LogRepository repo)
+{
+    public async Task<PagedResult<LogSummary>> List<T>(LogQuery q) where T : LogEntry
+    {
+        var to = q.End?.UtcDateTime ?? DateTime.UtcNow;
+        var from = q.Start?.UtcDateTime ?? to.AddDays(-7);
+        if (from>=to) throw new BusinessException("结束时间必须晚于开始时间");
+        var (total,items) = await repo.List<T>(q,from,to);
+        return new PagedResult<LogSummary> { Total=total, Items=items };
+    }
+
+    public async Task<T> Detail<T>(long id) where T : LogEntry =>
+        await repo.Detail<T>(id) ?? throw new BusinessException("日志不存在",404);
+}

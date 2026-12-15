@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using LinkWin.Api.Shared.Filters;
+using LinkWin.Api.Shared.Logging;
 using LinkWin.Api.Base.Infrastructure;
 using LinkWin.Api.Shared.Middlewares;
 using LinkWin.Api.Shared.Services;
@@ -27,6 +28,8 @@ builder.Services.AddKeyedSingleton<IFreeSql>(DbKeys.Base, (sp, _) =>
     FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "Base", DbKeys.Base));
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddLinkWinLogs(builder.Configuration, "Base");
+builder.Services.AddScoped<SsoSessions>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
 
@@ -60,6 +63,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o =>
     {
         o.MapInboundClaims = false;
+        o.Events = new JwtBearerEvents { OnTokenValidated = SsoGuard.Validate };
         o.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true, ValidIssuer = jwt["Issuer"],
@@ -69,7 +73,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = "nic", RoleClaimType = "role"
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options => options.AddPolicy("LogsAdmin", policy =>
+    policy.RequireAuthenticatedUser().RequireClaim("app", "BASE").RequireAssertion(ctx =>
+        ctx.Resource is HttpContext http && http.Items["grants"] is List<AppGrant> grants && grants.Any(x => x.IsAdmin))));
 
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>())
@@ -97,6 +103,7 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+app.UseMiddleware<AccessLogMiddleware>();
 app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseCors();
 
@@ -108,6 +115,7 @@ if (builder.Configuration.GetValue<bool>("Swagger:Enabled"))
 
 app.UseRateLimiter();
 app.UseAuthentication();
+app.Use(SsoGuard.Authorize);
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");

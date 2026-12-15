@@ -6,7 +6,7 @@
 
 - 首次安装依赖运行 `npm ci`。运行 `npm run dev` 后访问 `http://127.0.0.1:6680`。开发服务启用了 `strictPort`，端口被占用时启动会失败。
 - 运行 `npm run build` 可依次执行 TypeScript 严格类型检查和 Vite 生产构建。运行 `npm run preview` 可预览构建产物。本项目当前没有独立的 lint 或测试脚本。登录、会话失效与资源读写等行为需按改动范围另行验证。
-- 联调前核对 `.env.development` 的 `VITE_API_BASE_URL`，当前开发和生产配置都使用完整网关地址。登录请求走 `/auth/api`，业务请求走 `/bzss/api`。本地 Vite 代理只匹配 `/api/auth` 和 `/api`，仅清空网关地址无法将现有请求转发到后端。
+- 联调前核对 `.env.development` 的 `VITE_API_BASE_URL`。登录请求走 `/base/api/auth/login`，业务请求走 `/bzss/api`。网关地址为空时，Vite 将 `/base/api` 和 `/bzss/api` 转发到本地网关 6600。
 
 ## 资源页面与接口
 
