@@ -1,15 +1,7 @@
-namespace LinkWin.Service;
-
-/// <summary>Excel 导入结果</summary>
-public class ExcelImportResult
-{
-    public int SuccessCount { get; set; }
-    public int FailCount { get; set; }
-    public List<string> Errors { get; set; } = new();
-}
+namespace LinkWin.Excel;
 
 /// <summary>通用 Excel 导入服务</summary>
-public interface IExcelImportService : IService
+public interface IExcelImportService
 {
     /// <summary>
     /// 解析 Excel 流并返回组装好的实体列表

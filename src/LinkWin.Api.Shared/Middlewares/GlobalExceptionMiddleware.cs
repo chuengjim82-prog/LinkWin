@@ -25,33 +25,51 @@ public class GlobalExceptionMiddleware
 
     public async Task InvokeAsync(HttpContext ctx)
     {
-        try { await _next(ctx); }
-        catch (BusinessException ex)
+        try
         {
-            _logger.LogWarning(ex, "BusinessException: {Msg}", ex.Message);
-            await Write(ctx, ex.Code, ex.Message);
+            await _next(ctx);
         }
-        catch (UnauthorizedAccessException ex)
+        catch (Exception ex) when (ctx.RequestAborted.IsCancellationRequested
+                                   && ex is OperationCanceledException or IOException)
         {
-            await Write(ctx, 401, ex.Message);
+            ctx.Items["log.code"] = StatusCodes.Status499ClientClosedRequest;
+            if (!ctx.Response.HasStarted) ctx.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
         }
         catch (Exception ex)
         {
-            ctx.Items["log.exception"] = ex;
-            _logger.LogError(ex, "Unhandled exception");
-            await Write(ctx, 500, "服务器内部错误");
-        }
-    }
+            var (code, message) = ex switch
+            {
+                BusinessException business => (business.Code, business.Message),
+                UnauthorizedAccessException => (ApiCodes.Unauthorized, ex.Message),
+                _ => (ApiCodes.ServerError, "服务器内部错误")
+            };
+            ctx.Items["log.code"] = code;
+            if (ex is not (BusinessException or UnauthorizedAccessException))
+            {
+                ctx.Items["log.exception"] = ex;
+                _logger.LogError(ex, "Unhandled exception, TraceId {TraceId}", ctx.TraceIdentifier);
+            }
+            else if (ex is BusinessException)
+            {
+                _logger.LogWarning(ex, "BusinessException {Code}, TraceId {TraceId}", code, ctx.TraceIdentifier);
+            }
 
-    static async Task Write(HttpContext ctx, int code, string message)
-    {
-        ctx.Items["log.code"] = code;
-        ctx.Response.ContentType = "application/json";
-        ctx.Response.StatusCode = code switch { 401 => 401, 403 => 403, 404 => 404, 4011 => 401, _ => 200 };
-        var body = JsonSerializer.Serialize(new ApiResult
-        {
-            Code = code, Message = message, TraceId = ctx.TraceIdentifier
-        }, JsonOptions);
-        await ctx.Response.WriteAsync(body);
+            // 下载等响应已开始时交给宿主中止传输，避免在文件末尾追加 JSON。
+            if (ctx.Response.HasStarted) throw;
+            ctx.Response.Clear();
+            ctx.Response.StatusCode = code switch
+            {
+                ApiCodes.Unauthorized or ApiCodes.SessionInvalidated => StatusCodes.Status401Unauthorized,
+                ApiCodes.Forbidden => StatusCodes.Status403Forbidden,
+                ApiCodes.NotFound => StatusCodes.Status404NotFound,
+                ApiCodes.Conflict => StatusCodes.Status409Conflict,
+                ApiCodes.ServerError => StatusCodes.Status500InternalServerError,
+                _ => StatusCodes.Status200OK
+            };
+            await ctx.Response.WriteAsJsonAsync(new ApiResult
+            {
+                Code = code, Message = message, TraceId = ctx.TraceIdentifier
+            }, JsonOptions);
+        }
     }
 }

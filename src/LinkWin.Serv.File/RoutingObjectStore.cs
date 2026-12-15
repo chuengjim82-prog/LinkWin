@@ -52,6 +52,9 @@ public sealed class RoutingObjectStore : IObjectStore
     public Task<Stream> OpenReadAsync(string bucketName, string objectKey, CancellationToken ct = default) =>
         Resolve(bucketName).OpenReadAsync(bucketName, objectKey, ct);
 
+    public Task<StoredObject?> InspectAsync(string bucketName, string objectKey, CancellationToken ct = default) =>
+        Resolve(bucketName).InspectAsync(bucketName, objectKey, ct);
+
     public Task<bool> ExistsAsync(string bucketName, string objectKey, CancellationToken ct = default) =>
         Resolve(bucketName).ExistsAsync(bucketName, objectKey, ct);
 

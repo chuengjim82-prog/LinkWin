@@ -1,19 +1,18 @@
 using FreeSql;
-using Microsoft.Extensions.Configuration;
 using Serilog;
 
 namespace LinkWin.Repository;
 
 public static class FreeSqlFactory
 {
-    public static IFreeSql Create(IConfiguration configuration, string connectionKey, string logLabel)
+    public static IFreeSql Create(string connection, string logLabel, bool logSql)
     {
         var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.SqlServer, configuration[$"Db:{connectionKey}"]!)
+            .UseConnectionString(DataType.SqlServer, connection)
             .UseAutoSyncStructure(false)
             .Build();
 
-        if (configuration.GetValue<bool>("Db:LogSql"))
+        if (logSql)
         {
             fsql.Aop.CurdAfter += (_, e) =>
                 Log.Debug("[{Db}] ({Elapsed}ms) {Sql}", logLabel, e.ElapsedMilliseconds, e.Sql);

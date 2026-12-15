@@ -4,7 +4,7 @@ using LinkWin.Ent.File;
 
 namespace LinkWin.Repo.File;
 
-public class FileRepository
+public partial class FileRepository
 {
     private readonly IFreeSql _db;
 
@@ -38,13 +38,6 @@ public class FileRepository
     public async Task<int> DeleteAsync<T>(object id) where T : class
     {
         var rows=await _db.Delete<T>(id).ExecuteDeletedAsync();
-        foreach(var row in rows) AuditChanges.Record(row,null);
-        return rows.Count;
-    }
-
-    public async Task<int> DeleteChunksAsync(long sessionId)
-    {
-        var rows=await _db.Delete<UploadChunk>().Where(x=>x.SessionId==sessionId).ExecuteDeletedAsync();
         foreach(var row in rows) AuditChanges.Record(row,null);
         return rows.Count;
     }

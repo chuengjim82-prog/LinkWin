@@ -1,4 +1,4 @@
-namespace LinkWin.Service;
+namespace LinkWin.Excel;
 
 /// <summary>Excel 列定义</summary>
 public class ExcelColumn<T>
@@ -11,11 +11,4 @@ public class ExcelColumn<T>
 
     /// <summary>可选列宽（字符数），不设置则自动适应</summary>
     public double? Width { get; set; }
-}
-
-/// <summary>通用 Excel 导出服务</summary>
-public interface IExcelExportService
-{
-    /// <summary>生成 .xlsx 文件的字节数组</summary>
-    byte[] GenerateXlsx<T>(string sheetName, IList<ExcelColumn<T>> columns, IList<T> data);
 }

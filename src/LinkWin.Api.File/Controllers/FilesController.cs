@@ -25,10 +25,10 @@ public class FilesController : ControllerBase
     public Task<string> Address(long id) => _files.GetUrlAsync(id);
 
     [HttpGet("{id:long}/content")]
-    public async Task<IActionResult> Content(long id)
+    public async Task<IActionResult> Content(long id, CancellationToken ct)
     {
         var (file, bucket, objectKey) = await _files.OpenAsync(id);
-        var stream = await _store.OpenReadAsync(bucket.BucketName!, objectKey);
+        var stream = await _store.OpenReadAsync(bucket.BucketName!, objectKey, ct);
         return File(stream, string.IsNullOrWhiteSpace(file.FileType) ? "application/octet-stream" : file.FileType, file.FileNameO);
     }
 

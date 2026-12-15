@@ -35,6 +35,13 @@ public class LocalObjectStore : IObjectStore
         return Task.FromResult(stream);
     }
 
+    public async Task<StoredObject?> InspectAsync(string bucketName, string objectKey, CancellationToken ct = default)
+    {
+        var path = ObjectPath(bucketName, objectKey);
+        var info = new FileInfo(path);
+        return info.Exists ? new StoredObject(info.Length, await HashFileAsync(path, ct)) : null;
+    }
+
     public Task<bool> ExistsAsync(string bucketName, string objectKey, CancellationToken ct = default) =>
         Task.FromResult(System.IO.File.Exists(ObjectPath(bucketName, objectKey)));
 
@@ -79,25 +86,39 @@ public class LocalObjectStore : IObjectStore
     {
         var dir = PartDir(uploadId);
         if (!Directory.Exists(dir)) throw new BusinessException("分片上传不存在", 404);
-        var files = parts.Count > 0
-            ? parts.OrderBy(item => item.Number).Select(item => Path.Combine(dir, item.Number.ToString("D6"))).ToList()
-            : Directory.GetFiles(dir).OrderBy(Path.GetFileName, StringComparer.Ordinal).ToList();
-        if (files.Count == 0) throw new BusinessException("没有可合并的分片");
+        if (parts.Count == 0) throw new BusinessException("没有可合并的分片");
 
         var path = ObjectPath(bucketName, objectKey);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        await using (var output = System.IO.File.Create(path))
+        // 只在同一目录原子发布完整文件，重试时不会把半成品识别为已完成。
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
         {
-            foreach (var part in files)
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
+            var buffer = new byte[65536];
+            await using (var output = System.IO.File.Create(temp))
             {
-                await using var input = System.IO.File.OpenRead(part);
-                await input.CopyToAsync(output, ct);
+                using var partHash = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
+                foreach (var part in parts.OrderBy(p => p.Number))
+                {
+                    await using var input = System.IO.File.OpenRead(Path.Combine(dir, part.Number.ToString("D6")));
+                    int count;
+                    while ((count = await input.ReadAsync(buffer, ct)) > 0)
+                    {
+                        hash.AppendData(buffer, 0, count);
+                        partHash.AppendData(buffer, 0, count);
+                        await output.WriteAsync(buffer.AsMemory(0, count), ct);
+                    }
+                    if (!Convert.ToHexString(partHash.GetHashAndReset()).Equals(part.ETag, StringComparison.OrdinalIgnoreCase))
+                        throw new BusinessException($"第 {part.Number} 片内容校验失败");
+                }
             }
+            ct.ThrowIfCancellationRequested();
+            System.IO.File.Move(temp, path);
+            Directory.Delete(dir, true);
+            return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
         }
-
-        var etag = await HashFileAsync(path, ct);
-        Directory.Delete(dir, true);
-        return etag;
+        finally { System.IO.File.Delete(temp); }
     }
 
     public Task AbortMultipartAsync(string bucketName, string objectKey, string uploadId, CancellationToken ct = default)

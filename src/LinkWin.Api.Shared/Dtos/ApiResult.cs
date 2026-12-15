@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 namespace LinkWin.Api.Shared.Dtos;
 
 public class ApiResult
@@ -7,6 +8,6 @@ public class ApiResult
     public object? Data { get; set; }
     public string TraceId { get; set; } = "";
 
-    public static ApiResult Ok(object? data = null) => new() { Code = 0, Message = "OK", Data = data };
+    public static ApiResult Ok(object? data = null) => new() { Code = ApiCodes.Success, Message = "OK", Data = data };
     public static ApiResult Fail(int code, string message) => new() { Code = code, Message = message };
 }

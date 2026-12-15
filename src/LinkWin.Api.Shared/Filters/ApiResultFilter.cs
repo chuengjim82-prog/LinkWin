@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using LinkWin.Api.Shared.Dtos;
@@ -21,14 +22,15 @@ public class ApiResultFilter : IAsyncResultFilter
         switch (context.Result)
         {
             // 已经是 ApiResult，放行
-            case ObjectResult o when o.Value is ApiResult:
+            case ObjectResult { Value: ApiResult result }:
+                if (string.IsNullOrEmpty(result.TraceId)) result.TraceId = traceId;
                 break;
 
             // 验证失败 / ProblemDetails：按其状态码作为业务 code，Message 取首条字段错误
             case ObjectResult { Value: ValidationProblemDetails vpd }:
                 context.Result = new ObjectResult(new ApiResult
                 {
-                    Code = vpd.Status ?? 400,
+                    Code = vpd.Status ?? ApiCodes.BadRequest,
                     Message = FirstValidationMessage(vpd),
                     Data = vpd.Errors,
                     TraceId = traceId
@@ -38,7 +40,7 @@ public class ApiResultFilter : IAsyncResultFilter
             case ObjectResult { Value: ProblemDetails pd }:
                 context.Result = new ObjectResult(new ApiResult
                 {
-                    Code = pd.Status ?? 400,
+                    Code = pd.Status ?? ApiCodes.BadRequest,
                     Message = pd.Title ?? "请求无效",
                     Data = (pd as ValidationProblemDetails)?.Errors,
                     TraceId = traceId
@@ -49,7 +51,7 @@ public class ApiResultFilter : IAsyncResultFilter
             case ObjectResult obj:
                 context.Result = new ObjectResult(new ApiResult
                 {
-                    Code = 0,
+                    Code = ApiCodes.Success,
                     Message = "OK",
                     Data = obj.Value,
                     TraceId = traceId
@@ -60,7 +62,7 @@ public class ApiResultFilter : IAsyncResultFilter
             case EmptyResult:
                 context.Result = new ObjectResult(new ApiResult
                 {
-                    Code = 0,
+                    Code = ApiCodes.Success,
                     Message = "OK",
                     Data = null,
                     TraceId = traceId

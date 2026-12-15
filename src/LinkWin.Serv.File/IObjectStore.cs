@@ -2,10 +2,13 @@ namespace LinkWin.Serv.File;
 
 public sealed record ObjectPart(int Number, string ETag);
 
+public sealed record StoredObject(long Length, string ETag);
+
 public interface IObjectStore
 {
     Task SaveAsync(string bucketName, string objectKey, Stream content, CancellationToken ct = default);
     Task<Stream> OpenReadAsync(string bucketName, string objectKey, CancellationToken ct = default);
+    Task<StoredObject?> InspectAsync(string bucketName, string objectKey, CancellationToken ct = default);
     Task<bool> ExistsAsync(string bucketName, string objectKey, CancellationToken ct = default);
     Task DeleteAsync(string bucketName, string objectKey, CancellationToken ct = default);
     Task<string> BeginMultipartAsync(string bucketName, string objectKey, CancellationToken ct = default);

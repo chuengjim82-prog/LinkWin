@@ -1,8 +1,8 @@
 using OfficeOpenXml;
 
-namespace LinkWin.Service;
+namespace LinkWin.Excel;
 
-public class ExcelImportService : IService, IExcelImportService
+public class ExcelImportService : IExcelImportService
 {
     public async Task<(List<T> Data, ExcelImportResult Result)> ImportAsync<T>(
         Stream stream,
@@ -16,7 +16,7 @@ public class ExcelImportService : IService, IExcelImportService
         using var package = new ExcelPackage();
         await package.LoadAsync(stream);
 
-        var sheet = package.Workbook.Worksheets[0];
+        var sheet = package.Workbook.Worksheets.FirstOrDefault();
         if (sheet == null)
         {
             result.FailCount = 1;
@@ -24,7 +24,7 @@ public class ExcelImportService : IService, IExcelImportService
             return (data, result);
         }
 
-        var rowCount = sheet.Dimension?.Rows ?? 0;
+        var rowCount = sheet.Dimension?.End.Row ?? 0;
         var dataStart = headerRow + 1;
         if (rowCount < dataStart)
         {

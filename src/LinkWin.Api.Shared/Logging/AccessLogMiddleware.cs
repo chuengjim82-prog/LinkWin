@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
@@ -75,7 +76,7 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
         if (app is not ("BASE" or "BZSS" or "FINS")) app=null;
         var code=items["log.code"] as int? ?? res.StatusCode;
         var ok=res.StatusCode<400 && (code==0 || code is >=200 and <400);
-        var message=ok?"成功":code switch {401=>"未登录或会话失效",403=>"无访问权限",404=>"记录不存在",429=>"请求频率过高",>=500=>"服务内部错误",_=>"业务校验未通过"};
+        var message=ok?"成功":code switch {ApiCodes.Unauthorized or ApiCodes.SessionInvalidated=>"未登录或会话失效",403=>"无访问权限",404=>"记录不存在",409=>"数据冲突",429=>"请求频率过高",499=>"客户端取消请求",>=500=>"服务内部错误",_=>"业务校验未通过"};
         var controller=Clip(req.RouteValues["controller"]?.ToString(),100);
         var action=Clip(req.RouteValues["action"]?.ToString(),100);
         var agent=Clip(req.Headers.UserAgent.ToString(),1000) ?? "";

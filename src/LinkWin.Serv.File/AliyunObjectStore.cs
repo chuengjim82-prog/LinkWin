@@ -20,31 +20,49 @@ public sealed class AliyunObjectStore : IObjectStore
     }
 
     public Task SaveAsync(string bucketName, string objectKey, Stream content, CancellationToken ct = default) =>
-        Run(bucketName, objectKey, content, (key, buffer) =>
-        {
-            _client.PutObject(_bucket, key, buffer);
-            return "";
-        }, ct);
+        CloudTransfer.SaveAsync(this, bucketName, objectKey, content, () =>
+            Run(bucketName, objectKey, key =>
+            {
+                _client.PutObject(_bucket, key, content);
+                return "";
+            }, ct), ct);
 
     public Task<Stream> OpenReadAsync(string bucketName, string objectKey, CancellationToken ct = default) =>
-        Run(bucketName, objectKey, null, (key, _) =>
+        Run(bucketName, objectKey, key =>
         {
             var obj = _client.GetObject(_bucket, key);
-            var memory = new MemoryStream();
-            obj.Content.CopyTo(memory);
-            memory.Position = 0;
-            return (Stream)memory;
+            try
+            {
+                ct.ThrowIfCancellationRequested();
+                return obj.Content;
+            }
+            catch
+            {
+                obj.Dispose();
+                throw;
+            }
+        }, ct);
+
+    public Task<StoredObject?> InspectAsync(string bucketName, string objectKey, CancellationToken ct = default) =>
+        Run<StoredObject?>(bucketName, objectKey, key =>
+        {
+            try
+            {
+                var metadata = _client.GetObjectMetadata(_bucket, key);
+                return new StoredObject(metadata.ContentLength, metadata.ETag ?? "");
+            }
+            catch (OssException ex) when (ex.ErrorCode == "NoSuchKey") { return null; }
         }, ct);
 
     public Task<bool> ExistsAsync(string bucketName, string objectKey, CancellationToken ct = default) =>
-        Run(bucketName, objectKey, null, (key, _) =>
+        Run(bucketName, objectKey, key =>
         {
             try { return _client.DoesObjectExist(_bucket, key); }
             catch (OssException ex) when (IsMissing(ex)) { return false; }
         }, ct);
 
     public Task DeleteAsync(string bucketName, string objectKey, CancellationToken ct = default) =>
-        Run(bucketName, objectKey, null, (key, _) =>
+        Run(bucketName, objectKey, key =>
         {
             try { _client.DeleteObject(_bucket, key); }
             catch (OssException ex) when (IsMissing(ex)) { }
@@ -52,23 +70,23 @@ public sealed class AliyunObjectStore : IObjectStore
         }, ct);
 
     public Task<string> BeginMultipartAsync(string bucketName, string objectKey, CancellationToken ct = default) =>
-        Run(bucketName, objectKey, null, (key, _) =>
+        Run(bucketName, objectKey, key =>
             _client.InitiateMultipartUpload(new InitiateMultipartUploadRequest(_bucket, key)).UploadId, ct);
 
     public Task<string> SavePartAsync(string bucketName, string objectKey, string uploadId, int partNumber, Stream content, CancellationToken ct = default) =>
-        Run(bucketName, objectKey, content, (key, buffer) =>
+        Run(bucketName, objectKey, key =>
         {
             var result = _client.UploadPart(new UploadPartRequest(_bucket, key, uploadId)
             {
-                InputStream = buffer!,
-                PartSize = buffer!.Length,
+                InputStream = content,
+                PartSize = content.Length - content.Position,
                 PartNumber = partNumber
             });
             return result.ETag;
         }, ct);
 
     public Task<string> CompleteMultipartAsync(string bucketName, string objectKey, string uploadId, IReadOnlyList<ObjectPart> parts, CancellationToken ct = default) =>
-        Run(bucketName, objectKey, null, (key, _) =>
+        Run(bucketName, objectKey, key =>
         {
             var request = new CompleteMultipartUploadRequest(_bucket, key, uploadId);
             foreach (var part in parts.OrderBy(item => item.Number))
@@ -77,28 +95,20 @@ public sealed class AliyunObjectStore : IObjectStore
         }, ct);
 
     public Task AbortMultipartAsync(string bucketName, string objectKey, string uploadId, CancellationToken ct = default) =>
-        Run(bucketName, objectKey, null, (key, _) =>
+        Run(bucketName, objectKey, key =>
         {
-            _client.AbortMultipartUpload(new AbortMultipartUploadRequest(_bucket, key, uploadId));
+            try { _client.AbortMultipartUpload(new AbortMultipartUploadRequest(_bucket, key, uploadId)); }
+            catch (OssException ex) when (ex.ErrorCode == "NoSuchUpload") { }
             return "";
         }, ct);
 
-    private async Task<T> Run<T>(string bucketName, string objectKey, Stream? content, Func<string, MemoryStream?, T> call, CancellationToken ct)
+    private async Task<T> Run<T>(string bucketName, string objectKey, Func<string, T> call, CancellationToken ct)
     {
         EnsureBucket(bucketName);
         var key = ObjectKeyRules.Normalize(objectKey);
-        ct.ThrowIfCancellationRequested();
-        MemoryStream? buffer = null;
-        if (content != null)
-        {
-            buffer = new MemoryStream();
-            await content.CopyToAsync(buffer, ct);
-            buffer.Position = 0;
-        }
-
         try
         {
-            return await Task.Run(() => call(key, buffer), ct);
+            return await CloudTransfer.RunAsync(() => call(key), ct);
         }
         catch (OssException ex) when (IsMissing(ex) && typeof(T) == typeof(Stream))
         {
@@ -115,10 +125,6 @@ public sealed class AliyunObjectStore : IObjectStore
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             throw new BusinessException($"阿里云 OSS 操作失败: {ex.Message}", 502);
-        }
-        finally
-        {
-            buffer?.Dispose();
         }
     }
 

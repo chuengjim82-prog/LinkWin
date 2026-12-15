@@ -92,7 +92,7 @@ public class ServiceGenerator
             sb.AppendLine();
             sb.AppendLine($"    public async Task UpdateAsync({idType} id, {t.EntityName}UpdateDto dto)");
             sb.AppendLine("    {");
-            sb.AppendLine("        var e = await _repo.GetAsync(id) ?? throw new BusinessException(\"记录不存在\", 404);");
+            sb.AppendLine("        var e = await _repo.GetAsync(id) ?? throw new BusinessException(\"记录不存在\", ApiCodes.NotFound);");
             sb.AppendLine("        var before = AuditChanges.CaptureBefore(e);");
             sb.AppendLine("        dto.Adapt(e);");
             sb.AppendLine("        e.Id = id;");

@@ -1,9 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Text;
-using FreeSql;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
-using LinkWin.Api.Shared.Filters;
+using LinkWin.Api.Shared.Extensions;
 using LinkWin.Api.Shared.Logging;
 using LinkWin.Api.File.Infrastructure;
 using LinkWin.Api.Shared.Middlewares;
@@ -12,8 +7,6 @@ using LinkWin.Repository;
 using LinkWin.Repo.File;
 using LinkWin.Serv.File;
 using Serilog;
-
-JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 var builder = WebApplication.CreateBuilder(args);
 // IIS 工作进程的当前目录是 System32。相对路径 logs\ 会写到那里并因权限失败，进程直接退出，站点返回 500.30。
@@ -39,11 +32,8 @@ builder.Host.UseSerilog((ctx, lc) =>
     }
 });
 
-var connection = builder.Configuration["Db:File"]
-    ?? throw new InvalidOperationException("缺少 Db:File 连接串");
-
-builder.Services.AddSingleton<IFreeSql>(sp =>
-    FreeSqlFactory.Create(sp.GetRequiredService<IConfiguration>(), "File", DbKeys.File));
+var config = builder.Configuration;
+builder.Services.AddLinkWinDatabase(config, DbKeys.File);
 
 var storage = builder.Configuration.GetSection("Storage").Get<StorageOptions>() ?? new StorageOptions();
 var storageRoot = storage.Root;
@@ -52,7 +42,7 @@ if (!Path.IsPathRooted(storageRoot))
 var objectStore = RoutingObjectStore.Create(storageRoot, storage);
 builder.Services.AddSingleton<IObjectStore>(objectStore);
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddLinkWinLogs(builder.Configuration, "File");
+builder.Services.AddLinkWinLogs(config, DbKeys.File);
 builder.Services.AddScoped<ICurrentOperator, CurrentOperator>();
 builder.Services.AddScoped<FileRepository>();
 builder.Services.AddScoped<IBucketService, BucketService>();
@@ -70,51 +60,22 @@ builder.WebHost.ConfigureKestrel(options =>
     options.Limits.MaxRequestBodySize = 128 * 1024 * 1024;
 });
 
-builder.Services.AddControllers(options => options.Filters.Add<ApiResultFilter>())
+builder.Services.AddLinkWinControllers(validate: false)
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter()));
 
-var jwt = builder.Configuration.GetSection("Jwt");
-var jwtKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SecretKey"]!));
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.MapInboundClaims = false;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwt["Issuer"],
-            ValidateAudience = true,
-            ValidAudience = jwt["Audience"],
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = jwtKey,
-            NameClaimType = "nic"
-        };
-    });
+builder.Services.AddLinkWinAuthentication(config, roleClaim: null);
 builder.Services.AddAuthorization();
-builder.Services.AddHttpClient("sso", c => c.Timeout = TimeSpan.FromSeconds(6))
-    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false });
-
-builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
-    policy.WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
-        .AllowAnyHeader()
-        .AllowAnyMethod()));
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c => c.SwaggerDoc("v1", new() { Title = "LinkWin.Api.File", Version = "v1" }));
-builder.Services.AddHealthChecks().AddSqlServer(connection, name: "LwFile");
+builder.Services.AddLinkWinSsoClient();
+builder.Services.AddLinkWinCors(config, allowCredentials: false);
+builder.Services.AddLinkWinSwagger("LinkWin.Api.File", bearer: false);
+builder.Services.AddLinkWinHealthChecks(config, DbKeys.File);
 
 var app = builder.Build();
-app.UseMiddleware<AccessLogMiddleware>();
-app.UseMiddleware<GlobalExceptionMiddleware>();
-app.UseCors();
+app.UseLinkWinMiddlewares();
 app.UseAuthentication();
 app.UseMiddleware<SessionValidationMiddleware>();
 app.UseAuthorization();
-if (builder.Configuration.GetValue<bool>("Swagger:Enabled"))
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+app.UseLinkWinSwagger();
 app.MapControllers().RequireAuthorization();
 app.MapHealthChecks("/health");
 Log.Information("对象存储: {Summary}", objectStore.Summary);
