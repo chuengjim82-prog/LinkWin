@@ -22,6 +22,9 @@ public static class QueryResourceRules
     public static string PageArgument(TableInfo t) => SupportsAll(t) ? ", q.All"
         : FilterCountry(t) ? ", q.CountryId" : FilterIds(t) ? ", q.Ids" : "";
 
+    public static bool SortPageByIndex(TableInfo t) => t.DatabaseName == "LwBase"
+        && t.TableName == "tb_Auth_AppsInfo" && t.Columns.Any(c => c.Name == "SortIndex");
+
     public static bool SupportsAll(TableInfo table) => TreeResourceRules.IsTree(table) || table.DatabaseName == "LwBase"
         && table.Module == "Auth"
         && table.TableName is "tb_Auth_AppsInfo" or "tb_Auth_CrudItem" or "tb_Auth_CrudRole" or "tb_Auth_DataRole";

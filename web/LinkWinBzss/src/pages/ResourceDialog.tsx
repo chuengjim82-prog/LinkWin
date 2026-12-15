@@ -17,6 +17,7 @@ type Props = {
   countries?: ReturnType<typeof useCountries>
   typeOptions?: { value: number; label: string }[]
   feeItemOptions?: { value: number; label: string }[]
+  fixedValues?: FormValues
   defaults?: FormValues
   onCancel: () => void
   onSaved: (id: number, body: FormValues) => void
@@ -28,6 +29,7 @@ export function ResourceDialog({
   countries,
   typeOptions,
   feeItemOptions,
+  fixedValues,
   defaults,
   onCancel,
   onSaved
@@ -52,7 +54,7 @@ export function ResourceDialog({
     try {
       const result = await api<number>(editing ? path + '/' + editing.id : path, {
         method: editing ? 'PUT' : 'POST',
-        body: JSON.stringify(body)
+        body: JSON.stringify({ ...body, ...fixedValues })
       })
       message.success('保存成功')
       onSaved(editing?.id ?? result, body)
@@ -141,20 +143,8 @@ export function ResourceDialog({
               <Select
                 options={typeOptions}
                 showSearch={{ optionFilterProp: 'label' }}
-                placeholder={
-                  field.label === '业务类别'
-                    ? '搜索业务类别名称或编码'
-                    : field.label === '产品服务'
-                      ? '搜索服务类型名称或编码'
-                      : '搜索类别名称或编码'
-                }
-                notFoundContent={
-                  field.label === '业务类别'
-                    ? '未找到匹配的业务类别'
-                    : field.label === '产品服务'
-                      ? '未找到匹配的服务类型'
-                      : '未找到匹配的类别'
-                }
+                placeholder={`搜索${field.label}名称或编码`}
+                notFoundContent={`未找到匹配的${field.label}`}
               />
             ) : field.control === 'country' && countries ? (
               <CountrySelect countries={countries} />

@@ -24,7 +24,7 @@ function requireCosts() {
 
 const costs = requireCosts()
 
-type ServTypeView = {
+type Serv3NameView = {
   id: number
   code: string
   nameEn: string
@@ -44,10 +44,10 @@ const initialQuery: Query = { keyword: '', page: 1, size: 20 }
 const boolColumns = new Set(['isNecessary'])
 
 async function loadTypes(signal: AbortSignal) {
-  const types: ServTypeView[] = []
+  const types: Serv3NameView[] = []
   for (let page = 1; ; page++) {
-    const data = await api<Page<ServTypeView>>(
-      `/bzss/api/base/serv-type-view?page=${page}&size=200`,
+    const data = await api<Page<Serv3NameView>>(
+      `/bzss/api/base/serv3-name-view?page=${page}&size=200`,
       { signal }
     )
     if (!Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items)) {
@@ -67,7 +67,7 @@ async function loadTypes(signal: AbortSignal) {
   }
 }
 
-function filterTypes(types: ServTypeView[], keyword: string) {
+function filterTypes(types: Serv3NameView[], keyword: string) {
   if (!keyword) return types
   const text = keyword.toLowerCase()
   return types.filter((type) =>
@@ -86,7 +86,7 @@ function filterTypes(types: ServTypeView[], keyword: string) {
   )
 }
 
-function typeLabel(type: ServTypeView) {
+function typeLabel(type: Serv3NameView) {
   return `${type.servKindNameCn} / ${type.nameCn}（${type.code}）`
 }
 
@@ -296,7 +296,7 @@ function Overlay({
 
 export function CostPage() {
   const navigate = useNavigate()
-  const [types, setTypes] = useState<ServTypeView[]>([])
+  const [types, setTypes] = useState<Serv3NameView[]>([])
   const [query, setQuery] = useState(initialQuery)
   const [draft, setDraft] = useState('')
   const [selectedId, setSelectedId] = useState<number>()
@@ -425,8 +425,8 @@ function CostPanel({
   blocked,
   locate
 }: {
-  type?: ServTypeView
-  types: ServTypeView[]
+  type?: Serv3NameView
+  types: Serv3NameView[]
   blocked: boolean
   locate: (id: number) => void
 }) {

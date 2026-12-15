@@ -90,8 +90,10 @@ test('品牌、主题、首页及导航在深浅模式和窄屏下保持一致',
     await expect(
       page.getByRole('heading', { name: '首页', exact: true, includeHidden: true })
     ).toHaveCount(0)
-    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /login-emblem\.svg/)
-    await expect(page.getByText('从导航菜单进入用户、权限、公司和部门等维护页面。')).toBeVisible()
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /lw-mark\.png/)
+    const home = page.getByRole('region', { name: '首页' })
+    await expect(home.getByRole('heading', { name: /欢迎，/ })).toBeVisible()
+    await expect(home.getByRole('button', { name: '用户', exact: true })).toBeVisible()
     await noPageOverflow(page)
     await page.screenshot({ path: testInfo.outputPath(`home-${mode}.png`), fullPage: true })
     await page.reload()

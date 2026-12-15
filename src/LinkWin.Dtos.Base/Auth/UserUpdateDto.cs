@@ -2,6 +2,8 @@ namespace LinkWin.Dtos.Base.Auth;
 
 public class UserUpdateDto
 {
+    /// <summary>未传时不修改系统授权，空数组表示取消全部显式授权。</summary>
+    public long[]? AppIds { get; set; }
     public string UserName { get; set; } = "";
     public string NickName { get; set; } = "";
     /// <summary>留空表示不修改密码</summary>

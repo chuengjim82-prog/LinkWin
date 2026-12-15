@@ -1,5 +1,6 @@
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
+using LinkWin.Core.Dtos;
 using LinkWin.Ent.Base.Auth;
 using LinkWin.Repository;
 
@@ -15,7 +16,29 @@ public partial class UserRepository : RepositoryBase<User>, IUserRepository
     public Task<User?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(User entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(User entity, User? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public async Task<int> SoftDeleteAsync(long id)
+    {
+        // 锁定目标行，确保检查用户名和执行软删除期间账号不会被改名。
+        using var unit = Fsql.CreateUnitOfWork();
+        var tx = unit.GetOrBeginTransaction();
+        var user = await Fsql.Select<User>().WithTransaction(tx)
+            .Where(u => u.Id == id && !u.IsDeleted).ForUpdate().FirstAsync();
+        if (user == null) return 0;
+        if (string.Equals(user.UserName.Trim(), "admin", StringComparison.OrdinalIgnoreCase))
+            throw new BusinessException("不允许删除 admin 用户", 403);
+
+        var before = AuditChanges.Copy(user);
+        user.IsDeleted = true;
+        user.DeleterId = Current.UserId;
+        user.DeleterNic = Current.UserNic;
+        user.DeleteTime = DateTime.UtcNow;
+        var count = await Fsql.Update<User>().WithTransaction(tx).SetSource(user)
+            .UpdateColumns(u => new { u.IsDeleted, u.DeleterId, u.DeleterNic, u.DeleteTime })
+            .ExecuteAffrowsAsync();
+        unit.Commit();
+        if (count > 0) AuditChanges.Record(before, user);
+        return count;
+    }
 
     public async Task<(long total, List<User> items)> PageAsync(int page, int size, string? keyword)
     {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Form, TreeSelect } from 'antd'
 import AppSelect from './AppSelect'
+import UserAppGrants from './UserAppGrants'
 import type { Entity, ResourceDef } from '@/resources/types'
 import { integerError } from '@/resources/formValues'
 import { parentOptions, type TreeModel } from './tree'
@@ -160,6 +161,14 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                     : undefined
               }
               rules={[
+                ...('maxLength' in field && field.maxLength
+                  ? [
+                      {
+                        max: field.maxLength,
+                        message: `${field.label}不能超过${field.maxLength}个字符`
+                      }
+                    ]
+                  : []),
                 ...(isParent
                   ? [
                       { required: !field.nullable, message: '请选择上级或顶级' },
@@ -222,6 +231,11 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
             </Form.Item>
           )
         })}
+      {resource.path === '/auth/users' && (
+        <Form.Item name="appIds" noStyle>
+          <UserAppGrants userId={editingId} disabled={!active || saving} />
+        </Form.Item>
+      )}
     </Form>
   )
 }

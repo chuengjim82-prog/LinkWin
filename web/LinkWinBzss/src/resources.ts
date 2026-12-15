@@ -39,9 +39,9 @@ export const optionKinds: ResourceFormDef = {
   ]
 }
 
-export const servKinds: ResourceFormDef = {
-  title: '业务类别',
-  path: '/base/serv-kind',
+export const serv1Kinds: ResourceFormDef = {
+  title: '业务类型',
+  path: '/base/serv1-kind',
   apiRoot: '/bzss/api',
   fields: [
     { name: 'code', label: '编码', type: 'text', required: true },
@@ -53,9 +53,9 @@ export const servKinds: ResourceFormDef = {
   ]
 }
 
-export const servTypes: Omit<ResourceDef, 'key'> = {
-  title: '服务类型',
-  path: '/base/serv-type',
+export const serv3Names: Omit<ResourceDef, 'key'> = {
+  title: '产品服务',
+  path: '/base/serv3-name',
   apiRoot: '/bzss/api',
   columns: [
     { dataIndex: 'code', title: '编码' },
@@ -68,7 +68,13 @@ export const servTypes: Omit<ResourceDef, 'key'> = {
     { dataIndex: 'remark', title: '备注' }
   ],
   fields: [
-    { name: 'kindId', label: '业务类别', type: 'number', control: 'optionType', required: true },
+    {
+      name: 'servKindId',
+      label: '业务类型',
+      type: 'number',
+      control: 'optionType',
+      required: true
+    },
     { name: 'code', label: '编码', type: 'text', required: true },
     { name: 'nameEn', label: '英文名', type: 'text', required: true },
     { name: 'nameCn', label: '中文名', type: 'text', required: true },
@@ -79,6 +85,24 @@ export const servTypes: Omit<ResourceDef, 'key'> = {
     { name: 'remark', label: '备注', type: 'textarea' }
   ]
 }
+
+function serviceCatalog(title: string, path: string): Omit<ResourceDef, 'key'> {
+  return {
+    title,
+    path,
+    apiRoot: '/bzss/api',
+    columns: serv3Names.columns.filter((c) => !['isSale', 'isBuy'].includes(c.dataIndex)),
+    fields: [
+      serv3Names.fields[0],
+      ...serv1Kinds.fields.map((field) =>
+        field.name === 'sortIndex' ? { ...field, required: false } : field
+      )
+    ]
+  }
+}
+
+export const serv2Types = serviceCatalog('业务子类型', '/base/serv2-type')
+export const serv4Items = serviceCatalog('基础服务', '/base/serv4-item')
 
 export const optionItems: Omit<ResourceDef, 'key'> = {
   title: '选项项目',

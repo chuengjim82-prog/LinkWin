@@ -1,8 +1,20 @@
 export type Login = { token: string; userName: string; nickName: string; expiresIn: number }
-type Grant = { appsCode: string; appsName: string }
+type Grant = { id: number; appsCode: string; appsName: string; webUrl?: string | null }
+export type SystemLink = { key: string; name: string; href: string | null }
 type App = 'BASE' | 'BZSS'
 
-export function createSso(app: App, gateway: string, otherUrl?: string, onReset?: () => void) {
+function applicationUrl(value: string | null | undefined) {
+  if (!value?.trim()) return null
+  try {
+    const url = new URL(value.trim())
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null
+    return url.href
+  } catch {
+    return null
+  }
+}
+
+export function createSso(app: App, gateway: string, onReset?: () => void) {
   if (typeof location !== 'undefined' && ['localhost', '127.0.0.1'].includes(location.hostname)) {
     gateway = gateway.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:/]|$)/, (_, scheme) => scheme + location.hostname)
   }
@@ -81,7 +93,48 @@ export function createSso(app: App, gateway: string, otherUrl?: string, onReset?
     return e instanceof Error && 'status' in e && (e.status === 401 || e.status === 403)
   }
 
+  // 仅由登录页订阅。手动登录或退出会改变 generation，旧请求不能覆盖新会话。
+  function watchLogin(canRestore: () => boolean, onLogin: (login: Login) => Promise<void> | void) {
+    let stopped = false
+    let checking = false
+    async function probe() {
+      if (stopped || checking || current || !canRestore()) return
+      checking = true
+      const revision = generation
+      try {
+        const data = await request<Login>('refresh', undefined, true)
+        if (stopped || current || revision !== generation || !canRestore()) return
+        const login = accept(data, revision)
+        try {
+          await onLogin(login)
+          stop()
+        } catch {
+          if (revision === generation && current === login) reset()
+        }
+      } catch {
+        // 未登录、无授权或网络暂不可用时保留表单，下一轮再检查。
+      } finally {
+        checking = false
+      }
+    }
+    function onVisible() {
+      if (!document.hidden) void probe()
+    }
+    const timer = window.setInterval(probe, 10_000)
+    window.addEventListener('focus', onVisible)
+    document.addEventListener('visibilitychange', onVisible)
+    function stop() {
+      if (stopped) return
+      stopped = true
+      window.clearInterval(timer)
+      window.removeEventListener('focus', onVisible)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+    return stop
+  }
+
   return {
+    watchLogin,
     async start() {
       document.addEventListener('visibilitychange', check)
       window.addEventListener('focus', check)
@@ -114,15 +167,16 @@ export function createSso(app: App, gateway: string, otherUrl?: string, onReset?
       }
       return current?.token
     },
-    async switchApp() {
-      const other = app === 'BASE' ? 'BZSS' : 'BASE'
-      await this.token()
+    async listApps(): Promise<SystemLink[]> {
+      const revision = generation
+      if (!(await this.token())) throw new Error('请先登录')
       const grants = await request<Grant[]>('apps')
-      if (!grants.some(item => item.appsCode === other)) throw new Error('当前账号未获目标系统授权')
-      const url = new URL(otherUrl || location.origin)
-      if (!otherUrl) url.port = other === 'BASE' ? '6670' : '6680'
-      if (!['http:', 'https:'].includes(url.protocol)) throw new Error('系统地址配置无效')
-      location.assign(url.href)
+      if (revision !== generation) throw new Error('会话已变化')
+      return grants.filter(item => item.appsCode?.trim().toUpperCase() !== app).map(item => ({
+        key: String(item.id),
+        name: item.appsName?.trim() || item.appsCode || `应用 ${item.id}`,
+        href: applicationUrl(item.webUrl)
+      }))
     }
   }
 }

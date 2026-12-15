@@ -5,7 +5,7 @@ using Microsoft.Data.SqlClient;
 namespace LinkWin.Api.Base.Infrastructure;
 
 public record AppGrant(string AppsCode, string AppsName,
-    [property: System.Text.Json.Serialization.JsonIgnore] bool IsAdmin, long Id);
+    [property: System.Text.Json.Serialization.JsonIgnore] bool IsAdmin, long Id, string? WebUrl);
 public record RefreshCookie(Guid Id, byte[] Hash);
 
 public sealed class SsoSessions(IConfiguration config)
@@ -25,26 +25,30 @@ public sealed class SsoSessions(IConfiguration config)
         catch (FormatException) { return null; }
     }
 
-    public async Task<List<AppGrant>> Grants(long userId, Guid? session = null)
+    public async Task<List<AppGrant>> Grants(long userId, Guid? session = null, bool includeLinkedApps = false)
     {
         await using var db = Connection();
         await db.OpenAsync();
         using var cmd = db.CreateCommand();
         cmd.CommandText = """
-            SELECT a.AppsCode,COALESCE(a.AppsName,a.AppsCode),u.IsAdmin,a.Id
+            SELECT COALESCE(a.AppsCode,''),COALESCE(a.AppsName,a.AppsCode,''),u.IsAdmin,a.Id,a.WebUrl
             FROM dbo.tb_Auth_AppsInfo a CROSS JOIN dbo.tb_Auth_User u
-            WHERE a.IsDeleted=0 AND a.AppsCode IN ('BASE','BZSS')
+            WHERE a.IsDeleted=0 AND (@includeLinkedApps=1 OR a.AppsCode IN ('BASE','BZSS'))
             AND u.Id=@uid AND u.IsDeleted=0 AND u.IsActived=1
             AND (u.IsAdmin=1 OR EXISTS (SELECT 1 FROM dbo.tb_Auth_AppsUser au
                 WHERE au.UserId=u.Id AND au.AppsId=a.Id AND au.IsDeleted=0))
             AND (@sid IS NULL OR EXISTS (SELECT 1 FROM dbo.tb_Auth_UserSession s
                 WHERE s.SessionId=@sid AND s.UserId=u.Id AND s.IsRevoked=0 AND s.ExpireTime>SYSUTCDATETIME()))
+            ORDER BY COALESCE(a.SortIndex, 0), a.Id
             """;
         cmd.Parameters.AddWithValue("@uid",userId);
+        cmd.Parameters.Add("@includeLinkedApps",System.Data.SqlDbType.Bit).Value = includeLinkedApps;
         cmd.Parameters.Add("@sid",System.Data.SqlDbType.UniqueIdentifier).Value = (object?)session ?? DBNull.Value;
         using var reader = await cmd.ExecuteReaderAsync();
         var list = new List<AppGrant>();
-        while (await reader.ReadAsync()) list.Add(new(reader.GetString(0).ToUpperInvariant(),reader.GetString(1),reader.GetBoolean(2),Convert.ToInt64(reader[3])));
+        while (await reader.ReadAsync())
+            list.Add(new(reader.GetString(0).ToUpperInvariant(), reader.GetString(1),
+                reader.GetBoolean(2), Convert.ToInt64(reader[3]), reader.IsDBNull(4) ? null : reader.GetString(4)));
         return list;
     }
 

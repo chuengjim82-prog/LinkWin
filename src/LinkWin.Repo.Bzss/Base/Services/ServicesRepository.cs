@@ -1,0 +1,44 @@
+using FreeSql;
+using Microsoft.Extensions.DependencyInjection;
+using LinkWin.Ent.Bzss.Base;
+using LinkWin.Repository;
+
+namespace LinkWin.Repo.Bzss.Base;
+
+public partial class ServicesRepository : RepositoryBase<Services>, IServicesRepository
+{
+    public ServicesRepository(
+        [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
+        ICurrentUser currentUser)
+        : base(fsql, currentUser) { }
+
+    public Task<List<Services>> ActivePartsAsync(long productId) =>
+        Repo.Select.Where(x => x.ServNameId == productId && !x.IsDeleted && x.IsActived)
+            .OrderBy(x => x.SortIndex).OrderBy(x => x.Id).ToListAsync();
+
+    public async Task<int> CountAvailableAsync(long kindId, long[] ids) =>
+        (int)await Fsql.Select<Serv4Item>()
+            .Where(x => ids.Contains(x.Id) && x.ServKindId == kindId && x.IsActived && !x.IsDeleted)
+            .CountAsync();
+
+    public Task<bool> HasConflictAsync(Services row) =>
+        Repo.Select.AnyAsync(x => !x.IsDeleted && x.IsActived && x.Id != row.Id &&
+            x.ServNameId == row.ServNameId && (x.ServItemId == row.ServItemId || x.SortIndex == row.SortIndex));
+
+    public Task<Services?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<long> InsertAsync(Services entity) => InsertEntityAsync(entity);
+    public Task<int> UpdateAsync(Services entity, Services? before = null) => UpdateEntityAsync(entity, before);
+    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+
+    public async Task<(long total, List<Services> items)> PageAsync(int page, int size, string? keyword, long? itemId, long? nameId)
+    {
+        var select = Repo.Select.Where(x => !x.IsDeleted);
+        if (itemId.HasValue) select = select.Where(x => x.ServItemId == itemId.Value);
+        if (nameId.HasValue) select = select.Where(x => x.ServNameId == nameId.Value);
+        var kw = KeywordQueryExtensions.Normalize(keyword);
+        if (kw != null) select = select.Where(x => x.Remark != null && x.Remark.Contains(kw));
+        var total = await select.CountAsync();
+        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        return (total, items);
+    }
+}

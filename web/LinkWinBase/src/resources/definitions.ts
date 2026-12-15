@@ -73,6 +73,8 @@ export const userResource = {
   path: '/auth/users',
   title: '用户',
   api: api.userApi,
+  readOnlyReason: (row) =>
+    row.userName.trim().toLowerCase() === 'admin' ? 'admin 用户不可编辑或删除' : undefined,
   load: (page, size, keyword) => api.userApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: authForms.userToForm,
   toCreate: authForms.userToCreate,
@@ -146,6 +148,18 @@ export const appsInfoResource = {
       '密钥',
       { kind: 'password', required: true, table: false },
       (row) => row.appSecret
+    ),
+    appsInfoFields.form(
+      'webUrl',
+      '应用网址',
+      { kind: 'string', table: true, maxLength: 250 },
+      (row) => row.webUrl
+    ),
+    appsInfoFields.form(
+      'sortIndex',
+      '排序',
+      { kind: 'number', numberKind: 'int32', table: true, nullable: true },
+      (row) => row.sortIndex
     ),
     appsInfoFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
   ]

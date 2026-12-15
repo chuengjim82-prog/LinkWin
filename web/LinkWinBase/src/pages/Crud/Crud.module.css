@@ -57,8 +57,8 @@
   color: #f5a623 !important;
 }
 
-.editButton:hover,
-.editButton:focus-visible {
+.editButton:not(:disabled):hover,
+.editButton:not(:disabled):focus-visible {
   color: var(--app-primary) !important;
   background: var(--app-accent-bg) !important;
 }
@@ -244,6 +244,29 @@
 }
 .editForm :global(.ant-form-item) {
   margin-bottom: 6px;
+}
+.grants {
+  margin-top: 12px;
+}
+.editForm .grants > :global(.ant-btn) {
+  justify-content: space-between;
+  height: 36px;
+  color: var(--app-text-secondary);
+}
+.grants fieldset {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.grants .grantOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.grants .grantOptions :global(.ant-checkbox) {
+  border-radius: 2px;
 }
 .editForm :global(.ant-form-item-row) {
   flex-wrap: nowrap;

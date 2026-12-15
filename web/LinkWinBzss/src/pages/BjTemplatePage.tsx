@@ -33,7 +33,7 @@ import common from './ResourcePage.module.css'
 import styles from './BjTemplatePage.module.css'
 
 type Kind = { id: number; nameCn: string }
-type ServType = { id: number; kindId: number; nameCn: string }
+type Serv3Name = { id: number; servKindId: number; nameCn: string }
 type FeeItem = { id: number; nameCn: string }
 type Template = {
   id: number
@@ -111,7 +111,7 @@ function TemplateList() {
   const [kinds, setKinds] = useState<Kind[]>([])
 
   useEffect(() => {
-    void loadAll<Kind>('/bzss/api/base/serv-kind')
+    void loadAll<Kind>('/bzss/api/base/serv1-kind')
       .then(setKinds)
       .catch(() => setKinds([]))
   }, [])
@@ -282,11 +282,11 @@ function TemplateEditor() {
   const [saving, setSaving] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [kinds, setKinds] = useState<Kind[]>([])
-  const [types, setTypes] = useState<ServType[]>([])
+  const [types, setTypes] = useState<Serv3Name[]>([])
   const [fees, setFees] = useState<FeeItem[]>([])
   const [items, setItems] = useState<TemplateItem[]>([])
   const [itemEditing, setItemEditing] = useState<TemplateItem | null>()
-  const kindId = Form.useWatch('servKindId', form)
+  const servKindId = Form.useWatch('servKindId', form)
 
   const loadItems = useCallback(async (templateId: number) => {
     setItems(await loadAll<TemplateItem>(itemApi, { xsBjTplId: String(templateId) }))
@@ -295,8 +295,8 @@ function TemplateEditor() {
   useEffect(() => {
     let cancelled = false
     void Promise.all([
-      loadAll<Kind>('/bzss/api/base/serv-kind'),
-      loadAll<ServType>('/bzss/api/base/serv-type'),
+      loadAll<Kind>('/bzss/api/base/serv1-kind'),
+      loadAll<Serv3Name>('/bzss/api/base/serv3-name'),
       loadAll<FeeItem>('/bzss/api/base/fee-item')
     ])
       .then(([kindRows, typeRows, feeRows]) => {
@@ -388,7 +388,7 @@ function TemplateEditor() {
     }
   }
 
-  const typeOptions = types.filter((item) => !kindId || item.kindId === kindId)
+  const typeOptions = types.filter((item) => !servKindId || item.servKindId === servKindId)
 
   return (
     <section className={styles.editor} aria-label={id ? '编辑报价模版' : '新增报价模版'}>

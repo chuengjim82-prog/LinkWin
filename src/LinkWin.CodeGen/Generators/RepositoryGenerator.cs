@@ -102,10 +102,12 @@ public class RepositoryGenerator
             sb.AppendLine("            select = select.Where(x => x.Id == id);");
             sb.AppendLine("        }");
         }
+        var pageOrder = ".OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id)";
         if (QueryResourceRules.SupportsAll(t))
         {
             var sortColumn = t.Columns.FirstOrDefault(c => c.Name == "SortIndex");
             var sort = sortColumn == null ? "" : $".OrderBy(x => x.SortIndex{(sortColumn.IsNullable ? " ?? 0" : "")})";
+            if (QueryResourceRules.SortPageByIndex(t)) pageOrder = sort + ".OrderBy(x => x.Id)";
             sb.AppendLine("        if (all)");
             sb.AppendLine("        {");
             sb.AppendLine($"            var allItems = await select{sort}.OrderBy(x => x.Id).ToListAsync();");
@@ -113,7 +115,7 @@ public class RepositoryGenerator
             sb.AppendLine("        }");
         }
         sb.AppendLine("        var total = await select.CountAsync();");
-        sb.AppendLine("        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();");
+        sb.AppendLine($"        var items = await select{pageOrder}.Page(page, size).ToListAsync();");
         sb.AppendLine("        return (total, items);");
         sb.AppendLine("    }");
         return sb.ToString();

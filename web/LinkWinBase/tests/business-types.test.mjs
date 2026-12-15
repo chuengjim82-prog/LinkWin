@@ -38,6 +38,13 @@ const row = (id, parentId, name, appsId = 1, sortIndex = 0) => ({
   sortIndex
 })
 
+test('仅锁定 admin 账号，其他管理员仍可编辑和删除', () => {
+  const reason = definitions.userResource.readOnlyReason
+  assert.ok(reason({ userName: 'admin' }))
+  assert.ok(reason({ userName: ' ADMIN ' }))
+  assert.equal(reason({ userName: 'admin2', isAdmin: true }), undefined)
+})
+
 test('用户编辑空密码省略；输入新密码按原文提交', () => {
   const form = authForms.userToForm({ userName: 'tester', nickName: '测试' })
   assert.equal(form.password, '')
@@ -50,6 +57,15 @@ test('用户编辑空密码省略；输入新密码按原文提交', () => {
     authForms.userToCreate({ ...form, password: 'new-password' }).password,
     'new-password'
   )
+})
+
+test('用户保存区分未修改授权、选中多个系统和取消全部授权', () => {
+  const form = authForms.userToForm()
+  for (const convert of [authForms.userToCreate, authForms.userToUpdate]) {
+    assert.equal(Object.hasOwn(convert(form), 'appIds'), false)
+    assert.deepEqual(convert({ ...form, appIds: [2, 5] }).appIds, [2, 5])
+    assert.deepEqual(convert({ ...form, appIds: [] }).appIds, [])
+  }
 })
 
 test('城市信息要求英文名、本地名和国家', () => {
@@ -65,6 +81,35 @@ test('城市信息要求英文名、本地名和国家', () => {
   assert.equal(created.nameLc, '上海')
   assert.equal(created.countryId, 8)
   assert.equal(created.remark, '')
+})
+
+test('应用排序支持留空、新增、编辑回填和清空', () => {
+  const form = authForms.appsInfoToForm()
+  assert.equal(authForms.appsInfoToCreate(form).sortIndex, null)
+  assert.equal(authForms.appsInfoToCreate({ ...form, sortIndex: '12' }).sortIndex, 12)
+  const edit = authForms.appsInfoToForm({ sortIndex: 0 })
+  assert.equal(edit.sortIndex, 0)
+  assert.equal(authForms.appsInfoToUpdate(edit).sortIndex, 0)
+  assert.equal(authForms.appsInfoToUpdate({ ...edit, sortIndex: null }).sortIndex, null)
+  const field = definitions.appsInfoResource.fields.find((item) => item.name === 'sortIndex')
+  assert.equal(field.table, true)
+  assert.equal(field.read({ sortIndex: 12 }), 12)
+})
+
+test('应用网址支持新增、编辑回填和清空，列表与表单共用长度限制', () => {
+  const url = 'https://example.test/app'
+  const form = authForms.appsInfoToForm()
+  assert.equal(form.webUrl, '')
+  assert.equal(authForms.appsInfoToCreate(form).webUrl, null)
+  assert.equal(authForms.appsInfoToCreate({ ...form, webUrl: ` ${url} ` }).webUrl, url)
+  const edit = authForms.appsInfoToForm({ webUrl: url })
+  assert.equal(edit.webUrl, url)
+  assert.equal(authForms.appsInfoToUpdate(edit).webUrl, url)
+  assert.equal(authForms.appsInfoToUpdate({ ...edit, webUrl: '' }).webUrl, null)
+  const field = definitions.appsInfoResource.fields.find((item) => item.name === 'webUrl')
+  assert.equal(field.table, true)
+  assert.equal(field.read({ webUrl: url }), url)
+  assert.equal(field.maxLength, 250)
 })
 
 test('应用密钥编辑保留原值，转换不套用用户密码的省略规则', () => {

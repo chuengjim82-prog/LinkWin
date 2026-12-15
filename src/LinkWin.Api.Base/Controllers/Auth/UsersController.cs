@@ -20,6 +20,10 @@ public partial class UsersController : ControllerBase
     [HttpGet("{id:long}")]
     public Task<UserDto?> Get(long id) => _svc.GetAsync(id);
 
+    [HttpGet("app-options")]
+    public Task<List<UserAppOptionDto>> AppOptions([FromQuery] long? userId)
+        => _svc.AppOptionsAsync(userId);
+
     [HttpPost]
     public Task<long> Create([FromBody] UserCreateDto dto) => _svc.CreateAsync(dto);
 

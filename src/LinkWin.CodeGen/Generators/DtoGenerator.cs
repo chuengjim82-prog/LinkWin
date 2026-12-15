@@ -92,7 +92,8 @@ public class DtoGenerator
             var orderDescription = sortColumn == null ? "Id" : "SortIndex、Id";
             sb.AppendLine($"public class {t.EntityName}QueryDto : PagedQuery");
             sb.AppendLine("{");
-            sb.AppendLine("    /// <summary>是否返回全部匹配记录；缺省或 false 时保留分页和 Keyword 过滤，按 CreateTime、Id 降序返回，Size 上限为 200。</summary>");
+            var pageOrder = QueryResourceRules.SortPageByIndex(t) ? "SortIndex、Id 升序" : "CreateTime、Id 降序";
+            sb.AppendLine($"    /// <summary>是否返回全部匹配记录；缺省或 false 时保留分页和 Keyword 过滤，按 {pageOrder}返回，Size 上限为 200。</summary>");
             sb.AppendLine("    /// <remarks>");
             sb.AppendLine($"    /// true 时忽略 Page/Size，仍应用 Keyword 并排除已删除记录，按 {orderDescription} 升序返回。");
             if (sortColumn?.IsNullable == true)

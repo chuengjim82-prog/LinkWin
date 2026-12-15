@@ -8,6 +8,12 @@ namespace LinkWin.Serv.Base.Auth;
 
 public partial class UserService
 {
+    public async Task<List<UserAppOptionDto>> AppOptionsAsync(long? userId)
+    {
+        var options = await _repo.AppOptionsAsync(userId);
+        return options.Select(x => new UserAppOptionDto(x.Id, x.Code, x.Name, x.Granted)).ToList();
+    }
+
     public async Task<long> CreateAsync(UserCreateDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Password))
@@ -21,7 +27,9 @@ public partial class UserService
         var (hash, salt) = PasswordHelper.Hash(dto.Password);
         entity.Password = hash;
         entity.PwdSalt = salt;
-        return await _repo.InsertAsync(entity);
+        return dto.AppIds is { Length: > 0 }
+            ? await _repo.SaveWithAppsAsync(entity, null, dto.AppIds)
+            : await _repo.InsertAsync(entity);
     }
 
     public async Task UpdateAsync(long id, UserUpdateDto dto)
@@ -50,7 +58,10 @@ public partial class UserService
             entity.PwdSalt = savedPwdSalt;
         }
 
-        await _repo.UpdateAsync(entity, before);
+        if (dto.AppIds == null)
+            await _repo.UpdateAsync(entity, before);
+        else
+            await _repo.SaveWithAppsAsync(entity, before, dto.AppIds);
     }
 
     async Task EnsureEmailAvailableAsync(string email, long? excludeUserId = null)

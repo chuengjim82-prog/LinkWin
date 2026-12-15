@@ -35,7 +35,7 @@ import styles from './BjTemplatePage.module.css'
 
 type Kind = { id: number; code: string; nameCn: string }
 type Currency = { code: string; name: string }
-type ServType = { id: number; kindId: number; nameCn: string }
+type Serv3Name = { id: number; servKindId: number; nameCn: string }
 type FeeItem = { id: number; nameCn: string }
 type Template = { id: number; bjCode: string; bjName: string; servKindId: number }
 type Quote = {
@@ -156,7 +156,7 @@ function QuoteList() {
     rows.map((row) => row.customerId)
   )
   useEffect(() => {
-    void loadAll<Kind>('/bzss/api/base/serv-kind')
+    void loadAll<Kind>('/bzss/api/base/serv1-kind')
       .then(setKinds)
       .catch(() => setKinds([]))
   }, [])
@@ -341,11 +341,11 @@ function QuoteEditor() {
   const partners = usePartnerSearch('customer', Form.useWatch('customerId', form))
   const [currencies, setCurrencies] = useState<Currency[]>([])
   const [templates, setTemplates] = useState<Template[]>([])
-  const [types, setTypes] = useState<ServType[]>([])
+  const [types, setTypes] = useState<Serv3Name[]>([])
   const [fees, setFees] = useState<FeeItem[]>([])
   const [items, setItems] = useState<QuoteItem[]>([])
   const [itemEditing, setItemEditing] = useState<QuoteItem | null>()
-  const kindId = Form.useWatch('servKindId', form)
+  const servKindId = Form.useWatch('servKindId', form)
   const statusi = Form.useWatch('statusi', form)
 
   const loadItems = useCallback(async (quoteId: number) => {
@@ -355,10 +355,10 @@ function QuoteEditor() {
   useEffect(() => {
     let cancelled = false
     void Promise.all([
-      loadAll<Kind>('/bzss/api/base/serv-kind'),
+      loadAll<Kind>('/bzss/api/base/serv1-kind'),
       loadAll<Currency>('/base/api/base/currency'),
       loadAll<Template>('/bzss/api/finsxs/bj-tpl-infos'),
-      loadAll<ServType>('/bzss/api/base/serv-type'),
+      loadAll<Serv3Name>('/bzss/api/base/serv3-name'),
       loadAll<FeeItem>('/bzss/api/base/fee-item')
     ])
       .then(([kindRows, currencyRows, templateRows, typeRows, feeRows]) => {
@@ -508,7 +508,7 @@ function QuoteEditor() {
     }
   }
 
-  const typeOptions = types.filter((item) => !kindId || item.kindId === kindId)
+  const typeOptions = types.filter((item) => !servKindId || item.servKindId === servKindId)
 
   return (
     <section className={styles.editor} aria-label={id ? '编辑报价单' : '新增报价单'}>

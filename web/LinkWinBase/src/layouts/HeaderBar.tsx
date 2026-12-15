@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Breadcrumb, Button, Dropdown, message } from 'antd'
+import { Breadcrumb, Button, Dropdown } from 'antd'
 import { sso } from '@/sso'
 import {
   LogoutOutlined,
@@ -12,6 +12,7 @@ import {
 import type { BreadcrumbProps, MenuProps } from 'antd'
 import { useApp } from '@/store/AppContext'
 import ThemeSwitch from '@/components/ThemeSwitch'
+import SystemSwitch from '@shared/components/SystemSwitch'
 import styles from '@shared/layouts/HeaderBar.module.css'
 import { appEmblem, appName } from '@/branding'
 
@@ -56,16 +57,6 @@ export default function HeaderBar({
   }
 
   const userMenuItems: MenuProps['items'] = [
-    {
-      key: 'switch',
-      label: '切换到业务系统',
-      onClick: () => {
-        setOpen(false)
-        void sso.switchApp().catch((error: unknown) => {
-          message.error(error instanceof Error ? error.message : '切换系统失败')
-        })
-      }
-    },
     {
       key: 'logout',
       icon: <LogoutOutlined />,
@@ -115,6 +106,7 @@ export default function HeaderBar({
       </div>
       <div className={styles.actions}>
         <ThemeSwitch compactOnNarrow />
+        <SystemSwitch sso={sso} />
         <Dropdown
           autoFocus
           trigger={['click']}

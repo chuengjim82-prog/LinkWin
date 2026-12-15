@@ -233,8 +233,13 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       fixed: 'right',
       align: 'center',
       className: styles.actionColumn ?? '',
-      render: (_value: unknown, node: TreeRow<E>) =>
-        node.kind === 'group' ? null : (
+      render: (_value: unknown, node: TreeRow<E>) => {
+        if (node.kind === 'group') return null
+        const reason = resource.readOnlyReason?.(node.record)
+        const blocked = interactionBlocked || Boolean(reason)
+        const hasChildren = Boolean(treeModel?.children.get(Number(node.id))?.length)
+        const deleteBlocked = blocked || hasChildren
+        return (
           <Space size={4}>
             {resource.tree && (
               <Tooltip title={node.treeIssue ? '请先修复层级异常' : '新增子级'}>
@@ -248,26 +253,25 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
                 />
               </Tooltip>
             )}
-            <Tooltip title="编辑">
+            <Tooltip title={reason ?? '编辑'}>
               <Button
                 type="text"
                 size="small"
                 className={styles.editButton ?? ''}
                 icon={<EditOutlined />}
                 aria-label="编辑"
-                disabled={interactionBlocked}
+                disabled={blocked}
                 onClick={() => openEdit(node.record)}
               />
             </Tooltip>
             <Popconfirm
               title="确认删除？"
-              open={!interactionBlocked && deleteId === Number(node.id)}
+              disabled={deleteBlocked}
+              open={!deleteBlocked && deleteId === Number(node.id)}
               onOpenChange={(nextOpen) => {
                 if (!deletingRef.current)
                   setDeleteId(
-                    nextOpen &&
-                      !actionStateRef.current.blocked &&
-                      !treeModel?.children.get(Number(node.id))?.length
+                    nextOpen && !actionStateRef.current.blocked && !deleteBlocked
                       ? Number(node.id)
                       : null
                   )
@@ -275,16 +279,14 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
               okButtonProps={{ loading: deleting }}
               cancelButtonProps={{ disabled: deleting }}
               onConfirm={() => {
-                void remove(Number(node.id))
+                if (!deleteBlocked) void remove(Number(node.id))
               }}
             >
               <Tooltip
                 title={
                   deleteId === Number(node.id)
                     ? null
-                    : treeModel?.children.get(Number(node.id))?.length
-                      ? '存在子节点，请先移动或删除子节点'
-                      : '删除'
+                    : (reason ?? (hasChildren ? '存在子节点，请先移动或删除子节点' : '删除'))
                 }
               >
                 <Button
@@ -293,15 +295,14 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
                   className={styles.deleteButton ?? ''}
                   icon={<DeleteOutlined />}
                   aria-label="删除"
-                  disabled={
-                    interactionBlocked || Boolean(treeModel?.children.get(Number(node.id))?.length)
-                  }
+                  disabled={deleteBlocked}
                   danger
                 />
               </Tooltip>
             </Popconfirm>
           </Space>
         )
+      }
     }
   ]
 

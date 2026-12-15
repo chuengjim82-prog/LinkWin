@@ -13,6 +13,7 @@ public sealed class AppsInfoCreateDtoValidator : AbstractValidator<AppsInfoCreat
         RuleFor(x => x.AppsName).MaximumLength(200);
         RuleFor(x => x.AppKey).NotEmpty().MaximumLength(200);
         RuleFor(x => x.AppSecret).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.WebUrl).MaximumLength(250);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
@@ -25,6 +26,7 @@ public sealed class AppsInfoUpdateDtoValidator : AbstractValidator<AppsInfoUpdat
         RuleFor(x => x.AppsName).MaximumLength(200);
         RuleFor(x => x.AppKey).NotEmpty().MaximumLength(200);
         RuleFor(x => x.AppSecret).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.WebUrl).MaximumLength(250);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }

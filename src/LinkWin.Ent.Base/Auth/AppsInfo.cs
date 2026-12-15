@@ -21,6 +21,12 @@ public class AppsInfo : IAuditEntity
     [Column(Name = "AppSecret")]
     public string AppSecret { get; set; } = "";
 
+    [Column(Name = "WebUrl")]
+    public string? WebUrl { get; set; }
+
+    [Column(Name = "SortIndex")]
+    public int? SortIndex { get; set; }
+
     [Column(Name = "Remark")]
     public string? Remark { get; set; }
 

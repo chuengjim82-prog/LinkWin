@@ -2,7 +2,28 @@ import { appsCode } from '@/branding'
 import { apiGet, invalidApiResponse } from './request'
 import { sso } from '@/sso'
 import { message } from 'antd'
-import type { MenuNode } from '@/types/auth'
+import type { MenuNode, UserAppOption } from '@/types/auth'
+
+export async function fetchUserAppOptions(userId: number | null) {
+  const items = await apiGet<UserAppOption[], { userId: number }>(
+    '/auth/users/app-options',
+    userId === null ? undefined : { userId }
+  )
+  if (
+    !Array.isArray(items) ||
+    !items.every(
+      (app: UserAppOption) =>
+        app &&
+        Number.isSafeInteger(app.id) &&
+        app.id > 0 &&
+        typeof app.granted === 'boolean' &&
+        (app.appsName == null || typeof app.appsName === 'string') &&
+        (app.appsCode == null || typeof app.appsCode === 'string')
+    )
+  )
+    return invalidApiResponse()
+  return items
+}
 
 export async function login(userName: string, password: string) {
   const result = await sso.login({ userName, password }).catch((error: unknown) => {

@@ -28,15 +28,16 @@ public partial class AppsInfoRepository : RepositoryBase<AppsInfo>, IAppsInfoRep
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.AppsCode != null && x.AppsCode.StartsWith(kw)) || (x.AppsName != null && x.AppsName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
+            select = select.Where(x => (x.AppsCode != null && x.AppsCode.StartsWith(kw)) || (x.AppsName != null && x.AppsName.Contains(kw)) ||
+                (x.WebUrl != null && x.WebUrl.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
         if (all)
         {
-            var allItems = await select.OrderBy(x => x.Id).ToListAsync();
+            var allItems = await select.OrderBy(x => x.SortIndex ?? 0).OrderBy(x => x.Id).ToListAsync();
             return (allItems.Count, allItems);
         }
         var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        var items = await select.OrderBy(x => x.SortIndex ?? 0).OrderBy(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

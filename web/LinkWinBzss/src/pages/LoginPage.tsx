@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { Alert, Button, Checkbox, ConfigProvider, Form, Input, message } from 'antd'
 import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icons'
-import yard from '@/assets/port-container-trucks.jpg'
+// Unsplash: https://unsplash.com/photos/0A7YwYhZhWw
+import cargoShip from '@/assets/login-cargo-ship.jpg'
 import ThemeSwitch from '@/components/ThemeSwitch'
 import { useTheme } from '@/store/theme'
 import { sso } from '@/sso'
@@ -49,7 +50,15 @@ export function LoginPage() {
     []
   )
 
-  if (readSession()) return <Navigate to="/currencies" replace />
+  useEffect(() => {
+    if (loading || readSession()) return
+    return sso.watchLogin(
+      () => mountedRef.current && !submittingRef.current,
+      () => navigate('/home', { replace: true })
+    )
+  }, [loading, navigate])
+
+  if (readSession()) return <Navigate to="/home" replace />
 
   const onFinish = async (values: LoginCredentials) => {
     if (submittingRef.current) return
@@ -72,7 +81,7 @@ export function LoginPage() {
         }
       }
       message.success('登录成功')
-      navigate('/currencies', { replace: true })
+      navigate('/home', { replace: true })
     } catch (error) {
       if (mountedRef.current) message.error(error instanceof Error ? error.message : '登录失败')
     } finally {
@@ -111,7 +120,7 @@ export function LoginPage() {
     <ConfigProvider theme={appearance.theme} input={loginInputConfig}>
       <main className={styles.container} style={appearance.style}>
         <aside className={styles.visual} aria-label="业务系统">
-          <img className={styles.visualImage} src={yard} alt="" fetchPriority="high" />
+          <img className={styles.visualImage} src={cargoShip} alt="" fetchPriority="high" />
           <div className={styles.visualShade} />
           <div className={styles.visualCopy}>
             <span className={styles.visualLine} aria-hidden="true" />

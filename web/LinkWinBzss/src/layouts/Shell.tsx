@@ -13,6 +13,7 @@ import {
   EnvironmentOutlined,
   FileDoneOutlined,
   FileTextOutlined,
+  HomeOutlined,
   IdcardOutlined,
   GlobalOutlined,
   PaperClipOutlined,
@@ -32,6 +33,7 @@ import { readSession } from '@/session'
 import HeaderBar from './HeaderBar'
 import styles from '@shared/layouts/BasicLayout.module.css'
 
+const HomePage = lazy(() => import('@shared/components/HomePage'))
 const OptionsPage = lazy(() =>
   import('@/pages/OptionsPage').then((m) => ({ default: m.OptionsPage }))
 )
@@ -98,6 +100,7 @@ const menuIcons: Record<string, ReactNode> = {
 
 // 一级目录没有路由，图标名来自菜单记录。Briefcase 是管理后台沿用的旧名称。
 const iconsByName: Record<string, ReactNode> = {
+  HomeOutlined: <HomeOutlined />,
   AccountBookOutlined: <AccountBookOutlined />,
   AppstoreOutlined: <AppstoreOutlined />,
   BankOutlined: <BankOutlined />,
@@ -301,7 +304,7 @@ export function Shell() {
           >
             <Link
               className={styles.siderBrand}
-              to="/currencies"
+              to="/home"
               aria-label={collapsed ? '业务系统' : undefined}
             >
               <img src={mark} alt="" />
@@ -324,7 +327,15 @@ export function Shell() {
           />
           <Content className={styles.content}>
             <Suspense fallback={<span role="status">正在加载…</span>}>
-              {cgQuotePage ? (
+              {key === 'home' ? (
+                <HomePage
+                  system="业务系统"
+                  name={session.nickName || session.userName}
+                  mark={mark}
+                  menus={menus}
+                  onOpen={navigate}
+                />
+              ) : cgQuotePage ? (
                 <CgBjQuotePage />
               ) : cgTemplatePage ? (
                 <CgBjTemplatePage />
@@ -347,7 +358,7 @@ export function Shell() {
               ) : resource ? (
                 <ResourcePage key={resource.key} resource={resource} />
               ) : (
-                <Navigate to="/currencies" replace />
+                <Navigate to="/home" replace />
               )}
             </Suspense>
           </Content>

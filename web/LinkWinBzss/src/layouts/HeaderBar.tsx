@@ -11,6 +11,7 @@ import {
 } from '@ant-design/icons'
 import type { BreadcrumbProps, MenuProps } from 'antd'
 import ThemeSwitch from '@/components/ThemeSwitch'
+import SystemSwitch from '@shared/components/SystemSwitch'
 import { readSession } from '@/session'
 import styles from '@shared/layouts/HeaderBar.module.css'
 
@@ -35,16 +36,6 @@ export default function HeaderBar({
   const name = session?.nickName || session?.userName || '用户'
 
   const userMenuItems: MenuProps['items'] = [
-    {
-      key: 'switch',
-      label: '切换到管理后台',
-      onClick: () => {
-        setOpen(false)
-        void sso.switchApp().catch((error: unknown) => {
-          message.error(error instanceof Error ? error.message : '切换系统失败')
-        })
-      }
-    },
     {
       key: 'logout',
       icon: <LogoutOutlined />,
@@ -94,6 +85,7 @@ export default function HeaderBar({
       </div>
       <div className={styles.actions}>
         <ThemeSwitch compactOnNarrow />
+        <SystemSwitch sso={sso} />
         <Dropdown
           trigger={['click']}
           open={open}

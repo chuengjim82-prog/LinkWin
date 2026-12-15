@@ -19,7 +19,11 @@ interface FieldOptionsBase {
 export type FieldOptions<T> = FieldOptionsBase &
   (NonNullable<T> extends number | string
     ? NonNullable<T> extends string
-      ? { kind: 'string' | 'password' | 'textarea' | 'icon'; formControl?: StringControl }
+      ? {
+          kind: 'string' | 'password' | 'textarea' | 'icon'
+          formControl?: StringControl
+          maxLength?: number
+        }
       : {
           kind: 'number'
           numberKind: NumberKind
@@ -100,6 +104,7 @@ export interface ResourceDef<E extends Entity, F extends object, C, U> {
   toForm: (row?: E) => F
   toCreate: (values: F) => C
   toUpdate: (values: F) => U
+  readOnlyReason?: (row: E) => string | undefined
   /** 查询栏提供应用下拉，选中后随查询一起筛选。 */
   queryApps?: boolean
   relations?: {

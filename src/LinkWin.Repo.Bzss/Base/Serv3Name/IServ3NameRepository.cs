@@ -1,0 +1,14 @@
+using LinkWin.Ent.Bzss.Base;
+using LinkWin.Repository;
+
+namespace LinkWin.Repo.Bzss.Base;
+
+public partial interface IServ3NameRepository : IRepository
+{
+    Task<bool> HasCompositionAsync(long id);
+    Task<Serv3Name?> GetAsync(long id);
+    Task<(long total, List<Serv3Name> items)> PageAsync(int page, int size, string? keyword, long? servKindId);
+    Task<long> InsertAsync(Serv3Name entity);
+    Task<int> UpdateAsync(Serv3Name entity, Serv3Name? before = null);
+    Task<int> SoftDeleteAsync(long id);
+}

@@ -13,7 +13,11 @@ public static class SsoGuard
             ctx.Fail("Missing session");
             return;
         }
-        var grants = await ctx.HttpContext.RequestServices.GetRequiredService<SsoSessions>().Grants(uid, sid);
+        // 仅系统切换列表包含外部应用，登录和其他请求保持原有的系统范围。
+        var listApps = HttpMethods.IsGet(ctx.Request.Method) &&
+            string.Equals(ctx.Request.Path.Value?.TrimEnd('/'), "/api/auth/apps", StringComparison.OrdinalIgnoreCase);
+        var grants = await ctx.HttpContext.RequestServices.GetRequiredService<SsoSessions>()
+            .Grants(uid, sid, includeLinkedApps: listApps);
         if (!grants.Any(x => x.AppsCode == principal.FindFirst("app")?.Value))
             ctx.Fail("Session expired or application access revoked");
         else ctx.HttpContext.Items["grants"] = grants;

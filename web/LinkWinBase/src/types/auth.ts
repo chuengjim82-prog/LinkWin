@@ -45,6 +45,7 @@ export interface UserDto {
 }
 
 export interface UserCreateDto {
+  appIds?: number[]
   userName: string
   nickName: string
   password: string
@@ -57,6 +58,7 @@ export interface UserCreateDto {
 }
 
 export interface UserUpdateDto {
+  appIds?: number[]
   userName: string
   nickName: string
   password?: string | null
@@ -70,12 +72,21 @@ export interface UserUpdateDto {
 
 export type UserQueryDto = PagedQuery
 
+export interface UserAppOption {
+  id: number
+  appsCode: string | null
+  appsName: string | null
+  granted: boolean
+}
+
 export interface AppsInfoDto {
   id: number
   appsCode: string | null
   appsName: string | null
   appKey: string
   appSecret: string
+  webUrl: string | null
+  sortIndex: number | null
   remark: string | null
   isDeleted: boolean
   creatorId: number
@@ -94,6 +105,8 @@ export interface AppsInfoCreateDto {
   appsName: string | null
   appKey: string
   appSecret: string
+  webUrl: string | null
+  sortIndex: number | null
   remark: string | null
 }
 
@@ -102,6 +115,8 @@ export interface AppsInfoUpdateDto {
   appsName: string | null
   appKey: string
   appSecret: string
+  webUrl: string | null
+  sortIndex: number | null
   remark: string | null
 }
 

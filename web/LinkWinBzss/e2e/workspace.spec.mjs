@@ -102,3 +102,66 @@ test('采购报价按当前页回显供应商，支持远程搜索', async ({ pa
   await expect(page.getByText('S24-远程结果').first()).toBeVisible()
   expect(requests.some((q) => q.get('keyword') === '远程')).toBeTruthy()
 })
+
+test('按业务类型独立切换产品、子类型和基础服务', async ({ page }) => {
+  await page.route('**/bzss/api/base/serv**', (route) => {
+    const url = new URL(route.request().url())
+    const path = url.pathname.split('/').at(-1)
+    const servKindId = Number(url.searchParams.get('servKindId'))
+    const items =
+      path === 'serv1-kind'
+        ? [
+            { id: 1, code: 'SEA', nameCn: '海运' },
+            { id: 2, code: 'ROAD', nameCn: '陆运' }
+          ]
+        : [{ id: 11, servKindId, code: 'TEST', nameCn: path + '-' + servKindId }]
+    return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
+  })
+  async function switchCatalog(name) {
+    if (page.viewportSize().width <= 540)
+      await page.getByRole('combobox', { name: '服务分类' }).click()
+    await page.getByText(name, { exact: true }).click()
+  }
+  await page.goto('/serv-kinds')
+  await expect(page.getByText('serv3-name-1')).toBeVisible()
+  await switchCatalog('业务子类型')
+  await expect(page.getByText('serv2-type-1')).toBeVisible()
+  await page.getByRole('button', { name: /陆运.*ROAD/ }).click()
+  await expect(page.getByText('serv2-type-2')).toBeVisible()
+  await switchCatalog('基础服务')
+  await expect(page.getByText('serv4-item-2')).toBeVisible()
+  await page.getByRole('button', { name: '新增基础服务' }).click()
+  await expect(page.getByRole('dialog').getByText(/陆运/)).toBeVisible()
+})
+
+test('产品组成按产品读取并保存基础服务和执行顺序', async ({ page }) => {
+  let saved
+  await page.route('**/bzss/api/base/serv**', (route) => {
+    const url = new URL(route.request().url())
+    const path = url.pathname.split('/').at(-1)
+    if (path === 'services' && route.request().method() === 'POST') {
+      saved = route.request().postDataJSON()
+      return route.fulfill({ json: { code: 0, data: 33 } })
+    }
+    const items =
+      path === 'serv1-kind'
+        ? [{ id: 1, nameCn: '海运', code: 'SEA' }]
+        : path === 'serv3-name'
+          ? [{ id: 7, servKindId: 1, nameCn: '清派', code: 'CD' }]
+          : path === 'serv4-item' && url.searchParams.get('servKindId') === '1'
+            ? [{ id: 9, servKindId: 1, nameCn: '清关', code: 'CC', isActived: true }]
+            : path === 'services-view' && url.searchParams.get('servNameId') === '7' && saved
+              ? [{ ...saved, id: 33, servItemNameCn: '清关' }]
+              : []
+    return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
+  })
+  await page.goto('/serv-kinds')
+  await page.getByRole('button', { name: /^组\s*成$/ }).click()
+  await page.getByRole('button', { name: '新增组成' }).click()
+  const editor = page.getByRole('dialog', { name: '新增产品服务组成' })
+  await editor.getByRole('combobox').click()
+  await page.getByText('清关（CC）').click()
+  await editor.locator('.ant-modal-footer .ant-btn-primary').click()
+  await expect(page.getByRole('cell', { name: '清关', exact: true })).toBeVisible()
+  expect(saved).toMatchObject({ servNameId: 7, servItemId: 9, sortIndex: 1, isActived: true })
+})

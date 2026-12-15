@@ -5,9 +5,11 @@ import type { InputRef } from 'antd'
 import { login } from '@/api/auth'
 import type { LoginRequest } from '@/types/auth'
 import { useApp } from '@/store/AppContext'
+import { sso } from '@/sso'
 import ThemeSwitch from '@/components/ThemeSwitch'
 import { appName, usePageTitle } from '@/branding'
-import courtyard from '@/assets/login-courtyard.jpg'
+// Unsplash: https://unsplash.com/photos/BQSsGu0he24
+import port from '@/assets/login-port.jpg'
 import styles from './Login.module.css'
 import type { LoginDestination } from '@/auth/recovery'
 import { prepareLoginDestination } from './redirect'
@@ -52,6 +54,21 @@ export default function Login() {
   )
 
   usePageTitle('用户登录')
+
+  useEffect(() => {
+    if (user || loading) return
+    return sso.watchLogin(
+      () => !submittingRef.current && isCurrentSession(),
+      async ({ userName, nickName, token }) => {
+        submittingRef.current = true
+        try {
+          await saveLogin({ userName, nickName }, token)
+        } finally {
+          submittingRef.current = false
+        }
+      }
+    )
+  }, [user, loading, isCurrentSession, saveLogin])
 
   if (user) {
     return (
@@ -134,7 +151,7 @@ export default function Login() {
     <ConfigProvider theme={appearance.theme} input={loginInputConfig}>
       <main className={styles.container} style={appearance.style}>
         <aside className={styles.visual} aria-label={appName}>
-          <img className={styles.visualImage} src={courtyard} alt="" fetchPriority="high" />
+          <img className={styles.visualImage} src={port} alt="" fetchPriority="high" />
           <div className={styles.visualShade} />
           <div className={styles.visualCopy}>
             <span className={styles.visualLine} aria-hidden="true" />

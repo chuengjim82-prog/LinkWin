@@ -43,6 +43,7 @@ import type {
 
 /** Auth 编辑状态与传输 DTO 分离，数字字段允许暂时清空。 */
 export interface UserForm {
+  appIds?: number[]
   userName: string
   nickName: string
   password: string
@@ -70,6 +71,7 @@ export function userToForm(row?: UserDto): UserForm {
 
 export function userToCreate(values: UserForm): UserCreateDto {
   return {
+    ...(values.appIds !== undefined ? { appIds: values.appIds } : {}),
     userName: values.userName,
     nickName: values.nickName,
     password: values.password,
@@ -84,6 +86,7 @@ export function userToCreate(values: UserForm): UserCreateDto {
 
 export function userToUpdate(values: UserForm): UserUpdateDto {
   return {
+    ...(values.appIds !== undefined ? { appIds: values.appIds } : {}),
     userName: values.userName,
     nickName: values.nickName,
     ...(values.password ? { password: values.password } : {}),
@@ -101,6 +104,8 @@ export interface AppsInfoForm {
   appsName: string
   appKey: string
   appSecret: string
+  webUrl: string
+  sortIndex: IntegerInputValue
   remark: string
 }
 
@@ -110,6 +115,8 @@ export function appsInfoToForm(row?: AppsInfoDto): AppsInfoForm {
     appsName: row?.appsName ?? '',
     appKey: row?.appKey ?? '',
     appSecret: row?.appSecret ?? '',
+    webUrl: row?.webUrl ?? '',
+    sortIndex: row?.sortIndex ?? null,
     remark: row?.remark ?? ''
   }
 }
@@ -120,6 +127,8 @@ export function appsInfoToCreate(values: AppsInfoForm): AppsInfoCreateDto {
     appsName: values.appsName,
     appKey: values.appKey,
     appSecret: values.appSecret,
+    webUrl: values.webUrl.trim() || null,
+    sortIndex: nullableNumber(values.sortIndex, '排序', 'int32'),
     remark: values.remark
   }
 }
@@ -130,6 +139,8 @@ export function appsInfoToUpdate(values: AppsInfoForm): AppsInfoUpdateDto {
     appsName: values.appsName,
     appKey: values.appKey,
     appSecret: values.appSecret,
+    webUrl: values.webUrl.trim() || null,
+    sortIndex: nullableNumber(values.sortIndex, '排序', 'int32'),
     remark: values.remark
   }
 }
