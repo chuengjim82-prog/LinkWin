@@ -1,3 +1,4 @@
+import { usePagedResult } from '@shared/hooks/usePagedResult'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Button,
@@ -52,6 +53,15 @@ function formatSize(size?: number) {
   return `${(size / 1024 / 1024).toFixed(1)} MB`
 }
 
+function loadPage(request: {
+  page: number
+  size: number
+  keyword: string
+  bucketId?: number | undefined
+}) {
+  return pageFiles(request.page, request.size, request.keyword, request.bucketId)
+}
+
 export default function FilesPage() {
   usePageTitle('文件列表')
   const [buckets, setBuckets] = useState<Bucket[]>([])
@@ -66,15 +76,8 @@ export default function FilesPage() {
     () => ({ page, size, keyword, bucketId, version }),
     [page, size, keyword, bucketId, version]
   )
-  const [loadResult, setLoadResult] = useState<{
-    request: typeof request
-    rows: FileRow[]
-    total: number
-  }>()
-  const loading = loadResult?.request !== request
+  const { rows, total, loading, error } = usePagedResult(request, loadPage, setPage)
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const rows = loadResult?.request === request ? loadResult.rows : []
-  const total = loadResult?.request === request ? loadResult.total : 0
   const [open, setOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [percent, setPercent] = useState(0)
@@ -94,20 +97,6 @@ export default function FilesPage() {
       cancelled = true
     }
   }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    pageFiles(request.page, request.size, request.keyword, request.bucketId)
-      .then((data) => {
-        if (!cancelled) setLoadResult({ request, rows: data.items, total: data.total })
-      })
-      .catch(() => {
-        if (!cancelled) setLoadResult({ request, rows: [], total: 0 })
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [request])
 
   async function uploadDirect(meta: UploadMeta, selected: File) {
     setPercent(40)
@@ -333,7 +322,15 @@ export default function FilesPage() {
               emptyText: (
                 <Empty
                   image={<InboxOutlined className={styles.emptyImage} />}
-                  description="暂无数据"
+                  description={
+                    error ? (
+                      <span role="alert">
+                        {error} <Button onClick={() => setVersion((v) => v + 1)}>重新加载</Button>
+                      </span>
+                    ) : (
+                      '暂无数据'
+                    )
+                  }
                 />
               )
             }}

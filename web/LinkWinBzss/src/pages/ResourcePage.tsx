@@ -1,18 +1,27 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Button, Empty, Input, Pagination, Popconfirm, Space, Spin, Table, Tooltip, message } from 'antd'
+import { usePagedList } from '@/components/usePagedList'
+import { useRef, useState, type ReactNode } from 'react'
+import {
+  Button,
+  Empty,
+  Input,
+  Pagination,
+  Popconfirm,
+  Space,
+  Spin,
+  Table,
+  Tooltip,
+  message
+} from 'antd'
 import { DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
-import { ApiError, api } from '@/api'
+import { api } from '@/api'
 import { useCountries } from '@/components/CountrySelect'
 import DataListLayout from '@/components/DataListLayout'
 import { useTableViewport } from '@/components/useTableViewport'
 import type { ResourceDef } from '@/resources'
-import { clearSession } from '@/session'
 import { ResourceDialog } from './ResourceDialog'
 import styles from './ResourcePage.module.css'
 
 export type ResourceRow = { id: number } & Record<string, unknown>
-type Page = { total: number; items: ResourceRow[] }
 
 type ExtraColumn = {
   title: string
@@ -20,52 +29,34 @@ type ExtraColumn = {
   render: (row: ResourceRow, reload: () => void) => ReactNode
 }
 
-export function ResourcePage({ resource, extraColumn }: { resource: ResourceDef; extraColumn?: ExtraColumn }) {
-  const navigate = useNavigate()
+export function ResourcePage({
+  resource,
+  extraColumn
+}: {
+  resource: ResourceDef
+  extraColumn?: ExtraColumn
+}) {
   const queryButtonRef = useRef<HTMLButtonElement>(null)
   const [draft, setDraft] = useState('')
-  const [keyword, setKeyword] = useState('')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
-  const [loading, setLoading] = useState(false)
-  const [rows, setRows] = useState<ResourceRow[]>([])
+  const { rows, total, page, pageSize, setPage, setPageSize, setKeyword, loading, error, refresh } =
+    usePagedList<ResourceRow>((resource.apiRoot ?? '/bzss/api') + resource.path)
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [total, setTotal] = useState(0)
   const [editing, setEditing] = useState<ResourceRow | null | undefined>(undefined)
   const countryField = resource.fields.find((field) => field.control === 'country')
   const countries = useCountries(Boolean(countryField))
   const tableWidth = resource.columns.length * 160 + 112 + (extraColumn?.width ?? 0)
-  const { viewportRef, scrollbarRef, scrollWidth, isOverflowing } = useTableViewport(tableWidth, rows)
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const query = new URLSearchParams({ page: String(page), size: String(pageSize) })
-      if (keyword.trim()) query.set('keyword', keyword.trim())
-      const data = await api<Page>(`${resource.apiRoot ?? '/bzss/api'}${resource.path}?${query.toString()}`)
-      setRows(data.items ?? [])
-      setTotal(data.total ?? 0)
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        clearSession()
-        navigate('/login', { replace: true })
-        return
-      }
-      message.error(error instanceof Error ? error.message : '加载失败')
-    } finally {
-      setLoading(false)
-    }
-  }, [keyword, navigate, page, pageSize, resource.apiRoot, resource.path])
-
-  useEffect(() => {
-    void load()
-  }, [load])
+  const { viewportRef, scrollbarRef, scrollWidth, isOverflowing } = useTableViewport(
+    tableWidth,
+    rows
+  )
 
   async function remove(row: ResourceRow) {
     try {
-      await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}/${row.id}`, { method: 'DELETE' })
+      await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}/${row.id}`, {
+        method: 'DELETE'
+      })
       message.success('删除成功')
-      await load()
+      refresh()
     } catch (error) {
       message.error(error instanceof Error ? error.message : '删除失败')
     }
@@ -78,7 +69,8 @@ export function ResourcePage({ resource, extraColumn }: { resource: ResourceDef;
       width: 160,
       ellipsis: true,
       render: (value: unknown) => {
-        if (column.dataIndex !== countryField?.name) return displayValue(resource, column.dataIndex, value)
+        if (column.dataIndex !== countryField?.name)
+          return displayValue(resource, column.dataIndex, value)
         if (value == null) return '—'
         if (countries.error) return '加载失败'
         if (!countries.options) return '加载中…'
@@ -94,7 +86,7 @@ export function ResourcePage({ resource, extraColumn }: { resource: ResourceDef;
             width: extraColumn.width,
             fixed: 'right' as const,
             className: styles.filesColumn,
-            render: (_: unknown, row: ResourceRow) => extraColumn.render(row, () => void load())
+            render: (_: unknown, row: ResourceRow) => extraColumn.render(row, () => refresh())
           }
         ]
       : []),
@@ -118,7 +110,7 @@ export function ResourcePage({ resource, extraColumn }: { resource: ResourceDef;
             />
           </Tooltip>
           <Popconfirm title="确认删除？" onConfirm={() => remove(row)}>
-            <Tooltip title="删除">
+            <Tooltip title="删除" placement="left">
               <Button
                 type="text"
                 size="small"
@@ -176,11 +168,18 @@ export function ResourcePage({ resource, extraColumn }: { resource: ResourceDef;
         }
         toolbar={
           <>
-            <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={loading} onClick={() => setEditing(null)}>
+            <Button
+              type="primary"
+              icon={<PlusOutlined aria-hidden />}
+              disabled={loading}
+              onClick={() => setEditing(null)}
+            >
               新增
             </Button>
             {countries.error && (
-              <Button onClick={countries.retry} title={countries.error}>重新加载国家</Button>
+              <Button onClick={countries.retry} title={countries.error}>
+                重新加载国家
+              </Button>
             )}
           </>
         }
@@ -201,7 +200,18 @@ export function ResourcePage({ resource, extraColumn }: { resource: ResourceDef;
             scroll={{ x: tableWidth }}
             locale={{
               emptyText: (
-                <Empty image={<InboxOutlined className={styles.emptyImage} aria-hidden />} description="暂无数据" />
+                <Empty
+                  image={<InboxOutlined className={styles.emptyImage} aria-hidden />}
+                  description={
+                    error ? (
+                      <span role="alert">
+                        {error} <Button onClick={refresh}>重新加载</Button>
+                      </span>
+                    ) : (
+                      '暂无数据'
+                    )
+                  }
+                />
               )
             }}
           />
@@ -252,7 +262,7 @@ export function ResourcePage({ resource, extraColumn }: { resource: ResourceDef;
         onCancel={() => setEditing(undefined)}
         onSaved={() => {
           setEditing(undefined)
-          void load()
+          refresh()
         }}
       />
     </section>

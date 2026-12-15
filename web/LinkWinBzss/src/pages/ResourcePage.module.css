@@ -106,7 +106,9 @@
 }
 
 .resultTable :global(.ant-table-tbody > tr.ant-table-row).selectedRow > :global(td.ant-table-cell),
-.resultTable :global(.ant-table-tbody > tr.ant-table-row).selectedRow:hover > :global(td.ant-table-cell) {
+.resultTable
+  :global(.ant-table-tbody > tr.ant-table-row).selectedRow:hover
+  > :global(td.ant-table-cell) {
   background: var(--app-accent-bg);
 }
 

@@ -7,7 +7,7 @@ import PageErrorBoundary from '@/components/PageErrorBoundary'
 import { useApp } from '@/store/AppContext'
 import { menuIcon } from './menuIcons'
 import HeaderBar from './HeaderBar'
-import styles from './BasicLayout.module.css'
+import styles from '@shared/layouts/BasicLayout.module.css'
 import type { MenuNode } from '@/types/auth'
 import { redirectUnauthenticated } from '@/auth/loginRedirect'
 import useMediaQuery from '@/components/useMediaQuery'
@@ -36,9 +36,7 @@ function toMenuItem(node: MenuNode): MenuItemResult {
 
 function directoryKeys(nodes: MenuNode[]): string[] {
   return nodes.flatMap((node) =>
-    node.children?.length
-      ? [node.menuUrl || `dir-${node.id}`, ...directoryKeys(node.children)]
-      : []
+    node.children?.length ? [node.menuUrl || `dir-${node.id}`, ...directoryKeys(node.children)] : []
   )
 }
 

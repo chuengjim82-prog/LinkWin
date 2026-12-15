@@ -14,7 +14,7 @@ public partial class FeeItemRepository : RepositoryBase<FeeItem>, IFeeItemReposi
 
     public Task<FeeItem?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(FeeItem entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(FeeItem entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(FeeItem entity, FeeItem? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<FeeItem> items)> PageAsync(int page, int size, string? keyword)
@@ -28,10 +28,7 @@ public partial class FeeItemRepository : RepositoryBase<FeeItem>, IFeeItemReposi
                 (x.NameCn != null && x.NameCn.Contains(kw)) ||
                 (x.ItemUnit != null && x.ItemUnit.Contains(kw)) ||
                 (x.SuppType != null && x.SuppType.Contains(kw)) ||
-                (x.Remark != null && x.Remark.Contains(kw)) ||
-                (x.CreatorNic != null && x.CreatorNic.Contains(kw)) ||
-                (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) ||
-                (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+                (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
         var items = await select.OrderBy(x => x.Id).Page(page, size).ToListAsync();

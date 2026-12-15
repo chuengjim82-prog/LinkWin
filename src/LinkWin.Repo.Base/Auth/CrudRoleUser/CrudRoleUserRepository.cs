@@ -14,7 +14,7 @@ public partial class CrudRoleUserRepository : RepositoryBase<CrudRoleUser>, ICru
 
     public Task<CrudRoleUser?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(CrudRoleUser entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(CrudRoleUser entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(CrudRoleUser entity, CrudRoleUser? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<CrudRoleUser> items)> PageAsync(int page, int size, string? keyword)
@@ -23,10 +23,11 @@ public partial class CrudRoleUserRepository : RepositoryBase<CrudRoleUser>, ICru
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+            if (!long.TryParse(kw, out var id)) return (0, new());
+            select = select.Where(x => x.Id == id);
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

@@ -15,7 +15,13 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@shared/*": ["../shared/*"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "antd": ["./node_modules/antd"],
+      "antd/*": ["./node_modules/antd/*"],
+      "@ant-design/icons": ["./node_modules/@ant-design/icons"]
     }
   },
   "include": ["src"]

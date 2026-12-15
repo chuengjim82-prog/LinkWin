@@ -8,6 +8,6 @@ public partial interface IBjTplItemRepository : IRepository
     Task<BjTplItem?> GetAsync(long id);
     Task<(long total, List<BjTplItem> items)> PageAsync(int page, int size, string? keyword, long? cgBjTplId = null);
     Task<long> InsertAsync(BjTplItem entity);
-    Task<int> UpdateAsync(BjTplItem entity);
+    Task<int> UpdateAsync(BjTplItem entity, BjTplItem? before = null);
     Task<int> SoftDeleteAsync(long id);
 }

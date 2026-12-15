@@ -12,7 +12,7 @@ import {
 import type { BreadcrumbProps, MenuProps } from 'antd'
 import ThemeSwitch from '@/components/ThemeSwitch'
 import { readSession } from '@/session'
-import styles from './HeaderBar.module.css'
+import styles from '@shared/layouts/HeaderBar.module.css'
 
 export default function HeaderBar({
   mobile,
@@ -51,7 +51,9 @@ export default function HeaderBar({
       label: '退出登录',
       onClick: () => {
         setOpen(false)
-        void sso.logout().then(() => navigate('/login', { replace: true }))
+        void sso
+          .logout()
+          .then(() => navigate('/login', { replace: true }))
           .catch(() => message.error('退出失败，请检查网络后重试'))
       }
     }

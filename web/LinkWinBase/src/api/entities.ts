@@ -72,40 +72,6 @@ import type {
   CityCreateDto,
   CityUpdateDto,
   CityQueryDto,
-  ServKindDto,
-  ServKindCreateDto,
-  ServKindUpdateDto,
-  ServKindQueryDto,
-  ServTypeDto,
-  ServTypeCreateDto,
-  ServTypeUpdateDto,
-  ServTypeQueryDto,
-  ServAttnDto,
-  ServAttnCreateDto,
-  ServAttnUpdateDto,
-  ServAttnQueryDto,
-  ServCostDto,
-  ServCostCreateDto,
-  ServCostUpdateDto,
-  ServCostQueryDto,
-  FeeItemDto,
-  FeeItemCreateDto,
-  FeeItemUpdateDto,
-  FeeItemQueryDto,
-  ServTypeViewDto,
-  ServTypeViewQueryDto,
-  CustomerDto,
-  CustomerCreateDto,
-  CustomerUpdateDto,
-  CustomerQueryDto,
-  CsReceiverDto,
-  CsReceiverCreateDto,
-  CsReceiverUpdateDto,
-  CsReceiverQueryDto,
-  SupplierDto,
-  SupplierCreateDto,
-  SupplierUpdateDto,
-  SupplierQueryDto,
   CurrencyDto,
   CurrencyCreateDto,
   CurrencyUpdateDto,
@@ -199,57 +165,6 @@ export const countryApi = createCrudApi<
 export const cityApi = createCrudApi<CityDto, CityCreateDto, CityUpdateDto, CityQueryDto>(
   '/base/city'
 )
-export const servKindApi = createCrudApi<
-  ServKindDto,
-  ServKindCreateDto,
-  ServKindUpdateDto,
-  ServKindQueryDto
->('/bzss/api/base/serv-kind')
-export const servTypeApi = createCrudApi<
-  ServTypeDto,
-  ServTypeCreateDto,
-  ServTypeUpdateDto,
-  ServTypeQueryDto
->('/bzss/api/base/serv-type')
-export const servAttnApi = createCrudApi<
-  ServAttnDto,
-  ServAttnCreateDto,
-  ServAttnUpdateDto,
-  ServAttnQueryDto
->('/bzss/api/base/serv-attn')
-export const servCostApi = createCrudApi<
-  ServCostDto,
-  ServCostCreateDto,
-  ServCostUpdateDto,
-  ServCostQueryDto
->('/bzss/api/base/serv-cost')
-export const feeItemApi = createCrudApi<
-  FeeItemDto,
-  FeeItemCreateDto,
-  FeeItemUpdateDto,
-  FeeItemQueryDto
->('/bzss/api/base/fee-item')
-export const servTypeViewApi = createCrudApi<ServTypeViewDto, never, never, ServTypeViewQueryDto>(
-  '/bzss/api/base/serv-type-view'
-)
-export const customerApi = createCrudApi<
-  CustomerDto,
-  CustomerCreateDto,
-  CustomerUpdateDto,
-  CustomerQueryDto
->('/bzss/api/base/customer')
-export const csReceiverApi = createCrudApi<
-  CsReceiverDto,
-  CsReceiverCreateDto,
-  CsReceiverUpdateDto,
-  CsReceiverQueryDto
->('/bzss/api/base/cs-receiver')
-export const supplierApi = createCrudApi<
-  SupplierDto,
-  SupplierCreateDto,
-  SupplierUpdateDto,
-  SupplierQueryDto
->('/bzss/api/base/supplier')
 export const currencyApi = createCrudApi<
   CurrencyDto,
   CurrencyCreateDto,

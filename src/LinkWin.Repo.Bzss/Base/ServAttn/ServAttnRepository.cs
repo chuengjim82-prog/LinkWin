@@ -14,7 +14,7 @@ public partial class ServAttnRepository : RepositoryBase<ServAttn>, IServAttnRep
 
     public Task<ServAttn?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(ServAttn entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(ServAttn entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(ServAttn entity, ServAttn? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<ServAttn> items)> PageAsync(int page, int size, string? keyword, long? servTypeId)
@@ -30,10 +30,7 @@ public partial class ServAttnRepository : RepositoryBase<ServAttn>, IServAttnRep
                 (x.FileNameCn != null && x.FileNameCn.Contains(kw)) ||
                 (x.AttnType != null && x.AttnType.Contains(kw)) ||
                 (x.FileType != null && x.FileType.Contains(kw)) ||
-                (x.Remark != null && x.Remark.Contains(kw)) ||
-                (x.CreatorNic != null && x.CreatorNic.Contains(kw)) ||
-                (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) ||
-                (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+                (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
         var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();

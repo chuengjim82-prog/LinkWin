@@ -2,7 +2,7 @@ export type Login = { token: string; userName: string; nickName: string; expires
 type Grant = { appsCode: string; appsName: string }
 type App = 'BASE' | 'BZSS'
 
-export function createSso(app: App, gateway: string, otherUrl?: string) {
+export function createSso(app: App, gateway: string, otherUrl?: string, onReset?: () => void) {
   if (typeof location !== 'undefined' && ['localhost', '127.0.0.1'].includes(location.hostname)) {
     gateway = gateway.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:/]|$)/, (_, scheme) => scheme + location.hostname)
   }
@@ -57,6 +57,7 @@ export function createSso(app: App, gateway: string, otherUrl?: string) {
   }
 
   function reset() {
+    onReset?.()
     generation++
     current = null
   }

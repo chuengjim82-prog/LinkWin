@@ -15,14 +15,12 @@ public partial class BjInfoRepository
         if (kw != null)
         {
             select = select.Where(x =>
-                (x.BjCode != null && x.BjCode.Contains(kw)) ||
+                (x.BjCode != null && x.BjCode.StartsWith(kw)) ||
                 (x.BjName != null && x.BjName.Contains(kw)) ||
                 (x.Statuss != null && x.Statuss.Contains(kw)) ||
                 (x.SettType != null && x.SettType.Contains(kw)) ||
                 (x.Currency != null && x.Currency.Contains(kw)) ||
-                (x.Remark != null && x.Remark.Contains(kw)) ||
-                (x.CreatorNic != null && x.CreatorNic.Contains(kw)) ||
-                (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+                (x.Remark != null && x.Remark.Contains(kw)));
         }
 
         var codes = filter.BjCodes;

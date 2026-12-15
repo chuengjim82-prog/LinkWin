@@ -14,7 +14,7 @@ public partial class AppsUserRepository : RepositoryBase<AppsUser>, IAppsUserRep
 
     public Task<AppsUser?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(AppsUser entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(AppsUser entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(AppsUser entity, AppsUser? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<AppsUser> items)> PageAsync(int page, int size, string? keyword)
@@ -23,10 +23,10 @@ public partial class AppsUserRepository : RepositoryBase<AppsUser>, IAppsUserRep
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.Remark != null && x.Remark.Contains(kw)) || (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+            select = select.Where(x => (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

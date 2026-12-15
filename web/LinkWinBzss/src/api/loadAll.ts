@@ -1,0 +1,31 @@
+import { api } from '@/api'
+import { optionsCache } from './optionCache'
+
+async function fetchPages<T>(
+  path: string,
+  extra: Record<string, string> | undefined,
+  signal: AbortSignal | undefined
+) {
+  const rows: T[] = []
+  let total: number | undefined
+  for (let page = 1; ; page++) {
+    const params = new URLSearchParams({ page: String(page), size: '200', ...extra })
+    const data = await api<{ items: T[]; total: number }>(path + '?' + params, { signal })
+    if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total) || data.total < 0)
+      throw new Error('分页数据格式不正确')
+    total ??= data.total
+    if (total !== data.total) throw new Error('数据已变化，请重试')
+    rows.push(...data.items)
+    if (rows.length === total) return rows
+    if (!data.items.length || rows.length > total) throw new Error('分页数据不完整，请重试')
+  }
+}
+
+export function loadAll<T>(path: string, extra?: Record<string, string>, signal?: AbortSignal) {
+  // 单据明细必须实时读取，不进入字典缓存。
+  if (extra) return fetchPages<T>(path, extra, signal)
+  const minutes = path.endsWith('/currency') ? 30 : path.endsWith('/bj-tpl-infos') ? 2 : 10
+  return optionsCache.get(path, minutes, (sharedSignal) =>
+    fetchPages<T>(path, undefined, sharedSignal)
+  )
+}

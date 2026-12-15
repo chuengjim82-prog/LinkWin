@@ -1,3 +1,4 @@
+using LinkWin.Repository;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Bzss.Base;
 using LinkWin.Repo.Bzss.Base;
@@ -23,7 +24,7 @@ public partial class CustomerService : ICustomerService
 
     public async Task<PagedResult<CustomerDto>> PageAsync(CustomerQueryDto q)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.Ids);
         return new PagedResult<CustomerDto>
         {
             Total = total,
@@ -37,9 +38,10 @@ public partial class CustomerService : ICustomerService
     public async Task UpdateAsync(long id, CustomerUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;
-        await _repo.UpdateAsync(e);
+        await _repo.UpdateAsync(e, before);
     }
 
     public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);

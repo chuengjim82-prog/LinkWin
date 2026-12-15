@@ -14,7 +14,7 @@ public partial class BjItemRepository : RepositoryBase<BjItem>, IBjItemRepositor
 
     public Task<BjItem?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(BjItem entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(BjItem entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(BjItem entity, BjItem? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<BjItem> items)> PageAsync(int page, int size, string? keyword, long? xsBjInfoId = null)
@@ -25,10 +25,10 @@ public partial class BjItemRepository : RepositoryBase<BjItem>, IBjItemRepositor
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.Unit != null && x.Unit.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)) || (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+            select = select.Where(x => (x.Unit != null && x.Unit.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 }

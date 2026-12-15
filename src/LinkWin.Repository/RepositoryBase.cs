@@ -35,9 +35,12 @@ public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntit
         foreach (var row in inserted) AuditChanges.Record(null,row);
     }
 
-    protected async Task<int> UpdateEntityAsync(TEntity entity)
+    protected async Task<int> UpdateEntityAsync(TEntity entity, TEntity? before = null)
     {
-        var before = AuditChanges.Sink == null ? null : await GetByIdAsync(entity.Id);
+        if (before != null && (before.Id != entity.Id || ReferenceEquals(before, entity)))
+            throw new ArgumentException("更新前快照必须是同一条记录的独立副本", nameof(before));
+        if (before == null && AuditChanges.Sink != null)
+            before = await GetByIdAsync(entity.Id);
         FillAuditOnUpdate(entity);
         var count = await Repo.UpdateAsync(entity);
         if (count > 0) AuditChanges.Record(before,entity);

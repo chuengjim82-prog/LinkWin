@@ -14,7 +14,7 @@ public partial class CrudInfoRepository : RepositoryBase<CrudInfo>, ICrudInfoRep
 
     public Task<CrudInfo?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(CrudInfo entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(CrudInfo entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(CrudInfo entity, CrudInfo? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<CrudInfo> items)> PageAsync(int page, int size, string? keyword, bool all = false)
@@ -23,7 +23,7 @@ public partial class CrudInfoRepository : RepositoryBase<CrudInfo>, ICrudInfoRep
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.CrudName != null && x.CrudName.Contains(kw)) || (x.CrudCode != null && x.CrudCode.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)) || (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+            select = select.Where(x => (x.CrudName != null && x.CrudName.Contains(kw)) || (x.CrudCode != null && x.CrudCode.StartsWith(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
         if (all)
         {
@@ -31,7 +31,7 @@ public partial class CrudInfoRepository : RepositoryBase<CrudInfo>, ICrudInfoRep
             return (allItems.Count, allItems);
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

@@ -14,7 +14,7 @@ public partial class BjTplInfoRepository : RepositoryBase<BjTplInfo>, IBjTplInfo
 
     public Task<BjTplInfo?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(BjTplInfo entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(BjTplInfo entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(BjTplInfo entity, BjTplInfo? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<BjTplInfo> items)> PageAsync(int page, int size, string? keyword)
@@ -23,10 +23,10 @@ public partial class BjTplInfoRepository : RepositoryBase<BjTplInfo>, IBjTplInfo
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.BjCode != null && x.BjCode.Contains(kw)) || (x.BjName != null && x.BjName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)) || (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+            select = select.Where(x => (x.BjCode != null && x.BjCode.StartsWith(kw)) || (x.BjName != null && x.BjName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

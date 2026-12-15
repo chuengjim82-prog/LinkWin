@@ -1,3 +1,4 @@
+using LinkWin.Repository;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Bzss.Base;
 using LinkWin.Repo.Bzss.Base;
@@ -37,9 +38,10 @@ public partial class ServCostService : IServCostService
     public async Task UpdateAsync(long id, ServCostUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;
-        await _repo.UpdateAsync(e);
+        await _repo.UpdateAsync(e, before);
     }
 
     public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffectEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Input, Pagination, Popconfirm, Spin, Table, Tooltip, message } from 'antd'
 import {
@@ -306,6 +306,8 @@ export function AttnPage() {
     setSelectedId(current.find((type) => type.id === preferred)?.id ?? current[0]?.id)
   }
 
+  const applyRows = useEffectEvent((rows: typeof types) => changePage(query, rows, reload.target))
+
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -315,7 +317,7 @@ export function AttnPage() {
       .then((rows) => {
         if (signal.aborted) return
         setTypes(rows)
-        changePage(query, rows, reload.target)
+        applyRows(rows)
       })
       .catch((reason) => {
         if (signal.aborted) return

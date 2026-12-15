@@ -1,3 +1,5 @@
+import { loadAll } from '@/api/loadAll'
+import { usePagedList } from '@/components/usePagedList'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -25,12 +27,11 @@ import {
   UpOutlined,
   DownOutlined
 } from '@ant-design/icons'
-import { ApiError, api } from '@/api'
+import { api } from '@/api'
 import DataListLayout from '@/components/DataListLayout'
 import common from './ResourcePage.module.css'
 import styles from './BjTemplatePage.module.css'
 
-type Page<T> = { items: T[]; total: number }
 type Kind = { id: number; nameCn: string }
 type ServType = { id: number; kindId: number; nameCn: string }
 type FeeItem = { id: number; nameCn: string }
@@ -96,16 +97,6 @@ function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
 }
 
-async function loadAll<T>(path: string, extra?: Record<string, string>) {
-  const rows: T[] = []
-  for (let page = 1; ; page++) {
-    const query = new URLSearchParams({ page: String(page), size: '200', ...extra })
-    const data = await api<Page<T>>(`${path}?${query}`)
-    rows.push(...(data.items ?? []))
-    if (rows.length >= (data.total ?? 0) || !data.items?.length) return rows
-  }
-}
-
 export function CgBjTemplatePage() {
   const location = useLocation()
   const editing = location.pathname !== '/cg-bj-templates'
@@ -115,39 +106,14 @@ export function CgBjTemplatePage() {
 function TemplateList() {
   const navigate = useNavigate()
   const [draft, setDraft] = useState('')
-  const [keyword, setKeyword] = useState('')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
-  const [loading, setLoading] = useState(false)
-  const [rows, setRows] = useState<Template[]>([])
-  const [total, setTotal] = useState(0)
+  const { rows, total, page, pageSize, setPage, setPageSize, setKeyword, loading, error, refresh } =
+    usePagedList<Template>(infoApi)
   const [kinds, setKinds] = useState<Kind[]>([])
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const query = new URLSearchParams({ page: String(page), size: String(pageSize) })
-      if (keyword) query.set('keyword', keyword)
-      const data = await api<Page<Template>>(`${infoApi}?${query}`)
-      setRows(data.items ?? [])
-      setTotal(data.total ?? 0)
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        navigate('/login', { replace: true })
-        return
-      }
-      fail(error, '加载失败')
-    } finally {
-      setLoading(false)
-    }
-  }, [keyword, navigate, page, pageSize])
-
   useEffect(() => {
-    void load()
-  }, [load])
-
-  useEffect(() => {
-    void loadAll<Kind>('/bzss/api/base/serv-kind').then(setKinds).catch(() => setKinds([]))
+    void loadAll<Kind>('/bzss/api/base/serv-kind')
+      .then(setKinds)
+      .catch(() => setKinds([]))
   }, [])
 
   const kindName = (id: number) => kinds.find((item) => item.id === id)?.nameCn ?? String(id)
@@ -156,7 +122,7 @@ function TemplateList() {
     try {
       await api(`${infoApi}/${row.id}`, { method: 'DELETE' })
       message.success('删除成功')
-      await load()
+      refresh()
     } catch (error) {
       fail(error, '删除失败')
     }
@@ -176,7 +142,11 @@ function TemplateList() {
               setKeyword(draft.trim())
             }}
           >
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/cg-bj-templates/new')}>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => navigate('/cg-bj-templates/new')}
+            >
               新增
             </Button>
             <Input
@@ -210,12 +180,32 @@ function TemplateList() {
             size="middle"
             dataSource={rows}
             pagination={false}
-            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无采购报价模板" /> }}
+            locale={{
+              emptyText: (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description={
+                    error ? (
+                      <span role="alert">
+                        {error} <Button onClick={refresh}>重新加载</Button>
+                      </span>
+                    ) : (
+                      '暂无采购报价模板'
+                    )
+                  }
+                />
+              )
+            }}
             columns={[
               { title: '模版单号', dataIndex: 'bjCode', width: 160 },
               { title: '模板名称', dataIndex: 'bjName', ellipsis: true },
               { title: '产品类别', dataIndex: 'servKindId', width: 160, render: kindName },
-              { title: '启用', dataIndex: 'isActived', width: 80, render: (value: boolean) => (value ? '是' : '否') },
+              {
+                title: '启用',
+                dataIndex: 'isActived',
+                width: 80,
+                render: (value: boolean) => (value ? '是' : '否')
+              },
               { title: '备注', dataIndex: 'remark', ellipsis: true },
               {
                 title: '操作',
@@ -234,7 +224,7 @@ function TemplateList() {
                       />
                     </Tooltip>
                     <Popconfirm title="确认删除？" onConfirm={() => remove(row)}>
-                      <Tooltip title="删除">
+                      <Tooltip title="删除" placement="left">
                         <Button
                           type="text"
                           size="small"
@@ -431,13 +421,25 @@ function TemplateEditor() {
               onFinish={(values) => void saveInfo(values)}
             >
               <div className={styles.grid}>
-                <Form.Item label="模版单号" name="bjCode" rules={[{ required: true, message: '请输入模版单号' }]}>
+                <Form.Item
+                  label="模版单号"
+                  name="bjCode"
+                  rules={[{ required: true, message: '请输入模版单号' }]}
+                >
                   <Input placeholder="请输入模版单号" />
                 </Form.Item>
-                <Form.Item label="模板名称" name="bjName" rules={[{ required: true, message: '请输入模板名称' }]}>
+                <Form.Item
+                  label="模板名称"
+                  name="bjName"
+                  rules={[{ required: true, message: '请输入模板名称' }]}
+                >
                   <Input placeholder="请输入模板名称" />
                 </Form.Item>
-                <Form.Item label="产品类别" name="servKindId" rules={[{ required: true, message: '请选择产品类别' }]}>
+                <Form.Item
+                  label="产品类别"
+                  name="servKindId"
+                  rules={[{ required: true, message: '请选择产品类别' }]}
+                >
                   <Select
                     placeholder="请选择产品类别"
                     options={kinds.map((item) => ({ value: item.id, label: item.nameCn }))}
@@ -482,7 +484,9 @@ function TemplateEditor() {
             dataSource={items}
             pagination={false}
             scroll={{ x: 1100 }}
-            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无报价明细" /> }}
+            locale={{
+              emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无报价明细" />
+            }}
             columns={[
               {
                 title: '服务类型',
@@ -505,7 +509,12 @@ function TemplateEditor() {
               { title: '单价', dataIndex: 'price', width: 100 },
               { title: '币种', dataIndex: 'currency', width: 100 },
               { title: '单位', dataIndex: 'unit', width: 80 },
-              { title: '含税', dataIndex: 'withTax', width: 70, render: (value: boolean) => (value ? '是' : '否') },
+              {
+                title: '含税',
+                dataIndex: 'withTax',
+                width: 70,
+                render: (value: boolean) => (value ? '是' : '否')
+              },
               { title: '税率', dataIndex: 'taxRate', width: 80 },
               { title: '备注', dataIndex: 'remark', ellipsis: true },
               {
@@ -526,7 +535,13 @@ function TemplateEditor() {
                       }}
                     />
                     <Popconfirm title="确认删除这条明细？" onConfirm={() => removeItem(row)}>
-                      <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label="删除明细" />
+                      <Button
+                        type="text"
+                        size="small"
+                        danger
+                        icon={<DeleteOutlined />}
+                        aria-label="删除明细"
+                      />
                     </Popconfirm>
                   </Space>
                 )
@@ -553,7 +568,11 @@ function TemplateEditor() {
           onFinish={(values) => void saveItem(values)}
         >
           <div className={styles.grid}>
-            <Form.Item label="服务类型" name="servTypeId" rules={[{ required: true, message: '请选择服务类型' }]}>
+            <Form.Item
+              label="服务类型"
+              name="servTypeId"
+              rules={[{ required: true, message: '请选择服务类型' }]}
+            >
               <Select
                 placeholder="请选择服务类型"
                 options={typeOptions.map((item) => ({ value: item.id, label: item.nameCn }))}
@@ -561,7 +580,11 @@ function TemplateEditor() {
                 optionFilterProp="label"
               />
             </Form.Item>
-            <Form.Item label="费用项目" name="feeItemId" rules={[{ required: true, message: '请选择费用项目' }]}>
+            <Form.Item
+              label="费用项目"
+              name="feeItemId"
+              rules={[{ required: true, message: '请选择费用项目' }]}
+            >
               <Select
                 placeholder="请选择费用项目"
                 options={fees.map((item) => ({ value: item.id, label: item.nameCn }))}

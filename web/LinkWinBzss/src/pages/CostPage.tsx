@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffectEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Input, Pagination, Popconfirm, Spin, Table, Tooltip, message } from 'antd'
 import {
@@ -95,7 +95,9 @@ type FeeItem = { id: number; nameCn: string; nameEn: string }
 async function loadFeeItems(signal: AbortSignal) {
   const items: FeeItem[] = []
   for (let page = 1; ; page++) {
-    const data = await api<Page<FeeItem>>(`/bzss/api/base/fee-item?page=${page}&size=200`, { signal })
+    const data = await api<Page<FeeItem>>(`/bzss/api/base/fee-item?page=${page}&size=200`, {
+      signal
+    })
     if (!Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items)) {
       throw new Error('费用项目列表格式不正确')
     }
@@ -325,6 +327,8 @@ export function CostPage() {
     setSelectedId(current.find((type) => type.id === preferred)?.id ?? current[0]?.id)
   }
 
+  const applyRows = useEffectEvent((rows: typeof types) => changePage(query, rows, reload.target))
+
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -334,7 +338,7 @@ export function CostPage() {
       .then((rows) => {
         if (signal.aborted) return
         setTypes(rows)
-        changePage(query, rows, reload.target)
+        applyRows(rows)
       })
       .catch((reason) => {
         if (signal.aborted) return
@@ -447,7 +451,8 @@ function CostPanel({
       })
       .catch((reason) => {
         if (controller.signal.aborted) return
-        if (reason instanceof ApiError && reason.status === 401) navigate('/login', { replace: true })
+        if (reason instanceof ApiError && reason.status === 401)
+          navigate('/login', { replace: true })
         else message.error(reason instanceof Error ? reason.message : '费用项目加载失败')
       })
     return () => controller.abort()

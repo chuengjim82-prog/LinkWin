@@ -5,8 +5,29 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   resolve: {
+    dedupe: ['react', 'react-dom', 'antd', '@ant-design/icons'],
     alias: {
+      '@shared': path.resolve(import.meta.dirname, '../shared'),
       '@': path.resolve(import.meta.dirname, 'src')
+    }
+  },
+  build: {
+    rolldownOptions: {
+      output: {
+        strictExecutionOrder: true,
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-initial', tags: ['$initial'], test: /node_modules/, maxSize: 720000 },
+            {
+              name: 'vendor',
+              test: /node_modules/,
+              entriesAware: true,
+              entriesAwareMergeThreshold: 20000,
+              maxSize: 720000
+            }
+          ]
+        }
+      }
     }
   },
   server: {

@@ -1,7 +1,30 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { loadAll } from '@/api/loadAll'
+import { usePagedList } from '@/components/usePagedList'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Empty, Form, Input, Modal, Pagination, Popconfirm, Select, Space, Spin, Switch, Table, Tooltip, message } from 'antd'
-import { DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons'
+import {
+  Button,
+  Empty,
+  Form,
+  Input,
+  Modal,
+  Pagination,
+  Popconfirm,
+  Select,
+  Space,
+  Spin,
+  Switch,
+  Table,
+  Tooltip,
+  message
+} from 'antd'
+import {
+  DeleteOutlined,
+  EditOutlined,
+  InboxOutlined,
+  PlusOutlined,
+  UploadOutlined
+} from '@ant-design/icons'
 import { ApiError, api } from '@/api'
 import {
   deleteFormFile,
@@ -45,7 +68,6 @@ type Row = {
   remark?: string | null
   isActived: boolean
 }
-type Page<T> = { total: number; items: T[] }
 type Option = { value: number; label: string }
 type Preview = { url: string; kind: 'image' | 'pdf'; name: string }
 type FormValues = {
@@ -83,29 +105,12 @@ function downloadBlob(blob: Blob, name: string) {
   URL.revokeObjectURL(url)
 }
 
-async function loadAll<T extends { id: number }>(path: string) {
-  const items: T[] = []
-  let page = 1
-  let total = 0
-  do {
-    const data = await api<Page<T>>(`${path}?page=${page}&size=200`)
-    items.push(...(data.items ?? []))
-    total = data.total ?? items.length
-    page += 1
-  } while (items.length < total && page <= 20)
-  return items
-}
-
 export function ConsigneeNoPage() {
   const navigate = useNavigate()
   const queryButtonRef = useRef<HTMLButtonElement>(null)
   const [draft, setDraft] = useState('')
-  const [keyword, setKeyword] = useState('')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
-  const [loading, setLoading] = useState(false)
-  const [rows, setRows] = useState<Row[]>([])
-  const [total, setTotal] = useState(0)
+  const { rows, total, page, pageSize, setPage, setPageSize, setKeyword, loading, error, refresh } =
+    usePagedList<Row>('/bzss/api/base/consignee-no')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editing, setEditing] = useState<Row | null | undefined>(undefined)
   const [saving, setSaving] = useState(false)
@@ -116,31 +121,10 @@ export function ConsigneeNoPage() {
   const [progress, setProgress] = useState(0)
   const [preview, setPreview] = useState<Preview | null>(null)
   const tableWidth = 1480
-  const { viewportRef, scrollbarRef, scrollWidth, isOverflowing } = useTableViewport(tableWidth, rows)
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const query = new URLSearchParams({ page: String(page), size: String(pageSize) })
-      if (keyword.trim()) query.set('keyword', keyword.trim())
-      const data = await api<Page<Row>>(`/bzss/api/base/consignee-no?${query.toString()}`)
-      setRows(data.items ?? [])
-      setTotal(data.total ?? 0)
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        clearSession()
-        navigate('/login', { replace: true })
-        return
-      }
-      message.error(error instanceof Error ? error.message : '加载失败')
-    } finally {
-      setLoading(false)
-    }
-  }, [keyword, navigate, page, pageSize])
-
-  useEffect(() => {
-    void load()
-  }, [load])
+  const { viewportRef, scrollbarRef, scrollWidth, isOverflowing } = useTableViewport(
+    tableWidth,
+    rows
+  )
 
   useEffect(() => {
     if (editing === undefined) return
@@ -151,8 +135,15 @@ export function ConsigneeNoPage() {
     ])
       .then(([consigneeRows, portRows]) => {
         if (cancelled) return
-        setConsignees(consigneeRows.map((item) => ({ value: item.id, label: `${item.code} ${item.nameEn}`.trim() })))
-        setPorts(portRows.map((item) => ({ value: item.id, label: `${item.code} ${item.nameEn}`.trim() })))
+        setConsignees(
+          consigneeRows.map((item) => ({
+            value: item.id,
+            label: `${item.code} ${item.nameEn}`.trim()
+          }))
+        )
+        setPorts(
+          portRows.map((item) => ({ value: item.id, label: `${item.code} ${item.nameEn}`.trim() }))
+        )
       })
       .catch((error: unknown) => {
         if (!cancelled) message.error(error instanceof Error ? error.message : '选项加载失败')
@@ -166,7 +157,7 @@ export function ConsigneeNoPage() {
     try {
       await api(`/bzss/api/base/consignee-no/${row.id}`, { method: 'DELETE' })
       message.success('删除成功')
-      await load()
+      refresh()
     } catch (error) {
       message.error(error instanceof Error ? error.message : '删除失败')
     }
@@ -187,13 +178,16 @@ export function ConsigneeNoPage() {
     }
     setSaving(true)
     try {
-      await api(editing ? `/bzss/api/base/consignee-no/${editing.id}` : '/bzss/api/base/consignee-no', {
-        method: editing ? 'PUT' : 'POST',
-        body: JSON.stringify(body)
-      })
+      await api(
+        editing ? `/bzss/api/base/consignee-no/${editing.id}` : '/bzss/api/base/consignee-no',
+        {
+          method: editing ? 'PUT' : 'POST',
+          body: JSON.stringify(body)
+        }
+      )
       message.success('保存成功')
       setEditing(undefined)
-      await load()
+      refresh()
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         clearSession()
@@ -246,7 +240,13 @@ export function ConsigneeNoPage() {
       const bucketName = await ensureBucketName()
       const uploaded = await uploadFormFile(
         file,
-        { bucketName, appName: 'LinkWin', areaName: 'base', ownerKey: 'consignee', ownerId: letter.consigneeId },
+        {
+          bucketName,
+          appName: 'LinkWin',
+          areaName: 'base',
+          ownerKey: 'consignee',
+          ownerId: letter.consigneeId
+        },
         options,
         setProgress
       )
@@ -267,7 +267,7 @@ export function ConsigneeNoPage() {
       }
       message.success('文件上传成功')
       setLetter(null)
-      await load()
+      refresh()
     } catch (error) {
       message.error(error instanceof Error ? error.message : '上传失败')
     } finally {
@@ -290,7 +290,7 @@ export function ConsigneeNoPage() {
         body: JSON.stringify({ formFileId: 0, fileNameO: '', fileNameN: '' })
       })
       message.success('文件已删除')
-      await load()
+      refresh()
     } catch (error) {
       message.error(error instanceof Error ? error.message : '删除失败')
     }
@@ -300,11 +300,26 @@ export function ConsigneeNoPage() {
     { title: '授权码', dataIndex: 'authzNo', width: 140, ellipsis: true },
     { title: '提单收件人', dataIndex: 'consigneeName', width: 180, ellipsis: true },
     { title: '清关口岸', dataIndex: 'custPortName', width: 180, ellipsis: true },
-    { title: '起始日期', dataIndex: 'begDate', width: 120, render: (value: string) => value?.slice(0, 10) },
-    { title: '有效期至', dataIndex: 'endDate', width: 120, render: (value: string) => value?.slice(0, 10) },
+    {
+      title: '起始日期',
+      dataIndex: 'begDate',
+      width: 120,
+      render: (value: string) => value?.slice(0, 10)
+    },
+    {
+      title: '有效期至',
+      dataIndex: 'endDate',
+      width: 120,
+      render: (value: string) => value?.slice(0, 10)
+    },
     { title: '授权类型', dataIndex: 'authzTypes', width: 140 },
     { title: '有效次数', dataIndex: 'authzExps', width: 120 },
-    { title: '启用', dataIndex: 'isActived', width: 80, render: (value: boolean) => (value ? '是' : '否') },
+    {
+      title: '启用',
+      dataIndex: 'isActived',
+      width: 80,
+      render: (value: boolean) => (value ? '是' : '否')
+    },
     { title: '备注', dataIndex: 'remark', width: 160, ellipsis: true },
     {
       title: '授权函',
@@ -348,7 +363,12 @@ export function ConsigneeNoPage() {
                 {row.fileNameO}
               </Button>
             ) : (
-              <Button type="link" size="small" className={styles.fileName} onClick={() => setLetter(row)}>
+              <Button
+                type="link"
+                size="small"
+                className={styles.fileName}
+                onClick={() => setLetter(row)}
+              >
                 上传
               </Button>
             )}
@@ -366,11 +386,25 @@ export function ConsigneeNoPage() {
       render: (_: unknown, row: Row) => (
         <Space size={4}>
           <Tooltip title="编辑">
-            <Button type="text" size="small" className={styles.editButton} icon={<EditOutlined />} aria-label="编辑" onClick={() => setEditing(row)} />
+            <Button
+              type="text"
+              size="small"
+              className={styles.editButton}
+              icon={<EditOutlined />}
+              aria-label="编辑"
+              onClick={() => setEditing(row)}
+            />
           </Tooltip>
           <Popconfirm title="确认删除？" onConfirm={() => remove(row)}>
-            <Tooltip title="删除">
-              <Button type="text" size="small" className={styles.deleteButton} icon={<DeleteOutlined />} aria-label="删除" danger />
+            <Tooltip title="删除" placement="left">
+              <Button
+                type="text"
+                size="small"
+                className={styles.deleteButton}
+                icon={<DeleteOutlined />}
+                aria-label="删除"
+                danger
+              />
             </Tooltip>
           </Popconfirm>
         </Space>
@@ -423,13 +457,28 @@ export function ConsigneeNoPage() {
               onChange={(event) => setDraft(event.target.value)}
             />
             <div className={styles.searchActions}>
-              <Button onClick={() => { setDraft(''); setPage(1); setKeyword('') }}>重置</Button>
-              <Button ref={queryButtonRef} type="primary" htmlType="submit">查询</Button>
+              <Button
+                onClick={() => {
+                  setDraft('')
+                  setPage(1)
+                  setKeyword('')
+                }}
+              >
+                重置
+              </Button>
+              <Button ref={queryButtonRef} type="primary" htmlType="submit">
+                查询
+              </Button>
             </div>
           </form>
         }
         toolbar={
-          <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={loading} onClick={() => setEditing(null)}>
+          <Button
+            type="primary"
+            icon={<PlusOutlined aria-hidden />}
+            disabled={loading}
+            onClick={() => setEditing(null)}
+          >
             新增
           </Button>
         }
@@ -442,10 +491,28 @@ export function ConsigneeNoPage() {
             columns={columns}
             dataSource={rows}
             rowClassName={(row) => (row.id === selectedId ? (styles.selectedRow ?? '') : '')}
-            onRow={(row) => ({ onClick: () => setSelectedId(row.id), 'aria-selected': row.id === selectedId })}
+            onRow={(row) => ({
+              onClick: () => setSelectedId(row.id),
+              'aria-selected': row.id === selectedId
+            })}
             pagination={false}
             scroll={{ x: tableWidth }}
-            locale={{ emptyText: <Empty image={<InboxOutlined className={styles.emptyImage} aria-hidden />} description="暂无数据" /> }}
+            locale={{
+              emptyText: (
+                <Empty
+                  image={<InboxOutlined className={styles.emptyImage} aria-hidden />}
+                  description={
+                    error ? (
+                      <span role="alert">
+                        {error} <Button onClick={refresh}>重新加载</Button>
+                      </span>
+                    ) : (
+                      '暂无数据'
+                    )
+                  }
+                />
+              )
+            }}
           />
         }
         horizontalScrollbar={
@@ -492,7 +559,9 @@ export function ConsigneeNoPage() {
         title={editing ? '编辑清关授权码' : '新增清关授权码'}
         confirmLoading={saving}
         destroyOnHidden
-        onCancel={() => { if (!saving) setEditing(undefined) }}
+        onCancel={() => {
+          if (!saving) setEditing(undefined)
+        }}
         okButtonProps={{ htmlType: 'submit', form: 'consignee-no-form' }}
       >
         <Form
@@ -509,7 +578,9 @@ export function ConsigneeNoPage() {
             required ? (
               <>
                 {label}
-                <span className={styles.requiredMark} aria-hidden="true">*</span>
+                <span className={styles.requiredMark} aria-hidden="true">
+                  *
+                </span>
               </>
             ) : (
               label
@@ -517,25 +588,63 @@ export function ConsigneeNoPage() {
           }
           onFinish={(values) => void save(values)}
         >
-          <Form.Item name="consigneeId" label="提单收件人" rules={[{ required: true, message: '请选择提单收件人' }]}>
-            <Select showSearch optionFilterProp="label" options={consignees} placeholder="请选择提单收件人" />
+          <Form.Item
+            name="consigneeId"
+            label="提单收件人"
+            rules={[{ required: true, message: '请选择提单收件人' }]}
+          >
+            <Select
+              showSearch
+              optionFilterProp="label"
+              options={consignees}
+              placeholder="请选择提单收件人"
+            />
           </Form.Item>
-          <Form.Item name="custPortId" label="清关口岸" rules={[{ required: true, message: '请选择清关口岸' }]}>
-            <Select showSearch optionFilterProp="label" options={ports} placeholder="请选择清关口岸" />
+          <Form.Item
+            name="custPortId"
+            label="清关口岸"
+            rules={[{ required: true, message: '请选择清关口岸' }]}
+          >
+            <Select
+              showSearch
+              optionFilterProp="label"
+              options={ports}
+              placeholder="请选择清关口岸"
+            />
           </Form.Item>
-          <Form.Item name="authzNo" label="授权码" rules={[{ required: true, message: '请填写授权码' }]}>
+          <Form.Item
+            name="authzNo"
+            label="授权码"
+            rules={[{ required: true, message: '请填写授权码' }]}
+          >
             <Input maxLength={50} />
           </Form.Item>
-          <Form.Item name="authzTypei" label="授权类型" rules={[{ required: true, message: '请选择授权类型' }]}>
+          <Form.Item
+            name="authzTypei"
+            label="授权类型"
+            rules={[{ required: true, message: '请选择授权类型' }]}
+          >
             <Select options={authzTypes} />
           </Form.Item>
-          <Form.Item name="begDate" label="起始日期" rules={[{ required: true, message: '请选择起始日期' }]}>
+          <Form.Item
+            name="begDate"
+            label="起始日期"
+            rules={[{ required: true, message: '请选择起始日期' }]}
+          >
             <Input type="date" />
           </Form.Item>
-          <Form.Item name="endDate" label="结束日期" rules={[{ required: true, message: '请选择结束日期' }]}>
+          <Form.Item
+            name="endDate"
+            label="结束日期"
+            rules={[{ required: true, message: '请选择结束日期' }]}
+          >
             <Input type="date" />
           </Form.Item>
-          <Form.Item name="authzExpi" label="有效次数" rules={[{ required: true, message: '请选择有效次数' }]}>
+          <Form.Item
+            name="authzExpi"
+            label="有效次数"
+            rules={[{ required: true, message: '请选择有效次数' }]}
+          >
             <Select options={authzExps} />
           </Form.Item>
           <Form.Item name="isActived" label="启用" valuePropName="checked">
@@ -550,7 +659,9 @@ export function ConsigneeNoPage() {
         open={letter != null}
         uploading={uploading}
         progress={progress}
-        onCancel={() => { if (!uploading) setLetter(null) }}
+        onCancel={() => {
+          if (!uploading) setLetter(null)
+        }}
         onConfirm={(file, options) => void uploadLetter(file, options)}
       />
       <Modal

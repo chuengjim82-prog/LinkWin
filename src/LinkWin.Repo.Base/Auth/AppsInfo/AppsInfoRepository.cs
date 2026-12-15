@@ -19,7 +19,7 @@ public partial class AppsInfoRepository : RepositoryBase<AppsInfo>, IAppsInfoRep
         return app;
     }
     public Task<long> InsertAsync(AppsInfo entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(AppsInfo entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(AppsInfo entity, AppsInfo? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<AppsInfo> items)> PageAsync(int page, int size, string? keyword, bool all = false)
@@ -28,7 +28,7 @@ public partial class AppsInfoRepository : RepositoryBase<AppsInfo>, IAppsInfoRep
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.AppsCode != null && x.AppsCode.Contains(kw)) || (x.AppsName != null && x.AppsName.Contains(kw)) || (x.AppKey != null && x.AppKey.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)) || (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+            select = select.Where(x => (x.AppsCode != null && x.AppsCode.StartsWith(kw)) || (x.AppsName != null && x.AppsName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
         if (all)
         {
@@ -36,7 +36,7 @@ public partial class AppsInfoRepository : RepositoryBase<AppsInfo>, IAppsInfoRep
             return (allItems.Count, allItems);
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

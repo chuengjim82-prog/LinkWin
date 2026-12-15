@@ -1,3 +1,4 @@
+import { optionsCache } from './api/optionCache'
 import { clearSession } from './session'
 import { sso } from './sso'
 
@@ -37,5 +38,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!response.ok || body.code !== 0) {
     throw new ApiError(body.message || '请求失败', response.status)
   }
+  const method = init.method?.toUpperCase()
+  if (method && method !== 'GET' && !path.endsWith('/search'))
+    optionsCache.invalidate(path.split('?')[0])
   return body.data as T
 }

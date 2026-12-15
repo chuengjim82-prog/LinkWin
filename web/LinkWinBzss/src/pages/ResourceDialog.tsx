@@ -106,7 +106,8 @@ export function ResourceDialog({
         }
         onValuesChange={(changed) => {
           // 只在用户改选国家时清空城市，编辑回填和字典加载都不能覆盖历史名称。
-          if (cityField && 'countryId' in changed) formRef.current?.setFieldValue(cityField.name, undefined)
+          if (cityField && 'countryId' in changed)
+            formRef.current?.setFieldValue(cityField.name, undefined)
         }}
         onFinish={save}
       >

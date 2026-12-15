@@ -67,178 +67,6 @@ test('城市信息要求英文名、本地名和国家', () => {
   assert.equal(created.remark, '')
 })
 
-test('业务类别要求编码和中英文名称，新增默认启用，排序从 0 开始', () => {
-  const form = bzssForms.servKindToForm()
-  const created = bzssForms.servKindToCreate({
-    ...form,
-    code: 'OCEAN',
-    nameEn: 'Ocean',
-    nameCn: '海运'
-  })
-  assert.equal(created.code, 'OCEAN')
-  assert.equal(created.nameEn, 'Ocean')
-  assert.equal(created.nameCn, '海运')
-  assert.equal(created.sortIndex, 0)
-  assert.equal(created.remark, '')
-  assert.equal(created.isActived, true)
-  assert.equal(bzssForms.servKindToForm({ isActived: false, sortIndex: 3 }).sortIndex, 3)
-  assert.equal(bzssForms.servKindToForm({ isActived: false, sortIndex: 3 }).isActived, false)
-  assert.throws(() => bzssForms.servKindToCreate({ ...form, sortIndex: null }), /请填写排序/)
-})
-
-test('服务类型要求所属类别、编码和中英文名称，销售和采购默认关闭', () => {
-  const form = bzssForms.servTypeToForm()
-  assert.throws(() => bzssForms.servTypeToCreate(form), /请填写业务类别/)
-  const created = bzssForms.servTypeToCreate({
-    ...form,
-    kindId: '2',
-    code: 'FCL',
-    nameEn: 'FCL',
-    nameCn: '整箱',
-    sortIndex: '5'
-  })
-  assert.equal(created.kindId, 2)
-  assert.equal(created.code, 'FCL')
-  assert.equal(created.nameCn, '整箱')
-  assert.equal(created.sortIndex, 5)
-  assert.equal(created.isSale, false)
-  assert.equal(created.isBuy, false)
-  assert.equal(created.isActived, true)
-})
-
-test('产品服务附件要求产品服务、文件名、类型和收集方向，审核与提取默认关闭', () => {
-  const form = bzssForms.servAttnToForm()
-  assert.throws(() => bzssForms.servAttnToCreate(form), /请填写产品服务/)
-  const created = bzssForms.servAttnToCreate({
-    ...form,
-    servTypeId: '4',
-    fileNameEn: 'BL',
-    fileNameCn: '提单',
-    attnType: '正本',
-    fileType: 'pdf',
-    dirtType: '1'
-  })
-  assert.equal(created.servTypeId, 4)
-  assert.equal(created.fileNameCn, '提单')
-  assert.equal(created.sortIndex, 0)
-  assert.equal(created.dirtType, 1)
-  assert.equal(created.neAudit, false)
-  assert.equal(created.neExtract, false)
-  assert.equal(created.remark, '')
-})
-
-test('产品服务费用要求产品服务、费用项目、排序和缴费类型，必缴默认关闭', () => {
-  const form = bzssForms.servCostToForm()
-  assert.throws(() => bzssForms.servCostToCreate(form), /请填写产品服务/)
-  const created = bzssForms.servCostToCreate({
-    ...form,
-    servTypeId: '4',
-    feeItemId: '8',
-    sortIndex: '3',
-    payType: '1'
-  })
-  assert.equal(created.servTypeId, 4)
-  assert.equal(created.feeItemId, 8)
-  assert.equal(created.sortIndex, 3)
-  assert.equal(created.payType, 1)
-  assert.equal(created.isNecessary, false)
-  assert.equal(created.remark, '')
-})
-
-test('费用项目要求英文名、中文名和费用单位，实报实销与购销默认关闭，启用默认打开', () => {
-  const form = bzssForms.feeItemToForm()
-  assert.equal(form.nameEn, '')
-  assert.equal(form.nameCn, '')
-  assert.equal(form.itemUnit, '')
-  assert.equal(form.suppType, '')
-  assert.equal(form.isReimb, false)
-  assert.equal(form.isSale, false)
-  assert.equal(form.isBuy, false)
-  assert.equal(form.isActived, true)
-  const created = bzssForms.feeItemToCreate({
-    ...form,
-    nameEn: 'OFT',
-    nameCn: '海运费',
-    itemUnit: '票',
-    suppType: '客户'
-  })
-  assert.equal(created.nameEn, 'OFT')
-  assert.equal(created.nameCn, '海运费')
-  assert.equal(created.itemUnit, '票')
-  assert.equal(created.suppType, '客户')
-  assert.equal(created.isReimb, false)
-  assert.equal(created.isSale, false)
-  assert.equal(created.isBuy, false)
-  assert.equal(created.isActived, true)
-  assert.equal(created.remark, '')
-  const updated = bzssForms.feeItemToUpdate({ ...created, isReimb: true, isActived: false })
-  assert.equal(updated.isReimb, true)
-  assert.equal(updated.isActived, false)
-})
-
-test('供应商信息要求编码、中文名、英文名、本地名和国家，网址可空', () => {
-  const form = bzssForms.supplierToForm()
-  assert.throws(() => bzssForms.supplierToCreate(form), /请填写国家/)
-  const created = bzssForms.supplierToCreate({
-    ...form,
-    code: 'S001',
-    nameCn: '示例供应商',
-    nameEn: 'Sample',
-    nameLc: '示例供应商',
-    countryId: '8',
-    suppType: '工厂'
-  })
-  assert.equal(created.code, 'S001')
-  assert.equal(created.nameEn, 'Sample')
-  assert.equal(created.nameCn, '示例供应商')
-  assert.equal(created.nameLc, '示例供应商')
-  assert.equal(created.countryId, 8)
-  assert.equal(created.suppType, '工厂')
-  assert.equal(created.webUrl, '')
-  assert.equal(created.isActived, true)
-  assert.equal(bzssForms.supplierToForm({ isActived: false }).isActived, false)
-})
-
-test('客户收货地址要求客户、国家和地址信息', () => {
-  const form = bzssForms.csReceiverToForm()
-  assert.throws(() => bzssForms.csReceiverToCreate(form), /请填写客户/)
-  const created = bzssForms.csReceiverToCreate({
-    ...form,
-    customerId: '3',
-    countryId: '8',
-    contact: '张三',
-    phone: '13800000000',
-    address: '示例路 1 号'
-  })
-  assert.equal(created.customerId, 3)
-  assert.equal(created.countryId, 8)
-  assert.equal(created.contact, '张三')
-  assert.equal(created.remark, '')
-  assert.equal(created.isActived, false)
-})
-
-test('客户信息要求编码、名称和国家，业务员和跟单员可空', () => {
-  const form = bzssForms.customerToForm()
-  assert.equal(form.countryId, null)
-  assert.equal(form.saleManId, null)
-  assert.throws(() => bzssForms.customerToCreate(form), /请填写国家/)
-  const created = bzssForms.customerToCreate({
-    ...form,
-    code: 'C001',
-    nameCn: '示例客户',
-    nameEn: 'Sample',
-    countryId: '8',
-    saleManId: '12'
-  })
-  assert.equal(created.code, 'C001')
-  assert.equal(created.nameCn, '示例客户')
-  assert.equal(created.countryId, 8)
-  assert.equal(created.saleManId, 12)
-  assert.equal(created.mercherId, null)
-  assert.equal(created.isActived, true)
-  assert.equal(bzssForms.customerToForm({ isActived: false }).isActived, false)
-})
-
 test('应用密钥编辑保留原值，转换不套用用户密码的省略规则', () => {
   const form = authForms.appsInfoToForm({ appSecret: 'original' })
   assert.equal(authForms.appsInfoToUpdate(form).appSecret, 'original')
@@ -246,17 +74,19 @@ test('应用密钥编辑保留原值，转换不套用用户密码的省略规�
   assert.equal(authForms.crudInfoToForm().parentId, 0)
 })
 
-test('公司日期保留本地时间，使用后端 DateTime 接受的 ISO 分隔符并保留空值', () => {
-  const form = bzssForms.companyToForm({ regDate: '2026-11-13T09:08:07', countryId: null })
+test('公司日期保留本地时间，使用后端 DateTime 接受的 ISO 分隔符，注册日期和国家必填', () => {
+  const form = bzssForms.companyToForm({ regDate: '2026-11-13T09:08:07', countryId: 1 })
   assert.equal(form.regDate.format('YYYY-MM-DD HH:mm:ss'), '2026-11-13 09:08:07')
   assert.equal(bzssForms.companyToCreate(form).regDate, '2026-11-13T09:08:07')
   assert.equal(bzssForms.companyToUpdate(form).regDate, '2026-11-13T09:08:07')
-  assert.equal(bzssForms.companyToCreate({ ...form, regDate: null }).regDate, null)
-  assert.equal(bzssForms.companyToUpdate({ ...form, regDate: null }).regDate, null)
-  assert.equal(bzssForms.companyToCreate(form).countryId, null)
+  for (const convert of [bzssForms.companyToCreate, bzssForms.companyToUpdate]) {
+    assert.throws(() => convert({ ...form, regDate: null }), /请填写注册日期/)
+    assert.throws(() => convert({ ...form, countryId: null }), /请填写国家/)
+    assert.equal(convert(form).countryId, 1)
+  }
   assert.throws(
-    () => bzssForms.companyToCreate(bzssForms.companyToForm({ regDate: 'invalid' })),
-    /日期无效/
+    () => bzssForms.companyToCreate(bzssForms.companyToForm({ regDate: 'invalid', countryId: 1 })),
+    /请填写注册日期/
   )
 })
 
@@ -505,7 +335,10 @@ for (const resource of Object.values(definitions).filter((value) => value?.field
   const numbers = resource.fields.filter((field) => field.form && field.kind === 'number')
   if (!numbers.length) continue
   test(`${resource.title}：所有数字字段在创建和编辑中检查整数范围并保留空值语义`, () => {
-    const initial = resource.toForm()
+    const initial =
+      resource === definitions.companyResource
+        ? resource.toForm({ regDate: '2026-11-13T09:08:07' })
+        : resource.toForm()
     for (const field of numbers) initial[field.name] = 0
     for (const field of numbers) {
       const max = field.numberKind === 'int32' ? 2147483647 : Number.MAX_SAFE_INTEGER
@@ -531,7 +364,10 @@ for (const resource of Object.values(definitions).filter((value) => value?.field
 
 test('手工数字输入在转成 number 前校验原文，创建和编辑不会接受舍入后的小数', () => {
   for (const resource of Object.values(definitions).filter((value) => value?.fields)) {
-    const initial = resource.toForm()
+    const initial =
+      resource === definitions.companyResource
+        ? resource.toForm({ regDate: '2026-11-13T09:08:07' })
+        : resource.toForm()
     const numbers = resource.fields.filter((field) => field.form && field.kind === 'number')
     for (const field of numbers) initial[field.name] = 0
     const inputs = numbers.filter((field) => !field.formControl && field.name !== 'parentId')

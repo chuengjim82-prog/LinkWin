@@ -14,7 +14,7 @@ public partial class CrudMenuRepository : RepositoryBase<CrudMenu>, ICrudMenuRep
 
     public Task<CrudMenu?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(CrudMenu entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(CrudMenu entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(CrudMenu entity, CrudMenu? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<CrudMenu> items)> PageAsync(int page, int size, string? keyword, bool all = false)
@@ -23,7 +23,7 @@ public partial class CrudMenuRepository : RepositoryBase<CrudMenu>, ICrudMenuRep
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.MenuCode != null && x.MenuCode.Contains(kw)) || (x.MenuName != null && x.MenuName.Contains(kw)) || (x.MenuType != null && x.MenuType.Contains(kw)) || (x.IconName != null && x.IconName.Contains(kw)) || (x.RoutePath != null && x.RoutePath.Contains(kw)) || (x.Redirect != null && x.Redirect.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)) || (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+            select = select.Where(x => (x.MenuCode != null && x.MenuCode.StartsWith(kw)) || (x.MenuName != null && x.MenuName.Contains(kw)) || (x.MenuType != null && x.MenuType.Contains(kw)) || (x.IconName != null && x.IconName.Contains(kw)) || (x.RoutePath != null && x.RoutePath.Contains(kw)) || (x.Redirect != null && x.Redirect.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
         if (all)
         {
@@ -31,7 +31,7 @@ public partial class CrudMenuRepository : RepositoryBase<CrudMenu>, ICrudMenuRep
             return (allItems.Count, allItems);
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

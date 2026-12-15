@@ -101,7 +101,9 @@ export function UploadConfirmDialog({ open, uploading, progress, onConfirm, onCa
         >
           <InboxOutlined className={styles.dropIcon} />
           <span>拖拽文件到此处或点击选择文件</span>
-          <span className={styles.meta}>支持 .pdf、.doc、.docx、.xls、.xlsx、.jpg、.jpeg、.png、.gif、.webp、.bmp</span>
+          <span className={styles.meta}>
+            支持 .pdf、.doc、.docx、.xls、.xlsx、.jpg、.jpeg、.png、.gif、.webp、.bmp
+          </span>
           <input
             className={styles.input}
             type="file"
@@ -135,7 +137,9 @@ export function UploadConfirmDialog({ open, uploading, progress, onConfirm, onCa
                 disabled={uploading}
                 onChange={(value) => setChunkSizeKb(Number(value) || 512)}
               />
-              <span className={styles.meta}>约 {Math.ceil(file.size / (chunkSizeKb * 1024))} 片</span>
+              <span className={styles.meta}>
+                约 {Math.ceil(file.size / (chunkSizeKb * 1024))} 片
+              </span>
             </div>
           )}
         </div>

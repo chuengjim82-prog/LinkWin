@@ -7,7 +7,7 @@ import { ConfigProvider } from 'antd'
 import ThemeBoundary from '@/components/ThemeBoundary'
 import { App } from './App'
 import { installErrorNotice } from './errorNotice'
-import './styles.css'
+import '@shared/index.css'
 
 installErrorNotice()
 
@@ -21,17 +21,23 @@ if (!root) throw new Error('页面缺少 root 挂载节点')
 async function restore() {
   try {
     sessionStorage.removeItem('linkwin-bzss-session')
-  } catch { /* browser storage may be disabled */ }
+  } catch {
+    /* browser storage may be disabled */
+  }
   await sso.start()
 }
 
 const appRoot = createRoot(root)
-void restore().catch((error: unknown) => {
-  message.warning(error instanceof Error ? error.message : '恢复登录失败，请重新登录')
-}).finally(() => appRoot.render(
-  <StrictMode>
-    <ThemeBoundary>
-      <App />
-    </ThemeBoundary>
-  </StrictMode>
-))
+void restore()
+  .catch((error: unknown) => {
+    message.warning(error instanceof Error ? error.message : '恢复登录失败，请重新登录')
+  })
+  .finally(() =>
+    appRoot.render(
+      <StrictMode>
+        <ThemeBoundary>
+          <App />
+        </ThemeBoundary>
+      </StrictMode>
+    )
+  )

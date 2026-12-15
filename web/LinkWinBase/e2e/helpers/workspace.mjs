@@ -15,10 +15,6 @@ export const resourcePages = [
   ['/base/company', '公司'],
   ['/base/country', '国家信息'],
   ['/base/city', '城市信息'],
-  ['/base/customer', '客户信息'],
-  ['/base/cs-receiver', '客户收货地址'],
-  ['/base/supplier', '供应商信息'],
-  ['/base/fee-item', '费用项目'],
   ['/bzss/projects', '项目'],
   ['/unit/departments', '部门'],
   ['/unit/employees', '员工']

@@ -9,6 +9,6 @@ public partial interface IAppsInfoRepository : IRepository
     Task<AppsInfo?> GetByCodeAsync(string appsCode);
     Task<(long total, List<AppsInfo> items)> PageAsync(int page, int size, string? keyword, bool all = false);
     Task<long> InsertAsync(AppsInfo entity);
-    Task<int> UpdateAsync(AppsInfo entity);
+    Task<int> UpdateAsync(AppsInfo entity, AppsInfo? before = null);
     Task<int> SoftDeleteAsync(long id);
 }

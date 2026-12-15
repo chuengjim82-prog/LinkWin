@@ -469,10 +469,16 @@ test('同 token 新登录使旧成功响应、网络错误和登录响应静默�
 test('本地存储写入的旧凭据不能覆盖内存会话', async () => {
   await beginSession()
   const old = sessions.captureRequestSession()
-  localStorage.setItem(sessions.SESSION_KEY, JSON.stringify({
-    version: 1, status: 'authenticated', sessionId: 'other-tab', token: 'new-token',
-    user: { userName: 'bob', nickName: '新账号' }
-  }))
+  localStorage.setItem(
+    sessions.SESSION_KEY,
+    JSON.stringify({
+      version: 1,
+      status: 'authenticated',
+      sessionId: 'other-tab',
+      token: 'new-token',
+      user: { userName: 'bob', nickName: '新账号' }
+    })
+  )
   const next = await issueRequest()
   assert.equal(next.request.config.headers.Authorization, 'Bearer old-test-token')
   assert.equal(sessions.isCurrentRequestSession(old), true)

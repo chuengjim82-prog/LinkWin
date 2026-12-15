@@ -18,13 +18,13 @@ public class SuppCustPortRepository : ISuppCustPortRepository
         if (kw != null)
         {
             select = select.Where(x =>
-                (x.Code != null && x.Code.Contains(kw)) ||
+                (x.Code != null && x.Code.StartsWith(kw)) ||
                 (x.NameEn != null && x.NameEn.Contains(kw)) ||
                 (x.NameCn != null && x.NameCn.Contains(kw)) ||
                 (x.NameLc != null && x.NameLc.Contains(kw)));
         }
         var total = await select.CountAsync();
-        var items = await select.OrderBy(x => x.Code).Page(page, size).ToListAsync();
+        var items = await select.OrderBy(x => x.Code).OrderBy(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 }

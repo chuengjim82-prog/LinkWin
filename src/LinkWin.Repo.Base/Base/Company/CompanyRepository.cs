@@ -14,7 +14,7 @@ public partial class CompanyRepository : RepositoryBase<Company>, ICompanyReposi
 
     public Task<Company?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(Company entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(Company entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(Company entity, Company? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<Company> items)> PageAsync(int page, int size, string? keyword)
@@ -23,10 +23,10 @@ public partial class CompanyRepository : RepositoryBase<Company>, ICompanyReposi
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.StatusS != null && x.StatusS.Contains(kw)) || (x.EnName != null && x.EnName.Contains(kw)) || (x.CnName != null && x.CnName.Contains(kw)) || (x.CrNumber != null && x.CrNumber.Contains(kw)) || (x.LegalMan != null && x.LegalMan.Contains(kw)) || (x.CityName != null && x.CityName.Contains(kw)) || (x.Address != null && x.Address.Contains(kw)) || (x.Phone != null && x.Phone.Contains(kw)) || (x.Email != null && x.Email.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)) || (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+            select = select.Where(x => (x.StatusS != null && x.StatusS.Contains(kw)) || (x.EnName != null && x.EnName.Contains(kw)) || (x.CnName != null && x.CnName.Contains(kw)) || (x.CrNumber != null && x.CrNumber.Contains(kw)) || (x.LegalMan != null && x.LegalMan.Contains(kw)) || (x.CityName != null && x.CityName.Contains(kw)) || (x.Address != null && x.Address.Contains(kw)) || (x.Phone != null && x.Phone.Contains(kw)) || (x.Email != null && x.Email.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

@@ -56,7 +56,7 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.ItemCode != null && x.ItemCode.Contains(kw)) || (x.ItemName != null && x.ItemName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)) || (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+            select = select.Where(x => (x.ItemCode != null && x.ItemCode.StartsWith(kw)) || (x.ItemName != null && x.ItemName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
         // 按排序号升序；未填排序号视为 0。相同排序号再按编号稳定分页。

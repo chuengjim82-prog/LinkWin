@@ -4,10 +4,14 @@ import { useLocationList } from './useLocationList'
 
 export function useCountries(enabled: boolean) {
   const { rows, error, retry } = useLocationList('country', enabled)
-  const options = useMemo(() => rows?.map(({ id, cnName, enName, code2, code3 }) => ({
-    value: id,
-    label: `${cnName} ${enName}（${code2} / ${code3}）`
-  })), [rows])
+  const options = useMemo(
+    () =>
+      rows?.map(({ id, cnName, enName, code2, code3 }) => ({
+        value: id,
+        label: `${cnName} ${enName}（${code2} / ${code3}）`
+      })),
+    [rows]
+  )
 
   return { options, error, retry }
 }
@@ -32,12 +36,16 @@ export default function CountrySelect({ countries, ...props }: CountrySelectProp
         placeholder="搜索国家名称或代码"
         showSearch={{ optionFilterProp: 'label' }}
         notFoundContent={options?.length ? '未找到匹配的国家' : '暂无国家数据'}
-        labelRender={({ label }) => label ?? (options ? '国家不可用' : error ? '加载失败' : '加载中…')}
+        labelRender={({ label }) =>
+          label ?? (options ? '国家不可用' : error ? '加载失败' : '加载中…')
+        }
       />
       {error && (
         <div role="alert">
           国家加载失败，{error}
-          <Button type="link" onClick={retry}>重试</Button>
+          <Button type="link" onClick={retry}>
+            重试
+          </Button>
         </div>
       )}
     </>

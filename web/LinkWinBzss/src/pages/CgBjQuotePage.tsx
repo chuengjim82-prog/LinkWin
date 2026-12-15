@@ -1,3 +1,5 @@
+import { usePartners, usePartnerSearch } from '@/components/usePartners'
+import { loadAll } from '@/api/loadAll'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -37,7 +39,6 @@ import search from './CgBjQuotePage.module.css'
 
 type Page<T> = { items: T[]; total: number }
 type Kind = { id: number; code: string; nameCn: string }
-type Supplier = { id: number; code: string; nameCn: string }
 type Currency = { code: string; name: string }
 type ServType = { id: number; kindId: number; nameCn: string }
 type FeeItem = { id: number; nameCn: string }
@@ -144,20 +145,6 @@ function dateBody(value: string) {
   return `${value}T00:00:00`
 }
 
-async function loadAll<T>(path: string, extra?: Record<string, string>, signal?: AbortSignal) {
-  const rows: T[] = []
-  for (let page = 1; ; page++) {
-    const query = new URLSearchParams({ page: String(page), size: '200', ...extra })
-    const data = await api<Page<T>>(`${path}?${query}`, { signal })
-    if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total) || data.total < 0) {
-      throw new Error('分页数据格式不正确')
-    }
-    rows.push(...data.items)
-    if (rows.length === data.total) return rows
-    if (!data.items.length || rows.length > data.total) throw new Error('分页数据不完整，请重试')
-  }
-}
-
 type Filters = {
   codes?: string
   bjName?: string
@@ -213,13 +200,16 @@ function useQuoteOptions<T>(path: string, label: string) {
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    loadAll<T>(path, undefined, signal).then((items) => {
-      if (!signal.aborted) setRows(items)
-    }).catch((reason) => {
-      if (signal.aborted) return
-      if (reason instanceof ApiError && reason.status === 401) navigate('/login', { replace: true })
-      else setError(reason instanceof Error ? reason.message : '加载失败')
-    })
+    loadAll<T>(path, undefined, signal)
+      .then((items) => {
+        if (!signal.aborted) setRows(items)
+      })
+      .catch((reason) => {
+        if (signal.aborted) return
+        if (reason instanceof ApiError && reason.status === 401)
+          navigate('/login', { replace: true })
+        else setError(reason instanceof Error ? reason.message : '加载失败')
+      })
     return () => controller.abort()
   }, [path, attempt, navigate])
 
@@ -236,9 +226,15 @@ function useQuoteOptions<T>(path: string, label: string) {
       loading: !rows && !error,
       allowClear: true,
       showSearch: searchByLabel,
-      notFoundContent: error
-        ? <Button type="link" title={error} onClick={retry}>重新加载{label}</Button>
-        : rows ? '暂无匹配项' : '加载中…'
+      notFoundContent: error ? (
+        <Button type="link" title={error} onClick={retry}>
+          重新加载{label}
+        </Button>
+      ) : rows ? (
+        '暂无匹配项'
+      ) : (
+        '加载中…'
+      )
     }
   }
 }
@@ -252,9 +248,13 @@ function QuoteList() {
   const navigate = useNavigate()
   const [form] = Form.useForm<Filters>()
   const [expanded, setExpanded] = useState(false)
-  const advancedCount = Form.useWatch((values: Filters) => [
-    values.settType, values.currency, values.cgBjTplId, values.validDates?.some(Boolean)
-  ].filter(Boolean).length, form)
+  const advancedCount = Form.useWatch(
+    (values: Filters) =>
+      [values.settType, values.currency, values.cgBjTplId, values.validDates?.some(Boolean)].filter(
+        Boolean
+      ).length,
+    form
+  )
   const [query, setQuery] = useState<QuoteQuery>({ page: 1, size: 20 })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -262,7 +262,11 @@ function QuoteList() {
   const [total, setTotal] = useState(0)
   const viewport = useRef<HTMLDivElement>(null)
   const kinds = useQuoteOptions<Kind>('/bzss/api/base/serv-kind', '产品类别')
-  const suppliers = useQuoteOptions<Supplier>('/bzss/api/base/supplier', '供应商')
+  const suppliers = usePartners(
+    'supplier',
+    rows.map((row) => row.supplierId)
+  )
+  const searchSuppliers = usePartnerSearch('supplier', Form.useWatch('supplierId', form))
   const currencies = useQuoteOptions<Currency>('/base/api/base/currency', '结算币种')
   const templates = useQuoteOptions<Template>('/bzss/api/finscg/bj-tpl-infos', '报价模板')
 
@@ -299,37 +303,40 @@ function QuoteList() {
       method: 'POST',
       body: JSON.stringify(query),
       signal
-    }).then((data) => {
-      if (signal.aborted) return
-      if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total) || data.total < 0) {
-        throw new Error('采购报价列表格式不正确')
-      }
-      const last = Math.max(1, Math.ceil(data.total / query.size))
-      if (query.page > last) {
-        setQuery({ ...query, page: last })
-        return
-      }
-      setRows(data.items)
-      setTotal(data.total)
-      viewport.current?.scrollTo(0, 0)
-    }).catch((reason) => {
-      if (signal.aborted) return
-      if (reason instanceof ApiError && reason.status === 401) {
-        navigate('/login', { replace: true })
-        return
-      }
-      setRows([])
-      setTotal(0)
-      setError(reason instanceof Error ? reason.message : '加载采购报价失败')
-    }).finally(() => {
-      if (!signal.aborted) setLoading(false)
     })
+      .then((data) => {
+        if (signal.aborted) return
+        if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total) || data.total < 0) {
+          throw new Error('采购报价列表格式不正确')
+        }
+        const last = Math.max(1, Math.ceil(data.total / query.size))
+        if (query.page > last) {
+          setQuery({ ...query, page: last })
+          return
+        }
+        setRows(data.items)
+        setTotal(data.total)
+        viewport.current?.scrollTo(0, 0)
+      })
+      .catch((reason) => {
+        if (signal.aborted) return
+        if (reason instanceof ApiError && reason.status === 401) {
+          navigate('/login', { replace: true })
+          return
+        }
+        setRows([])
+        setTotal(0)
+        setError(reason instanceof Error ? reason.message : '加载采购报价失败')
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false)
+      })
     return () => controller.abort()
   }, [navigate, query])
 
   const kindName = (id: number) => kinds.rows.find((item) => item.id === id)?.nameCn ?? String(id)
   const supplierName = (id: number) => {
-    const supplier = suppliers.rows.find((item) => item.id === id)
+    const supplier = suppliers.find((item) => item.id === id)
     return supplier ? `${supplier.code}-${supplier.nameCn}` : String(id)
   }
   const settName = (value: string) => settTypes.find((item) => item.value === value)?.label ?? value
@@ -365,10 +372,7 @@ function QuoteList() {
               <Input aria-label="报价名称" placeholder="报价名称" allowClear />
             </Form.Item>
             <Form.Item name="supplierId">
-              <Select
-                {...suppliers.props}
-                options={suppliers.rows.map((item) => ({ value: item.id, label: `${item.code}-${item.nameCn}` }))}
-              />
+              <Select {...searchSuppliers.props} allowClear />
             </Form.Item>
             <div className={search.range} role="group" aria-label="报价日期">
               {/* 只手动填写一端后直接离开输入框，也要保留已经输入的有效日期。 */}
@@ -386,11 +390,17 @@ function QuoteList() {
               />
             </Form.Item>
             <div className={search.actions}>
-              <Button onClick={() => {
-                form.resetFields()
-                setQuery({ page: 1, size: query.size })
-              }}>重置</Button>
-              <Button type="primary" htmlType="submit">查询</Button>
+              <Button
+                onClick={() => {
+                  form.resetFields()
+                  setQuery({ page: 1, size: query.size })
+                }}
+              >
+                重置
+              </Button>
+              <Button type="primary" htmlType="submit">
+                查询
+              </Button>
               <Button type="link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
                 {expanded ? '收起' : advancedCount ? `展开 (${advancedCount})` : '展开'}
                 {expanded ? <UpOutlined /> : <DownOutlined />}
@@ -438,7 +448,11 @@ function QuoteList() {
               items={statusTabs}
               onTabClick={(key) => submit(key === 'all' ? undefined : Number(key))}
             />
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/cg-bj-quotes/new')}>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => navigate('/cg-bj-quotes/new')}
+            >
               新增
             </Button>
           </div>
@@ -456,12 +470,20 @@ function QuoteList() {
                 <Empty description={error}>
                   <Button onClick={() => setQuery({ ...query })}>重新加载</Button>
                 </Empty>
-              ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无采购报价" />
+              ) : (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无采购报价" />
+              )
             }}
             columns={[
               { title: '报价单号', dataIndex: 'bjCode', width: 220 },
               { title: '报价名称', dataIndex: 'bjName', ellipsis: true },
-              { title: '供应商', dataIndex: 'supplierId', width: 180, ellipsis: true, render: supplierName },
+              {
+                title: '供应商',
+                dataIndex: 'supplierId',
+                width: 180,
+                ellipsis: true,
+                render: supplierName
+              },
               { title: '产品类别', dataIndex: 'servKindId', width: 120, render: kindName },
               { title: '结算类型', dataIndex: 'settType', width: 90, render: settName },
               { title: '结算币种', dataIndex: 'currency', width: 90 },
@@ -486,7 +508,7 @@ function QuoteList() {
                       />
                     </Tooltip>
                     <Popconfirm title="确认删除？" onConfirm={() => remove(row)}>
-                      <Tooltip title="删除">
+                      <Tooltip title="删除" placement="left">
                         <Button
                           type="text"
                           size="small"
@@ -543,7 +565,7 @@ function QuoteEditor() {
   const [saving, setSaving] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [kinds, setKinds] = useState<Kind[]>([])
-  const [suppliers, setSuppliers] = useState<Supplier[]>([])
+  const partners = usePartnerSearch('supplier', Form.useWatch('supplierId', form))
   const [currencies, setCurrencies] = useState<Currency[]>([])
   const [templates, setTemplates] = useState<Template[]>([])
   const [types, setTypes] = useState<ServType[]>([])
@@ -561,16 +583,14 @@ function QuoteEditor() {
     let cancelled = false
     void Promise.all([
       loadAll<Kind>('/bzss/api/base/serv-kind'),
-      loadAll<Supplier>('/bzss/api/base/supplier'),
       loadAll<Currency>('/base/api/base/currency'),
       loadAll<Template>('/bzss/api/finscg/bj-tpl-infos'),
       loadAll<ServType>('/bzss/api/base/serv-type'),
       loadAll<FeeItem>('/bzss/api/base/fee-item')
     ])
-      .then(([kindRows, supplierRows, currencyRows, templateRows, typeRows, feeRows]) => {
+      .then(([kindRows, currencyRows, templateRows, typeRows, feeRows]) => {
         if (cancelled) return
         setKinds(kindRows)
-        setSuppliers(supplierRows)
         setCurrencies(currencyRows)
         setTemplates(templateRows)
         setTypes(typeRows)
@@ -624,7 +644,7 @@ function QuoteEditor() {
 
   function refreshCode(supplierId?: number, servKindId?: number) {
     if (id) return
-    const supplier = suppliers.find((item) => item.id === supplierId)
+    const supplier = supplierId ? partners.items.get(supplierId) : undefined
     const kind = kinds.find((item) => item.id === servKindId)
     const next = quoteNo(supplier?.code, kind?.code)
     const currentCode = form.getFieldValue('bjCode') as string
@@ -725,7 +745,12 @@ function QuoteEditor() {
         </Button>
         <h1>{id ? '编辑采购报价单' : '新增采购报价单'}</h1>
         {id && statusi === 1 ? (
-          <Button type="primary" style={{ justifySelf: 'end' }} loading={saving} onClick={() => void submitReview()}>
+          <Button
+            type="primary"
+            style={{ justifySelf: 'end' }}
+            loading={saving}
+            onClick={() => void submitReview()}
+          >
             提交审核
           </Button>
         ) : (
@@ -754,30 +779,51 @@ function QuoteEditor() {
               onFinish={(values) => void saveInfo(values)}
             >
               <div className={styles.grid}>
-                <Form.Item label="报价单号" name="bjCode" rules={[{ required: true, message: '请输入报价单号' }]}>
+                <Form.Item
+                  label="报价单号"
+                  name="bjCode"
+                  rules={[{ required: true, message: '请输入报价单号' }]}
+                >
                   <Input placeholder="请输入报价单编号" />
                 </Form.Item>
-                <Form.Item label="报价名称" name="bjName" rules={[{ required: true, message: '请输入报价名称' }]}>
+                <Form.Item
+                  label="报价名称"
+                  name="bjName"
+                  rules={[{ required: true, message: '请输入报价名称' }]}
+                >
                   <Input placeholder="请输入报价单名称" />
                 </Form.Item>
-                <Form.Item label="供应商名称" name="supplierId" rules={[{ required: true, message: '请选择供应商' }]}>
+                <Form.Item
+                  label="供应商名称"
+                  name="supplierId"
+                  rules={[{ required: true, message: '请选择供应商' }]}
+                >
                   <Select
+                    {...partners.props}
                     placeholder="请选择供应商"
-                    showSearch
-                    optionFilterProp="label"
-                    options={suppliers.map((item) => ({ value: item.id, label: `${item.code}-${item.nameCn}` }))}
                     onChange={(value) => refreshCode(value, form.getFieldValue('servKindId'))}
                   />
                 </Form.Item>
-                <Form.Item label="结算类型" name="settType" rules={[{ required: true, message: '请选择结算类型' }]}>
+                <Form.Item
+                  label="结算类型"
+                  name="settType"
+                  rules={[{ required: true, message: '请选择结算类型' }]}
+                >
                   <Select placeholder="请选择结算类型" options={settTypes} />
                 </Form.Item>
-                <Form.Item label="报价模版" name="cgBjTplId" rules={[{ required: true, message: '请选择报价模版' }]}>
+                <Form.Item
+                  label="报价模版"
+                  name="cgBjTplId"
+                  rules={[{ required: true, message: '请选择报价模版' }]}
+                >
                   <Select
                     placeholder="请选择报价模版"
                     showSearch
                     optionFilterProp="label"
-                    options={templates.map((item) => ({ value: item.id, label: item.bjName || item.bjCode }))}
+                    options={templates.map((item) => ({
+                      value: item.id,
+                      label: item.bjName || item.bjCode
+                    }))}
                     onChange={(value) => {
                       const template = templates.find((item) => item.id === value)
                       if (!template) return
@@ -786,7 +832,11 @@ function QuoteEditor() {
                     }}
                   />
                 </Form.Item>
-                <Form.Item label="产品类别" name="servKindId" rules={[{ required: true, message: '请选择产品类别' }]}>
+                <Form.Item
+                  label="产品类别"
+                  name="servKindId"
+                  rules={[{ required: true, message: '请选择产品类别' }]}
+                >
                   <Select
                     placeholder="请选择产品类别"
                     showSearch
@@ -795,7 +845,11 @@ function QuoteEditor() {
                     onChange={(value) => refreshCode(form.getFieldValue('supplierId'), value)}
                   />
                 </Form.Item>
-                <Form.Item label="结算币种" name="currency" rules={[{ required: true, message: '请选择结算币种' }]}>
+                <Form.Item
+                  label="结算币种"
+                  name="currency"
+                  rules={[{ required: true, message: '请选择结算币种' }]}
+                >
                   <Select
                     placeholder="请选择结算币种"
                     options={currencies.map((item) => ({ value: item.code, label: item.code }))}
@@ -807,13 +861,25 @@ function QuoteEditor() {
                 <Form.Item name="statusi" hidden>
                   <Input />
                 </Form.Item>
-                <Form.Item label="报价日期" name="quoDate" rules={[{ required: true, message: '请选择报价日期' }]}>
+                <Form.Item
+                  label="报价日期"
+                  name="quoDate"
+                  rules={[{ required: true, message: '请选择报价日期' }]}
+                >
                   <Input type="date" />
                 </Form.Item>
-                <Form.Item label="开始日期" name="begDate" rules={[{ required: true, message: '请选择开始日期' }]}>
+                <Form.Item
+                  label="开始日期"
+                  name="begDate"
+                  rules={[{ required: true, message: '请选择开始日期' }]}
+                >
                   <Input type="date" />
                 </Form.Item>
-                <Form.Item label="结束日期" name="endDate" rules={[{ required: true, message: '请选择结束日期' }]}>
+                <Form.Item
+                  label="结束日期"
+                  name="endDate"
+                  rules={[{ required: true, message: '请选择结束日期' }]}
+                >
                   <Input type="date" />
                 </Form.Item>
                 <Form.Item className={styles.wide} label="备注" name="remark">
@@ -850,7 +916,9 @@ function QuoteEditor() {
             dataSource={items}
             pagination={false}
             scroll={{ x: 1100 }}
-            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无报价明细" /> }}
+            locale={{
+              emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无报价明细" />
+            }}
             columns={[
               {
                 title: '服务类型',
@@ -862,13 +930,23 @@ function QuoteEditor() {
                 dataIndex: 'feeItemId',
                 render: (value: number) => fees.find((item) => item.id === value)?.nameCn ?? value
               },
-              { title: '代缴', dataIndex: 'isPayOn', width: 70, render: (value: boolean) => (value ? '是' : '否') },
+              {
+                title: '代缴',
+                dataIndex: 'isPayOn',
+                width: 70,
+                render: (value: boolean) => (value ? '是' : '否')
+              },
               { title: '数量从', dataIndex: 'begQty', width: 90 },
               { title: '数量至', dataIndex: 'endQty', width: 90 },
               { title: '单价', dataIndex: 'price', width: 100 },
               { title: '币种', dataIndex: 'currency', width: 100 },
               { title: '单位', dataIndex: 'unit', width: 80 },
-              { title: '含税', dataIndex: 'withTax', width: 70, render: (value: boolean) => (value ? '是' : '否') },
+              {
+                title: '含税',
+                dataIndex: 'withTax',
+                width: 70,
+                render: (value: boolean) => (value ? '是' : '否')
+              },
               { title: '税率', dataIndex: 'taxRate', width: 80 },
               { title: '备注', dataIndex: 'remark', ellipsis: true },
               {
@@ -889,7 +967,13 @@ function QuoteEditor() {
                       }}
                     />
                     <Popconfirm title="确认删除这条明细？" onConfirm={() => removeItem(row)}>
-                      <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label="删除明细" />
+                      <Button
+                        type="text"
+                        size="small"
+                        danger
+                        icon={<DeleteOutlined />}
+                        aria-label="删除明细"
+                      />
                     </Popconfirm>
                   </Space>
                 )
@@ -916,7 +1000,11 @@ function QuoteEditor() {
           onFinish={(values) => void saveItem(values)}
         >
           <div className={styles.grid}>
-            <Form.Item label="服务类型" name="servTypeId" rules={[{ required: true, message: '请选择服务类型' }]}>
+            <Form.Item
+              label="服务类型"
+              name="servTypeId"
+              rules={[{ required: true, message: '请选择服务类型' }]}
+            >
               <Select
                 placeholder="请选择服务类型"
                 options={typeOptions.map((item) => ({ value: item.id, label: item.nameCn }))}
@@ -924,7 +1012,11 @@ function QuoteEditor() {
                 optionFilterProp="label"
               />
             </Form.Item>
-            <Form.Item label="费用项目" name="feeItemId" rules={[{ required: true, message: '请选择费用项目' }]}>
+            <Form.Item
+              label="费用项目"
+              name="feeItemId"
+              rules={[{ required: true, message: '请选择费用项目' }]}
+            >
               <Select
                 placeholder="请选择费用项目"
                 options={fees.map((item) => ({ value: item.id, label: item.nameCn }))}

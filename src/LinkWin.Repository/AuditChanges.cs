@@ -37,6 +37,10 @@ public static class AuditChanges
         return result;
     }
 
+    // DTO 映射会原地修改实体。审计只读取标量字段，浅复制即可保留读取时的值。
+    public static T? CaptureBefore<T>(T entity) where T : class =>
+        Sink == null ? null : (T?)Copy(entity);
+
     public static object? Copy(object? row) => row == null ? null :
         typeof(object).GetMethod("MemberwiseClone",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(row,null);
 

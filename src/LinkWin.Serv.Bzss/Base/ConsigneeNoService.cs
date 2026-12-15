@@ -1,3 +1,4 @@
+using LinkWin.Repository;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Bzss.Base;
 using LinkWin.Repo.Bzss.Base;
@@ -39,6 +40,7 @@ public partial class ConsigneeNoService : IConsigneeNoService
     public async Task UpdateAsync(long id, ConsigneeNoUpdateDto dto)
     {
         var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var before = AuditChanges.CaptureBefore(entity);
         var fileId = entity.FormFileId;
         var fileNameO = entity.FileNameO;
         var fileNameN = entity.FileNameN;
@@ -48,7 +50,7 @@ public partial class ConsigneeNoService : IConsigneeNoService
         entity.FileNameO = fileNameO;
         entity.FileNameN = fileNameN;
         ApplyTexts(entity);
-        await _repo.UpdateAsync(entity);
+        await _repo.UpdateAsync(entity, before);
     }
 
     public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
@@ -56,6 +58,7 @@ public partial class ConsigneeNoService : IConsigneeNoService
     public async Task BindFileAsync(long id, ConsigneeFileBindDto dto)
     {
         var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var before = AuditChanges.CaptureBefore(entity);
         if (dto.FormFileId <= 0)
         {
             entity.FormFileId = 0;
@@ -68,7 +71,7 @@ public partial class ConsigneeNoService : IConsigneeNoService
             entity.FileNameO = Trim(dto.FileNameO, 100);
             entity.FileNameN = Trim(dto.FileNameN, 255);
         }
-        await _repo.UpdateAsync(entity);
+        await _repo.UpdateAsync(entity, before);
     }
 
     async Task FillNamesAsync(List<ConsigneeNoDto> items)

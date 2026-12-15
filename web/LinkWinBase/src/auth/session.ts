@@ -268,7 +268,7 @@ export function createSessionStore(
     assertCurrent,
     login,
     clear,
-    subscribe(listener: () => void) {
+    subscribe(this: void, listener: () => void) {
       listeners.add(listener)
       return () => {
         listeners.delete(listener)
@@ -281,12 +281,16 @@ export function createSessionStore(
 const memory = new Map<string, string>()
 const sessionStore = createSessionStore(
   () => ({
-    getItem: key => memory.get(key) ?? null,
-    setItem: (key, value) => { memory.set(key, value) },
-    removeItem: key => { memory.delete(key) }
+    getItem: (key) => memory.get(key) ?? null,
+    setItem: (key, value) => {
+      memory.set(key, value)
+    },
+    removeItem: (key) => {
+      memory.delete(key)
+    }
   }),
   undefined,
-  async work => work()
+  (work) => Promise.resolve(work())
 )
 
 export const initializeSession = sessionStore.initialize

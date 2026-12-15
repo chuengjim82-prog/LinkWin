@@ -19,7 +19,7 @@ public partial class CsReceiverRepository : RepositoryBase<CsReceiver>, ICsRecei
         entity.UpdaterId = Current.UserId;
         return InsertEntityAsync(entity);
     }
-    public Task<int> UpdateAsync(CsReceiver entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(CsReceiver entity, CsReceiver? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<CsReceiver> items)> PageAsync(int page, int size, string? keyword)
@@ -32,13 +32,10 @@ public partial class CsReceiverRepository : RepositoryBase<CsReceiver>, ICsRecei
                 (x.Contact != null && x.Contact.Contains(kw)) ||
                 (x.Phone != null && x.Phone.Contains(kw)) ||
                 (x.Address != null && x.Address.Contains(kw)) ||
-                (x.Remark != null && x.Remark.Contains(kw)) ||
-                (x.CreatorNic != null && x.CreatorNic.Contains(kw)) ||
-                (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) ||
-                (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+                (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 }

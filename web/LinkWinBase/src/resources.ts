@@ -34,13 +34,6 @@ export const resources: ResourceRegistration[] = [
   bindResource(definitions.companyResource),
   bindResource(definitions.countryResource),
   bindResource(definitions.cityResource),
-  bindResource(definitions.servKindResource),
-  bindResource(definitions.servAttnResource),
-  bindResource(definitions.servCostResource),
-  bindResource(definitions.feeItemResource),
-  bindResource(definitions.customerResource),
-  bindResource(definitions.csReceiverResource),
-  bindResource(definitions.supplierResource),
   bindResource(definitions.currencyResource)
 ]
 

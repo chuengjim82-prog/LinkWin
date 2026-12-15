@@ -13,7 +13,7 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
         : base(fsql, currentUser) { }
 
     public Task<Consignee?> GetAsync(long id) => GetByIdAsync(id);
-    public Task<int> UpdateAsync(Consignee entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(Consignee entity, Consignee? before = null) => UpdateEntityAsync(entity, before);
 
     public async Task<(long total, List<Consignee> items)> PageAsync(int page, int size, string? keyword)
     {
@@ -22,7 +22,7 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
         if (kw != null)
         {
             select = select.Where(x =>
-                (x.Code != null && x.Code.Contains(kw)) ||
+                (x.Code != null && x.Code.StartsWith(kw)) ||
                 (x.NameEn != null && x.NameEn.Contains(kw)) ||
                 (x.NameLc != null && x.NameLc.Contains(kw)) ||
                 (x.CustRegNo != null && x.CustRegNo.Contains(kw)) ||
@@ -33,7 +33,7 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

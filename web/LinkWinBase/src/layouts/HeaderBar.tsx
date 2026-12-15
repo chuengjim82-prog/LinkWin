@@ -12,7 +12,7 @@ import {
 import type { BreadcrumbProps, MenuProps } from 'antd'
 import { useApp } from '@/store/AppContext'
 import ThemeSwitch from '@/components/ThemeSwitch'
-import styles from './HeaderBar.module.css'
+import styles from '@shared/layouts/HeaderBar.module.css'
 import { appEmblem, appName } from '@/branding'
 
 export default function HeaderBar({

@@ -7,7 +7,9 @@ const iconModule = /@ant-design[\\/](icons[\\/]es[\\/]icons|icons-svg[\\/]es[\\/
 export default defineConfig({
   plugins: [react()],
   resolve: {
+    dedupe: ['react', 'react-dom', 'antd', '@ant-design/icons'],
     alias: {
+      '@shared': path.resolve(import.meta.dirname, '../shared'),
       '@': path.resolve(import.meta.dirname, 'src')
     }
   },

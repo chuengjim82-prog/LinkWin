@@ -14,7 +14,7 @@ public partial class ServCostRepository : RepositoryBase<ServCost>, IServCostRep
 
     public Task<ServCost?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(ServCost entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(ServCost entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(ServCost entity, ServCost? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<ServCost> items)> PageAsync(int page, int size, string? keyword, long? servTypeId)
@@ -26,10 +26,7 @@ public partial class ServCostRepository : RepositoryBase<ServCost>, IServCostRep
         if (kw != null)
         {
             select = select.Where(x =>
-                (x.Remark != null && x.Remark.Contains(kw)) ||
-                (x.CreatorNic != null && x.CreatorNic.Contains(kw)) ||
-                (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) ||
-                (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+                (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
         var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();

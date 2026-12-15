@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { usePagedResult } from '@shared/hooks/usePagedResult'
+import { useMemo, useState } from 'react'
 import {
   Button,
   Empty,
@@ -45,6 +46,15 @@ function remarkBytes(value: string) {
   return size
 }
 
+function loadPage(request: {
+  page: number
+  size: number
+  keyword: string
+  bucketId?: number | undefined
+}) {
+  return pageBuckets(request.page, request.size, request.keyword)
+}
+
 export default function BucketsPage() {
   usePageTitle('存储桶')
   const [draft, setDraft] = useState('')
@@ -53,33 +63,12 @@ export default function BucketsPage() {
   const [size, setSize] = useState(20)
   const [version, setVersion] = useState(0)
   const request = useMemo(() => ({ page, size, keyword, version }), [page, size, keyword, version])
-  const [loadResult, setLoadResult] = useState<{
-    request: typeof request
-    rows: Bucket[]
-    total: number
-  }>()
-  const loading = loadResult?.request !== request
+  const { rows, total, loading, error } = usePagedResult(request, loadPage, setPage)
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const rows = loadResult?.request === request ? loadResult.rows : []
-  const total = loadResult?.request === request ? loadResult.total : 0
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState<Bucket | null>(null)
   const [form] = Form.useForm<BucketSave>()
-
-  useEffect(() => {
-    let cancelled = false
-    pageBuckets(request.page, request.size, request.keyword)
-      .then((data) => {
-        if (!cancelled) setLoadResult({ request, rows: data.items, total: data.total })
-      })
-      .catch(() => {
-        if (!cancelled) setLoadResult({ request, rows: [], total: 0 })
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [request])
 
   function openCreate() {
     setEditing(null)
@@ -294,7 +283,15 @@ export default function BucketsPage() {
               emptyText: (
                 <Empty
                   image={<InboxOutlined className={styles.emptyImage} />}
-                  description="暂无数据"
+                  description={
+                    error ? (
+                      <span role="alert">
+                        {error} <Button onClick={() => setVersion((v) => v + 1)}>重新加载</Button>
+                      </span>
+                    ) : (
+                      '暂无数据'
+                    )
+                  }
                 />
               )
             }}

@@ -1,3 +1,4 @@
+import { optionsCache } from '@/api/optionCache'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Select, message } from 'antd'
@@ -22,7 +23,11 @@ function isPage(value: unknown): value is Page<unknown> {
   )
 }
 
-async function loadAll<T extends { id: number }>(path: string, signal: AbortSignal) {
+function loadAll<T extends { id: number }>(path: string, signal: AbortSignal) {
+  signal.throwIfAborted()
+  return optionsCache.get('/bzss/api' + path, 10, (sharedSignal) => fetchAll<T>(path, sharedSignal))
+}
+async function fetchAll<T extends { id: number }>(path: string, signal: AbortSignal) {
   const rows: T[] = []
   for (let page = 1; ; page++) {
     const separator = path.includes('?') ? '&' : '?'
@@ -42,7 +47,8 @@ async function loadAll<T extends { id: number }>(path: string, signal: AbortSign
 async function loadSupplierTypeItems(signal: AbortSignal) {
   const types = await loadAll<OptionType>('/basc/option-kinds', signal)
   const type =
-    types.find((item) => item.code === 'SuppType') ?? types.find((item) => item.name === '供应商类别')
+    types.find((item) => item.code === 'SuppType') ??
+    types.find((item) => item.name === '供应商类别')
   if (!type) return []
   const items = await loadAll<OptionItem>(`/basc/option-items?kindId=${type.id}`, signal)
   const codes = new Set<string>()

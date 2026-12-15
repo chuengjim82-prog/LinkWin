@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Drawer, Layout, Menu, message } from 'antd'
@@ -25,21 +26,41 @@ import {
 import useMediaQuery from '@/components/useMediaQuery'
 import mark from '@/assets/lw-mark.png'
 import { api } from '@/api'
-import { OptionsPage } from '@/pages/OptionsPage'
-import { AttnPage } from '@/pages/AttnPage'
-import { CostPage } from '@/pages/CostPage'
-import { ServicesPage } from '@/pages/ServicesPage'
-import { BjTemplatePage } from '@/pages/BjTemplatePage'
-import { CgBjTemplatePage } from '@/pages/CgBjTemplatePage'
-import { BjQuotePage } from '@/pages/BjQuotePage'
-import { CgBjQuotePage } from '@/pages/CgBjQuotePage'
-import { ConsigneeNoPage } from '@/pages/ConsigneeNoPage'
-import { ConsigneePage } from '@/pages/ConsigneePage'
-import { ResourcePage } from '@/pages/ResourcePage'
+
 import { findResource } from '@/resources'
 import { readSession } from '@/session'
 import HeaderBar from './HeaderBar'
-import styles from './Shell.module.css'
+import styles from '@shared/layouts/BasicLayout.module.css'
+
+const OptionsPage = lazy(() =>
+  import('@/pages/OptionsPage').then((m) => ({ default: m.OptionsPage }))
+)
+const AttnPage = lazy(() => import('@/pages/AttnPage').then((m) => ({ default: m.AttnPage })))
+const CostPage = lazy(() => import('@/pages/CostPage').then((m) => ({ default: m.CostPage })))
+const ServicesPage = lazy(() =>
+  import('@/pages/ServicesPage').then((m) => ({ default: m.ServicesPage }))
+)
+const BjTemplatePage = lazy(() =>
+  import('@/pages/BjTemplatePage').then((m) => ({ default: m.BjTemplatePage }))
+)
+const CgBjTemplatePage = lazy(() =>
+  import('@/pages/CgBjTemplatePage').then((m) => ({ default: m.CgBjTemplatePage }))
+)
+const BjQuotePage = lazy(() =>
+  import('@/pages/BjQuotePage').then((m) => ({ default: m.BjQuotePage }))
+)
+const CgBjQuotePage = lazy(() =>
+  import('@/pages/CgBjQuotePage').then((m) => ({ default: m.CgBjQuotePage }))
+)
+const ConsigneeNoPage = lazy(() =>
+  import('@/pages/ConsigneeNoPage').then((m) => ({ default: m.ConsigneeNoPage }))
+)
+const ConsigneePage = lazy(() =>
+  import('@/pages/ConsigneePage').then((m) => ({ default: m.ConsigneePage }))
+)
+const ResourcePage = lazy(() =>
+  import('@/pages/ResourcePage').then((m) => ({ default: m.ResourcePage }))
+)
 
 const { Sider, Content } = Layout
 const appsCode = 'BZSS'
@@ -223,20 +244,20 @@ export function Shell() {
   const title = cgQuotePage
     ? '采购报价管理'
     : cgTemplatePage
-    ? '采购报价模板'
-    : quotePage
-    ? '销售报价管理'
-    : templatePage
-    ? '销售报价模板'
-    : consigneePage
-      ? '提单收件人'
-      : consigneeNoPage
-        ? '清关授权码'
-    : key === 'options'
-      ? '选项管理'
-      : key === 'serv-kinds'
-        ? '产品服务'
-        : resource?.title
+      ? '采购报价模板'
+      : quotePage
+        ? '销售报价管理'
+        : templatePage
+          ? '销售报价模板'
+          : consigneePage
+            ? '提单收件人'
+            : consigneeNoPage
+              ? '清关授权码'
+              : key === 'options'
+                ? '选项管理'
+                : key === 'serv-kinds'
+                  ? '产品服务'
+                  : resource?.title
   const navigation = (
     <Menu
       className={styles.menu}
@@ -302,31 +323,33 @@ export function Shell() {
             breadcrumb={title ? [{ title }] : undefined}
           />
           <Content className={styles.content}>
-            {cgQuotePage ? (
-              <CgBjQuotePage />
-            ) : cgTemplatePage ? (
-              <CgBjTemplatePage />
-            ) : quotePage ? (
-              <BjQuotePage />
-            ) : templatePage ? (
-              <BjTemplatePage />
-            ) : consigneePage ? (
-              <ConsigneePage />
-            ) : consigneeNoPage ? (
-              <ConsigneeNoPage />
-            ) : key === 'options' ? (
-              <OptionsPage />
-            ) : key === 'serv-kinds' ? (
-              <ServicesPage />
-            ) : key === 'serv-attns' ? (
-              <AttnPage />
-            ) : key === 'serv-costs' ? (
-              <CostPage />
-            ) : resource ? (
-              <ResourcePage key={resource.key} resource={resource} />
-            ) : (
-              <Navigate to="/currencies" replace />
-            )}
+            <Suspense fallback={<span role="status">正在加载…</span>}>
+              {cgQuotePage ? (
+                <CgBjQuotePage />
+              ) : cgTemplatePage ? (
+                <CgBjTemplatePage />
+              ) : quotePage ? (
+                <BjQuotePage />
+              ) : templatePage ? (
+                <BjTemplatePage />
+              ) : consigneePage ? (
+                <ConsigneePage />
+              ) : consigneeNoPage ? (
+                <ConsigneeNoPage />
+              ) : key === 'options' ? (
+                <OptionsPage />
+              ) : key === 'serv-kinds' ? (
+                <ServicesPage />
+              ) : key === 'serv-attns' ? (
+                <AttnPage />
+              ) : key === 'serv-costs' ? (
+                <CostPage />
+              ) : resource ? (
+                <ResourcePage key={resource.key} resource={resource} />
+              ) : (
+                <Navigate to="/currencies" replace />
+              )}
+            </Suspense>
           </Content>
         </Layout>
       </Layout>

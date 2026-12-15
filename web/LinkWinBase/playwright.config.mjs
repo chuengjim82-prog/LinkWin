@@ -40,7 +40,7 @@ export default defineConfig({
     }
   ],
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 6517 --mode test',
+    command: 'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 6517 --mode test',
     url: baseURL,
     // 不复用普通开发服务，避免本机环境变量或已有登录状态影响测试。
     reuseExistingServer: false,

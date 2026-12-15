@@ -8,6 +8,6 @@ public partial interface IBaseRoleRepository : IRepository
     Task<BaseRole?> GetAsync(long id);
     Task<(long total, List<BaseRole> items)> PageAsync(int page, int size, string? keyword);
     Task<long> InsertAsync(BaseRole entity);
-    Task<int> UpdateAsync(BaseRole entity);
+    Task<int> UpdateAsync(BaseRole entity, BaseRole? before = null);
     Task<int> SoftDeleteAsync(long id);
 }

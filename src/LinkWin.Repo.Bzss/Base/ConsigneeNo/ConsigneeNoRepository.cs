@@ -14,7 +14,7 @@ public partial class ConsigneeNoRepository : RepositoryBase<ConsigneeNo>, IConsi
 
     public Task<ConsigneeNo?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(ConsigneeNo entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(ConsigneeNo entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(ConsigneeNo entity, ConsigneeNo? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<ConsigneeNo> items)> PageAsync(int page, int size, string? keyword)
@@ -25,13 +25,13 @@ public partial class ConsigneeNoRepository : RepositoryBase<ConsigneeNo>, IConsi
         {
             var consigneeIds = await Fsql.Select<Consignee>()
                 .Where(x => !x.IsDeleted && (
-                    (x.Code != null && x.Code.Contains(kw)) ||
+                    (x.Code != null && x.Code.StartsWith(kw)) ||
                     (x.NameEn != null && x.NameEn.Contains(kw)) ||
                     (x.NameLc != null && x.NameLc.Contains(kw))))
                 .ToListAsync(x => x.Id);
             var portIds = await Fsql.Select<SuppCustPort>()
                 .Where(x =>
-                    (x.Code != null && x.Code.Contains(kw)) ||
+                    (x.Code != null && x.Code.StartsWith(kw)) ||
                     (x.NameEn != null && x.NameEn.Contains(kw)) ||
                     (x.NameCn != null && x.NameCn.Contains(kw)))
                 .ToListAsync(x => x.Id);
@@ -47,7 +47,7 @@ public partial class ConsigneeNoRepository : RepositoryBase<ConsigneeNo>, IConsi
                 portIds.Contains(x.CustPortId));
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

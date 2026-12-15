@@ -92,9 +92,7 @@ public class DtoGenerator
             var orderDescription = sortColumn == null ? "Id" : "SortIndex、Id";
             sb.AppendLine($"public class {t.EntityName}QueryDto : PagedQuery");
             sb.AppendLine("{");
-            sb.AppendLine(QueryResourceRules.UsesStablePaging(t)
-                ? "    /// <summary>是否返回全部匹配记录；缺省或 false 时保留分页和 Keyword 过滤，按 CreateTime、Id 降序返回，Size 上限为 200。</summary>"
-                : "    /// <summary>是否返回全部匹配记录；缺省或 false 时保留原分页、Keyword 过滤和排序，Size 上限为 200。</summary>");
+            sb.AppendLine("    /// <summary>是否返回全部匹配记录；缺省或 false 时保留分页和 Keyword 过滤，按 CreateTime、Id 降序返回，Size 上限为 200。</summary>");
             sb.AppendLine("    /// <remarks>");
             sb.AppendLine($"    /// true 时忽略 Page/Size，仍应用 Keyword 并排除已删除记录，按 {orderDescription} 升序返回。");
             if (sortColumn?.IsNullable == true)
@@ -104,6 +102,15 @@ public class DtoGenerator
                 sb.AppendLine("    /// 菜单管理查询包含隐藏菜单，沿用原接口的授权与可见范围。");
             sb.AppendLine("    /// </remarks>");
             sb.AppendLine("    public bool All { get; set; }");
+            sb.AppendLine("}");
+        }
+        else if (QueryResourceRules.FilterCountry(t) || QueryResourceRules.FilterIds(t))
+        {
+            sb.AppendLine($"public class {t.EntityName}QueryDto : PagedQuery");
+            sb.AppendLine("{");
+            sb.AppendLine(QueryResourceRules.FilterCountry(t)
+                ? "    public long? CountryId { get; set; }"
+                : "    public long[]? Ids { get; set; }");
             sb.AppendLine("}");
         }
         else sb.AppendLine($"public class {t.EntityName}QueryDto : PagedQuery {{ }}");

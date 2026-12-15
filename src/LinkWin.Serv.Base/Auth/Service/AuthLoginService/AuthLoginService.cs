@@ -64,6 +64,7 @@ public class AuthLoginService : IAuthLoginService
             throw new BusinessException("未登录", 401);
         var user = await _userRepo.GetAsync(_current.UserId)
             ?? throw new BusinessException("用户不存在", 404);
+        var before = AuditChanges.CaptureBefore(user);
         if (!PasswordHelper.Verify(dto.OldPassword, user.PwdSalt, user.Password))
             throw new BusinessException("原密码错误", 400);
         if (dto.OldPassword == dto.NewPassword)
@@ -71,7 +72,7 @@ public class AuthLoginService : IAuthLoginService
         var (hash, salt) = PasswordHelper.Hash(dto.NewPassword);
         user.Password = hash;
         user.PwdSalt = salt;
-        await _userRepo.UpdateAsync(user);
+        await _userRepo.UpdateAsync(user, before);
     }
 
     string IssueJwt(long userId, string nic, TimeSpan ttl, Guid sessionId, string appsCode, string account, long appId, string appName)

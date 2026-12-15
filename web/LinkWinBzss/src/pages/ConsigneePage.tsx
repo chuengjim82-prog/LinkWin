@@ -12,7 +12,11 @@ export function ConsigneePage() {
         title: '相关文件',
         width: 248,
         render: (row, reload) => (
-          <ConsigneeFiles consigneeId={row.id} files={readConsigneeFiles(row.files)} onChanged={reload} />
+          <ConsigneeFiles
+            consigneeId={row.id}
+            files={readConsigneeFiles(row.files)}
+            onChanged={reload}
+          />
         )
       }}
     />

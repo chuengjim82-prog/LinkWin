@@ -15,7 +15,7 @@ type CitySelectProps = {
 export default function CitySelect({ value, ...props }: CitySelectProps) {
   const countryId = Form.useWatch<number | undefined>('countryId')
   const hasCountry = countryId != null
-  const { rows, error, retry } = useLocationList('city', hasCountry)
+  const { rows, error, retry } = useLocationList('city', hasCountry, countryId)
   const options = useMemo(() => {
     if (!rows || !hasCountry) return undefined
     // 接口只保存本地名。同一国家的同名城市共用一个选项，保留所有英文名供搜索。
@@ -58,7 +58,9 @@ export default function CitySelect({ value, ...props }: CitySelectProps) {
       {error && (
         <div role="alert">
           城市加载失败，{error}
-          <Button type="link" onClick={retry}>重试</Button>
+          <Button type="link" onClick={retry}>
+            重试
+          </Button>
         </div>
       )}
     </>

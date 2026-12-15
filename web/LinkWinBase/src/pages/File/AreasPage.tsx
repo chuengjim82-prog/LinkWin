@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { usePagedResult } from '@shared/hooks/usePagedResult'
+import { useMemo, useState } from 'react'
 import {
   Button,
   Empty,
@@ -49,6 +50,15 @@ function byteRule(label: string, max: number) {
   }
 }
 
+function loadPage(request: {
+  page: number
+  size: number
+  keyword: string
+  bucketId?: number | undefined
+}) {
+  return pageAreas(request.page, request.size, request.keyword)
+}
+
 export default function AreasPage() {
   usePageTitle('文件夹')
   const [draft, setDraft] = useState('')
@@ -57,34 +67,13 @@ export default function AreasPage() {
   const [size, setSize] = useState(20)
   const [version, setVersion] = useState(0)
   const request = useMemo(() => ({ page, size, keyword, version }), [page, size, keyword, version])
-  const [loadResult, setLoadResult] = useState<{
-    request: typeof request
-    rows: FileArea[]
-    total: number
-  }>()
-  const loading = loadResult?.request !== request
+  const { rows, total, loading, error } = usePagedResult(request, loadPage, setPage)
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const rows = loadResult?.request === request ? loadResult.rows : []
-  const total = loadResult?.request === request ? loadResult.total : 0
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState<FileArea | null>(null)
   const [buckets, setBuckets] = useState<Bucket[]>([])
   const [form] = Form.useForm<FileAreaSave>()
-
-  useEffect(() => {
-    let cancelled = false
-    pageAreas(request.page, request.size, request.keyword)
-      .then((data) => {
-        if (!cancelled) setLoadResult({ request, rows: data.items, total: data.total })
-      })
-      .catch(() => {
-        if (!cancelled) setLoadResult({ request, rows: [], total: 0 })
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [request])
 
   async function loadBuckets() {
     try {
@@ -195,7 +184,7 @@ export default function AreasPage() {
               className={styles.editButton ?? ''}
               icon={<EditOutlined />}
               aria-label="编辑"
-              onClick={() => openEdit(row)}
+              onClick={() => void openEdit(row)}
             />
           </Tooltip>
           <Tooltip title="删除">
@@ -261,7 +250,7 @@ export default function AreasPage() {
           </form>
         }
         toolbar={
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => void openCreate()}>
             添加文件夹
           </Button>
         }
@@ -284,7 +273,15 @@ export default function AreasPage() {
               emptyText: (
                 <Empty
                   image={<InboxOutlined className={styles.emptyImage} />}
-                  description="暂无数据"
+                  description={
+                    error ? (
+                      <span role="alert">
+                        {error} <Button onClick={() => setVersion((v) => v + 1)}>重新加载</Button>
+                      </span>
+                    ) : (
+                      '暂无数据'
+                    )
+                  }
                 />
               )
             }}
@@ -348,7 +345,11 @@ export default function AreasPage() {
             <Input />
           </Form.Item>
           <Form.Item name="sortIndex" label="排序">
-            <InputNumber className={styles.sortInput ?? ''} precision={0} placeholder="数字越小越靠前" />
+            <InputNumber
+              className={styles.sortInput ?? ''}
+              precision={0}
+              placeholder="数字越小越靠前"
+            />
           </Form.Item>
           <Form.Item
             name="remark"

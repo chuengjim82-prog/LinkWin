@@ -7,7 +7,12 @@ type ErrorArg = Parameters<typeof message.error>[0]
 
 function errorText(content: ErrorArg) {
   if (typeof content === 'string') return content.trim()
-  if (content && typeof content === 'object' && 'content' in content && typeof content.content === 'string') {
+  if (
+    content &&
+    typeof content === 'object' &&
+    'content' in content &&
+    typeof content.content === 'string'
+  ) {
     return content.content.trim()
   }
   return '请求失败'

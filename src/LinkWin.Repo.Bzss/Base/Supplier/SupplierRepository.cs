@@ -14,17 +14,18 @@ public partial class SupplierRepository : RepositoryBase<Supplier>, ISupplierRep
 
     public Task<Supplier?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(Supplier entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(Supplier entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(Supplier entity, Supplier? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<Supplier> items)> PageAsync(int page, int size, string? keyword)
+    public async Task<(long total, List<Supplier> items)> PageAsync(int page, int size, string? keyword, long[]? ids = null)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
+        if (ids is { Length: > 0 }) select = select.Where(x => ids.Contains(x.Id));
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
             select = select.Where(x =>
-                (x.Code != null && x.Code.Contains(kw)) ||
+                (x.Code != null && x.Code.StartsWith(kw)) ||
                 (x.NameEn != null && x.NameEn.Contains(kw)) ||
                 (x.NameCn != null && x.NameCn.Contains(kw)) ||
                 (x.NameLc != null && x.NameLc.Contains(kw)) ||
@@ -33,13 +34,10 @@ public partial class SupplierRepository : RepositoryBase<Supplier>, ISupplierRep
                 (x.Contact != null && x.Contact.Contains(kw)) ||
                 (x.Phone != null && x.Phone.Contains(kw)) ||
                 (x.Address != null && x.Address.Contains(kw)) ||
-                (x.Remark != null && x.Remark.Contains(kw)) ||
-                (x.CreatorNic != null && x.CreatorNic.Contains(kw)) ||
-                (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) ||
-                (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+                (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 }

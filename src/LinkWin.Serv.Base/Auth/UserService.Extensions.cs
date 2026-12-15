@@ -1,4 +1,5 @@
 using Mapster;
+using LinkWin.Repository;
 using LinkWin.Ent.Base.Auth;
 using LinkWin.Service;
 using LinkWin.Dtos.Base.Auth;
@@ -26,6 +27,7 @@ public partial class UserService
     public async Task UpdateAsync(long id, UserUpdateDto dto)
     {
         var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var before = AuditChanges.CaptureBefore(entity);
         var savedPassword = entity.Password;
         var savedPwdSalt = entity.PwdSalt;
 
@@ -48,7 +50,7 @@ public partial class UserService
             entity.PwdSalt = savedPwdSalt;
         }
 
-        await _repo.UpdateAsync(entity);
+        await _repo.UpdateAsync(entity, before);
     }
 
     async Task EnsureEmailAvailableAsync(string email, long? excludeUserId = null)

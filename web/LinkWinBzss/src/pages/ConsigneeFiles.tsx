@@ -72,7 +72,13 @@ export function ConsigneeFiles({
       const bucketName = await ensureBucketName()
       const uploaded = await uploadFormFile(
         file,
-        { bucketName, appName: 'LinkWin', areaName: 'base', ownerKey: 'consignee', ownerId: consigneeId },
+        {
+          bucketName,
+          appName: 'LinkWin',
+          areaName: 'base',
+          ownerKey: 'consignee',
+          ownerId: consigneeId
+        },
         options,
         setProgress
       )
@@ -231,7 +237,8 @@ export function ConsigneeFiles({
 export function readConsigneeFiles(value: unknown): ConsigneeFile[] {
   if (!Array.isArray(value)) return []
   return value.flatMap((item) => {
-    if (!item || typeof item !== 'object' || !('id' in item) || typeof item.id !== 'number') return []
+    if (!item || typeof item !== 'object' || !('id' in item) || typeof item.id !== 'number')
+      return []
     const file = item as ConsigneeFile
     return [file]
   })

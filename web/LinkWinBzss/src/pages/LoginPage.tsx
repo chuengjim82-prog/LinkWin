@@ -17,7 +17,6 @@ import {
   type LoginCredentials
 } from './rememberedCredentials'
 
-
 export function LoginPage() {
   const navigate = useNavigate()
   const { resolvedTheme } = useTheme()

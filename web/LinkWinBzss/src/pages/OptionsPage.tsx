@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffectEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Input, Pagination, Popconfirm, Spin, Table, Tooltip, message } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import {
+  DeleteOutlined,
+  EditOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SearchOutlined
+} from '@ant-design/icons'
 import { ApiError, api } from '@/api'
 import DataListLayout from '@/components/DataListLayout'
 import useMediaQuery from '@/components/useMediaQuery'
@@ -28,13 +34,18 @@ async function loadTypes(signal: AbortSignal) {
   // 左侧分页、表单搜索和跨页定位共用完整的类别列表。选项项目始终由后端按类别分页。
   const types: OptionType[] = []
   for (let page = 1; ; page++) {
-    const data = await api<Page<OptionType>>(`/bzss/api${optionKinds.path}?page=${page}&size=200`, { signal })
+    const data = await api<Page<OptionType>>(`/bzss/api${optionKinds.path}?page=${page}&size=200`, {
+      signal
+    })
     if (!Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items)) {
       throw new Error('选项类别列表格式不正确')
     }
     types.push(...data.items)
     if (types.length >= data.total) {
-      if (types.length !== data.total || new Set(types.map((type) => type.id)).size !== types.length) {
+      if (
+        types.length !== data.total ||
+        new Set(types.map((type) => type.id)).size !== types.length
+      ) {
         throw new Error('选项类别已发生变化，请重新加载')
       }
       return types
@@ -47,12 +58,21 @@ function filterTypes(types: OptionType[], keyword: string) {
   if (!keyword) return types
   const text = keyword.toLowerCase()
   return types.filter((type) =>
-    [type.name, type.code, type.remark, type.creatorNic, type.updaterNic, type.deleterNic]
-      .some((value) => value?.toLowerCase().includes(text))
+    [type.name, type.code, type.remark, type.creatorNic, type.updaterNic, type.deleterNic].some(
+      (value) => value?.toLowerCase().includes(text)
+    )
   )
 }
 
-function Controls({ title, name, disabled, draft, setDraft, search, create }: {
+function Controls({
+  title,
+  name,
+  disabled,
+  draft,
+  setDraft,
+  search,
+  create
+}: {
   title: string
   name?: string
   disabled: boolean
@@ -67,28 +87,63 @@ function Controls({ title, name, disabled, draft, setDraft, search, create }: {
         <h2>{title}</h2>
         {name && <span title={name}>{name}</span>}
       </div>
-      <form className={styles.search} onSubmit={(event) => {
-        event.preventDefault()
-        if (!disabled) search(draft.trim())
-      }}>
-        <Button type="primary" htmlType="button" disabled={disabled} icon={<PlusOutlined />} onClick={create}
-          aria-label={`新增${title}`}>
+      <form
+        className={styles.search}
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!disabled) search(draft.trim())
+        }}
+      >
+        <Button
+          type="primary"
+          htmlType="button"
+          disabled={disabled}
+          icon={<PlusOutlined />}
+          onClick={create}
+          aria-label={`新增${title}`}
+        >
           新增
         </Button>
-        <Input allowClear value={draft} onChange={(event) => setDraft(event.target.value)}
-          placeholder="请输入关键字" aria-label={`${title}关键字`} disabled={disabled} />
+        <Input
+          allowClear
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder="请输入关键字"
+          aria-label={`${title}关键字`}
+          disabled={disabled}
+        />
         <div>
-          <Button disabled={disabled} aria-label={`重置${title}`} title="重置" icon={<ReloadOutlined />}
-            onClick={() => { setDraft(''); search('') }} />
-          <Button type="primary" htmlType="submit" disabled={disabled} aria-label={`查询${title}`}
-            title="查询" icon={<SearchOutlined />} />
+          <Button
+            disabled={disabled}
+            aria-label={`重置${title}`}
+            title="重置"
+            icon={<ReloadOutlined />}
+            onClick={() => {
+              setDraft('')
+              search('')
+            }}
+          />
+          <Button
+            type="primary"
+            htmlType="submit"
+            disabled={disabled}
+            aria-label={`查询${title}`}
+            title="查询"
+            icon={<SearchOutlined />}
+          />
         </div>
       </form>
     </>
   )
 }
 
-function Actions({ resource, row, name, edit, removed }: {
+function Actions({
+  resource,
+  row,
+  name,
+  edit,
+  removed
+}: {
   resource: ResourceFormDef
   row: { id: number }
   name: string
@@ -110,18 +165,36 @@ function Actions({ resource, row, name, edit, removed }: {
   return (
     <div className={styles.actions}>
       <Tooltip title="编辑">
-        <Button type="text" size="small" className={common.editButton} icon={<EditOutlined />}
-          aria-label={`编辑${resource.title} ${name}`} onClick={edit} />
+        <Button
+          type="text"
+          size="small"
+          className={common.editButton}
+          icon={<EditOutlined />}
+          aria-label={`编辑${resource.title} ${name}`}
+          onClick={edit}
+        />
       </Tooltip>
       <Popconfirm title={`确认删除${resource.title}「${name}」？`} onConfirm={remove}>
-        <Button type="text" size="small" danger className={common.deleteButton} icon={<DeleteOutlined />}
-          title="删除" aria-label={`删除${resource.title} ${name}`} />
+        <Button
+          type="text"
+          size="small"
+          danger
+          className={common.deleteButton}
+          icon={<DeleteOutlined />}
+          title="删除"
+          aria-label={`删除${resource.title} ${name}`}
+        />
       </Popconfirm>
     </div>
   )
 }
 
-function Pager({ query, total, change, compact }: {
+function Pager({
+  query,
+  total,
+  change,
+  compact
+}: {
   query: Query
   total: number
   change: (query: Query) => void
@@ -130,20 +203,43 @@ function Pager({ query, total, change, compact }: {
   const narrow = useMediaQuery('(max-width: 767px)')
   if (total === 0) return null
   return (
-    <Pagination size="small" current={query.page} pageSize={query.size} total={total}
-      simple={narrow ? { readOnly: true } : compact} showSizeChanger={!compact} showQuickJumper={!compact}
+    <Pagination
+      size="small"
+      current={query.page}
+      pageSize={query.size}
+      total={total}
+      simple={narrow ? { readOnly: true } : compact}
+      showSizeChanger={!compact}
+      showQuickJumper={!compact}
       showTotal={(count) => `共 ${count} 条`}
-      onChange={(page, size) => change({ ...query, page: size === query.size ? page : 1, size })} />
+      onChange={(page, size) => change({ ...query, page: size === query.size ? page : 1, size })}
+    />
   )
 }
 
-function Overlay({ loading, error, retry }: { loading: boolean; error: string; retry: () => void }) {
-  if (loading) return <div className={common.loadingMask} role="status"><Spin />正在加载</div>
+function Overlay({
+  loading,
+  error,
+  retry
+}: {
+  loading: boolean
+  error: string
+  retry: () => void
+}) {
+  if (loading)
+    return (
+      <div className={common.loadingMask} role="status">
+        <Spin />
+        正在加载
+      </div>
+    )
   if (!error) return null
   return (
     <div className={common.failureMask} role="alert">
       <span>{error}</span>
-      <Button size="small" onClick={retry}>重新加载</Button>
+      <Button size="small" onClick={retry}>
+        重新加载
+      </Button>
     </div>
   )
 }
@@ -183,22 +279,28 @@ export function OptionsPage() {
     setSelectedId(current.find((type) => type.id === preferred)?.id ?? current[0]?.id)
   }
 
+  const applyRows = useEffectEvent((rows: typeof types) => changePage(query, rows, reload.target))
+
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
     setLoading(true)
     setError('')
-    loadTypes(signal).then((rows) => {
-      if (signal.aborted) return
-      setTypes(rows)
-      changePage(query, rows, reload.target)
-    }).catch((reason) => {
-      if (signal.aborted) return
-      if (reason instanceof ApiError && reason.status === 401) navigate('/login', { replace: true })
-      else setError(reason instanceof Error ? reason.message : '选项类别加载失败')
-    }).finally(() => {
-      if (!signal.aborted) setLoading(false)
-    })
+    loadTypes(signal)
+      .then((rows) => {
+        if (signal.aborted) return
+        setTypes(rows)
+        applyRows(rows)
+      })
+      .catch((reason) => {
+        if (signal.aborted) return
+        if (reason instanceof ApiError && reason.status === 401)
+          navigate('/login', { replace: true })
+        else setError(reason instanceof Error ? reason.message : '选项类别加载失败')
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false)
+      })
     return () => controller.abort()
   }, [reload, navigate])
 
@@ -211,37 +313,86 @@ export function OptionsPage() {
     <section className={styles.page} aria-label="选项管理">
       <section className={styles.types} aria-label="选项类别">
         <DataListLayout
-          loading={loading} interactionBlocked={blocked} tableViewportRef={viewport}
-          filters={<Controls title={optionKinds.title} disabled={blocked} draft={draft} setDraft={setDraft}
-            search={(keyword) => changePage({ ...query, keyword, page: 1 })} create={() => setEditing(null)} />}
-          table={visible.length ? visible.map((type) => (
-            <div key={type.id} className={styles.typeRow} data-selected={selected?.id === type.id}>
-              <button type="button" className={styles.typeButton} aria-pressed={selected?.id === type.id}
-                onClick={() => setSelectedId(type.id)} title={`${type.name}（${type.code}）`}>
-                <strong>{type.name}</strong>
-                <span>{type.code}</span>
-              </button>
-              <Actions resource={optionKinds} row={type} name={type.name} edit={() => setEditing(type)}
-                removed={() => setReload({})} />
-            </div>
-          )) : !blocked && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={query.keyword ? '未找到匹配的类别' : '暂无选项类别'} />}
+          loading={loading}
+          interactionBlocked={blocked}
+          tableViewportRef={viewport}
+          filters={
+            <Controls
+              title={optionKinds.title}
+              disabled={blocked}
+              draft={draft}
+              setDraft={setDraft}
+              search={(keyword) => changePage({ ...query, keyword, page: 1 })}
+              create={() => setEditing(null)}
+            />
+          }
+          table={
+            visible.length
+              ? visible.map((type) => (
+                  <div
+                    key={type.id}
+                    className={styles.typeRow}
+                    data-selected={selected?.id === type.id}
+                  >
+                    <button
+                      type="button"
+                      className={styles.typeButton}
+                      aria-pressed={selected?.id === type.id}
+                      onClick={() => setSelectedId(type.id)}
+                      title={`${type.name}（${type.code}）`}
+                    >
+                      <strong>{type.name}</strong>
+                      <span>{type.code}</span>
+                    </button>
+                    <Actions
+                      resource={optionKinds}
+                      row={type}
+                      name={type.name}
+                      edit={() => setEditing(type)}
+                      removed={() => setReload({})}
+                    />
+                  </div>
+                ))
+              : !blocked && (
+                  <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description={query.keyword ? '未找到匹配的类别' : '暂无选项类别'}
+                  />
+                )
+          }
           pagination={<Pager query={query} total={filtered.length} change={changePage} compact />}
-          loadingOverlay={<Overlay loading={loading} error={error} retry={() => setReload({ ...reload })} />}
+          loadingOverlay={
+            <Overlay loading={loading} error={error} retry={() => setReload({ ...reload })} />
+          }
         />
-        <ResourceDialog resource={optionKinds} editing={editing} onCancel={() => setEditing(undefined)}
+        <ResourceDialog
+          resource={optionKinds}
+          editing={editing}
+          onCancel={() => setEditing(undefined)}
           onSaved={(id) => {
             setReload({ target: editing ? selected?.id : id })
             setEditing(undefined)
-          }} />
+          }}
+        />
       </section>
-      <ItemPanel key={selected?.id} type={selected} types={types} blocked={blocked}
-        locate={(target) => changePage(query, types, target)} />
+      <ItemPanel
+        key={selected?.id}
+        type={selected}
+        types={types}
+        blocked={blocked}
+        locate={(target) => changePage(query, types, target)}
+      />
     </section>
   )
 }
 
 // 以类别 ID 为组件 key。切换时释放旧请求，并一起重置右栏筛选、分页和表单。
-function ItemPanel({ type, types, blocked, locate }: {
+function ItemPanel({
+  type,
+  types,
+  blocked,
+  locate
+}: {
   type?: OptionType
   types: OptionType[]
   blocked: boolean
@@ -263,34 +414,45 @@ function ItemPanel({ type, types, blocked, locate }: {
     if (kindId === undefined) return
     const controller = new AbortController()
     const { signal } = controller
-    const params = new URLSearchParams({ kindId: String(kindId), page: String(query.page), size: String(query.size) })
+    const params = new URLSearchParams({
+      kindId: String(kindId),
+      page: String(query.page),
+      size: String(query.size)
+    })
     if (query.keyword) params.set('keyword', query.keyword)
     setLoading(true)
     setError('')
-    api<Page<OptionItem>>(`/bzss/api${optionItems.path}?${params}`, { signal }).then((page) => {
-      if (signal.aborted) return
-      // 后端尚未升级或返回错误归属时，不允许把其他类别的项展示为当前类别。
-      if (page.items.some((item) => item.kindId !== kindId)) throw new Error('选项项目所属类别不匹配，请检查服务端筛选')
-      const last = Math.max(1, Math.ceil(page.total / query.size))
-      if (query.page > last) {
-        setQuery({ ...query, page: last })
-        return
-      }
-      setData(page)
-      viewport.current?.scrollTo(0, 0)
-    }).catch((reason) => {
-      if (signal.aborted) return
-      if (reason instanceof ApiError && reason.status === 401) navigate('/login', { replace: true })
-      else setError(reason instanceof Error ? reason.message : '选项项加载失败')
-    }).finally(() => {
-      if (!signal.aborted) setLoading(false)
-    })
+    api<Page<OptionItem>>(`/bzss/api${optionItems.path}?${params}`, { signal })
+      .then((page) => {
+        if (signal.aborted) return
+        // 后端尚未升级或返回错误归属时，不允许把其他类别的项展示为当前类别。
+        if (page.items.some((item) => item.kindId !== kindId))
+          throw new Error('选项项目所属类别不匹配，请检查服务端筛选')
+        const last = Math.max(1, Math.ceil(page.total / query.size))
+        if (query.page > last) {
+          setQuery({ ...query, page: last })
+          return
+        }
+        setData(page)
+        viewport.current?.scrollTo(0, 0)
+      })
+      .catch((reason) => {
+        if (signal.aborted) return
+        if (reason instanceof ApiError && reason.status === 401)
+          navigate('/login', { replace: true })
+        else setError(reason instanceof Error ? reason.message : '选项项加载失败')
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false)
+      })
     return () => controller.abort()
   }, [kindId, query, navigate])
 
   // 窄屏优先露出项名称，避免固定操作列把可读区域压到只剩编号。
   const fields = narrow
-    ? optionItems.columns.toSorted((a, b) => Number(b.dataIndex === 'itemName') - Number(a.dataIndex === 'itemName'))
+    ? optionItems.columns.toSorted(
+        (a, b) => Number(b.dataIndex === 'itemName') - Number(a.dataIndex === 'itemName')
+      )
     : optionItems.columns
   const columns = [
     ...fields.map((column) => ({
@@ -302,12 +464,17 @@ function ItemPanel({ type, types, blocked, locate }: {
       title: '操作',
       key: 'actions',
       width: 88,
-      fixed: narrow ? undefined : 'right' as const,
+      fixed: narrow ? undefined : ('right' as const),
       align: 'center' as const,
       className: narrow ? undefined : common.actionColumn,
       render: (_: unknown, row: OptionItem) => (
-        <Actions resource={optionItems} row={row} name={row.itemName} edit={() => setEditing(row)}
-          removed={() => setQuery((current) => ({ ...current }))} />
+        <Actions
+          resource={optionItems}
+          row={row}
+          name={row.itemName}
+          edit={() => setEditing(row)}
+          removed={() => setQuery((current) => ({ ...current }))}
+        />
       )
     }
   ]
@@ -315,21 +482,56 @@ function ItemPanel({ type, types, blocked, locate }: {
   return (
     <section className={styles.items} aria-label="选项项目">
       <DataListLayout
-        loading={loading} interactionBlocked={blocked || loading || !!error} tableViewportRef={viewport}
-        filters={<Controls title={optionItems.title} name={type?.name} disabled={!type || blocked || loading}
-          draft={draft} setDraft={setDraft} search={(keyword) => setQuery({ ...query, keyword, page: 1 })}
-          create={() => setEditing(null)} />}
-        table={type ? (
-          <Table<OptionItem> className={common.resultTable} rowKey="id" tableLayout="fixed" size="middle"
-            columns={columns} dataSource={data.items} pagination={false} scroll={{ x: 700 }}
-            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={query.keyword ? '未找到匹配的选项项目' : '该类别暂无选项项目'} /> }} />
-        ) : !blocked && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择选项类别" />}
+        loading={loading}
+        interactionBlocked={blocked || loading || !!error}
+        tableViewportRef={viewport}
+        filters={
+          <Controls
+            title={optionItems.title}
+            name={type?.name}
+            disabled={!type || blocked || loading}
+            draft={draft}
+            setDraft={setDraft}
+            search={(keyword) => setQuery({ ...query, keyword, page: 1 })}
+            create={() => setEditing(null)}
+          />
+        }
+        table={
+          type ? (
+            <Table<OptionItem>
+              className={common.resultTable}
+              rowKey="id"
+              tableLayout="fixed"
+              size="middle"
+              columns={columns}
+              dataSource={data.items}
+              pagination={false}
+              scroll={{ x: 700 }}
+              locale={{
+                emptyText: (
+                  <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description={query.keyword ? '未找到匹配的选项项目' : '该类别暂无选项项目'}
+                  />
+                )
+              }}
+            />
+          ) : (
+            !blocked && (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择选项类别" />
+            )
+          )
+        }
         pagination={<Pager query={query} total={data.total} change={setQuery} compact={compact} />}
-        loadingOverlay={<Overlay loading={loading} error={error} retry={() => setQuery({ ...query })} />}
+        loadingOverlay={
+          <Overlay loading={loading} error={error} retry={() => setQuery({ ...query })} />
+        }
       />
       {editing !== undefined && (
-        <ResourceDialog resource={optionItems} editing={editing} defaults={{ kindId }}
+        <ResourceDialog
+          resource={optionItems}
+          editing={editing}
+          defaults={{ kindId }}
           typeOptions={types.map((row) => ({ value: row.id, label: `${row.name}（${row.code}）` }))}
           onCancel={() => setEditing(undefined)}
           onSaved={(_, body) => {
@@ -340,7 +542,8 @@ function ItemPanel({ type, types, blocked, locate }: {
               setDraft('')
               setQuery({ ...query, keyword: '', page: 1 })
             }
-          }} />
+          }}
+        />
       )}
     </section>
   )

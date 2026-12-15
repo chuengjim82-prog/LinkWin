@@ -29,9 +29,9 @@ public class RepositoryGenerator
         sb.AppendLine($"public partial interface I{t.EntityName}Repository : IRepository");
         sb.AppendLine("{");
         sb.AppendLine($"    Task<{t.EntityName}?> GetAsync({idType} id);");
-        sb.AppendLine($"    Task<(long total, List<{t.EntityName}> items)> PageAsync(int page, int size, string? keyword{(QueryResourceRules.SupportsAll(t) ? ", bool all = false" : "")});");
+        sb.AppendLine($"    Task<(long total, List<{t.EntityName}> items)> PageAsync(int page, int size, string? keyword{QueryResourceRules.PageParameter(t)});");
         sb.AppendLine($"    Task<{idType}> InsertAsync({t.EntityName} entity);");
-        sb.AppendLine($"    Task<int> UpdateAsync({t.EntityName} entity);");
+        sb.AppendLine($"    Task<int> UpdateAsync({t.EntityName} entity, {t.EntityName}? before = null);");
         sb.AppendLine($"    Task<int> SoftDeleteAsync({idType} id);");
         sb.AppendLine("}");
         return sb.ToString();
@@ -61,7 +61,7 @@ public class RepositoryGenerator
         sb.AppendLine(idType == "long"
             ? $"    public Task<long> InsertAsync({t.EntityName} entity) => InsertEntityAsync(entity);"
             : $"    public async Task<{idType}> InsertAsync({t.EntityName} entity) => ({idType})await InsertEntityAsync(entity);");
-        sb.AppendLine($"    public Task<int> UpdateAsync({t.EntityName} entity) => UpdateEntityAsync(entity);");
+        sb.AppendLine($"    public Task<int> UpdateAsync({t.EntityName} entity, {t.EntityName}? before = null) => UpdateEntityAsync(entity, before);");
         sb.AppendLine($"    public Task<int> SoftDeleteAsync({idType} id) => SoftDeleteByIdAsync(id);");
         sb.AppendLine(BuildPlainPageAsync(t));
         sb.AppendLine("}");
@@ -72,21 +72,34 @@ public class RepositoryGenerator
     {
         var sb = new StringBuilder();
         sb.AppendLine();
-        sb.AppendLine($"    public async Task<(long total, List<{t.EntityName}> items)> PageAsync(int page, int size, string? keyword{(QueryResourceRules.SupportsAll(t) ? ", bool all = false" : "")})");
+        sb.AppendLine($"    public async Task<(long total, List<{t.EntityName}> items)> PageAsync(int page, int size, string? keyword{QueryResourceRules.PageParameter(t)})");
         sb.AppendLine("    {");
         sb.AppendLine("        var select = Repo.Select.Where(x => !x.IsDeleted);");
+        if (QueryResourceRules.FilterCountry(t))
+            sb.AppendLine("        if (countryId.HasValue) select = select.Where(x => x.CountryId == countryId.Value);");
+        if (QueryResourceRules.FilterIds(t))
+            sb.AppendLine("        if (ids is { Length: > 0 }) select = select.Where(x => ids.Contains(x.Id));");
         sb.AppendLine("        var kw = KeywordQueryExtensions.Normalize(keyword);");
-        var searchable = t.Columns
-            .Where(c => TypeMapper.ToCSharp(c).StartsWith("string", StringComparison.Ordinal)
-                && c.Name is not ("Password" or "PwdSalt" or "AppSecret"))
-            .Select(c => c.Name)
-            .ToList();
+        var searchable = t.Columns.Where(QueryResourceRules.IsSearchable).ToList();
         if (searchable.Count > 0)
         {
-            var expr = string.Join(" || ", searchable.Select(name => $"(x.{name} != null && x.{name}.Contains(kw))"));
+            var expr = string.Join(" || ", searchable.Select(c =>
+            {
+                var method = QueryResourceRules.IsCode(c.Name) ? "StartsWith" : "Contains";
+                return $"(x.{c.Name} != null && x.{c.Name}.{method}(kw))";
+            }));
             sb.AppendLine("        if (kw != null)");
             sb.AppendLine("        {");
             sb.AppendLine($"            select = select.Where(x => {expr});");
+            sb.AppendLine("        }");
+        }
+        else
+        {
+            // 只有数字关联键的表仍应处理关键字，避免返回未过滤的全表。
+            sb.AppendLine("        if (kw != null)");
+            sb.AppendLine("        {");
+            sb.AppendLine("            if (!long.TryParse(kw, out var id)) return (0, new());");
+            sb.AppendLine("            select = select.Where(x => x.Id == id);");
             sb.AppendLine("        }");
         }
         if (QueryResourceRules.SupportsAll(t))
@@ -100,8 +113,7 @@ public class RepositoryGenerator
             sb.AppendLine("        }");
         }
         sb.AppendLine("        var total = await select.CountAsync();");
-        var stableOrder = QueryResourceRules.UsesStablePaging(t) ? ".OrderByDescending(x => x.Id)" : "";
-        sb.AppendLine($"        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime){stableOrder}.ToListAsync();");
+        sb.AppendLine("        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();");
         sb.AppendLine("        return (total, items);");
         sb.AppendLine("    }");
         return sb.ToString();

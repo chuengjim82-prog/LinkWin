@@ -31,7 +31,9 @@ type Envelope<T> = {
 let bucketName: Promise<string> | undefined
 
 export function ensureBucketName() {
-  bucketName ??= api<{ items?: { bucketName?: string }[] }>('/file/api/file/buckets?page=1&size=20').then((page) => {
+  bucketName ??= api<{ items?: { bucketName?: string }[] }>(
+    '/file/api/file/buckets?page=1&size=20'
+  ).then((page) => {
     const name = page.items?.find((item) => item.bucketName?.trim())?.bucketName?.trim()
     if (!name) throw new ApiError('没有可用的存储桶', 400)
     return name
@@ -100,20 +102,23 @@ async function uploadInChunks(
   onProgress: (percent: number) => void
 ) {
   const chunkSize = Math.min(Math.max(chunkSizeKb, 64), 8192) * 1024
-  const initiated = await api<{ sessionKey: string; totalChunks: number }>('/file/api/file/uploads/initiate', {
-    method: 'POST',
-    body: JSON.stringify({
-      bucketName: target.bucketName,
-      appName: target.appName,
-      areaName: target.areaName,
-      ownerKey: target.ownerKey,
-      ownerId: target.ownerId,
-      fileName: file.name,
-      fileSize: file.size,
-      fileType: file.type,
-      chunkSize
-    })
-  })
+  const initiated = await api<{ sessionKey: string; totalChunks: number }>(
+    '/file/api/file/uploads/initiate',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        bucketName: target.bucketName,
+        appName: target.appName,
+        areaName: target.areaName,
+        ownerKey: target.ownerKey,
+        ownerId: target.ownerId,
+        fileName: file.name,
+        fileSize: file.size,
+        fileType: file.type,
+        chunkSize
+      })
+    }
+  )
   let sent = 0
   for (let part = 1; part <= initiated.totalChunks; part += 1) {
     const start = (part - 1) * chunkSize
@@ -137,7 +142,11 @@ async function uploadInChunks(
   return completed
 }
 
-async function send<T>(path: string, body: FormData, onProgress?: (loaded: number, total: number) => void) {
+async function send<T>(
+  path: string,
+  body: FormData,
+  onProgress?: (loaded: number, total: number) => void
+) {
   const token = await sso.token()
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
@@ -163,6 +172,7 @@ async function send<T>(path: string, body: FormData, onProgress?: (loaded: numbe
 function readBody<T>(status: number, text: string) {
   const body = text ? (JSON.parse(text) as Envelope<T>) : {}
   if (status === 401 || body.code === 401) throw new ApiError(body.message || '登录已失效', 401)
-  if (status < 200 || status >= 300 || body.code !== 0) throw new ApiError(body.message || '上传失败', status)
+  if (status < 200 || status >= 300 || body.code !== 0)
+    throw new ApiError(body.message || '上传失败', status)
   return body.data as T
 }

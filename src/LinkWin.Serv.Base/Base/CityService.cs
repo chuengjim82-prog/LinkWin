@@ -1,3 +1,4 @@
+using LinkWin.Repository;
 using LinkWin.Ent.Base.Base;
 using LinkWin.Repo.Base.Base;
 using LinkWin.Dtos.Base.Base;
@@ -22,7 +23,7 @@ public partial class CityService : ICityService
 
     public async Task<PagedResult<CityDto>> PageAsync(CityQueryDto q)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.CountryId);
         return new PagedResult<CityDto>
         {
             Total = total,
@@ -36,9 +37,10 @@ public partial class CityService : ICityService
     public async Task UpdateAsync(long id, CityUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;
-        await _repo.UpdateAsync(e);
+        await _repo.UpdateAsync(e, before);
     }
 
     public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);

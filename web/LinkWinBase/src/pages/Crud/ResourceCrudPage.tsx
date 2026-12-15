@@ -1,10 +1,7 @@
-import IntegerInput from './IntegerInput'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Key } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Button,
-  DatePicker,
   Empty,
-  Form,
   Input,
   Modal,
   Pagination,
@@ -12,10 +9,8 @@ import {
   Select,
   Space,
   Spin,
-  Switch,
   Table,
   Tooltip,
-  TreeSelect,
   message
 } from 'antd'
 import { DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
@@ -24,38 +19,21 @@ import dayjs from 'dayjs'
 import DataListLayout from '@/components/DataListLayout'
 import { appLabel, type AppOption } from '@/components/appsUser'
 import { appsInfoApi } from '@/api/entities'
-import IconPicker from '@/components/IconPicker'
-import DepartmentSelect from '@/components/DepartmentSelect'
-import UserSelect from '@/components/UserSelect'
-import AppSelect from './AppSelect'
 import { useAppsUserLabels } from './useAppsUserLabels'
 import IconGlyph from '@/components/icons/IconGlyph'
 import type { Entity, FieldDef, ResourceDef, ResourcePageProps } from '@/resources/types'
-import { FormValueError, integerError } from '@/resources/formValues'
+import { FormValueError } from '@/resources/formValues'
 import { useApp } from '@/store/AppContext'
-import {
-  ancestors,
-  buildTree,
-  ISSUE_GROUP,
-  parentOptions,
-  treeLabel,
-  treeView,
-  validateTreeResult,
-  type TreeRow,
-  type TreeModel
-} from './tree'
-import { useTableViewport } from './useTableViewport'
+import { treeLabel, type TreeRow } from './tree'
 import { useDepartmentLabels } from './useDepartmentLabels'
 import { useCrudInfoLabels } from './useCrudInfoLabels'
 import { fieldText } from './fieldText'
 import styles from './Crud.module.css'
-import CrudInfoSelect from './CrudInfoSelect'
-import SuppTypeSelect from './SuppTypeSelect'
-import CrudRelationSelect from './CrudRelationSelect'
 import { useCrudRelationOptions } from './useCrudRelationOptions'
-import { crudMenuTypeLabel, crudMenuTypeOptions } from './menuType'
+import { crudMenuTypeLabel } from './menuType'
 
-const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
+import ResourceEditForm from './ResourceEditForm'
+import { useResourceQuery } from './useResourceQuery'
 
 export default function ResourceCrudPage<E extends Entity, F extends object, C, U>({
   resource,
@@ -68,23 +46,42 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   const [searchKeyword, setSearchKeyword] = useState('')
   const [draftAppsId, setDraftAppsId] = useState<number>()
   const [apps, setApps] = useState<AppOption[]>([])
-  const [query, setQuery] = useState<{ page: number; keyword: string; appsId: number | null }>({
-    page: 1,
-    keyword: '',
-    appsId: null
-  })
-  const [reloadVersion, setReloadVersion] = useState(0)
-  const [expandedKeys, setExpandedKeys] = useState<Key[]>([])
-  const [searchExpansion, setSearchExpansion] = useState<{
-    view?: ReturnType<typeof treeView<E>> | undefined
-    keys: Key[]
-  }>({ keys: [] })
-  const [locatedId, setLocatedId] = useState<number | null>(null)
-  const [selectedId, setSelectedId] = useState<number | string | null>(null)
-  const initializedTree = useRef(false)
-  const pendingLocate = useRef<number | null>(null)
-  const [total, setTotal] = useState(0)
-  const [items, setItems] = useState<E[]>([])
+  const tableFields = resource.fields.filter((field) => field.table !== false)
+  const tree = resource.tree
+  if (tree)
+    tableFields.sort(
+      (a, b) => Number(b.name === tree.nameField) - Number(a.name === tree.nameField)
+    )
+  const columnWidth = (field: FieldDef<E, F>) =>
+    field.name === resource.tree?.nameField ? 300 : field.name === 'id' ? 90 : 160
+  const actionWidth = resource.tree ? 150 : 112
+  const tableWidth = tableFields.reduce((width, field) => width + columnWidth(field), actionWidth)
+  const {
+    query,
+    setQuery,
+    setReloadVersion,
+    expandedKeys,
+    setExpandedKeys,
+    locatedId,
+    selectedId,
+    setSelectedId,
+    pendingLocateRef,
+    total,
+    items,
+    treeModel,
+    view,
+    searchExpandedKeys,
+    setSearchExpandedKeys,
+    searching,
+    request,
+    loading,
+    loadFailed,
+    interactionBlocked,
+    viewportRef,
+    scrollbarRef,
+    scrollWidth,
+    isOverflowing
+  } = useResourceQuery(resource, size, tableWidth)
   const appsUserLabel = useAppsUserLabels(
     items,
     resource.relations?.appsId,
@@ -123,31 +120,6 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   const submittingRef = useRef(false)
   const actionStateRef = useRef({ blocked: true, open: false, formSession: 0 })
   const api = resource.api
-  const treeModel = useMemo(
-    () => (resource.tree ? buildTree(items, resource.tree) : undefined),
-    [items, resource.tree]
-  )
-  const view = useMemo(
-    () => (treeModel ? treeView(treeModel, query.keyword, query.appsId) : undefined),
-    [treeModel, query.keyword, query.appsId]
-  )
-  const searchExpandedKeys =
-    searchExpansion.view === view ? searchExpansion.keys : (view?.expandable ?? [])
-  const setSearchExpandedKeys = (keys: Key[]) => setSearchExpansion({ view, keys })
-  const searching = Boolean(resource.tree && (query.keyword.trim() || query.appsId != null))
-  const tableFields = resource.fields.filter((field) => field.table !== false)
-  const tree = resource.tree
-  if (tree)
-    tableFields.sort(
-      (a, b) => Number(b.name === tree.nameField) - Number(a.name === tree.nameField)
-    )
-  const columnWidth = (field: FieldDef<E, F>) =>
-    field.name === resource.tree?.nameField ? 300 : field.name === 'id' ? 90 : 160
-  const actionWidth = resource.tree ? 150 : 112
-  const tableWidth = tableFields.reduce((width, field) => width + columnWidth(field), actionWidth)
-  const requestPage = resource.tree ? 1 : query.page
-  const requestSize = resource.tree ? 0 : size
-  const requestKeyword = resource.tree ? '' : query.keyword
   useEffect(() => {
     if (!resource.queryApps) return
     let cancelled = false
@@ -163,29 +135,9 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       cancelled = true
     }
   }, [resource.queryApps])
-  const request = useMemo(
-    () => ({
-      load: resource.load,
-      page: requestPage,
-      size: requestSize,
-      keyword: requestKeyword,
-      tree: resource.tree,
-      version: reloadVersion
-    }),
-    [resource.load, requestPage, requestSize, requestKeyword, resource.tree, reloadVersion]
-  )
-  const [loadResult, setLoadResult] = useState<{ request: typeof request; failed: boolean }>()
-  // 结果只属于发起它的查询；新查询立即进入加载态，无须在 Effect 中同步重置。
-  const loading = loadResult?.request !== request
-  const loadFailed = loadResult?.request === request && loadResult.failed
-  const interactionBlocked = loading || loadFailed
   const deleteId = deleteConfirmation?.request === request ? deleteConfirmation.id : null
   const setDeleteId = (id: number | null) =>
     setDeleteConfirmation(id === null ? null : { request, id })
-  const { viewportRef, scrollbarRef, scrollWidth, isOverflowing } = useTableViewport(
-    tableWidth,
-    items
-  )
   const keywordId = `${resource.path}-keyword`
   const editFormId = `${resource.path}-edit-form`
 
@@ -200,65 +152,6 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     // 弹出层退出动画和异步校验可能保留旧回调，操作前必须读取最新状态。
     actionStateRef.current = { blocked: interactionBlocked, open, formSession }
   }, [interactionBlocked, open, formSession])
-
-  useEffect(() => {
-    let cancelled = false
-    if (viewportRef.current) viewportRef.current.scrollTop = 0
-    const pending = request.load(request.page, request.size, request.keyword)
-    pending
-      .then((result) => {
-        if (cancelled || !isCurrentSession()) return
-        if (request.tree) validateTreeResult(result)
-        const lastPage = Math.max(1, Math.ceil(result.total / request.size))
-        if (!request.tree && request.page > lastPage) {
-          setQuery((current) => ({ ...current, page: lastPage }))
-          return
-        }
-        setTotal(result.total)
-        const rows = result.items
-        setItems(rows)
-        if (request.tree) {
-          const model = buildTree(rows, request.tree)
-          const nextView = treeView(model, '')
-          const focusId = pendingLocate.current
-          pendingLocate.current = null
-          const path: Key[] = focusId === null ? [] : ancestors(model, focusId)
-          if (focusId !== null && model.issues.get(focusId)) path.push(ISSUE_GROUP)
-          const initial = !initializedTree.current
-          initializedTree.current = true
-          setExpandedKeys((current) => [
-            ...new Set([
-              ...(initial
-                ? nextView.roots.filter((row) => row.children?.length).map((row) => row.id)
-                : current.filter((key) => key === ISSUE_GROUP || model.byId.has(Number(key)))),
-              ...path
-            ])
-          ])
-          if (focusId !== null) {
-            setLocatedId(focusId)
-            setSelectedId(focusId)
-          }
-        }
-        setLoadResult({ request, failed: false })
-      })
-      .catch(() => {
-        // 网络错误由拦截器提示；全量结果校验失败同样显示失败状态，不能误报为暂无数据。
-        if (!cancelled && isCurrentSession()) setLoadResult({ request, failed: true })
-      })
-    return () => {
-      // 后发查询、重置或翻页会清理前次请求，旧结果不能覆盖当前筛选。
-      cancelled = true
-    }
-  }, [request, viewportRef, isCurrentSession])
-
-  useEffect(() => {
-    if (locatedId === null || loading || !view?.visible.has(locatedId)) return
-    const frame = requestAnimationFrame(() => {
-      const row = viewportRef.current?.querySelector<HTMLElement>(`[data-row-key="${locatedId}"]`)
-      row?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [locatedId, loading, view, viewportRef])
 
   function highlight(value: string) {
     const needle = resource.tree ? query.keyword.trim().toLowerCase() : ''
@@ -451,7 +344,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       // 全局刷新与本页生命周期分开；刷新请求失败不改变已成功的保存结果。
       if (resource.path === '/auth/crud-menus') refreshMenus()
       if (!mountedRef.current) return
-      if (resource.tree) pendingLocate.current = savedId
+      if (resource.tree) pendingLocateRef.current = savedId
       message.success('保存成功')
       setOpen(false)
       setReloadVersion((current) => current + 1)
@@ -722,293 +615,4 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       </Modal>
     </section>
   )
-}
-
-function ResourceEditForm<E extends Entity, F extends object, C, U>({
-  formId,
-  resource,
-  editingId,
-  initialValues,
-  treeModel,
-  onSubmit,
-  active,
-  saving
-}: {
-  formId: string
-  resource: ResourceDef<E, F, C, U>
-  editingId: number | null
-  initialValues: F
-  treeModel: TreeModel<E> | undefined
-  onSubmit: (values: F) => Promise<void>
-  active: boolean
-  saving: boolean
-}) {
-  const [form] = Form.useForm<F>()
-  const [manuallySelected, setManuallySelected] = useState<ReadonlySet<keyof F>>(new Set())
-  const watchedApp = Form.useWatch((values: F) => resource.tree?.form.appId?.(values), {
-    form,
-    preserve: true
-  })
-  const appsId = watchedApp === undefined ? resource.tree?.form.appId?.(initialValues) : watchedApp
-  const candidates = useMemo(
-    () => (treeModel ? parentOptions(treeModel, editingId, appsId) : []),
-    [treeModel, editingId, appsId]
-  )
-  const hasChildren = editingId !== null && Boolean(treeModel?.children.get(editingId)?.length)
-  const rootTitle = `顶级${resource.title}`
-  const options = [
-    { id: 0, pId: -1, value: 0, title: rootTitle, searchText: rootTitle },
-    ...candidates
-  ]
-
-  useEffect(() => {
-    // clearOnDestroy 也会在 StrictMode 试卸载时清空存储；连接后恢复本次初始值。
-    form.resetFields()
-  }, [form])
-
-  return (
-    <Form<F>
-      id={formId}
-      form={form}
-      initialValues={initialValues}
-      clearOnDestroy
-      layout="horizontal"
-      colon={false}
-      labelAlign="left"
-      requiredMark={(label, { required }) =>
-        required ? (
-          <>
-            {label}
-            <span className={styles.requiredMark} aria-hidden="true">
-              *
-            </span>
-          </>
-        ) : (
-          label
-        )
-      }
-      labelCol={{ flex: '96px' }}
-      wrapperCol={{ flex: 'auto' }}
-      size="small"
-      className={styles.editForm ?? ''}
-      onFinish={(values) => {
-        // 提交函数内部处理失败并释放锁，表单回调只负责触发。
-        void onSubmit(values)
-      }}
-      onValuesChange={(changed: Partial<F>, values: F) => {
-        const binding = resource.tree?.form
-        const defaultBinding = binding?.defaultFromParent
-        if (
-          editingId === null &&
-          binding &&
-          defaultBinding &&
-          Object.hasOwn(changed, binding.parentField) &&
-          !manuallySelected.has(defaultBinding.field)
-        ) {
-          const parentId = binding.parentId(values)
-          // 清空或非法上级交给原校验处理，不把它误当成顶级。
-          if (parentId === 0 || candidates.some((option) => option.value === parentId)) {
-            if (typeof parentId === 'number')
-              form.setFieldValue(defaultBinding.field, defaultBinding.value(parentId))
-          }
-        }
-        if (
-          treeModel &&
-          binding?.appField &&
-          binding.appId &&
-          Object.hasOwn(changed, binding.appField)
-        ) {
-          const parentId = binding.parentId(values)
-          if (
-            parentId !== 0 &&
-            !parentOptions(treeModel, editingId, binding.appId(values)).some(
-              (option) => option.value === parentId
-            )
-          ) {
-            form.setFieldValue(binding.parentField, undefined)
-          }
-        }
-      }}
-      scrollToFirstError={{ focus: true }}
-    >
-      {resource.fields
-        .filter((field) => field.form !== false)
-        .map((field) => {
-          if (field.formName === undefined) return null
-          const isParent = Boolean(treeModel && field.name === 'parentId')
-          const lockedApp = Boolean(resource.tree?.appId && field.name === 'appsId' && hasChildren)
-          const required =
-            isParent ||
-            (field.kind === 'number' && !field.nullable) ||
-            (field.required &&
-              !(field.kind === 'password' && field.name === 'password' && editingId))
-          return (
-            <Form.Item<F>
-              key={field.name}
-              name={field.formName}
-              label={field.label}
-              valuePropName={field.kind === 'bool' ? 'checked' : 'value'}
-              {...(isParent && field.nullable
-                ? { getValueProps: (value: unknown) => ({ value: value === null ? 0 : value }) }
-                : field.formControl === 'httpMethod'
-                  ? {
-                      getValueProps: (value: unknown) => ({
-                        value: value === '' ? undefined : value
-                      })
-                    }
-                  : {})}
-              {...(isParent && field.nullable
-                ? {
-                    normalize: (value: unknown, previous: unknown) => {
-                      // null 与 0 均显示为顶级；保留未改动的旧 0，移回顶级则使用 null。
-                      return value === 0 && previous !== 0 ? null : value
-                    }
-                  }
-                : {})}
-              {...(isParent ? { required: true } : {})}
-              extra={
-                lockedApp
-                  ? '存在子功能，请先调整子功能后再修改所属应用'
-                  : editingId !== null &&
-                      field.formControl === 'menuType' &&
-                      field.initialValue(initialValues) === undefined
-                    ? '原菜单类型无效，请重新选择'
-                    : undefined
-              }
-              rules={[
-                ...(isParent
-                  ? [
-                      { required: !field.nullable, message: '请选择上级或顶级' },
-                      {
-                        validator: (_rule: unknown, value: unknown): Promise<void> =>
-                          value === 0 ||
-                          (field.nullable && value === null) ||
-                          candidates.some((option) => option.value === value)
-                            ? Promise.resolve()
-                            : Promise.reject(new Error('上级不合法，请重新选择'))
-                      }
-                    ]
-                  : required
-                    ? [
-                        {
-                          required: true,
-                          message: `请${field.kind === 'icon' || field.formControl ? '选择' : '输入'}${field.label}`
-                        }
-                      ]
-                    : []),
-                ...(field.kind === 'number'
-                  ? [
-                      {
-                        validator: (_rule: unknown, value: unknown): Promise<void> => {
-                          const error = integerError(
-                            value,
-                            field.label,
-                            field.numberKind,
-                            isParent ? !field.nullable : Boolean(required)
-                          )
-                          return error ? Promise.reject(new Error(error)) : Promise.resolve()
-                        }
-                      }
-                    ]
-                  : [])
-              ]}
-            >
-              {isParent ? (
-                <TreeSelect
-                  style={{ width: '100%' }}
-                  showSearch={{ treeNodeFilterProp: 'searchText' }}
-                  allowClear
-                  treeDefaultExpandAll
-                  treeDataSimpleMode={{ id: 'id', pId: 'pId', rootPId: -1 }}
-                  treeData={options}
-                  placeholder="请选择上级或顶级"
-                />
-              ) : lockedApp ? (
-                <AppSelect active={active} disabled />
-              ) : (
-                renderControl(
-                  field,
-                  Boolean(editingId),
-                  active,
-                  saving,
-                  field.initialValue(initialValues),
-                  () => setManuallySelected((current) => new Set(current).add(field.name))
-                )
-              )}
-            </Form.Item>
-          )
-        })}
-    </Form>
-  )
-}
-
-function renderControl<E, F>(
-  field: FieldDef<E, F>,
-  editing: boolean,
-  active: boolean,
-  saving: boolean,
-  initialValue: unknown,
-  onManualSelect: () => void
-) {
-  if (
-    field.formControl === 'crudRole' ||
-    field.formControl === 'dataRole' ||
-    field.formControl === 'crudInfoId'
-  )
-    return <CrudRelationSelect kind={field.formControl} active={active} disabled={saving} />
-  if (field.formControl === 'app') return <AppSelect active={active} disabled={saving} />
-  if (field.formControl === 'user') return <UserSelect active={active} disabled={saving} />
-  if (field.formControl === 'crudInfo') return <CrudInfoSelect active={active} disabled={saving} />
-  if (field.formControl === 'menuType') {
-    return (
-      <Select
-        options={crudMenuTypeOptions}
-        showSearch={false}
-        allowClear={false}
-        placeholder="请选择菜单类型"
-        disabled={!active || saving}
-        // onSelect 也捕获用户再次选择当前默认项，不能仅依赖值变化事件。
-        onSelect={onManualSelect}
-      />
-    )
-  }
-  if (field.formControl === 'httpMethod') {
-    const options = HTTP_METHODS.map((method) => ({ value: method, label: method }))
-    // 历史值只来自本次编辑的原记录，切换标准方法后仍可恢复，不转换大小写。
-    if (
-      editing &&
-      typeof initialValue === 'string' &&
-      initialValue &&
-      !HTTP_METHODS.includes(initialValue)
-    ) {
-      options.push({ value: initialValue, label: `${initialValue}（历史值）` })
-    }
-    return <Select options={options} placeholder="请选择方法" disabled={!active || saving} />
-  }
-  if (field.formControl === 'department')
-    return <DepartmentSelect active={active} disabled={saving} />
-  if (field.formControl === 'suppType')
-    return <SuppTypeSelect disabled={!active || saving} />
-  if (field.kind === 'icon') return <IconPicker active={active} disabled={saving} />
-  if (field.kind === 'bool') return <Switch />
-  if (field.kind === 'number') return <IntegerInput style={{ width: '100%' }} controls={false} />
-  if (field.kind === 'date') {
-    // 上下空间都不足时平移到可视区域；清除默认偏移，避免边缘仍被裁切 4px。
-    return (
-      <DatePicker
-        showTime
-        style={{ width: '100%' }}
-        classNames={{ popup: { root: styles.datePopup ?? '' } }}
-        popupAlign={{
-          offset: [0, 0],
-          overflow: { adjustX: true, adjustY: true, shiftX: true, shiftY: true }
-        }}
-      />
-    )
-  }
-  if (field.kind === 'password') {
-    return <Input.Password placeholder={editing ? '留空则不修改' : undefined} />
-  }
-  if (field.kind === 'textarea') return <Input.TextArea rows={3} />
-  return <Input />
 }

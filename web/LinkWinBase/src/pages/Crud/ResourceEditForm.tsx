@@ -1,0 +1,227 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Form, TreeSelect } from 'antd'
+import AppSelect from './AppSelect'
+import type { Entity, ResourceDef } from '@/resources/types'
+import { integerError } from '@/resources/formValues'
+import { parentOptions, type TreeModel } from './tree'
+import styles from './Crud.module.css'
+
+import { renderControl } from './ResourceFieldRenderer'
+
+export default function ResourceEditForm<E extends Entity, F extends object, C, U>({
+  formId,
+  resource,
+  editingId,
+  initialValues,
+  treeModel,
+  onSubmit,
+  active,
+  saving
+}: {
+  formId: string
+  resource: ResourceDef<E, F, C, U>
+  editingId: number | null
+  initialValues: F
+  treeModel: TreeModel<E> | undefined
+  onSubmit: (values: F) => Promise<void>
+  active: boolean
+  saving: boolean
+}) {
+  const [form] = Form.useForm<F>()
+  const [manuallySelected, setManuallySelected] = useState<ReadonlySet<keyof F>>(new Set())
+  const watchedApp = Form.useWatch((values: F) => resource.tree?.form.appId?.(values), {
+    form,
+    preserve: true
+  })
+  const appsId = watchedApp === undefined ? resource.tree?.form.appId?.(initialValues) : watchedApp
+  const candidates = useMemo(
+    () => (treeModel ? parentOptions(treeModel, editingId, appsId) : []),
+    [treeModel, editingId, appsId]
+  )
+  const hasChildren = editingId !== null && Boolean(treeModel?.children.get(editingId)?.length)
+  const rootTitle = `顶级${resource.title}`
+  const options = [
+    { id: 0, pId: -1, value: 0, title: rootTitle, searchText: rootTitle },
+    ...candidates
+  ]
+
+  useEffect(() => {
+    // clearOnDestroy 也会在 StrictMode 试卸载时清空存储；连接后恢复本次初始值。
+    form.resetFields()
+  }, [form])
+
+  return (
+    <Form<F>
+      id={formId}
+      form={form}
+      initialValues={initialValues}
+      clearOnDestroy
+      layout="horizontal"
+      colon={false}
+      labelAlign="left"
+      requiredMark={(label, { required }) =>
+        required ? (
+          <>
+            {label}
+            <span className={styles.requiredMark} aria-hidden="true">
+              *
+            </span>
+          </>
+        ) : (
+          label
+        )
+      }
+      labelCol={{ flex: '96px' }}
+      wrapperCol={{ flex: 'auto' }}
+      size="small"
+      className={styles.editForm ?? ''}
+      onFinish={(values) => {
+        // 提交函数内部处理失败并释放锁，表单回调只负责触发。
+        void onSubmit(values)
+      }}
+      onValuesChange={(changed: Partial<F>, values: F) => {
+        const binding = resource.tree?.form
+        const defaultBinding = binding?.defaultFromParent
+        if (
+          editingId === null &&
+          binding &&
+          defaultBinding &&
+          Object.hasOwn(changed, binding.parentField) &&
+          !manuallySelected.has(defaultBinding.field)
+        ) {
+          const parentId = binding.parentId(values)
+          // 清空或非法上级交给原校验处理，不把它误当成顶级。
+          if (parentId === 0 || candidates.some((option) => option.value === parentId)) {
+            if (typeof parentId === 'number')
+              form.setFieldValue(defaultBinding.field, defaultBinding.value(parentId))
+          }
+        }
+        if (
+          treeModel &&
+          binding?.appField &&
+          binding.appId &&
+          Object.hasOwn(changed, binding.appField)
+        ) {
+          const parentId = binding.parentId(values)
+          if (
+            parentId !== 0 &&
+            !parentOptions(treeModel, editingId, binding.appId(values)).some(
+              (option) => option.value === parentId
+            )
+          ) {
+            form.setFieldValue(binding.parentField, undefined)
+          }
+        }
+      }}
+      scrollToFirstError={{ focus: true }}
+    >
+      {resource.fields
+        .filter((field) => field.form !== false)
+        .map((field) => {
+          if (field.formName === undefined) return null
+          const isParent = Boolean(treeModel && field.name === 'parentId')
+          const lockedApp = Boolean(resource.tree?.appId && field.name === 'appsId' && hasChildren)
+          const required =
+            isParent ||
+            (field.kind === 'number' && !field.nullable) ||
+            (field.required &&
+              !(field.kind === 'password' && field.name === 'password' && editingId))
+          return (
+            <Form.Item<F>
+              key={field.name}
+              name={field.formName}
+              label={field.label}
+              valuePropName={field.kind === 'bool' ? 'checked' : 'value'}
+              {...(isParent && field.nullable
+                ? { getValueProps: (value: unknown) => ({ value: value === null ? 0 : value }) }
+                : field.formControl === 'httpMethod'
+                  ? {
+                      getValueProps: (value: unknown) => ({
+                        value: value === '' ? undefined : value
+                      })
+                    }
+                  : {})}
+              {...(isParent && field.nullable
+                ? {
+                    normalize: (value: unknown, previous: unknown) => {
+                      // null 与 0 均显示为顶级；保留未改动的旧 0，移回顶级则使用 null。
+                      return value === 0 && previous !== 0 ? null : value
+                    }
+                  }
+                : {})}
+              {...(isParent ? { required: true } : {})}
+              extra={
+                lockedApp
+                  ? '存在子功能，请先调整子功能后再修改所属应用'
+                  : editingId !== null &&
+                      field.formControl === 'menuType' &&
+                      field.initialValue(initialValues) === undefined
+                    ? '原菜单类型无效，请重新选择'
+                    : undefined
+              }
+              rules={[
+                ...(isParent
+                  ? [
+                      { required: !field.nullable, message: '请选择上级或顶级' },
+                      {
+                        validator: (_rule: unknown, value: unknown): Promise<void> =>
+                          value === 0 ||
+                          (field.nullable && value === null) ||
+                          candidates.some((option) => option.value === value)
+                            ? Promise.resolve()
+                            : Promise.reject(new Error('上级不合法，请重新选择'))
+                      }
+                    ]
+                  : required
+                    ? [
+                        {
+                          required: true,
+                          message: `请${field.kind === 'icon' || field.formControl ? '选择' : '输入'}${field.label}`
+                        }
+                      ]
+                    : []),
+                ...(field.kind === 'number'
+                  ? [
+                      {
+                        validator: (_rule: unknown, value: unknown): Promise<void> => {
+                          const error = integerError(
+                            value,
+                            field.label,
+                            field.numberKind,
+                            isParent ? !field.nullable : Boolean(required)
+                          )
+                          return error ? Promise.reject(new Error(error)) : Promise.resolve()
+                        }
+                      }
+                    ]
+                  : [])
+              ]}
+            >
+              {isParent ? (
+                <TreeSelect
+                  style={{ width: '100%' }}
+                  showSearch={{ treeNodeFilterProp: 'searchText' }}
+                  allowClear
+                  treeDefaultExpandAll
+                  treeDataSimpleMode={{ id: 'id', pId: 'pId', rootPId: -1 }}
+                  treeData={options}
+                  placeholder="请选择上级或顶级"
+                />
+              ) : lockedApp ? (
+                <AppSelect active={active} disabled />
+              ) : (
+                renderControl(
+                  field,
+                  Boolean(editingId),
+                  active,
+                  saving,
+                  field.initialValue(initialValues),
+                  () => setManuallySelected((current) => new Set(current).add(field.name))
+                )
+              )}
+            </Form.Item>
+          )
+        })}
+    </Form>
+  )
+}

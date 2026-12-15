@@ -14,7 +14,7 @@ public partial class BaseRoleRepository : RepositoryBase<BaseRole>, IBaseRoleRep
 
     public Task<BaseRole?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(BaseRole entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(BaseRole entity) => UpdateEntityAsync(entity);
+    public Task<int> UpdateAsync(BaseRole entity, BaseRole? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<BaseRole> items)> PageAsync(int page, int size, string? keyword)
@@ -23,10 +23,10 @@ public partial class BaseRoleRepository : RepositoryBase<BaseRole>, IBaseRoleRep
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.RoleCode != null && x.RoleCode.Contains(kw)) || (x.RoleName != null && x.RoleName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)) || (x.CreatorNic != null && x.CreatorNic.Contains(kw)) || (x.UpdaterNic != null && x.UpdaterNic.Contains(kw)) || (x.DeleterNic != null && x.DeleterNic.Contains(kw)));
+            select = select.Where(x => (x.RoleCode != null && x.RoleCode.StartsWith(kw)) || (x.RoleName != null && x.RoleName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
-        var items = await select.Page(page, size).OrderByDescending(x => x.CreateTime).ToListAsync();
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

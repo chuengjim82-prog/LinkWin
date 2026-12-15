@@ -8,6 +8,6 @@ public partial interface IBjInfoRepository : IRepository
     Task<BjInfo?> GetAsync(long id);
     Task<(long total, List<BjInfo> items)> PageAsync(int page, int size, string? keyword);
     Task<long> InsertAsync(BjInfo entity);
-    Task<int> UpdateAsync(BjInfo entity);
+    Task<int> UpdateAsync(BjInfo entity, BjInfo? before = null);
     Task<int> SoftDeleteAsync(long id);
 }
