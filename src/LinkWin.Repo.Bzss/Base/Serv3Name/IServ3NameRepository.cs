@@ -5,6 +5,8 @@ namespace LinkWin.Repo.Bzss.Base;
 
 public partial interface IServ3NameRepository : IRepository
 {
+    Task<long> SaveWithPartsAsync(Serv3Name product, Serv3Name? before, long[] ids);
+    Task AppendPartsAsync(long productId, long[] ids);
     Task<bool> HasCompositionAsync(long id);
     Task<Serv3Name?> GetAsync(long id);
     Task<(long total, List<Serv3Name> items)> PageAsync(int page, int size, string? keyword, long? servKindId);

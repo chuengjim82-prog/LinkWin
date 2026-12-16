@@ -1,5 +1,5 @@
+import BjList from './BjList'
 import { loadAll } from '@/api/loadAll'
-import { usePagedList } from '@/components/usePagedList'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -9,14 +9,12 @@ import {
   Input,
   InputNumber,
   Modal,
-  Pagination,
   Popconfirm,
   Select,
   Space,
   Spin,
   Switch,
   Table,
-  Tooltip,
   message
 } from 'antd'
 import {
@@ -28,12 +26,11 @@ import {
   DownOutlined
 } from '@ant-design/icons'
 import { api } from '@/api'
-import DataListLayout from '@/components/DataListLayout'
-import common from './ResourcePage.module.css'
 import styles from './BjTemplatePage.module.css'
 
 type Kind = { id: number; nameCn: string }
-type Serv3Name = { id: number; servKindId: number; nameCn: string }
+type Serv2Type = { id: number; servKindId: number; nameCn: string; isActived: boolean }
+type Serv3Name = Serv2Type & { isSale: boolean }
 type FeeItem = { id: number; nameCn: string }
 type Template = {
   id: number
@@ -47,6 +44,7 @@ type TemplateItem = {
   id: number
   xsBjTplId: number
   servTypeId: number
+  servNameId: number
   feeItemId: number
   isPayOn: boolean
   begQty: number
@@ -67,6 +65,7 @@ type InfoValues = {
 }
 type ItemValues = {
   servTypeId?: number
+  servNameId?: number
   feeItemId?: number
   isPayOn: boolean
   begQty: number
@@ -99,175 +98,11 @@ function fail(error: unknown, fallback: string) {
 
 export function BjTemplatePage() {
   const location = useLocation()
-  const editing = location.pathname !== '/bj-templates'
-  return editing ? <TemplateEditor /> : <TemplateList />
-}
-
-function TemplateList() {
-  const navigate = useNavigate()
-  const [draft, setDraft] = useState('')
-  const { rows, total, page, pageSize, setPage, setPageSize, setKeyword, loading, error, refresh } =
-    usePagedList<Template>(infoApi)
-  const [kinds, setKinds] = useState<Kind[]>([])
-
-  useEffect(() => {
-    void loadAll<Kind>('/bzss/api/base/serv1-kind')
-      .then(setKinds)
-      .catch(() => setKinds([]))
-  }, [])
-
-  const kindName = (id: number) => kinds.find((item) => item.id === id)?.nameCn ?? String(id)
-
-  async function remove(row: Template) {
-    try {
-      await api(`${infoApi}/${row.id}`, { method: 'DELETE' })
-      message.success('删除成功')
-      refresh()
-    } catch (error) {
-      fail(error, '删除失败')
-    }
-  }
-
-  return (
-    <section className={styles.page} aria-label="销售报价模板">
-      <DataListLayout
-        loading={loading}
-        interactionBlocked={loading}
-        filters={
-          <form
-            className={common.searchBar}
-            onSubmit={(event) => {
-              event.preventDefault()
-              setPage(1)
-              setKeyword(draft.trim())
-            }}
-          >
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => navigate('/bj-templates/new')}
-            >
-              新增
-            </Button>
-            <Input
-              className={common.keywordInput}
-              allowClear
-              placeholder="请输入关键字"
-              aria-label="销售报价模板关键字"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <div className={common.searchActions}>
-              <Button
-                onClick={() => {
-                  setDraft('')
-                  setPage(1)
-                  setKeyword('')
-                }}
-              >
-                重置
-              </Button>
-              <Button type="primary" htmlType="submit">
-                查询
-              </Button>
-            </div>
-          </form>
-        }
-        table={
-          <Table<Template>
-            className={common.resultTable}
-            rowKey="id"
-            size="middle"
-            dataSource={rows}
-            pagination={false}
-            locale={{
-              emptyText: (
-                <Empty
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description={
-                    error ? (
-                      <span role="alert">
-                        {error} <Button onClick={refresh}>重新加载</Button>
-                      </span>
-                    ) : (
-                      '暂无报价模板'
-                    )
-                  }
-                />
-              )
-            }}
-            columns={[
-              { title: '模版单号', dataIndex: 'bjCode', width: 160 },
-              { title: '模板名称', dataIndex: 'bjName', ellipsis: true },
-              { title: '产品类别', dataIndex: 'servKindId', width: 160, render: kindName },
-              {
-                title: '启用',
-                dataIndex: 'isActived',
-                width: 80,
-                render: (value: boolean) => (value ? '是' : '否')
-              },
-              { title: '备注', dataIndex: 'remark', ellipsis: true },
-              {
-                title: '操作',
-                width: 112,
-                align: 'center',
-                render: (_, row) => (
-                  <Space size={4}>
-                    <Tooltip title="编辑">
-                      <Button
-                        type="text"
-                        size="small"
-                        className={common.editButton}
-                        icon={<EditOutlined />}
-                        aria-label="编辑"
-                        onClick={() => navigate(`/bj-templates/${row.id}`)}
-                      />
-                    </Tooltip>
-                    <Popconfirm title="确认删除？" onConfirm={() => remove(row)}>
-                      <Tooltip title="删除" placement="left">
-                        <Button
-                          type="text"
-                          size="small"
-                          danger
-                          className={common.deleteButton}
-                          icon={<DeleteOutlined />}
-                          aria-label="删除"
-                        />
-                      </Tooltip>
-                    </Popconfirm>
-                  </Space>
-                )
-              }
-            ]}
-          />
-        }
-        pagination={
-          total > 0 ? (
-            <Pagination
-              size="small"
-              current={page}
-              pageSize={pageSize}
-              total={total}
-              showSizeChanger
-              disabled={loading}
-              showTotal={(count) => `总共 ${count} 条`}
-              onChange={(next, size) => {
-                setPageSize(size)
-                setPage(size === pageSize ? next : 1)
-              }}
-            />
-          ) : null
-        }
-        loadingOverlay={
-          loading ? (
-            <div className={common.loadingMask} role="status">
-              <Spin size="large" />
-              <span>正在加载中</span>
-            </div>
-          ) : null
-        }
-      />
-    </section>
+  const path = '/bj-templates'
+  return location.pathname === path ? (
+    <BjList purchase={false} template={true} infoApi={infoApi} path={path} />
+  ) : (
+    <TemplateEditor />
   )
 }
 
@@ -277,12 +112,13 @@ function TemplateEditor() {
   const idText = location.pathname.split('/')[2]
   const id = idText && idText !== 'new' ? Number(idText) : null
   const [form] = Form.useForm<InfoValues>()
-  const [itemForm] = Form.useForm<ItemValues>()
+  const [savedKindId, setSavedKindId] = useState<number>()
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [kinds, setKinds] = useState<Kind[]>([])
-  const [types, setTypes] = useState<Serv3Name[]>([])
+  const [types, setTypes] = useState<Serv2Type[]>([])
+  const [products, setProducts] = useState<Serv3Name[]>([])
   const [fees, setFees] = useState<FeeItem[]>([])
   const [items, setItems] = useState<TemplateItem[]>([])
   const [itemEditing, setItemEditing] = useState<TemplateItem | null>()
@@ -296,13 +132,15 @@ function TemplateEditor() {
     let cancelled = false
     void Promise.all([
       loadAll<Kind>('/bzss/api/base/serv1-kind'),
+      loadAll<Serv2Type>('/bzss/api/base/serv2-type'),
       loadAll<Serv3Name>('/bzss/api/base/serv3-name'),
       loadAll<FeeItem>('/bzss/api/base/fee-item')
     ])
-      .then(([kindRows, typeRows, feeRows]) => {
+      .then(([kindRows, typeRows, productRows, feeRows]) => {
         if (cancelled) return
         setKinds(kindRows)
         setTypes(typeRows)
+        setProducts(productRows)
         setFees(feeRows)
       })
       .catch((error: unknown) => fail(error, '基础资料加载失败'))
@@ -322,6 +160,7 @@ function TemplateEditor() {
       .then((row) => {
         if (cancelled) return
         form.setFieldsValue(row)
+        setSavedKindId(row.servKindId)
         return loadItems(id)
       })
       .catch((error: unknown) => fail(error, '加载报价模板失败'))
@@ -335,7 +174,7 @@ function TemplateEditor() {
 
   async function saveInfo(values: InfoValues) {
     if (!values.servKindId) {
-      message.error('请选择产品类别')
+      message.error('请选择业务类型')
       return
     }
     setSaving(true)
@@ -343,6 +182,7 @@ function TemplateEditor() {
       const body = { ...values, remark: values.remark?.trim() || null }
       if (id) {
         await api(`${infoApi}/${id}`, { method: 'PUT', body: JSON.stringify(body) })
+        setSavedKindId(values.servKindId)
         message.success('更新成功')
       } else {
         const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
@@ -357,7 +197,7 @@ function TemplateEditor() {
   }
 
   async function saveItem(values: ItemValues) {
-    if (!id || !values.servTypeId || !values.feeItemId) return
+    if (!id || !values.servTypeId || !values.servNameId || !values.feeItemId) return
     const body = {
       ...values,
       xsBjTplId: id,
@@ -388,7 +228,11 @@ function TemplateEditor() {
     }
   }
 
-  const typeOptions = types.filter((item) => !servKindId || item.servKindId === servKindId)
+  const typeOptions = types.filter((item) => item.isActived && item.servKindId === savedKindId)
+  const productOptions = products.filter(
+    (item) => item.isActived && item.isSale && item.servKindId === savedKindId
+  )
+  const kindChanged = servKindId !== savedKindId
 
   return (
     <section className={styles.editor} aria-label={id ? '编辑报价模版' : '新增报价模版'}>
@@ -411,7 +255,7 @@ function TemplateEditor() {
               {collapsed ? '展开' : '收起'}
             </Button>
           </div>
-          {!collapsed && (
+          <div hidden={collapsed}>
             <Form<InfoValues>
               form={form}
               layout="horizontal"
@@ -436,12 +280,13 @@ function TemplateEditor() {
                   <Input placeholder="请输入模板名称" />
                 </Form.Item>
                 <Form.Item
-                  label="产品类别"
+                  label="业务类型"
                   name="servKindId"
-                  rules={[{ required: true, message: '请选择产品类别' }]}
+                  rules={[{ required: true, message: '请选择业务类型' }]}
                 >
                   <Select
-                    placeholder="请选择产品类别"
+                    disabled={loading || items.length > 0}
+                    placeholder="请选择业务类型"
                     options={kinds.map((item) => ({ value: item.id, label: item.nameCn }))}
                     showSearch
                     optionFilterProp="label"
@@ -460,7 +305,7 @@ function TemplateEditor() {
                 </Button>
               </div>
             </Form>
-          )}
+          </div>
         </div>
       </Spin>
       {id && (
@@ -470,10 +315,9 @@ function TemplateEditor() {
             <Button
               type="primary"
               icon={<PlusOutlined />}
-              onClick={() => {
-                itemForm.setFieldsValue(emptyItem)
-                setItemEditing(null)
-              }}
+              disabled={loading || saving || !savedKindId || kindChanged}
+              title={kindChanged ? '请先保存业务类型' : undefined}
+              onClick={() => setItemEditing(null)}
             >
               新增
             </Button>
@@ -483,15 +327,21 @@ function TemplateEditor() {
             size="middle"
             dataSource={items}
             pagination={false}
-            scroll={{ x: 1100 }}
+            scroll={{ x: 1320 }}
             locale={{
               emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无报价明细" />
             }}
             columns={[
               {
-                title: '服务类型',
+                title: '业务子类型',
                 dataIndex: 'servTypeId',
                 render: (value: number) => types.find((item) => item.id === value)?.nameCn ?? value
+              },
+              {
+                title: '产品服务',
+                dataIndex: 'servNameId',
+                render: (value: number) =>
+                  products.find((item) => item.id === value)?.nameCn ?? value
               },
               {
                 title: '费用项目',
@@ -529,10 +379,7 @@ function TemplateEditor() {
                       size="small"
                       icon={<EditOutlined />}
                       aria-label="编辑明细"
-                      onClick={() => {
-                        itemForm.setFieldsValue(row)
-                        setItemEditing(row)
-                      }}
+                      onClick={() => setItemEditing(row)}
                     />
                     <Popconfirm title="确认删除这条明细？" onConfirm={() => removeItem(row)}>
                       <Button
@@ -561,7 +408,8 @@ function TemplateEditor() {
       >
         <Form<ItemValues>
           id="bj-template-item-form"
-          form={itemForm}
+          key={itemEditing?.id ?? 'new'}
+          initialValues={itemEditing ?? emptyItem}
           layout="horizontal"
           labelCol={{ flex: '96px' }}
           colon={false}
@@ -569,13 +417,25 @@ function TemplateEditor() {
         >
           <div className={styles.grid}>
             <Form.Item
-              label="服务类型"
+              label="业务子类型"
               name="servTypeId"
-              rules={[{ required: true, message: '请选择服务类型' }]}
+              rules={[{ required: true, message: '请选择业务子类型' }]}
             >
               <Select
-                placeholder="请选择服务类型"
+                placeholder="请选择业务子类型"
                 options={typeOptions.map((item) => ({ value: item.id, label: item.nameCn }))}
+                showSearch
+                optionFilterProp="label"
+              />
+            </Form.Item>
+            <Form.Item
+              label="产品服务"
+              name="servNameId"
+              rules={[{ required: true, message: '请选择产品服务' }]}
+            >
+              <Select
+                placeholder="请选择产品服务"
+                options={productOptions.map((item) => ({ value: item.id, label: item.nameCn }))}
                 showSearch
                 optionFilterProp="label"
               />

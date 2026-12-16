@@ -6,6 +6,7 @@ namespace LinkWin.Repo.Bzss.FinsXs;
 public partial interface IBjItemRepository : IRepository
 {
     Task<BjItem?> GetAsync(long id);
+    Task<bool> HasItemsAsync(long quoteId);
     Task<(long total, List<BjItem> items)> PageAsync(int page, int size, string? keyword, long? xsBjInfoId = null);
     Task<long> InsertAsync(BjItem entity);
     Task<int> UpdateAsync(BjItem entity, BjItem? before = null);

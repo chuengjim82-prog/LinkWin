@@ -1,7 +1,9 @@
-import { useEffectEvent, useEffect, useRef, useState } from 'react'
+import { useId, useEffectEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Button,
+  Checkbox,
+  Form,
   Modal,
   Alert,
   Segmented,
@@ -16,6 +18,9 @@ import {
   message
 } from 'antd'
 import {
+  DownOutlined,
+  QuestionCircleOutlined,
+  UpOutlined,
   DeleteOutlined,
   EditOutlined,
   PlusOutlined,
@@ -30,6 +35,7 @@ import { serv1Kinds, serv2Types, serv3Names, serv4Items, type ResourceFormDef } 
 import { ResourceDialog } from './ResourceDialog'
 import common from './ResourcePage.module.css'
 import styles from './OptionsPage.module.css'
+import guide from './ServicesPage.module.css'
 
 type Serv1Kind = {
   id: number
@@ -94,6 +100,7 @@ function filterKinds(kinds: Serv1Kind[], keyword: string) {
 
 function Controls({
   selector,
+  hint,
   title,
   name,
   disabled,
@@ -103,6 +110,7 @@ function Controls({
   create
 }: {
   selector?: React.ReactNode
+  hint?: string
   title: string
   name?: string
   disabled: boolean
@@ -142,6 +150,7 @@ function Controls({
           aria-label={`${title}关键字`}
           disabled={disabled}
         />
+        {hint && <ServiceGuide hint={hint} />}
         <div>
           <Button
             disabled={disabled}
@@ -276,7 +285,60 @@ function Overlay({
   )
 }
 
-const catalogs = [serv2Types, serv3Names, serv4Items]
+const catalogs = [serv3Names, serv4Items, serv2Types]
+
+function ServiceGuide({ hint }: { hint: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <span className={guide.hint}>
+        <span>{hint}</span>
+        <Button
+          size="small"
+          type="link"
+          icon={<QuestionCircleOutlined />}
+          onClick={() => setOpen(true)}
+        >
+          配置说明
+        </Button>
+      </span>
+      <Modal
+        title="产品服务配置说明"
+        destroyOnHidden
+        open={open}
+        onCancel={() => setOpen(false)}
+        footer={null}
+        width={540}
+      >
+        <div className={guide.body}>
+          <p>先选业务类型，再分别维护业务子类型和产品服务。下单时，两者可以独立选择。</p>
+          <section className={guide.example}>
+            <h3>以海运清派为例</h3>
+            <dl>
+              <dt>业务类型</dt>
+              <dd>海运</dd>
+              <dt>业务子类型</dt>
+              <dd>集装箱或散装船</dd>
+              <dt>产品服务</dt>
+              <dd>清关派送（清派）</dd>
+              <dt>服务组成</dt>
+              <dd>① 清关 → ② 派送</dd>
+            </dl>
+            <p>集装箱和散装船都能使用同一个清派产品，只需建一次。</p>
+          </section>
+          <h3>如何配置清派产品</h3>
+          <ol>
+            <li>在左侧选择「海运」，在「业务子类型」中维护集装箱、散装船。</li>
+            <li>在「基础服务」中添加并启用清关、派送。已有的项目可以直接复用。</li>
+            <li>在「产品服务」中新增清派，展开「更多设置（服务组成）」，勾选清关和派送后保存。</li>
+            <li>点击产品行的「组成」，确认清关排在派送之前。执行顺序按数字从小到大排列。</li>
+          </ol>
+          <p className={guide.note}>如果只卖清关，也要为该产品配置一项基础服务「清关」。</p>
+        </div>
+      </Modal>
+    </>
+  )
+}
 
 export function ServicesPage() {
   const [resource, setResource] = useState(serv3Names)
@@ -546,6 +608,13 @@ function TypePanel({
         filters={
           <Controls
             title={resource.title}
+            hint={
+              resource === serv3Names
+                ? '点「组成」调整执行顺序'
+                : resource === serv4Items
+                  ? '多个产品可共用基础服务'
+                  : '子类型和产品独立选择'
+            }
             selector={
               small ? (
                 <Select
@@ -607,6 +676,15 @@ function TypePanel({
           resource={resource}
           editing={editing}
           defaults={{ servKindId }}
+          extraField={
+            resource === serv3Names
+              ? {
+                  name: 'servItemIds',
+                  resetOn: 'servKindId',
+                  render: (saving) => <CompositionSettings product={editing} disabled={saving} />
+                }
+              : undefined
+          }
           typeOptions={kinds.map((row) => ({
             value: row.id,
             label: `${row.nameCn}（${row.code}）`
@@ -652,6 +730,191 @@ type Part = {
   sortIndex: number | null
   isActived: boolean
 } & Record<string, unknown>
+
+function CompositionSettings({
+  product,
+  disabled,
+  value,
+  onChange
+}: {
+  product: CatalogRow | null
+  disabled: boolean
+  value?: number[]
+  onChange?: (ids: number[] | undefined) => void
+}) {
+  const panelId = useId()
+  const kindId = Form.useWatch<number>('servKindId')
+  const [open, setOpen] = useState(false)
+  const [requested, setRequested] = useState(false)
+  const [version, setVersion] = useState(0)
+  const [data, setData] = useState<{
+    kindId: number
+    version: number
+    options: { value: number; label: string }[]
+    original: number[]
+    error?: string
+  }>()
+  const productId = product?.servKindId === kindId ? product?.id : undefined
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (!requested || !kindId) return
+    const controller = new AbortController()
+    const { signal } = controller
+    Promise.all([
+      loadAll<CatalogRow>('/bzss/api/base/serv4-item', { servKindId: String(kindId) }, signal),
+      productId
+        ? loadAll<Part>('/bzss/api/base/services', { servNameId: String(productId) }, signal)
+        : Promise.resolve([])
+    ])
+      .then(([items, rows]) => {
+        if (signal.aborted) return
+        if (
+          items.some((i) => i.servKindId !== kindId) ||
+          rows.some((r) => r.servNameId !== productId)
+        )
+          throw new Error('服务归属不匹配，请刷新后重试')
+        const original = rows.filter((r) => r.isActived).map((r) => r.servItemId)
+        const options = items
+          .filter((i) => i.isActived || original.includes(i.id))
+          .map((i) => ({
+            value: i.id,
+            label: i.nameCn + '（' + i.code + '）' + (i.isActived ? '' : '（停用）')
+          }))
+        for (const id of original) {
+          if (!options.some((o) => o.value === id))
+            options.push({ value: id, label: '不可用服务 #' + id })
+        }
+        setData({ kindId, version, original, options })
+      })
+      .catch((error) => {
+        if (signal.aborted) return
+        if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
+        else
+          setData({
+            kindId,
+            version,
+            original: [],
+            options: [],
+            error: error instanceof Error ? error.message : '加载失败'
+          })
+      })
+    return () => controller.abort()
+  }, [requested, kindId, productId, version, navigate])
+
+  return (
+    <div className={common.settings}>
+      <Button
+        block
+        htmlType="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        disabled={disabled}
+        onClick={() => {
+          setRequested(true)
+          setOpen(!open)
+        }}
+      >
+        更多设置（服务组成）
+        {open ? <UpOutlined /> : <DownOutlined />}
+      </Button>
+      <div id={panelId} hidden={!open}>
+        <fieldset aria-label="服务组成">
+          {!kindId ? (
+            '请先选择业务类型'
+          ) : !data || data.kindId !== kindId || data.version !== version ? (
+            <Spin size="small" />
+          ) : data.error ? (
+            <Alert
+              type="error"
+              title={data.error}
+              action={<Button onClick={() => setVersion(version + 1)}>重试</Button>}
+            />
+          ) : !data.options.length ? (
+            '当前业务类型暂无可用的基础服务'
+          ) : (
+            <Checkbox.Group<number>
+              className={common.settingOptions}
+              disabled={disabled}
+              options={data.options}
+              value={value ?? data.original}
+              onChange={(ids) =>
+                onChange?.(
+                  ids.length === data.original.length &&
+                    ids.every((id) => data.original.includes(id))
+                    ? undefined
+                    : ids
+                )
+              }
+            />
+          )}
+        </fieldset>
+      </div>
+    </div>
+  )
+}
+
+function AddPartsDialog({
+  product,
+  options,
+  close,
+  saved
+}: {
+  product: CatalogRow
+  options: { value: number; label: string }[]
+  close: () => void
+  saved: () => void
+}) {
+  const navigate = useNavigate()
+  const [ids, setIds] = useState<number[]>([])
+  const [saving, setSaving] = useState(false)
+  async function save() {
+    if (saving || !ids.length) return
+    setSaving(true)
+    try {
+      await api('/bzss/api/base/services/append/' + product.id, {
+        method: 'POST',
+        body: JSON.stringify(ids)
+      })
+      message.success(`已添加 ${ids.length} 项基础服务`)
+      saved()
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
+      else message.error(error instanceof Error ? error.message : '添加失败')
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <Modal
+      open
+      title="新增产品服务组成"
+      width={560}
+      centered
+      onCancel={() => {
+        if (!saving) close()
+      }}
+      cancelButtonProps={{ disabled: saving }}
+      confirmLoading={saving}
+      okButtonProps={{ disabled: !ids.length }}
+      okText={ids.length ? `添加（${ids.length}）` : '添加'}
+      onOk={save}
+    >
+      <div className={guide.body}>
+        <p>为「{product.nameCn}」勾选基础服务。新项目按下方顺序追加到已有组成之后。</p>
+        <div className={common.settings}>
+          <Checkbox.Group<number>
+            aria-label="基础服务"
+            className={common.settingOptions}
+            options={options}
+            value={ids}
+            disabled={saving}
+            onChange={setIds}
+          />
+        </div>
+      </div>
+    </Modal>
+  )
+}
 
 function Composition({ product, close }: { product: CatalogRow; close: () => void }) {
   const navigate = useNavigate()
@@ -757,12 +1020,22 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
           />
         </>
       )}
-      {editing !== undefined && (
+      {editing === null && (
+        <AddPartsDialog
+          product={product}
+          options={options}
+          close={() => setEditing(undefined)}
+          saved={() => {
+            setEditing(undefined)
+            refresh()
+          }}
+        />
+      )}
+      {editing && (
         <ResourceDialog
           resource={composition}
           editing={editing}
           fixedValues={{ servNameId: product.id }}
-          defaults={{ sortIndex: rows.reduce((max, r) => Math.max(max, r.sortIndex ?? 0), 0) + 1 }}
           typeOptions={options}
           onCancel={() => setEditing(undefined)}
           onSaved={() => {

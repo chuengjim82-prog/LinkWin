@@ -82,9 +82,9 @@ const menuIcons: Record<string, ReactNode> = {
   countries: <GlobalOutlined />,
   cities: <CompassOutlined />,
   'serv-kinds': <TagsOutlined />,
-  'serv-attns': <PaperClipOutlined />,
+  'serv4-item-attns': <PaperClipOutlined />,
   'fee-items': <AccountBookOutlined />,
-  'serv-costs': <PayCircleOutlined />,
+  'serv4-item-costs': <PayCircleOutlined />,
   customers: <TeamOutlined />,
   'bj-templates': <FileTextOutlined />,
   'cg-bj-templates': <FileTextOutlined />,
@@ -351,9 +351,9 @@ export function Shell() {
                 <OptionsPage />
               ) : key === 'serv-kinds' ? (
                 <ServicesPage />
-              ) : key === 'serv-attns' ? (
+              ) : key === 'serv4-item-attns' ? (
                 <AttnPage />
-              ) : key === 'serv-costs' ? (
+              ) : key === 'serv4-item-costs' ? (
                 <CostPage />
               ) : resource ? (
                 <ResourcePage key={resource.key} resource={resource} />

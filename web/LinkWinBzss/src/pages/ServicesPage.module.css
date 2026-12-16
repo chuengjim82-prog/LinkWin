@@ -1,0 +1,75 @@
+.hint {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.hint button {
+  padding-inline: 0;
+  font-size: inherit;
+}
+
+.body {
+  max-height: 70dvh;
+  overflow-y: auto;
+  line-height: 1.7;
+}
+
+.body h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--app-heading);
+}
+
+.body p,
+.example dd {
+  margin: 0;
+}
+
+.example {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--app-accent-bg);
+}
+
+.example dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 8px 0;
+}
+
+.example dt,
+.note {
+  color: var(--app-text-secondary);
+}
+
+.body ol {
+  list-style: decimal;
+  margin: 6px 0 12px;
+  padding-inline-start: 1.5em;
+}
+
+.body li + li {
+  margin-top: 6px;
+}
+
+@container (max-width: 740px) {
+  .hint > span {
+    display: none;
+  }
+}
+
+@container (max-width: 320px) {
+  .hint {
+    order: 1;
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+}

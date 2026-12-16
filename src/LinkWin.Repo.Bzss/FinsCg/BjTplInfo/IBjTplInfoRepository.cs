@@ -6,8 +6,11 @@ namespace LinkWin.Repo.Bzss.FinsCg;
 public partial interface IBjTplInfoRepository : IRepository
 {
     Task<BjTplInfo?> GetAsync(long id);
-    Task<(long total, List<BjTplInfo> items)> PageAsync(int page, int size, string? keyword);
+    Task<(long total, List<BjTplInfo> items)> PageAsync(int page, int size, string? keyword, BjTemplateFilter filter);
     Task<long> InsertAsync(BjTplInfo entity);
     Task<int> UpdateAsync(BjTplInfo entity, BjTplInfo? before = null);
     Task<int> SoftDeleteAsync(long id);
 }
+
+public sealed record BjTemplateFilter(string[] Codes, string? Name, long? KindId, bool? Active,
+    string? Creator, string? Remark, DateTime? From, DateTime? Before);

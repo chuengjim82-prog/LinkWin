@@ -11,9 +11,12 @@ public partial class BjInfoService : IBjInfoService
 {
     private readonly IBjInfoRepository _repo;
 
-    public BjInfoService(IBjInfoRepository repo)
+    private readonly IBjItemRepository _items;
+
+    public BjInfoService(IBjInfoRepository repo, IBjItemRepository items)
     {
         _repo = repo;
+        _items = items;
     }
 
     public async Task<BjInfoDto?> GetAsync(long id)
@@ -38,6 +41,8 @@ public partial class BjInfoService : IBjInfoService
     public async Task UpdateAsync(long id, BjInfoUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        if (dto.ServKindId != e.ServKindId && await _items.HasItemsAsync(id))
+            throw new BusinessException("报价单已有报价明细，不能更换业务类型");
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;

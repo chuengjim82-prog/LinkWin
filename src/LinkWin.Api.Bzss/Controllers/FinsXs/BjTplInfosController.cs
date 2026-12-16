@@ -14,6 +14,9 @@ public partial class BjTplInfosController : ControllerBase
     private readonly IBjTplInfoService _svc;
     public BjTplInfosController(IBjTplInfoService svc) => _svc = svc;
 
+    [HttpPost("search")]
+    public Task<PagedResult<BjTplInfoDto>> Search([FromBody] BjTplInfoQueryDto q) => _svc.PageAsync(q);
+
     [HttpGet]
     public Task<PagedResult<BjTplInfoDto>> Page([FromQuery] BjTplInfoQueryDto q) => _svc.PageAsync(q);
 

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Form, type FormInstance, Input, InputNumber, Modal, Select, Switch, message } from 'antd'
 import { ApiError, api } from '@/api'
@@ -9,7 +9,7 @@ import type { FieldDef, ResourceFormDef } from '@/resources'
 import styles from './ResourcePage.module.css'
 
 type Row = { id: number } & Record<string, unknown>
-type FormValues = Record<string, string | number | boolean | null | undefined>
+type FormValues = Record<string, string | number | number[] | boolean | null | undefined>
 
 type Props = {
   resource: ResourceFormDef & { key?: string }
@@ -17,6 +17,7 @@ type Props = {
   countries?: ReturnType<typeof useCountries>
   typeOptions?: { value: number; label: string }[]
   feeItemOptions?: { value: number; label: string }[]
+  extraField?: { name: string; resetOn: string; render: (saving: boolean) => ReactElement }
   fixedValues?: FormValues
   defaults?: FormValues
   onCancel: () => void
@@ -29,6 +30,7 @@ export function ResourceDialog({
   countries,
   typeOptions,
   feeItemOptions,
+  extraField,
   fixedValues,
   defaults,
   onCancel,
@@ -49,6 +51,7 @@ export function ResourceDialog({
     if (saving) return
     const body: FormValues = {}
     for (const field of resource.fields) body[field.name] = normalize(field, values[field.name])
+    if (extraField) body[extraField.name] = values[extraField.name]
     const path = (resource.apiRoot ?? '/bzss/api') + resource.path
     setSaving(true)
     try {
@@ -107,6 +110,8 @@ export function ResourceDialog({
           )
         }
         onValuesChange={(changed) => {
+          if (extraField && extraField.resetOn in changed)
+            formRef.current?.setFieldValue(extraField.name, undefined)
           // 只在用户改选国家时清空城市，编辑回填和字典加载都不能覆盖历史名称。
           if (cityField && 'countryId' in changed)
             formRef.current?.setFieldValue(cityField.name, undefined)
@@ -163,6 +168,11 @@ export function ResourceDialog({
             )}
           </Form.Item>
         ))}
+        {extraField && (
+          <Form.Item name={extraField.name} noStyle>
+            {extraField.render(saving)}
+          </Form.Item>
+        )}
       </Form>
     </Modal>
   )

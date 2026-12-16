@@ -6,10 +6,11 @@
 
 | 维度 | 示例 | 落表位置 |
 |---|---|---|
-| 主运输方式 | 海运、空运、陆运 | BaseInfo.TransportMode |
-| 海运装载方式 | 集装箱、散装船 | SeaInfo.LoadMode |
-| 买了什么服务 | 头程、清关、派送，可组合 | Service，一项一行 |
-| 谁来做 | 自营、委外、客户安排 | 服务默认值，实际安排在提单或柜上确认 |
+| 主运输方式 | 海运、空运、陆运 | BaseInfo.ServKindId |
+| 业务子类型 | 集装箱、散装船、整车、零担 | BaseInfo.ServTypeId |
+| 销售产品 | 清派、全程等 | BaseInfo.ServNameId，每单一个产品 |
+| 实际服务 | 头程、清关、派送 | 按订单 ServNameId 查 tb_Base_Services 的 ServItemId |
+| 谁来做 | 自营、委外、客户安排 | 清关方式与代理记在提单，提货方式记在柜，承运商记在运输记录 |
 | 当前做到哪里 | 提单正在清关，某柜扣货，另一柜已签收 | 分别记录在提单、货柜及作业明细 |
 
 海运订单的末端卡车派送仍属这张海运订单。客户另行委托、独立报价结算的陆运才另开订单。若未来一张委托包含多个独立干线，可在订单下加运输段，再把方式扩展挂到运输段。
@@ -33,7 +34,14 @@
 
 ```mermaid
 erDiagram
-    BaseInfo ||--o{ Service : includes
+    Serv1Kind ||--o{ Serv2Type : types
+    Serv1Kind ||--o{ Serv3Name : products
+    Serv1Kind ||--o{ Serv4Item : items
+    Serv3Name ||--o{ Services : composition
+    Serv4Item ||--o{ Services : component
+    Serv1Kind ||--o{ BaseInfo : kind
+    Serv2Type o|--o{ BaseInfo : subtype
+    Serv3Name ||--o{ BaseInfo : product
     BaseInfo ||--o| SeaInfo : sea
     BaseInfo ||--o| AirInfo : air
     BaseInfo ||--o| RoadInfo : road
@@ -55,13 +63,42 @@ erDiagram
 
 | 表 | 主要字段 | 约束和用途 |
 |---|---|---|
-| BaseInfo | Id, OrderNo, OrderDate, CustomerId, CustomerRefNo, TransportMode, ServKindId, XsBjInfoId, SalesId, OperatorId, Statusi, ClosedAt, Remark | OrderNo 全局唯一，报价可选，Statusi 只表达草稿、执行中、完结、取消 |
-| Service | Id, OrderId, ServTypeId, StageCode, SeqNo, ExecuteMode, SupplierId, Statusi | StageCode 表示头程、清关、派送等履约环节。按实际销售服务展开并保存快照，同一订单内 SeqNo 唯一 |
-| SeaInfo | OrderId, LoadMode, BookingNo, OriginPortId, DestPortId | OrderId 同时是主键和订单外键。订舱号若按票不同则移到 Waybill |
+| BaseInfo | Id, OrderNo, OrderDate, CustomerId, CustomerRefNo, ServKindId, ServTypeId?, ServNameId, XsBjInfoId?, SalesId, OperatorId, Statusi, ClosedAt, Remark | OrderNo 全局唯一，报价可选，Statusi 只表达草稿、执行中、完结、取消 |
+| SeaInfo | OrderId, BookingNo, OriginPortId, DestPortId | OrderId 同时是主键和订单外键。订舱号若按票不同则移到 Waybill |
 | AirInfo | OrderId, OriginAirportId, DestAirportId | 预留。后续 AirWaybill 按票记录主分运单号、航班及时间 |
 | RoadInfo | OrderId, OriginCityId, DestCityId | 预留。后续 RoadTrip 按车次记录车辆、司机、装卸和签收 |
 
-复用 LinkWin 的 tb_Base_Customer、tb_Base_ServKind、tb_Base_ServType、tb_Base_Supplier 和 tb_FinsXs_BjInfo。运输方式与服务分类的对应关系由配置确定。若一个 ServType 已代表“清关派送”套餐，同一 ServTypeId 可以展开清关和派送两行，报价按实际报价项计一次。主运输方式与扩展表类型必须一致，提交时校验恰有一个对应扩展。
+#### 基础表与订单的映射
+
+| 订单字段 | 引用或来源 | 下单规则 |
+|---|---|---|
+| BaseInfo.ServKindId | tb_Base_Serv1Kind.Id | 业务类型。决定海运、空运、陆运扩展表，提交时只允许一条匹配的扩展 |
+| BaseInfo.ServTypeId | tb_Base_Serv2Type.Id | 业务子类型。HY、LY 必填，空运暂无子类型可空。选中行的 ServKindId 须与订单一致 |
+| BaseInfo.ServNameId | tb_Base_Serv3Name.Id | 产品须属于同一业务类型，已启用且允许销售。子类型与产品平行选择 |
+| Attachment.ServItemAttnId | tb_Base_Serv4ItemAttn.Id | 经 ServItemId 取得附件要求，保留来源 |
+| Fee.ServItemCostId | tb_Base_Serv4ItemCost.Id | 经 ServItemId 取得费用配置，手工费用、套餐应收可空 |
+
+#### 产品组成和历史订单
+
+1. 每单固定一个产品，无需建立 tb_Order_Service。新单可用 ServicesService.ExpandAsync(servKindId, servNameId, servTypeId) 校验并读取组成。通过 tb_Base_Services 或 vw_Base_Services 查 ServItemId、SortIndex，用于判断应执行的环节。执行顺序不代表整单串行。
+2. 建议首次正式下单后锁定订单的产品及该产品组成，包括基础服务、顺序与组成行启停。组合变化时新建产品。旧产品可停止销售，历史查询仍须读到原组成，不调用仅接受在售产品的下单校验。此约束需在实施时覆盖配置修改、删除和批量操作。
+3. 子类型、产品分别校验与订单的 ServKindId 一致。清关按提单的 ClearanceMode、BrokerId 执行，派送按 Transport.SupplierId 执行。服务进度从实际作业汇总。清派一票三柜，A 柜可派送、B 柜可查验、C 柜可待还柜。头程如需单独追踪，用实际头程作业或完成事件判断。
+4. 附件要求按产品组成读取 tb_Base_Serv4ItemAttn，费用提示可取 tb_Base_Serv4ItemCost。建议为模板指定适用对象，建单、建票、建柜时按对应粒度生成要求并保留已生成记录。查验等条件性费用在实际发生时录入。模板不决定采购价格。
+
+#### 销售和采购均按产品报价
+
+- 销售 tb_FinsXs_BjItem 和采购 tb_FinsCg_BjItem 都有 ServNameId、ServTypeId。按各自报价的客户或供应商、业务类型、子类型、产品、费用项、有效期及计价条件选取报价行。应收的销售产品取订单 ServNameId，应付的采购产品取所选采购报价行的 ServNameId。若允许清派分开采购，清关和派送也须分别是可采购产品。
+- 订单头 XsBjInfoId 可选。Fee 每行按方向引用 XsBjItemId 或 CgBjItemId，手工录费可均为空。确认时保存成交单价、数量、税率、金额和币种。按费用实际对象和计价单位计费，禁止按产品组成行数复制报价。清派整单销售一次、整单采购一次时只有一笔应收和一笔应付。
+
+#### 核心列类型建议
+
+| 列 | SQL Server 类型和约束 |
+|---|---|
+| Id、各类外键 | bigint，普通 Id 自增，扩展表用 OrderId 作主键 |
+| OrderNo、CustomerRefNo | nvarchar(64)，OrderNo 必填且唯一，客户参考号可空 |
+| OrderDate、ClosedAt | datetime2(3)，委托时间必填，其余随业务写入 |
+| Statusi | int。订单建议 0 草稿、10 执行中、90 完结、99 取消 |
+| Remark、RowVer | nvarchar(1000) 可空、rowversion。审计字段沿用 IAuditEntity |
 
 ### 2. 海运提单与作业对象
 
@@ -90,17 +127,17 @@ Waybill.ConsigneeId 引用 tb_Base_Consignee。清关主体与实际派送收件
 
 | 表 | 主要字段 | 用途 |
 |---|---|---|
-| Attachment | Id, OrderId, WaybillId?, ContainerId?, ServiceId?, ServAttnId?, DocType, OssFileId?, IsRequired, NeAudit, AuditResult, AuditorId, AuditTime, AuditMemo, VersionNo | 按 tb_Base_ServAttn 生成资料要求，待传文件可为空。提单、箱单、发票、授权、报关单按票，提柜卡、放行单、签收及还柜凭证按柜 |
-| Fee | Id, OrderId, WaybillId?, ContainerId?, ServiceId, Direction, FeeItemId, CustomerId?, SupplierId?, XsBjItemId?, CgBjItemId?, Quantity, UnitPrice, Currency, TaxRate, Amount, Statusi | 每笔应收或应付一行，方向决定结算对象。引用现有 FeeItem 实体对应的 tb_Finis_FeeItem。报价仅作来源，保存成交价与币种快照 |
-| Track | Id, OrderId, WaybillId?, ContainerId?, ServiceId?, EventCode, FromStatus, ToStatus, OccurredAt, OperatorId, Source, RequestId, Remark | 只追加，包含退回、补录、改约、签收和异常终止。一个操作影响多柜时每柜独立留痕 |
+| Attachment | Id, OrderId, WaybillId?, ContainerId?, ServItemAttnId?, DocType, OssFileId?, IsRequired, NeAudit, AuditResult, AuditorId, AuditTime, AuditMemo, VersionNo | 按 tb_Base_Serv4ItemAttn 生成资料要求，待传文件可为空。提单、箱单、发票、授权、报关单按票，提柜卡、放行单、签收及还柜凭证按柜 |
+| Fee | Id, OrderId, WaybillId?, ContainerId?, ServItemCostId?, Direction, FeeItemId, CustomerId?, SupplierId?, XsBjItemId?, CgBjItemId?, Quantity, UnitPrice, Currency, TaxRate, Amount, Statusi | 每笔应收或应付一行，方向决定结算对象。引用现有 FeeItem 实体对应的 tb_Finis_FeeItem。报价仅作来源，保存成交价与币种快照 |
+| Track | Id, OrderId, WaybillId?, ContainerId?, EventCode, FromStatus, ToStatus, OccurredAt, OperatorId, Source, RequestId, Remark | 只追加，包含退回、补录、改约、签收和异常终止。一个操作影响多柜时每柜独立留痕 |
 
-问号表示可空。订单级只填 OrderId，票级同时填 WaybillId，柜级三者均填。用组合外键保证归属一致，Waybill 建唯一键 (OrderId, Id)，Container 建唯一键 (WaybillId, Id)，另加 CHECK 要求填柜必填票。ServiceId 也应校验所属订单。资料、费用分别聚合后再关联列表，防止一票多柜重复计算整票费用。需要柜级利润时增加 FeeAllocation(FeeId, ContainerId, Amount)，分摊合计须等于原金额，原费用只入账一次。
+问号表示可空。订单级只填 OrderId，票级同时填 WaybillId，柜级三者均填。用组合外键保证归属一致，Waybill 建唯一键 (OrderId, Id)，Container 建唯一键 (WaybillId, Id)，另加 CHECK 要求填柜必填票。资料、费用分别聚合后再关联列表，防止一票多柜重复计算整票费用。需要柜级利润时增加 FeeAllocation(FeeId, ContainerId, Amount)，分摊合计须等于原金额，原费用只入账一次。
 
 ## 流程与结单规则
 
 ### 提单切换到货柜
 
-1. 建委托时生成订单、服务、提单草稿和资料清单。集装箱可从箱单预录，但柜状态为“未启动”，不进入柜操作待办。
+1. 建委托时生成订单、提单草稿和资料清单。集装箱可从箱单预录，但柜状态为“未启动”，不进入柜操作待办。
 2. 自办按票执行资料审核 → MASAR 跟踪与提醒 → Fasha 申报 → 正在清关。申报号和申报文件只记一次。正在清关仍由提单负责。
 3. 收到查验通知或直接放行结果时，在事务内确认提单、柜清单和目标柜，首次写入 SplitAt，将提单切到“分柜处理中”。仅对通知涉及的柜执行查验或放行，其余柜待结果。整票通知可批量操作，但每柜分别记轨迹。柜清单未确认或为空时禁止自动完结。
 4. 查验异常可扣货、记录保函、解除后放行，或确认退港并异常终止该柜。未解除的扣货禁止派车。未查验的柜允许直接放行。
@@ -135,5 +172,5 @@ BL01 应显示放行 2/3、签收 2/3、待还 1、完成 1/3。BL02 的审核�
 - 普通主键 bigint IDENTITY，扩展表共享父键。业务表沿用 LinkWin 的 IAuditEntity 审计与软删除字段。状态用 int，显示名由字典生成。编号 nvarchar(64)，时间 datetime2(3) 并统一时区，数量和金额 decimal(19,4)，币种 char(3)。可并发操作的表增加 rowversion。
 - 有效数据唯一索引建议 Waybill(OrderId, WaybillNo)、Container(WaybillId, ContainerNo)，过滤 IsDeleted = 0 和空编号。柜号标准化后还须在订单内校验跨票重复。查询索引建议 Waybill(Statusi, ETA)、Container(Statusi, LastReturnAt)、Fee(OrderId, Direction, Currency)、Track(OrderId, OccurredAt)。外键列按查询补索引。
 - 回调按来源、请求号、事件、目标对象去重。状态变更、作业明细和轨迹同事务提交。并发完成最后两柜时串行校验同一订单的汇总，或直接用视图计算。禁止用提单状态批量覆盖已完成的柜。
-- 建议三个入口。vw_Order_List 每订单一行，vw_Order_Clearance 每票一行，vw_Order_ContainerTask 每柜一行。按服务筛选走 EXISTS。分别从提单和柜进入作业，订单详情可下钻全部记录。
+- 建议三个入口。vw_Order_List 每订单一行，vw_Order_Clearance 每票一行，vw_Order_ContainerTask 每柜一行。按基础服务筛选用 EXISTS 关联 tb_Base_Services.ServNameId。分别从提单和柜进入作业，订单详情可下钻全部记录。
 - 首期实现海运集装箱及共用表。空运、陆运、散装船和头程的作业明细待流程确认后再建。若派送可单独委托，允许录入外部放行证明后从运输指令开始，无需伪造内部申报。

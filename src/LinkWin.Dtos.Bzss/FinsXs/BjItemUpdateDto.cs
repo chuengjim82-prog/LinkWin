@@ -4,6 +4,7 @@ public class BjItemUpdateDto
 {
     public long XsBjInfoId { get; set; }
     public long ServTypeId { get; set; }
+    public long ServNameId { get; set; }
     public long FeeItemId { get; set; }
     public bool IsPayOn { get; set; }
     public int BegQty { get; set; }

@@ -13,6 +13,8 @@ public partial class BjTplItemRepository : RepositoryBase<BjTplItem>, IBjTplItem
         : base(fsql, currentUser) { }
 
     public Task<BjTplItem?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<bool> HasItemsAsync(long templateId) =>
+        Repo.Select.AnyAsync(x => !x.IsDeleted && x.CgBjTplId == templateId);
     public Task<long> InsertAsync(BjTplItem entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(BjTplItem entity, BjTplItem? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);

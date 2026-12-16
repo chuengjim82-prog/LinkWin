@@ -1,0 +1,35 @@
+using FreeSql;
+using Microsoft.Extensions.DependencyInjection;
+using LinkWin.Ent.Bzss.Base;
+using LinkWin.Repository;
+
+namespace LinkWin.Repo.Bzss.Base;
+
+public partial class Serv4ItemCostViewRepository : RepositoryBase<Serv4ItemCostView>, IServ4ItemCostViewRepository
+{
+    public Serv4ItemCostViewRepository(
+        [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
+        ICurrentUser currentUser)
+        : base(fsql, currentUser) { }
+
+    public Task<Serv4ItemCostView?> GetAsync(long id) => GetByIdAsync(id);
+
+    public async Task<(long total, List<Serv4ItemCostView> items)> PageAsync(int page, int size, string? keyword, long? servItemId)
+    {
+        var select = Repo.Select.Where(x => !x.IsDeleted);
+        if (servItemId is long id)
+            select = select.Where(x => x.ServItemId == id);
+        var kw = KeywordQueryExtensions.Normalize(keyword);
+        if (kw != null)
+        {
+            select = select.Where(x => x.ServItemCode.StartsWith(kw)
+                || x.ServItemNameCn.Contains(kw) || x.ServItemNameEn.Contains(kw)
+                || x.FeeItemNameCn.Contains(kw) || x.FeeItemNameEn.Contains(kw)
+                || (x.Remark != null && x.Remark.Contains(kw)));
+        }
+        var total = await select.CountAsync();
+        var items = await select.OrderBy(x => x.ServItemIndex).OrderBy(x => x.ServItemId)
+            .OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        return (total, items);
+    }
+}

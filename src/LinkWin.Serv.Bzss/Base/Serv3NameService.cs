@@ -38,7 +38,10 @@ public partial class Serv3NameService : IServ3NameService
     public async Task<long> CreateAsync(Serv3NameCreateDto dto)
     {
         await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
-        return await _repo.InsertAsync(dto.Adapt<Serv3Name>());
+        var product = dto.Adapt<Serv3Name>();
+        return dto.ServItemIds is { Length: > 0 } ids
+            ? await _repo.SaveWithPartsAsync(product, null, ids)
+            : await _repo.InsertAsync(product);
     }
 
     public async Task UpdateAsync(long id, Serv3NameUpdateDto dto)
@@ -49,7 +52,11 @@ public partial class Serv3NameService : IServ3NameService
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;
-        await _repo.UpdateAsync(e, before);
+        // 未操作勾选框时不改组成，显式传空数组才清空启用项。
+        if (dto.ServItemIds is { } ids)
+            await _repo.SaveWithPartsAsync(e, before, ids);
+        else
+            await _repo.UpdateAsync(e, before);
     }
 
     public async Task DeleteAsync(long id)

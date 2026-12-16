@@ -1,3 +1,4 @@
+import { loadTypes, filterTypes, typeLabel, type ServiceItem } from './serviceItemCatalog'
 import { useEffectEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Input, Pagination, Popconfirm, Spin, Table, Tooltip, message } from 'antd'
@@ -17,78 +18,18 @@ import common from './ResourcePage.module.css'
 import styles from './OptionsPage.module.css'
 
 function requireAttachments() {
-  const resource = resources.find((item) => item.key === 'serv-attns')
+  const resource = resources.find((item) => item.key === 'serv4-item-attns')
   if (!resource) throw new Error('缺少产品服务附件')
   return resource
 }
 
 const attachments = requireAttachments()
 
-type Serv3NameView = {
-  id: number
-  code: string
-  nameEn: string
-  nameCn: string
-  servKindCode: string
-  servKindNameEn: string
-  servKindNameCn: string
-  remark?: string
-  creatorNic?: string
-  updaterNic?: string
-  deleterNic?: string
-}
-type ServAttn = { id: number; servTypeId: number; fileNameCn: string } & Record<string, unknown>
+type Serv4ItemAttn = { id: number; servItemId: number; fileNameCn: string } & Record<string, unknown>
 type Page<T> = { items: T[]; total: number }
 type Query = { keyword: string; page: number; size: number }
 const initialQuery: Query = { keyword: '', page: 1, size: 20 }
 const boolColumns = new Set(['neAudit', 'neExtract'])
-
-async function loadTypes(signal: AbortSignal) {
-  const types: Serv3NameView[] = []
-  for (let page = 1; ; page++) {
-    const data = await api<Page<Serv3NameView>>(
-      `/bzss/api/base/serv3-name-view?page=${page}&size=200`,
-      { signal }
-    )
-    if (!Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items)) {
-      throw new Error('服务类型列表格式不正确')
-    }
-    types.push(...data.items)
-    if (types.length >= data.total) {
-      if (
-        types.length !== data.total ||
-        new Set(types.map((type) => type.id)).size !== types.length
-      ) {
-        throw new Error('服务类型已发生变化，请重新加载')
-      }
-      return types
-    }
-    if (!data.items.length) throw new Error('服务类型列表不完整')
-  }
-}
-
-function filterTypes(types: Serv3NameView[], keyword: string) {
-  if (!keyword) return types
-  const text = keyword.toLowerCase()
-  return types.filter((type) =>
-    [
-      type.nameCn,
-      type.nameEn,
-      type.code,
-      type.servKindNameCn,
-      type.servKindNameEn,
-      type.servKindCode,
-      type.remark,
-      type.creatorNic,
-      type.updaterNic,
-      type.deleterNic
-    ].some((value) => value?.toLowerCase().includes(text))
-  )
-}
-
-function typeLabel(type: Serv3NameView) {
-  return `${type.servKindNameCn} / ${type.nameCn}（${type.code}）`
-}
 
 function Controls({
   title,
@@ -275,7 +216,7 @@ function Overlay({
 
 export function AttnPage() {
   const navigate = useNavigate()
-  const [types, setTypes] = useState<Serv3NameView[]>([])
+  const [types, setTypes] = useState<ServiceItem[]>([])
   const [query, setQuery] = useState(initialQuery)
   const [draft, setDraft] = useState('')
   const [selectedId, setSelectedId] = useState<number>()
@@ -297,7 +238,7 @@ export function AttnPage() {
       }
       const index = matches.findIndex((type) => type.id === target)
       if (index >= 0) next = { ...next, page: Math.floor(index / next.size) + 1 }
-      else message.warning('目标服务类型已不可用，请刷新后重试')
+      else message.warning('目标基础服务已不可用，请刷新后重试')
     }
     const page = Math.min(next.page, Math.max(1, Math.ceil(matches.length / next.size)))
     const current = matches.slice((page - 1) * next.size, page * next.size)
@@ -323,7 +264,7 @@ export function AttnPage() {
         if (signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401)
           navigate('/login', { replace: true })
-        else setError(reason instanceof Error ? reason.message : '服务类型加载失败')
+        else setError(reason instanceof Error ? reason.message : '基础服务加载失败')
       })
       .finally(() => {
         if (!signal.aborted) setLoading(false)
@@ -338,14 +279,14 @@ export function AttnPage() {
   const blocked = loading || !!error
   return (
     <section className={styles.page} aria-label="产品服务附件">
-      <section className={styles.types} aria-label="服务类型">
+      <section className={styles.types} aria-label="基础服务">
         <DataListLayout
           loading={loading}
           interactionBlocked={blocked}
           tableViewportRef={viewport}
           filters={
             <Controls
-              title="服务类型"
+              title="基础服务"
               disabled={blocked}
               draft={draft}
               setDraft={setDraft}
@@ -377,7 +318,7 @@ export function AttnPage() {
               : !blocked && (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={query.keyword ? '未找到匹配的服务类型' : '暂无服务类型'}
+                    description={query.keyword ? '未找到匹配的基础服务' : '暂无基础服务'}
                   />
                 )
           }
@@ -404,42 +345,42 @@ function AttnPanel({
   blocked,
   locate
 }: {
-  type?: Serv3NameView
-  types: Serv3NameView[]
+  type?: ServiceItem
+  types: ServiceItem[]
   blocked: boolean
   locate: (id: number) => void
 }) {
   const navigate = useNavigate()
   const compact = useMediaQuery('(max-width: 1280px)')
   const narrow = useMediaQuery('(max-width: 900px)')
-  const typeId = type?.id
+  const itemId = type?.id
   const [query, setQuery] = useState(initialQuery)
   const [draft, setDraft] = useState('')
-  const [data, setData] = useState<Page<ServAttn>>({ items: [], total: 0 })
-  const [editing, setEditing] = useState<ServAttn | null>()
+  const [data, setData] = useState<Page<Serv4ItemAttn>>({ items: [], total: 0 })
+  const [editing, setEditing] = useState<Serv4ItemAttn | null>()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const viewport = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (typeId === undefined) return
+    if (itemId === undefined) return
     const controller = new AbortController()
     const { signal } = controller
     const params = new URLSearchParams({
-      servTypeId: String(typeId),
+      servItemId: String(itemId),
       page: String(query.page),
       size: String(query.size)
     })
     if (query.keyword) params.set('keyword', query.keyword)
     setLoading(true)
     setError('')
-    api<Page<ServAttn>>(`${attachments.apiRoot ?? '/bzss/api'}${attachments.path}?${params}`, {
+    api<Page<Serv4ItemAttn>>(`${attachments.apiRoot ?? '/bzss/api'}${attachments.path}?${params}`, {
       signal
     })
       .then((page) => {
         if (signal.aborted) return
-        if (page.items.some((item) => item.servTypeId !== typeId)) {
-          throw new Error('附件所属服务类型不匹配，请检查服务端筛选')
+        if (page.items.some((item) => item.servItemId !== itemId)) {
+          throw new Error('附件所属基础服务不匹配，请检查服务端筛选')
         }
         const last = Math.max(1, Math.ceil(page.total / query.size))
         if (query.page > last) {
@@ -459,7 +400,7 @@ function AttnPanel({
         if (!signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [typeId, query, navigate])
+  }, [itemId, query, navigate])
 
   const fields = narrow
     ? attachments.columns.toSorted(
@@ -487,7 +428,7 @@ function AttnPanel({
       fixed: narrow ? undefined : ('right' as const),
       align: 'center' as const,
       className: narrow ? undefined : common.actionColumn,
-      render: (_: unknown, row: ServAttn) => (
+      render: (_: unknown, row: Serv4ItemAttn) => (
         <Actions
           row={row}
           name={row.fileNameCn}
@@ -517,7 +458,7 @@ function AttnPanel({
         }
         table={
           type ? (
-            <Table<ServAttn>
+            <Table<Serv4ItemAttn>
               className={common.resultTable}
               rowKey="id"
               tableLayout="fixed"
@@ -530,14 +471,14 @@ function AttnPanel({
                 emptyText: (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={query.keyword ? '未找到匹配的附件' : '该服务类型暂无附件'}
+                    description={query.keyword ? '未找到匹配的附件' : '该基础服务暂无附件'}
                   />
                 )
               }}
             />
           ) : (
             !blocked && (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择服务类型" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择基础服务" />
             )
           )
         }
@@ -550,13 +491,13 @@ function AttnPanel({
         <ResourceDialog
           resource={attachments}
           editing={editing}
-          defaults={{ servTypeId: typeId }}
+          defaults={{ servItemId: itemId }}
           typeOptions={types.map((row) => ({ value: row.id, label: typeLabel(row) }))}
           onCancel={() => setEditing(undefined)}
           onSaved={(_, body) => {
             setEditing(undefined)
-            if (typeof body.servTypeId === 'number' && body.servTypeId !== typeId)
-              locate(body.servTypeId)
+            if (typeof body.servItemId === 'number' && body.servItemId !== itemId)
+              locate(body.servItemId)
             else if (editing) setQuery({ ...query })
             else {
               setDraft('')

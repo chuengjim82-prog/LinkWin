@@ -1,15 +1,12 @@
 # LinkWin 订单设计交接
 
-用户已选定以下业务模型，表名由用户重新设计。下文名称仅为概念映射，实施时以用户最新表名、字段和任务范围为准。本文优先于同目录 OrderDesign.md 中冲突的早期方案。当前仅完成设计讨论，未据此建表或修改业务代码。
+订单表方案见同目录 OrderDesign.md。基础表名称已按用户提供的命名核对，订单表仍为设计稿。销售与采购均按产品服务报价。
 
-## 已确认的模型
+## 当前模型
 
-- 海运、空运、陆运共用订单主表，专有数据按运输方式和作业对象扩展。
-- 业务类型沿用 ServKind 的概念，海运、空运、陆运各一类。业务子类型 ServSubKind 和产品服务 ServType 各自归属业务类型，二者平行。选择业务类型后分别过滤两个下拉框，保存时校验归属。海运下有集装箱、散装船，陆运下有整车、零担，空运暂可不填子类型。
-- 同一个海运清派产品同时用于集装箱和散装船。不要在服务大类上固定 SeaType，不要从产品反推子类型，也不要在海运扩展表重复维护 LoadMode。业务类型由 ServKind 表达，无须再维护一套 TransportMode。
-- 一个订单选择一个销售产品。基础服务 ServItem 可跨产品复用。产品组成 ServTypeItem 用产品 ID、基础服务 ID、执行顺序记录组合，单项产品也有一行。海运清派含清关、派送，全程含头程、清关、派送。只配置实际销售的组合。
-- 下单时订单主表保存业务类型、业务子类型和产品 ID。将产品组成复制为订单服务明细，每行指向一个基础服务，记录顺序、执行方式、供应商和进度。后续变更产品配置不追溯修改历史订单。
-- 销售可按产品独立定价，子类型可作为报价适用条件。基础服务可复用附件和成本配置，允许特殊要求。实施前先核对现有报价、附件、成本表关系和存量数据，是否改造这些模块以当次任务为准。
+- tb_Base_Serv1Kind 为业务类型。tb_Base_Serv2Type 子类型、tb_Base_Serv3Name 产品、tb_Base_Serv4Item 基础服务均按 ServKindId 归属业务类型。子类型和产品平行。订单头存 ServKindId、ServTypeId、ServNameId。HY 和 LY 子类型必填。
+- tb_Base_Services 通过 ServNameId、ServItemId、SortIndex 配置产品组成，查询视图 vw_Base_Services。产品组成固定，不建 tb_Order_Service。下单可用 ServicesService.ExpandAsync 校验，进度按实际作业汇总。清派含清关和派送，全程另含头程。附件与费用配置分别取 tb_Base_Serv4ItemAttn、tb_Base_Serv4ItemCost。
+- 销售、采购报价明细均用 ServNameId 表示产品，ServTypeId 表示子类型。基础服务费用模板仅提示费用项目。费用按实际成交保存。建议已使用产品的组成锁定，调整组合新建产品，停售后仍可查历史组成。
 
 ## 海运集装箱流程
 
@@ -19,7 +16,7 @@
 
 ## 参考位置
 
-- 初版 doc/md/OrderDesign.md 供参考提单、柜、作业明细、费用、附件及验收场景。
+- 详细设计 doc/md/OrderDesign.md 供参考提单、柜、作业明细、费用、附件及验收场景。
 - 原图 D:/GAGD/LWXT/Document/需求资料/海运业务-清关.jpg 和 海运业务-清关派送.jpg。
 - 旧系统 D:/OSOO/Code/AdvShip/Backend/AdvShip.Models/Order。
 - 现有项目 src/LinkWin.Ent.Bzss/Base、FinsXs、FinsCg 及 web/LinkWinBzss。

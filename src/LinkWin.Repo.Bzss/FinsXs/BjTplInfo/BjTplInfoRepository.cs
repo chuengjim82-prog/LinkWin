@@ -17,7 +17,7 @@ public partial class BjTplInfoRepository : RepositoryBase<BjTplInfo>, IBjTplInfo
     public Task<int> UpdateAsync(BjTplInfo entity, BjTplInfo? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<BjTplInfo> items)> PageAsync(int page, int size, string? keyword)
+    public async Task<(long total, List<BjTplInfo> items)> PageAsync(int page, int size, string? keyword, BjTemplateFilter filter)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -25,6 +25,18 @@ public partial class BjTplInfoRepository : RepositoryBase<BjTplInfo>, IBjTplInfo
         {
             select = select.Where(x => (x.BjCode != null && x.BjCode.StartsWith(kw)) || (x.BjName != null && x.BjName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
+        var codes = filter.Codes;
+        if (codes.Length > 0) select = select.Where(x => codes.Contains(x.BjCode));
+        if (KeywordQueryExtensions.Normalize(filter.Name) is string name)
+            select = select.Where(x => x.BjName.Contains(name));
+        if (filter.KindId is long kindId) select = select.Where(x => x.ServKindId == kindId);
+        if (filter.Active is bool active) select = select.Where(x => x.IsActived == active);
+        if (KeywordQueryExtensions.Normalize(filter.Creator) is string creator)
+            select = select.Where(x => x.CreatorNic.Contains(creator));
+        if (KeywordQueryExtensions.Normalize(filter.Remark) is string remark)
+            select = select.Where(x => x.Remark != null && x.Remark.Contains(remark));
+        if (filter.From is DateTime from) select = select.Where(x => x.CreateTime >= from);
+        if (filter.Before is DateTime before) select = select.Where(x => x.CreateTime < before);
         var total = await select.CountAsync();
         var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);

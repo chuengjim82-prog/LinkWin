@@ -217,9 +217,9 @@ export const resources: ResourceDef[] = [
     ]
   },
   {
-    key: 'serv-attns',
+    key: 'serv4-item-attns',
     title: '产品服务附件',
-    path: '/base/serv-attn',
+    path: '/base/serv4-item-attn',
     apiRoot: '/bzss/api',
     columns: [
       { dataIndex: 'fileNameEn', title: '英文名' },
@@ -234,8 +234,8 @@ export const resources: ResourceDef[] = [
     ],
     fields: [
       {
-        name: 'servTypeId',
-        label: '产品服务',
+        name: 'servItemId',
+        label: '基础服务',
         type: 'number',
         control: 'optionType',
         required: true
@@ -280,9 +280,9 @@ export const resources: ResourceDef[] = [
     ]
   },
   {
-    key: 'serv-costs',
+    key: 'serv4-item-costs',
     title: '产品服务费用',
-    path: '/base/serv-cost',
+    path: '/base/serv4-item-cost',
     apiRoot: '/bzss/api',
     columns: [
       { dataIndex: 'feeItemId', title: '费用项目' },
@@ -293,8 +293,8 @@ export const resources: ResourceDef[] = [
     ],
     fields: [
       {
-        name: 'servTypeId',
-        label: '产品服务',
+        name: 'servItemId',
+        label: '基础服务',
         type: 'number',
         control: 'optionType',
         required: true

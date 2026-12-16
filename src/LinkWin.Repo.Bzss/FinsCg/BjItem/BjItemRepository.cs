@@ -13,14 +13,16 @@ public partial class BjItemRepository : RepositoryBase<BjItem>, IBjItemRepositor
         : base(fsql, currentUser) { }
 
     public Task<BjItem?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<bool> HasItemsAsync(long quoteId) =>
+        Repo.Select.AnyAsync(x => !x.IsDeleted && x.CgBjInfoId == quoteId);
     public Task<long> InsertAsync(BjItem entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(BjItem entity, BjItem? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<BjItem> items)> PageAsync(int page, int size, string? keyword, long? xsBjInfoId = null)
+    public async Task<(long total, List<BjItem> items)> PageAsync(int page, int size, string? keyword, long? cgBjInfoId = null)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
-        if (xsBjInfoId is long quoteId)
+        if (cgBjInfoId is long quoteId)
             select = select.Where(x => x.CgBjInfoId == quoteId);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)

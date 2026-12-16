@@ -54,6 +54,12 @@ public partial class ServicesService(IServicesRepository _repo, IServ3NameReposi
         return rows.Select(x => new OrderServicePartDto(x.ServItemId, x.SortIndex!.Value)).ToList();
     }
 
+    public Task AppendAsync(long servNameId, long[] servItemIds)
+    {
+        if (servItemIds is not { Length: > 0 }) throw new BusinessException("请至少选择一项基础服务");
+        return products.AppendPartsAsync(servNameId, servItemIds);
+    }
+
     public async Task<long> CreateAsync(ServicesWriteDto dto)
     {
         var row = dto.Adapt<Services>();

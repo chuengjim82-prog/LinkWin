@@ -27,6 +27,10 @@ public partial class ServicesController : ControllerBase
     [HttpPost]
     public Task<long> Create([FromBody] ServicesWriteDto dto) => _svc.CreateAsync(dto);
 
+    [HttpPost("append/{servNameId:long}")]
+    public Task Append(long servNameId, [FromBody] long[] servItemIds)
+        => _svc.AppendAsync(servNameId, servItemIds);
+
     [HttpPut("{id:long}")]
     public Task Update(long id, [FromBody] ServicesWriteDto dto) => _svc.UpdateAsync(id, dto);
 

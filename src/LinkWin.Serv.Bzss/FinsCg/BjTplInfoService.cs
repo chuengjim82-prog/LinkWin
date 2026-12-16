@@ -11,9 +11,12 @@ public partial class BjTplInfoService : IBjTplInfoService
 {
     private readonly IBjTplInfoRepository _repo;
 
-    public BjTplInfoService(IBjTplInfoRepository repo)
+    private readonly IBjTplItemRepository _items;
+
+    public BjTplInfoService(IBjTplInfoRepository repo, IBjTplItemRepository items)
     {
         _repo = repo;
+        _items = items;
     }
 
     public async Task<BjTplInfoDto?> GetAsync(long id)
@@ -24,7 +27,11 @@ public partial class BjTplInfoService : IBjTplInfoService
 
     public async Task<PagedResult<BjTplInfoDto>> PageAsync(BjTplInfoQueryDto q)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        if (q.ServKindId is <= 0) throw new BusinessException("业务类型编号必须为正整数");
+        var dates = BjSearch.ParseDateRange(q.CreatedFrom, q.CreatedTo, "创建日期");
+        var filter = new BjTemplateFilter(BjSearch.NormalizeCodes(q.BjCodes, "模板单号"),
+            q.BjName, q.ServKindId, q.IsActived, q.CreatorNic, q.Remark, dates.From, dates.Before);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, filter);
         return new PagedResult<BjTplInfoDto>
         {
             Total = total,
@@ -38,6 +45,8 @@ public partial class BjTplInfoService : IBjTplInfoService
     public async Task UpdateAsync(long id, BjTplInfoUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        if (dto.ServKindId != e.ServKindId && await _items.HasItemsAsync(id))
+            throw new BusinessException("模板已有报价明细，不能更换业务类型");
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;

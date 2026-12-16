@@ -5,6 +5,7 @@ public class BjTplItemDto
     public long Id { get; set; }
     public long XsBjTplId { get; set; }
     public long ServTypeId { get; set; }
+    public long ServNameId { get; set; }
     public long FeeItemId { get; set; }
     public bool IsPayOn { get; set; }
     public int BegQty { get; set; }

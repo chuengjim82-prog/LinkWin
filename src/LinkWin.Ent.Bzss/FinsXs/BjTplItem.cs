@@ -15,6 +15,9 @@ public class BjTplItem : IAuditEntity
     [Column(Name = "ServTypeId")]
     public long ServTypeId { get; set; }
 
+    [Column(Name = "ServNameId")]
+    public long ServNameId { get; set; }
+
     [Column(Name = "FeeItemId")]
     public long FeeItemId { get; set; }
 

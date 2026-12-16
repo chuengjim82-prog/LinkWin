@@ -1,3 +1,4 @@
+import { loadTypes, filterTypes, typeLabel, type ServiceItem } from './serviceItemCatalog'
 import { useEffectEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Input, Pagination, Popconfirm, Spin, Table, Tooltip, message } from 'antd'
@@ -17,78 +18,18 @@ import common from './ResourcePage.module.css'
 import styles from './OptionsPage.module.css'
 
 function requireCosts() {
-  const resource = resources.find((item) => item.key === 'serv-costs')
+  const resource = resources.find((item) => item.key === 'serv4-item-costs')
   if (!resource) throw new Error('缺少产品服务费用')
   return resource
 }
 
 const costs = requireCosts()
 
-type Serv3NameView = {
-  id: number
-  code: string
-  nameEn: string
-  nameCn: string
-  servKindCode: string
-  servKindNameEn: string
-  servKindNameCn: string
-  remark?: string
-  creatorNic?: string
-  updaterNic?: string
-  deleterNic?: string
-}
-type ServCost = { id: number; servTypeId: number; feeItemId: number } & Record<string, unknown>
+type Serv4ItemCostView = { id: number; servItemId: number; feeItemId: number; feeItemNameCn: string; feeItemNameEn: string } & Record<string, unknown>
 type Page<T> = { items: T[]; total: number }
 type Query = { keyword: string; page: number; size: number }
 const initialQuery: Query = { keyword: '', page: 1, size: 20 }
 const boolColumns = new Set(['isNecessary'])
-
-async function loadTypes(signal: AbortSignal) {
-  const types: Serv3NameView[] = []
-  for (let page = 1; ; page++) {
-    const data = await api<Page<Serv3NameView>>(
-      `/bzss/api/base/serv3-name-view?page=${page}&size=200`,
-      { signal }
-    )
-    if (!Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items)) {
-      throw new Error('服务类型列表格式不正确')
-    }
-    types.push(...data.items)
-    if (types.length >= data.total) {
-      if (
-        types.length !== data.total ||
-        new Set(types.map((type) => type.id)).size !== types.length
-      ) {
-        throw new Error('服务类型已发生变化，请重新加载')
-      }
-      return types
-    }
-    if (!data.items.length) throw new Error('服务类型列表不完整')
-  }
-}
-
-function filterTypes(types: Serv3NameView[], keyword: string) {
-  if (!keyword) return types
-  const text = keyword.toLowerCase()
-  return types.filter((type) =>
-    [
-      type.nameCn,
-      type.nameEn,
-      type.code,
-      type.servKindNameCn,
-      type.servKindNameEn,
-      type.servKindCode,
-      type.remark,
-      type.creatorNic,
-      type.updaterNic,
-      type.deleterNic
-    ].some((value) => value?.toLowerCase().includes(text))
-  )
-}
-
-function typeLabel(type: Serv3NameView) {
-  return `${type.servKindNameCn} / ${type.nameCn}（${type.code}）`
-}
 
 type FeeItem = { id: number; nameCn: string; nameEn: string }
 
@@ -109,6 +50,10 @@ async function loadFeeItems(signal: AbortSignal) {
 
 function feeLabel(item: FeeItem) {
   return item.nameEn ? `${item.nameCn}（${item.nameEn}）` : item.nameCn
+}
+
+function feeName(row: Serv4ItemCostView) {
+  return row.feeItemNameEn ? `${row.feeItemNameCn}（${row.feeItemNameEn}）` : row.feeItemNameCn
 }
 
 function Controls({
@@ -296,7 +241,7 @@ function Overlay({
 
 export function CostPage() {
   const navigate = useNavigate()
-  const [types, setTypes] = useState<Serv3NameView[]>([])
+  const [types, setTypes] = useState<ServiceItem[]>([])
   const [query, setQuery] = useState(initialQuery)
   const [draft, setDraft] = useState('')
   const [selectedId, setSelectedId] = useState<number>()
@@ -318,7 +263,7 @@ export function CostPage() {
       }
       const index = matches.findIndex((type) => type.id === target)
       if (index >= 0) next = { ...next, page: Math.floor(index / next.size) + 1 }
-      else message.warning('目标服务类型已不可用，请刷新后重试')
+      else message.warning('目标基础服务已不可用，请刷新后重试')
     }
     const page = Math.min(next.page, Math.max(1, Math.ceil(matches.length / next.size)))
     const current = matches.slice((page - 1) * next.size, page * next.size)
@@ -344,7 +289,7 @@ export function CostPage() {
         if (signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401)
           navigate('/login', { replace: true })
-        else setError(reason instanceof Error ? reason.message : '服务类型加载失败')
+        else setError(reason instanceof Error ? reason.message : '基础服务加载失败')
       })
       .finally(() => {
         if (!signal.aborted) setLoading(false)
@@ -359,14 +304,14 @@ export function CostPage() {
   const blocked = loading || !!error
   return (
     <section className={styles.page} aria-label="产品服务费用">
-      <section className={styles.types} aria-label="服务类型">
+      <section className={styles.types} aria-label="基础服务">
         <DataListLayout
           loading={loading}
           interactionBlocked={blocked}
           tableViewportRef={viewport}
           filters={
             <Controls
-              title="服务类型"
+              title="基础服务"
               disabled={blocked}
               draft={draft}
               setDraft={setDraft}
@@ -398,7 +343,7 @@ export function CostPage() {
               : !blocked && (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={query.keyword ? '未找到匹配的服务类型' : '暂无服务类型'}
+                    description={query.keyword ? '未找到匹配的基础服务' : '暂无基础服务'}
                   />
                 )
           }
@@ -425,19 +370,19 @@ function CostPanel({
   blocked,
   locate
 }: {
-  type?: Serv3NameView
-  types: Serv3NameView[]
+  type?: ServiceItem
+  types: ServiceItem[]
   blocked: boolean
   locate: (id: number) => void
 }) {
   const navigate = useNavigate()
   const compact = useMediaQuery('(max-width: 1280px)')
   const narrow = useMediaQuery('(max-width: 900px)')
-  const typeId = type?.id
+  const itemId = type?.id
   const [query, setQuery] = useState(initialQuery)
   const [draft, setDraft] = useState('')
-  const [data, setData] = useState<Page<ServCost>>({ items: [], total: 0 })
-  const [editing, setEditing] = useState<ServCost | null>()
+  const [data, setData] = useState<Page<Serv4ItemCostView>>({ items: [], total: 0 })
+  const [editing, setEditing] = useState<Serv4ItemCostView | null>()
   const [feeItems, setFeeItems] = useState<FeeItem[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -458,30 +403,25 @@ function CostPanel({
     return () => controller.abort()
   }, [navigate])
 
-  function feeName(id: number) {
-    const item = feeItems.find((row) => row.id === id)
-    return item ? feeLabel(item) : String(id)
-  }
-
   useEffect(() => {
-    if (typeId === undefined) return
+    if (itemId === undefined) return
     const controller = new AbortController()
     const { signal } = controller
     const params = new URLSearchParams({
-      servTypeId: String(typeId),
+      servItemId: String(itemId),
       page: String(query.page),
       size: String(query.size)
     })
     if (query.keyword) params.set('keyword', query.keyword)
     setLoading(true)
     setError('')
-    api<Page<ServCost>>(`${costs.apiRoot ?? '/bzss/api'}${costs.path}?${params}`, {
+    api<Page<Serv4ItemCostView>>(`${costs.apiRoot ?? '/bzss/api'}${costs.path}-view?${params}`, {
       signal
     })
       .then((page) => {
         if (signal.aborted) return
-        if (page.items.some((item) => item.servTypeId !== typeId)) {
-          throw new Error('费用所属服务类型不匹配，请检查服务端筛选')
+        if (page.items.some((item) => item.servItemId !== itemId)) {
+          throw new Error('费用所属基础服务不匹配，请检查服务端筛选')
         }
         const last = Math.max(1, Math.ceil(page.total / query.size))
         if (query.page > last) {
@@ -501,7 +441,7 @@ function CostPanel({
         if (!signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [typeId, query, navigate])
+  }, [itemId, query, navigate])
 
   const fields = narrow
     ? costs.columns.toSorted(
@@ -513,9 +453,9 @@ function CostPanel({
       ...column,
       ellipsis: true,
       width: boolColumns.has(column.dataIndex) || column.dataIndex === 'sortIndex' ? 88 : 144,
-      render: (value: unknown) =>
+      render: (value: unknown, row: Serv4ItemCostView) =>
         column.dataIndex === 'feeItemId' && typeof value === 'number'
-          ? feeName(value)
+          ? feeName(row)
           : boolColumns.has(column.dataIndex)
             ? value
               ? '是'
@@ -531,10 +471,10 @@ function CostPanel({
       fixed: narrow ? undefined : ('right' as const),
       align: 'center' as const,
       className: narrow ? undefined : common.actionColumn,
-      render: (_: unknown, row: ServCost) => (
+      render: (_: unknown, row: Serv4ItemCostView) => (
         <Actions
           row={row}
-          name={feeName(row.feeItemId)}
+          name={feeName(row)}
           edit={() => setEditing(row)}
           removed={() => setQuery((current) => ({ ...current }))}
         />
@@ -561,7 +501,7 @@ function CostPanel({
         }
         table={
           type ? (
-            <Table<ServCost>
+            <Table<Serv4ItemCostView>
               className={common.resultTable}
               rowKey="id"
               tableLayout="fixed"
@@ -574,14 +514,14 @@ function CostPanel({
                 emptyText: (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={query.keyword ? '未找到匹配的费用' : '该服务类型暂无费用'}
+                    description={query.keyword ? '未找到匹配的费用' : '该基础服务暂无费用'}
                   />
                 )
               }}
             />
           ) : (
             !blocked && (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择服务类型" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择基础服务" />
             )
           )
         }
@@ -594,14 +534,14 @@ function CostPanel({
         <ResourceDialog
           resource={costs}
           editing={editing}
-          defaults={{ servTypeId: typeId }}
+          defaults={{ servItemId: itemId }}
           typeOptions={types.map((row) => ({ value: row.id, label: typeLabel(row) }))}
           feeItemOptions={feeItems.map((row) => ({ value: row.id, label: feeLabel(row) }))}
           onCancel={() => setEditing(undefined)}
           onSaved={(_, body) => {
             setEditing(undefined)
-            if (typeof body.servTypeId === 'number' && body.servTypeId !== typeId)
-              locate(body.servTypeId)
+            if (typeof body.servItemId === 'number' && body.servItemId !== itemId)
+              locate(body.servItemId)
             else if (editing) setQuery({ ...query })
             else {
               setDraft('')

@@ -10,6 +10,7 @@ public partial interface IServicesService : IService
     Task<PagedResult<ServicesDto>> PageAsync(ServicesQueryDto q);
     Task<List<OrderServicePartDto>> ExpandAsync(long servKindId, long servNameId, long? servTypeId);
     Task<long> CreateAsync(ServicesWriteDto dto);
+    Task AppendAsync(long servNameId, long[] servItemIds);
     Task UpdateAsync(long id, ServicesWriteDto dto);
     Task DeleteAsync(long id);
 }

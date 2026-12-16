@@ -455,3 +455,27 @@
   height: 70vh;
   border: 0;
 }
+
+.settings {
+  margin-top: 12px;
+}
+.editForm .settings > :global(.ant-btn) {
+  justify-content: space-between;
+  height: 36px;
+  color: var(--app-text-secondary);
+}
+.settings fieldset {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.settings .settingOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.settings .settingOptions :global(.ant-checkbox) {
+  border-radius: 2px;
+}

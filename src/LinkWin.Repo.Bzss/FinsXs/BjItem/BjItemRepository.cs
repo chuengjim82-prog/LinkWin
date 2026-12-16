@@ -13,6 +13,8 @@ public partial class BjItemRepository : RepositoryBase<BjItem>, IBjItemRepositor
         : base(fsql, currentUser) { }
 
     public Task<BjItem?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<bool> HasItemsAsync(long quoteId) =>
+        Repo.Select.AnyAsync(x => !x.IsDeleted && x.XsBjInfoId == quoteId);
     public Task<long> InsertAsync(BjItem entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(BjItem entity, BjItem? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
