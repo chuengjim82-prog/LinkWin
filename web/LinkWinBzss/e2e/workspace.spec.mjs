@@ -103,6 +103,13 @@ test('采购报价按当前页回显供应商，支持远程搜索', async ({ pa
   expect(requests.some((q) => q.get('keyword') === '远程')).toBeTruthy()
 })
 
+function serviceEditor(page, name) {
+  return page.getByRole(page.viewportSize().width >= 768 ? 'dialog' : 'region', {
+    name,
+    exact: true
+  })
+}
+
 test('按业务类型独立切换产品、子类型和基础服务', async ({ page }) => {
   await page.route('**/bzss/api/base/serv**', (route) => {
     const url = new URL(route.request().url())
@@ -126,7 +133,7 @@ test('按业务类型独立切换产品、子类型和基础服务', async ({ pa
   await page.goto('/serv-kinds')
   await expect(page.getByRole('article').getByText('serv3-name-1')).toBeVisible()
   const help = page.getByRole('button', { name: '配置说明' })
-  const picker = page.getByRole('button', { name: /业务类型.*海运/ })
+  const picker = page.getByRole('tab', { name: '海运' })
   const top = await picker.boundingBox()
   const link = await help.boundingBox()
   expect(Math.abs(link.y + link.height / 2 - top.y - top.height / 2)).toBeLessThan(2)
@@ -148,14 +155,16 @@ test('按业务类型独立切换产品、子类型和基础服务', async ({ pa
   await switchCatalog('业务子类型')
   await expect(page.getByRole('article').getByText('serv2-type-1')).toBeVisible()
   await checkGuide('业务子类型', '如何新增业务子类型')
-  await picker.click()
-  await page.getByRole('button', { name: /陆运.*ROAD/ }).click()
+  await expect(picker).toHaveAttribute('aria-selected', 'true')
+  const road = page.getByRole('tab', { name: '陆运' })
+  await road.click()
+  await expect(road).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByText('serv2-type-2')).toBeVisible()
   await switchCatalog('基础服务')
   await expect(page.getByRole('article').getByText('serv4-item-2')).toBeVisible()
   await checkGuide('基础服务', '如何添加并复用基础服务')
   await page.getByRole('button', { name: '新增基础服务' }).click()
-  await expect(page.getByRole('region', { name: '新增基础服务' }).getByText(/陆运/)).toBeVisible()
+  await expect(serviceEditor(page, '新增基础服务').getByText(/陆运/)).toBeVisible()
 })
 
 test('产品组成一次追加多项基础服务并保留已有组成', async ({ page }) => {
@@ -217,15 +226,14 @@ test('产品组成一次追加多项基础服务并保留已有组成', async ({
   await expect(page.getByRole('button', { name: '删除产品服务 清派' })).toBeInViewport({ ratio: 1 })
   await compose.click()
   await page.getByRole('button', { name: '新增组成' }).click()
-  const editor = page.getByRole('region', { name: '新增产品服务组成' })
+  const editor = serviceEditor(page, '新增产品服务组成')
   const submit = editor.getByRole('button', { name: /添\s*加/ })
   await expect(submit).toBeDisabled()
   await expect(editor.getByRole('checkbox')).toHaveCount(2)
   await editor.getByText('清关（CC）').click()
   await editor.getByText('派送（DL）').click()
   await submit.click()
-  await expect(page.getByText('模拟保存失败')).toBeVisible()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(editor.getByText('模拟保存失败')).toBeVisible()
   await expect(editor.getByRole('checkbox', { checked: true })).toHaveCount(2)
   await submit.click()
   await expect(editor).toBeHidden()
@@ -238,9 +246,7 @@ test('产品组成一次追加多项基础服务并保留已有组成', async ({
   ])
   await expect(page.getByRole('button', { name: '新增组成' })).toBeDisabled()
   await page.getByRole('button', { name: '编辑产品服务组成 清关' }).click()
-  await expect(
-    page.getByRole('region', { name: '编辑产品服务组成' }).getByRole('spinbutton')
-  ).toHaveValue('5')
+  await expect(serviceEditor(page, '编辑产品服务组成').getByRole('spinbutton')).toHaveValue('5')
 })
 
 for (const [title, routePath, parentKey] of [
@@ -462,7 +468,8 @@ for (const [title, routePath, parentKey] of [
   })
 }
 
-test('服务新增和编辑使用页面，支持返回、刷新和保存', async ({ page }) => {
+test('服务新增和编辑适配抽屉和手机页面，支持返回、刷新和保存', async ({ page }) => {
+  const desktop = page.viewportSize().width >= 768
   const writes = []
   await page.route('**/bzss/api/base/serv**', (route) => {
     const req = route.request()
@@ -490,7 +497,17 @@ test('服务新增和编辑使用页面，支持返回、刷新和保存', async
   const save = button(/^保\s*存$/)
   await button('新增产品服务').click()
   await expect(heading('新增产品服务')).toBeVisible()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const editor = serviceEditor(page, '新增产品服务')
+  await expect(editor).toBeVisible()
+  if (desktop) {
+    await expect(editor).toHaveCSS('width', '520px')
+    await expect(page.getByRole('article')).toBeVisible()
+    await page.mouse.click(100, 180)
+    await expect(editor).toBeVisible()
+  } else {
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('article')).toHaveCount(0)
+  }
   await expect(save).toBeInViewport({ ratio: 1 })
   await save.click()
   await expect(page.getByText('请填写编码')).toBeVisible()
@@ -500,10 +517,10 @@ test('服务新增和编辑使用页面，支持返回、刷新和保存', async
   await save.click()
   await button('编辑产品服务 清派').click()
   await page.reload()
-  await expect(page.getByPlaceholder('请输入编码')).toHaveValue('CD')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(serviceEditor(page, '编辑产品服务').getByPlaceholder('请输入编码')).toHaveValue('CD')
   await page.getByPlaceholder('请输入中文名').fill('清关派送')
   await save.click()
+  await expect(heading('编辑产品服务')).toBeHidden()
   await expect(button('新增产品服务')).toBeVisible()
   expect(writes).toEqual([
     ['POST', expect.objectContaining({ servKindId: 1, code: 'EXP' })],
@@ -518,11 +535,11 @@ test('服务新增和编辑使用页面，支持返回、刷新和保存', async
     await expect(heading('新增' + title)).toBeVisible()
     await button(/^取\s*消$/).click()
   }
-  await button(/业务类型.*海运/).click()
+  await button('管理业务类型').click()
   await button('编辑业务类型 海运').click()
   await expect(heading('编辑业务类型')).toBeVisible()
-  await button(/^返\s*回$/).click()
+  if (desktop) await page.locator('.ant-drawer-close').click()
+  else await button(/^返\s*回$/).click()
   await button('新增业务类型').click()
-  await expect(heading('新增业务类型')).toBeVisible()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(serviceEditor(page, '新增业务类型')).toBeVisible()
 })

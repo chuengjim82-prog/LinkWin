@@ -49,6 +49,8 @@ export function ResourceDialog({
   onSaved
 }: Props) {
   const navigate = useNavigate()
+  // 在抽屉与独立页面间切换时保留已输入的字段。
+  const [pageForm] = Form.useForm<FormValues>()
   const formRef = useRef<FormInstance<FormValues>>(null)
   const cityField = resource.fields.find((field) => field.control === 'city')
   const editFormId = `${resource.key ?? resource.path}-edit-form`
@@ -87,6 +89,7 @@ export function ResourceDialog({
   const form = (
     <Form<FormValues>
       ref={formRef}
+      form={page ? pageForm : undefined}
       id={editFormId}
       key={editing ? String(editing.id) : 'create'}
       initialValues={initialValues}

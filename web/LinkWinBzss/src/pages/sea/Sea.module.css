@@ -20,8 +20,12 @@
   border-bottom: 1px solid var(--app-border);
 }
 .primary {
-  border-right: 1px solid var(--app-border);
-  padding-right: 12px;
+  gap: 20px;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scroll-thumb) transparent;
 }
 .secondary {
   flex: 1 1 540px;
@@ -37,14 +41,33 @@
   font: inherit;
   white-space: nowrap;
 }
-.nav button:hover,
+.secondary button:hover,
 .secondary button[aria-pressed='true'] {
   background: #e9f2ff;
   color: #215bbc;
 }
+.primary button {
+  position: relative;
+  flex: none;
+  padding: 7px 3px 10px;
+  font-size: 15px;
+  color: var(--app-text-secondary);
+  outline-offset: -2px;
+}
+.primary button:hover,
 .primary button[aria-pressed='true'] {
-  background: #164892;
-  color: white;
+  color: var(--app-primary);
+}
+.primary button[aria-pressed='true'] {
+  font-weight: 600;
+}
+.primary button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 2px 0;
+  height: 3px;
+  background: currentColor;
+  border-radius: 3px;
 }
 .nav b {
   margin-left: 5px;
@@ -133,9 +156,6 @@
   }
 }
 @media (max-width: 800px) {
-  .primary {
-    border: none;
-  }
   .secondary {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -146,5 +166,14 @@
   }
   .page {
     padding: 10px;
+  }
+}
+@media (max-width: 480px) {
+  .primary {
+    gap: 10px;
+    scrollbar-width: none;
+  }
+  .primary button {
+    font-size: 14px;
   }
 }
