@@ -1,7 +1,7 @@
 import { usePartners, usePartnerSearch } from '@/components/usePartners'
 import { loadAll } from '@/api/loadAll'
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { type ComponentType, useEffectEvent, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Button,
   DatePicker,
@@ -112,6 +112,7 @@ function parseCodes(value = '') {
 // 各下拉框独立加载，某一类资料请求失败时仍可使用其他条件。
 function useQuoteOptions<T>(path: string, label: string) {
   const navigate = useNavigate()
+  const login = useEffectEvent(() => navigate('/login', { replace: true }))
   const [rows, setRows] = useState<T[]>()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -124,12 +125,11 @@ function useQuoteOptions<T>(path: string, label: string) {
       })
       .catch((reason) => {
         if (signal.aborted) return
-        if (reason instanceof ApiError && reason.status === 401)
-          navigate('/login', { replace: true })
+        if (reason instanceof ApiError && reason.status === 401) login()
         else setError(reason instanceof Error ? reason.message : '加载失败')
       })
     return () => controller.abort()
-  }, [path, attempt, navigate])
+  }, [path, attempt])
 
   function retry() {
     setError('')
@@ -215,17 +215,38 @@ function AdvancedQuoteFields({ purchase, expanded }: { purchase: boolean; expand
   )
 }
 
-export default function BjList({
-  purchase,
-  template,
-  infoApi,
-  path
-}: {
+type ListProps = {
   purchase: boolean
   template: boolean
   infoApi: string
   path: string
-}) {
+}
+
+export default function BjList({
+  editor: Editor,
+  ...props
+}: ListProps & { editor: ComponentType<{ onSaved: () => void }> }) {
+  const { pathname } = useLocation()
+  const active = pathname === props.path
+  // 直接打开单据时不预加载列表，访问过列表后保留筛选、分页和表格滚动位置。
+  const [visited, setVisited] = useState(active)
+  if (active && !visited) setVisited(true)
+  const [version, setVersion] = useState(0)
+  return (
+    <>
+      {visited && <QuoteList {...props} active={active} version={version} />}
+      {!active && <Editor key={pathname.split('/')[2]} onSaved={() => setVersion((v) => v + 1)} />}
+    </>
+  )
+}
+function QuoteList({
+  purchase,
+  template,
+  infoApi,
+  path,
+  active,
+  version
+}: ListProps & { active: boolean; version: number }) {
   const title = (purchase ? '采购' : '销售') + (template ? '报价模板' : '报价')
   const codeLabel = template ? '模板单号' : '报价单号'
   const nameLabel = template ? '模板名称' : '报价名称'
@@ -233,6 +254,7 @@ export default function BjList({
   const partnerField = purchase ? 'supplierId' : 'customerId'
 
   const navigate = useNavigate()
+  const login = useEffectEvent(() => navigate('/login', { replace: true }))
   const [form] = Form.useForm<Filters>()
   const [expanded, setExpanded] = useState(false)
   const advancedCount = Form.useWatch(
@@ -310,7 +332,7 @@ export default function BjList({
       .catch((reason) => {
         if (signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401) {
-          navigate('/login', { replace: true })
+          login()
           return
         }
         setRows([])
@@ -321,7 +343,7 @@ export default function BjList({
         if (!signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [navigate, query, infoApi, title])
+  }, [query, infoApi, title, version])
 
   const kindName = (id: number) => kinds.rows.find((item) => item.id === id)?.nameCn ?? String(id)
   const partnerName = (id: number) => {
@@ -347,6 +369,7 @@ export default function BjList({
     : query.statusi
   return (
     <section
+      style={active ? undefined : { display: 'none' }}
       className={`${styles.page} ${search.list}`}
       aria-label={template ? title : title + '管理'}
     >
@@ -391,6 +414,9 @@ export default function BjList({
               />
             </Form.Item>
             <div className={search.actions}>
+              <Button type="primary" data-action="query" htmlType="submit">
+                查询
+              </Button>
               <Button
                 onClick={() => {
                   form.resetFields()
@@ -399,8 +425,15 @@ export default function BjList({
               >
                 重置
               </Button>
-              <Button type="primary" htmlType="submit">
-                查询
+              <span aria-hidden="true" className={search.divider} />
+              <Button
+                type="primary"
+                data-action="create"
+                htmlType="button"
+                icon={<PlusOutlined />}
+                onClick={() => navigate(path + '/new')}
+              >
+                新增
               </Button>
               <Button type="link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
                 {expanded ? '收起' : advancedCount ? `展开 (${advancedCount})` : '展开'}
@@ -424,9 +457,6 @@ export default function BjList({
               items={template ? templateTabs : statusTabs}
               onTabClick={(key) => submit(key === 'all' ? undefined : Number(key))}
             />
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate(path + '/new')}>
-              新增
-            </Button>
           </div>
         }
         table={

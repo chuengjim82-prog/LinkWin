@@ -25,7 +25,13 @@ function requireCosts() {
 
 const costs = requireCosts()
 
-type Serv4ItemCostView = { id: number; servItemId: number; feeItemId: number; feeItemNameCn: string; feeItemNameEn: string } & Record<string, unknown>
+type Serv4ItemCostView = {
+  id: number
+  servItemId: number
+  feeItemId: number
+  feeItemNameCn: string
+  feeItemNameEn: string
+} & Record<string, unknown>
 type Page<T> = { items: T[]; total: number }
 type Query = { keyword: string; page: number; size: number }
 const initialQuery: Query = { keyword: '', page: 1, size: 20 }
@@ -89,6 +95,7 @@ function Controls({
         {create && (
           <Button
             type="primary"
+            data-action="create"
             htmlType="button"
             disabled={disabled}
             icon={<PlusOutlined />}
@@ -119,6 +126,7 @@ function Controls({
           />
           <Button
             type="primary"
+            data-action="query"
             htmlType="submit"
             disabled={disabled}
             aria-label={`查询${title}`}

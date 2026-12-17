@@ -22,6 +22,9 @@
   gap: 8px;
   margin-inline-start: auto;
 }
+.searchActions > [data-action='create'] {
+  margin-inline-start: 8px;
+}
 
 .editButton,
 .deleteButton {
@@ -314,6 +317,7 @@
   }
   .searchActions :global(.ant-btn) {
     flex: 1;
+    padding-inline: clamp(4px, 2vw, 15px);
   }
   .editDialog:global(.ant-modal) {
     width: calc(100vw - 16px) !important;

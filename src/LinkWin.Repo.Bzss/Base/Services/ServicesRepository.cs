@@ -1,4 +1,5 @@
 using FreeSql;
+using LinkWin.Core.Dtos;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Bzss.Base;
 using LinkWin.Repository;
@@ -26,9 +27,33 @@ public partial class ServicesRepository : RepositoryBase<Services>, IServicesRep
             x.ServNameId == row.ServNameId && (x.ServItemId == row.ServItemId || x.SortIndex == row.SortIndex));
 
     public Task<Services?> GetAsync(long id) => GetByIdAsync(id);
-    public Task<long> InsertAsync(Services entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(Services entity, Services? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    private async Task RequireUnused(long product)
+    {
+        if (await Fsql.Select<LinkWin.Ent.Bzss.Order.OrderReference>()
+            .AnyAsync(x => x.ServNameId == product && !x.IsDeleted))
+            throw new BusinessException("产品已有订单，变更组成请新建产品");
+    }
+
+    public async Task<long> InsertAsync(Services entity)
+    {
+        await RequireUnused(entity.ServNameId);
+        return await InsertEntityAsync(entity);
+    }
+
+    public async Task<int> UpdateAsync(Services entity, Services? before = null)
+    {
+        if (before == null || before.SortIndex != entity.SortIndex || before.IsActived != entity.IsActived ||
+            before.ServItemId != entity.ServItemId)
+            await RequireUnused(entity.ServNameId);
+        return await UpdateEntityAsync(entity, before);
+    }
+
+    public async Task<int> SoftDeleteAsync(long id)
+    {
+        var row = await GetAsync(id) ?? throw new BusinessException("组成不存在");
+        await RequireUnused(row.ServNameId);
+        return await SoftDeleteByIdAsync(id);
+    }
 
     public async Task<(long total, List<Services> items)> PageAsync(int page, int size, string? keyword, long? itemId, long? nameId)
     {

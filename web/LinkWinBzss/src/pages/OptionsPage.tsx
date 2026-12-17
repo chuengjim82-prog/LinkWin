@@ -96,6 +96,7 @@ function Controls({
       >
         <Button
           type="primary"
+          data-action="create"
           htmlType="button"
           disabled={disabled}
           icon={<PlusOutlined />}
@@ -125,6 +126,7 @@ function Controls({
           />
           <Button
             type="primary"
+            data-action="query"
             htmlType="submit"
             disabled={disabled}
             aria-label={`查询${title}`}

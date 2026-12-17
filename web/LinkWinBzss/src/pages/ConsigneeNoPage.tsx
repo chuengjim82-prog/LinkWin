@@ -457,6 +457,9 @@ export function ConsigneeNoPage() {
               onChange={(event) => setDraft(event.target.value)}
             />
             <div className={styles.searchActions}>
+              <Button ref={queryButtonRef} type="primary" data-action="query" htmlType="submit">
+                查询
+              </Button>
               <Button
                 onClick={() => {
                   setDraft('')
@@ -466,21 +469,17 @@ export function ConsigneeNoPage() {
               >
                 重置
               </Button>
-              <Button ref={queryButtonRef} type="primary" htmlType="submit">
-                查询
+              <Button
+                type="primary"
+                data-action="create"
+                icon={<PlusOutlined aria-hidden />}
+                disabled={loading}
+                onClick={() => setEditing(null)}
+              >
+                新增
               </Button>
             </div>
           </form>
-        }
-        toolbar={
-          <Button
-            type="primary"
-            icon={<PlusOutlined aria-hidden />}
-            disabled={loading}
-            onClick={() => setEditing(null)}
-          >
-            新增
-          </Button>
         }
         table={
           <Table<Row>

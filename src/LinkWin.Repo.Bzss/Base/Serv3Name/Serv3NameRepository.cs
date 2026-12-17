@@ -89,6 +89,10 @@ public partial class Serv3NameRepository : RepositoryBase<Serv3Name>, IServ3Name
             selected.UnionWith(active.Select(x => x.ServItemId));
         }
         var kept = active.Where(x => selected.Contains(x.ServItemId)).ToList();
+        if ((kept.Count != active.Count || kept.Count != selected.Count) &&
+            await Fsql.Select<LinkWin.Ent.Bzss.Order.OrderReference>().WithTransaction(tx)
+                .AnyAsync(x => x.ServNameId == product.Id && !x.IsDeleted))
+            throw new BusinessException("产品已有订单，变更组成请新建产品");
         if (kept.Any(x => x.SortIndex == null) || kept.Select(x => x.SortIndex).Distinct().Count() != kept.Count
             || kept.Select(x => x.ServItemId).Distinct().Count() != kept.Count)
             throw new BusinessException("请先在服务组成中修正重复的基础服务或无效的执行顺序");

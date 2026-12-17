@@ -114,36 +114,48 @@ test('按业务类型独立切换产品、子类型和基础服务', async ({ pa
             { id: 1, code: 'SEA', nameCn: '海运' },
             { id: 2, code: 'ROAD', nameCn: '陆运' }
           ]
-        : [{ id: 11, servKindId, code: 'TEST', nameCn: path + '-' + servKindId }]
+        : [
+            { id: 11, servKindId, code: 'TEST', nameCn: path + '-' + servKindId },
+            { id: 12, servKindId, code: 'OTHER', nameCn: '其他服务' }
+          ]
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
   async function switchCatalog(name) {
-    if (page.viewportSize().width <= 540)
-      await page.getByRole('combobox', { name: '服务分类' }).click()
     await page.getByText(name, { exact: true }).filter({ visible: true }).click()
   }
   await page.goto('/serv-kinds')
-  await expect(page.getByText('serv3-name-1')).toBeVisible()
+  await expect(page.getByRole('article').getByText('serv3-name-1')).toBeVisible()
   const help = page.getByRole('button', { name: '配置说明' })
-  if (page.viewportSize().width >= 1280) {
-    const input = await page.getByPlaceholder('请输入关键字').last().boundingBox()
-    const link = await help.boundingBox()
-    expect(link.x).toBeGreaterThan(input.x + input.width)
-    expect(Math.abs(link.y + link.height / 2 - input.y - input.height / 2)).toBeLessThan(2)
+  const picker = page.getByRole('button', { name: /业务类型.*海运/ })
+  const top = await picker.boundingBox()
+  const link = await help.boundingBox()
+  expect(Math.abs(link.y + link.height / 2 - top.y - top.height / 2)).toBeLessThan(2)
+  const cards = page.getByRole('article')
+  await expect(cards).toHaveCount(2)
+  const first = await cards.nth(0).boundingBox()
+  const second = await cards.nth(1).boundingBox()
+  expect(second.y).toBeGreaterThanOrEqual(first.y + first.height)
+  expect(second.x).toBe(first.x)
+  expect(first.width).toBeGreaterThan((await page.getByRole('main').boundingBox()).width * 0.8)
+  async function checkGuide(title, text) {
+    await help.click()
+    const guide = page.getByRole('dialog', { name: title + '配置说明', exact: true })
+    await expect(guide.getByText(text)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(guide).toBeHidden()
   }
-  await help.click()
-  const guide = page.getByRole('dialog', { name: '产品服务配置说明' })
-  await expect(guide.getByText(/集装箱和散装船都能使用/)).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(guide).toBeHidden()
+  await checkGuide('产品服务', /集装箱和散装船都能使用/)
   await switchCatalog('业务子类型')
-  await expect(page.getByText('serv2-type-1')).toBeVisible()
+  await expect(page.getByRole('article').getByText('serv2-type-1')).toBeVisible()
+  await checkGuide('业务子类型', '如何新增业务子类型')
+  await picker.click()
   await page.getByRole('button', { name: /陆运.*ROAD/ }).click()
   await expect(page.getByText('serv2-type-2')).toBeVisible()
   await switchCatalog('基础服务')
-  await expect(page.getByText('serv4-item-2')).toBeVisible()
+  await expect(page.getByRole('article').getByText('serv4-item-2')).toBeVisible()
+  await checkGuide('基础服务', '如何添加并复用基础服务')
   await page.getByRole('button', { name: '新增基础服务' }).click()
-  await expect(page.getByRole('dialog').getByText(/陆运/)).toBeVisible()
+  await expect(page.getByRole('region', { name: '新增基础服务' }).getByText(/陆运/)).toBeVisible()
 })
 
 test('产品组成一次追加多项基础服务并保留已有组成', async ({ page }) => {
@@ -174,7 +186,19 @@ test('产品组成一次追加多项基础服务并保留已有组成', async ({
       path === 'serv1-kind'
         ? [{ id: 1, nameCn: '海运', code: 'SEA' }]
         : path === 'serv3-name'
-          ? [{ id: 7, servKindId: 1, nameCn: '清派', code: 'CD' }]
+          ? [
+              {
+                id: 7,
+                servKindId: 1,
+                nameCn: '清派',
+                code: 'CD',
+                nameEn: 'Customs clearance and delivery',
+                isActived: true,
+                isSale: true,
+                isBuy: true,
+                sortIndex: 1
+              }
+            ]
           : path === 'serv4-item' && url.searchParams.get('servKindId') === '1'
             ? [
                 { id: 8, servKindId: 1, nameCn: '头程', code: 'FT', isActived: true },
@@ -188,22 +212,26 @@ test('产品组成一次追加多项基础服务并保留已有组成', async ({
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
   await page.goto('/serv-kinds')
-  await page.getByRole('button', { name: /^组\s*成$/ }).click()
+  const compose = page.getByRole('button', { name: /^组\s*成$/ })
+  await expect(compose).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: '删除产品服务 清派' })).toBeInViewport({ ratio: 1 })
+  await compose.click()
   await page.getByRole('button', { name: '新增组成' }).click()
-  const editor = page.getByRole('dialog', { name: '新增产品服务组成' })
-  const submit = editor.locator('.ant-modal-footer .ant-btn-primary')
+  const editor = page.getByRole('region', { name: '新增产品服务组成' })
+  const submit = editor.getByRole('button', { name: /添\s*加/ })
   await expect(submit).toBeDisabled()
   await expect(editor.getByRole('checkbox')).toHaveCount(2)
   await editor.getByText('清关（CC）').click()
   await editor.getByText('派送（DL）').click()
   await submit.click()
   await expect(page.getByText('模拟保存失败')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(editor.getByRole('checkbox', { checked: true })).toHaveCount(2)
   await submit.click()
   await expect(editor).toBeHidden()
-  await expect(page.getByRole('cell', { name: '头程', exact: true })).toBeVisible()
-  await expect(page.getByRole('cell', { name: '清关', exact: true })).toBeVisible()
-  await expect(page.getByRole('cell', { name: '派送', exact: true })).toBeVisible()
+  await expect(page.getByText('头程', { exact: true })).toBeVisible()
+  await expect(page.getByText('清关', { exact: true })).toBeVisible()
+  await expect(page.getByText('派送', { exact: true })).toBeVisible()
   expect(requests).toEqual([
     [9, 10],
     [9, 10]
@@ -211,7 +239,7 @@ test('产品组成一次追加多项基础服务并保留已有组成', async ({
   await expect(page.getByRole('button', { name: '新增组成' })).toBeDisabled()
   await page.getByRole('button', { name: '编辑产品服务组成 清关' }).click()
   await expect(
-    page.getByRole('dialog', { name: '编辑产品服务组成' }).getByRole('spinbutton')
+    page.getByRole('region', { name: '编辑产品服务组成' }).getByRole('spinbutton')
   ).toHaveValue('5')
 })
 
@@ -225,6 +253,119 @@ for (const [title, routePath, parentKey] of [
   const quote = parentKey.endsWith('InfoId')
   const itemPath = quote ? 'bj-items' : 'bj-tpl-items'
   const infoPath = quote ? 'bj-infos' : 'bj-tpl-infos'
+  test(title + '返回原页保留筛选且不重查', async ({ page }) => {
+    const reads = []
+    const row = { id: 7, bjName: title, bjCode: 'T7', servKindId: 1, isActived: true, statusi: 1 }
+    await page.route('**/{bzss,base}/api/**', (route) => {
+      const path = new URL(route.request().url()).pathname
+      if (path.includes('/auth/')) return route.fallback()
+      const search = path.endsWith('/search')
+      const info = path.endsWith('/' + infoPath + '/7')
+      if (search || info || path.endsWith('/' + itemPath)) reads.push(path)
+      return route.fulfill({
+        json: { code: 0, data: info ? row : { items: search ? [row] : [], total: search ? 1 : 0 } }
+      })
+    })
+    await page.goto('/' + routePath)
+    const edit = page.getByRole('button', { name: '编辑', exact: true })
+    await expect(edit).toBeVisible()
+    const draft = page.getByRole('textbox', { name: quote ? '报价名称' : '模板名称' })
+    await draft.fill('筛选草稿')
+    const initial = reads.length
+    const back = page.getByRole('button', { name: '返回列表' })
+    await page.locator('[data-action="create"]').click()
+    await back.click()
+    await expect(draft).toHaveValue('筛选草稿')
+    await edit.click()
+    const add = page.getByRole('button', { name: '新增报价明细' })
+    await expect(add).toBeEnabled()
+    const loaded = reads.length
+    await add.click()
+    await page.getByRole('button', { name: quote ? '返回报价单' : '返回模板' }).click()
+    await expect(add).toBeEnabled()
+    await back.click()
+    await expect(draft).toHaveValue('筛选草稿')
+    await expect(edit).toBeVisible()
+    expect(reads.filter((p) => p.endsWith('/search'))).toHaveLength(initial)
+    expect(reads).toHaveLength(loaded)
+  })
+  test(title + '独立编辑页取消、刷新和保存', async ({ page }) => {
+    const path = '/' + routePath + '/7'
+    const record = {
+      id: 7,
+      bjCode: 'T7',
+      bjName: title,
+      servKindId: 1,
+      isActived: true,
+      [purchase ? 'supplierId' : 'customerId']: 2,
+      [purchase ? 'cgBjTplId' : 'xsBjTplId']: 3,
+      currency: 'CNY',
+      settType: 'Ticket',
+      statusi: 1,
+      statuss: '草稿',
+      quoDate: '2026-12-01',
+      begDate: '2026-12-01',
+      endDate: '2026-12-31'
+    }
+    const writes = []
+    const reads = []
+    await page.route('**/{bzss,base}/api/**', (route) => {
+      const url = new URL(route.request().url())
+      if (url.pathname.includes('/auth/')) return route.fallback()
+      if (
+        route.request().method() === 'GET' &&
+        (url.pathname.endsWith('/' + infoPath + '/7') || url.pathname.endsWith('/' + itemPath))
+      )
+        reads.push(url.pathname)
+      const ok = (data) => route.fulfill({ json: { code: 0, data } })
+      if (url.pathname.endsWith('/' + infoPath + '/7')) {
+        if (route.request().method() === 'PUT') {
+          const body = route.request().postDataJSON()
+          writes.push(body)
+          Object.assign(record, body)
+        }
+        return ok(record)
+      }
+      return ok({ items: [], total: 0 })
+    })
+    await page.goto(path)
+    const edit = page.getByRole('button', { name: '编辑资料' })
+    await expect(edit).toBeEnabled()
+    const initialReads = reads.length
+    expect(initialReads).toBeGreaterThanOrEqual(2)
+    await edit.click()
+    await expect(page).toHaveURL(path + '/edit')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    const name = page.getByLabel(quote ? '报价名称' : '模板名称')
+    await name.fill('直接返回')
+    await page.getByRole('button', { name: quote ? '返回报价单' : '返回模板' }).click()
+    await expect(edit).toBeEnabled()
+    await edit.click()
+    await expect(name).toHaveValue(title)
+    await name.fill('未保存')
+    await page.getByRole('button', { name: /取\s*消/ }).click()
+    await expect(page).toHaveURL(path)
+    await edit.click()
+    await expect(name).toHaveValue(title)
+    expect(writes).toHaveLength(0)
+    expect(reads).toHaveLength(initialReads)
+    await page.reload()
+    await expect(name).toHaveValue(title)
+    const afterReload = reads.length
+    const save = page.getByRole('button', { name: '保存修改' })
+    await expect(save).toBeInViewport()
+    expect(
+      await page.locator('main').evaluate((el) => el.scrollWidth - el.clientWidth)
+    ).toBeLessThanOrEqual(1)
+    await name.fill('已修改')
+    await save.click()
+    await expect(page).toHaveURL(path)
+    await expect(page.getByRole('heading', { name: '已修改' })).toBeVisible()
+    expect(writes).toMatchObject([{ bjName: '已修改', bjCode: 'T7', servKindId: 1 }])
+    await edit.click()
+    await expect(name).toHaveValue('已修改')
+    expect(reads).toHaveLength(afterReload)
+  })
   test(title + '分别保存业务子类型和产品，同一产品可用于不同子类型', async ({ page }) => {
     const writes = []
     const kind = { servKindId: 1, isActived: true }
@@ -320,3 +461,68 @@ for (const [title, routePath, parentKey] of [
     await expect(dialog.getByText('清派', { exact: true })).toHaveCount(0)
   })
 }
+
+test('服务新增和编辑使用页面，支持返回、刷新和保存', async ({ page }) => {
+  const writes = []
+  await page.route('**/bzss/api/base/serv**', (route) => {
+    const req = route.request()
+    if (req.method() !== 'GET') {
+      writes.push([req.method(), req.postDataJSON()])
+      return route.fulfill({ json: { code: 0, data: 9 } })
+    }
+    const kind = req.url().includes('serv1-kind')
+    const items = [
+      {
+        id: kind ? 1 : 9,
+        servKindId: 1,
+        code: kind ? 'HY' : 'CD',
+        nameCn: kind ? '海运' : '清派',
+        nameEn: kind ? 'Sea' : 'Delivery',
+        sortIndex: 1,
+        isActived: true
+      }
+    ]
+    return route.fulfill({ json: { code: 0, data: { items, total: 1 } } })
+  })
+  await page.goto('/serv-kinds')
+  const button = (name) => page.getByRole('button', { name })
+  const heading = (name) => page.getByRole('heading', { name })
+  const save = button(/^保\s*存$/)
+  await button('新增产品服务').click()
+  await expect(heading('新增产品服务')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(save).toBeInViewport({ ratio: 1 })
+  await save.click()
+  await expect(page.getByText('请填写编码')).toBeVisible()
+  await page.getByPlaceholder('请输入编码').fill('EXP')
+  await page.getByPlaceholder('请输入中文名').fill('快运')
+  await page.getByPlaceholder('请输入英文名').fill('Express')
+  await save.click()
+  await button('编辑产品服务 清派').click()
+  await page.reload()
+  await expect(page.getByPlaceholder('请输入编码')).toHaveValue('CD')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByPlaceholder('请输入中文名').fill('清关派送')
+  await save.click()
+  await expect(button('新增产品服务')).toBeVisible()
+  expect(writes).toEqual([
+    ['POST', expect.objectContaining({ servKindId: 1, code: 'EXP' })],
+    ['PUT', expect.objectContaining({ nameCn: '清关派送' })]
+  ])
+  for (const title of ['基础服务', '业务子类型']) {
+    await page.getByText(title, { exact: true }).filter({ visible: true }).click()
+    await button('编辑' + title + ' 清派').click()
+    await expect(heading('编辑' + title)).toBeVisible()
+    await page.goBack()
+    await button('新增' + title).click()
+    await expect(heading('新增' + title)).toBeVisible()
+    await button(/^取\s*消$/).click()
+  }
+  await button(/业务类型.*海运/).click()
+  await button('编辑业务类型 海运').click()
+  await expect(heading('编辑业务类型')).toBeVisible()
+  await button(/^返\s*回$/).click()
+  await button('新增业务类型').click()
+  await expect(heading('新增业务类型')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})

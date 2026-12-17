@@ -90,7 +90,7 @@ test('品牌、主题、首页及导航在深浅模式和窄屏下保持一致',
     await expect(
       page.getByRole('heading', { name: '首页', exact: true, includeHidden: true })
     ).toHaveCount(0)
-    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /lw-mark\.png/)
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /lw-mark\.svg/)
     const home = page.getByRole('region', { name: '首页' })
     await expect(home.getByRole('heading', { name: /欢迎，/ })).toBeVisible()
     await expect(home.getByRole('button', { name: '用户', exact: true })).toBeVisible()

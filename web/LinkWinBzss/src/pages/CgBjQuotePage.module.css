@@ -58,7 +58,8 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .actions :global(.ant-btn-link) {
@@ -66,18 +67,23 @@
   gap: 4px;
 }
 
-.actions :global(.anticon) {
+.divider {
+  height: 18px;
+  border-inline-start: 1px solid var(--ant-color-border);
+}
+
+.actions :global(.ant-btn-link .anticon) {
   font-size: 11px;
 }
 
-/* 仅本页的工具区横跨表格，用同一条分隔线承接状态页签和新增操作。 */
+/* 状态页签横跨表格。 */
 .list div:has(> .toolbar) {
   width: 100%;
   min-width: 0;
 }
 
 .toolbar :global(.ant-tabs-nav) {
-  margin: 0 0 10px;
+  margin: 0;
 }
 
 .toolbar :global(.ant-tabs-tab) {
@@ -108,7 +114,8 @@
   }
 
   .actions :global(.ant-btn:not(.ant-btn-link)) {
-    flex: 1;
+    padding-inline: 6px;
+    flex: 1 0 auto;
   }
 }
 

@@ -38,6 +38,8 @@ public partial class Serv1KindService : IServ1KindService
     public async Task UpdateAsync(long id, Serv1KindUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        if (e.Code == "HY" && dto.Code != e.Code && await _repo.HasChildrenAsync(id))
+            throw new BusinessException("海运已配置子类型或产品，无法更改编码");
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;

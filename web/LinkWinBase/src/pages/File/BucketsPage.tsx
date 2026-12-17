@@ -244,6 +244,9 @@ export default function BucketsPage() {
               onChange={(event) => setDraft(event.target.value)}
             />
             <div className={styles.searchActions ?? ''}>
+              <Button type="primary" data-action="query" htmlType="submit">
+                查询
+              </Button>
               <Button
                 onClick={() => {
                   setDraft('')
@@ -253,16 +256,16 @@ export default function BucketsPage() {
               >
                 重置
               </Button>
-              <Button type="primary" htmlType="submit">
-                查询
+              <Button
+                type="primary"
+                data-action="create"
+                icon={<PlusOutlined />}
+                onClick={openCreate}
+              >
+                添加存储桶
               </Button>
             </div>
           </form>
-        }
-        toolbar={
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            添加存储桶
-          </Button>
         }
         tableViewportRef={viewportRef}
         table={

@@ -424,7 +424,7 @@ function List({
             />
           )
         )}
-        <Button type="primary" htmlType="submit">
+        <Button type="primary" data-action="query" htmlType="submit">
           查询
         </Button>
         <Button onClick={() => apply(new URLSearchParams({ r: Date.now().toString() }))}>

@@ -3,7 +3,6 @@
   flex: 1 1 0;
   flex-direction: column;
   width: 100%;
-  gap: 12px;
   min-height: min-content;
   padding-bottom: 0;
 }
@@ -13,8 +12,12 @@
   padding: 12px;
   background: var(--app-surface);
   border: 0;
-  border-radius: 8px;
+  border-radius: 8px 8px 0 0;
   overflow: clip;
+}
+
+.controlsPanel + .tablePanel {
+  border-radius: 0 0 8px 8px;
 }
 
 .tablePanel {
@@ -118,9 +121,6 @@
   margin-inline-start: 0;
 }
 @media (max-width: 767px) {
-  .container {
-    gap: 12px;
-  }
   .paginationBar {
     padding: 12px;
   }

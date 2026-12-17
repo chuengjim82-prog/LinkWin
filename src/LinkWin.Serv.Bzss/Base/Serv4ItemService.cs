@@ -45,7 +45,7 @@ public partial class Serv4ItemService : IServ4ItemService
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
         await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
-        if (e.ServKindId != dto.ServKindId) await RequireNoCompositionAsync(id);
+        if (e.ServKindId != dto.ServKindId || e.Code != dto.Code) await RequireNoCompositionAsync(id);
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;
@@ -61,6 +61,6 @@ public partial class Serv4ItemService : IServ4ItemService
     private async Task RequireNoCompositionAsync(long id)
     {
         if (await _repo.HasCompositionAsync(id))
-            throw new BusinessException("基础服务已被产品引用，无法删除或更换业务类型");
+            throw new BusinessException("基础服务已被产品引用，无法删除、改编码或更换业务类型");
     }
 }

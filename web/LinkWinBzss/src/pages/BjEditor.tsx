@@ -1,0 +1,204 @@
+import type { ReactNode } from 'react'
+import { Button, Empty, Space, Popconfirm, Spin } from 'antd'
+import {
+  ArrowLeftOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  PlusOutlined,
+  FileTextOutlined
+} from '@ant-design/icons'
+import type { ItemValues } from './BjItemFields'
+import view from './CgBjTemplatePage.module.css'
+import styles from './BjTemplatePage.module.css'
+
+type Option = { id: number; nameCn: string }
+type Summary = {
+  bjName: string
+  bjCode: string
+  remark?: string
+  isActived?: boolean
+  statuss?: string
+}
+type Props<T> = {
+  title: string
+  purchase: boolean
+  template: boolean
+  saved?: Summary
+  kindName?: string | number
+  extra?: ReactNode
+  review?: () => void
+  items: T[]
+  types: Option[]
+  products: Option[]
+  fees: Option[]
+  loading: boolean
+  loadFailed: boolean
+  blocked: boolean
+  saving: boolean
+  back: () => void
+  retry: () => void
+  openNewItem: () => void
+  setItemEditing: (row: T) => void
+  removeItem: (row: T) => Promise<void>
+  editInfo: () => void
+  children: ReactNode
+}
+
+export default function BjEditor<T extends ItemValues & { id: number }>({
+  title,
+  purchase,
+  template,
+  saved,
+  kindName,
+  extra,
+  review,
+  items,
+  types,
+  products,
+  fees,
+  loading,
+  loadFailed,
+  blocked,
+  saving,
+  back,
+  retry,
+  openNewItem,
+  setItemEditing,
+  removeItem,
+  editInfo,
+  children
+}: Props<T>) {
+  const banner = [
+    view.summary,
+    styles.banner,
+    purchase ? styles.purchase : styles.sales,
+    template ? '' : styles.quote
+  ].join(' ')
+  return (
+    <section className={view.editor} aria-label={'编辑' + title}>
+      <div className={banner}>
+        <div className={view.head}>
+          <Button type="text" icon={<ArrowLeftOutlined />} onClick={back}>
+            返回列表
+          </Button>
+          <span className={view.caption}>{title}</span>
+          <Button icon={<EditOutlined />} disabled={blocked} onClick={editInfo}>
+            编辑资料
+          </Button>
+        </div>
+        <h1>{saved?.bjName || (loadFailed ? '加载失败' : '正在加载…')}</h1>
+        {saved && (
+          <>
+            <div className={view.meta}>
+              <span
+                className={
+                  saved.isActived || saved.statuss === '待审核' ? view.active : view.inactive
+                }
+              >
+                {template ? (saved.isActived ? '已启用' : '已停用') : saved.statuss}
+              </span>
+              <span>{kindName}</span>
+              <span className={view.code}>{saved.bjCode}</span>
+            </div>
+            {extra && <div className={view.facts}>{extra}</div>}
+            {saved.remark && <p className={view.note}>{saved.remark}</p>}
+            {review && (
+              <div className={view.review}>
+                <Button type="primary" disabled={blocked} loading={saving} onClick={review}>
+                  提交审核
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <div className={view.head}>
+        <h2>报价明细</h2>
+        {!loading && !loadFailed && <span className={view.count}>{items.length} 项</span>}
+        <Button
+          type="primary"
+          data-action="create"
+          icon={<PlusOutlined />}
+          disabled={blocked}
+          onClick={openNewItem}
+        >
+          新增报价明细
+        </Button>
+      </div>
+      {loading ? (
+        <Spin className={view.empty} />
+      ) : loadFailed ? (
+        <Empty className={view.empty} description="报价资料加载失败">
+          <Button onClick={retry}>重新加载</Button>
+        </Empty>
+      ) : !items.length ? (
+        <div className={view.empty}>
+          <FileTextOutlined className={view.document} />
+          <h3>暂无报价明细</h3>
+          <p>添加产品服务、费用项目和对应的计价区间</p>
+          <Button type="link" icon={<PlusOutlined />} disabled={blocked} onClick={openNewItem}>
+            添加第一条明细
+          </Button>
+        </div>
+      ) : (
+        <ol className={view.list}>
+          {items.map((row, index) => (
+            <li key={row.id} className={view.card}>
+              <span className={view.index}>{String(index + 1).padStart(2, '0')}</span>
+              <div className={view.service}>
+                <strong>
+                  {products.find((p) => p.id === row.servNameId)?.nameCn ?? row.servNameId}
+                </strong>
+                <small>
+                  {types.find((t) => t.id === row.servTypeId)?.nameCn ?? row.servTypeId} ·{' '}
+                  {fees.find((f) => f.id === row.feeItemId)?.nameCn ?? row.feeItemId}
+                </small>
+              </div>
+              <div className={view.qty}>
+                <span>
+                  数量 {row.begQty} – {row.endQty} {row.unit}
+                </span>
+                <small>
+                  {row.withTax ? '含税' : '未含税'} · 税率 {row.taxRate} ·{' '}
+                  {row.isPayOn ? '代缴' : '非代缴'}
+                </small>
+              </div>
+              <div className={view.price}>
+                <strong>
+                  {row.price?.toLocaleString('zh-CN', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 3
+                  })}
+                </strong>
+                <small>
+                  币种 {row.currency} / {row.unit}
+                </small>
+              </div>
+              <Space size={2} className={view.actions}>
+                <Button
+                  type="text"
+                  aria-label="编辑明细"
+                  title="编辑明细"
+                  icon={<EditOutlined />}
+                  onClick={() => setItemEditing(row)}
+                />
+                <Popconfirm title="确认删除这条明细？" onConfirm={() => removeItem(row)}>
+                  <Button
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    aria-label="删除明细"
+                    title="删除明细"
+                  />
+                </Popconfirm>
+              </Space>
+              {row.remark && <p className={view.remark}>{row.remark}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {children}
+    </section>
+  )
+}

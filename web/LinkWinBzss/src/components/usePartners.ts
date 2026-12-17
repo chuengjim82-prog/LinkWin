@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffectEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { message } from 'antd'
 import { api, ApiError } from '@/api'
@@ -15,6 +15,7 @@ function pageOf(kind: Kind, params: URLSearchParams) {
 // 只查询当前页引用的名称。分批控制 URL 长度，编辑页也可回显不在首屏的选项。
 export function usePartners(kind: Kind, ids: number[]) {
   const navigate = useNavigate()
+  const login = useEffectEvent(() => navigate('/login', { replace: true }))
   const key = [...new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0))]
     .sort((a, b) => a - b)
     .join(',')
@@ -35,18 +36,19 @@ export function usePartners(kind: Kind, ids: number[]) {
       })
       .catch((error) => {
         if (cancelled) return
-        if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
+        if (error instanceof ApiError && error.status === 401) login()
         else message.error('客户或供应商名称加载失败')
       })
     return () => {
       cancelled = true
     }
-  }, [kind, key, navigate])
+  }, [kind, key])
   return result?.key === key ? result.items : []
 }
 
 export function usePartnerSearch(kind: Kind, value?: number) {
   const navigate = useNavigate()
+  const login = useEffectEvent(() => navigate('/login', { replace: true }))
   const selected = usePartners(kind, value ? [value] : [])
   const [query, setQuery] = useState({ keyword: '', page: 1 })
   const [result, setResult] = useState<{
@@ -76,8 +78,7 @@ export function usePartnerSearch(kind: Kind, value?: number) {
           })
           .catch((error) => {
             if (cancelled) return
-            if (error instanceof ApiError && error.status === 401)
-              navigate('/login', { replace: true })
+            if (error instanceof ApiError && error.status === 401) login()
             else setResult({ query, items: [], total: 0, failed: true })
           })
       },
@@ -87,7 +88,7 @@ export function usePartnerSearch(kind: Kind, value?: number) {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [kind, query, navigate])
+  }, [kind, query])
   const rows = result?.query.keyword === query.keyword ? result.items : []
   const items = new Map([...selected, ...rows].map((row) => [row.id, row]))
   const label = kind === 'supplier' ? '供应商' : '客户'

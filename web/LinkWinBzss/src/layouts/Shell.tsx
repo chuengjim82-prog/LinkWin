@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Drawer, Layout, Menu, message } from 'antd'
 import type { MenuProps } from 'antd'
@@ -25,7 +25,7 @@ import {
   TeamOutlined
 } from '@ant-design/icons'
 import useMediaQuery from '@/components/useMediaQuery'
-import mark from '@/assets/lw-mark.png'
+import mark from '@/assets/lw-mark.svg'
 import { api } from '@/api'
 
 import { findResource } from '@/resources'
@@ -34,6 +34,7 @@ import HeaderBar from './HeaderBar'
 import styles from '@shared/layouts/BasicLayout.module.css'
 
 const HomePage = lazy(() => import('@/pages/HomePage'))
+const SeaOrders = lazy(() => import('@/pages/sea/SeaOrders'))
 const OptionsPage = lazy(() =>
   import('@/pages/OptionsPage').then((m) => ({ default: m.OptionsPage }))
 )
@@ -186,6 +187,18 @@ function toMenuItem(node: MenuNode): NonNullable<MenuProps['items']>[number] {
 export function Shell() {
   const navigate = useNavigate()
   const location = useLocation()
+  const content = useRef<HTMLElement>(null)
+  const offsets = useRef(new Map<string, number>())
+  const pathname = location.pathname
+  useLayoutEffect(() => {
+    // 仅保留当前路径的上级页面位置，重新打开子页时从顶部开始。
+    const positions = offsets.current
+    const top = positions.get(pathname) ?? 0
+    for (const path of positions.keys()) {
+      if (!pathname.startsWith(path + '/')) positions.delete(path)
+    }
+    content.current?.scrollTo(0, top)
+  }, [pathname])
   const session = readSession()
   const token = session?.token
   const [collapsed, setCollapsed] = useState(false)
@@ -197,7 +210,9 @@ export function Shell() {
   const [seededMenus, setSeededMenus] = useState<MenuNode[]>([])
   const [expandedChain, setExpandedChain] = useState<MenuNode[]>([])
   const collapsedNavigation = !isMobile && collapsed
-  const chain = useMemo(() => findChain(menus, location.pathname), [menus, location.pathname])
+  const creatingSeaOrder = location.pathname === '/sea-orders/new'
+  const menuPath = creatingSeaOrder ? '/sea-orders' : location.pathname
+  const chain = useMemo(() => findChain(menus, menuPath), [menus, menuPath])
 
   // 菜单第一次到达时展开全部目录。之后只补当前页的父级，手动收起的目录保持收起。
   if (seededMenus !== menus || expandedChain !== chain) {
@@ -236,7 +251,7 @@ export function Shell() {
 
   if (!session) return <Navigate to="/login" replace />
 
-  const key = location.pathname.replace(/^\//, '')
+  const key = menuPath.replace(/^\//, '')
   const resource = findResource(key)
   const templatePage = key === 'bj-templates' || key.startsWith('bj-templates/')
   const cgTemplatePage = key === 'cg-bj-templates' || key.startsWith('cg-bj-templates/')
@@ -244,23 +259,28 @@ export function Shell() {
   const quotePage = key === 'bj-quotes' || key.startsWith('bj-quotes/')
   const consigneePage = key === 'consignees'
   const consigneeNoPage = key === 'consignee-nos'
-  const title = cgQuotePage
-    ? '采购报价管理'
-    : cgTemplatePage
-      ? '采购报价模板'
-      : quotePage
-        ? '销售报价管理'
-        : templatePage
-          ? '销售报价模板'
-          : consigneePage
-            ? '提单收件人'
-            : consigneeNoPage
-              ? '清关授权码'
-              : key === 'options'
-                ? '选项管理'
-                : key === 'serv-kinds'
-                  ? '产品服务'
-                  : resource?.title
+  const title =
+    key === 'sea-orders'
+      ? creatingSeaOrder
+        ? '新增海运订单'
+        : '海运订单管理'
+      : cgQuotePage
+        ? '采购报价管理'
+        : cgTemplatePage
+          ? '采购报价模板'
+          : quotePage
+            ? '销售报价管理'
+            : templatePage
+              ? '销售报价模板'
+              : consigneePage
+                ? '提单收件人'
+                : consigneeNoPage
+                  ? '清关授权码'
+                  : key === 'options'
+                    ? '选项管理'
+                    : key === 'serv-kinds'
+                      ? '产品服务'
+                      : resource?.title
   const navigation = (
     <Menu
       className={styles.menu}
@@ -276,7 +296,7 @@ export function Shell() {
               ? '/bj-quotes'
               : templatePage
                 ? '/bj-templates'
-                : location.pathname
+                : menuPath
       ]}
       openKeys={collapsedNavigation ? popupOpenKeys : openKeys}
       onOpenChange={collapsedNavigation ? setPopupOpenKeys : setOpenKeys}
@@ -325,7 +345,11 @@ export function Shell() {
             }}
             breadcrumb={title ? [{ title }] : undefined}
           />
-          <Content className={styles.content}>
+          <Content
+            ref={content}
+            className={styles.content}
+            onScroll={(event) => offsets.current.set(pathname, event.currentTarget.scrollTop)}
+          >
             <Suspense fallback={<span role="status">正在加载…</span>}>
               {key === 'home' ? (
                 <HomePage
@@ -346,6 +370,8 @@ export function Shell() {
                 <ConsigneePage />
               ) : consigneeNoPage ? (
                 <ConsigneeNoPage />
+              ) : key === 'sea-orders' ? (
+                <SeaOrders creating={creatingSeaOrder} />
               ) : key === 'options' ? (
                 <OptionsPage />
               ) : key === 'serv-kinds' ? (

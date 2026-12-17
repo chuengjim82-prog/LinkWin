@@ -20,6 +20,8 @@ builder.Services.AddLinkWinDatabase(config, DbKeys.Bzss);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddLinkWinLogs(config, DbKeys.Bzss);
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
+builder.Services.AddScoped<LinkWin.Repo.Bzss.Order.SeaRepository>();
+builder.Services.AddScoped<LinkWin.Serv.Bzss.Order.SeaOrderService>();
 
 builder.Services.AddLinkWinRepositories(typeof(OptionKindRepository).Assembly);
 builder.Services.AddLinkWinServices(typeof(OptionKindService).Assembly);

@@ -1,4 +1,4 @@
--- 海运订单列表设计稿。依赖 OrderDesign.md 中拟建的订单表。
+-- 海运订单列表，一单一行。
 CREATE OR ALTER VIEW dbo.vw_Order_BaseInfoHy
 AS
 WITH Boxes AS (
@@ -12,14 +12,9 @@ WITH Boxes AS (
     FROM dbo.tb_OdrHy_Container
     WHERE IsDeleted = 0
     GROUP BY OrderId
-), Invoices AS (
-    SELECT OrderId, COUNT(*) AS InvoiceCount
-    FROM dbo.tb_Order_Invoice
-    WHERE IsDeleted = 0
-    GROUP BY OrderId
 ), Goods AS (
     SELECT OrderId, COUNT(*) AS GoodsLineCount
-    FROM dbo.tb_OdrHy__GoodsInfo
+    FROM dbo.tb_OdrHy_GoodsInfo
     WHERE IsDeleted = 0
     GROUP BY OrderId
 )
@@ -37,7 +32,7 @@ SELECT o.Id, o.OrderNo, o.OrderDate, o.CustomerId, c.NameCn AS CustomerName,
        COALESCE(b.ReturnedCount, 0) AS ReturnedCount,
        COALESCE(b.ReturnedPortCount, 0) AS ReturnedPortCount,
        COALESCE(b.ClosedCount, 0) AS ClosedCount,
-       COALESCE(i.InvoiceCount, 0) AS InvoiceCount,
+       i.Id AS InvoiceId, i.InvoiceNo, i.InvoiceDate, i.Currency AS InvoiceCurrency, i.TtlAmount AS InvoiceAmount,
        COALESCE(g.GoodsLineCount, 0) AS GoodsLineCount
 FROM dbo.tb_Order_BaseInfo AS o
 JOIN dbo.tb_Base_Serv1Kind AS k ON k.Id = o.ServKindId AND k.Code = 'HY'
@@ -46,7 +41,7 @@ LEFT JOIN dbo.tb_Base_Serv2Type AS t ON t.Id = o.ServTypeId
 LEFT JOIN dbo.tb_Base_Serv3Name AS p ON p.Id = o.ServNameId
 LEFT JOIN dbo.tb_Order_Waybill AS w ON w.OrderId = o.Id AND w.IsDeleted = 0
 LEFT JOIN Boxes AS b ON b.OrderId = o.Id
-LEFT JOIN Invoices AS i ON i.OrderId = o.Id
+LEFT JOIN dbo.tb_Order_Invoice AS i ON i.OrderId = o.Id AND i.IsDeleted = 0
 LEFT JOIN Goods AS g ON g.OrderId = o.Id
 WHERE o.IsDeleted = 0;
 GO

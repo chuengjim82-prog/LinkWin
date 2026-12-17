@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 234" fill="#0644ef">
+  <title>LinkWin</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      svg { fill: #669aff; }
+    }
+  </style>
+  <path d="M89 0h67L90 172h205l-24 62H0Z"/>
+  <path d="M161 0h55l20 85 54-83h23l32 83 36-85h58l-69 178h-49l-28-81-52 81h-35Z"/>
+  <path fill="#0024a8" d="M204 172h91l-24 62q-27-35-67-62Z"/>
+</svg>

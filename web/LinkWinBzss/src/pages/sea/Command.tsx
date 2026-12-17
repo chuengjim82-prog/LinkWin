@@ -1,0 +1,391 @@
+import { useState } from 'react'
+import {
+  Alert,
+  AutoComplete,
+  Button,
+  Checkbox,
+  DatePicker,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Select,
+  message
+} from 'antd'
+import dayjs from 'dayjs'
+import { ensureBucketName, uploadFormFile } from '@/api/formFile'
+import {
+  actions,
+  boxActions,
+  choices,
+  fields,
+  isDelivery,
+  labels,
+  option,
+  post,
+  source,
+  type Detail,
+  type Options,
+  type Row
+} from './model'
+import styles from './Sea.module.css'
+
+export type Edit = { action: string; row?: Row; box?: Row; doc?: string }
+export default function Command({
+  edit,
+  d,
+  o,
+  close,
+  saved
+}: {
+  edit: Edit
+  d?: Detail
+  o: Options
+  close: () => void
+  saved: (id: number) => void
+}) {
+  const { action: a, row, box, doc } = edit
+  const [form] = Form.useForm()
+  const [busy, setBusy] = useState(false)
+  const [file, setFile] = useState<File>()
+  const [requestId] = useState(
+    () =>
+      crypto.randomUUID?.() ??
+      'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) =>
+        (
+          (crypto.getRandomValues(new Uint8Array(1))[0] & (c === 'x' ? 15 : 3)) |
+          (c === 'x' ? 0 : 8)
+        ).toString(16)
+      )
+  )
+  const [uploaded, setUploaded] = useState<number>()
+  const [additional, setAdditional] = useState<number[]>([])
+  const candidates =
+    d && ['inspect', 'release'].includes(a)
+      ? d.boxes.filter((x) => x.Id !== box?.Id && boxActions(d, x).includes(a))
+      : []
+  const delivery = isDelivery(d)
+  const spec =
+    a === 'instruct'
+      ? delivery
+        ? 'InstructedAt* DeliveryAddress* ReceiverName ReceiverPhone LastReturnDay'
+        : 'InstructedAt* PickupMode*'
+      : a === 'dispatch'
+        ? fields.changeTruck +
+          ' DeliveryStartTime*' +
+          (box?.Statusi === 55 ? ' StorageOutTime*' : '')
+        : fields[a] || ''
+  const entries = spec.split(' ').filter(Boolean)
+  const split = box?.Statusi === 0 && ['inspect', 'release', 'sign'].includes(a)
+  const defaults: Record<string, unknown> = {
+    OrderDate: dayjs(),
+    Currency: d?.invoice?.Currency || 'SAR',
+    Direction: 1,
+    Quantity: 1,
+    ClearanceMode: 1,
+    ...box,
+    ...row
+  }
+  if (a === 'file' || a === 'fee' || a === 'goods')
+    defaults.ContainerId = row?.ContainerId ?? box?.Id ?? undefined
+  if (a === 'file') defaults.DocType = doc
+  if (typeof defaults.IsPaymentVoucher === 'boolean')
+    defaults.IsPaymentVoucher = String(defaults.IsPaymentVoucher)
+  if (a === 'dispatch') {
+    for (const key of ['SupplierId', 'Plate', 'Driver', 'Phone'])
+      defaults['Delivery' + key] = box?.['Pickup' + key]
+  }
+  const isDate = (k: string) => k.endsWith('Date') || k === 'LastReturnDay'
+  const isTime = (k: string) => k.endsWith('At') || k.endsWith('Time') || k === 'ETD' || k === 'ETA'
+  for (const field of entries) {
+    const k = field.replace('*', '')
+    if (isDate(k) || isTime(k))
+      defaults[k] = defaults[k]
+        ? dayjs(String(defaults[k]))
+        : field.endsWith('*') && !k.includes('Appointment')
+          ? dayjs()
+          : undefined
+  }
+  const docs = [
+    ...new Set([
+      ...(d?.documents.map((x) => String(x.FileNameCn)) || []),
+      '提单',
+      '箱单',
+      '发票',
+      'SCOC',
+      'Fasha 授权',
+      ...(o.requiredDocuments || []),
+      '报关单',
+      '港口放行单',
+      '空柜还柜卡',
+      '签收凭证',
+      '还柜凭证'
+    ])
+  ]
+  function input(k: string) {
+    const rows = source(k, o, d)
+    if (rows)
+      return (
+        <Select
+          allowClear
+          showSearch={{ optionFilterProp: 'label' }}
+          placeholder="请选择"
+          options={rows.map((r) => ({
+            ...option(r),
+            disabled:
+              k === 'ServNameId' &&
+              (!r.IsSale || !r.IsActived || !String(r.Parts).split(',').includes('HYCG'))
+          }))}
+        />
+      )
+    if (choices[k])
+      return (
+        <Select
+          allowClear
+          options={choices[k]
+            .filter(([v]) => k !== 'ClearanceMode' || v !== 3 || delivery)
+            .map(([value, label]) => ({ value, label }))}
+        />
+      )
+    if (k === 'DocType')
+      return (
+        <AutoComplete options={docs.map((value) => ({ value }))} placeholder="选择或输入资料名称" />
+      )
+    if (k === 'NeedReturn' || k === 'IsPaymentVoucher')
+      return (
+        <Select
+          options={[
+            { label: '是', value: 'true' },
+            { label: '否', value: 'false' }
+          ]}
+        />
+      )
+    if (isTime(k) || isDate(k))
+      return (
+        <DatePicker
+          showTime={isTime(k)}
+          format={isTime(k) ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD'}
+          style={{ width: '100%' }}
+        />
+      )
+    if (
+      k.endsWith('Id') ||
+      [
+        'Packages',
+        'LineNo',
+        'Quantity',
+        'UnitPrice',
+        'Price',
+        'TaxRate',
+        'Amount',
+        'TtlAmount',
+        'GrossWeight',
+        'GWeight',
+        'NWeight',
+        'Measurement',
+        'Volume'
+      ].includes(k)
+    )
+      return <InputNumber min={0} style={{ width: '100%' }} />
+    return <Input allowClear maxLength={500} />
+  }
+  async function submit() {
+    const values = await form.validateFields().catch(() => null)
+    if (!values || busy) return
+    if (a === 'file' && !file) return message.warning('请选择文件')
+    setBusy(true)
+    try {
+      for (const [k, v] of Object.entries(values))
+        if (dayjs.isDayjs(v)) values[k] = v.format(isDate(k) ? 'YYYY-MM-DD' : 'YYYY-MM-DDTHH:mm:ss')
+      if (a === 'file' && file && d) {
+        const id =
+          uploaded ??
+          (
+            await uploadFormFile(
+              file,
+              {
+                bucketName: await ensureBucketName(),
+                appName: 'LinkWin',
+                areaName: 'bzss',
+                ownerKey: 'sea-order',
+                ownerId: Number(d.header.Id)
+              },
+              { useChunked: false, chunkSizeKb: 1024 },
+              () => {}
+            )
+          ).id
+        setUploaded(id)
+        values.OssFileId = id
+        values.Remark = values.Remark || file.name
+      }
+      const target = ['file', 'fee', 'goods'].includes(a)
+        ? d?.boxes.find((x) => x.Id === values.ContainerId)
+        : box
+      const id = await post<number>('command', {
+        action: a,
+        requestId,
+        orderId: d?.header.Id ?? 0,
+        rowVer: d?.header.RowVer,
+        containerId: target?.Id,
+        containerVersion: target?.RowVer,
+        additionalTargets: candidates
+          .filter((x) => additional.includes(Number(x.Id)))
+          .map((x) => ({ containerId: x.Id, rowVer: x.RowVer })),
+        itemId: row?.Id,
+        values
+      })
+      message.success(actions[a] + '已保存')
+      saved(id)
+    } catch (e) {
+      message.error((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const content = (
+    <>
+      {a === 'create' && !o.customers.length && (
+        <Alert type="warning" title="请先在客户管理中添加并启用客户" />
+      )}
+      {a === 'fee' && !o.fees.length && <Alert type="warning" title="请先配置费用项目" />}
+      {a === 'create' && <p>选择清关或清关派送产品。保存草稿后，可在订单详情中补录提单和货柜。</p>}
+      {a === 'declare' && (
+        <Alert type="info" title="仅登记已在 Fasha 提交的申报，请先上传整票报关单。" />
+      )}
+      {a === 'passDocs' && (
+        <Alert type="warning" title="请核对提单、箱单、发票、SCOC、Fasha 授权及产品资料要求。" />
+      )}
+      {a === 'masar' && <p>暂按 MASAR 获取时间后 24 小时提醒。</p>}
+      {['sign', 'return'].includes(a) && (
+        <p>请先在该柜上传{a === 'sign' ? '签收' : '还柜'}凭证。</p>
+      )}
+      {a === 'portReturn' && (
+        <Alert type="warning" title="请核对退港费用。确认后将异常终止此柜。" />
+      )}
+      {!entries.length && <p>确认{actions[a]}？</p>}
+      <Form
+        form={form}
+        layout="vertical"
+        initialValues={defaults}
+        onValuesChange={(changed, all) => {
+          if (changed.ConsigneeId) {
+            const r = o.consignees.find((x) => x.Id === changed.ConsigneeId)
+            if (r)
+              form.setFieldsValue({
+                ConsigneeName: r.NameEn,
+                ConsigneeAddress: r.Address,
+                VatNo: r.CustVatNo
+              })
+          }
+          if (changed.FeeItemId)
+            form.setFieldValue('Unit', o.fees.find((x) => x.Id === changed.FeeItemId)?.ItemUnit)
+          if (
+            (changed.Quantity != null || changed.Price != null || changed.UnitPrice != null) &&
+            all.Quantity != null &&
+            (all.Price ?? all.UnitPrice) != null
+          )
+            form.setFieldValue(
+              'Amount',
+              Number((all.Quantity * (all.Price ?? all.UnitPrice)).toFixed(4))
+            )
+        }}
+      >
+        <div className={styles.form}>
+          {entries.map((f) => {
+            const k = f.replace('*', '')
+            return (
+              <Form.Item
+                key={k}
+                name={k}
+                label={labels[k]}
+                rules={[{ required: f.endsWith('*'), message: '请填写' + labels[k] }]}
+              >
+                {input(k)}
+              </Form.Item>
+            )
+          })}
+        </div>
+        {a === 'file' && (
+          <input
+            type="file"
+            disabled={busy}
+            onChange={(e) => {
+              setFile(e.target.files?.[0])
+              setUploaded(undefined)
+            }}
+          />
+        )}
+        {candidates.length > 0 && (
+          <Form.Item label="同一通知另含货柜（可多选，共用本次登记内容）">
+            <Select
+              mode="multiple"
+              allowClear
+              placeholder="默认仅操作当前柜"
+              options={candidates.map(option)}
+              value={additional}
+              onChange={setAdditional}
+            />
+          </Form.Item>
+        )}
+        {split && (
+          <Form.Item
+            name="Manifest"
+            valuePropName="checked"
+            rules={[
+              {
+                validator: (_, v) =>
+                  v ? Promise.resolve() : Promise.reject(new Error('请核对完整清单'))
+              }
+            ]}
+          >
+            <Checkbox>
+              已核对全部 {d?.boxes.length} 柜（{d?.boxes.map((x) => x.ContainerNo).join('、')}
+              ），仅操作{' '}
+              {[
+                box?.ContainerNo,
+                ...candidates
+                  .filter((x) => additional.includes(Number(x.Id)))
+                  .map((x) => x.ContainerNo)
+              ].join('、')}
+              ，其余柜转待处理
+            </Checkbox>
+          </Form.Item>
+        )}
+      </Form>
+    </>
+  )
+  if (a === 'create')
+    return (
+      <section className={styles.page}>
+        <div className={styles.createPage}>
+          <div className={styles.summary}>
+            <h2>委托信息</h2>
+            <Button disabled={busy} onClick={close}>
+              返回列表
+            </Button>
+          </div>
+          {content}
+          <div className={styles.saveBar}>
+            <Button type="primary" loading={busy} onClick={submit}>
+              保存草稿
+            </Button>
+          </div>
+        </div>
+      </section>
+    )
+  return (
+    <Modal
+      title={actions[a] + (box ? ' · ' + box.ContainerNo : '')}
+      open
+      onCancel={close}
+      onOk={submit}
+      confirmLoading={busy}
+      width={entries.length > 5 ? 800 : 540}
+      mask={{ closable: false }}
+      cancelButtonProps={{ disabled: busy }}
+      closable={!busy}
+    >
+      {content}
+    </Modal>
+  )
+}

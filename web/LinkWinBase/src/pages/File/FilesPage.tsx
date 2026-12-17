@@ -274,6 +274,9 @@ export default function FilesPage() {
               onChange={(event) => setDraft(event.target.value)}
             />
             <div className={styles.searchActions ?? ''}>
+              <Button type="primary" data-action="query" htmlType="submit">
+                查询
+              </Button>
               <Button
                 onClick={() => {
                   setDraft('')
@@ -284,9 +287,6 @@ export default function FilesPage() {
                 }}
               >
                 重置
-              </Button>
-              <Button type="primary" htmlType="submit">
-                查询
               </Button>
             </div>
           </form>

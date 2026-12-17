@@ -1,0 +1,149 @@
+.create {
+  width: 100%;
+  max-width: 840px;
+  margin-inline: auto;
+  border: 1px solid var(--app-border);
+  border-radius: 15px;
+  background: var(--app-surface);
+  box-shadow: 0 4px 18px #19366008;
+}
+.create .titleBar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 12px 20px;
+  border-width: 0 0 1px;
+  border-radius: 14px 14px 0 0;
+}
+.titleBar h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+.titleBar button {
+  justify-self: start;
+  color: inherit;
+  margin-left: -8px;
+}
+.createFields {
+  padding: 26px 30px 24px;
+}
+.createFields :global(.ant-form-item) {
+  margin-bottom: 20px;
+}
+.createFields :global(.ant-form-item:last-child) {
+  margin-bottom: 0;
+}
+.createFields :global(.ant-form-item-label) label {
+  font-weight: 500;
+}
+.createFields :global(.ant-form-item-control) {
+  min-width: 0;
+}
+.createFields :global(.ant-input::placeholder),
+.createFields :global(.ant-select-placeholder) {
+  color: color-mix(in srgb, var(--app-text-secondary) 78%, var(--app-surface));
+}
+.saveBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--app-border);
+  padding: 16px 30px;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  background: var(--app-surface);
+  border-radius: 0 0 14px 14px;
+}
+.saveBar button {
+  min-width: 106px;
+  height: 38px;
+}
+@media (max-width: 575px) {
+  .create .titleBar {
+    padding: 6px 12px;
+  }
+  .titleBar h1 {
+    font-size: 17px;
+  }
+  .titleBar button {
+    width: 44px;
+    height: 44px;
+  }
+  .createFields {
+    padding: 18px 16px 32px;
+  }
+  .createFields :global(.ant-form-item) {
+    margin-bottom: 16px;
+  }
+  .createFields :global(.ant-form-item:last-child) {
+    margin-bottom: 0;
+  }
+  .createFields :global(.ant-input),
+  .createFields :global(.ant-select input) {
+    font-size: 16px;
+  }
+  .createFields :global(.ant-form-item-label) {
+    padding-bottom: 6px;
+  }
+  .toggle :global(.ant-form-item-row) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .toggle :global(.ant-form-item-row) > :global(.ant-col) {
+    min-width: 0;
+    width: auto;
+    padding: 0;
+  }
+  .toggle :global(.ant-form-item-control-input) {
+    min-height: 44px;
+  }
+  .saveBar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+    font-size: 12px;
+  }
+  .saveBar button {
+    height: 44px;
+    width: 100%;
+    font-size: 16px;
+  }
+}
+
+.createFields :global(.ant-form-item) {
+  scroll-margin-bottom: 110px;
+}
+.createFields :global(input[type='date']) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 575px) {
+  .createFields :global(.ant-input-number-input) {
+    font-size: 16px;
+    min-height: 42px;
+  }
+}
+
+.saveBar.editBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  justify-content: flex-end;
+}
+@media (max-width: 575px) {
+  .editBar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+  .editBar button {
+    min-width: 0;
+  }
+}

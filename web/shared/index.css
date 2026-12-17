@@ -36,3 +36,28 @@ body {
   color: HighlightText;
   background: Highlight;
 }
+
+/* 禁用状态仍使用组件库的配色。 */
+.ant-btn.ant-btn-primary[data-action='query']:not(:disabled):not(.ant-btn-disabled) {
+  color: #fff;
+  background-color: #87b87f;
+  border-color: transparent;
+}
+
+.ant-btn.ant-btn-primary[data-action='query']:not(:disabled):not(.ant-btn-disabled):hover {
+  background-color: #77ab70;
+}
+
+.ant-btn.ant-btn-primary[data-action='query']:not(:disabled):not(.ant-btn-disabled):active {
+  background-color: #6ba164;
+}
+
+.ant-btn.ant-btn-primary[data-action='create']:not(:disabled):not(.ant-btn-disabled) {
+  color: #fff;
+  background-color: #4673e8;
+  border-color: transparent;
+}
+
+.ant-btn.ant-btn-primary[data-action='create']:not(:disabled):not(.ant-btn-disabled):hover {
+  background-color: #3b64d4;
+}

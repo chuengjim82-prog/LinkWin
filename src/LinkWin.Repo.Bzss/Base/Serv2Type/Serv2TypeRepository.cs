@@ -14,8 +14,25 @@ public partial class Serv2TypeRepository : RepositoryBase<Serv2Type>, IServ2Type
 
     public Task<Serv2Type?> GetAsync(long id) => GetByIdAsync(id);
     public Task<long> InsertAsync(Serv2Type entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(Serv2Type entity, Serv2Type? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    private async Task RequireUnused(long id)
+    {
+        if (await Fsql.Select<LinkWin.Ent.Bzss.Order.OrderReference>()
+            .AnyAsync(x => x.ServTypeId == id && !x.IsDeleted))
+            throw new LinkWin.Core.Dtos.BusinessException("子类型已有订单，无法删除、改编码或更换业务类型");
+    }
+
+    public async Task<int> UpdateAsync(Serv2Type entity, Serv2Type? before = null)
+    {
+        if (before == null || entity.Code != before.Code || entity.ServKindId != before.ServKindId)
+            await RequireUnused(entity.Id);
+        return await UpdateEntityAsync(entity, before);
+    }
+
+    public async Task<int> SoftDeleteAsync(long id)
+    {
+        await RequireUnused(id);
+        return await SoftDeleteByIdAsync(id);
+    }
 
     public async Task<(long total, List<Serv2Type> items)> PageAsync(int page, int size, string? keyword, long? servKindId)
     {

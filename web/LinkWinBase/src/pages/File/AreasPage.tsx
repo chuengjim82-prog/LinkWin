@@ -234,6 +234,9 @@ export default function AreasPage() {
               onChange={(event) => setDraft(event.target.value)}
             />
             <div className={styles.searchActions ?? ''}>
+              <Button type="primary" data-action="query" htmlType="submit">
+                查询
+              </Button>
               <Button
                 onClick={() => {
                   setDraft('')
@@ -243,16 +246,16 @@ export default function AreasPage() {
               >
                 重置
               </Button>
-              <Button type="primary" htmlType="submit">
-                查询
+              <Button
+                type="primary"
+                data-action="create"
+                icon={<PlusOutlined />}
+                onClick={() => void openCreate()}
+              >
+                添加文件夹
               </Button>
             </div>
           </form>
-        }
-        toolbar={
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => void openCreate()}>
-            添加文件夹
-          </Button>
         }
         tableViewportRef={viewportRef}
         table={

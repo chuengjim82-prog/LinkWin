@@ -1,0 +1,421 @@
+import { useState, type ReactNode } from 'react'
+import { Button, Descriptions, Drawer, Empty, Space, Table, Tabs, Tag, message } from 'antd'
+import { fetchFormFileContent } from '@/api/formFile'
+import {
+  actions,
+  boxActions,
+  format,
+  fields,
+  isDelivery,
+  labels,
+  management,
+  orderActions,
+  stages,
+  type Detail,
+  type Options,
+  type Row
+} from './model'
+import type { Edit } from './Command'
+import styles from './Sea.module.css'
+
+function printReceipt(d: Detail, b: Row, o: Options) {
+  const popup = window.open('', '_blank', 'width=820,height=950')
+  if (!popup) {
+    message.warning('请允许打开签收单打印窗口')
+    return
+  }
+  const doc = popup.document
+  doc.title = '海运签收单 ' + b.ContainerNo
+  const heading = doc.createElement('h1')
+  heading.textContent = '海运派送签收单 / Delivery Receipt'
+  doc.body.style.cssText = 'padding:24px;font:16px/1.8 sans-serif'
+  doc.body.appendChild(heading)
+  const table = doc.createElement('table')
+  table.style.cssText = 'width:100%;border-collapse:collapse'
+  doc.body.appendChild(table)
+  const row = { ...d.header, ...d.bill, ...b }
+  for (const key of 'OrderNo WaybillNo CustomerName ContainerNo SizeType SealNo Packages GrossWeight DeliveryPlate DeliveryDriver DeliveryAddress ReceiverName ReceiverPhone SignedBy SignedTime SignedRemark'.split(
+    ' '
+  )) {
+    const line = table.insertRow()
+    for (const value of [labels[key], format(row, key, o, d)]) {
+      const cell = line.insertCell()
+      cell.style.cssText = 'border:1px solid #444;padding:7px 12px;overflow-wrap:anywhere'
+      cell.textContent = value
+    }
+  }
+  const footer = doc.createElement('p')
+  footer.textContent = '收货人签字 / Signature ____________________     日期 / Date ______________'
+  footer.style.marginTop = '56px'
+  doc.body.appendChild(footer)
+  popup.print()
+}
+
+async function download(r: Row) {
+  try {
+    const { blob } = await fetchFormFileContent(Number(r.OssFileId))
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = String(r.Remark || r.DocType)
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+  } catch (e) {
+    message.error((e as Error).message)
+  }
+}
+
+function diff(r: Row) {
+  try {
+    const before = JSON.parse(String(r.BeforeJson)) || {}
+    const after = JSON.parse(String(r.AfterJson)) || {}
+    return (
+      <div>
+        {Object.keys(after)
+          .filter((k) => before[k] !== after[k])
+          .map((k) => (
+            <div key={k}>
+              {labels[k] || k} {String(before[k] ?? '—')} → {String(after[k] ?? '—')}
+            </div>
+          ))}
+      </div>
+    )
+  } catch {
+    return '无变更快照'
+  }
+}
+export default function DetailDrawer({
+  d,
+  o,
+  edit,
+  close,
+  focus
+}: {
+  d: Detail
+  o: Options
+  edit: (v: Edit) => void
+  close: () => void
+  focus?: number
+}) {
+  const h = d.header
+  const stage = Number(h.Status1)
+  const status = Number(h.Statusi)
+  const open = [0, 40].includes(status) || (status === 30 && stage === 0)
+  const active = status === 30 && [30, 40, 50].includes(stage)
+  const [tab, setTab] = useState(
+    focus || active
+      ? 'boxes'
+      : status === 30 && stage === 10
+        ? 'files'
+        : status === 30 && stage === 20
+          ? 'bill'
+          : 'header'
+  )
+  function button(
+    action: string,
+    row?: Row,
+    box?: Row,
+    title?: string,
+    primary = false,
+    doc?: string
+  ) {
+    return (
+      <Button
+        key={action + (doc || '')}
+        type={primary ? 'primary' : 'default'}
+        size="small"
+        danger={[
+          'cancel',
+          'reject',
+          'rejectDocs',
+          'removeGoods',
+          'removeBox',
+          'portReturn'
+        ].includes(action)}
+        onClick={() => edit({ action, row, box, doc })}
+      >
+        {title || actions[action]}
+      </Button>
+    )
+  }
+  function info(r?: Row | null, spec?: string) {
+    if (!r) return <Empty description="尚未录入" />
+    const keys = spec
+      ? spec.replaceAll('*', '').split(' ')
+      : Object.keys(r).filter((k) => labels[k] && r[k] != null)
+    return (
+      <Descriptions
+        bordered
+        size="small"
+        column={{ xs: 1, sm: 2, md: 3 }}
+        items={keys.map((k) => ({ key: k, label: labels[k], children: format(r, k, o, d) }))}
+      />
+    )
+  }
+  function table(
+    rows: Row[],
+    spec: string,
+    ops?: (r: Row) => ReactNode,
+    expand?: (r: Row) => ReactNode
+  ) {
+    return (
+      <Table<Row>
+        rowKey="Id"
+        size="small"
+        pagination={false}
+        scroll={{ x: 'max-content' }}
+        dataSource={rows}
+        rowClassName={(r) => (rows === d.boxes && focus === r.Id ? styles.focus : '')}
+        expandable={
+          expand
+            ? {
+                expandedRowRender: expand,
+                defaultExpandedRowKeys: focus && rows === d.boxes ? [focus] : []
+              }
+            : undefined
+        }
+        columns={[
+          ...spec.split(' ').map((k) => ({
+            title: labels[k],
+            key: k,
+            render: (_: unknown, r: Row) => format(r, k, o, d)
+          })),
+          ...(ops
+            ? [
+                {
+                  title: '操作',
+                  key: 'ops',
+                  fixed: 'end' as const,
+                  render: (_: unknown, r: Row) => <Space wrap>{ops(r)}</Space>
+                }
+              ]
+            : [])
+        ]}
+      />
+    )
+  }
+  const totals: Record<string, number> = {}
+  d.costs.forEach((r) => {
+    const key = format(r, 'Direction', o) + ' ' + r.Currency
+    totals[key] = (totals[key] || 0) + Number(r.Amount)
+  })
+  const boxRows = d.boxes
+  const templates = [
+    ...new Set([
+      '提单',
+      '箱单',
+      '发票',
+      'SCOC',
+      'Fasha 授权',
+      ...(o.requiredDocuments || []),
+      ...d.documents.map((x) => String(x.FileNameCn))
+    ])
+  ]
+  const sections = [
+    {
+      key: 'header',
+      label: '委托',
+      children: info(
+        h,
+        'OrderNo CustomerName ServTypeName ServName OrderDate CustomerRefNo SalesId OperatorId Remark'
+      )
+    },
+    {
+      key: 'bill',
+      label: '提单与申报',
+      children: (
+        <>
+          {open && button('bill', d.bill || undefined, undefined, d.bill ? '编辑提单' : '录入提单')}
+          {status === 30 &&
+            stage === 20 &&
+            button('file', undefined, undefined, '上传报关单', false, '报关单')}
+          {info(d.bill)}
+        </>
+      )
+    },
+    {
+      key: 'invoice',
+      label: '商业发票',
+      children: (
+        <>
+          {open &&
+            button(
+              'invoice',
+              d.invoice || undefined,
+              undefined,
+              d.invoice ? '编辑发票' : '录入发票'
+            )}
+          {info(d.invoice, fields.invoice)}
+        </>
+      )
+    },
+    {
+      key: 'goods',
+      label: '商品 ' + d.goods.length,
+      children: (
+        <>
+          {open && button('goods', undefined, undefined, '新增商品')}
+          {table(
+            d.goods,
+            'LineNo GoodsName ContainerId GoodsSpec HsCode CountryName Unit Quantity Price Amount Currency',
+            open
+              ? (r) => (
+                  <>
+                    {button('goods', r, undefined, '编辑')}
+                    {button('removeGoods', r, undefined, '移除')}
+                  </>
+                )
+              : undefined,
+            (r) => info(r)
+          )}
+        </>
+      )
+    },
+    {
+      key: 'boxes',
+      label: '货柜 ' + boxRows.length,
+      children: (
+        <>
+          {(open || (active && stage !== 50)) && button('box', undefined, undefined, '新增货柜')}
+          {active && stage !== 50 && <p>请核对柜清单，再按通知逐柜操作。首次操作后锁定清单。</p>}
+          {table(
+            boxRows,
+            'ContainerNo ContainerStatus SizeType SealNo ReleasedAt SignedTime LastReturnDay ReturnedTime CloseReason',
+            (r) => {
+              const b = boxRows.find((x) => x.Id === r.Id)!
+              const ops = boxActions(d, b)
+              return (
+                <>
+                  {open && (
+                    <>
+                      {button('box', b, b, '编辑')}
+                      {button('removeBox', undefined, b, '移除')}
+                    </>
+                  )}
+                  {ops.map((a, i) =>
+                    button(
+                      a,
+                      undefined,
+                      b,
+                      a === 'book' && b.Statusi === 50
+                        ? '改约 / 换车'
+                        : a === 'dispatch' && b.Statusi === 55
+                          ? '出场派送'
+                          : undefined,
+                      i === 0
+                    )
+                  )}
+                  {!!b.DeliveryStartTime && (
+                    <Button size="small" onClick={() => printReceipt(d, b, o)}>
+                      打印签收单
+                    </Button>
+                  )}
+                  {ops.includes('sign') &&
+                    button('file', undefined, b, '上传签收凭证', false, '签收凭证')}
+                  {ops.includes('return') &&
+                    button('file', undefined, b, '上传还柜凭证', false, '还柜凭证')}
+                  {[30, 90].includes(status) && button('fee', undefined, b, '录费')}
+                </>
+              )
+            },
+            (r) => info(r)
+          )}
+        </>
+      )
+    },
+    {
+      key: 'files',
+      label: '资料 ' + d.files.length,
+      children: (
+        <>
+          <Space wrap>
+            {status !== 99 && button('file')}
+            {!!o.requiredDocuments?.length && (
+              <span>审核必需资料 {o.requiredDocuments.join('、')}</span>
+            )}
+            {templates.map((name) => (
+              <Tag
+                key={name}
+                color={
+                  d.files.some((x) => x.DocType === name && !x.ContainerId) ? 'success' : 'default'
+                }
+              >
+                {name}
+              </Tag>
+            ))}
+          </Space>
+          {table(
+            d.files,
+            'DocType ContainerId VersionNo AuditResult Remark CreatorNic CreateTime',
+            (r) =>
+              r.OssFileId && (
+                <Button size="small" onClick={() => download(r)}>
+                  下载
+                </Button>
+              )
+          )}
+        </>
+      )
+    },
+    {
+      key: 'costs',
+      label: '费用 ' + d.costs.length,
+      children: (
+        <>
+          <Space wrap>
+            {[30, 90].includes(status) && button('fee')}
+            {Object.entries(totals).map(([key, value]) => (
+              <Tag key={key}>
+                {key} {Number(value.toFixed(4))}
+              </Tag>
+            ))}
+          </Space>
+          {d.fees.length > 0 && (
+            <p>参考项目 {d.fees.map((x) => format(x, 'FeeItemId', o, d)).join('、')}</p>
+          )}
+          {table(
+            d.costs,
+            'Direction FeeItemId ContainerId SupplierId Quantity Unit UnitPrice TaxRate Currency Amount Remark'
+          )}
+        </>
+      )
+    },
+    {
+      key: 'events',
+      label: '操作轨迹',
+      children: table(
+        d.events,
+        'OccurredAt EventCode ContainerId CreatorNic FromStatus ToStatus Remark',
+        undefined,
+        diff
+      )
+    }
+  ]
+  return (
+    <Drawer
+      open
+      size="min(1180px, 98vw)"
+      onClose={close}
+      title={
+        <Space wrap>
+          {h.OrderNo}
+          <Tag color="blue">{management[status]}</Tag>
+          {[30, 90].includes(status) && <Tag>{stages[stage]}</Tag>}
+        </Space>
+      }
+    >
+      <div className={styles.summary}>
+        <Space wrap>
+          <strong>{h.CustomerName}</strong>
+          {h.ServTypeName} · {h.ServName} · {isDelivery(d) ? '清关派送' : '仅清关'} 提单{' '}
+          {d.bill?.WaybillNo || '待录入'}
+        </Space>
+        <Space wrap>
+          {orderActions(d, o.canApprove).map((a, i) =>
+            button(a, a === 'edit' ? h : undefined, undefined, undefined, i === 0)
+          )}
+        </Space>
+      </div>
+      <Tabs activeKey={tab} onChange={setTab} items={sections} />
+    </Drawer>
+  )
+}

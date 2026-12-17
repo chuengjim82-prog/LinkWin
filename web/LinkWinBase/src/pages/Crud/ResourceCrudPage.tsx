@@ -239,20 +239,23 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         const blocked = interactionBlocked || Boolean(reason)
         const hasChildren = Boolean(treeModel?.children.get(Number(node.id))?.length)
         const deleteBlocked = blocked || hasChildren
+        const childAfterEdit = resource.path === '/auth/crud-menus'
+        const addChild = resource.tree && (
+          <Tooltip title={node.treeIssue ? '请先修复层级异常' : '新增子级'}>
+            <Button
+              type="primary"
+              data-action="create"
+              size="small"
+              icon={<PlusOutlined />}
+              aria-label="新增子级"
+              disabled={interactionBlocked || Boolean(node.treeIssue)}
+              onClick={() => openCreate(node.record)}
+            />
+          </Tooltip>
+        )
         return (
           <Space size={4}>
-            {resource.tree && (
-              <Tooltip title={node.treeIssue ? '请先修复层级异常' : '新增子级'}>
-                <Button
-                  type="text"
-                  size="small"
-                  icon={<PlusOutlined />}
-                  aria-label="新增子级"
-                  disabled={interactionBlocked || Boolean(node.treeIssue)}
-                  onClick={() => openCreate(node.record)}
-                />
-              </Tooltip>
-            )}
+            {!childAfterEdit && addChild}
             <Tooltip title={reason ?? '编辑'}>
               <Button
                 type="text"
@@ -264,6 +267,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
                 onClick={() => openEdit(node.record)}
               />
             </Tooltip>
+            {childAfterEdit && addChild}
             <Popconfirm
               title="确认删除？"
               disabled={deleteBlocked}
@@ -386,6 +390,17 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     }
   }
 
+  const createButton = (
+    <Button
+      type="primary"
+      data-action="create"
+      icon={<PlusOutlined aria-hidden />}
+      disabled={interactionBlocked}
+      onClick={() => openCreate()}
+    >
+      {resource.tree ? '新增顶级' : '新增'}
+    </Button>
+  )
   return (
     <section className={styles.page ?? ''} aria-label={`${resource.title}管理`}>
       <DataListLayout
@@ -428,6 +443,9 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
               onChange={(event) => setSearchKeyword(event.target.value)}
             />
             <div className={styles.searchActions ?? ''}>
+              <Button ref={queryButtonRef} type="primary" data-action="query" htmlType="submit">
+                查询
+              </Button>
               <Button
                 onClick={() => {
                   setSearchKeyword('')
@@ -438,56 +456,45 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
               >
                 重置
               </Button>
-              <Button ref={queryButtonRef} type="primary" htmlType="submit">
-                查询
-              </Button>
+              {!resource.tree && createButton}
             </div>
           </form>
         }
         toolbar={
-          <Space wrap>
-            {resource.tree && (
-              <>
-                {locatedId !== null && searching && !view?.visible.has(locatedId) && (
-                  <span role="status">
-                    已保存记录不在当前搜索结果中
-                    <Button
-                      type="link"
-                      onClick={() => {
-                        setSearchKeyword('')
-                        setDraftAppsId(undefined)
-                        setQuery({ page: 1, keyword: '', appsId: null })
-                      }}
-                    >
-                      清空搜索查看
-                    </Button>
-                  </span>
-                )}
-                <Button
-                  disabled={interactionBlocked}
-                  onClick={() =>
-                    (searching ? setSearchExpandedKeys : setExpandedKeys)(view?.expandable ?? [])
-                  }
-                >
-                  全部展开
-                </Button>
-                <Button
-                  disabled={interactionBlocked}
-                  onClick={() => (searching ? setSearchExpandedKeys : setExpandedKeys)([])}
-                >
-                  全部收起
-                </Button>
-              </>
-            )}
-            <Button
-              type="primary"
-              icon={<PlusOutlined aria-hidden />}
-              disabled={interactionBlocked}
-              onClick={() => openCreate()}
-            >
-              {resource.tree ? '新增顶级' : '新增'}
-            </Button>
-          </Space>
+          resource.tree ? (
+            <Space wrap>
+              {locatedId !== null && searching && !view?.visible.has(locatedId) && (
+                <span role="status">
+                  已保存记录不在当前搜索结果中
+                  <Button
+                    type="link"
+                    onClick={() => {
+                      setSearchKeyword('')
+                      setDraftAppsId(undefined)
+                      setQuery({ page: 1, keyword: '', appsId: null })
+                    }}
+                  >
+                    清空搜索查看
+                  </Button>
+                </span>
+              )}
+              <Button
+                disabled={interactionBlocked}
+                onClick={() =>
+                  (searching ? setSearchExpandedKeys : setExpandedKeys)(view?.expandable ?? [])
+                }
+              >
+                全部展开
+              </Button>
+              <Button
+                disabled={interactionBlocked}
+                onClick={() => (searching ? setSearchExpandedKeys : setExpandedKeys)([])}
+              >
+                全部收起
+              </Button>
+              {createButton}
+            </Space>
+          ) : undefined
         }
         tableViewportRef={viewportRef}
         table={
