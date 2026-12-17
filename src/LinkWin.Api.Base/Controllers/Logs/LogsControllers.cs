@@ -6,6 +6,14 @@ using LinkWin.Serv.Logs;
 
 namespace LinkWin.Api.Base.Controllers.Logs;
 
+[ApiController, Route("api/logs/dashboard"), Authorize(Policy = "LogsAdmin")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class LogDashboardController(LogService logs) : ControllerBase
+{
+    [HttpGet]
+    public Task<LogDashboard> Get([FromQuery] DashboardQuery query) => logs.Dashboard(query);
+}
+
 [ApiController, Authorize(Policy = "LogsAdmin"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public abstract class LogsController<T>(LogService logs) : ControllerBase where T : LogEntry
 {

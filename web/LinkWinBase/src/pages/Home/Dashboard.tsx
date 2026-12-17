@@ -1,0 +1,236 @@
+import { useEffect, useState, memo } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Alert, Button, DatePicker, Empty, Segmented, Select, Spin } from 'antd'
+import { ReloadOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
+import {
+  loadDashboard,
+  logApplications,
+  type DashboardFilter,
+  type DashboardData,
+  type LogKind
+} from '@/api/logs'
+import { period, summarize, logPath } from './stats'
+import Charts from './Charts'
+import styles from './Dashboard.module.css'
+
+type Snapshot = { filter: DashboardFilter; data: DashboardData; updated: string }
+function Spark({ values, color }: { values: number[]; color: string }) {
+  const max = Math.max(1, ...values)
+  const points = values
+    .map((v, i) => (i * 100) / (values.length - 1) + ',' + (29 - (26 * v) / max))
+    .join(' ')
+  return (
+    <svg aria-hidden viewBox="0 0 100 32" preserveAspectRatio="none">
+      <polygon fill={color} opacity=".13" points={'0,32 ' + points + ' 100,32'} />
+      <polyline
+        points={points}
+        stroke={color}
+        fill="none"
+        strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  )
+}
+const Report = memo(function Report({
+  snapshot,
+  apps
+}: {
+  snapshot: Snapshot
+  apps: Map<string, string>
+}) {
+  const navigate = useNavigate()
+  const { data, filter } = snapshot
+  const stats = summarize(data.buckets, filter)
+  function open(kind: LogKind, extra?: Record<string, string>) {
+    void navigate(logPath(kind, filter, extra))
+  }
+  return (
+    <>
+      <div className={styles.cards}>
+        {stats.cards.map((c) => (
+          <button key={c.kind} onClick={() => open(c.kind)}>
+            <span>
+              <i style={{ background: c.color }} />
+              {c.title}
+            </span>
+            <strong>{c.total.toLocaleString()}</strong>
+            <Spark color={c.color} values={c.values} />
+          </button>
+        ))}
+      </div>
+      <div className={styles.grid}>
+        <Charts stats={stats} apps={apps} open={open} />
+        <article className={styles.panel}>
+          <h2>
+            最近异常<button onClick={() => open('exception')}>全部异常 →</button>
+          </h2>
+          {data.recent.length ? (
+            data.recent.map((r) => (
+              <button
+                className={styles.row}
+                key={r.id}
+                title={r.source || r.category}
+                onClick={() =>
+                  open('exception', r.traceId ? { traceId: r.traceId } : { keyword: r.category })
+                }
+              >
+                <time>{dayjs(r.createTime).format('MM-DD HH:mm')}</time>
+                <span>{r.category?.split('.').at(-1)}</span>
+                <small>{r.appsName || r.appsCode || r.serviceName}</small>
+              </button>
+            ))
+          ) : (
+            <div className={styles.blank}>
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="所选时段没有异常" />
+            </div>
+          )}
+        </article>
+      </div>
+    </>
+  )
+})
+
+export default function Dashboard() {
+  const [days, setDays] = useState(7)
+  const [custom, setCustom] = useState<[string, string]>()
+  const [app, setApp] = useState('')
+  const [apps, setApps] = useState(new Map<string, string>())
+  const [snapshot, setSnapshot] = useState<Snapshot>()
+  const [error, setError] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    let active = true
+    logApplications()
+      .then((rows) => {
+        if (active)
+          setApps(
+            new Map(
+              rows.filter((a) => a.appsCode).map((a) => [a.appsCode, a.appsName || a.appsCode])
+            )
+          )
+      })
+      .catch(() => {
+        /* API notification */
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+  useEffect(() => {
+    let active = true,
+      pending = false
+    async function refresh() {
+      if (pending) return
+      pending = true
+      setLoading(true)
+      const filter = { ...period(days, custom), ...(app ? { appsCode: app } : {}) }
+      try {
+        const data = await loadDashboard(filter)
+        if (active) {
+          setSnapshot({ filter, data, updated: dayjs().format('HH:mm:ss') })
+          setError(false)
+        }
+      } catch {
+        if (active) setError(true)
+      } finally {
+        pending = false
+        if (active) setLoading(false)
+      }
+    }
+    void refresh()
+    function tick() {
+      if (!document.hidden) void refresh()
+    }
+    const timer = window.setInterval(tick, 60000)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [days, custom, app, revision])
+  function reset() {
+    setSnapshot(undefined)
+    setError(false)
+    setLoading(true)
+    setRevision((v) => v + 1)
+  }
+  return (
+    <section className={styles.dashboard} aria-label="首页">
+      <header className={styles.toolbar}>
+        <div>
+          <h1>日志概览</h1>
+          <small>{snapshot ? snapshot.updated + ' 更新 · ' : ''}每分钟刷新</small>
+        </div>
+        <Select
+          aria-label="筛选应用"
+          style={{ width: 142 }}
+          value={app}
+          options={[
+            { label: '全部应用', value: '' },
+            ...[...apps].map(([value, label]) => ({ value, label }))
+          ]}
+          onChange={(v) => {
+            setApp(v)
+            reset()
+          }}
+        />
+        <Segmented
+          value={custom ? 0 : days}
+          options={[
+            { label: '今日', value: 1 },
+            { label: '近 7 天', value: 7 },
+            { label: '近 30 天', value: 30 }
+          ]}
+          onChange={(v) => {
+            setDays(v)
+            setCustom(undefined)
+            reset()
+          }}
+        />
+        <DatePicker.RangePicker
+          aria-label="自定义日期"
+          style={{ width: 245, maxWidth: '100%' }}
+          placeholder={['开始日期', '结束日期']}
+          value={custom ? [dayjs(custom[0]), dayjs(custom[1])] : null}
+          disabledDate={(d, { from }) =>
+            d.isAfter(dayjs(), 'day') ||
+            (!!from && Math.abs(d.startOf('day').diff(from.startOf('day'), 'day')) > 30)
+          }
+          onChange={(v) => {
+            setCustom(
+              v?.[0] && v[1] ? [v[0].format('YYYY-MM-DD'), v[1].format('YYYY-MM-DD')] : undefined
+            )
+            reset()
+          }}
+        />
+        <Button
+          aria-label="刷新统计"
+          icon={<ReloadOutlined />}
+          loading={loading}
+          onClick={() => setRevision((v) => v + 1)}
+        />
+      </header>
+      {error && (
+        <Alert
+          type="warning"
+          showIcon
+          title={snapshot ? '刷新失败，保留上次统计结果' : '统计加载失败，请检查日志接口或权限'}
+          action={<Button onClick={() => setRevision((v) => v + 1)}>重试</Button>}
+        />
+      )}
+      {snapshot ? (
+        <Report snapshot={snapshot} apps={apps} />
+      ) : (
+        loading && (
+          <div className={styles.blank}>
+            <Spin />
+          </div>
+        )
+      )}
+    </section>
+  )
+}

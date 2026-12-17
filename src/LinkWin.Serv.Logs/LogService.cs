@@ -7,6 +7,14 @@ namespace LinkWin.Serv.Logs;
 
 public sealed class LogService(LogRepository repo)
 {
+    public Task<LogDashboard> Dashboard(DashboardQuery query)
+    {
+        if (query.Start is not { } start || query.End is not { } end || end <= start ||
+            end - start > TimeSpan.FromDays(31))
+            throw new BusinessException("请选择 1 至 31 天的统计范围");
+        return repo.Dashboard(start.UtcDateTime, end.UtcDateTime, query.AppsCode);
+    }
+
     public async Task<PagedResult<LogSummary>> List<T>(LogQuery q) where T : LogEntry
     {
         var to = q.End?.UtcDateTime ?? DateTime.UtcNow;

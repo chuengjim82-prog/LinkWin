@@ -8,6 +8,40 @@ namespace LinkWin.Repo.Logs;
 
 public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db)
 {
+    private const string LoginAttempts = " AND LoginType IN ('LoginSuccess','LoginFail')";
+
+    public async Task<LogDashboard> Dashboard(DateTime from, DateTime to, string? appsCode)
+    {
+        var where = "WHERE CreateTime >= @fromTime AND CreateTime < @toTime";
+        if (!string.IsNullOrWhiteSpace(appsCode)) where += " AND AppsCode=@apps";
+        var args = new { fromTime = from, toTime = to, apps = appsCode };
+        // Keep hourly login counts for the heatmap. Other series use days for multi-day ranges.
+        const string hour = "DATEDIFF(hour, @fromTime, CreateTime)";
+        var bucket = (to - from).TotalDays <= 1 ? hour : $"({hour} / 24) * 24";
+        var buckets = await db.Ado.QueryAsync<LogBucket>($"""
+            SELECT 'login' Kind, {hour} HourOffset, NULL Label, NULL ChangeType, COUNT_BIG(*) Total
+            FROM dbo.tb_Logs_Login {where}{LoginAttempts} GROUP BY {hour}
+            UNION ALL
+            SELECT 'access', {bucket}, AppsCode, NULL, COUNT_BIG(*)
+            FROM dbo.tb_Logs_Access {where} GROUP BY {bucket}, AppsCode
+            UNION ALL
+            SELECT 'operation', {bucket}, ModuleName, NULL, COUNT_BIG(*)
+            FROM dbo.tb_Logs_Operation {where} GROUP BY {bucket}, ModuleName
+            UNION ALL
+            SELECT 'exception', {bucket}, ExceptionType, NULL, COUNT_BIG(*)
+            FROM dbo.tb_Logs_Exception {where} GROUP BY {bucket}, ExceptionType
+            UNION ALL
+            SELECT 'data-change', {bucket}, TableName, ChangeType, COUNT_BIG(*)
+            FROM dbo.tb_Logs_DataChange {where} GROUP BY {bucket}, TableName, ChangeType
+            """, args);
+        var recent = await db.Ado.QueryAsync<LogSummary>($"""
+            SELECT TOP (6) Id, CreateTime, AppsCode, AppsName, TraceId, ExceptionType Category, RequestPath Source
+            FROM dbo.tb_Logs_Exception {where} ORDER BY CreateTime DESC, Id DESC
+            """, args);
+        foreach (var row in recent) row.CreateTime = DateTime.SpecifyKind(row.CreateTime, DateTimeKind.Utc);
+        return new(buckets, recent);
+    }
+
     public async Task SaveAsync(IEnumerable<LogEntry> rows)
     {
         foreach (var group in rows.GroupBy(r => r.GetType()))
@@ -48,6 +82,9 @@ public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db)
         };
         var where = $"FROM dbo.tb_Logs_{table} WHERE CreateTime >= @fromTime AND CreateTime < @toTime";
         if (!string.IsNullOrWhiteSpace(q.AppsCode)) where += " AND AppsCode=@apps";
+        if (table == "Login" && q.LoginOnly) where += LoginAttempts;
+        if (table == "Login" && q.LoginSlot.HasValue)
+            where += " AND DATEDIFF(hour, @fromTime, CreateTime) % 168 = @slot";
         if (!string.IsNullOrWhiteSpace(q.TraceId)) where += " AND TraceId=@trace";
         if (q.UserId.HasValue) where += " AND UserId=@uid";
         if (!string.IsNullOrWhiteSpace(q.UserName)) where += " AND (CHARINDEX(@account,UserName)>0 OR CHARINDEX(@account,NickName)>0)";
@@ -55,7 +92,7 @@ public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db)
             where += $" AND (CHARINDEX(@kw,{category})>0 OR CHARINDEX(@kw,{summary})>0 OR CHARINDEX(@kw,{source})>0 OR CHARINDEX(@kw,ClientIp)>0 OR CHARINDEX(@kw,ServiceName)>0)";
         if (q.IsSuccess.HasValue && table is "Login" or "Operation" or "Access") where += " AND IsSuccess=@success";
         if (table=="Access" && !string.IsNullOrWhiteSpace(q.RequestMethod)) where += " AND RequestMethod=@method";
-        var args = new { fromTime=from, toTime=to, apps=q.AppsCode, trace=q.TraceId, uid=q.UserId,
+        var args = new { fromTime=from, toTime=to, apps=q.AppsCode, trace=q.TraceId, uid=q.UserId, slot=q.LoginSlot,
             account=q.UserName, kw=q.Keyword, success=q.IsSuccess, method=q.RequestMethod, skip=(q.Page-1)*q.Size, take=q.Size };
         var total = Convert.ToInt64(await db.Ado.ExecuteScalarAsync("SELECT COUNT_BIG(*) "+where,args));
         var rows = await db.Ado.QueryAsync<LogSummary>($"""

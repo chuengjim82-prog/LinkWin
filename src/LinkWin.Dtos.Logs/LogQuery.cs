@@ -14,8 +14,28 @@ public sealed class LogQuery
     [MaxLength(64)] public string? TraceId { get; set; }
     [MaxLength(100)] public string? Keyword { get; set; }
     public bool? IsSuccess { get; set; }
+    public bool LoginOnly { get; set; }
+    [Range(0, 167)] public int? LoginSlot { get; set; }
     [MaxLength(10)] public string? RequestMethod { get; set; }
 }
+
+public sealed class DashboardQuery
+{
+    [Required] public DateTimeOffset? Start { get; set; }
+    [Required] public DateTimeOffset? End { get; set; }
+    [MaxLength(50)] public string? AppsCode { get; set; }
+}
+
+public sealed class LogBucket
+{
+    public string Kind { get; set; } = "";
+    public int HourOffset { get; set; }
+    public string? Label { get; set; }
+    public string? ChangeType { get; set; }
+    public long Total { get; set; }
+}
+
+public record LogDashboard(List<LogBucket> Buckets, List<LogSummary> Recent);
 
 public sealed class LogSummary
 {

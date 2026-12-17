@@ -1,4 +1,4 @@
-import styles from '@shared/components/HomePage.module.css'
+import styles from './HomePage.module.css'
 
 interface Menu {
   id: number
@@ -8,7 +8,6 @@ interface Menu {
 }
 
 interface HomeProps {
-  system: string
   name: string
   mark: string
   menus: Menu[]
@@ -20,13 +19,13 @@ function links(menu: Menu): Menu[] {
   return /^\/(?!\/)/.test(menu.menuUrl) && menu.menuUrl !== '/home' ? [menu] : []
 }
 
-export default function HomePage({ system, name, mark, menus, onOpen }: HomeProps) {
+export default function HomePage({ name, mark, menus, onOpen }: HomeProps) {
   return (
     <section aria-label="首页" className={styles.page}>
       <header className={styles.banner}>
         <img width="48" height="48" src={mark} alt="" />
         <div>
-          <p>{system}</p>
+          <p>业务系统</p>
           <h1>欢迎，{name}</h1>
         </div>
       </header>

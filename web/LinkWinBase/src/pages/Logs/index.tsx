@@ -254,6 +254,10 @@ function List({
     params.has('end') ? dayjs(params.get('end')) : dayjs()
   ])
   const [query, setQuery] = useState<LogQuery>(() => ({
+    ...(kind === 'login' && params.has('loginSlot')
+      ? { loginSlot: Number(params.get('loginSlot')) }
+      : {}),
+    ...(kind === 'login' && params.get('loginOnly') === 'true' ? { loginOnly: true } : {}),
     page: 1,
     size: 20,
     start: range[0].toISOString(),
@@ -379,14 +383,23 @@ function List({
           showTime
           allowClear={false}
           onChange={(v) => {
-            if (v?.[0] && v[1]) setRange([v[0], v[1]])
+            if (v?.[0] && v[1]) {
+              update('loginSlot')
+              setRange([v[0], v[1]])
+            }
           }}
         />
+        {kind === 'login' && draft.loginSlot && (
+          <Tag closable onClose={() => update('loginSlot')}>
+            {range[0].add(Number(draft.loginSlot), 'hour').format('ddd HH:00')}
+          </Tag>
+        )}
         {select('appsCode', '全部应用', [
           ['BASE', '管理后台'],
           ['BZSS', '业务系统'],
           ['FINS', '财务系统']
         ])}
+        {kind === 'login' && select('loginOnly', '全部登录事件', [['true', '仅登录成功和失败']])}
         {kind === 'access' &&
           select(
             'requestMethod',

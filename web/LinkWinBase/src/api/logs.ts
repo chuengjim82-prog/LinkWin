@@ -19,6 +19,23 @@ export interface LogQuery {
   keyword?: string
   requestMethod?: string
   isSuccess?: boolean
+  loginOnly?: boolean
+  loginSlot?: number
+}
+export interface LogBucket {
+  kind: LogKind
+  hourOffset: number
+  label?: string | null
+  changeType?: string | null
+  total: number
+}
+export type DashboardData = { buckets: LogBucket[]; recent: LogRow[] }
+export type DashboardFilter = { start: string; end: string; appsCode?: string }
+export function loadDashboard(filter: DashboardFilter) {
+  return apiGet<DashboardData, DashboardFilter>('/logs/dashboard', filter)
+}
+export function logApplications() {
+  return apiGet<{ appsCode: string; appsName: string }[]>('/auth/apps')
 }
 export interface LogRow {
   id: number

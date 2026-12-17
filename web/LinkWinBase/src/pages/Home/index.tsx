@@ -1,19 +1,54 @@
+import { lazy, Suspense } from 'react'
 import { useApp } from '@/store/AppContext'
 import { useNavigate } from 'react-router-dom'
 import { appEmblem, appName, usePageTitle } from '@/branding'
-import HomePage from '@shared/components/HomePage'
+import type { MenuNode } from '@/types/auth'
+import styles from './index.module.css'
+
+const Dashboard = lazy(() => import('./Dashboard'))
+
+function links(menu: MenuNode): MenuNode[] {
+  if (menu.children.length) return menu.children.flatMap(links)
+  return /^\/(?!\/)/.test(menu.menuUrl) && menu.menuUrl !== '/home' ? [menu] : []
+}
 
 export default function Home() {
   const { user, menus } = useApp()
   const navigate = useNavigate()
   usePageTitle('首页')
+  if (menus.flatMap(links).some((item) => item.menuUrl.startsWith('/logs/'))) {
+    return (
+      <Suspense fallback={<span role="status">正在加载日志概览…</span>}>
+        <Dashboard />
+      </Suspense>
+    )
+  }
   return (
-    <HomePage
-      system={appName}
-      name={user?.nickName || user?.userName || ''}
-      mark={appEmblem}
-      menus={menus}
-      onOpen={navigate}
-    />
+    <section aria-label="首页" className={styles.page}>
+      <header className={styles.banner}>
+        <img width="48" height="48" src={appEmblem} alt="" />
+        <div>
+          <p>{appName}</p>
+          <h1>欢迎，{user?.nickName || user?.userName || ''}</h1>
+        </div>
+      </header>
+      <div className={styles.groups}>
+        {menus.map((menu) => {
+          const items = links(menu)
+          if (!items.length) return null
+          return (
+            <section key={menu.id} className={styles.group}>
+              {menu.children.length > 0 && <h2>{menu.menuName}</h2>}
+              {items.map((item) => (
+                <button type="button" key={item.id} onClick={() => void navigate(item.menuUrl)}>
+                  {item.menuName}
+                  <span aria-hidden="true">→</span>
+                </button>
+              ))}
+            </section>
+          )
+        })}
+      </div>
+    </section>
   )
 }

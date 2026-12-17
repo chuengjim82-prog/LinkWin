@@ -33,7 +33,7 @@ import { readSession } from '@/session'
 import HeaderBar from './HeaderBar'
 import styles from '@shared/layouts/BasicLayout.module.css'
 
-const HomePage = lazy(() => import('@shared/components/HomePage'))
+const HomePage = lazy(() => import('@/pages/HomePage'))
 const OptionsPage = lazy(() =>
   import('@/pages/OptionsPage').then((m) => ({ default: m.OptionsPage }))
 )
@@ -329,7 +329,6 @@ export function Shell() {
             <Suspense fallback={<span role="status">正在加载…</span>}>
               {key === 'home' ? (
                 <HomePage
-                  system="业务系统"
                   name={session.nickName || session.userName}
                   mark={mark}
                   menus={menus}
