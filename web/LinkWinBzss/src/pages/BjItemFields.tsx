@@ -1,11 +1,9 @@
 import { Form, Input, InputNumber, Select, Switch } from 'antd'
-import BjCreatePage from './BjCreatePage'
-import create from './BjCreatePage.module.css'
-import styles from './BjTemplatePage.module.css'
+import EditorDrawer from '@shared/components/EditorDrawer'
+import editor from '@shared/components/EditorDrawer.module.css'
 import view from './CgBjTemplatePage.module.css'
 
 export type ItemValues = {
-  servTypeId?: number
   servNameId?: number
   feeItemId?: number
   isPayOn: boolean
@@ -32,27 +30,10 @@ const emptyItem: ItemValues = {
 }
 
 type Option = { id: number; nameCn: string }
-type Options = { typeOptions: Option[]; productOptions: Option[]; fees: Option[] }
-export function BjItemFields({
-  typeOptions,
-  productOptions,
-  fees,
-  addingItem = false
-}: Options & { addingItem?: boolean }) {
+type Options = { productOptions: Option[]; fees: Option[] }
+function BjItemFields({ productOptions, fees }: Options) {
   return (
     <>
-      <Form.Item
-        label="业务子类型"
-        name="servTypeId"
-        rules={[{ required: true, message: '请选择业务子类型' }]}
-      >
-        <Select
-          placeholder="请选择业务子类型"
-          options={typeOptions.map((item) => ({ value: item.id, label: item.nameCn }))}
-          showSearch
-          optionFilterProp="label"
-        />
-      </Form.Item>
       <Form.Item
         label="产品服务"
         name="servNameId"
@@ -77,18 +58,10 @@ export function BjItemFields({
           optionFilterProp="label"
         />
       </Form.Item>
-      <Form.Item
-        className={addingItem ? create.toggle : undefined}
-        label="代缴"
-        name="isPayOn"
-        valuePropName="checked"
-      >
-        <Switch
-          checkedChildren={addingItem ? '是' : undefined}
-          unCheckedChildren={addingItem ? '否' : undefined}
-        />
+      <Form.Item className={editor.toggle} label="代缴" name="isPayOn" valuePropName="checked">
+        <Switch checkedChildren="是" unCheckedChildren="否" />
       </Form.Item>
-      {addingItem && <h2 className={view.group}>计价与税费</h2>}
+      <h2 className={view.group}>计价与税费</h2>
       <Form.Item
         label="单位"
         name="unit"
@@ -96,58 +69,29 @@ export function BjItemFields({
       >
         <Input maxLength={50} placeholder="例如：票、车、箱" />
       </Form.Item>
-      <Form.Item
-        label="数量从"
-        name="begQty"
-        rules={addingItem ? [{ required: true, message: '请填写数量从' }] : undefined}
-      >
+      <Form.Item label="数量从" name="begQty" rules={[{ required: true, message: '请填写数量从' }]}>
         <InputNumber style={{ width: '100%' }} inputMode="numeric" precision={0} />
       </Form.Item>
-      <Form.Item
-        label="数量至"
-        name="endQty"
-        rules={addingItem ? [{ required: true, message: '请填写数量至' }] : undefined}
-      >
+      <Form.Item label="数量至" name="endQty" rules={[{ required: true, message: '请填写数量至' }]}>
         <InputNumber style={{ width: '100%' }} inputMode="numeric" precision={0} />
       </Form.Item>
-      <Form.Item
-        label="单价"
-        name="price"
-        rules={addingItem ? [{ required: true, message: '请填写单价' }] : undefined}
-      >
+      <Form.Item label="单价" name="price" rules={[{ required: true, message: '请填写单价' }]}>
         <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
       </Form.Item>
-      <Form.Item
-        label="币种"
-        name="currency"
-        rules={addingItem ? [{ required: true, message: '请填写币种' }] : undefined}
-      >
+      <Form.Item label="币种" name="currency" rules={[{ required: true, message: '请填写币种' }]}>
         <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
       </Form.Item>
-      <Form.Item
-        label="税率"
-        name="taxRate"
-        rules={addingItem ? [{ required: true, message: '请填写税率' }] : undefined}
-      >
+      <Form.Item label="税率" name="taxRate" rules={[{ required: true, message: '请填写税率' }]}>
         <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
       </Form.Item>
-      <Form.Item
-        className={addingItem ? create.toggle : undefined}
-        label="含税"
-        name="withTax"
-        valuePropName="checked"
-      >
-        <Switch
-          checkedChildren={addingItem ? '是' : undefined}
-          unCheckedChildren={addingItem ? '否' : undefined}
-        />
+      <Form.Item className={editor.toggle} label="含税" name="withTax" valuePropName="checked">
+        <Switch checkedChildren="是" unCheckedChildren="否" />
       </Form.Item>
-      <Form.Item className={styles.wide} label="备注" name="remark">
+      <Form.Item label="备注" name="remark">
         <Input.TextArea
-          rows={2}
           maxLength={255}
-          autoSize={addingItem ? { minRows: 3, maxRows: 6 } : false}
-          showCount={addingItem}
+          autoSize={{ minRows: 3, maxRows: 6 }}
+          showCount
           placeholder="可选，填写计价说明"
         />
       </Form.Item>
@@ -155,42 +99,42 @@ export function BjItemFields({
   )
 }
 
-type CreateProps = Options & {
-  path: string
-  purchase: boolean
-  template: boolean
+type Props = Options & {
+  row?: ItemValues
+  back: () => void
   kindName?: string | number
   name: string
   saving: boolean
   onFinish: (values: ItemValues) => Promise<void>
 }
-export function BjItemCreatePage({
-  path,
-  purchase,
-  template,
-  kindName,
-  name,
-  saving,
-  onFinish,
-  ...options
-}: CreateProps) {
+
+export function BjItemSheet({ row, back, kindName, name, saving, onFinish, ...options }: Props) {
+  const [form] = Form.useForm<ItemValues>()
+  const formId = 'quote-item-form'
   return (
-    <BjCreatePage<ItemValues>
-      title="新增报价明细"
-      path={path}
-      purchase={purchase}
-      template={template}
-      detail
-      initialValues={emptyItem}
+    <EditorDrawer
+      title={row ? '编辑报价明细' : '新增报价明细'}
       saving={saving}
-      onFinish={onFinish}
+      onCancel={back}
+      formId={formId}
     >
-      <div className={view.source}>
-        <span>{kindName}</span>
-        <strong>{name}</strong>
-      </div>
-      <h2 className={view.group}>服务与费用</h2>
-      <BjItemFields {...options} addingItem />
-    </BjCreatePage>
+      <Form<ItemValues>
+        form={form}
+        id={formId}
+        className={editor.fields}
+        layout="vertical"
+        initialValues={row ?? emptyItem}
+        disabled={saving}
+        scrollToFirstError={{ focus: true, block: 'center' }}
+        onFinish={onFinish}
+      >
+        <div className={view.source}>
+          <span>{kindName}</span>
+          <strong>{name}</strong>
+        </div>
+        <h2 className={view.group}>服务与费用</h2>
+        <BjItemFields {...options} />
+      </Form>
+    </EditorDrawer>
   )
 }

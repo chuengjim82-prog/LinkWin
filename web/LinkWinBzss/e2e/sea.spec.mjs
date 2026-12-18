@@ -84,6 +84,13 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   })
   await page.goto('/sea-orders')
   await expect(page.getByText('2 / 3')).toBeVisible()
+  const panel = await page.getByRole('region', { name: '海运订单查询' }).boundingBox()
+  const grid = await page.locator('main .ant-table-container').boundingBox()
+  expect(grid.x).toBeCloseTo(panel.x, 0)
+  expect(grid.width).toBeCloseTo(panel.width, 0)
+  const pagination = await page.locator('main .ant-table-pagination').boundingBox()
+  expect(pagination.x).toBeGreaterThan(grid.x)
+  expect(pagination.x + pagination.width).toBeLessThan(grid.x + grid.width)
   const initialSearches = searches
   await page.getByRole('button', { name: '新增海运订单' }).click()
   await expect(page).toHaveURL(/\/sea-orders\/new$/)
@@ -111,26 +118,53 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('group', { name: '一级状态' }).getByRole('button')).toHaveText([
     '全部1',
-    '待确认0',
-    '待审批0',
+    '待确认',
+    '待审批',
     '已确认1',
-    '已退回0',
-    '已完成0'
+    '已退回',
+    '已完成'
   ])
   const secondary = page.getByRole('group', { name: '二级状态' })
+  if (page.viewportSize().width >= 1200) {
+    const primary = page.getByRole('group', { name: '一级状态' })
+    const search = page.locator('main form').first()
+    await page.setViewportSize({ width: 1271, height: 900 })
+    await expect(search).toHaveCSS('margin-top', '14px')
+    const upper = await primary.boundingBox()
+    const lower = await secondary.boundingBox()
+    expect(lower.y - upper.y - upper.height).toBeCloseTo(8, 0)
+    expect(lower.x).toBeCloseTo(upper.x, 0)
+    expect(lower.width).toBeCloseTo(upper.width, 0)
+    await page.setViewportSize({ width: 1920, height: 900 })
+    await expect(search).toHaveCSS('margin-top', '12px')
+    const left = await primary.boundingBox()
+    const right = await secondary.boundingBox()
+    expect((await search.boundingBox()).y - right.y - right.height).toBeCloseTo(8 + 1 + 12, 0)
+    expect(right.x).toBeGreaterThanOrEqual(left.x + left.width)
+    expect(right.y).toBeLessThan(left.y + left.height)
+    await page.setViewportSize({ width: 2560, height: 900 })
+    expect((await primary.boundingBox()).width).toBeCloseTo(left.width, -1)
+    expect((await secondary.boundingBox()).width).toBeGreaterThan(right.width + 630)
+  }
+  const tabs = secondary.getByRole('button')
+  const firstTab = await tabs.first().boundingBox()
+  const lastTab = await tabs.last().boundingBox()
+  expect(lastTab.y).toBeCloseTo(firstTab.y, 0)
+  const strip = await secondary.boundingBox()
+  expect(lastTab.x + lastTab.width).toBeGreaterThanOrEqual(strip.x + strip.width - 1)
   await expect(secondary.getByRole('button')).toHaveText([
     '全部1',
-    '待预报0',
-    '资料待审核0',
-    '待申报0',
-    '清关中0',
-    '查验中0',
-    '已放行0',
-    '已预约0',
-    '派送中0',
+    '待预报',
+    '资料待审核',
+    '待申报',
+    '清关中',
+    '查验中',
+    '已放行',
+    '已预约',
+    '派送中',
     '已签收2',
     '待还柜1',
-    '已还柜0'
+    '已还柜'
   ])
   await secondary.getByText('已签收').click()
   await expect(page.getByText('BOX-1')).toBeVisible()

@@ -278,7 +278,7 @@ export default function Command({
               })
           }
           if (changed.FeeItemId)
-            form.setFieldValue('Unit', o.fees.find((x) => x.Id === changed.FeeItemId)?.ItemUnit)
+            form.setFieldValue('Unit', o.fees.find((x) => x.Id === changed.FeeItemId)?.FeeUnitName)
           if (
             (changed.Quantity != null || changed.Price != null || changed.UnitPrice != null) &&
             all.Quantity != null &&

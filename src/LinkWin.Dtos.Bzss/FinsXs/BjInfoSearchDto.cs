@@ -12,6 +12,7 @@ public sealed class BjInfoSearchDto : PagedQuery
     public string? BjName { get; set; }
     public long? CustomerId { get; set; }
     public long? ServKindId { get; set; }
+    public long? ServTypeId { get; set; }
     public long? XsBjTplId { get; set; }
     public string? SettType { get; set; }
     public string? Currency { get; set; }

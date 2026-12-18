@@ -15,11 +15,17 @@ public class OptionItem : IAuditEntity
     [Column(Name = "ItemCode")]
     public string ItemCode { get; set; } = "";
 
-    [Column(Name = "ItemName")]
-    public string ItemName { get; set; } = "";
+    [Column(Name = "NameEN")]
+    public string? NameEn { get; set; }
+
+    [Column(Name = "NameCN")]
+    public string NameCn { get; set; } = "";
+
+    [Column(Name = "NameAR")]
+    public string? NameAr { get; set; }
 
     [Column(Name = "SortIndex")]
-    public int? SortIndex { get; set; }
+    public int SortIndex { get; set; }
 
     [Column(Name = "Remark")]
     public string? Remark { get; set; }
@@ -34,7 +40,14 @@ public class OptionItem : IAuditEntity
     public string CreatorNic { get; set; } = "";
 
     [Column(Name = "CreateTime")]
-    public DateTime CreateTime { get; set; }
+    public DateTime? CreateTime { get; set; }
+
+    // 历史记录允许创建时间为空，新增时仍由审计接口写入时间。
+    DateTime IAuditEntity.CreateTime
+    {
+        get => CreateTime.GetValueOrDefault();
+        set => CreateTime = value;
+    }
 
     [Column(Name = "UpdaterId")]
     public long? UpdaterId { get; set; }

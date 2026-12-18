@@ -148,7 +148,7 @@
   font-size: 12px;
   color: var(--app-text-secondary);
 }
-.catalog :global(.ant-tag) {
+.card :global(.ant-tag) {
   margin: 0;
   flex: none;
 }
@@ -300,15 +300,6 @@
     white-space: nowrap;
   }
 }
-@media (max-width: 640px) {
-  .composition button:global(.ant-btn-icon-only) {
-    width: 40px;
-    height: 40px;
-  }
-  .composition .identity {
-    white-space: normal;
-  }
-}
 
 .kinds.kinds :global(.ant-pagination-simple .ant-pagination-total-text) {
   flex-basis: auto;
@@ -318,6 +309,7 @@
 .kinds :global(.ant-pagination-simple .ant-pagination-simple-pager) {
   margin-inline: 0;
 }
+.kinds[hidden],
 .catalog[hidden],
 .detail > [hidden] {
   display: none;
@@ -330,215 +322,49 @@
 .kinds {
   flex: 1;
 }
-.sheet {
-  width: 100%;
-  max-width: 880px;
-  margin: 0 auto;
-  background: var(--app-surface);
-  border-radius: 12px;
-  border: 1px solid var(--app-divider);
-  color: var(--app-heading);
-  overflow-wrap: anywhere;
+.composition {
+  container-type: inline-size;
 }
-.sheet header {
+.partsHeader {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  border-bottom: 1px solid var(--app-divider);
-  padding: 16px 24px;
-}
-.sheet header button {
-  padding-inline: 6px;
-  color: var(--app-text-secondary);
-}
-.sheet h1 {
-  font-size: 19px;
-  font-weight: 600;
-  margin: 0;
-  line-height: 1.4;
-  border-left: 1px solid var(--app-divider);
-  padding-left: 16px;
-}
-.sheetBody {
-  padding: 24px 30px;
-}
-.drawerTitle {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-.drawerBody {
-  overflow-wrap: anywhere;
-}
-.drawerBody p,
-.sheetBody p {
-  margin: 0 0 16px;
-  color: var(--app-text-secondary);
-}
-.fields {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.fields > :global(.ant-form-item) {
-  min-width: 0;
-  margin: 0;
-}
-.fields :global(.ant-form-item-label) label {
-  font-weight: 500;
-}
-.fields > .toggle {
-  background: var(--app-bg);
-  padding: 10px 14px;
-  border-radius: 8px;
-}
-.fields.fields > .toggle :global(.ant-form-item-row) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
   justify-content: space-between;
-}
-.fields > .toggle :global(.ant-form-item-label),
-.fields > .toggle :global(.ant-form-item-control) {
-  flex: none;
-  width: auto;
-  padding: 0;
-  min-height: 0;
-}
-.fields > .toggle :global(.ant-switch) {
-  vertical-align: middle;
-}
-:is(.sheet, .drawerBody) :global(.ant-checkbox-wrapper) {
-  display: flex;
   align-items: center;
-  padding: 12px;
-  border: 1px solid var(--app-divider);
-  border-radius: 8px;
-  margin: 0;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--app-heading);
+  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
 }
-:is(.sheet, .drawerBody) :global(.ant-checkbox-wrapper-checked) {
-  background: var(--app-accent-bg);
-  border-color: var(--app-primary);
-}
-.actionsBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  justify-content: flex-end;
-  align-items: center;
-
-  padding: 16px 30px calc(16px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--app-divider);
-  background: var(--app-surface);
-}
-.sheet .actionsBar {
-  position: sticky;
-  bottom: -12px;
-  z-index: 5;
-  border-radius: 0 0 12px 12px;
-}
-.actionsBar:not(.sheet .actionsBar) {
-  padding: 16px 24px;
-}
-.actionsBar > :global(.ant-alert) {
-  flex: 1 0 100%;
-}
-.actionsBar button {
-  min-width: 110px;
+.partsHeader button {
   height: 40px;
 }
-.composition > button {
-  margin-bottom: 16px;
+.partsLoading {
+  padding: 32px;
+  text-align: center;
 }
-@media (max-width: 900px) {
-  .sheetBody {
-    padding: 20px;
-  }
+.composition > p {
+  font-size: 13px;
+  color: var(--app-text-secondary);
 }
-@media (max-width: 680px) {
-  .sheet header {
-    gap: 8px;
-    padding: 10px 12px;
+.composition .card p {
+  white-space: pre-wrap;
+}
+@container (max-width:300px) {
+  .partsHeader {
+    padding-inline: 8px;
   }
-  .sheet header button {
-    height: 40px;
+  .partsHeader button {
+    padding-inline: 8px;
   }
-  .sheet h1 {
-    font-size: 17px;
-    padding-left: 12px;
-  }
-  .sheetBody {
-    padding: 16px;
-  }
-  .fields > .toggle {
-    padding: 8px 12px;
-  }
-  .fields :global(.ant-form-item-label) {
-    padding-bottom: 5px;
-  }
-  .actionsBar {
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  }
-  .actionsBar button {
-    flex: 1;
-    min-width: 0;
-    height: 44px;
-  }
-  .actionsBar > :global(.ant-alert) {
-    min-width: 0;
+  .composition .card footer {
+    flex-wrap: wrap;
   }
 }
-.fields.fields :global(.ant-form-item-label > label) {
-  height: auto;
-  min-height: 0;
-  line-height: 22px;
-}
-.fields.fields :global(.ant-form-item-label) {
-  padding: 0 0 6px;
-}
-.fields.fields > .toggle :global(.ant-form-item-label) {
-  padding: 0;
-}
-.fields.fields > .toggle :global(.ant-form-item-control-input) {
-  min-height: 30px;
-}
-.fields.fields > .toggle :global(.ant-form-item-control) {
-  max-width: max-content;
-}
-.fields > div:not(:global(.ant-form-item)) {
-  margin: 0;
-}
-.fields button[aria-expanded] {
+
+.tableActions {
   display: flex;
-  justify-content: space-between;
-  height: 44px;
-  font-size: 14px;
-}
-.fields :global(.ant-input-number) {
-  max-width: 100%;
-}
-.fields > :global(.ant-form-item),
-.fields button[aria-expanded] {
-  scroll-margin-bottom: 88px;
-}
-.fields.fields :global(.ant-checkbox-group) {
-  grid-template-columns: 1fr;
-}
-@media (min-width: 681px) {
-  .fields.fields > :global(.ant-form-item) :global(.ant-form-item-row) {
-    display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
-    align-items: start;
-  }
-  .fields.fields > :global(.ant-form-item) :global(.ant-form-item-label) {
-    padding: 9px 0;
-    text-align: start;
-  }
-  .fields.fields > .toggle {
-    padding: 0;
-    background: transparent;
-  }
-  .fields.fields > .toggle :global(.ant-form-item-control-input) {
-    min-height: 40px;
-  }
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }

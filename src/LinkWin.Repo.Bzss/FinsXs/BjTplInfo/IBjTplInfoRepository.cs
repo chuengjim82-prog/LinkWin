@@ -12,5 +12,5 @@ public partial interface IBjTplInfoRepository : IRepository
     Task<int> SoftDeleteAsync(long id);
 }
 
-public sealed record BjTemplateFilter(string[] Codes, string? Name, long? KindId, bool? Active,
+public sealed record BjTemplateFilter(string[] Codes, string? Name, long? KindId, long? ServTypeId, bool? Active,
     string? Creator, string? Remark, DateTime? From, DateTime? Before);

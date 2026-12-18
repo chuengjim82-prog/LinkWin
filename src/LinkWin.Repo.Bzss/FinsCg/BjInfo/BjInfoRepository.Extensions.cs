@@ -32,6 +32,8 @@ public partial class BjInfoRepository
             select = select.Where(x => x.SupplierId == supplierId);
         if (filter.ServKindId is long servKindId)
             select = select.Where(x => x.ServKindId == servKindId);
+        if (filter.ServTypeId is long servTypeId)
+            select = select.Where(x => x.ServTypeId == servTypeId);
         if (filter.CgBjTplId is long templateId)
             select = select.Where(x => x.CgBjTplId == templateId);
         if (filter.SettType is string settType)

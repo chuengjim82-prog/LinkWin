@@ -61,3 +61,10 @@ body {
 .ant-btn.ant-btn-primary[data-action='create']:not(:disabled):not(.ant-btn-disabled):hover {
   background-color: #3b64d4;
 }
+
+.lw-required-mark {
+  margin-inline-start: 4px;
+  color: var(--ant-color-error);
+  font-family: sans-serif;
+  line-height: 1;
+}

@@ -240,3 +240,38 @@
     grid-column: 1 / -1;
   }
 }
+
+.optionMain:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.optionList {
+  height: 100%;
+  overflow: clip;
+}
+.optionList h2:first-child {
+  padding: 0;
+  border: 0;
+}
+.optionList article > div > small {
+  color: var(--app-text-secondary);
+  white-space: nowrap;
+  line-height: 24px;
+}
+:global(.ant-drawer-body):has(> .optionList) {
+  padding: 0;
+}
+@media (max-width: 767px) {
+  section:has(> div > .optionList):not(.optionMain) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: min-content;
+  }
+  section > div:has(> .optionList) {
+    display: flex;
+    flex: 1;
+    padding: 0;
+  }
+}

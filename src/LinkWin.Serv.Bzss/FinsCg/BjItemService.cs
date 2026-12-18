@@ -9,7 +9,7 @@ using Mapster;
 namespace LinkWin.Serv.Bzss.FinsCg;
 
 public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quotes,
-    IServ2TypeRepository types, IServ3NameRepository products) : IBjItemService
+    IServ3NameRepository products) : IBjItemService
 {
     private readonly IBjItemRepository _repo = repo;
 
@@ -17,9 +17,6 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
     {
         var quote = await quotes.GetAsync(row.CgBjInfoId)
             ?? throw new BusinessException("采购报价单不存在", 404);
-        var type = await types.GetAsync(row.ServTypeId);
-        if (type == null || !type.IsActived || type.ServKindId != quote.ServKindId)
-            throw new BusinessException("请选择报价单业务类型下已启用的业务子类型");
         var product = await products.GetAsync(row.ServNameId);
         if (product == null || !product.IsActived || !product.IsBuy || product.ServKindId != quote.ServKindId)
             throw new BusinessException("请选择报价单业务类型下已启用且可采购的产品服务");

@@ -36,13 +36,13 @@ async function loadCatalog<T extends { id: number }>(path: string, signal: Abort
   }
 }
 
-export async function loadTypes(signal: AbortSignal): Promise<ServiceItem[]> {
+export async function loadServiceCatalog(signal: AbortSignal) {
   const [items, kinds] = await Promise.all([
     loadCatalog<Item>('serv4-item', signal),
     loadCatalog<Kind>('serv1-kind', signal)
   ])
   const byId = new Map(kinds.map((kind) => [kind.id, kind]))
-  return items.map((item) => {
+  const types: ServiceItem[] = items.map((item) => {
     const kind = byId.get(item.servKindId)
     return {
       ...item,
@@ -51,28 +51,16 @@ export async function loadTypes(signal: AbortSignal): Promise<ServiceItem[]> {
       servKindNameCn: kind?.nameCn || kind?.code || '未分类'
     }
   })
-}
-
-export function filterTypes(types: ServiceItem[], keyword: string) {
-  if (!keyword) return types
-  const text = keyword.toLowerCase()
-  return types.filter((type) =>
-    [
-      type.nameCn,
-      type.nameEn,
-      type.code,
-      type.servKindNameCn,
-      type.servKindNameEn,
-      type.servKindCode,
-      type.remark,
-      type.creatorNic,
-      type.updaterNic,
-      type.deleterNic
-    ].some((value) => value?.toLowerCase().includes(text))
-  )
+  for (const item of types) {
+    if (!byId.has(item.servKindId)) {
+      const missing = { id: item.servKindId, nameCn: item.servKindNameCn, code: '', nameEn: '' }
+      kinds.push(missing)
+      byId.set(missing.id, missing)
+    }
+  }
+  return { types, kinds }
 }
 
 export function typeLabel(type: ServiceItem) {
   return `${type.servKindNameCn} / ${type.nameCn}（${type.code}）`
 }
-

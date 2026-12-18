@@ -30,6 +30,9 @@ public class BjInfo : IAuditEntity
     [Column(Name = "ServKindId")]
     public long ServKindId { get; set; }
 
+    [Column(Name = "ServTypeId")]
+    public long ServTypeId { get; set; }
+
     [Column(Name = "SettType")]
     public string SettType { get; set; } = "";
 

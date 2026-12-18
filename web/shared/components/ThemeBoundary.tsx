@@ -21,6 +21,19 @@ export default function ThemeBoundary({ children }: PropsWithChildren) {
     <ConfigProvider
       locale={zhCN}
       theme={theme}
+      form={{
+        requiredMark: (label, { required }) =>
+          required ? (
+            <>
+              {label}
+              <span className="lw-required-mark" aria-hidden="true">
+                *
+              </span>
+            </>
+          ) : (
+            label
+          )
+      }}
       button={{ autoInsertSpace: false }}
       // 声明式弹窗和 Modal.confirm 都停在内容区正中。
       modal={{ centered: true }}

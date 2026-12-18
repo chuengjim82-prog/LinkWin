@@ -1,3 +1,5 @@
+import useEditorDrawer from '@shared/components/useEditorDrawer'
+import type { Serv2Type } from './BjServiceFields'
 import { usePartners, usePartnerSearch } from '@/components/usePartners'
 import { loadAll } from '@/api/loadAll'
 import { type ComponentType, useEffectEvent, useEffect, useRef, useState } from 'react'
@@ -61,6 +63,7 @@ type Filters = {
   xsBjTplId?: number
   supplierId?: number
   servKindId?: number
+  servTypeId?: number
   settType?: string
   currency?: string
   cgBjTplId?: number
@@ -225,17 +228,19 @@ type ListProps = {
 export default function BjList({
   editor: Editor,
   ...props
-}: ListProps & { editor: ComponentType<{ onSaved: () => void }> }) {
+}: ListProps & { editor: ComponentType<{ onSaved: (row: Template) => void }> }) {
   const { pathname } = useLocation()
   const active = pathname === props.path
+  const desktop = useEditorDrawer()
+  const showList = active || (desktop && pathname === props.path + '/new')
   // 直接打开单据时不预加载列表，访问过列表后保留筛选、分页和表格滚动位置。
-  const [visited, setVisited] = useState(active)
-  if (active && !visited) setVisited(true)
-  const [version, setVersion] = useState(0)
+  const [visited, setVisited] = useState(showList)
+  if (showList && !visited) setVisited(true)
+  const [saved, setSaved] = useState<Template>()
   return (
     <>
-      {visited && <QuoteList {...props} active={active} version={version} />}
-      {!active && <Editor key={pathname.split('/')[2]} onSaved={() => setVersion((v) => v + 1)} />}
+      {visited && <QuoteList {...props} active={showList} saved={saved} />}
+      {!active && <Editor key={pathname.split('/')[2]} onSaved={setSaved} />}
     </>
   )
 }
@@ -245,8 +250,8 @@ function QuoteList({
   infoApi,
   path,
   active,
-  version
-}: ListProps & { active: boolean; version: number }) {
+  saved
+}: ListProps & { active: boolean; saved: Template | undefined }) {
   const title = (purchase ? '采购' : '销售') + (template ? '报价模板' : '报价')
   const codeLabel = template ? '模板单号' : '报价单号'
   const nameLabel = template ? '模板名称' : '报价名称'
@@ -260,6 +265,7 @@ function QuoteList({
   const advancedCount = Form.useWatch(
     (values: Filters) =>
       [
+        values.servTypeId,
         values.settType,
         values.currency,
         values.cgBjTplId,
@@ -275,6 +281,8 @@ function QuoteList({
   const [rows, setRows] = useState<Row[]>([])
   const [total, setTotal] = useState(0)
   const viewport = useRef<HTMLDivElement>(null)
+  const types = useQuoteOptions<Serv2Type>('/bzss/api/base/serv2-type', '业务子类')
+  const kindId = Form.useWatch('servKindId', form)
   const kinds = useQuoteOptions<Kind>('/bzss/api/base/serv1-kind', '业务类型')
   const partners = usePartners(
     purchase ? 'supplier' : 'customer',
@@ -305,10 +313,24 @@ function QuoteList({
     })
   }
 
+  const lastQuery = useRef<QuoteQuery | null>(null)
+  const patchInfo = useEffectEvent((record: Template) => {
+    if (!rows.some((row) => row.id === record.id)) return false
+    setRows((current) => current.map((row) => (row.id === record.id ? { ...row, ...record } : row)))
+    return true
+  })
   useEffect(() => {
+    const background = lastQuery.current === query && !!saved
+    lastQuery.current = query
+    if (background && saved) {
+      const filtered = Object.entries(query).some(
+        ([key, value]) => key !== 'page' && key !== 'size' && value != null && value !== ''
+      )
+      if (!filtered && patchInfo(saved)) return
+    }
     const controller = new AbortController()
     const { signal } = controller
-    setLoading(true)
+    setLoading(!background)
     setError('')
     api<Page<Row>>(`${infoApi}/search`, {
       method: 'POST',
@@ -327,12 +349,16 @@ function QuoteList({
         }
         setRows(data.items)
         setTotal(data.total)
-        viewport.current?.scrollTo(0, 0)
+        if (!background) viewport.current?.scrollTo(0, 0)
       })
       .catch((reason) => {
         if (signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401) {
           login()
+          return
+        }
+        if (background) {
+          fail(reason, '保存成功，列表同步失败')
           return
         }
         setRows([])
@@ -343,7 +369,7 @@ function QuoteList({
         if (!signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [query, infoApi, title, version])
+  }, [query, infoApi, title, saved])
 
   const kindName = (id: number) => kinds.rows.find((item) => item.id === id)?.nameCn ?? String(id)
   const partnerName = (id: number) => {
@@ -378,7 +404,12 @@ function QuoteList({
         interactionBlocked={loading}
         tableViewportRef={viewport}
         filters={
-          <Form form={form} className={search.filters} onFinish={() => submit(status)}>
+          <Form
+            name="quote-search"
+            form={form}
+            className={search.filters}
+            onFinish={() => submit(status)}
+          >
             <Form.Item className={search.codes} name="codes">
               <Input.TextArea
                 aria-label={codeLabel}
@@ -410,6 +441,7 @@ function QuoteList({
             <Form.Item name="servKindId">
               <Select
                 {...kinds.props}
+                onChange={() => form.setFieldValue('servTypeId', undefined)}
                 options={kinds.rows.map((item) => ({ value: item.id, label: item.nameCn }))}
               />
             </Form.Item>
@@ -431,7 +463,7 @@ function QuoteList({
                 data-action="create"
                 htmlType="button"
                 icon={<PlusOutlined />}
-                onClick={() => navigate(path + '/new')}
+                onClick={() => navigate(path + '/new', { state: { quoteParent: path } })}
               >
                 新增
               </Button>
@@ -440,6 +472,14 @@ function QuoteList({
                 {expanded ? <UpOutlined /> : <DownOutlined />}
               </Button>
             </div>
+            <Form.Item name="servTypeId" hidden={!expanded}>
+              <Select
+                {...types.props}
+                options={types.rows
+                  .filter((t) => !kindId || t.servKindId === kindId)
+                  .map((t) => ({ value: t.id, label: t.nameCn }))}
+              />
+            </Form.Item>
             {template ? (
               <Form.Item name="remark" hidden={!expanded}>
                 <Input aria-label="备注" placeholder="备注" allowClear />
@@ -466,7 +506,7 @@ function QuoteList({
             size="middle"
             dataSource={rows}
             pagination={false}
-            scroll={{ x: template ? 880 : 1200 }}
+            scroll={{ x: template ? 1010 : 1330 }}
             locale={{
               emptyText: error ? (
                 <Empty description={error}>
@@ -491,6 +531,12 @@ function QuoteList({
                     }
                   ]),
               { title: '业务类型', dataIndex: 'servKindId', width: 120, render: kindName },
+              {
+                title: '业务子类',
+                dataIndex: 'servTypeId',
+                width: 130,
+                render: (id: number) => types.rows.find((t) => t.id === id)?.nameCn || id || '—'
+              },
               ...(template
                 ? [
                     {

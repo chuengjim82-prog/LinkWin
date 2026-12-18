@@ -9,14 +9,20 @@ public class OptionKind : IAuditEntity
     [Column(IsPrimary = true, IsIdentity = true, Name = "Id")]
     public long Id { get; set; }
 
-    [Column(Name = "Code")]
-    public string Code { get; set; } = "";
+    [Column(Name = "KindCode")]
+    public string KindCode { get; set; } = "";
 
-    [Column(Name = "Name")]
-    public string Name { get; set; } = "";
+    [Column(Name = "NameEN")]
+    public string? NameEn { get; set; }
+
+    [Column(Name = "NameCN")]
+    public string NameCn { get; set; } = "";
+
+    [Column(Name = "NameAR")]
+    public string? NameAr { get; set; }
 
     [Column(Name = "SortIdx")]
-    public int? SortIdx { get; set; }
+    public int SortIdx { get; set; }
 
     [Column(Name = "Remark")]
     public string? Remark { get; set; }

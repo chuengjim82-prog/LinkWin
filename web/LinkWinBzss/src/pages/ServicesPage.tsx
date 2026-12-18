@@ -1,21 +1,30 @@
-import { Fragment, useId, useEffectEvent, useEffect, useRef, useState } from 'react'
+import DesktopTable from './ServicesPage/DesktopTable'
+import MobileCards from './ServicesPage/MobileCards'
+import { ServiceTabs } from './ServiceTabs'
+import { serviceOrder, servicePageAfterSave } from './serviceList'
+import EditorDrawer from '@shared/components/EditorDrawer'
+import useEditorDrawer from '@shared/components/useEditorDrawer'
+import {
+  Fragment,
+  useId,
+  useEffectEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import {
   Button,
   Checkbox,
   Form,
-  Drawer,
   Modal,
   Alert,
   Segmented,
   Tag,
   Empty,
   Input,
-  Pagination,
-  Popconfirm,
   Spin,
-  Table,
-  Tooltip,
   message
 } from 'antd'
 import {
@@ -23,8 +32,6 @@ import {
   DownOutlined,
   QuestionCircleOutlined,
   UpOutlined,
-  DeleteOutlined,
-  EditOutlined,
   PlusOutlined,
   ApartmentOutlined,
   SettingOutlined,
@@ -35,22 +42,23 @@ import { loadAll } from '@/api/loadAll'
 import DataListLayout from '@/components/DataListLayout'
 import useMediaQuery from '@/components/useMediaQuery'
 import { serv1Kinds, serv2Types, serv3Names, serv4Items, type ResourceFormDef } from '@/resources'
-import { ResourceDialog } from './ResourceDialog'
+import { Actions, CatalogEditor, Overlay, Pager } from './CatalogControls'
 import common from './ResourcePage.module.css'
 import styles from './OptionsPage.module.css'
 import guide from './ServicesPage.module.css'
 
 type Serv1Kind = {
+  sortIndex: number
   id: number
   code: string
   nameEn: string
   nameCn: string
-  remark?: string
+  remark?: string | null
   creatorNic?: string
   updaterNic?: string
   deleterNic?: string
 }
-type CatalogRow = {
+export type CatalogRow = {
   id: number
   servKindId: number
   code: string
@@ -184,121 +192,6 @@ function Controls({
   )
 }
 
-function Actions({
-  labels = false,
-  resource,
-  row,
-  name,
-  edit,
-  removed
-}: {
-  labels?: boolean
-  resource: ResourceFormDef
-  row: { id: number }
-  name: string
-  edit: () => void
-  removed: () => void
-}) {
-  const navigate = useNavigate()
-  async function remove() {
-    try {
-      await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}/${row.id}`, {
-        method: 'DELETE'
-      })
-      message.success('删除成功')
-      removed()
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
-      else message.error(error instanceof Error ? error.message : '删除失败')
-    }
-  }
-
-  return (
-    <div className={styles.actions}>
-      <Tooltip title={labels ? null : '编辑'}>
-        <Button
-          type="text"
-          size="small"
-          className={common.editButton}
-          icon={<EditOutlined />}
-          aria-label={`编辑${resource.title} ${name}`}
-          onClick={edit}
-        >
-          {labels ? '编辑' : null}
-        </Button>
-      </Tooltip>
-      <Popconfirm title={`确认删除${resource.title}「${name}」？`} onConfirm={remove}>
-        <Button
-          type="text"
-          size="small"
-          danger
-          className={common.deleteButton}
-          icon={<DeleteOutlined />}
-          title="删除"
-          aria-label={`删除${resource.title} ${name}`}
-        >
-          {labels ? '删除' : null}
-        </Button>
-      </Popconfirm>
-    </div>
-  )
-}
-
-function Pager({
-  query,
-  total,
-  change,
-  compact
-}: {
-  query: Query
-  total: number
-  change: (query: Query) => void
-  compact: boolean
-}) {
-  const narrow = useMediaQuery('(max-width: 767px)')
-  if (total === 0) return null
-  return (
-    <Pagination
-      size="small"
-      current={query.page}
-      pageSize={query.size}
-      total={total}
-      simple={narrow ? { readOnly: true } : compact}
-      showSizeChanger={!compact}
-      showQuickJumper={!compact}
-      showTotal={(count) => `共 ${count} 条`}
-      onChange={(page, size) => change({ ...query, page: size === query.size ? page : 1, size })}
-    />
-  )
-}
-
-function Overlay({
-  loading,
-  error,
-  retry
-}: {
-  loading: boolean
-  error: string
-  retry: () => void
-}) {
-  if (loading)
-    return (
-      <div className={common.loadingMask} role="status">
-        <Spin />
-        正在加载
-      </div>
-    )
-  if (!error) return null
-  return (
-    <div className={common.failureMask} role="alert">
-      <span>{error}</span>
-      <Button size="small" onClick={retry}>
-        重新加载
-      </Button>
-    </div>
-  )
-}
-
 const catalogs = [serv3Names, serv4Items, serv2Types]
 
 const catalogGuides = {
@@ -337,17 +230,17 @@ const catalogGuides = {
     note: '基础服务的「排序」控制列表顺序。产品内各项服务的执行顺序在「组成」中调整。'
   },
   [serv2Types.path]: {
-    intro: '业务子类型用于细分同一业务类型下的业务。下单时，业务子类型和产品服务可以独立选择。',
+    intro: '业务子类用于细分同一业务类型下的业务。下单时，业务子类和产品服务可以独立选择。',
     example: '以海运的两种运输方式为例',
     details: [
       ['业务类型', '海运'],
-      ['业务子类型', '集装箱、散装船'],
+      ['业务子类', '集装箱、散装船'],
       ['可共用的产品', '清关派送（清派）']
     ],
     explanation: '选择集装箱或散装船时，都可以选择清派，无需分别创建两个清派产品。',
-    heading: '如何新增业务子类型',
+    heading: '如何新增业务子类',
     steps: [
-      '在顶部选择「海运」，进入「业务子类型」，搜索要添加的子类型。',
+      '在顶部选择「海运」，进入「业务子类」，搜索要添加的子类型。',
       '点击「新增」，确认业务类型，填写编码、中文名和英文名。',
       '按需设置排序，打开「启用」后保存。每个子类型分别保存一条记录。'
     ],
@@ -423,170 +316,11 @@ function useServicePages() {
   return { params, open, back, listQuery: location.state?.listQuery as Query | undefined }
 }
 
-function useServiceDrawer() {
-  return useMediaQuery('(min-width: 768px)')
-}
-
-function ServiceSheet({
-  title,
-  back,
-  saving = false,
-  children,
-  submit,
-  error
-}: {
-  title: string
-  back: () => void
-  saving?: boolean
-  children: React.ReactNode
-  submit?: React.ReactNode
-  error?: string
-}) {
-  const desktop = useServiceDrawer()
-  const actions = submit && (
-    <footer className={guide.actionsBar}>
-      {error && <Alert type="error" title={error} />}
-      <Button disabled={saving} onClick={back}>
-        取消
-      </Button>
-      {submit}
-    </footer>
-  )
-
-  if (desktop && submit)
-    return (
-      <Drawer
-        open
-        placement="right"
-        size={520}
-        title={<h1 className={guide.drawerTitle}>{title}</h1>}
-        closable={{ placement: 'end', disabled: saving }}
-        keyboard={!saving}
-        mask={{ closable: false }}
-        styles={{
-          mask: { backgroundColor: 'rgba(15, 23, 42, 0.18)' },
-          footer: { padding: 0, border: 0 }
-        }}
-        classNames={{ body: guide.drawerBody }}
-        onClose={() => {
-          if (!saving) back()
-        }}
-        footer={actions}
-      >
-        {children}
-      </Drawer>
-    )
-  return (
-    <section aria-label={title} className={guide.sheet}>
-      <header>
-        <Button
-          type="text"
-          disabled={saving}
-          onClick={back}
-          icon={<ArrowLeftOutlined aria-hidden />}
-        >
-          返回
-        </Button>
-        <h1>{title}</h1>
-      </header>
-      <div className={guide.sheetBody}>{children}</div>
-      {actions}
-    </section>
-  )
-}
-
-function ServiceEditor(props: React.ComponentProps<typeof ResourceDialog>) {
-  return (
-    <ResourceDialog
-      {...props}
-      page={{
-        formClass: guide.fields,
-        fieldClass: (field) => (field.type === 'bool' ? guide.toggle : undefined),
-        render: (form, title, saving, formId, error) => (
-          <ServiceSheet
-            title={title}
-            back={props.onCancel}
-            saving={saving}
-            error={error}
-            submit={
-              <Button type="primary" htmlType="submit" form={formId} loading={saving}>
-                保存
-              </Button>
-            }
-          >
-            {form}
-          </ServiceSheet>
-        )
-      }}
-    />
-  )
-}
-
 function unavailable(back: () => void) {
   return (
-    <ServiceSheet title="记录不可用" back={back}>
+    <EditorDrawer title="记录不可用" onCancel={back}>
       <Empty description="当前列表中找不到这条记录，请返回后重新选择。" />
-    </ServiceSheet>
-  )
-}
-
-function KindTabs({
-  kinds,
-  selectedId,
-  select
-}: {
-  kinds: Serv1Kind[]
-  selectedId?: number
-  select: (id: number) => void
-}) {
-  const active = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    active.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-  }, [selectedId])
-  return (
-    <div className={guide.kindTabs} role="tablist" aria-label="业务类型">
-      {kinds.map((kind, index) => {
-        const selected = kind.id === selectedId
-        return (
-          <button
-            type="button"
-            role="tab"
-            id={`kind-tab-${kind.id}`}
-            aria-controls="service-catalog"
-            key={kind.id}
-            ref={selected ? active : undefined}
-            aria-selected={selected}
-            tabIndex={selected ? 0 : -1}
-            title={kind.nameCn + '（' + kind.code + '）'}
-            onClick={() => select(kind.id)}
-            onKeyDown={(event) => {
-              let next: number
-              switch (event.key) {
-                case 'ArrowRight':
-                  next = (index + 1) % kinds.length
-                  break
-                case 'ArrowLeft':
-                  next = (index + kinds.length - 1) % kinds.length
-                  break
-                case 'Home':
-                  next = 0
-                  break
-                case 'End':
-                  next = kinds.length - 1
-                  break
-                default:
-                  return
-              }
-              event.preventDefault()
-              event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus()
-              select(kinds[next].id)
-            }}
-          >
-            {kind.nameCn}
-          </button>
-        )
-      })}
-    </div>
+    </EditorDrawer>
   )
 }
 
@@ -594,8 +328,8 @@ export function ServicesPage() {
   const { params, open, back } = useServicePages()
   const choosing = params.has('kinds')
   const editingKind = params.get('kindEdit')
-  const desktop = useServiceDrawer()
-  const detail = (!desktop && params.has('edit')) || params.has('product')
+  const desktop = useEditorDrawer()
+  const detail = !desktop && (params.has('edit') || params.has('product'))
   const [resource, setResource] = useState(
     () => catalogs.find((c) => c.path === params.get('catalog')) ?? serv3Names
   )
@@ -660,11 +394,15 @@ export function ServicesPage() {
 
   useEffect(() => {
     viewport.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
-  }, [selected?.id, query, loading, choosing, editingKind])
+  }, [selected?.id, query, loading, choosing])
 
   const blocked = loading || !!error
   const kindList = (
-    <section className={styles.types + ' ' + guide.kinds} aria-label="业务类型">
+    <section
+      hidden={!desktop && !!editingKind}
+      className={styles.types + ' ' + guide.kinds}
+      aria-label="业务类型"
+    >
       <DataListLayout
         loading={loading}
         interactionBlocked={blocked}
@@ -729,13 +467,43 @@ export function ServicesPage() {
     <>
       {editingKind &&
         (editing !== undefined ? (
-          <ServiceEditor
+          <CatalogEditor
             resource={serv1Kinds}
             editing={editing}
             onCancel={back}
-            onSaved={(id) => {
-              setReload({ target: editing ? selected?.id : id })
+            onSaved={(id, body) => {
               back()
+              const { code, nameCn, nameEn, sortIndex, remark } = body
+              if (
+                !Number.isSafeInteger(id) ||
+                id <= 0 ||
+                typeof code !== 'string' ||
+                typeof nameCn !== 'string' ||
+                typeof nameEn !== 'string' ||
+                typeof sortIndex !== 'number'
+              ) {
+                setReload({})
+                return
+              }
+              const row = {
+                ...editing,
+                isActived: body.isActived,
+                id,
+                code,
+                nameCn,
+                nameEn,
+                sortIndex,
+                remark: typeof remark === 'string' ? remark : null
+              }
+              const next = [...kinds.filter((kind) => kind.id !== id), row].sort(serviceOrder)
+              setKinds(next)
+              // 新增类型不切走原来选中的服务列表。
+              setSelectedId(selected?.id ?? id)
+              const last = Math.max(
+                1,
+                Math.ceil(filterKinds(next, query.keyword).length / query.size)
+              )
+              if (query.page > last) setQuery({ ...query, page: last })
             }}
           />
         ) : loading ? (
@@ -743,7 +511,7 @@ export function ServicesPage() {
         ) : (
           unavailable(back)
         ))}
-      {choosing && (desktop || !editingKind) && kindList}
+      {choosing && kindList}
       <section
         className={detail ? guide.detail : guide.catalog}
         hidden={hideList}
@@ -758,7 +526,9 @@ export function ServicesPage() {
                 加载失败，重试
               </Button>
             ) : kinds.length ? (
-              <KindTabs
+              <ServiceTabs
+                label="业务类型"
+                panel="service-catalog"
                 kinds={kinds}
                 selectedId={selected?.id}
                 select={(id) => changePage(query, kinds, id)}
@@ -793,6 +563,21 @@ export function ServicesPage() {
   )
 }
 
+function serviceStatus(active: boolean) {
+  return (
+    <Tag color={active ? 'success' : 'default'} variant="filled">
+      {active ? '启用' : '停用'}
+    </Tag>
+  )
+}
+export type CatalogListProps = {
+  rows: CatalogRow[]
+  product: boolean
+  actions: (row: CatalogRow) => React.ReactNode
+  usage: (row: CatalogRow) => React.ReactNode
+  serviceStatus: (active: boolean) => React.ReactNode
+  empty: React.ReactNode
+}
 function TypePanel({
   resource,
   selectResource,
@@ -811,14 +596,18 @@ function TypePanel({
   locate: (id: number) => void
 }) {
   const navigate = useNavigate()
-  const desktop = useServiceDrawer()
+  const desktop = useEditorDrawer()
   const compact = useMediaQuery('(max-width: 1280px)')
   const catalogOptions = catalogs.map((c) => ({ label: c.title, value: c.path }))
   const changeCatalog = (path: string) => selectResource(catalogs.find((c) => c.path === path)!)
   const { params, open, back, listQuery } = useServicePages()
   const context = { kind: String(kind?.id), catalog: resource.path }
   const servKindId = kind?.id
-  const [query, setQuery] = useState(listQuery ?? initialQuery)
+  const [{ query, background }, setRequest] = useState({
+    query: listQuery ?? initialQuery,
+    background: false
+  })
+  const setQuery = (next: Query) => setRequest({ query: next, background: false })
   const [draft, setDraft] = useState(query.keyword)
   const [data, setData] = useState<Page<CatalogRow>>({ items: [], total: 0 })
   const matchesContext =
@@ -856,11 +645,11 @@ function TypePanel({
           throw new Error('服务类型所属类别不匹配，请检查服务端筛选')
         const last = Math.max(1, Math.ceil(page.total / query.size))
         if (query.page > last) {
-          setQuery({ ...query, page: last })
+          setRequest({ query: { ...query, page: last }, background })
           return
         }
         setData(page)
-        viewport.current?.scrollTo(0, 0)
+        if (!background) viewport.current?.scrollTo(0, 0)
       })
       .catch((reason) => {
         if (signal.aborted) return
@@ -872,11 +661,11 @@ function TypePanel({
         if (!signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [servKindId, query, navigate, resource])
+  }, [servKindId, query, navigate, resource, background])
 
   function actions(row: CatalogRow) {
     return (
-      <footer>
+      <footer className={desktop ? guide.tableActions : undefined}>
         {resource === serv3Names ? (
           <Button
             size="small"
@@ -888,32 +677,17 @@ function TypePanel({
             组成
           </Button>
         ) : (
-          row.sortIndex != null && <small>排序 {String(row.sortIndex)}</small>
+          !desktop && row.sortIndex != null && <small>排序 {String(row.sortIndex)}</small>
         )}
         <Actions
-          labels
+          labels={!desktop}
           resource={resource}
           row={row}
           name={row.nameCn}
           edit={() => open({ ...context, edit: String(row.id) }, query)}
-          removed={() => setQuery((current) => ({ ...current }))}
+          removed={() => setRequest({ query: { ...query }, background: true })}
         />
       </footer>
-    )
-  }
-  function metadata(row: CatalogRow) {
-    const detail = row.code + (row.nameEn ? ' · ' + row.nameEn : '')
-    return (
-      <div className={guide.meta}>
-        <small title={detail}>{detail}</small>
-      </div>
-    )
-  }
-  function status(row: CatalogRow) {
-    return (
-      <Tag color={row.isActived ? 'success' : 'default'} variant="filled">
-        {row.isActived ? '启用' : '停用'}
-      </Tag>
     )
   }
   function usage(row: CatalogRow) {
@@ -940,18 +714,26 @@ function TypePanel({
     />
   )
 
+  const listProps = {
+    rows: data.items,
+    product: resource === serv3Names,
+    actions,
+    usage,
+    serviceStatus,
+    empty: !loading && !error && empty
+  }
   return (
     <>
       <section
-        hidden={(!desktop && !!editId) || params.has('product')}
+        hidden={!desktop && (!!editId || params.has('product'))}
         id="service-catalog"
         role="tabpanel"
-        aria-labelledby={kind ? `kind-tab-${kind.id}` : undefined}
+        aria-labelledby={kind ? `service-catalog-tab-${kind.id}` : undefined}
         className={styles.items}
         aria-label={resource.title}
       >
         <DataListLayout
-          loading={loading}
+          loading={loading && !background}
           interactionBlocked={blocked || loading || !!error}
           tableViewportRef={viewport}
           filters={
@@ -966,7 +748,7 @@ function TypePanel({
                   onChange={changeCatalog}
                 />
               }
-              disabled={!kind || blocked || loading}
+              disabled={!kind || blocked || (loading && !background)}
               draft={draft}
               setDraft={setDraft}
               search={(keyword) => setQuery({ ...query, keyword, page: 1 })}
@@ -975,25 +757,10 @@ function TypePanel({
           }
           table={
             kind ? (
-              data.items.length ? (
-                <div className={guide.grid}>
-                  {data.items.map((row) => (
-                    <article key={row.id} className={guide.card}>
-                      <div>
-                        <div className={guide.identity}>
-                          <strong>{row.nameCn}</strong>
-                          {resource === serv3Names && usage(row)}
-                        </div>
-                        {status(row)}
-                      </div>
-                      {metadata(row)}
-                      {!!row.remark && <p>{String(row.remark)}</p>}
-                      {actions(row)}
-                    </article>
-                  ))}
-                </div>
+              desktop ? (
+                <DesktopTable {...listProps} />
               ) : (
-                !loading && !error && empty
+                <MobileCards {...listProps} />
               )
             ) : (
               !blocked && (
@@ -1005,7 +772,11 @@ function TypePanel({
             <Pager query={query} total={data.total} change={setQuery} compact={compact} />
           }
           loadingOverlay={
-            <Overlay loading={loading} error={error} retry={() => setQuery({ ...query })} />
+            <Overlay
+              loading={loading && !background}
+              error={error}
+              retry={() => setQuery({ ...query })}
+            />
           }
         />
       </section>
@@ -1013,7 +784,7 @@ function TypePanel({
       {((params.has('product') && !product) || (editId && editing === undefined)) &&
         (loading || kindsLoading ? <Spin /> : unavailable(back))}
       {editId && editing !== undefined && (
-        <ServiceEditor
+        <CatalogEditor
           resource={resource}
           editing={editing}
           defaults={{ servKindId }}
@@ -1031,14 +802,34 @@ function TypePanel({
             label: `${row.nameCn}（${row.code}）`
           }))}
           onCancel={back}
-          onSaved={(_, body) => {
+          onSaved={(id, body) => {
             back()
-            if (typeof body.servKindId === 'number' && body.servKindId !== servKindId)
+            const changes = Object.fromEntries(
+              resource.fields.map(({ name }) => [name, body[name]])
+            )
+            if (typeof body.servKindId === 'number' && body.servKindId !== servKindId) {
               locate(body.servKindId)
-            else if (editing) setQuery({ ...query })
+              return
+            }
+            const row =
+              typeof body.servKindId === 'number' &&
+              typeof body.code === 'string' &&
+              typeof body.nameCn === 'string'
+                ? {
+                    ...editing,
+                    ...changes,
+                    id,
+                    servKindId: body.servKindId,
+                    code: body.code,
+                    nameCn: body.nameCn
+                  }
+                : undefined
+            const next = row && servicePageAfterSave(data, query, editing, row)
+            if (next) setData(next)
             else {
-              setDraft('')
-              setQuery({ ...query, keyword: '', page: 1 })
+              if (editing && row)
+                setData({ ...data, items: data.items.map((item) => (item.id === id ? row : item)) })
+              setRequest({ query: { ...query }, background: true })
             }
           }}
         />
@@ -1227,9 +1018,9 @@ function AddPartsPage({
     }
   }
   return (
-    <ServiceSheet
+    <EditorDrawer
       title="新增产品服务组成"
-      back={close}
+      onCancel={close}
       saving={saving}
       error={failure}
       submit={
@@ -1251,23 +1042,32 @@ function AddPartsPage({
           />
         </div>
       </div>
-    </ServiceSheet>
+    </EditorDrawer>
   )
 }
 
 function Composition({ product, close }: { product: CatalogRow; close: () => void }) {
   const navigate = useNavigate()
-  const mobile = useMediaQuery('(max-width: 640px)')
   const [rows, setRows] = useState<Part[]>([])
   const [items, setItems] = useState<CatalogRow[]>([])
   const { params, open, back } = useServicePages()
-  const desktop = useServiceDrawer()
+  const desktop = useEditorDrawer()
   const partId = params.get('part')
+  const listRef = useRef<HTMLDivElement>(null)
+  const scrollTop = useRef(0)
+  function openPart(part: string) {
+    if (!desktop) scrollTop.current = listRef.current?.closest('main')?.scrollTop ?? 0
+    open({ part })
+  }
+  useLayoutEffect(() => {
+    if (!desktop) listRef.current?.closest('main')?.scrollTo(0, scrollTop.current)
+  }, [partId, desktop])
   const editing = rows.find((row) => row.id === Number(partId))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [version, setVersion] = useState(0)
-  const refresh = () => setVersion((v) => v + 1)
+  const [request, setRequest] = useState<{ options?: CatalogRow[] }>({})
+  const refresh = () => setRequest(error ? {} : { options: items })
+  const syncing = loading && !!request.options
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -1275,11 +1075,12 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
     setError('')
     Promise.all([
       loadAll<Part>('/bzss/api/base/services-view', { servNameId: String(product.id) }, signal),
-      loadAll<CatalogRow>(
-        '/bzss/api/base/serv4-item',
-        { servKindId: String(product.servKindId) },
-        signal
-      )
+      request.options ??
+        loadAll<CatalogRow>(
+          '/bzss/api/base/serv4-item',
+          { servKindId: String(product.servKindId) },
+          signal
+        )
     ])
       .then(([parts, options]) => {
         if (signal.aborted) return
@@ -1300,7 +1101,7 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
         if (!signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [product, navigate, version])
+  }, [product.id, product.servKindId, navigate, request])
   const options = items
     .filter(
       (i) =>
@@ -1318,93 +1119,103 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
       return <AddPartsPage product={product} options={options} close={back} saved={saved} />
     if (!editing) return unavailable(back)
     return (
-      <ServiceEditor
+      <CatalogEditor
         resource={composition}
         editing={editing}
         fixedValues={{ servNameId: product.id }}
         typeOptions={options}
         onCancel={back}
-        onSaved={saved}
+        onSaved={(id, body) => {
+          const item = items.find((item) => item.id === body.servItemId)
+          if (!item || typeof body.sortIndex !== 'number' || typeof body.isActived !== 'boolean') {
+            saved()
+            return
+          }
+          const row = {
+            ...editing,
+            ...body,
+            id,
+            servItemId: item.id,
+            servItemNameCn: item.nameCn,
+            sortIndex: body.sortIndex,
+            isActived: body.isActived
+          }
+          setRows(rows.map((part) => (part.id === id ? row : part)).sort(serviceOrder))
+          back()
+        }}
       />
     )
   }
-  const editor = partId && !error ? partEditor() : null
-  if (editor && !desktop) return editor
+  const partForm = partId && !error ? partEditor() : null
+  if (partForm && !desktop) return partForm
   return (
-    <>
-      {editor}
-      <ServiceSheet title={product.nameCn + ' · 产品服务组成'} back={close}>
-        <div className={guide.composition}>
-          {error ? (
-            <Alert type="error" title={error} action={<Button onClick={refresh}>重试</Button>} />
-          ) : (
-            <>
+    <EditorDrawer
+      title={product.nameCn + ' · 产品服务组成'}
+      onCancel={close}
+      drawerWithoutSubmit
+      width={640}
+    >
+      {partForm}
+      <div ref={listRef} className={guide.composition} inert={syncing}>
+        {error ? (
+          <Alert type="error" title={error} action={<Button onClick={refresh}>重试</Button>} />
+        ) : (
+          <>
+            <div className={guide.partsHeader}>
+              <span>基础服务{(!loading || syncing) && '（' + rows.length + '）'}</span>
               <Button
                 type="primary"
                 data-action="create"
                 icon={<PlusOutlined />}
                 disabled={loading || !options.length}
-                onClick={() => open({ part: 'new' })}
+                onClick={() => openPart('new')}
               >
                 新增组成
               </Button>
-              {!loading && !options.length && (
-                <p>暂无可添加项，请先维护同一业务类型下的基础服务。</p>
-              )}
-              <Table<Part>
-                loading={loading}
-                rowKey="id"
-                dataSource={rows}
-                pagination={false}
-                tableLayout="fixed"
-                size="small"
-                columns={[
-                  ...(mobile
-                    ? [
-                        {
-                          title: '基础服务',
-                          dataIndex: 'servItemNameCn',
-                          render: (name: string, row: Part) => (
-                            <div className={guide.identity}>
-                              <strong>{name}</strong>
-                              <small>
-                                顺序 {row.sortIndex ?? '—'} · {row.isActived ? '启用' : '停用'}
-                              </small>
-                              {!!row.remark && <small>{String(row.remark)}</small>}
-                            </div>
-                          )
-                        }
-                      ]
-                    : [
-                        { title: '执行顺序', dataIndex: 'sortIndex', width: 90 },
-                        { title: '基础服务', dataIndex: 'servItemNameCn' },
-                        {
-                          title: '启用',
-                          dataIndex: 'isActived',
-                          width: 60,
-                          render: (v: boolean) => (v ? '是' : '否')
-                        },
-                        { title: '备注', dataIndex: 'remark', ellipsis: true }
-                      ]),
-                  {
-                    title: '操作',
-                    width: mobile ? 106 : 90,
-                    render: (_, row) => (
-                      <Actions
-                        row={row}
-                        resource={composition}
-                        name={row.servItemNameCn}
-                        edit={() => open({ part: String(row.id) })}
-                        removed={refresh}
-                      />
-                    )
-                  }
-                ]}
+            </div>
+            {loading && !syncing ? (
+              <div className={guide.partsLoading}>
+                <Spin />
+              </div>
+            ) : !rows.length ? (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={
+                  options.length
+                    ? '暂无组成，点击「新增组成」添加基础服务'
+                    : '请先在当前业务类型下添加并启用基础服务'
+                }
               />
-            </>
-          )}
-        </div>
-      </ServiceSheet>
-    </>
+            ) : (
+              rows.map((row) => (
+                <article className={guide.card} key={row.id}>
+                  <div>
+                    <div className={guide.identity}>
+                      <strong>{row.servItemNameCn}</strong>
+                    </div>
+                    {serviceStatus(row.isActived)}
+                  </div>
+                  {!!row.remark && <p>{String(row.remark)}</p>}
+                  <footer>
+                    <small>执行顺序 {row.sortIndex ?? '—'}</small>
+                    <Actions
+                      labels
+                      row={row}
+                      resource={composition}
+                      name={row.servItemNameCn}
+                      edit={() => openPart(String(row.id))}
+                      removed={refresh}
+                    />
+                  </footer>
+                </article>
+              ))
+            )}
+            {!loading && rows.length > 0 && !options.length && (
+              <p>当前业务类型下暂无可添加的基础服务。</p>
+            )}
+          </>
+        )}
+      </div>
+    </EditorDrawer>
   )
 }

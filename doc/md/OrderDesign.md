@@ -41,7 +41,7 @@ SQL Server 普通主键 Id 为 bigint IDENTITY。外键 bigint，编号 nvarchar
 
 ### 销售和采购均按产品报价
 
-- 销售 tb_FinsXs_BjItem 和采购 tb_FinsCg_BjItem 都有 ServNameId、ServTypeId。按各自报价的客户或供应商、业务类型、子类型、产品、费用项、有效期及计价条件选取报价行。应收的销售产品取订单 ServNameId，应付的采购产品取所选采购报价行的 ServNameId。若允许清派分开采购，清关和派送也须分别是可采购产品。
+- 销售和采购报价从主表 tb_FinsXs_BjInfo、tb_FinsCg_BjInfo 读取 ServTypeId，从明细表 tb_FinsXs_BjItem、tb_FinsCg_BjItem 读取 ServNameId。按各自报价的客户或供应商、业务类型、子类型、产品、费用项、有效期及计价条件选取报价行。应收的销售产品取订单 ServNameId，应付的采购产品取所选采购报价行的 ServNameId。若允许清派分开采购，清关和派送也须分别是可采购产品。
 - 订单头 XsBjInfoId 可选。ServiceCost 每行按方向引用 XsBjItemId 或 CgBjItemId，手工录费可均为空。确认时保存成交单价、数量、税率、金额和币种。按费用实际对象和计价单位计费，禁止按产品组成行数复制报价。清派整单销售一次、整单采购一次时只有一笔应收和一笔应付。
 
 

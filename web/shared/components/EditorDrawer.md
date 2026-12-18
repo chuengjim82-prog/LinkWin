@@ -1,0 +1,43 @@
+# 编辑抽屉
+
+LinkWinBase 和 LinkWinBzss 都可以通过 `@shared/components` 引入。桌面端默认从右侧打开，宽度为 520px，可通过 `width` 调整。宽度小于 768px 的屏幕使用独立表单和底部操作栏。
+
+```tsx
+import { useId } from 'react'
+import { Form, Input } from 'antd'
+import EditorDrawer from '@shared/components/EditorDrawer'
+import useEditorDrawer from '@shared/components/useEditorDrawer'
+import styles from '@shared/components/EditorDrawer.module.css'
+
+// 在页面组件内调用。editing 表示当前是否处于新增或修改状态。
+const desktop = useEditorDrawer()
+const formId = useId()
+return (
+  <>
+    <div hidden={editing && !desktop}>{list}</div>
+    {editing && (
+      <EditorDrawer title="编辑资料" formId={formId} saving={saving} onCancel={close}>
+        <Form
+          id={formId}
+          className={styles.fields}
+          layout="vertical"
+          disabled={saving}
+          initialValues={record}
+          scrollToFirstError={{ focus: true, block: 'center' }}
+          onFinish={save}
+        >
+          <Form.Item name="name" label="名称" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+        </Form>
+      </EditorDrawer>
+    )}
+  </>
+)
+```
+
+- 传入 `formId` 显示标准保存按钮。传入 `submit` 可替换主按钮。两者都省略时显示带返回按钮的普通页面。
+- 列表等无需保存按钮的内容可传入 `drawerWithoutSubmit`，桌面端使用抽屉，手机端保留返回按钮。
+- 开关字段可给 `Form.Item` 添加 `className={styles.toggle}` 和 `valuePropName="checked"`。
+- 父页面负责维护列表和保存状态。取消时仅关闭编辑器，保存成功后再更新数据。保存失败时保留输入，可通过 `error` 显示错误。
+- 参见业务系统的 `ServicesPage.tsx` 和 `BjItemFields.tsx`。

@@ -9,12 +9,14 @@ import {
   Select,
   Space,
   Spin,
-  Table,
   Tooltip,
   message
 } from 'antd'
 import { DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
-import type { TableColumnsType } from 'antd'
+import type { Key, ReactNode } from 'react'
+import useMediaQuery from '@/components/useMediaQuery'
+import DesktopTable from './DesktopTable'
+import MobileCards from './MobileCards'
 import dayjs from 'dayjs'
 import DataListLayout from '@/components/DataListLayout'
 import { appLabel, type AppOption } from '@/components/appsUser'
@@ -35,6 +37,17 @@ import { crudMenuTypeLabel } from './menuType'
 import ResourceEditForm from './ResourceEditForm'
 import { useResourceQuery } from './useResourceQuery'
 
+export type ListProps<E> = {
+  rows: TreeRow<E>[]
+  fields: { key: string; title: string; width: number; render: (node: TreeRow<E>) => ReactNode }[]
+  actions: (node: TreeRow<E>) => ReactNode
+  selectedId: string | number | null
+  setSelectedId: (id: number | string) => void
+  expanded: Key[]
+  expand: (keys: Key[]) => void
+  empty: ReactNode
+}
+
 export default function ResourceCrudPage<E extends Entity, F extends object, C, U>({
   resource,
   size,
@@ -46,6 +59,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   const [searchKeyword, setSearchKeyword] = useState('')
   const [draftAppsId, setDraftAppsId] = useState<number>()
   const [apps, setApps] = useState<AppOption[]>([])
+  const mobile = useMediaQuery('(max-width: 767px)')
   const tableFields = resource.fields.filter((field) => field.table !== false)
   const tree = resource.tree
   if (tree)
@@ -81,7 +95,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     scrollbarRef,
     scrollWidth,
     isOverflowing
-  } = useResourceQuery(resource, size, tableWidth)
+  } = useResourceQuery(resource, size, mobile ? 0 : tableWidth)
   const appsUserLabel = useAppsUserLabels(
     items,
     resource.relations?.appsId,
@@ -170,145 +184,146 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     return parts
   }
 
-  const columns: TableColumnsType<TreeRow<E>> = [
-    ...tableFields.map((field) => ({
-      title: field.label,
-      key: field.name,
-      width: columnWidth(field),
-      ellipsis: true,
-      render: (_value: unknown, node: TreeRow<E>) => {
-        if (node.kind === 'group')
-          return field.name === resource.tree?.nameField ? '层级异常' : null
-        const row = node.record
-        const value = field.read(row)
-        if (field.name === resource.tree?.nameField)
-          return (
-            <span className={styles.treeName ?? ''}>
-              <span className={styles.treeNameText ?? ''} title={treeLabel(row, resource.tree)}>
-                {highlight(treeLabel(row, resource.tree))}
-              </span>
-              {Boolean(node.treeIssue) && (
-                <Tooltip title={String(node.treeIssue)}>
-                  <span className={styles.treeIssue ?? ''}>{String(node.treeIssue)}</span>
-                </Tooltip>
-              )}
-            </span>
-          )
-        if (treeModel && field.name === 'parentId') {
-          if (value === null || value === undefined || value === '' || Number(value) === 0)
-            return ''
-          // 从完整树查找上级，搜索后的展示范围不影响名称解析；缺失上级不能伪装成顶级。
-          const parent = treeModel.byId.get(Number(value))
-          const label = `${parent ? treeLabel(parent, treeModel.config) : '上级不存在'}（${fieldText(value)}）`
-          return <span title={label}>{highlight(label)}</span>
-        }
-        if (field.formControl === 'crudRole')
-          return roleOptions.label(resource.relations?.crudRoleId?.(row))
-        if (field.formControl === 'dataRole')
-          return dataRoleOptions.label(resource.relations?.dataRoleId?.(row))
-        if (field.formControl === 'crudInfoId')
-          return infoOptions.label(resource.relations?.crudInfoId?.(row))
-        if (field.formControl === 'menuType') return crudMenuTypeLabel(value)
-        if (field.kind === 'bool') return value ? '是' : '否'
-        if (field.kind === 'icon')
-          return <IconGlyph name={value == null ? undefined : fieldText(value)} />
-        if (field.kind === 'date' && value)
-          return dayjs(fieldText(value)).format('YYYY-MM-DD HH:mm')
-        if (field.formControl === 'app')
-          return appsUserLabel('appsId', resource.relations?.appsId?.(row))
-        if (field.formControl === 'user')
-          return appsUserLabel('userId', resource.relations?.userId?.(row))
-        if (field.formControl === 'department')
-          return departmentLabel(resource.relations?.departmentId?.(row))
-        if (field.formControl === 'crudInfo' && resource.relations?.crudId)
-          return crudInfoLabel(resource.relations.crudId(row))
-        if (value === null || value === undefined || value === '') return ''
-        return highlight(fieldText(value))
-      }
-    })),
-    {
-      title: '操作',
-      key: 'actions',
-      width: actionWidth,
-      fixed: 'right',
-      align: 'center',
-      className: styles.actionColumn ?? '',
-      render: (_value: unknown, node: TreeRow<E>) => {
-        if (node.kind === 'group') return null
-        const reason = resource.readOnlyReason?.(node.record)
-        const blocked = interactionBlocked || Boolean(reason)
-        const hasChildren = Boolean(treeModel?.children.get(Number(node.id))?.length)
-        const deleteBlocked = blocked || hasChildren
-        const childAfterEdit = resource.path === '/auth/crud-menus'
-        const addChild = resource.tree && (
-          <Tooltip title={node.treeIssue ? '请先修复层级异常' : '新增子级'}>
+  function renderField(field: FieldDef<E, F>, node: TreeRow<E>) {
+    if (node.kind === 'group') return field.name === resource.tree?.nameField ? '层级异常' : null
+    const row = node.record
+    const value = field.read(row)
+    if (field.name === resource.tree?.nameField)
+      return (
+        <span className={styles.treeName ?? ''}>
+          <span className={styles.treeNameText ?? ''} title={treeLabel(row, resource.tree)}>
+            {highlight(treeLabel(row, resource.tree))}
+          </span>
+          {Boolean(node.treeIssue) && (
+            <Tooltip title={String(node.treeIssue)}>
+              <span className={styles.treeIssue ?? ''}>{String(node.treeIssue)}</span>
+            </Tooltip>
+          )}
+        </span>
+      )
+    if (treeModel && field.name === 'parentId') {
+      if (value === null || value === undefined || value === '' || Number(value) === 0) return ''
+      // 从完整树查找上级，搜索后的展示范围不影响名称解析；缺失上级不能伪装成顶级。
+      const parent = treeModel.byId.get(Number(value))
+      const label = `${parent ? treeLabel(parent, treeModel.config) : '上级不存在'}（${fieldText(value)}）`
+      return <span title={label}>{highlight(label)}</span>
+    }
+    if (field.formControl === 'crudRole')
+      return roleOptions.label(resource.relations?.crudRoleId?.(row))
+    if (field.formControl === 'dataRole')
+      return dataRoleOptions.label(resource.relations?.dataRoleId?.(row))
+    if (field.formControl === 'crudInfoId')
+      return infoOptions.label(resource.relations?.crudInfoId?.(row))
+    if (field.formControl === 'menuType') return crudMenuTypeLabel(value)
+    if (field.kind === 'bool') return value ? '是' : '否'
+    if (field.kind === 'icon')
+      return <IconGlyph name={value == null ? undefined : fieldText(value)} />
+    if (field.kind === 'date' && value) return dayjs(fieldText(value)).format('YYYY-MM-DD HH:mm')
+    if (field.formControl === 'app')
+      return appsUserLabel('appsId', resource.relations?.appsId?.(row))
+    if (field.formControl === 'user')
+      return appsUserLabel('userId', resource.relations?.userId?.(row))
+    if (field.formControl === 'department')
+      return departmentLabel(resource.relations?.departmentId?.(row))
+    if (field.formControl === 'crudInfo' && resource.relations?.crudId)
+      return crudInfoLabel(resource.relations.crudId(row))
+    if (value === null || value === undefined || value === '') return ''
+    return highlight(fieldText(value))
+  }
+  function actions(node: TreeRow<E>) {
+    if (node.kind === 'group') return null
+    const reason = resource.readOnlyReason?.(node.record)
+    const blocked = interactionBlocked || Boolean(reason)
+    const hasChildren = Boolean(treeModel?.children.get(Number(node.id))?.length)
+    const deleteBlocked = blocked || hasChildren
+    const childAfterEdit = resource.path === '/auth/crud-menus'
+    const addChild = resource.tree && (
+      <Tooltip title={node.treeIssue ? '请先修复层级异常' : '新增子级'}>
+        <Button
+          type="primary"
+          data-action="create"
+          size="small"
+          icon={<PlusOutlined />}
+          aria-label="新增子级"
+          disabled={interactionBlocked || Boolean(node.treeIssue)}
+          onClick={() => openCreate(node.record)}
+        />
+      </Tooltip>
+    )
+    return (
+      <Space size={4}>
+        {!childAfterEdit && addChild}
+        <Tooltip title={reason ?? '编辑'}>
+          <Button
+            type="text"
+            size="small"
+            className={styles.editButton ?? ''}
+            icon={<EditOutlined />}
+            aria-label="编辑"
+            disabled={blocked}
+            onClick={() => openEdit(node.record)}
+          />
+        </Tooltip>
+        {childAfterEdit && addChild}
+        <Popconfirm
+          title="确认删除？"
+          disabled={deleteBlocked}
+          open={!deleteBlocked && deleteId === Number(node.id)}
+          onOpenChange={(nextOpen) => {
+            if (!deletingRef.current)
+              setDeleteId(
+                nextOpen && !actionStateRef.current.blocked && !deleteBlocked
+                  ? Number(node.id)
+                  : null
+              )
+          }}
+          okButtonProps={{ loading: deleting }}
+          cancelButtonProps={{ disabled: deleting }}
+          onConfirm={() => {
+            if (!deleteBlocked) void remove(Number(node.id))
+          }}
+        >
+          <Tooltip
+            title={
+              deleteId === Number(node.id)
+                ? null
+                : (reason ?? (hasChildren ? '存在子节点，请先移动或删除子节点' : '删除'))
+            }
+          >
             <Button
-              type="primary"
-              data-action="create"
+              type="text"
               size="small"
-              icon={<PlusOutlined />}
-              aria-label="新增子级"
-              disabled={interactionBlocked || Boolean(node.treeIssue)}
-              onClick={() => openCreate(node.record)}
+              className={styles.deleteButton ?? ''}
+              icon={<DeleteOutlined />}
+              aria-label="删除"
+              disabled={deleteBlocked}
+              danger
             />
           </Tooltip>
-        )
-        return (
-          <Space size={4}>
-            {!childAfterEdit && addChild}
-            <Tooltip title={reason ?? '编辑'}>
-              <Button
-                type="text"
-                size="small"
-                className={styles.editButton ?? ''}
-                icon={<EditOutlined />}
-                aria-label="编辑"
-                disabled={blocked}
-                onClick={() => openEdit(node.record)}
-              />
-            </Tooltip>
-            {childAfterEdit && addChild}
-            <Popconfirm
-              title="确认删除？"
-              disabled={deleteBlocked}
-              open={!deleteBlocked && deleteId === Number(node.id)}
-              onOpenChange={(nextOpen) => {
-                if (!deletingRef.current)
-                  setDeleteId(
-                    nextOpen && !actionStateRef.current.blocked && !deleteBlocked
-                      ? Number(node.id)
-                      : null
-                  )
-              }}
-              okButtonProps={{ loading: deleting }}
-              cancelButtonProps={{ disabled: deleting }}
-              onConfirm={() => {
-                if (!deleteBlocked) void remove(Number(node.id))
-              }}
-            >
-              <Tooltip
-                title={
-                  deleteId === Number(node.id)
-                    ? null
-                    : (reason ?? (hasChildren ? '存在子节点，请先移动或删除子节点' : '删除'))
-                }
-              >
-                <Button
-                  type="text"
-                  size="small"
-                  className={styles.deleteButton ?? ''}
-                  icon={<DeleteOutlined />}
-                  aria-label="删除"
-                  disabled={deleteBlocked}
-                  danger
-                />
-              </Tooltip>
-            </Popconfirm>
-          </Space>
-        )
-      }
-    }
-  ]
+        </Popconfirm>
+      </Space>
+    )
+  }
+  const listProps: ListProps<E> = {
+    rows: view?.roots ?? items.map((record) => ({ kind: 'record', id: record.id, record })),
+    fields: tableFields.map((field) => ({
+      key: field.name,
+      title: field.label,
+      width: columnWidth(field),
+      render: (node) => renderField(field, node)
+    })),
+    actions,
+    selectedId,
+    setSelectedId,
+    expanded: searching ? searchExpandedKeys : expandedKeys,
+    expand: searching ? setSearchExpandedKeys : setExpandedKeys,
+    empty: loadFailed ? null : (
+      <Empty
+        image={<InboxOutlined className={styles.emptyImage} aria-hidden />}
+        description="暂无数据"
+      />
+    )
+  }
 
   function openCreate(parent?: E) {
     if (actionStateRef.current.blocked || !isCurrentSession()) return
@@ -498,55 +513,34 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         }
         tableViewportRef={viewportRef}
         table={
-          <Table<TreeRow<E>>
-            className={styles.resultTable ?? ''}
-            tableLayout="fixed"
-            rowKey="id"
-            size="medium"
-            columns={columns}
-            dataSource={
-              view?.roots ??
-              items.map((record): TreeRow<E> => ({ kind: 'record', id: record.id, record }))
-            }
-            rowClassName={(row) => (row.id === selectedId ? (styles.selectedRow ?? '') : '')}
-            onRow={(row) => ({
-              onClick: () => setSelectedId(row.id),
-              'aria-selected': row.id === selectedId
-            })}
-            {...(resource.tree
-              ? {
-                  expandable: {
-                    expandedRowKeys: searching ? searchExpandedKeys : expandedKeys,
-                    onExpandedRowsChange: (keys) =>
-                      (searching ? setSearchExpandedKeys : setExpandedKeys)([...keys]),
-                    indentSize: 20
-                  }
-                }
-              : {})}
-            pagination={false}
-            scroll={{ x: tableWidth }}
-            sticky={{ offsetHeader: 0, getContainer: () => viewportRef.current ?? window }}
-            locale={{
-              emptyText: loadFailed ? null : (
-                <Empty
-                  image={<InboxOutlined className={styles.emptyImage} aria-hidden />}
-                  description="暂无数据"
-                />
-              )
-            }}
-          />
+          mobile ? (
+            <MobileCards {...listProps} />
+          ) : (
+            <DesktopTable
+              {...listProps}
+              tree={Boolean(tree)}
+              actionWidth={actionWidth}
+              tableWidth={tableWidth}
+              viewportRef={viewportRef}
+            />
+          )
         }
         horizontalScrollbar={
-          <div
-            ref={scrollbarRef}
-            className={styles.horizontalScroll ?? ''}
-            data-overflow={isOverflowing}
-            role="region"
-            aria-label="表格横向滚动"
-            tabIndex={isOverflowing ? 0 : -1}
-          >
-            <div className={styles.horizontalScrollContent ?? ''} style={{ width: scrollWidth }} />
-          </div>
+          !mobile && (
+            <div
+              ref={scrollbarRef}
+              className={styles.horizontalScroll ?? ''}
+              data-overflow={isOverflowing}
+              role="region"
+              aria-label="表格横向滚动"
+              tabIndex={isOverflowing ? 0 : -1}
+            >
+              <div
+                className={styles.horizontalScrollContent ?? ''}
+                style={{ width: scrollWidth }}
+              />
+            </div>
+          )
         }
         pagination={
           resource.tree ? (

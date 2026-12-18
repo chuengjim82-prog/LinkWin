@@ -1,22 +1,10 @@
-import { loadTypes, filterTypes, typeLabel, type ServiceItem } from './serviceItemCatalog'
-import { useEffectEvent, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Button, Empty, Input, Pagination, Popconfirm, Spin, Table, Tooltip, message } from 'antd'
-import {
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  SearchOutlined
-} from '@ant-design/icons'
-import { ApiError, api } from '@/api'
-import DataListLayout from '@/components/DataListLayout'
-import useMediaQuery from '@/components/useMediaQuery'
+import { Tag } from 'antd'
 import { resources } from '@/resources'
-import { ResourceDialog } from './ResourceDialog'
+import { ServiceItemPage } from './ServiceItemPage'
+import guide from './ServicesPage.module.css'
+import styles from './ServiceItemPage.module.css'
+import { PaperClipOutlined } from '@ant-design/icons'
 import common from './ResourcePage.module.css'
-import styles from './OptionsPage.module.css'
-
 function requireAttachments() {
   const resource = resources.find((item) => item.key === 'serv4-item-attns')
   if (!resource) throw new Error('缺少产品服务附件')
@@ -29,488 +17,55 @@ type Serv4ItemAttn = { id: number; servItemId: number; fileNameCn: string } & Re
   string,
   unknown
 >
-type Page<T> = { items: T[]; total: number }
-type Query = { keyword: string; page: number; size: number }
-const initialQuery: Query = { keyword: '', page: 1, size: 20 }
-const boolColumns = new Set(['neAudit', 'neExtract'])
-
-function Controls({
-  title,
-  name,
-  disabled,
-  draft,
-  setDraft,
-  search,
-  create
-}: {
-  title: string
-  name?: string
-  disabled: boolean
-  draft: string
-  setDraft: (value: string) => void
-  search: (keyword: string) => void
-  create?: () => void
-}) {
-  return (
-    <>
-      <div className={styles.heading}>
-        <h2>{title}</h2>
-        {name && <span title={name}>{name}</span>}
-      </div>
-      <form
-        className={styles.search}
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (!disabled) search(draft.trim())
-        }}
-      >
-        {create && (
-          <Button
-            type="primary"
-            data-action="create"
-            htmlType="button"
-            disabled={disabled}
-            icon={<PlusOutlined />}
-            onClick={create}
-            aria-label={`新增${title}`}
-          >
-            新增
-          </Button>
-        )}
-        <Input
-          allowClear
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder="请输入关键字"
-          aria-label={`${title}关键字`}
-          disabled={disabled}
-        />
-        <div>
-          <Button
-            disabled={disabled}
-            aria-label={`重置${title}`}
-            title="重置"
-            icon={<ReloadOutlined />}
-            onClick={() => {
-              setDraft('')
-              search('')
-            }}
-          />
-          <Button
-            type="primary"
-            data-action="query"
-            htmlType="submit"
-            disabled={disabled}
-            aria-label={`查询${title}`}
-            title="查询"
-            icon={<SearchOutlined />}
-          />
-        </div>
-      </form>
-    </>
-  )
-}
-
-function Actions({
-  row,
-  name,
-  edit,
-  removed
-}: {
-  row: { id: number }
-  name: string
-  edit: () => void
-  removed: () => void
-}) {
-  const navigate = useNavigate()
-  async function remove() {
-    try {
-      await api(`${attachments.apiRoot ?? '/bzss/api'}${attachments.path}/${row.id}`, {
-        method: 'DELETE'
-      })
-      message.success('删除成功')
-      removed()
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
-      else message.error(error instanceof Error ? error.message : '删除失败')
-    }
-  }
-
-  return (
-    <div className={styles.actions}>
-      <Tooltip title="编辑">
-        <Button
-          type="text"
-          size="small"
-          className={common.editButton}
-          icon={<EditOutlined />}
-          aria-label={`编辑${attachments.title} ${name}`}
-          onClick={edit}
-        />
-      </Tooltip>
-      <Popconfirm title={`确认删除${attachments.title}「${name}」？`} onConfirm={remove}>
-        <Button
-          type="text"
-          size="small"
-          danger
-          className={common.deleteButton}
-          icon={<DeleteOutlined />}
-          title="删除"
-          aria-label={`删除${attachments.title} ${name}`}
-        />
-      </Popconfirm>
-    </div>
-  )
-}
-
-function Pager({
-  query,
-  total,
-  change,
-  compact
-}: {
-  query: Query
-  total: number
-  change: (query: Query) => void
-  compact: boolean
-}) {
-  const narrow = useMediaQuery('(max-width: 767px)')
-  if (total === 0) return null
-  return (
-    <Pagination
-      size="small"
-      current={query.page}
-      pageSize={query.size}
-      total={total}
-      simple={narrow ? { readOnly: true } : compact}
-      showSizeChanger={!compact}
-      showQuickJumper={!compact}
-      showTotal={(count) => `共 ${count} 条`}
-      onChange={(page, size) => change({ ...query, page: size === query.size ? page : 1, size })}
-    />
-  )
-}
-
-function Overlay({
-  loading,
-  error,
-  retry
-}: {
-  loading: boolean
-  error: string
-  retry: () => void
-}) {
-  if (loading) {
-    return (
-      <div className={common.loadingMask} role="status">
-        <Spin />
-        正在加载
-      </div>
-    )
-  }
-  if (!error) return null
-  return (
-    <div className={common.failureMask} role="alert">
-      <span>{error}</span>
-      <Button size="small" onClick={retry}>
-        重新加载
-      </Button>
-    </div>
-  )
-}
 
 export function AttnPage() {
-  const navigate = useNavigate()
-  const [types, setTypes] = useState<ServiceItem[]>([])
-  const [query, setQuery] = useState(initialQuery)
-  const [draft, setDraft] = useState('')
-  const [selectedId, setSelectedId] = useState<number>()
-  const [reload, setReload] = useState<{ target?: number }>({})
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const viewport = useRef<HTMLDivElement>(null)
-  const filtered = filterTypes(types, query.keyword)
-  const visible = filtered.slice((query.page - 1) * query.size, query.page * query.size)
-  const selected = visible.find((type) => type.id === selectedId) ?? visible[0]
-
-  function changePage(next: Query, rows = types, target?: number) {
-    let matches = filterTypes(rows, next.keyword)
-    if (target !== undefined) {
-      if (!matches.some((type) => type.id === target)) {
-        matches = rows
-        next = { ...next, keyword: '' }
-        setDraft('')
-      }
-      const index = matches.findIndex((type) => type.id === target)
-      if (index >= 0) next = { ...next, page: Math.floor(index / next.size) + 1 }
-      else message.warning('目标基础服务已不可用，请刷新后重试')
-    }
-    const page = Math.min(next.page, Math.max(1, Math.ceil(matches.length / next.size)))
-    const current = matches.slice((page - 1) * next.size, page * next.size)
-    const preferred = target ?? selected?.id
-    setQuery({ ...next, page })
-    setSelectedId(current.find((type) => type.id === preferred)?.id ?? current[0]?.id)
-  }
-
-  const applyRows = useEffectEvent((rows: typeof types) => changePage(query, rows, reload.target))
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    setLoading(true)
-    setError('')
-    loadTypes(signal)
-      .then((rows) => {
-        if (signal.aborted) return
-        setTypes(rows)
-        applyRows(rows)
-      })
-      .catch((reason) => {
-        if (signal.aborted) return
-        if (reason instanceof ApiError && reason.status === 401)
-          navigate('/login', { replace: true })
-        else setError(reason instanceof Error ? reason.message : '基础服务加载失败')
-      })
-      .finally(() => {
-        if (!signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
-  }, [reload, navigate])
-
-  useEffect(() => {
-    viewport.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
-  }, [selected?.id, query, loading])
-
-  const blocked = loading || !!error
   return (
-    <section className={styles.page} aria-label="产品服务附件">
-      <section className={styles.types} aria-label="基础服务">
-        <DataListLayout
-          loading={loading}
-          interactionBlocked={blocked}
-          tableViewportRef={viewport}
-          filters={
-            <Controls
-              title="基础服务"
-              disabled={blocked}
-              draft={draft}
-              setDraft={setDraft}
-              search={(keyword) => changePage({ ...query, keyword, page: 1 })}
-            />
-          }
-          table={
-            visible.length
-              ? visible.map((type) => (
-                  <div
-                    key={type.id}
-                    className={styles.typeRow}
-                    data-selected={selected?.id === type.id}
-                  >
-                    <button
-                      type="button"
-                      className={styles.typeButton}
-                      aria-pressed={selected?.id === type.id}
-                      onClick={() => setSelectedId(type.id)}
-                      title={typeLabel(type)}
-                    >
-                      <strong>{type.nameCn}</strong>
-                      <span>
-                        {type.servKindNameCn} · {type.code}
-                      </span>
-                    </button>
-                  </div>
-                ))
-              : !blocked && (
-                  <Empty
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={query.keyword ? '未找到匹配的基础服务' : '暂无基础服务'}
-                  />
-                )
-          }
-          pagination={<Pager query={query} total={filtered.length} change={changePage} compact />}
-          loadingOverlay={
-            <Overlay loading={loading} error={error} retry={() => setReload({ ...reload })} />
-          }
-        />
-      </section>
-      <AttnPanel
-        key={selected?.id}
-        type={selected}
-        types={types}
-        blocked={blocked}
-        locate={(target) => changePage(query, types, target)}
-      />
-    </section>
-  )
-}
-
-function AttnPanel({
-  type,
-  types,
-  blocked,
-  locate
-}: {
-  type?: ServiceItem
-  types: ServiceItem[]
-  blocked: boolean
-  locate: (id: number) => void
-}) {
-  const navigate = useNavigate()
-  const compact = useMediaQuery('(max-width: 1280px)')
-  const narrow = useMediaQuery('(max-width: 900px)')
-  const itemId = type?.id
-  const [query, setQuery] = useState(initialQuery)
-  const [draft, setDraft] = useState('')
-  const [data, setData] = useState<Page<Serv4ItemAttn>>({ items: [], total: 0 })
-  const [editing, setEditing] = useState<Serv4ItemAttn | null>()
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const viewport = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (itemId === undefined) return
-    const controller = new AbortController()
-    const { signal } = controller
-    const params = new URLSearchParams({
-      servItemId: String(itemId),
-      page: String(query.page),
-      size: String(query.size)
-    })
-    if (query.keyword) params.set('keyword', query.keyword)
-    setLoading(true)
-    setError('')
-    api<Page<Serv4ItemAttn>>(`${attachments.apiRoot ?? '/bzss/api'}${attachments.path}?${params}`, {
-      signal
-    })
-      .then((page) => {
-        if (signal.aborted) return
-        if (page.items.some((item) => item.servItemId !== itemId)) {
-          throw new Error('附件所属基础服务不匹配，请检查服务端筛选')
-        }
-        const last = Math.max(1, Math.ceil(page.total / query.size))
-        if (query.page > last) {
-          setQuery({ ...query, page: last })
-          return
-        }
-        setData(page)
-        viewport.current?.scrollTo(0, 0)
-      })
-      .catch((reason) => {
-        if (signal.aborted) return
-        if (reason instanceof ApiError && reason.status === 401)
-          navigate('/login', { replace: true })
-        else setError(reason instanceof Error ? reason.message : '附件加载失败')
-      })
-      .finally(() => {
-        if (!signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
-  }, [itemId, query, navigate])
-
-  const fields = narrow
-    ? attachments.columns.toSorted(
-        (a, b) => Number(b.dataIndex === 'fileNameCn') - Number(a.dataIndex === 'fileNameCn')
-      )
-    : attachments.columns
-  const columns = [
-    ...fields.map((column) => ({
-      ...column,
-      ellipsis: true,
-      width: boolColumns.has(column.dataIndex) || column.dataIndex === 'sortIndex' ? 88 : 144,
-      render: (value: unknown) =>
-        boolColumns.has(column.dataIndex)
-          ? value
-            ? '是'
-            : '否'
-          : typeof value === 'string' || typeof value === 'number'
-            ? value
-            : ''
-    })),
-    {
-      title: '操作',
-      key: 'actions',
-      width: 88,
-      fixed: narrow ? undefined : ('right' as const),
-      align: 'center' as const,
-      className: narrow ? undefined : common.actionColumn,
-      render: (_: unknown, row: Serv4ItemAttn) => (
-        <Actions
-          row={row}
-          name={row.fileNameCn}
-          edit={() => setEditing(row)}
-          removed={() => setQuery((current) => ({ ...current }))}
-        />
-      )
-    }
-  ]
-
-  return (
-    <section className={styles.items} aria-label="附件">
-      <DataListLayout
-        loading={loading}
-        interactionBlocked={blocked || loading || !!error}
-        tableViewportRef={viewport}
-        filters={
-          <Controls
-            title="附件"
-            name={type?.nameCn}
-            disabled={!type || blocked || loading}
-            draft={draft}
-            setDraft={setDraft}
-            search={(keyword) => setQuery({ ...query, keyword, page: 1 })}
-            create={() => setEditing(null)}
-          />
-        }
-        table={
-          type ? (
-            <Table<Serv4ItemAttn>
-              className={common.resultTable}
-              rowKey="id"
-              tableLayout="fixed"
-              size="middle"
-              columns={columns}
-              dataSource={data.items}
-              pagination={false}
-              scroll={{ x: 980 }}
-              locale={{
-                emptyText: (
-                  <Empty
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={query.keyword ? '未找到匹配的附件' : '该基础服务暂无附件'}
-                  />
-                )
-              }}
-            />
-          ) : (
-            !blocked && (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择基础服务" />
-            )
-          )
-        }
-        pagination={<Pager query={query} total={data.total} change={setQuery} compact={compact} />}
-        loadingOverlay={
-          <Overlay loading={loading} error={error} retry={() => setQuery({ ...query })} />
-        }
-      />
-      {editing !== undefined && (
-        <ResourceDialog
-          resource={attachments}
-          editing={editing}
-          defaults={{ servItemId: itemId }}
-          typeOptions={types.map((row) => ({ value: row.id, label: typeLabel(row) }))}
-          onCancel={() => setEditing(undefined)}
-          onSaved={(_, body) => {
-            setEditing(undefined)
-            if (typeof body.servItemId === 'number' && body.servItemId !== itemId)
-              locate(body.servItemId)
-            else if (editing) setQuery({ ...query })
-            else {
-              setDraft('')
-              setQuery({ ...query, keyword: '', page: 1 })
-            }
-          }}
-        />
+    <ServiceItemPage<Serv4ItemAttn>
+      label="附件"
+      resource={attachments}
+      name={(row) => row.fileNameCn}
+      details={(row) => (
+        <>
+          <div>
+            <div className={guide.identity}>
+              <PaperClipOutlined className={styles.clip} />
+              <strong>{row.fileNameCn}</strong>
+            </div>
+            <Tag color="blue" className={styles.format}>
+              {String(row.fileType ?? '')}
+            </Tag>
+          </div>
+          <dl className={common.cardDetails}>
+            {attachments.columns
+              .filter(
+                (c) => !['fileNameCn', 'fileType', 'sortIndex', 'remark'].includes(c.dataIndex)
+              )
+              .map(({ dataIndex, title }) => (
+                <div key={dataIndex}>
+                  <dt>{title}</dt>
+                  <dd>
+                    {typeof row[dataIndex] === 'boolean'
+                      ? row[dataIndex]
+                        ? '是'
+                        : '否'
+                      : String(row[dataIndex] ?? '—')}
+                  </dd>
+                </div>
+              ))}
+          </dl>
+        </>
       )}
-    </section>
+      savedRow={(id, body, editing) =>
+        typeof body.fileNameCn === 'string' && typeof body.servItemId === 'number'
+          ? {
+              ...editing,
+              ...body,
+              id,
+              servItemId: body.servItemId,
+              fileNameCn: body.fileNameCn
+            }
+          : undefined
+      }
+    />
   )
 }

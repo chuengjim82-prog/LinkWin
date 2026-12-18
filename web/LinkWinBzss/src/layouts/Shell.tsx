@@ -35,6 +35,7 @@ import styles from '@shared/layouts/BasicLayout.module.css'
 
 const HomePage = lazy(() => import('@/pages/HomePage'))
 const SeaOrders = lazy(() => import('@/pages/sea/SeaOrders'))
+const FeesPage = lazy(() => import('@/pages/FeesPage'))
 const OptionsPage = lazy(() =>
   import('@/pages/OptionsPage').then((m) => ({ default: m.OptionsPage }))
 )
@@ -189,7 +190,10 @@ export function Shell() {
   const location = useLocation()
   const content = useRef<HTMLElement>(null)
   const offsets = useRef(new Map<string, number>())
-  const pathname = location.pathname
+  const isMobile = useMediaQuery('(max-width: 767px)')
+  // 桌面抽屉与背景单据共享滚动位置，手机独立表单从顶部开始。
+  const pathname =
+    !isMobile && location.state?.quoteParent ? location.state.quoteParent : location.pathname
   useLayoutEffect(() => {
     // 仅保留当前路径的上级页面位置，重新打开子页时从顶部开始。
     const positions = offsets.current
@@ -202,7 +206,6 @@ export function Shell() {
   const session = readSession()
   const token = session?.token
   const [collapsed, setCollapsed] = useState(false)
-  const isMobile = useMediaQuery('(max-width: 767px)')
   const [navOpen, setNavOpen] = useState(false)
   const [menus, setMenus] = useState<MenuNode[]>([])
   const [openKeys, setOpenKeys] = useState<string[]>([])
@@ -372,6 +375,8 @@ export function Shell() {
                 <ConsigneeNoPage />
               ) : key === 'sea-orders' ? (
                 <SeaOrders creating={creatingSeaOrder} />
+              ) : key === 'fee-items' && resource ? (
+                <FeesPage resource={resource} />
               ) : key === 'options' ? (
                 <OptionsPage />
               ) : key === 'serv-kinds' ? (

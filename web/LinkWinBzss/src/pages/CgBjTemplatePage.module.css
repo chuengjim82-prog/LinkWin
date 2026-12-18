@@ -1,13 +1,24 @@
 .editor {
   container-type: inline-size;
+  --gutter: clamp(12px, 3.4cqi, 22px);
   display: flex;
   flex-direction: column;
-  gap: 16px;
   min-width: 0;
+  flex-shrink: 0;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
   overflow-wrap: anywhere;
 }
-.summary {
-  padding: 16px 22px 21px;
+.editor > .summary {
+  padding: 16px var(--gutter) 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--app-divider) 65%, transparent);
+  border-radius: 13px 13px 0 0;
+}
+.editor > .head {
+  margin-inline: var(--gutter);
+  padding-block: 14px;
+  border-bottom: 1px solid var(--app-divider);
 }
 .head,
 .meta {
@@ -84,16 +95,9 @@
   color: var(--app-accent);
   background: var(--app-accent-bg);
 }
-.empty,
-.card {
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-}
 .empty {
   text-align: center;
   padding: 48px 12px;
-  border-style: dashed;
   color: var(--app-text-secondary);
 }
 .empty h3 {
@@ -110,10 +114,8 @@
   color: #8da7cd;
 }
 .list {
-  display: grid;
-  gap: 10px;
   list-style: none;
-  margin: 0;
+  margin: 0 var(--gutter);
   padding: 0;
 }
 .card {
@@ -121,12 +123,14 @@
   grid-template-columns: 36px minmax(0, 1.5fr) minmax(0, 1.25fr) minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px 18px;
-  padding: 18px;
-  box-shadow: 0 2px 5px #172b4705;
+  padding-block: 18px;
   font-variant-numeric: tabular-nums;
 }
+.card + .card {
+  border-top: 1px solid var(--app-divider);
+}
 .card:hover {
-  border-color: var(--app-accent);
+  background: var(--app-accent-bg);
 }
 .index {
   border-radius: 9px;
@@ -158,7 +162,7 @@
   .card {
     grid-template-columns: 32px 1fr auto;
     gap: 12px;
-    padding: 14px;
+    padding-block: 14px;
   }
   .index {
     line-height: 32px;
@@ -173,8 +177,14 @@
   .price {
     grid-column: 3;
   }
-  .summary {
-    padding: 12px 16px 16px;
+  .editor > .summary {
+    padding-block: 12px 16px;
+  }
+  .editor > .head {
+    padding-block: 10px;
+  }
+  .editor > .empty {
+    padding-block: 32px;
   }
   .summary h1 {
     font-size: 18px;
@@ -187,7 +197,7 @@
   .card {
     grid-template-columns: 28px minmax(0, 1fr) minmax(76px, auto);
     gap: 10px;
-    padding: 12px;
+    padding-block: 12px;
   }
   .qty {
     grid-column: 1/3;
@@ -231,7 +241,7 @@
   align-items: center;
   gap: 10px;
   font-size: 15px;
-  margin: 22px 0 16px;
+  margin: 4px 0 0;
 }
 .group::after {
   content: '';

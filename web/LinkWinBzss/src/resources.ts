@@ -5,7 +5,10 @@ export type FieldDef = {
   label: string
   type: FieldType
   required?: boolean
-  control?: 'country' | 'city' | 'optionType' | 'suppType' | 'feeItem'
+  maxLength?: number
+  integer?: boolean
+  control?: 'country' | 'city' | 'optionType' | 'suppType' | 'feeItem' | 'lookup'
+  options?: { value: number; label: string; disabled?: boolean }[]
   /** 新增时的初始值。编辑仍使用接口返回的原值。 */
   defaultValue?: string | number | boolean | null
 }
@@ -27,14 +30,20 @@ export type ResourceDef = {
 
 export type ResourceFormDef = Omit<ResourceDef, 'key' | 'columns'>
 
-// 选项管理只注册 /options，两栏分别保留自己的接口和表单。
+const optionNames: FieldDef[] = [
+  { name: 'nameCn', label: '中文名', type: 'text', required: true },
+  { name: 'nameEn', label: '英文名', type: 'text' },
+  { name: 'nameAr', label: '阿文名', type: 'text' }
+]
+
+// 选项管理只注册 /options，类别与项目分别使用自己的接口和表单。
 export const optionKinds: ResourceFormDef = {
   title: '选项类别',
   path: '/basc/option-kinds',
   fields: [
-    { name: 'code', label: '编码', type: 'text', required: true },
-    { name: 'name', label: '名称', type: 'text', required: true },
-    { name: 'sortIdx', label: '排序', type: 'number' },
+    { name: 'kindCode', label: '类别编码', type: 'text', required: true },
+    ...optionNames,
+    { name: 'sortIdx', label: '排序', type: 'number', required: true, defaultValue: 0 },
     { name: 'remark', label: '备注', type: 'textarea' }
   ]
 }
@@ -101,7 +110,7 @@ function serviceCatalog(title: string, path: string): Omit<ResourceDef, 'key'> {
   }
 }
 
-export const serv2Types = serviceCatalog('业务子类型', '/base/serv2-type')
+export const serv2Types = serviceCatalog('业务子类', '/base/serv2-type')
 export const serv4Items = serviceCatalog('基础服务', '/base/serv4-item')
 
 export const optionItems: Omit<ResourceDef, 'key'> = {
@@ -109,15 +118,15 @@ export const optionItems: Omit<ResourceDef, 'key'> = {
   path: '/basc/option-items',
   columns: [
     { dataIndex: 'itemCode', title: '项编码' },
-    { dataIndex: 'itemName', title: '项名称' },
+    ...optionNames.map(({ name, label }) => ({ dataIndex: name, title: label })),
     { dataIndex: 'sortIndex', title: '排序' },
     { dataIndex: 'remark', title: '备注' }
   ],
   fields: [
     { name: 'kindId', label: '所属类别', type: 'number', control: 'optionType', required: true },
     { name: 'itemCode', label: '项编码', type: 'text', required: true },
-    { name: 'itemName', label: '项名称', type: 'text', required: true },
-    { name: 'sortIndex', label: '排序', type: 'number' },
+    ...optionNames,
+    { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
     { name: 'remark', label: '备注', type: 'textarea' }
   ]
 }
@@ -156,7 +165,8 @@ export const resources: ResourceDef[] = [
       { dataIndex: 'cityName', title: '城市' },
       { dataIndex: 'statusS', title: '状态说明' },
       { dataIndex: 'phone', title: '电话' },
-      { dataIndex: 'email', title: '邮箱' }
+      { dataIndex: 'email', title: '邮箱' },
+      { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
       { name: 'statusI', label: '状态', type: 'number', required: true },
@@ -259,22 +269,33 @@ export const resources: ResourceDef[] = [
     columns: [
       { dataIndex: 'nameEn', title: '英文名' },
       { dataIndex: 'nameCn', title: '中文名' },
-      { dataIndex: 'itemUnit', title: '费用单位' },
+      { dataIndex: 'nameAr', title: '阿文名称' },
+      { dataIndex: 'feeUnitId', title: '费用单位' },
       { dataIndex: 'suppType', title: '收费对象' },
       { dataIndex: 'isReimb', title: '实报实销' },
       { dataIndex: 'isSale', title: '销售' },
       { dataIndex: 'isBuy', title: '采购' },
+      { dataIndex: 'sortIndex', title: '排序' },
       { dataIndex: 'isActived', title: '启用' },
       { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
       { name: 'nameEn', label: '英文名', type: 'text', required: true },
       { name: 'nameCn', label: '中文名', type: 'text', required: true },
-      { name: 'itemUnit', label: '费用单位', type: 'text', required: true },
+      { name: 'nameAr', label: '阿文名称', type: 'text', required: true, maxLength: 250 },
+      { name: 'feeUnitId', label: '费用单位', type: 'number', control: 'lookup', required: true },
       { name: 'suppType', label: '收费对象', type: 'text', control: 'suppType' },
       { name: 'isReimb', label: '实报实销', type: 'bool', defaultValue: false },
       { name: 'isSale', label: '销售', type: 'bool', defaultValue: false },
       { name: 'isBuy', label: '采购', type: 'bool', defaultValue: false },
+      {
+        name: 'sortIndex',
+        label: '排序',
+        type: 'number',
+        required: true,
+        defaultValue: 0,
+        integer: true
+      },
       { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
       { name: 'remark', label: '备注', type: 'textarea' }
     ]

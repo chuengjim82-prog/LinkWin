@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePagedResult } from '@shared/hooks/usePagedResult'
 import { api, ApiError } from '@/api'
-export function usePagedList<T>(path: string) {
+export function usePagedList<T extends { id: number }>(path: string) {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -28,5 +28,17 @@ export function usePagedList<T>(path: string) {
     [navigate]
   )
   const result = usePagedResult(request, fetchPage, setPage)
-  return { ...result, page, setPage, pageSize, setPageSize, setKeyword, refresh }
+  // 默认列表按创建时间倒序。筛选、关联字段和无法判断的分页边界交给服务端。
+  function saveRow(row: T, creating: boolean) {
+    const { rows, total, syncPage } = result
+    if (keyword.trim() || !Number.isSafeInteger(row.id) || row.id <= 0) return syncPage()
+    const exists = rows.some((item) => item.id === row.id)
+    if (creating) {
+      if (page !== 1 || exists) return syncPage()
+      syncPage({ items: [row, ...rows].slice(0, pageSize), total: total + 1 })
+    } else if (exists) {
+      syncPage({ items: rows.map((item) => (item.id === row.id ? row : item)), total })
+    } else syncPage()
+  }
+  return { ...result, saveRow, keyword, page, setPage, pageSize, setPageSize, setKeyword, refresh }
 }

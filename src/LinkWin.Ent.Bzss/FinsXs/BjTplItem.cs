@@ -12,9 +12,6 @@ public class BjTplItem : IAuditEntity
     [Column(Name = "XsBjTplId")]
     public long XsBjTplId { get; set; }
 
-    [Column(Name = "ServTypeId")]
-    public long ServTypeId { get; set; }
-
     [Column(Name = "ServNameId")]
     public long ServNameId { get; set; }
 

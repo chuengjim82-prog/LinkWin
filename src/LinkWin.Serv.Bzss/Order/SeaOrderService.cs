@@ -33,7 +33,12 @@ public sealed partial class SeaOrderService(SeaRepository db, ICurrentUser user,
             left join dbo.tb_Base_Serv4Item i on i.Id=s.ServItemId and i.IsDeleted=0 and i.IsActived=1
             where p.ServKindId in ({Kind}) and p.IsDeleted=0 group by p.Id,p.Code,p.NameCn,p.IsSale,p.IsActived
             """),
-        fees = await db.Query("select Id,NameCn,ItemUnit from dbo.tb_Finis_FeeItem where IsDeleted=0 and IsActived=1")
+        fees = await db.Query("""
+            select f.Id,f.NameCn,f.FeeUnitId,u.NameCN as FeeUnitName
+            from dbo.tb_Finis_FeeItem f
+            join dbo.tb_Finis_FeeUnit u on u.Id=f.FeeUnitId and u.IsDeleted=0 and u.IsActived=1
+            where f.IsDeleted=0 and f.IsActived=1 order by f.SortIndex, f.Id
+            """)
     });
 
     public Task<object> Search(SeaSearch q) => db.Run<object>(async () =>

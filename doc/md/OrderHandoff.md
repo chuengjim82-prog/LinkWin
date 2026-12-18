@@ -6,7 +6,7 @@
 
 - tb_Base_Serv1Kind 为业务类型。tb_Base_Serv2Type 子类型、tb_Base_Serv3Name 产品、tb_Base_Serv4Item 基础服务均按 ServKindId 归属业务类型。子类型和产品平行。订单头存 ServKindId、ServTypeId、ServNameId。HY 和 LY 子类型必填。
 - tb_Base_Services 通过 ServNameId、ServItemId、SortIndex 配置产品组成，查询视图 vw_Base_Services。产品组成固定，不建 tb_Order_Service。下单可用 ServicesService.ExpandAsync 校验，进度按实际作业汇总。清派含清关和派送，全程另含头程。附件与费用配置分别取 tb_Base_Serv4ItemAttn、tb_Base_Serv4ItemCost。
-- 销售、采购报价明细均用 ServNameId 表示产品，ServTypeId 表示子类型。基础服务费用模板仅提示费用项目。费用按实际成交保存。建议已使用产品的组成锁定，调整组合新建产品，停售后仍可查历史组成。
+- 销售、采购报价及其模板均在主表用 ServTypeId 表示业务子类，在明细表用 ServNameId 表示产品。基础服务费用模板仅提示费用项目。费用按实际成交保存。建议已使用产品的组成锁定，调整组合新建产品，停售后仍可查历史组成。
 
 ## 海运集装箱流程
 

@@ -102,6 +102,7 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
       Table: {
         headerBg: palette.tableHeader,
         headerColor: palette.tableHeading,
+        headerSplitColor: palette.tableHeaderSplit,
         rowHoverBg: palette.hover,
         borderColor: palette.border,
         cellPaddingBlockMD: 6,

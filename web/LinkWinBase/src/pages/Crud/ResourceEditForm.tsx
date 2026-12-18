@@ -60,18 +60,6 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
       layout="horizontal"
       colon={false}
       labelAlign="left"
-      requiredMark={(label, { required }) =>
-        required ? (
-          <>
-            {label}
-            <span className={styles.requiredMark} aria-hidden="true">
-              *
-            </span>
-          </>
-        ) : (
-          label
-        )
-      }
       labelCol={{ flex: '96px' }}
       wrapperCol={{ flex: 'auto' }}
       size="small"

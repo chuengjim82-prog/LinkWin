@@ -3,7 +3,6 @@ namespace LinkWin.Dtos.Bzss.FinsXs;
 public class BjTplItemUpdateDto
 {
     public long XsBjTplId { get; set; }
-    public long ServTypeId { get; set; }
     public long ServNameId { get; set; }
     public long FeeItemId { get; set; }
     public bool IsPayOn { get; set; }

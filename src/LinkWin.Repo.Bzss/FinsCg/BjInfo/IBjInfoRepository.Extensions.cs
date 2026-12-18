@@ -14,6 +14,7 @@ public sealed record BjInfoSearchFilter(
     string? BjName,
     long? SupplierId,
     long? ServKindId,
+    long? ServTypeId,
     long? CgBjTplId,
     string? SettType,
     string? Currency,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Button,
@@ -64,6 +64,20 @@ function getColumns(kind: string) {
 }
 export default function SeaOrders({ creating }: { creating: boolean }) {
   const navigate = useNavigate()
+  const navRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const observer = new ResizeObserver(() => {
+      const [primary, secondary] = nav.children
+      nav.toggleAttribute(
+        'data-inline',
+        primary.getBoundingClientRect().top === secondary.getBoundingClientRect().top
+      )
+    })
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [])
   const [form] = Form.useForm()
   const [o, setOptions] = useState(empty)
   const [status, setStatus] = useState<number>()
@@ -113,17 +127,31 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
     const timer = setInterval(() => setNow(Date.now()), 30000)
     return () => clearInterval(timer)
   }, [])
+  const query = useMemo(
+    () => ({ ...filters, status, scope, code, page, size }),
+    [filters, status, scope, code, page, size]
+  )
+  const lastQuery = useRef<typeof query | null>(null)
   useEffect(() => {
     if (!visited) return
     let live = true
-    setLoading(true)
-    post<Result>('search', { ...filters, status, scope, code, page, size })
+    // 订单操作会改变状态计数，保留列表并同步当前页及统计。
+    const background = lastQuery.current === query && revision > 0
+    lastQuery.current = query
+    setLoading(!background)
+    post<Result>('search', query)
       .then((r) => {
-        if (live) setResult(r)
+        if (!live) return
+        const last = Math.max(1, Math.ceil(r.total / query.size))
+        if (query.page > last) {
+          setPage(last)
+          return
+        }
+        setResult(r)
       })
       .catch((e) => {
         if (live) {
-          setResult(undefined)
+          if (!background) setResult(undefined)
           message.error(e.message)
         }
       })
@@ -133,7 +161,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
     return () => {
       live = false
     }
-  }, [visited, filters, status, scope, code, page, size, revision])
+  }, [visited, query, revision])
   async function detail(id: number, cid?: number) {
     try {
       const data = await api<Detail>(root + '/' + id)
@@ -199,8 +227,10 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
           } else choose(group, n)
         }}
       >
-        {name}
-        <b>{total}</b>
+        <span>
+          {name}
+          {total > 0 && <b>{total}</b>}
+        </span>
       </button>
     )
   }
@@ -252,111 +282,122 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
     <>
       {createPage}
       <section style={creating ? { display: 'none' } : undefined} className={styles.page}>
-        <div className={styles.nav}>
+        <div ref={navRef} className={styles.nav}>
           <div className={styles.primary} role="group" aria-label="一级状态">
             {tab('primary', '全部', count(result?.primary))}
             {[10, 20, 30, 40, 90].map((n) =>
               tab('primary', management[n], count(result?.primary, n), n)
             )}
           </div>
-          <div className={styles.secondary} role="group" aria-label="二级状态">
-            {tab('all', '全部', count(result?.primary, status))}
-            {[0, 10, 20, 30].map((n) => tab('order', stages[n], count(result?.stages, n), n))}
-            {[20, 30, 50, 60].map((n) => tab('container', states[n], count(result?.counts, n), n))}
-            {tab('history', '已签收', Number(result?.history.Signed || 0), 70)}
-            {tab('container', states[80], count(result?.counts, 80), 80)}
-            {tab('history', '已还柜', Number(result?.history.Returned || 0), 90)}
+          <div className={styles.secondaryGroup}>
+            <div
+              key={status ?? 'all'}
+              className={styles.secondary}
+              role="group"
+              aria-label="二级状态"
+            >
+              {tab('all', '全部', count(result?.primary, status))}
+              {[0, 10, 20, 30].map((n) => tab('order', stages[n], count(result?.stages, n), n))}
+              {[20, 30, 50, 60].map((n) =>
+                tab('container', states[n], count(result?.counts, n), n)
+              )}
+              {tab('history', '已签收', Number(result?.history.Signed || 0), 70)}
+              {tab('container', states[80], count(result?.counts, 80), 80)}
+              {tab('history', '已还柜', Number(result?.history.Returned || 0), 90)}
+            </div>
           </div>
         </div>
-        <Form
-          form={form}
-          className={styles.search}
-          onFinish={({ range, ...rest }) => {
-            setFilters({
-              ...rest,
-              start: range?.[0]?.format('YYYY-MM-DD'),
-              end: range?.[1]?.format('YYYY-MM-DD')
-            })
-            setPage(1)
-          }}
-        >
-          <Form.Item name="numbers">
-            <Input.TextArea
-              allowClear
-              autoSize={{ minRows: 1, maxRows: 4 }}
-              placeholder="订单号 / 提单号 / 柜号，逗号或换行分隔"
-            />
-          </Form.Item>
-          {(
-            [
-              ['customerId', '客户', o.customers],
-              ['customsPortId', '清关口岸', o.ports],
-              ['servTypeId', '业务子类型', o.types],
-              ['servNameId', '产品服务', o.products]
-            ] as const
-          ).map(([k, title, rows]) => (
-            <Form.Item key={k} name={k}>
-              <Select
-                allowClear
-                showSearch={{ optionFilterProp: 'label' }}
-                placeholder={title}
-                options={rows.map(option)}
-              />
-            </Form.Item>
-          ))}
-          <Form.Item name="range">
-            <DatePicker.RangePicker placeholder={['委托开始日期', '结束日期']} />
-          </Form.Item>
-        </Form>
-        <div className={styles.summary}>
-          <Space wrap>
-            <Button type="primary" data-action="query" onClick={() => form.submit()}>
-              查询
-            </Button>
-            <Button
-              onClick={() => {
-                form.resetFields()
-                setFilters({})
-                setPage(1)
-              }}
-            >
-              重置
-            </Button>
-            <Popover
-              trigger="click"
-              title="显示列"
-              content={
-                <Checkbox.Group
-                  className={styles.columns}
-                  options={keys.map((value) => ({ value, label: labels[value] }))}
-                  value={columns[kind]}
-                  onChange={(v) => {
-                    if (!v.length) return
-                    setColumns({ ...columns, [kind]: v })
-                    localStorage.setItem('sea.' + kind, JSON.stringify(v))
-                  }}
-                />
-              }
-            >
-              <Button icon={<SettingOutlined />}>列设置</Button>
-            </Popover>
-            <Button icon={<DownloadOutlined />} onClick={download} loading={exporting}>
-              导出
-            </Button>
-            <small>{byBox ? '按货柜显示 · 一柜一行' : '按订单显示 · 一单一行'}</small>
-          </Space>
-          <Button
-            type="primary"
-            data-action="create"
-            icon={<PlusOutlined />}
-            onClick={() => {
-              setDetail(undefined)
-              navigate('/sea-orders/new')
+        <section className={styles.queryPanel} aria-label="海运订单查询">
+          <Form
+            form={form}
+            className={styles.search}
+            onFinish={({ range, ...rest }) => {
+              setFilters({
+                ...rest,
+                start: range?.[0]?.format('YYYY-MM-DD'),
+                end: range?.[1]?.format('YYYY-MM-DD')
+              })
+              setPage(1)
             }}
           >
-            新增海运订单
-          </Button>
-        </div>
+            <Form.Item name="numbers">
+              <Input.TextArea
+                allowClear
+                autoSize={{ minRows: 1, maxRows: 4 }}
+                placeholder="订单号 / 提单号 / 柜号，逗号或换行分隔"
+              />
+            </Form.Item>
+            {(
+              [
+                ['customerId', '客户', o.customers],
+                ['customsPortId', '清关口岸', o.ports],
+                ['servTypeId', '业务子类', o.types],
+                ['servNameId', '产品服务', o.products]
+              ] as const
+            ).map(([k, title, rows]) => (
+              <Form.Item key={k} name={k}>
+                <Select
+                  allowClear
+                  showSearch={{ optionFilterProp: 'label' }}
+                  placeholder={title}
+                  options={rows.map(option)}
+                />
+              </Form.Item>
+            ))}
+            <Form.Item name="range">
+              <DatePicker.RangePicker placeholder={['委托开始日期', '结束日期']} />
+            </Form.Item>
+          </Form>
+          <div className={styles.summary}>
+            <Space wrap>
+              <Button type="primary" data-action="query" onClick={() => form.submit()}>
+                查询
+              </Button>
+              <Button
+                onClick={() => {
+                  form.resetFields()
+                  setFilters({})
+                  setPage(1)
+                }}
+              >
+                重置
+              </Button>
+              <Popover
+                trigger="click"
+                title="显示列"
+                content={
+                  <Checkbox.Group
+                    className={styles.columns}
+                    options={keys.map((value) => ({ value, label: labels[value] }))}
+                    value={columns[kind]}
+                    onChange={(v) => {
+                      if (!v.length) return
+                      setColumns({ ...columns, [kind]: v })
+                      localStorage.setItem('sea.' + kind, JSON.stringify(v))
+                    }}
+                  />
+                }
+              >
+                <Button icon={<SettingOutlined />}>列设置</Button>
+              </Popover>
+              <Button icon={<DownloadOutlined />} onClick={download} loading={exporting}>
+                导出
+              </Button>
+              <small>{byBox ? '按货柜显示 · 一柜一行' : '按订单显示 · 一单一行'}</small>
+            </Space>
+            <Button
+              type="primary"
+              data-action="create"
+              icon={<PlusOutlined />}
+              onClick={() => {
+                setDetail(undefined)
+                navigate('/sea-orders/new')
+              }}
+            >
+              新增海运订单
+            </Button>
+          </div>
+        </section>
         <Table<Row>
           size="small"
           rowKey={byBox ? 'ContainerId' : 'OrderId'}

@@ -98,7 +98,7 @@
   background: var(--app-table-header);
 }
 
-.resultTable :global(.ant-table-thead > tr > th::before) {
+:global(:root[data-theme='dark']) .resultTable :global(.ant-table-thead > tr > th::before) {
   display: none;
 }
 
@@ -278,12 +278,6 @@
   overflow: visible;
   white-space: nowrap;
 }
-.requiredMark {
-  margin-inline-start: 4px;
-  color: var(--ant-color-error);
-  font-family: sans-serif;
-  line-height: 1;
-}
 .editForm :global(.ant-form-item-control) {
   min-width: 0;
 }
@@ -454,4 +448,47 @@
     bottom: 0;
     background: var(--app-elevated);
   }
+}
+
+.mobileCard {
+  padding: 12px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-surface);
+}
+.mobileCard[data-selected='true'] {
+  background: var(--app-accent-bg);
+}
+.mobileCard header,
+.mobileCard footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mobileCard strong {
+  min-width: 0;
+  font-size: 16px;
+  color: var(--app-text-strong);
+}
+.mobileCard dl {
+  margin: 8px 0;
+}
+.mobileCard dl > div {
+  display: grid;
+  grid-template-columns: minmax(72px, 32%) minmax(0, 1fr);
+  gap: 10px;
+  padding: 3px 0;
+}
+.mobileCard dt {
+  color: var(--app-text-secondary);
+}
+.mobileCard dd {
+  margin: 0;
+}
+.mobileCard footer {
+  justify-content: flex-end;
+}
+.mobileCard footer button {
+  min-width: 36px;
+  min-height: 36px;
 }

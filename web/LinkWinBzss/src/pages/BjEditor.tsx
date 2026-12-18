@@ -1,3 +1,4 @@
+import useEditorDrawer from '@shared/components/useEditorDrawer'
 import type { ReactNode } from 'react'
 import { Button, Empty, Space, Popconfirm, Spin } from 'antd'
 import {
@@ -15,6 +16,7 @@ type Option = { id: number; nameCn: string }
 type Summary = {
   bjName: string
   bjCode: string
+  servTypeId?: number
   remark?: string
   isActived?: boolean
   statuss?: string
@@ -68,6 +70,8 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
   editInfo,
   children
 }: Props<T>) {
+  const desktop = useEditorDrawer()
+  if (children && !desktop) return children
   const banner = [
     view.summary,
     styles.banner,
@@ -98,6 +102,11 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
                 {template ? (saved.isActived ? '已启用' : '已停用') : saved.statuss}
               </span>
               <span>{kindName}</span>
+              <span>
+                {types.find((t) => t.id === saved.servTypeId)?.nameCn ||
+                  saved.servTypeId ||
+                  '未设置业务子类'}
+              </span>
               <span className={view.code}>{saved.bjCode}</span>
             </div>
             {extra && <div className={view.facts}>{extra}</div>}
@@ -149,10 +158,7 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
                 <strong>
                   {products.find((p) => p.id === row.servNameId)?.nameCn ?? row.servNameId}
                 </strong>
-                <small>
-                  {types.find((t) => t.id === row.servTypeId)?.nameCn ?? row.servTypeId} ·{' '}
-                  {fees.find((f) => f.id === row.feeItemId)?.nameCn ?? row.feeItemId}
-                </small>
+                <small>{fees.find((f) => f.id === row.feeItemId)?.nameCn ?? row.feeItemId}</small>
               </div>
               <div className={view.qty}>
                 <span>

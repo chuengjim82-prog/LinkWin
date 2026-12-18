@@ -9,8 +9,8 @@ public partial class BjInfoService
 {
     public async Task<PagedResult<BjInfoDto>> SearchAsync(BjInfoSearchDto q)
     {
-        if (q.CustomerId is <= 0 || q.ServKindId is <= 0 || q.XsBjTplId is <= 0)
-            throw new BusinessException("客户、业务类型和报价模板的编号必须为正整数");
+        if (q.CustomerId is <= 0 || q.ServKindId is <= 0 || q.ServTypeId is <= 0 || q.XsBjTplId is <= 0)
+            throw new BusinessException("客户、业务类型、业务子类和报价模板的编号必须为正整数");
 
         var quote = BjSearch.ParseDateRange(q.QuoDateFrom, q.QuoDateTo, "报价日期");
         var validity = BjSearch.ParseDateRange(q.ValidFrom, q.ValidTo, "有效期");
@@ -20,6 +20,7 @@ public partial class BjInfoService
             BjName: q.BjName,
             CustomerId: q.CustomerId,
             ServKindId: q.ServKindId,
+            ServTypeId: q.ServTypeId,
             XsBjTplId: q.XsBjTplId,
             SettType: q.SettType,
             Currency: q.Currency,

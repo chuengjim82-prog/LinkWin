@@ -9,7 +9,7 @@ using Mapster;
 namespace LinkWin.Serv.Bzss.FinsXs;
 
 public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepository templates,
-    IServ2TypeRepository types, IServ3NameRepository products) : IBjTplItemService
+    IServ3NameRepository products) : IBjTplItemService
 {
     private readonly IBjTplItemRepository _repo = repo;
 
@@ -17,9 +17,6 @@ public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepos
     {
         var template = await templates.GetAsync(row.XsBjTplId)
             ?? throw new BusinessException("销售报价模板不存在", 404);
-        var type = await types.GetAsync(row.ServTypeId);
-        if (type == null || !type.IsActived || type.ServKindId != template.ServKindId)
-            throw new BusinessException("请选择模板业务类型下已启用的业务子类型");
         var product = await products.GetAsync(row.ServNameId);
         if (product == null || !product.IsActived || !product.IsSale || product.ServKindId != template.ServKindId)
             throw new BusinessException("请选择模板业务类型下已启用且可销售的产品服务");

@@ -3,9 +3,11 @@ namespace LinkWin.Dtos.Bzss.Basc;
 public class OptionKindDto
 {
     public long Id { get; set; }
-    public string Code { get; set; } = "";
-    public string Name { get; set; } = "";
-    public int? SortIdx { get; set; }
+    public string KindCode { get; set; } = "";
+    public string? NameEn { get; set; }
+    public string NameCn { get; set; } = "";
+    public string? NameAr { get; set; }
+    public int SortIdx { get; set; }
     public string? Remark { get; set; }
     public bool IsDeleted { get; set; }
     public long CreatorId { get; set; }

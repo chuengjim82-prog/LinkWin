@@ -30,6 +30,7 @@ public partial class BjTplInfoRepository : RepositoryBase<BjTplInfo>, IBjTplInfo
         if (KeywordQueryExtensions.Normalize(filter.Name) is string name)
             select = select.Where(x => x.BjName.Contains(name));
         if (filter.KindId is long kindId) select = select.Where(x => x.ServKindId == kindId);
+        if (filter.ServTypeId is long typeId) select = select.Where(x => x.ServTypeId == typeId);
         if (filter.Active is bool active) select = select.Where(x => x.IsActived == active);
         if (KeywordQueryExtensions.Normalize(filter.Creator) is string creator)
             select = select.Where(x => x.CreatorNic.Contains(creator));

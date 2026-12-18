@@ -109,8 +109,20 @@ export function ConsigneeNoPage() {
   const navigate = useNavigate()
   const queryButtonRef = useRef<HTMLButtonElement>(null)
   const [draft, setDraft] = useState('')
-  const { rows, total, page, pageSize, setPage, setPageSize, setKeyword, loading, error, refresh } =
-    usePagedList<Row>('/bzss/api/base/consignee-no')
+  const {
+    rows,
+    total,
+    page,
+    pageSize,
+    setPage,
+    setPageSize,
+    setKeyword,
+    loading,
+    error,
+    refresh,
+    syncPage,
+    syncing
+  } = usePagedList<Row>('/bzss/api/base/consignee-no')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editing, setEditing] = useState<Row | null | undefined>(undefined)
   const [saving, setSaving] = useState(false)
@@ -187,7 +199,8 @@ export function ConsigneeNoPage() {
       )
       message.success('保存成功')
       setEditing(undefined)
-      refresh()
+      // 服务端补全收件人、口岸及授权类型文本。
+      syncPage()
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         clearSession()
@@ -267,7 +280,7 @@ export function ConsigneeNoPage() {
       }
       message.success('文件上传成功')
       setLetter(null)
-      refresh()
+      syncPage()
     } catch (error) {
       message.error(error instanceof Error ? error.message : '上传失败')
     } finally {
@@ -290,7 +303,7 @@ export function ConsigneeNoPage() {
         body: JSON.stringify({ formFileId: 0, fileNameO: '', fileNameN: '' })
       })
       message.success('文件已删除')
-      refresh()
+      syncPage()
     } catch (error) {
       message.error(error instanceof Error ? error.message : '删除失败')
     }
@@ -436,7 +449,7 @@ export function ConsigneeNoPage() {
     <section className={styles.page} aria-label="清关授权码管理">
       <DataListLayout
         loading={loading}
-        interactionBlocked={loading}
+        interactionBlocked={loading || syncing}
         focusReturnRef={queryButtonRef}
         tableViewportRef={viewportRef}
         filters={
@@ -473,7 +486,7 @@ export function ConsigneeNoPage() {
                 type="primary"
                 data-action="create"
                 icon={<PlusOutlined aria-hidden />}
-                disabled={loading}
+                disabled={loading || syncing}
                 onClick={() => setEditing(null)}
               >
                 新增
@@ -535,7 +548,7 @@ export function ConsigneeNoPage() {
               total={total}
               showSizeChanger
               showQuickJumper
-              disabled={loading}
+              disabled={loading || syncing}
               showTotal={(count, range) => `第 ${range[0]}–${range[1]} 条 / 总共 ${count} 条`}
               onChange={(nextPage, nextSize) => {
                 setPageSize(nextSize)
@@ -573,18 +586,6 @@ export function ConsigneeNoPage() {
           size="small"
           className={styles.editForm}
           initialValues={initialValues}
-          requiredMark={(label, { required }) =>
-            required ? (
-              <>
-                {label}
-                <span className={styles.requiredMark} aria-hidden="true">
-                  *
-                </span>
-              </>
-            ) : (
-              label
-            )
-          }
           onFinish={(values) => void save(values)}
         >
           <Form.Item

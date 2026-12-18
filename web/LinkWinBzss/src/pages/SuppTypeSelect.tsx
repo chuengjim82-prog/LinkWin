@@ -6,8 +6,8 @@ import { ApiError, api } from '@/api'
 
 const codeLimit = 50
 
-type OptionItem = { id: number; itemCode: string; itemName: string }
-type OptionType = { id: number; code: string; name: string }
+type OptionItem = { id: number; itemCode: string; nameCn: string; nameEn?: string; nameAr?: string }
+type OptionType = { id: number; kindCode: string; nameCn: string }
 type Page<T> = { total: number; items: T[] }
 
 function isPage(value: unknown): value is Page<unknown> {
@@ -47,8 +47,8 @@ async function fetchAll<T extends { id: number }>(path: string, signal: AbortSig
 async function loadSupplierTypeItems(signal: AbortSignal) {
   const types = await loadAll<OptionType>('/basc/option-kinds', signal)
   const type =
-    types.find((item) => item.code === 'SuppType') ??
-    types.find((item) => item.name === '供应商类别')
+    types.find((item) => item.kindCode === 'SuppType') ??
+    types.find((item) => item.nameCn === '供应商类别')
   if (!type) return []
   const items = await loadAll<OptionItem>(`/basc/option-items?kindId=${type.id}`, signal)
   const codes = new Set<string>()
@@ -97,8 +97,12 @@ export default function SuppTypeSelect({
   const current = typeof value === 'string' ? value.trim() : ''
   const options = items.map((item) => {
     const code = item.itemCode.trim()
-    const name = item.itemName.trim()
-    return { value: code, label: name || code, search: `${name} ${code}` }
+    const name = item.nameCn.trim()
+    return {
+      value: code,
+      label: name || code,
+      search: [name, code, item.nameEn, item.nameAr].filter(Boolean).join(' ')
+    }
   })
   if (current && !options.some((option) => option.value === current)) {
     options.push({ value: current, label: current, search: current })

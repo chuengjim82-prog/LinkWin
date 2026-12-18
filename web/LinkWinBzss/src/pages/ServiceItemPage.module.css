@@ -1,0 +1,103 @@
+.status {
+  position: relative;
+  flex: 1;
+}
+.tabs.tabs {
+  gap: 20px;
+}
+.tabs > div:first-child {
+  flex: 0 1 auto;
+  max-width: 45%;
+}
+.services {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 18px;
+  color: var(--app-text-secondary);
+}
+.services::before {
+  content: '';
+  height: 18px;
+  border-left: 1px solid var(--app-border);
+}
+.services [role='tablist'] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(80px, 1fr);
+  gap: 0;
+}
+.services [role='tab'] {
+  padding-inline: 4px;
+  text-align: center;
+}
+.services [role='tab'] > span {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 100%;
+  padding-inline: clamp(8px, 4%, 16px);
+  line-height: 30px;
+  border-radius: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.services button + button::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(50% - 8px);
+  height: 16px;
+  border-inline-start: 1px solid var(--app-border);
+}
+.services button[aria-selected='true'] > span {
+  background: var(--app-accent-bg);
+}
+.services button[aria-selected='true']::after {
+  display: none;
+}
+.panel {
+  container-type: inline-size;
+}
+.panel div:has(> form) {
+  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
+  border-radius: 0;
+}
+.panel form > button {
+  min-width: 40px;
+}
+.clip {
+  color: var(--app-primary);
+  font-size: 17px;
+}
+.panel .format {
+  max-width: 40%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.empty {
+  margin-block: auto;
+  padding-block: 68px;
+}
+@media (max-width: 850px) {
+  .tabs.tabs {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .tabs > div:first-child {
+    max-width: 100%;
+  }
+  .services {
+    border-top: 1px solid var(--app-divider);
+    padding-block: 4px;
+  }
+  .services::before {
+    display: none;
+  }
+}
+@container (max-width:360px) {
+  .panel form > button {
+    padding-inline: 8px;
+  }
+}

@@ -18,6 +18,9 @@ public class BjTplInfo : IAuditEntity
     [Column(Name = "ServKindId")]
     public long ServKindId { get; set; }
 
+    [Column(Name = "ServTypeId")]
+    public long ServTypeId { get; set; }
+
     [Column(Name = "Remark")]
     public string? Remark { get; set; }
 

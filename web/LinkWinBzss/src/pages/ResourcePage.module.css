@@ -5,6 +5,9 @@
   min-height: min-content;
   min-width: 0;
 }
+.page div:has(> form[data-cards]) {
+  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
+}
 .searchBar {
   display: flex;
   flex-wrap: wrap;
@@ -38,7 +41,25 @@
   background: var(--app-accent-bg) !important;
 }
 
+.tableCells :global(.ant-table-tbody > tr > td.ant-table-cell) {
+  padding: 6px 12px;
+  height: 44px;
+}
+
+.tableCells :global(.ant-table-thead > tr > th.ant-table-cell) {
+  padding: 8px 12px;
+  color: var(--app-table-heading);
+  font-size: 13px;
+  font-weight: 400;
+  background: var(--app-table-header);
+}
+
+:global(:root[data-theme='dark']) .tableCells :global(.ant-table-thead > tr > th::before) {
+  display: none;
+}
+
 .resultTable {
+  composes: tableCells;
   width: 100%;
 }
 
@@ -54,23 +75,6 @@
 
 /* 使用独立滚动条，隐藏 Ant Design sticky 自带的第二条横向滚动条。 */
 .resultTable :global(.ant-table-sticky-scroll) {
-  display: none;
-}
-
-.resultTable :global(.ant-table-tbody > tr > td.ant-table-cell) {
-  padding: 6px 12px;
-  height: 44px;
-}
-
-.resultTable :global(.ant-table-thead > tr > th.ant-table-cell) {
-  padding: 8px 12px;
-  color: var(--app-table-heading);
-  font-size: 13px;
-  font-weight: 400;
-  background: var(--app-table-header);
-}
-
-.resultTable :global(.ant-table-thead > tr > th::before) {
   display: none;
 }
 
@@ -235,12 +239,6 @@
   overflow: visible;
   white-space: nowrap;
 }
-.requiredMark {
-  margin-inline-start: 4px;
-  color: var(--ant-color-error);
-  font-family: sans-serif;
-  line-height: 1;
-}
 .editForm :global(.ant-form-item-control) {
   min-width: 0;
 }
@@ -308,6 +306,9 @@
   border-bottom: 0;
 }
 @media (max-width: 767px) {
+  .page form[data-cards] > button {
+    height: 44px;
+  }
   .keywordInput {
     flex: 1 1 100%;
   }
@@ -476,10 +477,116 @@
 }
 .settings .settingOptions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   overflow-wrap: anywhere;
 }
 .settings .settingOptions :global(.ant-checkbox) {
   border-radius: 2px;
+}
+
+.page .cardBadge {
+  max-width: 45%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cardDetails {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 6px 20px;
+  margin: 10px 0 0;
+  line-height: 1.5;
+}
+.cardDetails > div {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+.cardDetails dt {
+  flex: none;
+  color: var(--app-text-secondary);
+}
+.cardDetails dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--app-text);
+}
+.page .parameterValue {
+  justify-content: flex-start;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--app-accent-bg);
+  line-height: 1.6;
+}
+.parameterValue > span:first-child {
+  flex: none;
+  color: var(--app-text-secondary);
+}
+.parameterValue > span:last-child {
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.parameterFooter {
+  flex-wrap: wrap;
+  color: var(--app-text-secondary);
+  font-size: 12px;
+}
+.parameterFooter > span {
+  padding-right: 8px;
+  border-right: 1px solid var(--app-divider);
+}
+
+.nameSuffix {
+  margin-inline-start: 8px;
+  color: var(--app-text-secondary);
+}
+
+.page article[data-resource='currencies'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding-block: 8px;
+}
+.page article[data-resource='currencies'] > div {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.page article[data-resource='currencies'] .cardBadge {
+  order: -1;
+  width: 56px;
+  padding: 3px 4px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+.page article[data-resource='currencies'] > footer {
+  grid-area: 1 / 2;
+  margin: 0;
+}
+.page article[data-resource='currencies'] > p {
+  grid-column: 1 / -1;
+  margin: 2px 0 6px 68px;
+}
+@media (max-width: 480px) {
+  .page article[data-resource='currencies'],
+  .page article[data-resource='currencies'] > div {
+    gap: 6px;
+  }
+  .page article[data-resource='currencies'] .cardBadge {
+    width: 44px;
+    font-size: 12px;
+  }
+  .page article[data-resource='currencies'] > p {
+    margin-inline-start: 50px;
+  }
+  .page article[data-resource='currencies'] footer button {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+  .nameSuffix {
+    margin-inline-start: 4px;
+  }
 }

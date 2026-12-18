@@ -158,6 +158,7 @@ function records() {
 export const success = (data) => ({ code: 200, message: 'ok', data })
 
 export async function installWorkspace(context) {
+  let signedIn = false
   const data = records()
   const calls = []
   const menus = [
@@ -180,7 +181,7 @@ export async function installWorkspace(context) {
   await context.route('**/api/**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
-    const path = url.pathname.replace('/api', '')
+    const path = url.pathname.replace(/^\/(base\/)?api\//, '/')
     const method = request.method()
     calls.push({
       method,
@@ -188,12 +189,23 @@ export async function installWorkspace(context) {
       query: Object.fromEntries(url.searchParams),
       body: request.postDataJSON()
     })
-    if (path === '/auth/login' && method === 'POST') {
-      await route.fulfill({
-        json: success({ userName: 'ui-review', nickName: '界面验收', token: 'mock-ui-token' })
+    if (method === 'POST' && (path === '/auth/login' || path === '/auth/refresh')) {
+      if (path === '/auth/login') signedIn = true
+      return route.fulfill({
+        json: signedIn
+          ? {
+              code: 0,
+              data: {
+                userName: 'ui-review',
+                nickName: '界面验收',
+                token: 'mock-ui-token',
+                expiresIn: 3600
+              }
+            }
+          : { code: 401 }
       })
-      return
     }
+    if (path === '/auth/users/app-options') return route.fulfill({ json: success([]) })
     if (path === '/auth/menus' && method === 'GET') {
       await route.fulfill({ json: success(menus) })
       return

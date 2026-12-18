@@ -10,7 +10,9 @@ public sealed class OptionItemCreateDtoValidator : AbstractValidator<OptionItemC
     public OptionItemCreateDtoValidator()
     {
         RuleFor(x => x.ItemCode).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.ItemName).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.NameEn).MaximumLength(100);
+        RuleFor(x => x.NameCn).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.NameAr).MaximumLength(200);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
@@ -20,7 +22,9 @@ public sealed class OptionItemUpdateDtoValidator : AbstractValidator<OptionItemU
     public OptionItemUpdateDtoValidator()
     {
         RuleFor(x => x.ItemCode).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.ItemName).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.NameEn).MaximumLength(100);
+        RuleFor(x => x.NameCn).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.NameAr).MaximumLength(200);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
@@ -29,8 +33,10 @@ public sealed class OptionKindCreateDtoValidator : AbstractValidator<OptionKindC
 {
     public OptionKindCreateDtoValidator()
     {
-        RuleFor(x => x.Code).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.KindCode).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.NameEn).MaximumLength(100);
+        RuleFor(x => x.NameCn).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.NameAr).MaximumLength(200);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
@@ -39,8 +45,10 @@ public sealed class OptionKindUpdateDtoValidator : AbstractValidator<OptionKindU
 {
     public OptionKindUpdateDtoValidator()
     {
-        RuleFor(x => x.Code).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.KindCode).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.NameEn).MaximumLength(100);
+        RuleFor(x => x.NameCn).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.NameAr).MaximumLength(200);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }

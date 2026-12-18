@@ -1,3 +1,5 @@
+import { lightTableColors } from '@shared/theme/table'
+
 const lightPalette = {
   background: '#f5f5f5',
   surface: '#ffffff',
@@ -18,8 +20,7 @@ const lightPalette = {
   menuIndicator: 'transparent',
   disabled: '#f2f3f5',
   disabledText: '#a9aeb8',
-  tableHeader: '#dbe4f2',
-  tableHeading: '#909399',
+  ...lightTableColors,
   warning: '#99580b',
   mask: 'rgb(245 245 245 / 88%)',
   scrollThumb: '#c9cdd4',
@@ -51,6 +52,7 @@ const darkPalette: AppPalette = {
   disabledText: '#78897b',
   tableHeader: '#1e2c25',
   tableHeading: '#a2afa4',
+  tableHeaderSplit: '#34463b',
   warning: '#eac27f',
   mask: 'rgb(21 31 27 / 88%)',
   scrollThumb: '#4d6553',

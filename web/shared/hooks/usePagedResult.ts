@@ -6,7 +6,19 @@ export function usePagedResult<Q extends { page: number; size: number }, T>(
   load: (query: Q, signal: AbortSignal) => Promise<Page<T>>,
   setPage: (n: number) => void
 ) {
-  const [result, setResult] = useState<{ request: Q; data?: Page<T>; error?: string }>()
+  const [result, setResult] = useState<{
+    request: Q
+    revision: number
+    data?: Page<T>
+    error?: string
+  }>()
+  const [revision, setRevision] = useState(0)
+  // 同一查询保存后可直接替换分页数据，或保留原结果直到后台请求结束。
+  function syncPage(data?: Page<T>) {
+    if (data)
+      setResult((current) => (current?.request === request ? { request, data, revision } : current))
+    else setRevision((value) => value + 1)
+  }
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -20,16 +32,22 @@ export function usePagedResult<Q extends { page: number; size: number }, T>(
           setPage(last)
           return
         }
-        setResult({ request, data })
+        setResult({ request, data, revision })
       })
       .catch((reason: unknown) => {
         if (!signal.aborted)
-          setResult({ request, error: (reason instanceof Error && reason.message) || '加载失败' })
+          setResult({
+            request,
+            revision,
+            error: (reason instanceof Error && reason.message) || '加载失败'
+          })
       })
     return () => controller.abort()
-  }, [request, load, setPage])
+  }, [request, load, setPage, revision])
   const current = result?.request === request ? result : undefined
   return {
+    syncPage,
+    syncing: !!current && current.revision !== revision,
     rows: current?.data?.items ?? [],
     total: current?.data?.total ?? 0,
     loading: !current,

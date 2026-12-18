@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Form, type FormInstance, Input, InputNumber, Modal, Select, Switch, message } from 'antd'
 import { ApiError, api } from '@/api'
@@ -13,6 +13,7 @@ type FormValues = Record<string, string | number | number[] | boolean | null | u
 
 type Props = {
   page?: {
+    keepAdding?: boolean
     formClass: string
     fieldClass?: (field: FieldDef) => string | undefined
     render: (
@@ -32,7 +33,7 @@ type Props = {
   fixedValues?: FormValues
   defaults?: FormValues
   onCancel: () => void
-  onSaved: (id: number, body: FormValues) => void
+  onSaved: (id: number, body: FormValues, keepAdding?: boolean) => void
 }
 
 export function ResourceDialog({
@@ -56,6 +57,14 @@ export function ResourceDialog({
   const editFormId = `${resource.key ?? resource.path}-edit-form`
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState('')
+  const focusAfterReset = useRef(false)
+  useEffect(() => {
+    if (!saving && focusAfterReset.current) {
+      focusAfterReset.current = false
+      pageForm.focusField(resource.fields[0].name)
+    }
+  }, [saving, pageForm, resource.fields])
+
   const initialValues: FormValues = { ...defaults }
   for (const field of resource.fields) {
     if (editing) initialValues[field.name] = toFormValue(field, editing[field.name])
@@ -76,7 +85,12 @@ export function ResourceDialog({
         body: JSON.stringify({ ...body, ...fixedValues })
       })
       message.success('保存成功')
-      onSaved(editing?.id ?? result, body)
+      const keepAdding = editing === null && page?.keepAdding === true
+      onSaved(editing?.id ?? result, body, keepAdding)
+      if (keepAdding) {
+        focusAfterReset.current = true
+        pageForm.resetFields()
+      }
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
       else if (page) setFailure(error instanceof Error ? error.message : '保存失败')
@@ -102,18 +116,6 @@ export function ResourceDialog({
       wrapperCol={page ? undefined : { flex: 'auto' }}
       size={page ? 'large' : 'small'}
       className={page?.formClass ?? styles.editForm}
-      requiredMark={(label, { required }) =>
-        required ? (
-          <>
-            {label}
-            <span className={styles.requiredMark} aria-hidden="true">
-              *
-            </span>
-          </>
-        ) : (
-          label
-        )
-      }
       onValuesChange={(changed) => {
         if (extraField && extraField.resetOn in changed)
           formRef.current?.setFieldValue(extraField.name, undefined)
@@ -134,6 +136,7 @@ export function ResourceDialog({
               ? [
                   {
                     required: true,
+                    ...(field.name === 'nameAr' ? { whitespace: true } : {}),
                     message: field.control ? '请选择' + field.label : `请填写${field.label}`
                   }
                 ]
@@ -143,6 +146,18 @@ export function ResourceDialog({
         >
           {field.control === 'suppType' ? (
             <SuppTypeSelect />
+          ) : field.control === 'lookup' ? (
+            <Select
+              options={field.options?.filter((option) => !option.disabled)}
+              loading={!field.options}
+              disabled={field.options ? undefined : true}
+              showSearch={{ optionFilterProp: 'label' }}
+              placeholder={'请选择' + field.label}
+              notFoundContent={'暂无可用' + field.label}
+              labelRender={({ label }) =>
+                label ?? (field.options ? '请重新选择' + field.label : '加载中…')
+              }
+            />
           ) : field.control === 'feeItem' ? (
             <Select
               options={feeItemOptions}
@@ -162,15 +177,22 @@ export function ResourceDialog({
           ) : field.control === 'city' ? (
             <CitySelect allowClear={!field.required} />
           ) : field.type === 'number' ? (
-            <InputNumber style={{ width: '100%' }} />
+            <InputNumber
+              style={{ width: '100%' }}
+              {...(field.integer ? { precision: 0, min: -2147483648, max: 2147483647 } : {})}
+            />
           ) : field.type === 'bool' ? (
             <Switch />
           ) : field.type === 'date' ? (
             <Input type="date" />
           ) : field.type === 'textarea' ? (
-            <Input.TextArea rows={3} />
+            <Input.TextArea rows={3} maxLength={field.maxLength} />
           ) : (
-            <Input placeholder={page ? `请输入${field.label}` : undefined} />
+            <Input
+              maxLength={field.maxLength}
+              dir={field.name === 'nameAr' ? 'auto' : undefined}
+              placeholder={page ? `请输入${field.label}` : undefined}
+            />
           )}
         </Form.Item>
       ))}

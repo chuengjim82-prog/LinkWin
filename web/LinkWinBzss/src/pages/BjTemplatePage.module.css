@@ -16,46 +16,23 @@
 .purchase {
   --tint: #4685e0;
   --ink: #183f75;
+  --start: #e4eeff;
+}
+.purchase.quote {
+  --start: #f0f5ff;
 }
 .sales {
   --tint: #23a68c;
   --ink: #11564e;
+  --start: #def4ec;
+}
+.sales.quote {
+  --start: #eff9f5;
 }
 .banner {
-  --start: 12%;
-  --end: 23%;
   --edge: color-mix(in srgb, var(--tint) 30%, var(--app-surface));
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 1px solid var(--edge);
-  border-radius: 14px;
   color: var(--ink);
-  background: linear-gradient(
-    112deg,
-    color-mix(in srgb, var(--tint) var(--start), var(--app-surface)),
-    color-mix(in srgb, var(--tint) var(--end), var(--app-surface))
-  );
-}
-.quote {
-  --start: 4%;
-  --end: 12%;
-}
-.banner::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  top: -144px;
-  right: -130px;
-  width: 360px;
-  height: 360px;
-  border-radius: 50%;
-  border: 1px solid #ffffff80;
-  box-shadow:
-    0 0 0 28px #ffffff25,
-    0 0 0 60px #ffffff20,
-    0 0 0 96px #ffffff18;
+  background: linear-gradient(115deg, var(--start), var(--app-surface));
 }
 :global(:root[data-theme='dark']) .purchase {
   --ink: #d1e5ff;
@@ -63,8 +40,11 @@
 :global(:root[data-theme='dark']) .sales {
   --ink: #b8f1e3;
 }
-:global(:root[data-theme='dark']) .banner::after {
-  opacity: 0.14;
+:global(:root[data-theme='dark']) .banner {
+  --start: color-mix(in srgb, var(--tint) 22%, var(--app-surface));
+}
+:global(:root[data-theme='dark']) .banner.quote {
+  --start: color-mix(in srgb, var(--tint) 12%, var(--app-surface));
 }
 .banner h1 {
   color: inherit;

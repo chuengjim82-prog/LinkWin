@@ -56,11 +56,15 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.ItemCode != null && x.ItemCode.StartsWith(kw)) || (x.ItemName != null && x.ItemName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
+            select = select.Where(x => x.ItemCode.StartsWith(kw)
+                || x.NameCn.Contains(kw)
+                || (x.NameEn != null && x.NameEn.Contains(kw))
+                || (x.NameAr != null && x.NameAr.Contains(kw))
+                || (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync();
-        // 按排序号升序；未填排序号视为 0。相同排序号再按编号稳定分页。
-        var items = await select.OrderBy(x => x.SortIndex ?? 0).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        // 按排序号升序。相同排序号再按编号稳定分页。
+        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();
         return (total, items);
     }
 

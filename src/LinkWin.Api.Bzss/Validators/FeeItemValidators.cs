@@ -9,7 +9,8 @@ public sealed class FeeItemCreateDtoValidator : AbstractValidator<FeeItemCreateD
     {
         RuleFor(x => x.NameEn).NotEmpty().MaximumLength(100);
         RuleFor(x => x.NameCn).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.ItemUnit).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.NameAr).NotEmpty().MaximumLength(250);
+        RuleFor(x => x.FeeUnitId).GreaterThan(0);
         RuleFor(x => x.SuppType).MaximumLength(50);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
@@ -21,7 +22,8 @@ public sealed class FeeItemUpdateDtoValidator : AbstractValidator<FeeItemUpdateD
     {
         RuleFor(x => x.NameEn).NotEmpty().MaximumLength(100);
         RuleFor(x => x.NameCn).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.ItemUnit).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.NameAr).NotEmpty().MaximumLength(250);
+        RuleFor(x => x.FeeUnitId).GreaterThan(0);
         RuleFor(x => x.SuppType).MaximumLength(50);
         RuleFor(x => x.Remark).MaximumLength(255);
     }

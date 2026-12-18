@@ -35,10 +35,10 @@ public partial class ServicesService(IServicesRepository _repo, IServ3NameReposi
         {
             var type = await types.GetAsync(servTypeId.Value);
             if (type == null || !type.IsActived || type.ServKindId != kind.Id)
-                throw new BusinessException("业务子类型不可用或与业务类型不匹配");
+                throw new BusinessException("业务子类不可用或与业务类型不匹配");
         }
         else if (kind.Code is "HY" or "LY")
-            throw new BusinessException("海运和陆运必须选择业务子类型");
+            throw new BusinessException("海运和陆运必须选择业务子类");
 
         var product = await products.GetAsync(servNameId);
         if (product == null || !product.IsActived || !product.IsSale || product.ServKindId != kind.Id)

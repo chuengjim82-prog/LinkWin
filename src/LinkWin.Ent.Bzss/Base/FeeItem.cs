@@ -15,8 +15,14 @@ public class FeeItem : IAuditEntity
     [Column(Name = "NameCn")]
     public string NameCn { get; set; } = "";
 
-    [Column(Name = "ItemUnit")]
-    public string ItemUnit { get; set; } = "";
+    [Column(Name = "NameAR")]
+    public string NameAr { get; set; } = "";
+
+    [Column(Name = "SortIndex")]
+    public int SortIndex { get; set; }
+
+    [Column(Name = "FeeUnitId")]
+    public int FeeUnitId { get; set; }
 
     [Column(Name = "SuppType")]
     public string? SuppType { get; set; }

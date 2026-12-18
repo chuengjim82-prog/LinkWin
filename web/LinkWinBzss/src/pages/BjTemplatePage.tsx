@@ -1,17 +1,19 @@
+import BjServiceFields, { type Serv2Type } from './BjServiceFields'
+import BjInfoDrawer from './BjInfoDrawer'
+import editor from '@shared/components/EditorDrawer.module.css'
+import useBjItemEditor, { saveBjItem } from './useBjItemEditor'
 import BjEditor from './BjEditor'
-import { BjItemFields, BjItemCreatePage, type ItemValues } from './BjItemFields'
+import { BjItemSheet, type ItemValues } from './BjItemFields'
 import BjCreatePage from './BjCreatePage'
-import create from './BjCreatePage.module.css'
 import BjList from './BjList'
 import { loadAll } from '@/api/loadAll'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Button, Empty, Form, Input, Modal, Select, Space, Spin, Switch, message } from 'antd'
+import { Button, Empty, Form, Input, Space, Spin, Switch, message } from 'antd'
 import { api } from '@/api'
 import styles from './BjTemplatePage.module.css'
 
 type Kind = { id: number; nameCn: string }
-type Serv2Type = { id: number; servKindId: number; nameCn: string; isActived: boolean }
 type Serv3Name = Serv2Type & { isSale: boolean }
 type FeeItem = { id: number; nameCn: string }
 type Template = {
@@ -19,13 +21,13 @@ type Template = {
   bjCode: string
   bjName: string
   servKindId: number
+  servTypeId: number
   remark?: string
   isActived: boolean
 }
 type TemplateItem = {
   id: number
   xsBjTplId: number
-  servTypeId: number
   servNameId: number
   feeItemId: number
   isPayOn: boolean
@@ -42,6 +44,7 @@ type InfoValues = {
   bjCode: string
   bjName: string
   servKindId?: number
+  servTypeId?: number
   isActived: boolean
   remark?: string
 }
@@ -64,13 +67,16 @@ export function BjTemplatePage() {
   )
 }
 
-function TemplateEditor({ onSaved }: { onSaved: () => void }) {
+function TemplateEditor({
+  onSaved
+}: {
+  onSaved: (row: { id: number; bjName: string; bjCode: string }) => void
+}) {
   const navigate = useNavigate()
   const location = useLocation()
   const idText = location.pathname.split('/')[2]
   const id = idText && idText !== 'new' ? Number(idText) : null
   const parentPath = '/bj-templates/' + id
-  const addingItem = location.pathname === parentPath + '/items/new'
   const [optionsFailed, setOptionsFailed] = useState(false)
   const [parentFailed, setParentFailed] = useState(false)
   const [retry, setRetry] = useState(0)
@@ -86,7 +92,8 @@ function TemplateEditor({ onSaved }: { onSaved: () => void }) {
   const [products, setProducts] = useState<Serv3Name[]>([])
   const [fees, setFees] = useState<FeeItem[]>([])
   const [items, setItems] = useState<TemplateItem[]>([])
-  const [itemEditing, setItemEditing] = useState<TemplateItem>()
+  const itemEditor = useBjItemEditor(parentPath, items)
+  const itemEditing = itemEditor.row
 
   const loadItems = useCallback(async (templateId: number) => {
     setItems(await loadAll<TemplateItem>(itemApi, { xsBjTplId: String(templateId) }))
@@ -157,13 +164,13 @@ function TemplateEditor({ onSaved }: { onSaved: () => void }) {
       const body = { ...values, remark: values.remark?.trim() || null }
       if (id) {
         await api(`${infoApi}/${id}`, { method: 'PUT', body: JSON.stringify(body) })
-        setSaved({ ...values, remark: body.remark ?? '' })
-        navigate(parentPath, { replace: true })
-        onSaved()
+        setSaved({ ...values, servTypeId: values.servTypeId ?? 0, remark: body.remark ?? '' })
+        itemEditor.close()
+        onSaved({ ...body, id })
         message.success('更新成功')
       } else {
         const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
-        onSaved()
+        onSaved({ ...body, id: created })
         message.success('添加成功')
         navigate(`/bj-templates/${created}`, { replace: true })
       }
@@ -175,7 +182,7 @@ function TemplateEditor({ onSaved }: { onSaved: () => void }) {
   }
 
   async function saveItem(values: ItemValues) {
-    if (saving || !id || !values.servTypeId || !values.servNameId || !values.feeItemId) return
+    if (saving || !id || !values.servNameId || !values.feeItemId) return
     const body = {
       ...values,
       xsBjTplId: id,
@@ -183,15 +190,20 @@ function TemplateEditor({ onSaved }: { onSaved: () => void }) {
     }
     setSaving(true)
     try {
-      if (itemEditing) {
-        await api(`${itemApi}/${itemEditing.id}`, { method: 'PUT', body: JSON.stringify(body) })
-      } else if (addingItem) {
-        await api(itemApi, { method: 'POST', body: JSON.stringify(body) })
-        navigate(parentPath, { replace: true })
-      }
-      setItemEditing(undefined)
+      const savedRow = await saveBjItem(itemApi, itemEditing?.id, body)
+      itemEditor.close()
       message.success('保存成功')
-      await loadItems(id).catch((error) => fail(error, '明细已保存，刷新列表失败'))
+      if (savedRow) {
+        const row = {
+          ...itemEditing,
+          ...savedRow,
+          servNameId: values.servNameId,
+          feeItemId: values.feeItemId
+        }
+        setItems((current) =>
+          itemEditing ? current.map((item) => (item.id === row.id ? row : item)) : [row, ...current]
+        )
+      } else await loadItems(id).catch((error) => fail(error, '明细已保存，刷新列表失败'))
     } catch (error) {
       fail(error, '保存明细失败')
     } finally {
@@ -210,13 +222,11 @@ function TemplateEditor({ onSaved }: { onSaved: () => void }) {
     }
   }
 
-  const typeOptions = types.filter((item) => item.isActived && item.servKindId === savedKindId)
   const productOptions = products.filter(
     (item) => item.isActived && item.isSale && item.servKindId === savedKindId
   )
   const blocked = loading || parentFailed || !savedKindId
-  const openItem = () => navigate(parentPath + '/items/new')
-  if (id && (addingItem || editingInfo)) {
+  if (id && (itemEditor.active || editingInfo)) {
     if (parentFailed || optionsFailed)
       return (
         <Empty description="报价资料加载失败">
@@ -234,21 +244,12 @@ function TemplateEditor({ onSaved }: { onSaved: () => void }) {
           </Space>
         </Empty>
       )
-    if (loading || !saved || (addingItem && !savedKindId)) return <Spin />
-    if (addingItem)
+    if (loading || !saved || (itemEditor.active && !savedKindId)) return <Spin />
+    if (itemEditor.missing)
       return (
-        <BjItemCreatePage
-          path={parentPath}
-          purchase={false}
-          template={true}
-          kindName={kinds.find((k) => k.id === savedKindId)?.nameCn ?? savedKindId}
-          name={saved?.bjName ?? ''}
-          saving={saving}
-          onFinish={saveItem}
-          typeOptions={typeOptions}
-          productOptions={productOptions}
-          fees={fees}
-        />
+        <Empty description="该报价明细已不存在">
+          <Button onClick={itemEditor.close}>返回</Button>
+        </Empty>
       )
   }
   const infoFields = (
@@ -267,21 +268,8 @@ function TemplateEditor({ onSaved }: { onSaved: () => void }) {
       >
         <Input maxLength={250} allowClear placeholder="请输入模板名称" />
       </Form.Item>
-      <Form.Item
-        label="业务类型"
-        extra={editingInfo && items.length > 0 ? '已有报价明细，业务类型不可修改' : undefined}
-        name="servKindId"
-        rules={[{ required: true, message: '请选择业务类型' }]}
-      >
-        <Select
-          disabled={loading || items.length > 0}
-          placeholder="请选择业务类型"
-          options={kinds.map((item) => ({ value: item.id, label: item.nameCn }))}
-          showSearch
-          optionFilterProp="label"
-        />
-      </Form.Item>
-      <Form.Item className={create.toggle} label="启用" name="isActived" valuePropName="checked">
+      <BjServiceFields kinds={kinds} types={types} loading={loading} locked={items.length > 0} />
+      <Form.Item className={editor.toggle} label="启用" name="isActived" valuePropName="checked">
         <Switch checkedChildren="开" unCheckedChildren="关" />
       </Form.Item>
       <Form.Item className={styles.wide} label="备注" name="remark">
@@ -295,15 +283,13 @@ function TemplateEditor({ onSaved }: { onSaved: () => void }) {
       </Form.Item>
     </>
   )
-  if (!id || editingInfo)
+  if (!id)
     return (
       <BjCreatePage<InfoValues>
-        editing={editingInfo}
-        title={editingInfo ? '编辑销售报价模板' : '新增销售报价模板'}
-        path={editingInfo ? parentPath : '/bj-templates'}
+        title="新增销售报价模板"
+        path="/bj-templates"
         id="bj-templates-info"
         initialValues={saved}
-        template
         form={form}
         saving={saving}
         onFinish={saveInfo}
@@ -330,37 +316,38 @@ function TemplateEditor({ onSaved }: { onSaved: () => void }) {
       blocked={blocked || saving}
       retry={() => setRetry((n) => n + 1)}
       back={() => navigate('/bj-templates')}
-      openNewItem={openItem}
-      setItemEditing={setItemEditing}
+      openNewItem={itemEditor.add}
+      setItemEditing={itemEditor.edit}
       removeItem={removeItem}
-      editInfo={() => navigate(parentPath + '/edit')}
+      editInfo={() => navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })}
     >
-      <Modal
-        title="编辑报价明细"
-        open={itemEditing !== undefined}
-        width={720}
-        centered
-        okButtonProps={{ htmlType: 'submit', form: 'bj-template-item-form' }}
-        confirmLoading={saving}
-        onCancel={() => {
-          if (!saving) setItemEditing(undefined)
-        }}
-        destroyOnHidden
-      >
-        <Form<ItemValues>
-          id="bj-template-item-form"
-          key={itemEditing?.id}
-          initialValues={itemEditing}
-          layout="horizontal"
-          labelCol={{ flex: '96px' }}
-          colon={false}
-          onFinish={(values) => void saveItem(values)}
+      {editingInfo ? (
+        <BjInfoDrawer<InfoValues>
+          title="编辑销售报价模板"
+          onCancel={itemEditor.close}
+          saving={saving}
+          id="bj-templates-info"
+          form={form}
+          initialValues={saved}
+          onFinish={saveInfo}
         >
-          <div className={styles.grid}>
-            <BjItemFields typeOptions={typeOptions} productOptions={productOptions} fees={fees} />
-          </div>
-        </Form>
-      </Modal>
+          {infoFields}
+        </BjInfoDrawer>
+      ) : (
+        itemEditor.active && (
+          <BjItemSheet
+            key={itemEditing?.id ?? 'new'}
+            row={itemEditing}
+            back={itemEditor.close}
+            kindName={kinds.find((k) => k.id === savedKindId)?.nameCn ?? savedKindId}
+            name={saved?.bjName ?? ''}
+            saving={saving}
+            onFinish={saveItem}
+            productOptions={productOptions}
+            fees={fees}
+          />
+        )
+      )}
     </BjEditor>
   )
 }

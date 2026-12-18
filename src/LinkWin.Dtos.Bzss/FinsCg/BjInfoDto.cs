@@ -10,6 +10,7 @@ public class BjInfoDto
     public long CgBjTplId { get; set; }
     public long SupplierId { get; set; }
     public long ServKindId { get; set; }
+    public long ServTypeId { get; set; }
     public string SettType { get; set; } = "";
     public string Currency { get; set; } = "";
     public DateTime QuoDate { get; set; }

@@ -1,8 +1,12 @@
 .page {
+  --page-gutter: 16px;
   background: var(--app-surface);
   color: var(--app-text);
-  padding: 14px 16px;
+  padding: 14px var(--page-gutter);
   min-height: 100%;
+}
+.page:has(> .nav) {
+  padding-top: 10px;
 }
 .nav,
 .summary,
@@ -14,22 +18,68 @@
   flex-wrap: wrap;
 }
 .nav {
-  align-items: flex-start;
-  gap: 12px;
+  align-items: stretch;
+  --tab-row-gap: 8px;
+  gap: var(--tab-row-gap) 33px;
+  overflow: clip;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--app-border);
 }
-.primary {
-  gap: 20px;
+.nav[data-inline] {
+  padding-bottom: 8px;
+}
+.queryPanel {
+  display: flow-root;
+  margin-inline: calc(-1 * var(--page-gutter));
+  padding-inline: var(--page-gutter);
+  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
+}
+.nav[data-inline] + .queryPanel .search {
+  margin-top: 12px;
+}
+.primary,
+.secondary {
+  min-width: 0;
   max-width: 100%;
-  flex-wrap: nowrap;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  align-items: stretch;
+  gap: 0;
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--app-scroll-thumb) transparent;
 }
-.secondary {
-  flex: 1 1 540px;
+.primary {
+  flex: 1 1 min-content;
+  gap: 12px;
+}
+.secondaryGroup {
+  position: relative;
+  flex: 1000 1 min-content;
+  min-width: 0;
   max-width: 100%;
+  display: flex;
+}
+.secondary {
+  width: 100%;
+}
+/* 分隔线位于两组之间的间隙，另一条随换行自动落在导航裁剪区外。 */
+.secondaryGroup::before,
+.secondaryGroup::after {
+  content: '';
+  position: absolute;
+  background: var(--app-border);
+}
+.secondaryGroup::before {
+  left: -17px;
+  top: calc(50% - 10px);
+  width: 1px;
+  height: 20px;
+}
+.secondaryGroup::after {
+  inset: calc(-1 * var(--tab-row-gap)) 0 auto;
+  height: 1px;
 }
 .nav button {
   background: transparent;
@@ -41,15 +91,41 @@
   font: inherit;
   white-space: nowrap;
 }
+.secondary button {
+  position: relative;
+  padding: 4px;
+  font-size: 15px;
+  color: var(--app-text-secondary);
+  text-align: center;
+  outline-offset: -2px;
+}
+.secondary button + button::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(50% - 8px);
+  height: 16px;
+  border-inline-start: 1px solid var(--app-border);
+}
+.secondary button > span {
+  display: inline-block;
+  padding-inline: 8px;
+  line-height: 30px;
+  border-radius: 15px;
+}
 .secondary button:hover,
 .secondary button[aria-pressed='true'] {
-  background: #e9f2ff;
-  color: #215bbc;
+  color: var(--app-primary);
+}
+.secondary button[aria-pressed='true'] > span {
+  background: var(--app-accent-bg);
+  font-weight: 600;
 }
 .primary button {
+  --underline-offset: 6px;
   position: relative;
   flex: none;
-  padding: 7px 3px 10px;
+  padding: 7px 3px var(--underline-offset);
   font-size: 15px;
   color: var(--app-text-secondary);
   outline-offset: -2px;
@@ -61,10 +137,14 @@
 .primary button[aria-pressed='true'] {
   font-weight: 600;
 }
-.primary button[aria-pressed='true']::after {
+.primary button > span {
+  position: relative;
+  display: inline-block;
+}
+.primary button[aria-pressed='true'] > span::after {
   content: '';
   position: absolute;
-  inset: auto 2px 0;
+  inset: auto 0 calc(-1 * var(--underline-offset));
   height: 3px;
   background: currentColor;
   border-radius: 3px;
@@ -144,8 +224,17 @@
   padding: 16px 0;
   border-top: 1px solid var(--app-border);
 }
+.page :global(.ant-table) {
+  margin-inline: calc(-1 * var(--page-gutter));
+}
+.page :global(.ant-table),
+.page :global(.ant-table-container),
+.page :global(.ant-table-content),
+.page :global(.ant-table-header),
+.page :global(.ant-table table),
 .page :global(.ant-table-thead th) {
-  border-radius: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
 }
 :global(.ant-drawer-body) :local(.summary) + :global(.ant-tabs .ant-tabs-tabpane) > * {
   margin-bottom: 12px;
@@ -156,16 +245,13 @@
   }
 }
 @media (max-width: 800px) {
-  .secondary {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
   .search,
   .form {
     grid-template-columns: 1fr;
   }
   .page {
-    padding: 10px;
+    --page-gutter: 10px;
+    padding-block: 10px;
   }
 }
 @media (max-width: 480px) {
@@ -173,7 +259,8 @@
     gap: 10px;
     scrollbar-width: none;
   }
-  .primary button {
+  .primary button,
+  .secondary button {
     font-size: 14px;
   }
 }

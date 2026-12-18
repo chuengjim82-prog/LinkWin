@@ -255,27 +255,32 @@ test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({
   }
   await keyword.fill('user31')
   await search.click()
-  await expect(page.getByRole('cell', { name: 'user31', exact: true })).toBeVisible()
+  await expect(page.getByText('user31', { exact: true })).toBeVisible()
   await reset.click()
-  await expect(page.getByRole('cell', { name: 'user01', exact: true })).toBeVisible()
+  await expect(page.getByText('user01', { exact: true })).toBeVisible()
   await page.locator('.ant-pagination-next').click()
-  await expect(page.getByRole('cell', { name: 'user21', exact: true })).toBeVisible()
+  await expect(page.getByText('user21', { exact: true })).toBeVisible()
   await page.locator('.ant-pagination-prev').click()
-  const scrollbar = page.getByRole('region', { name: '表格横向滚动' })
-  await scrollbar.evaluate((element) => {
-    element.scrollLeft = 420
-  })
-  await expect
-    .poll(() =>
-      page
-        .locator('.ant-table-body, .ant-table-content')
-        .first()
-        .evaluate((element) => element.scrollLeft)
-    )
-    .toBeGreaterThan(100)
-  await scrollbar.evaluate((element) => {
-    element.scrollLeft = 0
-  })
+  if (page.viewportSize().width < 768) {
+    await expect(page.getByRole('article').first()).toBeVisible()
+    await expect(page.getByRole('table')).toHaveCount(0)
+  } else {
+    const scrollbar = page.getByRole('region', { name: '表格横向滚动' })
+    await scrollbar.evaluate((element) => {
+      element.scrollLeft = 420
+    })
+    await expect
+      .poll(() =>
+        page
+          .locator('.ant-table-body, .ant-table-content')
+          .first()
+          .evaluate((element) => element.scrollLeft)
+      )
+      .toBeGreaterThan(100)
+    await scrollbar.evaluate((element) => {
+      element.scrollLeft = 0
+    })
+  }
   for (const [label, mode] of [
     ['浅色主题', 'light'],
     ['深色主题', 'dark']
@@ -290,11 +295,13 @@ test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({
   await selectTheme(page, '跟随系统')
   await page.getByRole('button', { name: '新增', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新增用户' })
-  await dialog.getByLabel('用户名', { exact: true }).fill('未提交的输入')
+  await dialog.getByRole('textbox', { name: '用户名', exact: true }).fill('未提交的输入')
   for (const scheme of ['dark', 'light']) {
     await page.emulateMedia({ colorScheme: scheme })
     await expect(page.locator('html')).toHaveAttribute('data-theme', scheme)
-    await expect(dialog.getByLabel('用户名', { exact: true })).toHaveValue('未提交的输入')
+    await expect(dialog.getByRole('textbox', { name: '用户名', exact: true })).toHaveValue(
+      '未提交的输入'
+    )
     await assertDialogFits(page, dialog)
     await page.screenshot({ path: testInfo.outputPath(`user-form-${scheme}.png`), fullPage: true })
   }
@@ -302,7 +309,9 @@ test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({
   await other.goto('/#/home')
   await selectTheme(other, '深色主题')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(dialog.getByLabel('用户名', { exact: true })).toHaveValue('未提交的输入')
+  await expect(dialog.getByRole('textbox', { name: '用户名', exact: true })).toHaveValue(
+    '未提交的输入'
+  )
   await other.close()
   await cancel(dialog)
 })
@@ -313,11 +322,11 @@ test('新增校验、保存保护、编辑和删除保留原有行为', async ({
   const dialog = page.getByRole('dialog', { name: '新增用户' })
   await dialog.getByRole('button', { name: /确\s*定/ }).click()
   await expect(dialog.getByText('请输入用户名', { exact: true })).toBeVisible()
-  await expect(dialog.getByLabel('用户名', { exact: true })).toBeFocused()
-  await dialog.getByLabel('用户名', { exact: true }).fill('created-user')
-  await dialog.getByLabel('昵称', { exact: true }).fill('新建测试')
-  await dialog.getByLabel('密码', { exact: true }).fill('Mock-created-password!')
-  await dialog.getByLabel('邮箱', { exact: true }).fill('new@example.test')
+  await expect(dialog.getByRole('textbox', { name: '用户名', exact: true })).toBeFocused()
+  await dialog.getByRole('textbox', { name: '用户名', exact: true }).fill('created-user')
+  await dialog.getByRole('textbox', { name: '昵称', exact: true }).fill('新建测试')
+  await dialog.locator('input[type=password]').fill('Mock-created-password!')
+  await dialog.getByRole('textbox', { name: '邮箱', exact: true }).fill('new@example.test')
   const pending = []
   await page.route('**/api/auth/users', async (route) => {
     if (route.request().method() === 'POST') pending.push(route)
@@ -344,13 +353,11 @@ test('新增校验、保存保护、编辑和删除保留原有行为', async ({
   await page.getByRole('textbox', { name: '关键字' }).fill('created-user')
   await page.getByRole('button', { name: '查询', exact: true }).click()
   const createdRow = page
-    .getByRole('row')
-    .filter({ has: page.getByRole('cell', { name: 'created-user', exact: true }) })
+    .locator('article[data-row-key], tr[data-row-key]')
+    .filter({ has: page.getByText('created-user', { exact: true }) })
   await expect(createdRow).toHaveCount(1)
-  await expect(createdRow.getByRole('cell', { name: '新建测试', exact: true })).toBeVisible()
-  await expect(createdRow.getByRole('cell', { name: 'new@example.test', exact: true })).toHaveCount(
-    1
-  )
+  await expect(createdRow.getByText('新建测试', { exact: true })).toBeVisible()
+  await expect(createdRow.getByText('new@example.test', { exact: true })).toHaveCount(1)
   await createdRow.getByRole('button', { name: '编辑', exact: true }).click()
   const createdEdit = page.getByRole('dialog', { name: '编辑用户' })
   for (const [label, value] of [
@@ -358,16 +365,16 @@ test('新增校验、保存保护、编辑和删除保留原有行为', async ({
     ['昵称', createdValues.nickName],
     ['邮箱', createdValues.email]
   ]) {
-    await expect(createdEdit.getByLabel(label, { exact: true })).toHaveValue(value)
+    await expect(createdEdit.getByRole('textbox', { name: label, exact: true })).toHaveValue(value)
   }
   await cancel(createdEdit)
   await page.getByRole('button', { name: '重置', exact: true }).click()
   const row = page
-    .getByRole('row')
-    .filter({ has: page.getByRole('cell', { name: 'user01', exact: true }) })
+    .locator('article[data-row-key], tr[data-row-key]')
+    .filter({ has: page.getByText('user01', { exact: true }) })
   await row.getByRole('button', { name: '编辑', exact: true }).click()
   const edit = page.getByRole('dialog', { name: '编辑用户' })
-  await edit.getByLabel('昵称', { exact: true }).fill('已更新昵称')
+  await edit.getByRole('textbox', { name: '昵称', exact: true }).fill('已更新昵称')
   await edit.getByRole('button', { name: /确\s*定/ }).click()
   await expect(edit).toBeHidden()
   await expect.poll(() => backends.get(page).data.get('/auth/users')[0].nickName).toBe('已更新昵称')
@@ -381,7 +388,9 @@ test('新增校验、保存保护、编辑和删除保留原有行为', async ({
 test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({ page }, testInfo) => {
   await openResource(page, '/auth/crud-menus', '菜单')
   await page.getByRole('button', { name: '全部展开' }).click()
-  const parent = page.getByRole('row').filter({ has: page.getByText('权限管理', { exact: true }) })
+  const parent = page
+    .locator('article[data-row-key], tr[data-row-key]')
+    .filter({ has: page.getByText('权限管理', { exact: true }) })
   await expect(parent.getByRole('button', { name: '删除', exact: true })).toBeDisabled()
   await page.getByRole('textbox', { name: '关键字' }).fill('用户维护')
   await page.getByRole('button', { name: '查询', exact: true }).click()
@@ -391,7 +400,7 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
   await expect(page.getByText('层级异常', { exact: true })).toBeVisible()
   await parent.getByRole('button', { name: '编辑', exact: true }).click()
   const outer = page.getByRole('dialog', { name: '编辑菜单' })
-  await outer.getByLabel('图标', { exact: true }).click()
+  await outer.getByRole('button', { name: '图标', exact: true }).click()
   const inner = page.getByRole('dialog', { name: '选择图标' })
   await assertDialogFits(page, inner)
   const search = inner.getByRole('textbox', { name: '搜索图标' })
@@ -404,14 +413,14 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
   await search.press('Escape')
   await expect(inner).toBeHidden()
   await expect(outer).toBeVisible()
-  await outer.getByLabel('图标', { exact: true }).click()
+  await outer.getByRole('button', { name: '图标', exact: true }).click()
   await inner.getByRole('textbox', { name: '搜索图标' }).fill('LockOutlined')
   await inner
     .getByRole('button', { name: /LockOutlined/ })
     .first()
     .click()
   await expect(inner).toBeHidden()
-  await outer.getByLabel('菜单名称', { exact: true }).fill('更新后的菜单')
+  await outer.getByRole('textbox', { name: '菜单名称', exact: true }).fill('更新后的菜单')
   await outer.getByRole('button', { name: /确\s*定/ }).click()
   await expect(outer).toBeHidden()
   await expect(page.getByText('更新后的菜单', { exact: true })).toBeVisible()
@@ -601,10 +610,12 @@ test('跨越导航断点不会卸载编辑表单或丢失输入', async ({ page 
   await openResource(page, '/auth/users', '用户')
   await page.getByRole('button', { name: '新增', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新增用户' })
-  await dialog.getByLabel('用户名', { exact: true }).fill('断点保留')
+  await dialog.getByRole('textbox', { name: '用户名', exact: true }).fill('断点保留')
   for (const width of [768, 767, 320, 1440]) {
     await page.setViewportSize({ width, height: 720 })
-    await expect(dialog.getByLabel('用户名', { exact: true })).toHaveValue('断点保留')
+    await expect(dialog.getByRole('textbox', { name: '用户名', exact: true })).toHaveValue(
+      '断点保留'
+    )
     await assertDialogFits(page, dialog)
     await noPageOverflow(page)
   }
