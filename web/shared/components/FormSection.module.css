@@ -1,0 +1,55 @@
+button.toggle[aria-expanded] {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-primary);
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  height: auto;
+  text-align: start;
+}
+.toggle:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.toggle:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+.action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.toggle strong {
+  flex: none;
+  color: var(--app-heading);
+  font-size: 15px;
+}
+.rule {
+  flex: 1;
+  height: 1px;
+  margin-inline: 4px;
+  background: var(--app-divider);
+}
+.summary {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+.summary :global(.ant-tag) {
+  margin: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -1,24 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import {
-  Button,
-  Empty,
-  Input,
-  Modal,
-  Pagination,
-  Popconfirm,
-  Select,
-  Space,
-  Spin,
-  Tooltip,
-  message
-} from 'antd'
-import { DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
-import type { Key, ReactNode } from 'react'
-import useMediaQuery from '@/components/useMediaQuery'
-import DesktopTable from './DesktopTable'
-import MobileCards from './MobileCards'
+import { Button, Empty, Input, Modal, Select, Space, Tooltip, message } from 'antd'
+import { InboxOutlined, PlusOutlined } from '@ant-design/icons'
+import DataList, { ListActions } from '@shared/components/DataList'
 import dayjs from 'dayjs'
-import DataListLayout from '@/components/DataListLayout'
 import { appLabel, type AppOption } from '@/components/appsUser'
 import { appsInfoApi } from '@/api/entities'
 import { useAppsUserLabels } from './useAppsUserLabels'
@@ -37,17 +21,6 @@ import { crudMenuTypeLabel } from './menuType'
 import ResourceEditForm from './ResourceEditForm'
 import { useResourceQuery } from './useResourceQuery'
 
-export type ListProps<E> = {
-  rows: TreeRow<E>[]
-  fields: { key: string; title: string; width: number; render: (node: TreeRow<E>) => ReactNode }[]
-  actions: (node: TreeRow<E>) => ReactNode
-  selectedId: string | number | null
-  setSelectedId: (id: number | string) => void
-  expanded: Key[]
-  expand: (keys: Key[]) => void
-  empty: ReactNode
-}
-
 export default function ResourceCrudPage<E extends Entity, F extends object, C, U>({
   resource,
   size,
@@ -59,7 +32,6 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   const [searchKeyword, setSearchKeyword] = useState('')
   const [draftAppsId, setDraftAppsId] = useState<number>()
   const [apps, setApps] = useState<AppOption[]>([])
-  const mobile = useMediaQuery('(max-width: 767px)')
   const tableFields = resource.fields.filter((field) => field.table !== false)
   const tree = resource.tree
   if (tree)
@@ -69,7 +41,6 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   const columnWidth = (field: FieldDef<E, F>) =>
     field.name === resource.tree?.nameField ? 300 : field.name === 'id' ? 90 : 160
   const actionWidth = resource.tree ? 150 : 112
-  const tableWidth = tableFields.reduce((width, field) => width + columnWidth(field), actionWidth)
   const {
     query,
     setQuery,
@@ -91,11 +62,8 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     loading,
     loadFailed,
     interactionBlocked,
-    viewportRef,
-    scrollbarRef,
-    scrollWidth,
-    isOverflowing
-  } = useResourceQuery(resource, size, mobile ? 0 : tableWidth)
+    viewportRef
+  } = useResourceQuery(resource, size)
   const appsUserLabel = useAppsUserLabels(
     items,
     resource.relations?.appsId,
@@ -251,79 +219,45 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       </Tooltip>
     )
     return (
-      <Space size={4}>
-        {!childAfterEdit && addChild}
-        <Tooltip title={reason ?? '编辑'}>
-          <Button
-            type="text"
-            size="small"
-            className={styles.editButton ?? ''}
-            icon={<EditOutlined />}
-            aria-label="编辑"
-            disabled={blocked}
-            onClick={() => openEdit(node.record)}
-          />
-        </Tooltip>
-        {childAfterEdit && addChild}
-        <Popconfirm
-          title="确认删除？"
-          disabled={deleteBlocked}
-          open={!deleteBlocked && deleteId === Number(node.id)}
-          onOpenChange={(nextOpen) => {
+      <ListActions
+        edit={() => openEdit(node.record)}
+        disabled={blocked}
+        beforeEdit={!childAfterEdit && addChild}
+        afterEdit={childAfterEdit && addChild}
+        editHint={reason ?? '编辑'}
+        deleteHint={
+          deleteId === Number(node.id)
+            ? null
+            : (reason ?? (hasChildren ? '存在子节点，请先移动或删除子节点' : '删除'))
+        }
+        confirm={{
+          disabled: deleteBlocked,
+          open: !deleteBlocked && deleteId === Number(node.id),
+          onOpenChange: (nextOpen) => {
             if (!deletingRef.current)
               setDeleteId(
                 nextOpen && !actionStateRef.current.blocked && !deleteBlocked
                   ? Number(node.id)
                   : null
               )
-          }}
-          okButtonProps={{ loading: deleting }}
-          cancelButtonProps={{ disabled: deleting }}
-          onConfirm={() => {
+          },
+          okButtonProps: { loading: deleting },
+          cancelButtonProps: { disabled: deleting },
+          onConfirm: () => {
             if (!deleteBlocked) void remove(Number(node.id))
-          }}
-        >
-          <Tooltip
-            title={
-              deleteId === Number(node.id)
-                ? null
-                : (reason ?? (hasChildren ? '存在子节点，请先移动或删除子节点' : '删除'))
-            }
-          >
-            <Button
-              type="text"
-              size="small"
-              className={styles.deleteButton ?? ''}
-              icon={<DeleteOutlined />}
-              aria-label="删除"
-              disabled={deleteBlocked}
-              danger
-            />
-          </Tooltip>
-        </Popconfirm>
-      </Space>
-    )
-  }
-  const listProps: ListProps<E> = {
-    rows: view?.roots ?? items.map((record) => ({ kind: 'record', id: record.id, record })),
-    fields: tableFields.map((field) => ({
-      key: field.name,
-      title: field.label,
-      width: columnWidth(field),
-      render: (node) => renderField(field, node)
-    })),
-    actions,
-    selectedId,
-    setSelectedId,
-    expanded: searching ? searchExpandedKeys : expandedKeys,
-    expand: searching ? setSearchExpandedKeys : setExpandedKeys,
-    empty: loadFailed ? null : (
-      <Empty
-        image={<InboxOutlined className={styles.emptyImage} aria-hidden />}
-        description="暂无数据"
+          }
+        }}
       />
     )
   }
+  const rows: TreeRow<E>[] =
+    view?.roots ?? items.map((record) => ({ kind: 'record', id: record.id, record }))
+  const columns = tableFields.map((field) => ({
+    key: field.name,
+    title: field.label,
+    width: columnWidth(field),
+    render: (node: TreeRow<E>) => renderField(field, node)
+  }))
 
   function openCreate(parent?: E) {
     if (actionStateRef.current.blocked || !isCurrentSession()) return
@@ -418,7 +352,8 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   )
   return (
     <section className={styles.page ?? ''} aria-label={`${resource.title}管理`}>
-      <DataListLayout
+      <DataList<TreeRow<E>>
+        stickyHeader
         loading={loading}
         interactionBlocked={interactionBlocked}
         focusReturnRef={queryButtonRef}
@@ -512,77 +447,53 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
           ) : undefined
         }
         tableViewportRef={viewportRef}
-        table={
-          mobile ? (
-            <MobileCards {...listProps} />
-          ) : (
-            <DesktopTable
-              {...listProps}
-              tree={Boolean(tree)}
-              actionWidth={actionWidth}
-              tableWidth={tableWidth}
-              viewportRef={viewportRef}
-            />
-          )
+        dataSource={rows}
+        columns={columns}
+        actions={actions}
+        actionWidth={actionWidth}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        tree={
+          tree
+            ? {
+                expanded: searching ? searchExpandedKeys : expandedKeys,
+                expand: searching ? setSearchExpandedKeys : setExpandedKeys,
+                children: (node) => node.children,
+                groupTitle: (node) => (node.kind === 'group' ? '层级异常' : undefined)
+              }
+            : undefined
         }
-        horizontalScrollbar={
-          !mobile && (
-            <div
-              ref={scrollbarRef}
-              className={styles.horizontalScroll ?? ''}
-              data-overflow={isOverflowing}
-              role="region"
-              aria-label="表格横向滚动"
-              tabIndex={isOverflowing ? 0 : -1}
-            >
-              <div
-                className={styles.horizontalScrollContent ?? ''}
-                style={{ width: scrollWidth }}
-              />
-            </div>
-          )
+        empty={
+          <Empty
+            image={<InboxOutlined className={styles.emptyImage} aria-hidden />}
+            description="暂无数据"
+          />
         }
-        pagination={
-          resource.tree ? (
+        summary={
+          tree ? (
             <span role="status">
-              {searching ? `匹配 ${view?.matches.size ?? 0} 项 / 共 ${total} 项` : `共 ${total} 项`}
+              {searching
+                ? '匹配 ' + (view?.matches.size ?? 0) + ' 项 / 共 ' + total + ' 项'
+                : '共 ' + total + ' 项'}
             </span>
-          ) : total > 0 ? (
-            <Pagination
-              size="small"
-              current={query.page}
-              pageSize={size}
-              total={total}
-              showSizeChanger
-              showQuickJumper
-              disabled={interactionBlocked}
-              showTotal={(count, range) => `第 ${range[0]}–${range[1]} 条 / 总共 ${count} 条`}
-              onChange={(nextPage, nextSize) => {
-                if (actionStateRef.current.blocked) return
-                onSizeChange(nextSize)
-                setQuery((current) => ({ ...current, page: nextSize !== size ? 1 : nextPage }))
-              }}
-            />
-          ) : null
+          ) : undefined
         }
-        loadingOverlay={
-          loading ? (
-            <div
-              className={styles.loadingMask ?? ''}
-              role="status"
-              aria-live="polite"
-              tabIndex={-1}
-            >
-              <Spin size="large" />
-              <span>正在加载中</span>
-            </div>
-          ) : loadFailed ? (
-            <div className={styles.failureMask ?? ''} role="alert">
-              <span>数据加载失败，请重试</span>
-              <Button onClick={() => setReloadVersion((current) => current + 1)}>重新加载</Button>
-            </div>
-          ) : null
+        page={
+          tree
+            ? undefined
+            : {
+                current: query.page,
+                size,
+                total,
+                onChange: (page, nextSize) => {
+                  if (actionStateRef.current.blocked) return
+                  onSizeChange(nextSize)
+                  setQuery((current) => ({ ...current, page }))
+                }
+              }
         }
+        error={loadFailed ? '数据加载失败，请重试' : ''}
+        retry={() => setReloadVersion((current) => current + 1)}
       />
 
       <Modal

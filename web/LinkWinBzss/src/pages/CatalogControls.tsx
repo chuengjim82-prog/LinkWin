@@ -1,15 +1,15 @@
+import FormSection from '@shared/components/FormSection'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import editor from '@shared/components/EditorDrawer.module.css'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Checkbox, Pagination, Popconfirm, Spin, Tooltip, message } from 'antd'
-import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
+import { Button, Checkbox, Pagination, Spin, message } from 'antd'
+import { ListActions } from '@shared/components/DataList'
 import { ApiError, api } from '@/api'
 import useMediaQuery from '@/components/useMediaQuery'
 import type { ResourceFormDef } from '@/resources'
 import { ResourceDialog } from './ResourceDialog'
 import common from './ResourcePage.module.css'
-import styles from './OptionsPage.module.css'
 
 type Query = { keyword: string; page: number; size: number }
 
@@ -43,33 +43,12 @@ export function Actions({
   }
 
   return (
-    <div className={styles.actions}>
-      <Tooltip title={labels ? null : '编辑'}>
-        <Button
-          type="text"
-          size="small"
-          className={common.editButton}
-          icon={<EditOutlined />}
-          aria-label={`编辑${resource.title} ${name}`}
-          onClick={edit}
-        >
-          {labels ? '编辑' : null}
-        </Button>
-      </Tooltip>
-      <Popconfirm title={`确认删除${resource.title}「${name}」？`} onConfirm={remove}>
-        <Button
-          type="text"
-          size="small"
-          danger
-          className={common.deleteButton}
-          icon={<DeleteOutlined />}
-          title="删除"
-          aria-label={`删除${resource.title} ${name}`}
-        >
-          {labels ? '删除' : null}
-        </Button>
-      </Popconfirm>
-    </div>
+    <ListActions
+      edit={edit}
+      labels={labels}
+      label={resource.title + ' ' + name}
+      confirm={{ title: '确认删除' + resource.title + '「' + name + '」？', onConfirm: remove }}
+    />
   )
 }
 
@@ -130,13 +109,29 @@ export function Overlay({
 
 export function CatalogEditor({
   mobileDrawer = false,
+  moreFields,
   ...props
-}: React.ComponentProps<typeof ResourceDialog> & { mobileDrawer?: boolean }) {
+}: React.ComponentProps<typeof ResourceDialog> & {
+  mobileDrawer?: boolean
+  moreFields?: string[]
+}) {
   const [checked, setChecked] = useState(true)
   const canContinue = props.resource.key === 'fee-units' && props.editing === null
   return (
     <ResourceDialog
       {...props}
+      fieldGroup={
+        moreFields
+          ? {
+              names: moreFields,
+              render: (fields) => (
+                <FormSection title="更多设置">
+                  <div className={editor.fields}>{fields}</div>
+                </FormSection>
+              )
+            }
+          : props.fieldGroup
+      }
       page={{
         keepAdding: canContinue && checked,
         formClass: editor.fields,

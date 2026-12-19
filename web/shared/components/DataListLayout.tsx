@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type Ref, type RefObject } from 'react'
 import styles from './DataListLayout.module.css'
 
-interface DataListLayoutProps {
+export interface DataListLayoutProps {
+  controlsClassName?: string | undefined
   filters?: ReactNode
   toolbar?: ReactNode
   table: ReactNode
@@ -19,6 +20,7 @@ interface DataListLayoutProps {
 }
 
 export default function DataListLayout({
+  controlsClassName,
   filters,
   toolbar,
   table,
@@ -56,9 +58,11 @@ export default function DataListLayout({
     const observer = new ResizeObserver(measure)
     observer.observe(viewport)
     const watch = () => {
-      viewport.querySelectorAll<HTMLElement>('.ant-table, .ant-table-header, .ant-table-thead').forEach((node) => {
-        observer.observe(node)
-      })
+      viewport
+        .querySelectorAll<HTMLElement>('.ant-table, .ant-table-header, .ant-table-thead')
+        .forEach((node) => {
+          observer.observe(node)
+        })
       measure()
     }
     watch()
@@ -103,7 +107,11 @@ export default function DataListLayout({
 
   return (
     <div className={styles.container}>
-      {filters !== undefined && <div className={styles.controlsPanel}>{filters}</div>}
+      {filters !== undefined && (
+        <div className={[styles.controlsPanel, controlsClassName].filter(Boolean).join(' ')}>
+          {filters}
+        </div>
+      )}
       <div className={styles.tablePanel} data-loading={loading} aria-busy={loading}>
         <div ref={contentRef} className={styles.tableContents}>
           {toolbar !== undefined && (

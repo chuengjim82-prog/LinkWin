@@ -29,6 +29,7 @@ type Props = {
   countries?: ReturnType<typeof useCountries>
   typeOptions?: { value: number; label: string }[]
   feeItemOptions?: { value: number; label: string }[]
+  fieldGroup?: { names: string[]; render: (fields: ReactElement[]) => ReactElement }
   extraField?: { name: string; resetOn: string; render: (saving: boolean) => ReactElement }
   fixedValues?: FormValues
   defaults?: FormValues
@@ -43,6 +44,7 @@ export function ResourceDialog({
   countries,
   typeOptions,
   feeItemOptions,
+  fieldGroup,
   extraField,
   fixedValues,
   defaults,
@@ -100,6 +102,80 @@ export function ResourceDialog({
     }
   }
 
+  function renderField(field: FieldDef) {
+    return (
+      <Form.Item
+        key={field.name}
+        className={page?.fieldClass?.(field)}
+        name={field.name}
+        label={field.label}
+        rules={
+          field.required
+            ? [
+                {
+                  required: true,
+                  ...(field.name === 'nameAr' ? { whitespace: true } : {}),
+                  message: field.control ? '请选择' + field.label : `请填写${field.label}`
+                }
+              ]
+            : undefined
+        }
+        valuePropName={field.type === 'bool' ? 'checked' : 'value'}
+      >
+        {field.control === 'suppType' ? (
+          <SuppTypeSelect />
+        ) : field.control === 'lookup' ? (
+          <Select
+            options={field.options?.filter((option) => !option.disabled)}
+            loading={!field.options}
+            disabled={field.options ? undefined : true}
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder={'请选择' + field.label}
+            notFoundContent={'暂无可用' + field.label}
+            labelRender={({ label }) =>
+              label ?? (field.options ? '请重新选择' + field.label : '加载中…')
+            }
+          />
+        ) : field.control === 'feeItem' ? (
+          <Select
+            options={feeItemOptions}
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder="搜索费用项目名称"
+            notFoundContent="未找到匹配的费用项目"
+          />
+        ) : field.control === 'optionType' ? (
+          <Select
+            options={typeOptions}
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder={`搜索${field.label}名称或编码`}
+            notFoundContent={`未找到匹配的${field.label}`}
+          />
+        ) : field.control === 'country' && countries ? (
+          <CountrySelect countries={countries} />
+        ) : field.control === 'city' ? (
+          <CitySelect allowClear={!field.required} />
+        ) : field.type === 'number' ? (
+          <InputNumber
+            style={{ width: '100%' }}
+            {...(field.integer ? { precision: 0, min: -2147483648, max: 2147483647 } : {})}
+          />
+        ) : field.type === 'bool' ? (
+          <Switch />
+        ) : field.type === 'date' ? (
+          <Input type="date" />
+        ) : field.type === 'textarea' ? (
+          <Input.TextArea rows={3} maxLength={field.maxLength} />
+        ) : (
+          <Input
+            maxLength={field.maxLength}
+            dir={field.name === 'nameAr' ? 'auto' : undefined}
+            placeholder={page ? `请输入${field.label}` : undefined}
+          />
+        )}
+      </Form.Item>
+    )
+  }
+
   const form = (
     <Form<FormValues>
       ref={formRef}
@@ -125,77 +201,20 @@ export function ResourceDialog({
       }}
       onFinish={save}
     >
-      {resource.fields.map((field) => (
-        <Form.Item
-          key={field.name}
-          className={page?.fieldClass?.(field)}
-          name={field.name}
-          label={field.label}
-          rules={
-            field.required
-              ? [
-                  {
-                    required: true,
-                    ...(field.name === 'nameAr' ? { whitespace: true } : {}),
-                    message: field.control ? '请选择' + field.label : `请填写${field.label}`
-                  }
-                ]
-              : undefined
-          }
-          valuePropName={field.type === 'bool' ? 'checked' : 'value'}
-        >
-          {field.control === 'suppType' ? (
-            <SuppTypeSelect />
-          ) : field.control === 'lookup' ? (
-            <Select
-              options={field.options?.filter((option) => !option.disabled)}
-              loading={!field.options}
-              disabled={field.options ? undefined : true}
-              showSearch={{ optionFilterProp: 'label' }}
-              placeholder={'请选择' + field.label}
-              notFoundContent={'暂无可用' + field.label}
-              labelRender={({ label }) =>
-                label ?? (field.options ? '请重新选择' + field.label : '加载中…')
-              }
-            />
-          ) : field.control === 'feeItem' ? (
-            <Select
-              options={feeItemOptions}
-              showSearch={{ optionFilterProp: 'label' }}
-              placeholder="搜索费用项目名称"
-              notFoundContent="未找到匹配的费用项目"
-            />
-          ) : field.control === 'optionType' ? (
-            <Select
-              options={typeOptions}
-              showSearch={{ optionFilterProp: 'label' }}
-              placeholder={`搜索${field.label}名称或编码`}
-              notFoundContent={`未找到匹配的${field.label}`}
-            />
-          ) : field.control === 'country' && countries ? (
-            <CountrySelect countries={countries} />
-          ) : field.control === 'city' ? (
-            <CitySelect allowClear={!field.required} />
-          ) : field.type === 'number' ? (
-            <InputNumber
-              style={{ width: '100%' }}
-              {...(field.integer ? { precision: 0, min: -2147483648, max: 2147483647 } : {})}
-            />
-          ) : field.type === 'bool' ? (
-            <Switch />
-          ) : field.type === 'date' ? (
-            <Input type="date" />
-          ) : field.type === 'textarea' ? (
-            <Input.TextArea rows={3} maxLength={field.maxLength} />
-          ) : (
-            <Input
-              maxLength={field.maxLength}
-              dir={field.name === 'nameAr' ? 'auto' : undefined}
-              placeholder={page ? `请输入${field.label}` : undefined}
-            />
+      {fieldGroup ? (
+        <>
+          {resource.fields
+            .filter((field) => !fieldGroup.names.includes(field.name))
+            .map(renderField)}
+          {fieldGroup.render(
+            resource.fields
+              .filter((field) => fieldGroup.names.includes(field.name))
+              .map(renderField)
           )}
-        </Form.Item>
-      ))}
+        </>
+      ) : (
+        resource.fields.map(renderField)
+      )}
       {extraField && (
         <Form.Item name={extraField.name} noStyle>
           {extraField.render(saving)}

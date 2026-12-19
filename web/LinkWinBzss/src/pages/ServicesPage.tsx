@@ -1,18 +1,10 @@
-import DesktopTable from './ServicesPage/DesktopTable'
-import MobileCards from './ServicesPage/MobileCards'
+import DataList from '@shared/components/DataList'
 import { ServiceTabs } from './ServiceTabs'
 import { serviceOrder, servicePageAfterSave } from './serviceList'
+import FormSection from '@shared/components/FormSection'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
-import {
-  Fragment,
-  useId,
-  useEffectEvent,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState
-} from 'react'
+import { Fragment, useEffectEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import {
   Button,
@@ -29,9 +21,7 @@ import {
 } from 'antd'
 import {
   ArrowLeftOutlined,
-  DownOutlined,
   QuestionCircleOutlined,
-  UpOutlined,
   PlusOutlined,
   ApartmentOutlined,
   SettingOutlined,
@@ -207,7 +197,7 @@ const catalogGuides = {
     steps: [
       '选择「海运」，在「基础服务」中确认清关和派送已启用。',
       '回到「产品服务」，点击「新增」，填写编码和名称，按用途打开「销售」或「采购」。',
-      '展开「更多设置（服务组成）」，勾选清关和派送后保存。',
+      '点击「服务组成」右侧的「调整」，勾选清关和派送后保存。',
       '点击产品卡片上的「组成」，确认清关排在派送之前。执行顺序按数字从小到大排列。'
     ],
     note: '如果只卖清关，也要为该产品配置一项基础服务「清关」。'
@@ -469,6 +459,7 @@ export function ServicesPage() {
         (editing !== undefined ? (
           <CatalogEditor
             resource={serv1Kinds}
+            moreFields={['isActived', 'remark']}
             editing={editing}
             onCancel={back}
             onSaved={(id, body) => {
@@ -569,14 +560,6 @@ function serviceStatus(active: boolean) {
       {active ? '启用' : '停用'}
     </Tag>
   )
-}
-export type CatalogListProps = {
-  rows: CatalogRow[]
-  product: boolean
-  actions: (row: CatalogRow) => React.ReactNode
-  usage: (row: CatalogRow) => React.ReactNode
-  serviceStatus: (active: boolean) => React.ReactNode
-  empty: React.ReactNode
 }
 function TypePanel({
   resource,
@@ -714,14 +697,22 @@ function TypePanel({
     />
   )
 
-  const listProps = {
-    rows: data.items,
-    product: resource === serv3Names,
-    actions,
-    usage,
-    serviceStatus,
-    empty: !loading && !error && empty
-  }
+  const productCatalog = resource === serv3Names
+  const columns = resource.columns
+    .filter(({ dataIndex }) => dataIndex !== 'isBuy')
+    .map(({ dataIndex: key, title }) => ({
+      key,
+      title: key === 'isSale' ? '用途' : key === 'isActived' ? '状态' : title,
+      width: ({ code: 112, isSale: 136, sortIndex: 76, isActived: 88 } as Record<string, number>)[
+        key
+      ],
+      render: (row: CatalogRow) =>
+        key === 'isSale'
+          ? usage(row)
+          : key === 'isActived'
+            ? serviceStatus(!!row.isActived)
+            : String(row[key] ?? '')
+    }))
   return (
     <>
       <section
@@ -732,7 +723,7 @@ function TypePanel({
         className={styles.items}
         aria-label={resource.title}
       >
-        <DataListLayout
+        <DataList<CatalogRow>
           loading={loading && !background}
           interactionBlocked={blocked || loading || !!error}
           tableViewportRef={viewport}
@@ -755,29 +746,47 @@ function TypePanel({
               create={() => open({ ...context, edit: 'new' }, query)}
             />
           }
-          table={
-            kind ? (
-              desktop ? (
-                <DesktopTable {...listProps} />
-              ) : (
-                <MobileCards {...listProps} />
-              )
-            ) : (
-              !blocked && (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择业务类型" />
-              )
+          dataSource={kind ? data.items : []}
+          columns={columns}
+          tableWidth={productCatalog ? 1000 : 800}
+          actionWidth={productCatalog ? 166 : 104}
+          actions={actions}
+          empty={
+            kind
+              ? empty
+              : !blocked && (
+                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先选择业务类型" />
+                )
+          }
+          cardClassName={guide.card}
+          cardContent={(row, buttons) => {
+            const detail = row.code + (row.nameEn ? ' · ' + row.nameEn : '')
+            return (
+              <>
+                <div>
+                  <div className={guide.identity}>
+                    <strong>{row.nameCn}</strong>
+                    {productCatalog && usage(row)}
+                  </div>
+                  {serviceStatus(!!row.isActived)}
+                </div>
+                <div className={guide.meta}>
+                  <small title={detail}>{detail}</small>
+                </div>
+                {!!row.remark && <p>{String(row.remark)}</p>}
+                {buttons}
+              </>
             )
-          }
-          pagination={
-            <Pager query={query} total={data.total} change={setQuery} compact={compact} />
-          }
-          loadingOverlay={
-            <Overlay
-              loading={loading && !background}
-              error={error}
-              retry={() => setQuery({ ...query })}
-            />
-          }
+          }}
+          page={{
+            current: query.page,
+            size: query.size,
+            total: data.total,
+            compact,
+            onChange: (page, size) => setQuery({ ...query, page, size })
+          }}
+          error={error}
+          retry={() => setQuery({ ...query })}
         />
       </section>
       {product && <Composition product={product} close={back} />}
@@ -788,6 +797,9 @@ function TypePanel({
           resource={resource}
           editing={editing}
           defaults={{ servKindId }}
+          moreFields={
+            productCatalog ? ['isSale', 'isBuy', 'isActived', 'remark'] : ['isActived', 'remark']
+          }
           extraField={
             resource === serv3Names
               ? {
@@ -874,15 +886,13 @@ function CompositionSettings({
   value?: number[]
   onChange?: (ids: number[] | undefined) => void
 }) {
-  const panelId = useId()
   const kindId = Form.useWatch<number>('servKindId')
-  const [open, setOpen] = useState(false)
-  const [requested, setRequested] = useState(false)
+  const [requested, setRequested] = useState(!!product)
   const [version, setVersion] = useState(0)
   const [data, setData] = useState<{
     kindId: number
     version: number
-    options: { value: number; label: string }[]
+    options: { value: number; label: string; name: string }[]
     original: number[]
     error?: string
   }>()
@@ -910,11 +920,12 @@ function CompositionSettings({
           .filter((i) => i.isActived || original.includes(i.id))
           .map((i) => ({
             value: i.id,
+            name: i.nameCn,
             label: i.nameCn + '（' + i.code + '）' + (i.isActived ? '' : '（停用）')
           }))
         for (const id of original) {
           if (!options.some((o) => o.value === id))
-            options.push({ value: id, label: '不可用服务 #' + id })
+            options.push({ value: id, name: '不可用服务 #' + id, label: '不可用服务 #' + id })
         }
         setData({ kindId, version, original, options })
       })
@@ -933,23 +944,35 @@ function CompositionSettings({
     return () => controller.abort()
   }, [requested, kindId, productId, version, navigate])
 
+  const current = data && data.kindId === kindId && data.version === version ? data : undefined
+  const selected =
+    current?.options.filter((option) => (value ?? current.original).includes(option.value)) ?? []
+  const hint = !kindId
+    ? '请先选择业务类型'
+    : current?.error
+      ? '加载失败'
+      : requested && !current
+        ? '加载中…'
+        : '暂未选择'
   return (
     <div className={common.settings}>
-      <Button
-        block
-        htmlType="button"
-        aria-expanded={open}
-        aria-controls={panelId}
+      <FormSection
+        title="服务组成"
+        expandText="调整"
         disabled={disabled}
-        onClick={() => {
-          setRequested(true)
-          setOpen(!open)
+        onOpenChange={(open) => {
+          if (open) setRequested(true)
         }}
+        summary={
+          selected.length
+            ? selected.map((option) => (
+                <Tag key={option.value} color="blue">
+                  {option.name}
+                </Tag>
+              ))
+            : hint
+        }
       >
-        更多设置（服务组成）
-        {open ? <UpOutlined /> : <DownOutlined />}
-      </Button>
-      <div id={panelId} hidden={!open}>
         <fieldset aria-label="服务组成">
           {!kindId ? (
             '请先选择业务类型'
@@ -980,7 +1003,7 @@ function CompositionSettings({
             />
           )}
         </fieldset>
-      </div>
+      </FormSection>
     </div>
   )
 }
@@ -1121,6 +1144,7 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
     return (
       <CatalogEditor
         resource={composition}
+        moreFields={['isActived', 'remark']}
         editing={editing}
         fixedValues={{ servNameId: product.id }}
         typeOptions={options}

@@ -1,18 +1,14 @@
-import DesktopTable from './ResourcePage/DesktopTable'
-import MobileCards from './ResourcePage/MobileCards'
+import DataList, { type ListColumn } from '@shared/components/DataList'
 import { servicePageAfterSave } from './serviceList'
 import { usePagedList } from '@/components/usePagedList'
 import { useRef, useState, type ReactNode } from 'react'
-import { Button, Empty, Input, Pagination, Spin, Tag, Tooltip, message } from 'antd'
-import { FileTextOutlined, InboxOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { Button, Empty, Input, Tag, Tooltip, message } from 'antd'
+import { FileTextOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
 import { api } from '@/api'
 import { useCountries } from '@/components/CountrySelect'
-import DataListLayout from '@/components/DataListLayout'
-import useMediaQuery from '@/components/useMediaQuery'
-import { useTableViewport } from '@/components/useTableViewport'
 import type { ResourceDef } from '@/resources'
 import { ResourceDialog } from './ResourceDialog'
-import { CatalogEditor } from './CatalogControls'
+import { Actions, CatalogEditor } from './CatalogControls'
 import emptyView from './CgBjTemplatePage.module.css'
 import guide from './ServicesPage.module.css'
 import styles from './ResourcePage.module.css'
@@ -25,15 +21,6 @@ const emptyHints: Partial<Record<string, string>> = {
   'fee-units': '添加费用单位的中文、英文和阿文名称'
 }
 
-export type ResourceListProps = {
-  resource: ResourceDef
-  rows: ResourceRow[]
-  nameFields: string[]
-  renderValue: (field: string, value: unknown) => ReactNode
-  empty: ReactNode
-  setEditing: (row: ResourceRow) => void
-  afterDelete: () => void
-}
 export type CardHeader = {
   name: string | string[]
   subtitle?: string
@@ -91,8 +78,6 @@ export function ResourcePage({
   const fees = resource.key === 'fee-items' || resource.key === 'fee-units'
   const parameters = resource.key === 'parameters'
   const header = cardHeaders[resource.key]
-  const mobile = useMediaQuery('(max-width: 767px)')
-  const showCards = header && mobile
   const widths: Record<string, number> = {
     code: 100,
     symbol: 90,
@@ -117,16 +102,6 @@ export function ResourcePage({
     email: 200,
     countryId: 200
   }
-  const fieldWidth = (field: string) => (header ? (widths[field] ?? 160) : 160)
-  const tableWidth = resource.columns.reduce(
-    (sum, column) => sum + fieldWidth(column.dataIndex),
-    112 + (extraColumn?.width ?? 0)
-  )
-  const { viewportRef, scrollbarRef, scrollWidth, isOverflowing } = useTableViewport(
-    showCards ? 0 : tableWidth,
-    rows
-  )
-
   function afterDelete() {
     onChanged?.()
     refresh()
@@ -162,15 +137,7 @@ export function ResourcePage({
     ) : (
       <Empty
         image={<InboxOutlined className={styles.emptyImage} aria-hidden />}
-        description={
-          error ? (
-            <span role="alert">
-              {error} <Button onClick={refresh}>重新加载</Button>
-            </span>
-          ) : (
-            '暂无数据'
-          )
-        }
+        description="暂无数据"
       />
     )
   function renderValue(field: string, value: unknown) {
@@ -188,7 +155,104 @@ export function ResourcePage({
     const country = countries.options.find((option) => option.value === value)
     return country ? <Tooltip title={country.label}>{country.label}</Tooltip> : '国家不可用'
   }
-  const listProps = { resource, rows, nameFields, renderValue, empty, setEditing, afterDelete }
+  const details =
+    header &&
+    resource.columns.filter(
+      ({ dataIndex }) =>
+        ![
+          ...nameFields,
+          header.suffix,
+          header.subtitle,
+          header.badge,
+          'remark',
+          ...(fees ? ['sortIndex'] : [])
+        ].includes(dataIndex)
+    )
+
+  const columns: ListColumn<ResourceRow>[] = resource.columns.map(({ title, dataIndex }) => ({
+    key: dataIndex,
+    title,
+    width: widths[dataIndex] ?? 160,
+    render: (row) => renderValue(dataIndex, row[dataIndex])
+  }))
+  if (extraColumn)
+    columns.push({
+      key: 'extra',
+      title: extraColumn.title,
+      width: extraColumn.width,
+      fixed: 'right',
+      render: (row) => extraColumn.render(row, () => syncPage())
+    })
+  function rowName(row: ResourceRow) {
+    return (
+      nameFields
+        .map((field) => row[field])
+        .filter(Boolean)
+        .join(' / ') || '未命名' + resource.title
+    )
+  }
+  const cardContent = header
+    ? (row: ResourceRow, buttons: ReactNode) => {
+        const name = rowName(row)
+        const subtitle = header.subtitle && row[header.subtitle]
+        const badge = header.badge && row[header.badge]
+        return (
+          <>
+            <div className={guide.identity}>
+              <div>
+                <strong dir="auto">{name}</strong>
+                {header.suffix && Boolean(row[header.suffix]) && (
+                  <bdi className={styles.nameSuffix}>{String(row[header.suffix])}</bdi>
+                )}
+                {Boolean(subtitle) && <small dir="auto">{String(subtitle)}</small>}
+              </div>
+              {parameters ? (
+                <Tag color={row.isSysParam ? 'blue' : undefined}>
+                  {row.isSysParam == null
+                    ? '归属未设置'
+                    : row.isSysParam
+                      ? '系统参数'
+                      : '非系统参数'}
+                </Tag>
+              ) : header.badge === 'isActived' ? (
+                <Tag color={badge ? 'green' : undefined}>{badge ? '已启用' : '已停用'}</Tag>
+              ) : (
+                Boolean(badge) && (
+                  <Tag color="blue" className={styles.cardBadge}>
+                    {String(badge)}
+                  </Tag>
+                )
+              )}
+            </div>
+            {parameters ? (
+              <div className={styles.parameterValue}>
+                <span>参数值</span>
+                <span>{String(row.paramValue ?? '') || '—'}</span>
+              </div>
+            ) : details?.length ? (
+              <dl className={styles.cardDetails}>
+                {details.map(({ dataIndex, title }) => (
+                  <div key={dataIndex}>
+                    <dt>{title}</dt>
+                    <dd dir="auto">
+                      {row[dataIndex] == null || row[dataIndex] === ''
+                        ? '—'
+                        : renderValue(dataIndex, row[dataIndex])}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {Boolean(row.remark) && <p>{String(row.remark)}</p>}
+            <footer className={parameters ? styles.parameterFooter : undefined}>
+              {parameters && <span>类型 {String(row.paramType || '—')}</span>}
+              {(parameters || fees) && <small>排序 {String(row.sortIndex ?? '—')}</small>}
+              {buttons}
+            </footer>
+          </>
+        )
+      }
+    : undefined
   const addButton = (
     <Button
       type="primary"
@@ -202,66 +266,59 @@ export function ResourcePage({
   )
   return (
     <section className={styles.page} aria-label={`${resource.title}管理`}>
-      <DataListLayout
+      <DataList<ResourceRow>
         loading={loading}
         interactionBlocked={loading || syncing}
-        focusReturnRef={queryButtonRef}
-        tableViewportRef={viewportRef}
-        filters={
-          <form
-            className={fullWidthSearch ? guide.search : styles.searchBar}
-            data-cards={header ? true : undefined}
-            onSubmit={(event) => {
-              event.preventDefault()
-              setPage(1)
-              setKeyword(draft)
-            }}
-          >
-            <Input
-              className={fullWidthSearch ? undefined : styles.keywordInput}
-              aria-label="关键字"
-              allowClear
-              placeholder="请输入关键字"
-              value={draft}
-              onChange={(event) => {
-                setDraft(event.target.value)
-                if (fullWidthSearch && !event.target.value) {
-                  setPage(1)
-                  setKeyword('')
-                }
-              }}
-            />
-            {fullWidthSearch ? (
-              <>
-                <Button
-                  ref={queryButtonRef}
-                  data-action="query"
-                  htmlType="submit"
-                  aria-label="查询"
-                  title="查询"
-                  icon={<SearchOutlined />}
-                />
-                {addButton}
-              </>
-            ) : (
-              <div className={styles.searchActions}>
-                <Button ref={queryButtonRef} type="primary" data-action="query" htmlType="submit">
-                  查询
-                </Button>
-                <Button
-                  onClick={() => {
-                    setDraft('')
+        {...(fullWidthSearch
+          ? {
+              onSearch: (value: string) => {
+                setPage(1)
+                setKeyword(value)
+              },
+              onCreate: () => setEditing(null)
+            }
+          : {
+              focusReturnRef: queryButtonRef,
+              filters: (
+                <form
+                  className={styles.searchBar}
+                  onSubmit={(event) => {
+                    event.preventDefault()
                     setPage(1)
-                    setKeyword('')
+                    setKeyword(draft)
                   }}
                 >
-                  重置
-                </Button>
-                {addButton}
-              </div>
-            )}
-          </form>
-        }
+                  <Input
+                    className={styles.keywordInput}
+                    aria-label="关键字"
+                    allowClear
+                    placeholder="请输入关键字"
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                  />
+                  <div className={styles.searchActions}>
+                    <Button
+                      ref={queryButtonRef}
+                      type="primary"
+                      data-action="query"
+                      htmlType="submit"
+                    >
+                      查询
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setDraft('')
+                        setPage(1)
+                        setKeyword('')
+                      }}
+                    >
+                      重置
+                    </Button>
+                    {addButton}
+                  </div>
+                </form>
+              )
+            })}
         toolbar={
           countries.error ? (
             <Button onClick={countries.retry} title={countries.error}>
@@ -269,63 +326,41 @@ export function ResourcePage({
             </Button>
           ) : undefined
         }
-        table={
-          showCards ? (
-            <MobileCards {...listProps} header={header} parameters={parameters} fees={fees} />
-          ) : (
-            <DesktopTable
-              {...listProps}
-              header={header}
-              extraColumn={extraColumn}
-              fieldWidth={fieldWidth}
-              tableWidth={tableWidth}
-              selectedId={selectedId}
-              setSelectedId={setSelectedId}
-              syncPage={syncPage}
-              remove={remove}
-            />
-          )
+        dataSource={rows}
+        columns={columns}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        empty={empty}
+        resourceKey={resource.key}
+        cardClassName={guide.card}
+        cardContent={cardContent}
+        onEdit={setEditing}
+        onDelete={remove}
+        actions={
+          header
+            ? (row, mobile) => (
+                <Actions
+                  resource={resource}
+                  row={row}
+                  labels={mobile}
+                  name={rowName(row)}
+                  edit={() => setEditing(row)}
+                  removed={afterDelete}
+                />
+              )
+            : undefined
         }
-        horizontalScrollbar={
-          !showCards && (
-            <div
-              ref={scrollbarRef}
-              className={styles.horizontalScroll}
-              data-overflow={isOverflowing ? 'true' : 'false'}
-              role="region"
-              aria-label="表格横向滚动"
-              tabIndex={isOverflowing ? 0 : -1}
-            >
-              <div className={styles.horizontalScrollContent} style={{ width: scrollWidth }} />
-            </div>
-          )
-        }
-        pagination={
-          total > 0 ? (
-            <Pagination
-              size="small"
-              current={page}
-              pageSize={pageSize}
-              total={total}
-              showSizeChanger
-              showQuickJumper
-              disabled={loading || syncing}
-              showTotal={(count, range) => `第 ${range[0]}–${range[1]} 条 / 总共 ${count} 条`}
-              onChange={(nextPage, nextSize) => {
-                setPageSize(nextSize)
-                setPage(nextSize === pageSize ? nextPage : 1)
-              }}
-            />
-          ) : null
-        }
-        loadingOverlay={
-          loading ? (
-            <div className={styles.loadingMask} role="status">
-              <Spin size="large" />
-              <span>正在加载中</span>
-            </div>
-          ) : null
-        }
+        page={{
+          current: page,
+          size: pageSize,
+          total,
+          onChange: (next, size) => {
+            setPageSize(size)
+            setPage(next)
+          }
+        }}
+        error={error}
+        retry={refresh}
       />
       {(!header || editing !== undefined) && (
         <Editor

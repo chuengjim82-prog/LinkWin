@@ -22,6 +22,7 @@ export function AttnPage() {
   return (
     <ServiceItemPage<Serv4ItemAttn>
       label="附件"
+      moreFields={['neAudit', 'neExtract', 'remark']}
       resource={attachments}
       name={(row) => row.fileNameCn}
       details={(row) => (

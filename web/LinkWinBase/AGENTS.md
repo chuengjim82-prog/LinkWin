@@ -1,6 +1,6 @@
 # LinkWinBase 前端开发约定
 
-列表页面遵循[前端统一开发规范](../AGENTS.md)。通用列表参考 [ResourceCrudPage](./src/pages/Crud/ResourceCrudPage.tsx) 和同目录的两个布局文件。
+列表页面遵循[前端统一开发规范](../AGENTS.md)，使用 [DataList](../shared/components/DataList/index.tsx) 及其共用表格和卡片布局。
 
 本约定适用于 `web/LinkWinBase/`。项目使用 React、TypeScript、Ant Design 和 Vite，`@/` 指向本目录的 `src/`。以下命令均在本目录执行。
 

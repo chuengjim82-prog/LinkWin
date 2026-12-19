@@ -1,29 +1,20 @@
-import DesktopTable from './ServiceItemPage/DesktopTable'
-import MobileCards from './ServiceItemPage/MobileCards'
+import DataList from '@shared/components/DataList'
 import { servicePageAfterSave } from './serviceList'
 import { loadServiceCatalog, typeLabel, type ServiceItem } from './serviceItemCatalog'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Empty, Input, message } from 'antd'
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { Empty, Tag, message } from 'antd'
 import { ApiError, api } from '@/api'
-import DataListLayout from '@/components/DataListLayout'
 import type { ResourceDef } from '@/resources'
-import { Actions, Pager, Overlay, CatalogEditor } from './CatalogControls'
+import { Actions, Overlay, CatalogEditor } from './CatalogControls'
 import { ServiceTabs } from './ServiceTabs'
-import useEditorDrawer from '@shared/components/useEditorDrawer'
 import guide from './ServicesPage.module.css'
 import styles from './ServiceItemPage.module.css'
 
 export type ServiceRow = { id: number; servItemId: number } & Record<string, unknown>
-export type ServiceListProps<T extends ServiceRow> = {
-  rows: T[]
-  name: (row: T) => string
-  actions: (row: T) => React.ReactNode
-  empty: React.ReactNode
-}
 type Props<T extends ServiceRow> = {
   label: string
+  moreFields: string[]
   resource: ResourceDef
   listPath?: string
   feeItemOptions?: { value: number; label: string }[]
@@ -138,6 +129,7 @@ export function ServiceItemPage<T extends ServiceRow>(props: Props<T>) {
 
 function ServicePanel<T extends ServiceRow>({
   label,
+  moreFields,
   resource,
   listPath = resource.path,
   feeItemOptions,
@@ -153,12 +145,10 @@ function ServicePanel<T extends ServiceRow>({
   locate: (id: number) => void
 }) {
   const navigate = useNavigate()
-  const desktop = useEditorDrawer()
   const itemId = type.id
   const [{ query, background }, setRequest] = useState({ query: initialQuery, background: false })
   const setQuery = (next: Query) => setRequest({ query: next, background: false })
   const syncPage = () => setRequest({ query: { ...query }, background: true })
-  const [draft, setDraft] = useState('')
   const [data, setData] = useState<Page<T>>({ items: [], total: 0 })
   const [editing, setEditing] = useState<T | null>()
   const [loading, setLoading] = useState(false)
@@ -212,10 +202,10 @@ function ServicePanel<T extends ServiceRow>({
       description={query.keyword ? '未找到匹配的' + label : '该基础服务暂无' + label}
     />
   )
-  function actions(row: T) {
+  function actions(row: T, mobile: boolean) {
     return (
       <Actions
-        labels={!desktop}
+        labels={mobile}
         resource={resource}
         row={row}
         name={name(row)}
@@ -224,7 +214,28 @@ function ServicePanel<T extends ServiceRow>({
       />
     )
   }
-  const listProps = { rows: data.items, actions, empty, name }
+  const widths: Record<string, number> = {
+    fileNameCn: 160,
+    fileNameEn: 160,
+    feeItemId: 240,
+    sortIndex: 76,
+    remark: 180
+  }
+  const columns = resource.columns.map(({ dataIndex, title }) => ({
+    key: dataIndex,
+    title,
+    width: widths[dataIndex] ?? 110,
+
+    render: (row: T) => {
+      const value = row[dataIndex]
+
+      if (dataIndex === 'feeItemId') return name(row)
+      if (dataIndex === 'isNecessary')
+        return <Tag color={value ? 'blue' : undefined}>{value ? '必缴' : '非必缴'}</Tag>
+      if (typeof value === 'boolean') return value ? '是' : '否'
+      return String(value ?? '—')
+    }
+  }))
   return (
     <section
       id="service-item-list"
@@ -232,59 +243,44 @@ function ServicePanel<T extends ServiceRow>({
       aria-labelledby={'service-item-list-tab-' + itemId}
       className={guide.detail + ' ' + styles.panel}
     >
-      <DataListLayout
+      <DataList<T>
         loading={busy}
         interactionBlocked={busy || !!error}
         tableViewportRef={viewport}
-        filters={
-          <form
-            className={guide.search}
-            onSubmit={(event) => {
-              event.preventDefault()
-              setQuery({ ...query, keyword: draft.trim(), page: 1 })
-            }}
-          >
-            <Input
-              allowClear
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onClear={() => setQuery({ ...query, keyword: '', page: 1 })}
-              placeholder={'搜索' + label}
-              aria-label={label + '关键字'}
-            />
-            <Button
-              htmlType="submit"
-              disabled={busy}
-              icon={<SearchOutlined />}
-              aria-label={'查询' + label}
-              title="查询"
-            />
-            <Button
-              type="primary"
-              data-action="create"
-              disabled={loading || !!error}
-              icon={<PlusOutlined />}
-              onClick={() => setEditing(null)}
-              aria-label={'新增' + label}
-            >
-              新增
-            </Button>
-          </form>
-        }
-        table={
-          desktop ? (
-            <DesktopTable {...listProps} resource={resource} />
-          ) : (
-            <MobileCards {...listProps} details={details} />
-          )
-        }
-        pagination={<Pager query={query} total={data.total} change={setQuery} compact />}
-        loadingOverlay={
-          <Overlay loading={busy} error={error} retry={() => setQuery({ ...query })} />
-        }
+        searchLabel={label}
+        onSearch={(keyword) => setQuery({ ...query, keyword, page: 1 })}
+        onCreate={() => setEditing(null)}
+        createDisabled={loading || !!error}
+        dataSource={data.items}
+        columns={columns}
+        actions={actions}
+        actionWidth={104}
+        empty={empty}
+        cardClassName={guide.card}
+        cardLabel={name}
+        cardContent={(row, buttons) => (
+          <>
+            {details(row)}
+            {typeof row.remark === 'string' && row.remark && <p>{row.remark}</p>}
+            <footer>
+              <small>排序 {String(row.sortIndex ?? '—')}</small>
+              {buttons}
+            </footer>
+          </>
+        )}
+        page={{
+          current: query.page,
+          size: query.size,
+          total: data.total,
+          compact: true,
+          onChange: (page, size) => setQuery({ ...query, page, size })
+        }}
+        error={error}
+        retry={() => setQuery({ ...query })}
       />
       {editing !== undefined && (
         <CatalogEditor
+          moreFields={moreFields}
           feeItemOptions={feeItemOptions}
           mobileDrawer
           resource={resource}

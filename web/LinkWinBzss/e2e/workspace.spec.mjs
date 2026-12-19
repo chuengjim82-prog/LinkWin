@@ -269,6 +269,9 @@ test('产品组成一次追加多项基础服务并保留已有组成', async ({
   await expect(page.getByRole('button', { name: '新增组成' })).toBeDisabled()
   await page.getByRole('button', { name: '编辑产品服务组成 清关' }).click()
   await expect(sheetEditor(page, '编辑产品服务组成').getByRole('spinbutton')).toHaveValue('5')
+  await sheetEditor(page, '编辑产品服务组成')
+    .getByRole('button', { name: /更多设置/ })
+    .click()
   await sheetEditor(page, '编辑产品服务组成').locator('textarea').fill('组成已修改')
   await sheetEditor(page, '编辑产品服务组成')
     .getByRole('button', { name: /^保\s*存$/ })
@@ -968,7 +971,14 @@ for (const [path, title] of [
       await dialog.getByLabel('排序').fill('7')
       await arabic.fill('رسوم النقل')
     }
-    await dialog.locator('textarea').fill('已修改备注')
+    if (title !== '费用项目') {
+      const more = dialog.getByRole('button', { name: /更多设置/ })
+      await expect(dialog.locator('textarea')).toBeHidden()
+      await more.click()
+      await dialog.locator('textarea').fill('已修改备注')
+      await more.click()
+      await expect(dialog.locator('textarea')).toBeHidden()
+    } else await dialog.locator('textarea').fill('已修改备注')
     await save.click()
     await expect(dialog).toBeHidden()
     if (title === '费用项目') await expect(page.getByText('排序 7')).toBeVisible()
@@ -1151,6 +1161,11 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
     expect(search.x - field.x - field.width).toBeCloseTo(8, 0)
     expect(add.x - search.x - search.width).toBeCloseTo(8, 0)
     expect(field.y).toBeCloseTo(add.y, 0)
+    if (!mobile && path === 'currencies') {
+      const headers = page.getByRole('columnheader')
+      await expect(headers.first()).toHaveCSS('border-top-left-radius', '0px')
+      await expect(headers.last()).toHaveCSS('border-top-right-radius', '0px')
+    }
     if (mobile && path === 'currencies') {
       await expect(card.getByText('符号', { exact: true })).toBeHidden()
       await expect(card.locator('strong + bdi')).toHaveText('¥')
@@ -1497,4 +1512,36 @@ test('费用单位连续新增默认勾选，失败保留，成功重置，取�
   expect(rows.map((row) => row.nameEn)).toEqual(['Box', 'Bag'])
   await page.getByRole('tabpanel').locator('[data-action="create"]').click()
   await expect(check).toBeChecked()
+})
+
+test('公共列表按列生成客户卡片并保留编辑和删除入口', async ({ page }) => {
+  const customer = { id: 1, code: 'C001', nameCn: '测试客户', address: 'A'.repeat(160) }
+  let deleted = false
+  await page.route('**/base/api/base/country**', (route) =>
+    route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
+  )
+  await page.route('**/bzss/api/base/customer**', (route) => {
+    if (route.request().method() === 'DELETE') {
+      deleted = true
+      return route.fulfill({ json: { code: 0 } })
+    }
+    const items = deleted ? [] : [customer]
+    return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
+  })
+  await page.goto('/customers')
+  const row = page.locator(listRow(page))
+  await expect(row.getByText(customer.nameCn, { exact: true })).toBeVisible()
+  if (page.viewportSize().width < 768) {
+    await expect(row.locator('strong')).toHaveText(customer.code)
+    expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+  await row.getByRole('button', { name: '编辑' }).click()
+  const dialog = page.getByRole('dialog', { name: '编辑客户信息' })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await row.getByRole('button', { name: '删除' }).click()
+  await page.locator('.ant-popconfirm .ant-btn-primary').click()
+  await expect(page.getByText('暂无数据')).toBeVisible()
+  expect(deleted).toBe(true)
 })

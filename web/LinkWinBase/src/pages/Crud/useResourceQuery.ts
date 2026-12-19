@@ -9,12 +9,10 @@ import {
   validateTreeResult,
   type TreeModel
 } from './tree'
-import { useTableViewport } from './useTableViewport'
 
 export function useResourceQuery<E extends Entity, F extends object, C, U>(
   resource: ResourceDef<E, F, C, U>,
-  size: number,
-  tableWidth: number
+  size: number
 ) {
   const { isCurrentSession } = useApp()
   const [treeModel, setTreeModel] = useState<TreeModel<E>>()
@@ -30,7 +28,7 @@ export function useResourceQuery<E extends Entity, F extends object, C, U>(
     keys: Key[]
   }>({ keys: [] })
   const [locatedId, setLocatedId] = useState<number | null>(null)
-  const [selectedId, setSelectedId] = useState<number | string | null>(null)
+  const [selectedId, setSelectedId] = useState<number | typeof ISSUE_GROUP | null>(null)
   const initializedTree = useRef(false)
   const pendingLocateRef = useRef<number | null>(null)
   const [total, setTotal] = useState(0)
@@ -62,10 +60,7 @@ export function useResourceQuery<E extends Entity, F extends object, C, U>(
   const loading = loadResult?.request !== request
   const loadFailed = loadResult?.request === request && loadResult.failed
   const interactionBlocked = loading || loadFailed
-  const { viewportRef, scrollbarRef, scrollWidth, isOverflowing } = useTableViewport(
-    tableWidth,
-    items
-  )
+  const viewportRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let cancelled = false
     if (viewportRef.current) viewportRef.current.scrollTop = 0
@@ -147,9 +142,6 @@ export function useResourceQuery<E extends Entity, F extends object, C, U>(
     loading,
     loadFailed,
     interactionBlocked,
-    viewportRef,
-    scrollbarRef,
-    scrollWidth,
-    isOverflowing
+    viewportRef
   }
 }

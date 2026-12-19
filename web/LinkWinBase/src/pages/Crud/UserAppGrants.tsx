@@ -1,6 +1,6 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Button, Checkbox } from 'antd'
-import { DownOutlined, UpOutlined } from '@ant-design/icons'
+import FormSection from '@shared/components/FormSection'
 import { fetchUserAppOptions } from '@/api/auth'
 import type { UserAppOption } from '@/types/auth'
 import styles from './Crud.module.css'
@@ -13,8 +13,6 @@ interface Props {
 }
 
 export default function UserAppGrants({ userId, disabled, value, onChange }: Props) {
-  const panelId = useId()
-  const [open, setOpen] = useState(false)
   const [apps, setApps] = useState<UserAppOption[]>()
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -35,21 +33,14 @@ export default function UserAppGrants({ userId, disabled, value, onChange }: Pro
   const original = apps?.filter((app) => app.granted).map((app) => app.id) ?? []
   return (
     <div className={styles.grants}>
-      <Button
-        block
-        htmlType="button"
-        aria-expanded={open}
-        aria-controls={panelId}
+      <FormSection
+        title="系统授权"
         disabled={disabled}
-        onClick={() => {
-          if (!open && !apps) void load()
-          setOpen(!open)
+        summary={apps ? '已选 ' + (value ?? original).length + ' 项' : undefined}
+        onOpenChange={(open) => {
+          if (open && !apps) void load()
         }}
       >
-        更多设置（系统授权）
-        {open ? <UpOutlined /> : <DownOutlined />}
-      </Button>
-      <div id={panelId} hidden={!open}>
         {loading && <p role="status">正在加载应用列表…</p>}
         {failed && (
           <div role="alert">
@@ -81,7 +72,7 @@ export default function UserAppGrants({ userId, disabled, value, onChange }: Pro
             />
           </fieldset>
         )}
-      </div>
+      </FormSection>
     </div>
   )
 }

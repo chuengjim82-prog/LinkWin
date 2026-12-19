@@ -79,21 +79,27 @@
   margin-block: auto;
   padding-block: 68px;
 }
-@media (max-width: 850px) {
+@media (max-width: 560px) {
   .tabs.tabs {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
+    gap: 6px;
+    padding-inline: 8px;
   }
   .tabs > div:first-child {
-    max-width: 100%;
+    gap: clamp(0px, 10vw - 32px, 14px);
+  }
+  .tabs [role='tab'] {
+    min-width: 40px;
+    font-size: 14px;
+    padding-inline: 2px;
   }
   .services {
-    border-top: 1px solid var(--app-divider);
-    padding-block: 4px;
+    gap: 5px;
   }
-  .services::before {
-    display: none;
+  .services [role='tablist'] {
+    grid-auto-columns: minmax(max-content, 1fr);
+  }
+  .services [role='tab'] > span {
+    padding-inline: 6px;
   }
 }
 @container (max-width:360px) {

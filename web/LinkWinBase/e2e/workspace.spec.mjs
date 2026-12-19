@@ -735,3 +735,27 @@ test('页面模块失败时显示可操作的错误态并能重新加载', async
   await page.getByRole('button', { name: '重新加载', exact: true }).click()
   await expect(page.getByRole('region', { name: '用户管理', exact: true })).toBeVisible()
 })
+
+test('系统授权按需加载，收起后保留选择并显示数量', async ({ page }) => {
+  let reads = 0
+  await page.route('**/auth/users/app-options*', (route) => {
+    reads++
+    return route.fulfill({ json: success([{ id: 5, appsName: '业务系统', granted: false }]) })
+  })
+  await openResource(page, '/auth/users', '用户')
+  await page.getByRole('button', { name: '新增', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '新增用户' })
+  const toggle = dialog.getByRole('button', { name: /系统授权/ })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(reads).toBe(0)
+  await toggle.click()
+  const option = dialog.getByRole('checkbox', { name: '业务系统' })
+  await option.check()
+  await toggle.click()
+  await expect(option).toBeHidden()
+  await expect(toggle).toContainText('已选 1 项')
+  await toggle.click()
+  await expect(option).toBeChecked()
+  expect(reads).toBe(1)
+  await cancel(dialog)
+})

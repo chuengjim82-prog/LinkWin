@@ -1,0 +1,244 @@
+.table :global(.ant-table-tbody > tr > td.ant-table-cell) {
+  padding: 6px 12px;
+  height: 44px;
+}
+
+.table :global(.ant-table-thead > tr > th.ant-table-cell) {
+  padding: 8px 12px;
+  color: var(--app-table-heading);
+  font-size: 13px;
+  font-weight: 400;
+  background: var(--app-table-header);
+}
+
+:global(:root[data-theme='dark']) .table :global(.ant-table-thead > tr > th::before) {
+  display: none;
+}
+
+.table {
+  width: 100%;
+}
+
+/* 表头与查询区平接，外层面板保留圆角。 */
+.table :global(.ant-table),
+.table :global(.ant-table-container),
+.table :global(.ant-table-container)::before,
+.table :global(.ant-table-container)::after,
+.table :global(.ant-table-content),
+.table :global(.ant-table-header),
+.table :global(table),
+.table :global(.ant-table-thead > tr:first-child > *) {
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
+}
+
+.table :global(.ant-table-content),
+.table :global(.ant-table-body) {
+  scrollbar-width: none;
+}
+
+.table :global(.ant-table-content)::-webkit-scrollbar,
+.table :global(.ant-table-body)::-webkit-scrollbar {
+  display: none;
+}
+
+/* 使用独立滚动条，隐藏 Ant Design sticky 自带的第二条横向滚动条。 */
+.table :global(.ant-table-sticky-scroll) {
+  display: none;
+}
+
+.table :global(.ant-table-thead) .actionColumn {
+  right: 0 !important;
+  z-index: 12;
+  text-align: center;
+  white-space: nowrap;
+  background: var(--app-table-header);
+}
+
+.table :global(.ant-table-tbody) .actionColumn {
+  right: 0 !important;
+  z-index: 11;
+  text-align: center;
+  white-space: nowrap;
+  background: var(--app-surface);
+}
+
+.table :global(.ant-table-tbody > tr:hover > td.ant-table-cell) {
+  background: var(--app-row-hover);
+}
+
+.table :global(.ant-table-tbody > tr.ant-table-row).selectedRow > :global(td.ant-table-cell),
+.table :global(.ant-table-tbody > tr.ant-table-row).selectedRow:hover > :global(td.ant-table-cell) {
+  background: var(--app-accent-bg);
+}
+
+.table :global(.ant-table-placeholder) {
+  height: var(--table-empty-height, 210px);
+}
+
+.table :global(.ant-table-placeholder > td) {
+  vertical-align: middle;
+}
+
+.table :global(.ant-empty-image) {
+  height: auto;
+  margin-bottom: 4px;
+}
+
+.horizontalScroll {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 14px;
+  height: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--app-scroll-track);
+  scrollbar-color: var(--app-scroll-horizontal-thumb) var(--app-scroll-track);
+  scrollbar-width: thin;
+}
+
+.horizontalScroll[data-overflow='false'] {
+  overflow-x: hidden;
+  flex-basis: 0;
+  height: 0;
+}
+
+.horizontalScroll:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+}
+
+.horizontalScrollContent {
+  height: 1px;
+}
+
+.horizontalScroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.horizontalScroll::-webkit-scrollbar-track {
+  background: var(--app-scroll-track);
+}
+
+.horizontalScroll::-webkit-scrollbar-thumb {
+  background: var(--app-scroll-horizontal-thumb);
+  border-radius: 6px;
+}
+
+.loadingMask,
+.failureMask {
+  position: absolute;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-accent);
+  font-size: 14px;
+  font-weight: 500;
+  background: var(--app-loading-mask);
+  backdrop-filter: blur(1px);
+  border-radius: 0;
+}
+
+.failureMask {
+  color: var(--app-text-secondary);
+}
+
+.standard {
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-surface);
+}
+.standard[data-selected='true'] {
+  background: var(--app-accent-bg);
+}
+.standard header,
+.standard footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.standard strong {
+  min-width: 0;
+  font-size: 16px;
+  color: var(--app-text-strong);
+}
+.standard dl {
+  margin: 8px 0;
+}
+.standard dl > div {
+  display: grid;
+  grid-template-columns: minmax(72px, 32%) minmax(0, 1fr);
+  gap: 10px;
+  padding: 3px 0;
+}
+.standard dt {
+  color: var(--app-text-secondary);
+}
+.standard dd {
+  margin: 0;
+}
+.standard footer {
+  justify-content: flex-end;
+}
+.standard footer button {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.filters.filters {
+  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
+}
+.table tr[aria-selected] {
+  cursor: pointer;
+}
+.actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+}
+.grid {
+  padding-inline: 12px;
+}
+.card {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.card footer button {
+  min-height: 36px;
+}
+
+.actions > button {
+  display: flex;
+  background: var(--app-button-bg);
+}
+.actions > button:not(:disabled):not(:global(.ant-btn-dangerous)):is(:hover, :focus-visible) {
+  color: var(--app-primary);
+  background: var(--app-accent-bg);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.search > :global(.ant-input-affix-wrapper) {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+}
+.search > button {
+  height: 40px;
+  flex: none;
+}
+@media (max-width: 767px) {
+  .search > button {
+    height: 44px;
+  }
+}

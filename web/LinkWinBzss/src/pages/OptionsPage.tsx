@@ -1,5 +1,4 @@
-import DesktopTable from './OptionsPage/DesktopTable'
-import MobileCards from './OptionsPage/MobileCards'
+import DataList from '@shared/components/DataList'
 import { servicePageAfterSave } from './serviceList'
 import { useEffectEvent, useLayoutEffect, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -8,10 +7,9 @@ import { UnorderedListOutlined, PlusOutlined, SearchOutlined } from '@ant-design
 import EditorDrawer from '@shared/components/EditorDrawer'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
 import { ApiError, api } from '@/api'
-import DataListLayout from '@/components/DataListLayout'
 import useMediaQuery from '@/components/useMediaQuery'
 import { optionItems, optionKinds } from '@/resources'
-import { Actions, CatalogEditor, Overlay, Pager } from './CatalogControls'
+import { Actions, CatalogEditor } from './CatalogControls'
 import guide from './ServicesPage.module.css'
 import styles from './OptionsPage.module.css'
 
@@ -114,11 +112,38 @@ function optionNames(values: Record<string, unknown>) {
   return { nameEn: text(values.nameEn), nameAr: text(values.nameAr), remark: text(values.remark) }
 }
 
-export type OptionListProps = {
-  rows: (OptionType | OptionItem)[]
-  empty: React.ReactNode
-  actions: (row: OptionType | OptionItem) => React.ReactNode
-  itemButton: (row: OptionType) => React.ReactNode
+function OptionMeta({ code, names }: { code: string; names: OptionNames }) {
+  return (
+    <div className={guide.meta}>
+      <small>
+        <bdi>{code}</bdi>
+        {names.nameEn && (
+          <>
+            {' '}
+            · <bdi lang="en">{names.nameEn}</bdi>
+          </>
+        )}
+        {names.nameAr && (
+          <>
+            {' '}
+            ·{' '}
+            <bdi lang="ar" dir="rtl">
+              {names.nameAr}
+            </bdi>
+          </>
+        )}
+      </small>
+    </div>
+  )
+}
+
+function optionValue(row: OptionType | OptionItem, field: string) {
+  if (field === 'kindCode' || field === 'itemCode')
+    return 'kindCode' in row ? row.kindCode : row.itemCode
+  if (field === 'sortIdx' || field === 'sortIndex')
+    return 'kindCode' in row ? row.sortIdx : row.sortIndex
+  if (field === 'nameCn' || field === 'nameEn' || field === 'nameAr' || field === 'remark')
+    return row[field]
 }
 function OptionList({
   items = false,
@@ -146,7 +171,6 @@ function OptionList({
   viewport: React.RefObject<HTMLDivElement | null>
 }) {
   const { openEditor, openItems } = useOptionPages()
-  const desktop = useEditorDrawer()
   const compact = useMediaQuery('(max-width: 1100px)')
   const resource = items ? optionItems : optionKinds
   const { title } = resource
@@ -163,10 +187,10 @@ function OptionList({
       description={(query.keyword ? '未找到匹配的' : '暂无') + title}
     />
   )
-  function actions(row: OptionType | OptionItem) {
+  function actions(row: OptionType | OptionItem, mobile: boolean) {
     return (
       <Actions
-        labels={!desktop}
+        labels={mobile}
         resource={resource}
         row={row}
         name={row.nameCn}
@@ -188,7 +212,6 @@ function OptionList({
       </Button>
     )
   }
-  const listProps = { rows, empty, actions, itemButton }
   function search(value: string) {
     change({ ...query, keyword: value, page: 1 })
   }
@@ -197,7 +220,7 @@ function OptionList({
       className={guide.catalog + ' ' + styles.items + ' ' + styles.optionList}
       aria-label={title}
     >
-      <DataListLayout
+      <DataList<OptionType | OptionItem>
         loading={loading && !background}
         interactionBlocked={blocked}
         tableViewportRef={viewport}
@@ -244,17 +267,53 @@ function OptionList({
             </form>
           </>
         }
-        table={
-          desktop ? (
-            <DesktopTable {...listProps} items={items} resource={resource} />
-          ) : (
-            <MobileCards {...listProps} />
+        dataSource={rows}
+        empty={empty}
+        tableWidth={items ? 840 : 900}
+        columns={resource.fields
+          .filter((f) => f.name !== 'kindId')
+          .map((f) => ({
+            key: f.name,
+            title: f.label,
+            width: f.type === 'number' ? 76 : f.name.endsWith('Code') ? 116 : undefined,
+            render: (row) => optionValue(row, f.name)
+          }))}
+        actionWidth={items ? 100 : 160}
+        actions={(row, mobile) => (
+          <>
+            {!mobile && 'kindCode' in row && itemButton(row)}
+            {actions(row, mobile)}
+          </>
+        )}
+        cardClassName={guide.card}
+        cardContent={(row, buttons) => {
+          const category = 'kindCode' in row
+          return (
+            <>
+              <div>
+                <div className={guide.identity}>
+                  <strong>{row.nameCn}</strong>
+                </div>
+                {category && <small>排序 {row.sortIdx}</small>}
+              </div>
+              <OptionMeta code={category ? row.kindCode : row.itemCode} names={row} />
+              {row.remark && <p>{row.remark}</p>}
+              <footer>
+                {category ? itemButton(row) : <small>排序 {row.sortIndex}</small>}
+                {buttons}
+              </footer>
+            </>
           )
-        }
-        pagination={
-          <Pager query={query} total={total} change={change} compact={items || compact} />
-        }
-        loadingOverlay={<Overlay loading={loading && !background} error={error} retry={retry} />}
+        }}
+        page={{
+          current: query.page,
+          size: query.size,
+          total,
+          compact: items || compact,
+          onChange: (page, size) => change({ ...query, page, size })
+        }}
+        error={error}
+        retry={retry}
       />
     </section>
   )
@@ -329,9 +388,7 @@ export function OptionsPage() {
 
   useEffect(() => {
     if (loading) return
-    const target = viewport.current?.querySelector(
-      `[data-kind="${scrollTarget.current}"], [data-row-key="${scrollTarget.current}"]`
-    )
+    const target = viewport.current?.querySelector(`[data-row-key="${scrollTarget.current}"]`)
     if (target) target.scrollIntoView({ block: 'nearest' })
     else viewport.current?.scrollTo(0, 0)
   }, [query, loading])

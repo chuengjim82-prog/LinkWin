@@ -70,6 +70,7 @@ export function CostPage() {
   return (
     <ServiceItemPage<Serv4ItemCostView>
       label="费用"
+      moreFields={['isNecessary', 'remark']}
       resource={costs}
       listPath={costs.path + '-view'}
       feeItemOptions={feeItems.map((row) => ({ value: row.id, label: feeLabel(row) }))}

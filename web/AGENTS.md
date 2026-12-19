@@ -1,26 +1,42 @@
 # LinkWin 前端列表开发规范
 
-本规范适用于 `web/` 下所有现有和新增的前端项目。新增前端时，在项目开发说明中链接本文件，项目内只补充路由、接口、主题及验证等差异。
+适用于 web 下所有现有及新增的前端。新项目在开发说明中链接本文件，将 `@shared` 指向 web/shared，沿用现有应用的 TypeScript 路径映射和 Vite 依赖去重配置。
 
-## 列表按职责拆分
+## 全部前端共用一套列表
 
-每个独立的响应式列表使用三个实现文件。新页面按以下结构组织。
+三文件结构集中在 [DataList](./shared/components/DataList/)，各菜单维护业务入口和配置。
 
-```text
-src/pages/ExamplePage/
-├── index.tsx
-├── DesktopTable.tsx
-└── MobileCards.tsx
+- [index.tsx](./shared/components/DataList/index.tsx) 统一查询、分页、加载、错误重试、滚动条和布局切换。宽度达到 768 CSS 像素时显示表格，低于 768 时显示卡片，同一时间只挂载一种布局。
+- [DesktopTable.tsx](./shared/components/DataList/DesktopTable.tsx) 处理列宽、长文本、右侧固定操作、可选固定表头及树形展开。
+- [MobileCards.tsx](./shared/components/DataList/MobileCards.tsx) 按列生成卡片，支持标题、树形缩进和自定义内容。配色使用主题变量。
+- [types.ts](./shared/components/DataList/types.ts) 定义组件参数。新增通用能力在公共组件内实现，避免复制到各前端。
+
+## 业务接入
+
+页面管理请求、筛选、页签、页码、权限、选中、展开、表单及保存。列表记录的 id 必须稳定且唯一。列的 render 接收整条记录。查询时重置页码，分页的 onChange 接收页码和每页数量。
+
+```tsx
+import DataList from '@shared/components/DataList'
+
+<DataList
+  dataSource={rows}
+  columns={[{ key: 'name', title: '名称', render: row => row.name }]}
+  cardTitle="name"
+  onSearch={search}
+  onCreate={create}
+  onEdit={edit}
+  onDelete={remove}
+  page={{ current, size, total, onChange: changePage }}
+  loading={loading}
+  error={error}
+  retry={reload}
+/>
 ```
 
-- 主文件管理数据请求、筛选、页签、分页、选中和展开状态、权限、编辑入口、保存及删除回调。宽度达到 768 CSS 像素时渲染桌面表格，低于 768 时渲染手机卡片。使用响应式媒体查询，同一时间只挂载一个布局。
-- `DesktopTable.tsx` 负责表格列、列宽、长文本、横向滚动和操作列。宽表固定右侧操作列。
-- `MobileCards.tsx` 负责卡片标题、字段分组、状态、换行和触控操作。手机端保留必要字段和业务操作，长内容不得撑宽页面。
-- 两个布局通过类型明确的 props 接收数据、展示函数和回调。共用字段转换、权限规则和业务逻辑只维护一份。切换布局时保持查询、页码、页签、展开状态和未提交表单，避免重复请求。
-- 样式沿用相邻的 CSS Modules 和主题变量。类型、样式、测试、已有表单和独立业务组件可以单独维护。
-
-已有页面保留原入口和导入路径，例如 `ResourcePage.tsx` 配合同名目录中的两个布局文件。多个菜单共用列表时，在共用列表层拆一次，各菜单继续使用资源配置。不同页签各自维护独立业务，展示结构一致时共用布局。已有单布局列表在新增另一端或改造列表时按本规范拆分。
+- 标准查询使用 onSearch 和 onCreate，复杂查询传 filters。普通编辑删除同时传 onEdit 和 onDelete，特殊权限、二次确认或附加动作使用 actions 与 ListActions。cardContent 接收记录和操作区，负责卡片内部布局。
+- 树形列表参考 [基础系统 CRUD](./LinkWinBase/src/pages/Crud/ResourceCrudPage.tsx)，子级数据使用 children。多级选项参考 [选项管理](./LinkWinBzss/src/pages/OptionsPage.tsx)。独立页签各自维护业务状态，展示结构相同的页面复用配置。
+- 已有单布局列表在增加另一端或改造列表时统一接入。登录、仪表盘、单据详情等非列表页面按实际业务组织。
 
 ## 验证
 
-至少覆盖桌面和手机，检查 767 与 768 像素边界、窄屏、深浅主题、空态、查询、分页和操作入口。涉及树形列表时检查展开、收起和父子级操作。保存后按项目约定更新当前列表，失败时保留输入。运行所属前端的类型检查、构建和相关回归测试。
+覆盖 767 与 768 像素边界、窄屏、深浅主题、空态、查询、分页和操作入口。切换布局时保留查询、页码、页签和未提交的表单，避免重复请求。树形列表检查展开、收起和父子级操作。按项目约定局部更新，失败时保留输入。修改公共组件时验证所有接入前端的类型、构建和相关回归用例。
