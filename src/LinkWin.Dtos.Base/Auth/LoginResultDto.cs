@@ -1,11 +1,11 @@
 namespace LinkWin.Dtos.Base.Auth;
 
-public record LanguagePreference([property: System.Text.Json.Serialization.JsonRequired] long? Language);
+public record LanguagePreference([property: System.Text.Json.Serialization.JsonRequired] int? Language);
 
 public class LoginResultDto
 {
-    public long? LanguagePreference { get; set; }
-    public long Language { get; set; }
+    public int? LanguagePreference { get; set; }
+    public int Language { get; set; }
     public string LangCode { get; set; } = "";
     public string LangName { get; set; } = "";
     public bool IsFromRtl { get; set; }

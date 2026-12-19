@@ -1,4 +1,5 @@
 import { fieldsFor } from './fields'
+import * as codex from './forms/codex'
 import type { ResourceDef } from './types'
 import * as authForms from './forms/auth'
 import * as unitForms from './forms/unit'
@@ -1027,6 +1028,61 @@ export const currencyResource = {
     currencyFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
   ]
 } satisfies ResourceDef<CurrencyDto, bzssForms.CurrencyForm, CurrencyCreateDto, CurrencyUpdateDto>
+
+const cf = fieldsFor<codex.CodexDto, codex.CodexForm>()
+export const codexResource = {
+  path: '/basc/codex',
+  title: '单据编码',
+  api: api.codexApi,
+  load: (page, size, keyword) => api.codexApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: codex.toForm,
+  toCreate: codex.toInput,
+  toUpdate: codex.toInput,
+  fields: [
+    cf.id,
+    cf.form('code', '编码', { kind: 'string', required: true, maxLength: 50 }, (r) => r.code),
+    cf.form('name', '名称', { kind: 'string', required: true, maxLength: 50 }, (r) => r.name),
+    cf.form('prefix', '前缀', { kind: 'string', required: true, maxLength: 50 }, (r) => r.prefix),
+    cf.form(
+      'datePart',
+      '日期格式',
+      { kind: 'string', formControl: 'datePart', nullable: true },
+      (r) => r.datePart
+    ),
+    cf.form(
+      'numBreak',
+      '分隔符',
+      { kind: 'string', required: true, maxLength: 50 },
+      (r) => r.numBreak
+    ),
+    cf.form(
+      'numLength',
+      '值长度',
+      { kind: 'number', numberKind: 'byte', required: true },
+      (r) => r.numLength
+    ),
+    cf.form(
+      'numStart',
+      '开始值',
+      { kind: 'number', numberKind: 'int32', required: true },
+      (r) => r.numStart
+    ),
+    cf.form(
+      'numLast',
+      '最后值',
+      { kind: 'number', numberKind: 'int32', nullable: true },
+      (r) => r.numLast
+    ),
+    cf.form(
+      'dateLast',
+      '日期值',
+      { kind: 'string', nullable: true, maxLength: 50 },
+      (r) => r.dateLast
+    ),
+    cf.form('isActived', '启用', { kind: 'bool' }, (r) => r.isActived),
+    cf.form('remark', '备注', { kind: 'textarea', nullable: true, maxLength: 255 }, (r) => r.remark)
+  ]
+} satisfies ResourceDef<codex.CodexDto, codex.CodexForm, codex.CodexInput, codex.CodexInput>
 
 const projectFields = fieldsFor<ProjectDto, bzssForms.ProjectForm>()
 export const projectResource = {

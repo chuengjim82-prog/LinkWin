@@ -20,7 +20,7 @@ public partial class FileRepository
         return entity;
     }
 
-    public async Task MarkDeletedAsync(FileForm file, long? userId, string? userNic, FileDeleteTask? task)
+    public async Task MarkDeletedAsync(FileForm file, int? userId, string? userNic, FileDeleteTask? task)
     {
         var now = DateTime.UtcNow;
         using var unit = _db.CreateUnitOfWork();

@@ -6,15 +6,15 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Base.Auth;
 
-public partial class UserRepository : RepositoryBase<User>, IUserRepository
+public partial class UserRepository : RepositoryBase<User, int>, IUserRepository
 {
     public UserRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<User?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(User entity) => InsertEntityAsync(entity);
+    public Task<User?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(User entity) => InsertEntityAsync(entity);
     public async Task<int> UpdateAsync(User entity, User? before = null)
     {
         // 密码等局部更新不得用旧快照覆盖用户刚切换的语言。偏好只由专用入口写入。
@@ -26,7 +26,7 @@ public partial class UserRepository : RepositoryBase<User>, IUserRepository
         if (count > 0) AuditChanges.Record(before, entity);
         return count;
     }
-    public async Task<int> SoftDeleteAsync(long id)
+    public async Task<int> SoftDeleteAsync(int id)
     {
         // 锁定目标行，确保检查用户名和执行软删除期间账号不会被改名。
         using var unit = Fsql.CreateUnitOfWork();

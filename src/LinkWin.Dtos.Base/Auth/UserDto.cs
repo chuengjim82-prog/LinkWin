@@ -2,9 +2,9 @@ namespace LinkWin.Dtos.Base.Auth;
 
 public class UserDto
 {
-    public long? Language { get; set; }
+    public int? Language { get; set; }
     public string? LanguageName { get; set; }
-    public long Id { get; set; }
+    public int Id { get; set; }
     public string UserName { get; set; } = "";
     public string NickName { get; set; } = "";
     public string Avatar { get; set; } = "";
@@ -15,13 +15,13 @@ public class UserDto
     public bool IsActived { get; set; }
     public string? Remark { get; set; }
     public bool IsDeleted { get; set; }
-    public long CreatorId { get; set; }
+    public int CreatorId { get; set; }
     public string CreatorNic { get; set; } = "";
     public DateTime CreateTime { get; set; }
-    public long? UpdaterId { get; set; }
+    public int? UpdaterId { get; set; }
     public string? UpdaterNic { get; set; }
     public DateTime? UpdateTime { get; set; }
-    public long? DeleterId { get; set; }
+    public int? DeleterId { get; set; }
     public string? DeleterNic { get; set; }
     public DateTime? DeleteTime { get; set; }
 }

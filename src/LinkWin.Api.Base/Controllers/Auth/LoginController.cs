@@ -137,7 +137,7 @@ public class LoginController : ControllerBase
     public async Task ChangePassword([FromBody] ChangePasswordDto dto)
     {
         await _svc.ChangePasswordAsync(dto);
-        await _sessions.Revoke(null,long.Parse(User.FindFirst("sub")!.Value));
+        await _sessions.Revoke(null,int.Parse(User.FindFirst("sub")!.Value));
         Response.Cookies.Delete(CookieName,Options());
     }
 }

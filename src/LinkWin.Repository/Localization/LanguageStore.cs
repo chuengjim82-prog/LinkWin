@@ -37,46 +37,49 @@ public sealed class LanguageStore(Func<DbConnection> connect, ICurrentUser user)
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         var result = new List<LanguageOption>();
         while (await reader.ReadAsync(ct))
-            result.Add(new(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetBoolean(3), reader.GetBoolean(4)));
+            result.Add(new(Convert.ToInt32(reader[0]), reader.GetString(1), reader.GetString(2), reader.GetBoolean(3), reader.GetBoolean(4)));
         return result.AsReadOnly();
     }
 
-    public async Task<List<TranslationRow>> ReadAsync(long[]? ids, long? appsId, CancellationToken ct)
+    public async Task<List<TranslationRow>> ReadAsync(LangAreaType type, int[]? ids, int? appsId, CancellationToken ct)
     {
         await using var db = connect();
         await db.OpenAsync(ct);
-        var filter = ids != null ? "t.Id IN (SELECT Id FROM OPENJSON(@ids) WITH (Id bigint '$'))" : "a.AppsId IN (0,@app)";
+        if (!Enum.IsDefined(type) || (type == LangAreaType.Data ? ids == null : appsId == null || ids != null))
+            throw new ArgumentException("数据文本按 ID 查询，前端与后台资源按应用查询");
+        var filter = ids != null ? "t.Id IN (SELECT Id FROM OPENJSON(@ids) WITH (Id int '$'))" : "a.AppsId IN (0,@app)";
         using var cmd = Command(db, null, $"""
             SELECT t.Id,a.AppsId,a.AreaCode,t.TextCode,t.DefaultVal,l.LangCode,i.LangTextVal
             FROM {Base}tb_Basc_LangText t
             JOIN {Base}tb_Basc_LangArea a ON a.Id=t.AreaId AND a.IsDeleted=0
             LEFT JOIN {Base}tb_Basc_LangTextItem i ON i.LangTextId=t.Id AND i.IsDeleted=0
             LEFT JOIN {Base}tb_Basc_Language l ON l.Id=i.LanguageId AND l.IsDeleted=0 AND l.IsActived=1
-            WHERE t.IsDeleted=0 AND {filter}
-            """, ("@ids", JsonSerializer.Serialize(ids)), ("@app", appsId));
+            WHERE t.IsDeleted=0 AND a.AreaType=@type AND {filter}
+            """, ("@type", (byte)type), ("@ids", JsonSerializer.Serialize(ids)), ("@app", appsId));
         await using var r = await cmd.ExecuteReaderAsync(ct);
         var rows = new List<TranslationRow>();
         while (await r.ReadAsync(ct))
-            rows.Add(new(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4),
+            rows.Add(new(Convert.ToInt32(r[0]), Convert.ToInt32(r[1]), r.GetString(2), r.GetString(3), r.GetString(4),
                 r.IsDBNull(5) ? null : r.GetString(5), r.IsDBNull(6) ? null : r.GetString(6)));
         return rows;
     }
 
-    public async Task<List<long>> SearchAsync(long areaId, string keyword, CancellationToken ct)
+    public async Task<List<int>> SearchAsync(int areaId, string keyword, CancellationToken ct)
     {
         await using var db = connect();
         await db.OpenAsync(ct);
         using var cmd = Command(db, null, $"""
             SELECT t.Id FROM {Base}tb_Basc_LangText t
+            JOIN {Base}tb_Basc_LangArea a ON a.Id=t.AreaId AND a.IsDeleted=0 AND a.AreaType=@type
             WHERE t.AreaId=@area AND t.IsDeleted=0 AND (CHARINDEX(@kw,t.DefaultVal)>0 OR EXISTS (
                 SELECT 1 FROM {Base}tb_Basc_LangTextItem i
                 JOIN {Base}tb_Basc_Language l ON l.Id=i.LanguageId AND l.IsDeleted=0 AND l.IsActived=1
                 WHERE i.LangTextId=t.Id AND i.IsDeleted=0 AND CHARINDEX(@kw,i.LangTextVal)>0))
             ORDER BY t.SortIndex,t.Id
-            """, ("@area", areaId), ("@kw", keyword));
+            """, ("@type", (byte)LangAreaType.Data), ("@area", areaId), ("@kw", keyword));
         await using var reader = await cmd.ExecuteReaderAsync(ct);
-        var result = new List<long>();
-        while (await reader.ReadAsync(ct)) result.Add(reader.GetInt64(0));
+        var result = new List<int>();
+        while (await reader.ReadAsync(ct)) result.Add(Convert.ToInt32(reader[0]));
         return result;
     }
 
@@ -93,13 +96,13 @@ public sealed class LanguageStore(Func<DbConnection> connect, ICurrentUser user)
             throw new BusinessException("语言配置正在更新，请稍后重试");
     }
 
-    public async Task<T> WriteAsync<T>(Func<ILanguageWriteSession, Task<T>> work, CancellationToken ct)
+    public async Task<T> WriteAsync<T>(Func<ILanguageWriteSession, Task<T>> work, CancellationToken ct, bool business = false)
     {
         await using var db = connect();
         await db.OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(ct);
         await LockAsync(tx, ct);
-        var session = new LanguageWriteSession(tx, user, ct);
+        var session = new LanguageWriteSession(tx, user, ct, business);
         var result = await work(session);
         await tx.CommitAsync(ct);
         session.FlushAudit();

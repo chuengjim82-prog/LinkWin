@@ -5,17 +5,17 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Base.Base;
 
-public partial class CurrencyRepository : RepositoryBase<Currency>, ICurrencyRepository
+public partial class CurrencyRepository : RepositoryBase<Currency, int>, ICurrencyRepository
 {
     public CurrencyRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Currency?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(Currency entity) => InsertEntityAsync(entity);
+    public Task<Currency?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(Currency entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Currency entity, Currency? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<Currency> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {

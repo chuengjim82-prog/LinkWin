@@ -3,9 +3,7 @@ namespace LinkWin.Dtos.Bzss.Basc;
 public class OptionKindCreateDto
 {
     public string KindCode { get; set; } = "";
-    public string? NameEn { get; set; }
-    public string NameCn { get; set; } = "";
-    public string? NameAr { get; set; }
-    public int SortIdx { get; set; }
+    public Dictionary<string, string?> Names { get; set; } = new();
+    public int SortIndex { get; set; }
     public string? Remark { get; set; }
 }

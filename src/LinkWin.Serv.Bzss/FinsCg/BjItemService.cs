@@ -22,7 +22,7 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
             throw new BusinessException("请选择报价单业务类型下已启用且可采购的产品服务");
     }
 
-    public async Task<BjItemDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<BjItemDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<BjItemDto>();
@@ -38,14 +38,14 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
         };
     }
 
-    public async Task<long> CreateAsync(BjItemCreateDto dto)
+    public async Task<int> CreateAsync(BjItemCreateDto dto)
     {
         var row = dto.Adapt<BjItem>();
         await ValidateServicesAsync(row);
         return await _repo.InsertAsync(row);
     }
 
-    public async Task UpdateAsync(long id, BjItemUpdateDto dto)
+    public async Task UpdateAsync(int id, BjItemUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.CgBjInfoId != e.CgBjInfoId) throw new BusinessException("不能更换明细所属的报价单");
@@ -56,5 +56,5 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

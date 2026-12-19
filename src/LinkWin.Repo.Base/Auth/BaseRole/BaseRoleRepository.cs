@@ -5,17 +5,17 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Base.Auth;
 
-public partial class BaseRoleRepository : RepositoryBase<BaseRole>, IBaseRoleRepository
+public partial class BaseRoleRepository : RepositoryBase<BaseRole, int>, IBaseRoleRepository
 {
     public BaseRoleRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<BaseRole?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(BaseRole entity) => InsertEntityAsync(entity);
+    public Task<BaseRole?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(BaseRole entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(BaseRole entity, BaseRole? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<BaseRole> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {

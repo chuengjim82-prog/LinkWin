@@ -1,13 +1,11 @@
+using LinkWin.Entity;
 using FreeSql.DataAnnotations;
 
 namespace LinkWin.Ent.File;
 
 [Table(Name = "tb_File_Bucket")]
-public class Bucket
+public class Bucket : EntityBase<int>
 {
-    [Column(IsPrimary = true, IsIdentity = true)]
-    public int Id { get; set; }
-
     /// <summary>存储类型：Local、Aliyun、Tencent。</summary>
     [Column(StringLength = 50)]
     public string? BucketKind { get; set; }
@@ -27,21 +25,21 @@ public class Bucket
 
     public bool? IsDeleted { get; set; }
 
-    public long? CreatorId { get; set; }
+    public int? CreatorId { get; set; }
 
     [Column(StringLength = 64)]
     public string? CreatorNic { get; set; }
 
     public DateTime? CreateTime { get; set; }
 
-    public long? UpdaterId { get; set; }
+    public int? UpdaterId { get; set; }
 
     [Column(StringLength = 64)]
     public string? UpdaterNic { get; set; }
 
     public DateTime? UpdateTime { get; set; }
 
-    public long? DeleterId { get; set; }
+    public int? DeleterId { get; set; }
 
     [Column(StringLength = 64)]
     public string? DeleterNic { get; set; }

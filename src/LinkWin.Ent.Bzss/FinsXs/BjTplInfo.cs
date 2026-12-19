@@ -1,60 +1,20 @@
 using FreeSql.DataAnnotations;
-using LinkWin.Core.Entities;
+using LinkWin.Entity;
 
 namespace LinkWin.Ent.Bzss.FinsXs;
 
 [Table(Name = "tb_FinsXs_BjTplInfo")]
-public class BjTplInfo : IAuditEntity
+public class BjTplInfo : AuditEntity<int>
 {
-    [Column(IsPrimary = true, IsIdentity = true, Name = "Id")]
-    public long Id { get; set; }
-
-    [Column(Name = "BjCode")]
     public string BjCode { get; set; } = "";
 
-    [Column(Name = "BjName")]
     public string BjName { get; set; } = "";
 
-    [Column(Name = "ServKindId")]
-    public long ServKindId { get; set; }
+    public int ServKindId { get; set; }
 
-    [Column(Name = "ServTypeId")]
-    public long ServTypeId { get; set; }
+    public int ServTypeId { get; set; }
 
-    [Column(Name = "Remark")]
     public string? Remark { get; set; }
 
-    [Column(Name = "IsActived")]
     public bool IsActived { get; set; }
-
-    [Column(Name = "IsDeleted")]
-    public bool IsDeleted { get; set; }
-
-    [Column(Name = "CreatorId")]
-    public long CreatorId { get; set; }
-
-    [Column(Name = "CreatorNic")]
-    public string CreatorNic { get; set; } = "";
-
-    [Column(Name = "CreateTime")]
-    public DateTime CreateTime { get; set; }
-
-    [Column(Name = "UpdaterId")]
-    public long? UpdaterId { get; set; }
-
-    [Column(Name = "UpdaterNic")]
-    public string? UpdaterNic { get; set; }
-
-    [Column(Name = "UpdateTime")]
-    public DateTime? UpdateTime { get; set; }
-
-    [Column(Name = "DeleterId")]
-    public long? DeleterId { get; set; }
-
-    [Column(Name = "DeleterNic")]
-    public string? DeleterNic { get; set; }
-
-    [Column(Name = "DeleteTime")]
-    public DateTime? DeleteTime { get; set; }
-
 }

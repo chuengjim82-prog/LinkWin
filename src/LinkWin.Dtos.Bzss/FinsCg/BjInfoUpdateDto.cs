@@ -6,10 +6,10 @@ public class BjInfoUpdateDto
     public string Statuss { get; set; } = "";
     public string BjCode { get; set; } = "";
     public string BjName { get; set; } = "";
-    public long CgBjTplId { get; set; }
-    public long SupplierId { get; set; }
-    public long ServKindId { get; set; }
-    public long? ServTypeId { get; set; }
+    public int CgBjTplId { get; set; }
+    public int SupplierId { get; set; }
+    public int ServKindId { get; set; }
+    public int? ServTypeId { get; set; }
     public string SettType { get; set; } = "";
     public string Currency { get; set; } = "";
     public DateTime QuoDate { get; set; }

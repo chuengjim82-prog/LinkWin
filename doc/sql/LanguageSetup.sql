@@ -5,8 +5,8 @@ BEGIN TRAN;
 DECLARE @lock int;
 EXEC @lock=sys.sp_getapplock @Resource='LinkWin.LanguageAdmin', @LockMode='Exclusive', @LockTimeout=10000;
 IF @lock<0 THROW 51001,'Language configuration busy',1;
-DECLARE @app bigint=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BASE' AND IsDeleted=0);
-DECLARE @creator bigint,@nick nvarchar(64);
+DECLARE @app int=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BASE' AND IsDeleted=0);
+DECLARE @creator int,@nick nvarchar(64);
 SELECT TOP 1 @creator=Id,@nick=NickName FROM dbo.tb_Auth_User WHERE IsAdmin=1 AND IsDeleted=0 ORDER BY Id;
 IF @app IS NULL OR @creator IS NULL THROW 51002,'Missing BASE application or administrator',1;
 
@@ -22,7 +22,7 @@ IF (SELECT COUNT(*) FROM dbo.tb_Basc_Language WHERE IsDeleted=0 AND IsDefault=1)
 IF NOT EXISTS(SELECT 1 FROM dbo.tb_Auth_CrudMenu WITH(UPDLOCK,HOLDLOCK) WHERE AppsId=@app AND MenuCode='i18n' AND IsDeleted=0)
 INSERT dbo.tb_Auth_CrudMenu(AppsId,ParentId,MenuCode,MenuName,MenuType,IconName,SortIndex,IsHided,AllowAny,IsDeleted,CreatorId,CreatorNic,CreateTime)
 VALUES(@app,0,'i18n',N'多语言管理','dir','GlobalOutlined',40,0,0,0,@creator,@nick,SYSUTCDATETIME());
-DECLARE @root bigint=(SELECT Id FROM dbo.tb_Auth_CrudMenu WHERE AppsId=@app AND MenuCode='i18n' AND IsDeleted=0 AND ParentId=0 AND MenuType='dir');
+DECLARE @root int=(SELECT Id FROM dbo.tb_Auth_CrudMenu WHERE AppsId=@app AND MenuCode='i18n' AND IsDeleted=0 AND ParentId=0 AND MenuType='dir');
 IF @root IS NULL THROW 51004,'Invalid language menu parent',1;
 INSERT dbo.tb_Auth_CrudMenu(AppsId,ParentId,MenuCode,MenuName,MenuType,IconName,RoutePath,SortIndex,IsHided,AllowAny,IsDeleted,CreatorId,CreatorNic,CreateTime)
 SELECT @app,@root,v.code,v.title,'menu',v.icon,v.route,v.idx,0,0,0,@creator,@nick,SYSUTCDATETIME()

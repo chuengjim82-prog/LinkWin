@@ -6,15 +6,15 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class FeeUnitRepository : RepositoryBase<FeeUnit>, IFeeUnitRepository
+public partial class FeeUnitRepository : RepositoryBase<FeeUnit, int>, IFeeUnitRepository
 {
     public FeeUnitRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<FeeUnit?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(FeeUnit entity) => InsertEntityAsync(entity);
+    public Task<FeeUnit?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(FeeUnit entity) => InsertEntityAsync(entity);
     public async Task<int> UpdateAsync(FeeUnit entity, FeeUnit? before = null)
     {
         entity.UpdaterId = Current.UserId;
@@ -27,7 +27,7 @@ public partial class FeeUnitRepository : RepositoryBase<FeeUnit>, IFeeUnitReposi
         return count;
     }
 
-    public async Task<int> SoftDeleteAsync(long id)
+    public async Task<int> SoftDeleteAsync(int id)
     {
         using var unit = Fsql.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();

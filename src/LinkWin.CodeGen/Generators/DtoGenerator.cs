@@ -110,8 +110,8 @@ public class DtoGenerator
             sb.AppendLine($"public class {t.EntityName}QueryDto : PagedQuery");
             sb.AppendLine("{");
             sb.AppendLine(QueryResourceRules.FilterCountry(t)
-                ? "    public long? CountryId { get; set; }"
-                : "    public long[]? Ids { get; set; }");
+                ? $"    public {QueryResourceRules.CountryIdType(t)}? CountryId {{ get; set; }}"
+                : $"    public {TypeMapper.IdClrType(t)}[]? Ids {{ get; set; }}");
             sb.AppendLine("}");
         }
         else sb.AppendLine($"public class {t.EntityName}QueryDto : PagedQuery {{ }}");

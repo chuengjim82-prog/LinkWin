@@ -6,9 +6,9 @@ namespace LinkWin.Serv.Base.Auth;
 
 public partial interface IBaseRoleService : IService
 {
-    Task<BaseRoleDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<BaseRoleDto?> GetAsync(int id, CancellationToken ct = default);
     Task<PagedResult<BaseRoleDto>> PageAsync(BaseRoleQueryDto q, CancellationToken ct = default);
-    Task<long> CreateAsync(BaseRoleCreateDto dto);
-    Task UpdateAsync(long id, BaseRoleUpdateDto dto);
-    Task DeleteAsync(long id);
+    Task<int> CreateAsync(BaseRoleCreateDto dto);
+    Task UpdateAsync(int id, BaseRoleUpdateDto dto);
+    Task DeleteAsync(int id);
 }

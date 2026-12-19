@@ -25,7 +25,7 @@ SQL Server 普通主键 Id 为 bigint IDENTITY。外键 bigint，编号 nvarchar
 
 | 分组 | 字段 | 约束 |
 |---|---|---|
-| 委托 | Id, OrderNo, OrderDate, CustomerId, CustomerRefNo | OrderNo 全局唯一，CustomerId 引用 tb_Base_Customer，客户参考号可空 |
+| 委托 | Id, OrderNo, OrderDate, CustomerId, CsRefNo | OrderNo 全局唯一，CustomerId 引用 tb_Base_Customer，客户参考号可空 |
 | 产品 | ServKindId, ServTypeId?, ServNameId | 分别关联 tb_Base_Serv1Kind、tb_Base_Serv2Type、tb_Base_Serv3Name。子类型与产品平行，均须归属所选业务类型。HY、LY 必选子类型 |
 | 报价与人员 | XsBjInfoId?, SalesId?, OperatorId? | 采购按费用行选择供应商和报价 |
 | 状态 | Statusi, Status1, ClosedAt, Remark | Statusi 为订单管理状态，Status1 为业务阶段 |

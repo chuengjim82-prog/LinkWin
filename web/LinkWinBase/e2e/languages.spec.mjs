@@ -13,7 +13,16 @@ test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }) 
     sortIndex: i + 1
   }))
   const areas = [
-    { id: 7, appsId: 0, parentId: 0, areaName: '通用操作', areaCode: 'Common', sortIndex: 0 }
+    {
+      id: 7,
+      appsId: 0,
+      areaType: 1,
+      hasTexts: true,
+      parentId: 0,
+      areaName: '通用操作',
+      areaCode: 'Common',
+      sortIndex: 0
+    }
   ]
   let row = {
     id: 9,
@@ -83,7 +92,7 @@ test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }) 
   await arabic.fill('حفظ')
   for (const dir of ['rtl', 'ltr']) {
     rtl = dir === 'rtl'
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.evaluate(() => globalThis.dispatchEvent(new Event('focus')))
     await expect(page.locator('html')).toHaveAttribute('dir', dir)
     await expect(arabic).toHaveValue('حفظ')
   }

@@ -19,7 +19,7 @@ public partial class UserService : IUserService
         _languages = languages;
     }
 
-    public async Task<UserDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<UserDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         if (e == null) return null;
@@ -45,10 +45,10 @@ public partial class UserService : IUserService
         if (!users.Any(x => x.Language.HasValue)) return;
         var labels = (await _languages.GetLanguagesAsync(ct)).ToDictionary(x => x.Language, x => x.LangName);
         foreach (var user in users)
-            if (user.Language is long id)
+            if (user.Language is int id)
                 user.LanguageName = labels.GetValueOrDefault(id) ?? "已停用（跟随系统）";
     }
 
     // CreateAsync / UpdateAsync 含密码哈希，见 UserService.Extensions.cs
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

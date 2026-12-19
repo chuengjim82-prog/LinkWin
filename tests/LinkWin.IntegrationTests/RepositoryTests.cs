@@ -9,7 +9,27 @@ namespace LinkWin.IntegrationTests;
 [Collection(nameof(TestDatabase))]
 public class RepositoryTests(TestDatabase db)
 {
-    private static ConsigneeNo Authorization(string number, long owner = 1) => new()
+    [SqlFact]
+    public async Task MixedKeysPreserveLargeFileReferences()
+    {
+        await db.Sql("""
+            IF COL_LENGTH('dbo.tb_Base_ConsigneeNo','Id') <> 4
+                OR COL_LENGTH('dbo.tb_Base_ConsigneeNo','CreatorId') <> 4
+                OR COL_LENGTH('dbo.tb_Base_ConsigneeNo','FormFileId') <> 8
+                OR COL_LENGTH('dbo.tb_Order_BaseInfo','Id') <> 8
+                OR COL_LENGTH('dbo.tb_Order_BaseInfo','CustomerId') <> 4
+                THROW 51000, 'Unexpected key width', 1;
+            """);
+        var repo = new ConsigneeNoRepository(db.Orm, db.User);
+        var row = Authorization("mixed-width");
+        row.FormFileId = (long)int.MaxValue + 1;
+        var id = await repo.InsertAsync(row);
+        Assert.Equal(row.FormFileId, (await repo.GetAsync(id))!.FormFileId);
+        Assert.Null(await repo.GetAsync(int.MaxValue));
+        await repo.SoftDeleteAsync(id);
+    }
+
+    private static ConsigneeNo Authorization(string number, int owner = 1) => new()
     {
         AuthzNo = number, ConsigneeId = owner, CustPortId = 1,
         BegDate = DateTime.UtcNow.Date, EndDate = DateTime.UtcNow.Date.AddDays(7)

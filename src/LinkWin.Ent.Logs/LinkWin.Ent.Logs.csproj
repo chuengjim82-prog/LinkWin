@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="../LinkWin.Repository/LinkWin.Repository.csproj" />
+    <ProjectReference Include="../LinkWin.Entity/LinkWin.Entity.csproj" />
   </ItemGroup>
 </Project>

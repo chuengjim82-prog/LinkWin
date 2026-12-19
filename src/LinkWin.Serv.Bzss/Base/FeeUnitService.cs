@@ -16,7 +16,7 @@ public partial class FeeUnitService : IFeeUnitService
         _repo = repo;
     }
 
-    public async Task<FeeUnitDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<FeeUnitDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<FeeUnitDto>();
@@ -32,10 +32,10 @@ public partial class FeeUnitService : IFeeUnitService
         };
     }
 
-    public Task<long> CreateAsync(FeeUnitCreateDto dto)
+    public Task<int> CreateAsync(FeeUnitCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<FeeUnit>());
 
-    public async Task UpdateAsync(long id, FeeUnitUpdateDto dto)
+    public async Task UpdateAsync(int id, FeeUnitUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -44,5 +44,5 @@ public partial class FeeUnitService : IFeeUnitService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

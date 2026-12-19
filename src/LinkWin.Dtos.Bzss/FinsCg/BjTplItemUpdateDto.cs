@@ -2,9 +2,9 @@ namespace LinkWin.Dtos.Bzss.FinsCg;
 
 public class BjTplItemUpdateDto
 {
-    public long CgBjTplId { get; set; }
-    public long ServNameId { get; set; }
-    public long FeeItemId { get; set; }
+    public int CgBjTplId { get; set; }
+    public int ServNameId { get; set; }
+    public int FeeItemId { get; set; }
     public bool IsPayOn { get; set; }
     public int BegQty { get; set; }
     public int EndQty { get; set; }

@@ -6,10 +6,10 @@ namespace LinkWin.Serv.Bzss.Base;
 
 public partial interface IConsigneeService : IService
 {
-    Task<ConsigneeDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<ConsigneeDto?> GetAsync(int id, CancellationToken ct = default);
     Task<PagedResult<ConsigneeDto>> PageAsync(ConsigneeQueryDto q, CancellationToken ct = default);
-    Task<long> CreateAsync(ConsigneeCreateDto dto);
-    Task UpdateAsync(long id, ConsigneeUpdateDto dto);
-    Task DeleteAsync(long id);
-    Task BindFileAsync(long fileId, ConsigneeFileBindDto dto);
+    Task<int> CreateAsync(ConsigneeCreateDto dto);
+    Task UpdateAsync(int id, ConsigneeUpdateDto dto);
+    Task DeleteAsync(int id);
+    Task BindFileAsync(int fileId, ConsigneeFileBindDto dto);
 }

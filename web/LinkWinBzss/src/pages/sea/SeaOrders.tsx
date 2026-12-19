@@ -13,9 +13,16 @@ import {
   Space,
   Table,
   Tag,
+  Tooltip,
   message
 } from 'antd'
-import { DownloadOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons'
+import {
+  DownloadOutlined,
+  EditOutlined,
+  EyeOutlined,
+  PlusOutlined,
+  SettingOutlined
+} from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { api } from '@/api'
 import {
@@ -330,7 +337,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
             </Button>
           </Space>
         ))}
-      <section data-list-layout style={editor ? { display: 'none' } : undefined} className={styles.page}>
+      <section style={editor ? { display: 'none' } : undefined} className={styles.page}>
         {' '}
         <div ref={navRef} className={styles.nav}>
           <div className={styles.primary} role="group" aria-label="一级状态">
@@ -395,7 +402,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
               </Form.Item>
             ))}
             <Form.Item name="range">
-              <DatePicker.RangePicker placeholder={['委托开始日期', '结束日期']} />
+              <DatePicker.RangePicker placeholder={['订单开始日期', '结束日期']} />
             </Form.Item>
           </Form>
           <div className={styles.summary}>
@@ -465,28 +472,44 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
               fixed: 'end',
               key: 'actions',
               render: (_, r) => (
-                <Space size={2}>
-                  <Button
-                    type="link"
-                    size="small"
-                    onClick={() => detail(Number(r.OrderId), Number(r.ContainerId) || undefined)}
-                  >
-                    {byBox && r.OrderStatus === 30 && ![95, 100].includes(Number(r.ContainerStatus))
-                      ? '处理此柜'
-                      : '详情'}
-                  </Button>
+                <Space size={6}>
                   {!byBox &&
                     (r.OrderStatus === 0 ||
                       r.OrderStatus === 40 ||
                       (r.OrderStatus === 30 && r.OrderStage === 0)) && (
-                      <Button
-                        size="small"
-                        type="link"
-                        onClick={() => openEditor(Number(r.OrderId))}
-                      >
-                        编辑
-                      </Button>
+                      <Tooltip title="编辑">
+                        <Button
+                          size="small"
+                          type="link"
+                          aria-label="编辑"
+                          icon={<EditOutlined />}
+                          onClick={() => openEditor(Number(r.OrderId))}
+                        />
+                      </Tooltip>
                     )}
+                  {byBox &&
+                  r.OrderStatus === 30 &&
+                  ![95, 100].includes(Number(r.ContainerStatus)) ? (
+                    <Button
+                      type="link"
+                      size="small"
+                      onClick={() => detail(Number(r.OrderId), Number(r.ContainerId))}
+                    >
+                      处理此柜
+                    </Button>
+                  ) : (
+                    <Tooltip title="详情">
+                      <Button
+                        type="link"
+                        size="small"
+                        aria-label="详情"
+                        icon={<EyeOutlined />}
+                        onClick={() =>
+                          detail(Number(r.OrderId), Number(r.ContainerId) || undefined)
+                        }
+                      />
+                    </Tooltip>
+                  )}
                 </Space>
               )
             }

@@ -15,7 +15,7 @@ public class HierarchyTests
     [InlineData(1, -1)]
     [InlineData(1, 99)]
     [InlineData(1, 6)]
-    public void RejectsInvalidParents(long id, long parent) =>
+    public void RejectsInvalidParents(int id, int parent) =>
         Assert.Throws<Core.Dtos.BusinessException>(() =>
             HierarchyRules.ValidateParent(nodes, id, parent, 10, true));
 

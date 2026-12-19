@@ -106,7 +106,7 @@ export default function DataListLayout({
   }, [interactionBlocked, loading, focusReturnRef])
 
   return (
-    <div className={styles.container} data-list-layout>
+    <div className={styles.container}>
       {filters !== undefined && (
         <div className={[styles.controlsPanel, controlsClassName].filter(Boolean).join(' ')}>
           {filters}

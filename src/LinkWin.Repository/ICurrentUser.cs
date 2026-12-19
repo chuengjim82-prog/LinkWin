@@ -2,7 +2,7 @@ namespace LinkWin.Repository;
 
 public interface ICurrentUser
 {
-    long UserId { get; }
+    int UserId { get; }
     string UserNic { get; }
     IReadOnlyList<string> Permissions { get; }
     bool IsAuthenticated { get; }

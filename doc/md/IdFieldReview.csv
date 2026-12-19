@@ -1,0 +1,373 @@
+﻿数据库,表,字段,主键,自增,可空,当前类型,建议类型,混用方案,候选关联目标（无外键约束）,显式索引数,表行数,最小值,最大值,自增末值,正值关联检查,说明
+LinkWinBase,tb_Auth_AppsInfo,Id,是,是,否,bigint,int,转 int,,1,3,1,3,3,不适用,自增主键
+LinkWinBase,tb_Auth_AppsInfo,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,1,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Auth_AppsInfo,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,1,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Auth_AppsInfo,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_AppsUser,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Auth_AppsUser,AppsId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_AppsInfo.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_AppsUser,UserId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_AppsUser,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_AppsUser,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_AppsUser,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_BaseRole,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Auth_BaseRole,AppsId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_AppsInfo.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_BaseRole,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_BaseRole,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_BaseRole,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudInfo,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Auth_CrudInfo,ParentId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_CrudInfo.Id,0,0,,,,无正值,按自关联推断，核对根节点约定
+LinkWinBase,tb_Auth_CrudInfo,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudInfo,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudInfo,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudItem,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Auth_CrudItem,CrudId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_CrudInfo.Id,0,0,,,,无正值,复核是否指向权限定义
+LinkWinBase,tb_Auth_CrudItem,ParentId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_CrudItem.Id,0,0,,,,无正值,按自关联推断，核对根节点约定
+LinkWinBase,tb_Auth_CrudItem,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudItem,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudItem,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudMenu,Id,是,是,否,bigint,int,转 int,,1,81,1,91,91,不适用,自增主键
+LinkWinBase,tb_Auth_CrudMenu,AppsId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_AppsInfo.Id,0,81,1,2,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Auth_CrudMenu,ParentId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_CrudMenu.Id,0,81,0,90,,无未匹配行,按自关联推断，核对根节点约定
+LinkWinBase,tb_Auth_CrudMenu,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,81,0,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Auth_CrudMenu,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,81,1,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Auth_CrudMenu,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,81,1,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Auth_CrudRole,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Auth_CrudRole,AppsId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_AppsInfo.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudRole,ParentId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_CrudRole.Id,0,0,,,,无正值,按自关联推断，核对根节点约定
+LinkWinBase,tb_Auth_CrudRole,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudRole,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudRole,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudRoleCrud,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Auth_CrudRoleCrud,CrudRoleId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_CrudRole.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudRoleCrud,CrudInfoId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_CrudInfo.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudRoleCrud,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudRoleCrud,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudRoleUser,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Auth_CrudRoleUser,RoleId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_CrudRole.Id,0,0,,,,无正值,按角色用户表名推断，复核角色来源
+LinkWinBase,tb_Auth_CrudRoleUser,UserId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudRoleUser,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_CrudRoleUser,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_User,Id,是,是,否,bigint,int,转 int,,1,1,1,1,1,不适用,自增主键
+LinkWinBase,tb_Auth_User,Language,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Basc_Language.Id,0,1,,,,无正值,用户默认语言
+LinkWinBase,tb_Auth_User,FsOpenId,否,否,是,varchar,varchar,保留,,0,1,,,,不适用,非整数标识，不参与缩窄
+LinkWinBase,tb_Auth_User,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,0,0,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_User,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_User,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBase,tb_Auth_UserSession,Id,是,是,否,bigint,bigint,保留,,1,22,1,22,22,不适用,自增主键
+LinkWinBase,tb_Auth_UserSession,SessionId,否,否,否,uniqueidentifier,uniqueidentifier,保留,,1,22,,,,不适用,非整数标识，不参与缩窄
+LinkWinBase,tb_Auth_UserSession,UserId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,1,22,1,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Basc_Codex,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Basc_Codex,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_Codex,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_Codex,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangArea,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Basc_LangArea,AppsId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_AppsInfo.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangArea,ParentId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Basc_LangArea.Id,0,0,,,,无正值,按自关联推断，核对根节点约定
+LinkWinBase,tb_Basc_LangArea,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangArea,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangArea,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangText,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Basc_LangText,AreaId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Basc_LangArea.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangText,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangText,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangText,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangTextItem,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Basc_LangTextItem,LangTextId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Basc_LangText.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangTextItem,LanguageId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Basc_Language.Id,1,0,,,,无正值,语言配置
+LinkWinBase,tb_Basc_LangTextItem,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangTextItem,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_LangTextItem,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_Language,Id,是,是,否,bigint,int,转 int,,1,3,1,3,3,不适用,自增主键
+LinkWinBase,tb_Basc_Language,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,1,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Basc_Language,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,,,,无正值,按字段语义推定
+LinkWinBase,tb_Basc_Language,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,,,,无正值,按字段语义推定
+LinkWinBase,tb_Base_City,Id,是,是,否,bigint,int,转 int,,1,1,1,1,1,不适用,自增主键
+LinkWinBase,tb_Base_City,CountryId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Base_Country.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Base_City,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Base_City,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBase,tb_Base_City,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBase,tb_Base_Company,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBase,tb_Base_Company,CountryId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Base_Country.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Base_Company,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Base_Company,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Base_Company,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBase,tb_Base_Country,Id,是,是,否,bigint,int,转 int,,1,2,1,2,2,不适用,自增主键
+LinkWinBase,tb_Base_Country,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,1,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Base_Country,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,1,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Base_Country,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,,,,无正值,按字段语义推定
+LinkWinBase,tb_Base_Currency,Id,是,是,否,bigint,int,转 int,,1,1,1,1,1,不适用,自增主键
+LinkWinBase,tb_Base_Currency,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBase,tb_Base_Currency,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBase,tb_Base_Currency,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Basc_OptionItem,Id,是,是,否,bigint,int,转 int,,1,10,1,10,10,不适用,自增主键
+LinkWinBzss,tb_Basc_OptionItem,KindId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Basc_OptionKind.Id,1,10,1,2,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Basc_OptionItem,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,10,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Basc_OptionItem,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,10,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Basc_OptionItem,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,10,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Basc_OptionKind,Id,是,是,否,bigint,int,转 int,,1,2,1,2,2,不适用,自增主键
+LinkWinBzss,tb_Basc_OptionKind,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Basc_OptionKind,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Basc_OptionKind,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Basc_Parameter,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_Basc_Parameter,CreatorId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Basc_Parameter,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Basc_Parameter,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Consignee,Id,是,是,否,bigint,int,转 int,,1,1,1,1,1,不适用,自增主键
+LinkWinBzss,tb_Base_Consignee,CountryId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Base_Country.Id,0,1,2,2,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Consignee,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Consignee,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Consignee,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_ConsigneeCr,Id,是,是,否,bigint,int,转 int,,1,4,1,4,4,不适用,自增主键
+LinkWinBzss,tb_Base_ConsigneeCr,ConsigneeId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Consignee.Id,0,4,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_ConsigneeCr,FormFileId,否,否,是,bigint,bigint,保留,LinkWinFile.dbo.tb_File_FormFile.Id,0,4,0,8,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_ConsigneeCr,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,4,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_ConsigneeCr,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,4,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_ConsigneeCr,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,4,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_ConsigneeNo,Id,是,是,否,bigint,int,转 int,,1,1,1,1,1,不适用,自增主键
+LinkWinBzss,tb_Base_ConsigneeNo,ConsigneeId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Consignee.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_ConsigneeNo,CustPortId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Supplier.Id,0,1,2,2,,无未匹配行,经 vw_Base_SuppCustPort 关联供应商
+LinkWinBzss,tb_Base_ConsigneeNo,FormFileId,否,否,是,bigint,bigint,保留,LinkWinFile.dbo.tb_File_FormFile.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_ConsigneeNo,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_ConsigneeNo,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_ConsigneeNo,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_CsReceiver,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_Base_CsReceiver,CustomerId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Customer.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_CsReceiver,CountryId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Base_Country.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_CsReceiver,CreatorId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_CsReceiver,UpdaterId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_CsReceiver,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Customer,Id,是,是,否,bigint,int,转 int,,1,1,1,1,1,不适用,自增主键
+LinkWinBzss,tb_Base_Customer,CountryId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Base_Country.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Customer,SaleManId,否,否,是,bigint,int,第二批转 int,,0,1,,,,不适用,客户业务员，订单销售人员的来源
+LinkWinBzss,tb_Base_Customer,MercherId,否,否,是,bigint,int,第二批转 int,,0,1,,,,不适用,客户跟单员，订单操作人员的来源
+LinkWinBzss,tb_Base_Customer,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Customer,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Customer,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv1Kind,Id,是,是,否,bigint,int,转 int,,1,3,1,3,3,不适用,自增主键
+LinkWinBzss,tb_Base_Serv1Kind,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Serv1Kind,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Serv1Kind,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv2Type,Id,是,是,否,bigint,int,转 int,,1,2,1,2,2,不适用,自增主键
+LinkWinBzss,tb_Base_Serv2Type,ServKindId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv1Kind.Id,1,2,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Serv2Type,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Serv2Type,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv2Type,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv3Name,Id,是,是,否,bigint,int,转 int,,1,2,1,2,2,不适用,自增主键
+LinkWinBzss,tb_Base_Serv3Name,ServKindId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv1Kind.Id,1,2,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Serv3Name,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Serv3Name,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv3Name,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv4Item,Id,是,是,否,bigint,int,转 int,,1,3,1,3,3,不适用,自增主键
+LinkWinBzss,tb_Base_Serv4Item,ServKindId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv1Kind.Id,1,3,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Serv4Item,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Serv4Item,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Serv4Item,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,3,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv4ItemAttn,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_Base_Serv4ItemAttn,ServItemId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv4Item.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv4ItemAttn,CreatorId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv4ItemAttn,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv4ItemAttn,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv4ItemCost,Id,是,是,否,bigint,int,转 int,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_Base_Serv4ItemCost,ServItemId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv4Item.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv4ItemCost,FeeItemId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Finis_FeeItem.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv4ItemCost,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv4ItemCost,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Serv4ItemCost,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Services,Id,是,是,否,bigint,int,转 int,,1,1,1,1,1,不适用,自增主键
+LinkWinBzss,tb_Base_Services,ServNameId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv3Name.Id,1,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Services,ServItemId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv4Item.Id,1,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Services,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Services,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Services,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Base_Supplier,Id,是,是,否,bigint,int,转 int,,1,4,1,4,4,不适用,自增主键
+LinkWinBzss,tb_Base_Supplier,CountryId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Base_Country.Id,0,4,1,2,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Supplier,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,4,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Supplier,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,4,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Base_Supplier,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,4,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Finis_FeeItem,Id,是,是,否,bigint,int,转 int,,1,1,1,1,1,不适用,自增主键
+LinkWinBzss,tb_Finis_FeeItem,FeeUnitId,否,否,否,int,int,保留,LinkWinBzss.dbo.tb_Finis_FeeUnit.Id,1,1,1,1,,无未匹配行,现有 int 引用 bigint，已核实 SQL JOIN
+LinkWinBzss,tb_Finis_FeeItem,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Finis_FeeItem,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Finis_FeeItem,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Finis_FeeUnit,Id,是,是,否,bigint,int,转 int,,1,1,1,1,1,不适用,自增主键
+LinkWinBzss,tb_Finis_FeeUnit,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Finis_FeeUnit,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Finis_FeeUnit,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjInfo,Id,是,是,否,bigint,int,第四批转 int,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_FinsCg_BjInfo,SupplierId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Supplier.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjInfo,ServKindId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv1Kind.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjInfo,ServTypeId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv2Type.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjInfo,CgBjTplId,否,否,否,bigint,int,第三批转 int,LinkWinBzss.dbo.tb_FinsCg_BjTplInfo.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjInfo,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjInfo,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjItem,Id,是,是,否,bigint,int,第四批转 int,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_FinsCg_BjItem,CgBjInfoId,否,否,否,bigint,int,第四批转 int,LinkWinBzss.dbo.tb_FinsCg_BjInfo.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjItem,ServNameId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv3Name.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjItem,FeeItemId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Finis_FeeItem.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjItem,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjItem,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjTplInfo,Id,是,是,否,bigint,int,第三批转 int,,1,1,1,1,1,不适用,自增主键
+LinkWinBzss,tb_FinsCg_BjTplInfo,ServKindId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv1Kind.Id,1,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjTplInfo,ServTypeId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv2Type.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjTplInfo,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjTplInfo,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjTplInfo,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjTplItem,Id,是,是,否,bigint,int,第三批转 int,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_FinsCg_BjTplItem,CgBjTplId,否,否,否,bigint,int,第三批转 int,LinkWinBzss.dbo.tb_FinsCg_BjTplInfo.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjTplItem,ServNameId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv3Name.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjTplItem,FeeItemId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Finis_FeeItem.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjTplItem,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsCg_BjTplItem,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjInfo,Id,是,是,否,bigint,int,第四批转 int,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_FinsXs_BjInfo,CustomerId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Customer.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjInfo,ServKindId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv1Kind.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjInfo,ServTypeId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv2Type.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjInfo,XsBjTplId,否,否,否,bigint,int,第三批转 int,LinkWinBzss.dbo.tb_FinsXs_BjTplInfo.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjInfo,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjInfo,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjItem,Id,是,是,否,bigint,int,第四批转 int,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_FinsXs_BjItem,XsBjInfoId,否,否,否,bigint,int,第四批转 int,LinkWinBzss.dbo.tb_FinsXs_BjInfo.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjItem,ServTypeId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv2Type.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjItem,ServNameId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv3Name.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjItem,FeeItemId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Finis_FeeItem.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjItem,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjItem,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjTplInfo,Id,是,是,否,bigint,int,第三批转 int,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_FinsXs_BjTplInfo,ServKindId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv1Kind.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjTplInfo,ServTypeId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv2Type.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjTplInfo,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjTplInfo,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjTplInfo,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjTplItem,Id,是,是,否,bigint,int,第三批转 int,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_FinsXs_BjTplItem,XsBjTplId,否,否,否,bigint,int,第三批转 int,LinkWinBzss.dbo.tb_FinsXs_BjTplInfo.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjTplItem,ServNameId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv3Name.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjTplItem,FeeItemId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Finis_FeeItem.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjTplItem,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_FinsXs_BjTplItem,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_Container,Id,是,是,否,bigint,bigint,保留,,2,0,,,,不适用,自增主键
+LinkWinBzss,tb_OdrHy_Container,OrderId,否,否,否,bigint,bigint,保留,LinkWinBzss.dbo.tb_Order_BaseInfo.Id,3,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_Container,CsReceiverId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_CsReceiver.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_Container,PickupSupplierId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Supplier.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_Container,YardId,否,否,是,bigint,int,第二批转 int,,0,0,,,,不适用,暂存堆场，按供应商选择
+LinkWinBzss,tb_OdrHy_Container,DeliverySupplierId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Supplier.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_Container,SignedUserId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_Container,ReturnYardId,否,否,是,bigint,int,第二批转 int,,0,0,,,,不适用,还柜堆场，按供应商选择
+LinkWinBzss,tb_OdrHy_Container,ReturnSupplierId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Supplier.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_Container,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_Container,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_Container,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_GoodsInfo,Id,是,是,否,bigint,bigint,保留,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_OdrHy_GoodsInfo,OrderId,否,否,否,bigint,bigint,保留,LinkWinBzss.dbo.tb_Order_BaseInfo.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_GoodsInfo,InvoiceId,否,否,是,bigint,bigint,保留,LinkWinBzss.dbo.tb_Order_Invoice.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_GoodsInfo,ContainerId,否,否,是,bigint,bigint,保留,LinkWinBzss.dbo.tb_OdrHy_Container.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_GoodsInfo,OriginCountryId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Base_Country.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_GoodsInfo,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_GoodsInfo,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_OdrHy_GoodsInfo,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_BaseInfo,Id,是,是,否,bigint,bigint,保留,,2,1,1,1,1,不适用,自增主键
+LinkWinBzss,tb_Order_BaseInfo,CustomerId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Customer.Id,1,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Order_BaseInfo,ServKindId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv1Kind.Id,1,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Order_BaseInfo,ServTypeId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv2Type.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Order_BaseInfo,ServNameId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv3Name.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Order_BaseInfo,XsBjInfoId,否,否,是,bigint,int,第四批转 int,LinkWinBzss.dbo.tb_FinsXs_BjInfo.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_BaseInfo,SalesId,否,否,是,bigint,int,第二批转 int,,0,1,,,,不适用,由客户 SaleManId 带入
+LinkWinBzss,tb_Order_BaseInfo,OperatorId,否,否,是,bigint,int,第二批转 int,,0,1,,,,不适用,由客户 MercherId 带入
+LinkWinBzss,tb_Order_BaseInfo,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Order_BaseInfo,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_BaseInfo,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_Invoice,Id,是,是,否,bigint,bigint,保留,,2,0,,,,不适用,自增主键
+LinkWinBzss,tb_Order_Invoice,OrderId,否,否,否,bigint,bigint,保留,LinkWinBzss.dbo.tb_Order_BaseInfo.Id,2,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_Invoice,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_Invoice,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_Invoice,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceAttn,Id,是,是,否,bigint,bigint,保留,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_Order_ServiceAttn,OrderId,否,否,否,bigint,bigint,保留,LinkWinBzss.dbo.tb_Order_BaseInfo.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceAttn,ContainerId,否,否,是,bigint,bigint,保留,LinkWinBzss.dbo.tb_OdrHy_Container.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceAttn,InvoiceId,否,否,是,bigint,bigint,保留,LinkWinBzss.dbo.tb_Order_Invoice.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceAttn,ServItemAttnId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv4ItemAttn.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceAttn,OssFileId,否,否,是,bigint,bigint,保留,LinkWinFile.dbo.tb_File_FormFile.Id,0,0,,,,无正值,经 vw_File_FormFile 关联文件
+LinkWinBzss,tb_Order_ServiceAttn,AuditorId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceAttn,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceAttn,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceAttn,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceCost,Id,是,是,否,bigint,bigint,保留,,1,0,,,,不适用,自增主键
+LinkWinBzss,tb_Order_ServiceCost,OrderId,否,否,否,bigint,bigint,保留,LinkWinBzss.dbo.tb_Order_BaseInfo.Id,1,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceCost,ContainerId,否,否,是,bigint,bigint,保留,LinkWinBzss.dbo.tb_OdrHy_Container.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceCost,ServItemCostId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Serv4ItemCost.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceCost,FeeItemId,否,否,否,bigint,int,转 int,LinkWinBzss.dbo.tb_Finis_FeeItem.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceCost,CustomerId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Customer.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceCost,SupplierId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Supplier.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceCost,XsBjItemId,否,否,是,bigint,int,第四批转 int,LinkWinBzss.dbo.tb_FinsXs_BjItem.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceCost,CgBjItemId,否,否,是,bigint,int,第四批转 int,LinkWinBzss.dbo.tb_FinsCg_BjItem.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceCost,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceCost,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_ServiceCost,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_TrackingInfo,Id,是,是,否,bigint,bigint,保留,,1,1,1,1,1,不适用,自增主键
+LinkWinBzss,tb_Order_TrackingInfo,OrderId,否,否,否,bigint,bigint,保留,LinkWinBzss.dbo.tb_Order_BaseInfo.Id,2,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Order_TrackingInfo,ContainerId,否,否,是,bigint,bigint,保留,LinkWinBzss.dbo.tb_OdrHy_Container.Id,2,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_TrackingInfo,OperatorId,否,否,是,bigint,int,第二批转 int,,0,1,1,1,,不适用,当前登录用户
+LinkWinBzss,tb_Order_TrackingInfo,RequestId,否,否,是,nvarchar,nvarchar,保留,,1,1,,,,不适用,非整数标识，不参与缩窄
+LinkWinBzss,tb_Order_TrackingInfo,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinBzss,tb_Order_TrackingInfo,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_TrackingInfo,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_Waybill,OrderId,是,否,否,bigint,bigint,保留,LinkWinBzss.dbo.tb_Order_BaseInfo.Id,1,0,,,,无正值,自增主键
+LinkWinBzss,tb_Order_Waybill,CarrierId,否,否,是,bigint,int,第二批转 int,,0,0,,,,不适用,船公司，按供应商选择
+LinkWinBzss,tb_Order_Waybill,OriginPortId,否,否,是,bigint,int,第二批转 int,,0,0,,,,不适用,起运港编号，保留数字输入
+LinkWinBzss,tb_Order_Waybill,DestPortId,否,否,是,bigint,int,第二批转 int,,0,0,,,,不适用,目的港编号，保留数字输入
+LinkWinBzss,tb_Order_Waybill,CustomsPortId,否,否,是,bigint,int,第二批转 int,,0,0,,,,不适用,清关口岸，沿用 vw_Base_SuppCustPort
+LinkWinBzss,tb_Order_Waybill,ConsigneeId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Consignee.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_Waybill,BrokerId,否,否,是,bigint,int,转 int,LinkWinBzss.dbo.tb_Base_Supplier.Id,0,0,,,,无正值,外包清关供应商
+LinkWinBzss,tb_Order_Waybill,CreatorId,否,否,否,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_Waybill,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinBzss,tb_Order_Waybill,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,0,,,,无正值,按字段语义推定
+LinkWinFile,tb_File_Bucket,Id,是,是,否,int,int,保留,,1,1,3,3,5,不适用,自增主键
+LinkWinFile,tb_File_Bucket,CreatorId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,1,1,,无未匹配行,按字段语义推定
+LinkWinFile,tb_File_Bucket,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinFile,tb_File_Bucket,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,1,,,,无正值,按字段语义推定
+LinkWinFile,tb_File_FileArea,Id,是,是,否,int,int,保留,,1,2,1,2,2,不适用,自增主键
+LinkWinFile,tb_File_FileArea,BucketId,否,否,是,int,int,保留,LinkWinFile.dbo.tb_File_Bucket.Id,1,2,3,3,,无未匹配行,按字段语义推定
+LinkWinFile,tb_File_FileArea,CreatorId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,1,1,,无未匹配行,按字段语义推定
+LinkWinFile,tb_File_FileArea,UpdaterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,1,1,,无未匹配行,按字段语义推定
+LinkWinFile,tb_File_FileArea,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,2,,,,无正值,按字段语义推定
+LinkWinFile,tb_File_FormFile,Id,是,是,否,bigint,bigint,保留,,1,4,5,8,8,不适用,自增主键
+LinkWinFile,tb_File_FormFile,FileAreaId,否,否,是,int,int,保留,LinkWinFile.dbo.tb_File_FileArea.Id,0,4,1,2,,无未匹配行,按字段语义推定
+LinkWinFile,tb_File_FormFile,OwnerId,否,否,是,bigint,bigint,保留,,0,4,1,1,,不适用,多种业务单据共用，保留 bigint
+LinkWinFile,tb_File_FormFile,DeleterId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,0,4,,,,无正值,按字段语义推定
+LinkWinFile,tb_File_UploadChunk,Id,是,是,否,bigint,bigint,保留,,1,0,,,,不适用,自增主键
+LinkWinFile,tb_File_UploadChunk,SessionId,否,否,否,bigint,bigint,保留,LinkWinFile.dbo.tb_File_UploadSession.Id,0,0,,,,无正值,按字段语义推定
+LinkWinFile,tb_File_UploadSession,Id,是,是,否,bigint,bigint,保留,,1,0,,,,不适用,自增主键
+LinkWinFile,tb_File_UploadSession,OssUploadId,否,否,否,nvarchar,nvarchar,保留,,0,0,,,,不适用,非整数标识，不参与缩窄
+LinkWinFile,tb_File_UploadSession,BucketId,否,否,否,int,int,保留,LinkWinFile.dbo.tb_File_Bucket.Id,0,0,,,,无正值,按字段语义推定
+LinkWinFile,tb_File_UploadSession,OwnerId,否,否,是,bigint,bigint,保留,,0,0,,,,不适用,多种业务单据共用，保留 bigint
+LinkWinLogs,tb_Logs_Access,Id,是,是,否,bigint,bigint,保留,,7,4698,1,4698,4698,不适用,自增主键
+LinkWinLogs,tb_Logs_Access,EventId,否,否,否,uniqueidentifier,uniqueidentifier,保留,,1,4698,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Access,TraceId,否,否,否,varchar,varchar,保留,,1,4698,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Access,AppsId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_AppsInfo.Id,1,4698,1,2,,无未匹配行,按字段语义推定
+LinkWinLogs,tb_Logs_Access,UserId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,1,4698,1,1,,无未匹配行,按字段语义推定
+LinkWinLogs,tb_Logs_Access,SessionId,否,否,是,uniqueidentifier,uniqueidentifier,保留,,0,4698,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_DataChange,Id,是,是,否,bigint,bigint,保留,,5,42,1,42,42,不适用,自增主键
+LinkWinLogs,tb_Logs_DataChange,EventId,否,否,否,uniqueidentifier,uniqueidentifier,保留,,1,42,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_DataChange,TraceId,否,否,否,varchar,varchar,保留,,1,42,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_DataChange,AppsId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_AppsInfo.Id,1,42,1,2,,无未匹配行,按字段语义推定
+LinkWinLogs,tb_Logs_DataChange,UserId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,1,42,1,1,,无未匹配行,按字段语义推定
+LinkWinLogs,tb_Logs_DataChange,SessionId,否,否,是,uniqueidentifier,uniqueidentifier,保留,,0,42,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_DataChange,RecordId,否,否,是,nvarchar,nvarchar,保留,,0,42,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Exception,Id,是,是,否,bigint,bigint,保留,,5,38,1,38,38,不适用,自增主键
+LinkWinLogs,tb_Logs_Exception,EventId,否,否,否,uniqueidentifier,uniqueidentifier,保留,,1,38,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Exception,TraceId,否,否,否,varchar,varchar,保留,,1,38,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Exception,AppsId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_AppsInfo.Id,1,38,1,2,,无未匹配行,按字段语义推定
+LinkWinLogs,tb_Logs_Exception,UserId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,1,38,1,1,,无未匹配行,按字段语义推定
+LinkWinLogs,tb_Logs_Exception,SessionId,否,否,是,uniqueidentifier,uniqueidentifier,保留,,0,38,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Login,Id,是,是,否,bigint,bigint,保留,,5,271,1,271,271,不适用,自增主键
+LinkWinLogs,tb_Logs_Login,EventId,否,否,否,uniqueidentifier,uniqueidentifier,保留,,1,271,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Login,TraceId,否,否,否,varchar,varchar,保留,,1,271,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Login,AppsId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_AppsInfo.Id,1,271,1,2,,无未匹配行,按字段语义推定
+LinkWinLogs,tb_Logs_Login,UserId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,1,271,1,1,,无未匹配行,按字段语义推定
+LinkWinLogs,tb_Logs_Login,SessionId,否,否,是,uniqueidentifier,uniqueidentifier,保留,,0,271,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Operation,Id,是,是,否,bigint,bigint,保留,,5,291,1,291,291,不适用,自增主键
+LinkWinLogs,tb_Logs_Operation,EventId,否,否,否,uniqueidentifier,uniqueidentifier,保留,,1,291,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Operation,TraceId,否,否,否,varchar,varchar,保留,,1,291,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Operation,AppsId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_AppsInfo.Id,1,291,1,2,,无未匹配行,按字段语义推定
+LinkWinLogs,tb_Logs_Operation,UserId,否,否,是,bigint,int,转 int,LinkWinBase.dbo.tb_Auth_User.Id,1,291,1,1,,无未匹配行,按字段语义推定
+LinkWinLogs,tb_Logs_Operation,SessionId,否,否,是,uniqueidentifier,uniqueidentifier,保留,,0,291,,,,不适用,非整数标识，不参与缩窄
+LinkWinLogs,tb_Logs_Operation,BusinessId,否,否,是,nvarchar,nvarchar,保留,,0,291,,,,不适用,非整数标识，不参与缩窄

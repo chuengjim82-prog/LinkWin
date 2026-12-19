@@ -19,7 +19,7 @@ public partial class Serv3NameService : IServ3NameService
         _kinds = kinds;
     }
 
-    public async Task<Serv3NameDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<Serv3NameDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<Serv3NameDto>();
@@ -35,7 +35,7 @@ public partial class Serv3NameService : IServ3NameService
         };
     }
 
-    public async Task<long> CreateAsync(Serv3NameCreateDto dto)
+    public async Task<int> CreateAsync(Serv3NameCreateDto dto)
     {
         await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
         var product = dto.Adapt<Serv3Name>();
@@ -44,7 +44,7 @@ public partial class Serv3NameService : IServ3NameService
             : await _repo.InsertAsync(product);
     }
 
-    public async Task UpdateAsync(long id, Serv3NameUpdateDto dto)
+    public async Task UpdateAsync(int id, Serv3NameUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
@@ -59,13 +59,13 @@ public partial class Serv3NameService : IServ3NameService
             await _repo.UpdateAsync(e, before);
     }
 
-    public async Task DeleteAsync(long id)
+    public async Task DeleteAsync(int id)
     {
         await RequireNoCompositionAsync(id);
         await _repo.SoftDeleteAsync(id);
     }
 
-    private async Task RequireNoCompositionAsync(long id)
+    private async Task RequireNoCompositionAsync(int id)
     {
         if (await _repo.HasCompositionAsync(id))
             throw new BusinessException("产品已配置服务组成，无法删除或更换业务类型");

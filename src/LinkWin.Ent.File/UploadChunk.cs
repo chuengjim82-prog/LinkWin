@@ -1,13 +1,11 @@
+using LinkWin.Entity;
 using FreeSql.DataAnnotations;
 
 namespace LinkWin.Ent.File;
 
 [Table(Name = "tb_File_UploadChunk")]
-public class UploadChunk
+public class UploadChunk : EntityBase<long>
 {
-    [Column(IsPrimary = true, IsIdentity = true)]
-    public long Id { get; set; }
-
     public long SessionId { get; set; }
 
     public int PartNumber { get; set; }

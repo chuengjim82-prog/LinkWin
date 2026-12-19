@@ -27,6 +27,7 @@ public class LangAreaInputValidator : AbstractValidator<LangAreaInput>
 {
     public LangAreaInputValidator()
     {
+        RuleFor(x => x.AreaType).IsInEnum().WithMessage("请选择有效的模块类型");
         RuleFor(x => x.AppsId).GreaterThanOrEqualTo(0);
         RuleFor(x => x.ParentId).GreaterThanOrEqualTo(0);
         RuleFor(x => x.AreaCode).NotEmpty().MaximumLength(50).Matches(@"^[A-Za-z0-9_.-]+$");

@@ -19,35 +19,35 @@ public class LanguageAdminController(ILanguageAdminService service) : Controller
         service.TextsAsync(query, ct);
 
     [HttpPost("languages")]
-    public Task<long> CreateLanguage([FromBody] LanguageInput input, CancellationToken ct) =>
+    public Task<int> CreateLanguage([FromBody] LanguageInput input, CancellationToken ct) =>
         service.LanguageAsync(0, input, ct);
 
-    [HttpPut("languages/{id:long:min(1)}")]
-    public Task<long> UpdateLanguage(long id, [FromBody] LanguageInput input, CancellationToken ct) =>
+    [HttpPut("languages/{id:int:min(1)}")]
+    public Task<int> UpdateLanguage(int id, [FromBody] LanguageInput input, CancellationToken ct) =>
         service.LanguageAsync(id, input, ct);
 
-    [HttpDelete("languages/{id:long:min(1)}")]
-    public Task<long> DeleteLanguage(long id, CancellationToken ct) => service.LanguageAsync(id, null, ct);
+    [HttpDelete("languages/{id:int:min(1)}")]
+    public Task<int> DeleteLanguage(int id, CancellationToken ct) => service.LanguageAsync(id, null, ct);
 
     [HttpPost("lang-areas")]
-    public Task<long> CreateArea([FromBody] LangAreaInput input, CancellationToken ct) =>
+    public Task<int> CreateArea([FromBody] LangAreaInput input, CancellationToken ct) =>
         service.AreaAsync(0, input, ct);
 
-    [HttpPut("lang-areas/{id:long:min(1)}")]
-    public Task<long> UpdateArea(long id, [FromBody] LangAreaInput input, CancellationToken ct) =>
+    [HttpPut("lang-areas/{id:int:min(1)}")]
+    public Task<int> UpdateArea(int id, [FromBody] LangAreaInput input, CancellationToken ct) =>
         service.AreaAsync(id, input, ct);
 
-    [HttpDelete("lang-areas/{id:long:min(1)}")]
-    public Task<long> DeleteArea(long id, CancellationToken ct) => service.AreaAsync(id, null, ct);
+    [HttpDelete("lang-areas/{id:int:min(1)}")]
+    public Task<int> DeleteArea(int id, CancellationToken ct) => service.AreaAsync(id, null, ct);
 
     [HttpPost("lang-texts")]
-    public Task<long> CreateText([FromBody] LangTextInput input, CancellationToken ct) =>
+    public Task<int> CreateText([FromBody] LangTextInput input, CancellationToken ct) =>
         service.TextAsync(0, input, ct);
 
-    [HttpPut("lang-texts/{id:long:min(1)}")]
-    public Task<long> UpdateText(long id, [FromBody] LangTextInput input, CancellationToken ct) =>
+    [HttpPut("lang-texts/{id:int:min(1)}")]
+    public Task<int> UpdateText(int id, [FromBody] LangTextInput input, CancellationToken ct) =>
         service.TextAsync(id, input, ct);
 
-    [HttpDelete("lang-texts/{id:long:min(1)}")]
-    public Task<long> DeleteText(long id, CancellationToken ct) => service.TextAsync(id, null, ct);
+    [HttpDelete("lang-texts/{id:int:min(1)}")]
+    public Task<int> DeleteText(int id, CancellationToken ct) => service.TextAsync(id, null, ct);
 }

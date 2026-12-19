@@ -2,8 +2,8 @@ namespace LinkWin.Dtos.Bzss.Base;
 
 public class ConsigneeNoCreateDto
 {
-    public long ConsigneeId { get; set; }
-    public long CustPortId { get; set; }
+    public int ConsigneeId { get; set; }
+    public int CustPortId { get; set; }
     public string AuthzNo { get; set; } = "";
     public DateTime BegDate { get; set; }
     public DateTime EndDate { get; set; }

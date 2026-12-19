@@ -120,8 +120,8 @@ export const labels: Record<string, string> = {
   ServName: '产品服务',
   ServTypeId: '业务子类',
   ServNameId: '产品服务',
-  OrderDate: '委托日期',
-  CustomerRefNo: '客户参考号',
+  OrderDate: '订单日期',
+  CsRefNo: '客户参考号',
   SalesId: '销售人员 ID',
   OperatorId: '操作人员 ID',
   Remark: '备注',
@@ -136,7 +136,7 @@ export const labels: Record<string, string> = {
   GoodsLineCount: '商品行数',
   WaybillNo: '提单号',
   BookingNo: '订舱号',
-  CarrierId: '船公司 ID',
+  CarrierId: '船公司',
   Vessel: '船名',
   VoyageNo: '航次',
   OriginPortId: '起运港 ID',
@@ -209,7 +209,7 @@ export const labels: Record<string, string> = {
   ReceiverPhone: '收件电话',
   LastReturnDay: '最迟还柜日',
   PickedUpAt: '实际提柜',
-  YardId: '暂存堆场 ID',
+  YardId: '暂存堆场',
   StorageInTime: '入场时间',
   StorageRemark: '暂存说明',
   StorageOutTime: '出场时间',
@@ -219,7 +219,7 @@ export const labels: Record<string, string> = {
   SignedBy: '签收人',
   SignedRemark: '签收说明',
   NeedReturn: '需要还柜',
-  ReturnYardId: '还柜堆场 ID',
+  ReturnYardId: '还柜堆场',
   ReturnedTime: '还柜时间',
   ReturnedRemark: '还柜备注',
   ClosedAt: '完结时间',
@@ -253,7 +253,7 @@ for (const [prefix, name] of Object.entries({ Pickup: '提柜', Delivery: '派�
     labels[prefix + key] = name + label
 }
 export const fields: Record<string, string> = {
-  create: 'CustomerId* OrderDate* ServTypeId* ServNameId* CustomerRefNo SalesId OperatorId Remark',
+  create: 'CustomerId* OrderDate* ServTypeId* ServNameId* CsRefNo Remark',
   bill: 'WaybillNo* BookingNo CarrierId Vessel VoyageNo CustomsPortId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt OriginPortId DestPortId ShipperName ShipperAddress ConsigneeId ConsigneeName ConsigneeAddress VatNo Packages GrossWeight Volume Remark',
   invoice:
     'InvoiceNo* InvoiceDate Exporter BussType TransType DealDetails Currency* TtlAmount IsPaymentVoucher Remark',
@@ -366,7 +366,11 @@ export const choices: Record<string, [Value, string][]> = {
   ]
 }
 export function source(key: string, o: Options, d?: Detail) {
-  if (key.endsWith('SupplierId') || key === 'BrokerId') return o.suppliers
+  if (
+    key.endsWith('SupplierId') ||
+    ['BrokerId', 'CarrierId', 'YardId', 'ReturnYardId'].includes(key)
+  )
+    return o.suppliers
   return (
     {
       CustomerId: o.customers,

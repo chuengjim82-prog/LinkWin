@@ -16,7 +16,7 @@ public partial class CrudRoleUserService : ICrudRoleUserService
         _repo = repo;
     }
 
-    public async Task<CrudRoleUserDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<CrudRoleUserDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<CrudRoleUserDto>();
@@ -32,10 +32,10 @@ public partial class CrudRoleUserService : ICrudRoleUserService
         };
     }
 
-    public Task<long> CreateAsync(CrudRoleUserCreateDto dto)
+    public Task<int> CreateAsync(CrudRoleUserCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<CrudRoleUser>());
 
-    public async Task UpdateAsync(long id, CrudRoleUserUpdateDto dto)
+    public async Task UpdateAsync(int id, CrudRoleUserUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -44,5 +44,5 @@ public partial class CrudRoleUserService : ICrudRoleUserService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

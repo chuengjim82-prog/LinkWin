@@ -19,7 +19,7 @@ public partial class Serv4ItemService : IServ4ItemService
         _kinds = kinds;
     }
 
-    public async Task<Serv4ItemDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<Serv4ItemDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<Serv4ItemDto>();
@@ -35,13 +35,13 @@ public partial class Serv4ItemService : IServ4ItemService
         };
     }
 
-    public async Task<long> CreateAsync(Serv4ItemCreateDto dto)
+    public async Task<int> CreateAsync(Serv4ItemCreateDto dto)
     {
         await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
         return await _repo.InsertAsync(dto.Adapt<Serv4Item>());
     }
 
-    public async Task UpdateAsync(long id, Serv4ItemUpdateDto dto)
+    public async Task UpdateAsync(int id, Serv4ItemUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
@@ -52,13 +52,13 @@ public partial class Serv4ItemService : IServ4ItemService
         await _repo.UpdateAsync(e, before);
     }
 
-    public async Task DeleteAsync(long id)
+    public async Task DeleteAsync(int id)
     {
         await RequireNoCompositionAsync(id);
         await _repo.SoftDeleteAsync(id);
     }
 
-    private async Task RequireNoCompositionAsync(long id)
+    private async Task RequireNoCompositionAsync(int id)
     {
         if (await _repo.HasCompositionAsync(id))
             throw new BusinessException("基础服务已被产品引用，无法删除、改编码或更换业务类型");

@@ -1,13 +1,11 @@
+using LinkWin.Entity;
 using FreeSql.DataAnnotations;
 
 namespace LinkWin.Ent.File;
 
 [Table(Name = "tb_File_UploadSession")]
-public class UploadSession
+public class UploadSession : EntityBase<long>
 {
-    [Column(IsPrimary = true, IsIdentity = true)]
-    public long Id { get; set; }
-
     [Column(StringLength = 64, IsNullable = false)]
     public string SessionKey { get; set; } = "";
 

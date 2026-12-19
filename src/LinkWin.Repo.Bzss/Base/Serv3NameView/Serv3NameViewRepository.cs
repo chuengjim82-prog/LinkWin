@@ -5,14 +5,14 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class Serv3NameViewRepository : RepositoryBase<Serv3NameView>, IServ3NameViewRepository
+public partial class Serv3NameViewRepository : RepositoryBase<Serv3NameView, int>, IServ3NameViewRepository
 {
     public Serv3NameViewRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Serv3NameView?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<Serv3NameView?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 
     public async Task<(long total, List<Serv3NameView> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {

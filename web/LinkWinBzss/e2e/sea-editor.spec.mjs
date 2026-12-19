@@ -50,6 +50,7 @@ test('整单编辑保留输入、新柜分配、失败重试和待预报权限',
           RowVer: 'v1',
           OrderDate: '2026-12-19',
           CustomerId: 1,
+          CsRefNo: 'REF-001',
           ServTypeId: 2,
           ServNameId: 3
         },
@@ -70,6 +71,9 @@ test('整单编辑保留输入、新柜分配、失败重试和待预报权限',
   const dialog = page.getByRole('dialog')
   await page.goto('/sea-orders')
   await click('编辑')
+  const reference = page.getByLabel('客户参考号', { exact: true })
+  await expect(reference).toHaveValue('REF-001')
+  await reference.fill('REF-002')
   await click('提单信息')
   await page.getByLabel('提单号', { exact: true }).fill('BL-123')
   await click('商业发票')
@@ -97,6 +101,7 @@ test('整单编辑保留输入、新柜分配、失败重试和待预报权限',
   expect(requests[1]).toMatchObject({
     orderId: 6,
     rowVer: 'v1',
+    values: { CsRefNo: 'REF-002' },
     bill: { WaybillNo: 'BL-123' },
     invoice: { InvoiceNo: 'INV-123', Currency: 'USD' },
     boxes: [{ key: -1, values: { ContainerNo: 'TEMP01' } }],

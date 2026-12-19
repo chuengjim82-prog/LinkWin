@@ -40,6 +40,7 @@ public class RepositoryGenerator
     string BuildImplementation(TableInfo t)
     {
         var dbKey = Target.DbKey;
+        var idType = TypeMapper.IdClrType(t);
         var sb = new StringBuilder();
         sb.AppendLine("using FreeSql;");
         sb.AppendLine("using Microsoft.Extensions.DependencyInjection;");
@@ -49,18 +50,15 @@ public class RepositoryGenerator
         sb.AppendLine($"namespace {Target.RepositoryNamespace}.{t.Module};");
         sb.AppendLine();
 
-        sb.AppendLine($"public partial class {t.EntityName}Repository : RepositoryBase<{t.EntityName}>, I{t.EntityName}Repository");
+        sb.AppendLine($"public partial class {t.EntityName}Repository : RepositoryBase<{t.EntityName}, {idType}>, I{t.EntityName}Repository");
         sb.AppendLine("{");
         sb.AppendLine($"    public {t.EntityName}Repository(");
         sb.AppendLine($"        [FromKeyedServices({dbKey})] IFreeSql fsql,");
         sb.AppendLine("        ICurrentUser currentUser)");
         sb.AppendLine("        : base(fsql, currentUser) { }");
         sb.AppendLine();
-        var idType = TypeMapper.IdClrType(t);
         sb.AppendLine($"    public Task<{t.EntityName}?> GetAsync({idType} id, CancellationToken ct = default) => GetByIdAsync(id, ct);");
-        sb.AppendLine(idType == "long"
-            ? $"    public Task<long> InsertAsync({t.EntityName} entity) => InsertEntityAsync(entity);"
-            : $"    public async Task<{idType}> InsertAsync({t.EntityName} entity) => ({idType})await InsertEntityAsync(entity);");
+        sb.AppendLine($"    public Task<{idType}> InsertAsync({t.EntityName} entity) => InsertEntityAsync(entity);");
         sb.AppendLine($"    public Task<int> UpdateAsync({t.EntityName} entity, {t.EntityName}? before = null) => UpdateEntityAsync(entity, before);");
         sb.AppendLine($"    public Task<int> SoftDeleteAsync({idType} id) => SoftDeleteByIdAsync(id);");
         sb.AppendLine(BuildPlainPageAsync(t));
@@ -98,7 +96,7 @@ public class RepositoryGenerator
             // 只有数字关联键的表仍应处理关键字，避免返回未过滤的全表。
             sb.AppendLine("        if (kw != null)");
             sb.AppendLine("        {");
-            sb.AppendLine("            if (!long.TryParse(kw, out var id)) return (0, new());");
+            sb.AppendLine($"            if (!{TypeMapper.IdClrType(t)}.TryParse(kw, out var id)) return (0, new());");
             sb.AppendLine("            select = select.Where(x => x.Id == id);");
             sb.AppendLine("        }");
         }

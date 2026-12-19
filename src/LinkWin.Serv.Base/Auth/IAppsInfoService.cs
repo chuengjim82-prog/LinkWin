@@ -6,9 +6,9 @@ namespace LinkWin.Serv.Base.Auth;
 
 public partial interface IAppsInfoService : IService
 {
-    Task<AppsInfoDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<AppsInfoDto?> GetAsync(int id, CancellationToken ct = default);
     Task<PagedResult<AppsInfoDto>> PageAsync(AppsInfoQueryDto q, CancellationToken ct = default);
-    Task<long> CreateAsync(AppsInfoCreateDto dto);
-    Task UpdateAsync(long id, AppsInfoUpdateDto dto);
-    Task DeleteAsync(long id);
+    Task<int> CreateAsync(AppsInfoCreateDto dto);
+    Task UpdateAsync(int id, AppsInfoUpdateDto dto);
+    Task DeleteAsync(int id);
 }

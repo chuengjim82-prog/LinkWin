@@ -6,14 +6,14 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsigneeRepository
+public partial class ConsigneeRepository : RepositoryBase<Consignee, int>, IConsigneeRepository
 {
     public ConsigneeRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Consignee?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<Consignee?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<int> UpdateAsync(Consignee entity, Consignee? before = null) => UpdateEntityAsync(entity, before);
 
     public async Task<(long total, List<Consignee> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
@@ -38,7 +38,7 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
         return (total, items);
     }
 
-    public async Task<long> InsertWithFilesAsync(Consignee entity, IReadOnlyList<string> attnTypes)
+    public async Task<int> InsertWithFilesAsync(Consignee entity, IReadOnlyList<string> attnTypes)
     {
         using var unit = Fsql.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();
@@ -47,7 +47,7 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
         entity.CreatorId = Current.UserId;
         entity.CreatorNic = Current.UserNic;
         entity.CreateTime = now;
-        var id = await Fsql.Insert(entity).WithTransaction(tx).ExecuteIdentityAsync();
+        var id = checked((int)await Fsql.Insert(entity).WithTransaction(tx).ExecuteIdentityAsync());
         var rows = attnTypes.Select(type => new ConsigneeCr
         {
             ConsigneeId = id,
@@ -66,7 +66,7 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
         return id;
     }
 
-    public async Task<int> SoftDeleteAsync(long id)
+    public async Task<int> SoftDeleteAsync(int id)
     {
         using var unit = Fsql.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();
@@ -110,7 +110,7 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
         return 1;
     }
 
-    public Task<List<ConsigneeCr>> ListFilesAsync(IReadOnlyCollection<long> consigneeIds, CancellationToken ct = default)
+    public Task<List<ConsigneeCr>> ListFilesAsync(IReadOnlyCollection<int> consigneeIds, CancellationToken ct = default)
     {
         if (consigneeIds.Count == 0) return Task.FromResult(new List<ConsigneeCr>());
         return Fsql.Select<ConsigneeCr>()
@@ -119,7 +119,7 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
             .ToListAsync(ct);
     }
 
-    public async Task<ConsigneeCr?> GetFileAsync(long id)
+    public async Task<ConsigneeCr?> GetFileAsync(int id)
         => await Fsql.Select<ConsigneeCr>().Where(x => x.Id == id && !x.IsDeleted).FirstAsync();
 
     public async Task BindFileAsync(ConsigneeCr entity)

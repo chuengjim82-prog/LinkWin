@@ -189,7 +189,10 @@ function SessionLayout() {
               chain.length > 1 ? chain.map((node) => ({ title: node.menuName })) : undefined
             }
           />
-          <Content className={styles.content}>
+          <Content
+            className={styles.content}
+            data-dashboard={location.pathname === '/home' || undefined}
+          >
             <PageErrorBoundary resetKey={`${session.revision}:${location.key}`}>
               <Suspense
                 fallback={<Spin size="large" style={{ display: 'block', margin: '100px auto' }} />}

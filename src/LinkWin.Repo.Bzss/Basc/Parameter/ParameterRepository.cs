@@ -5,17 +5,17 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Basc;
 
-public partial class ParameterRepository : RepositoryBase<Parameter>, IParameterRepository
+public partial class ParameterRepository : RepositoryBase<Parameter, int>, IParameterRepository
 {
     public ParameterRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Parameter?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(Parameter entity) => InsertEntityAsync(entity);
+    public Task<Parameter?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(Parameter entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Parameter entity, Parameter? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<Parameter> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {

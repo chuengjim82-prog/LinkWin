@@ -5,9 +5,9 @@ namespace LinkWin.Repo.Base.Auth;
 
 public partial interface IBaseRoleRepository : IRepository
 {
-    Task<BaseRole?> GetAsync(long id, CancellationToken ct = default);
+    Task<BaseRole?> GetAsync(int id, CancellationToken ct = default);
     Task<(long total, List<BaseRole> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default);
-    Task<long> InsertAsync(BaseRole entity);
+    Task<int> InsertAsync(BaseRole entity);
     Task<int> UpdateAsync(BaseRole entity, BaseRole? before = null);
-    Task<int> SoftDeleteAsync(long id);
+    Task<int> SoftDeleteAsync(int id);
 }

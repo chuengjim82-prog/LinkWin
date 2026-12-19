@@ -2,10 +2,10 @@ namespace LinkWin.Dtos.Bzss.Base;
 
 public class ConsigneeNoDto
 {
-    public long Id { get; set; }
-    public long ConsigneeId { get; set; }
+    public int Id { get; set; }
+    public int ConsigneeId { get; set; }
     public string? ConsigneeName { get; set; }
-    public long CustPortId { get; set; }
+    public int CustPortId { get; set; }
     public string? CustPortName { get; set; }
     public string AuthzNo { get; set; } = "";
     public DateTime BegDate { get; set; }

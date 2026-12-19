@@ -6,9 +6,9 @@ namespace LinkWin.Serv.Bzss.Base;
 
 public partial interface ICsReceiverService : IService
 {
-    Task<CsReceiverDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<CsReceiverDto?> GetAsync(int id, CancellationToken ct = default);
     Task<PagedResult<CsReceiverDto>> PageAsync(CsReceiverQueryDto q, CancellationToken ct = default);
-    Task<long> CreateAsync(CsReceiverCreateDto dto);
-    Task UpdateAsync(long id, CsReceiverUpdateDto dto);
-    Task DeleteAsync(long id);
+    Task<int> CreateAsync(CsReceiverCreateDto dto);
+    Task UpdateAsync(int id, CsReceiverUpdateDto dto);
+    Task DeleteAsync(int id);
 }

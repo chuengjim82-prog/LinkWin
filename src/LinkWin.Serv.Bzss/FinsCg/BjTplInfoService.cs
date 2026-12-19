@@ -22,7 +22,7 @@ public partial class BjTplInfoService : IBjTplInfoService
         _types = types;
     }
 
-    public async Task<BjTplInfoDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<BjTplInfoDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<BjTplInfoDto>();
@@ -42,13 +42,13 @@ public partial class BjTplInfoService : IBjTplInfoService
         };
     }
 
-    public async Task<long> CreateAsync(BjTplInfoCreateDto dto)
+    public async Task<int> CreateAsync(BjTplInfoCreateDto dto)
     {
         dto.ServTypeId = await BjServiceType.NormalizeAsync(_types, dto.ServKindId, dto.ServTypeId);
         return await _repo.InsertAsync(dto.Adapt<BjTplInfo>());
     }
 
-    public async Task UpdateAsync(long id, BjTplInfoUpdateDto dto)
+    public async Task UpdateAsync(int id, BjTplInfoUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.ServKindId != e.ServKindId && await _items.HasItemsAsync(id))
@@ -60,5 +60,5 @@ public partial class BjTplInfoService : IBjTplInfoService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

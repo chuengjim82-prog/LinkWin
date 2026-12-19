@@ -7,13 +7,13 @@ using LinkWin.Core.Entities;
 namespace LinkWin.Repository;
 
 /// <summary>仅供菜单和功能的层级写操作使用，校验快照与写入共享同一数据库事务。</summary>
-public sealed class HierarchySession<TEntity> where TEntity : class, IAuditEntity, new()
+public sealed class HierarchySession<TEntity> where TEntity : class, IAuditEntity<int>, IUpdateAudit, new()
 {
     private readonly IFreeSql _orm;
     private readonly DbTransaction _transaction;
     private readonly ICurrentUser _current;
     private readonly List<Action> _committed = new();
-    private Dictionary<long,object?> _before = new();
+    private Dictionary<int,object?> _before = new();
     public IReadOnlyList<TEntity> Items { get; }
 
     private HierarchySession(IFreeSql orm, DbTransaction transaction, ICurrentUser current, List<TEntity> items)
@@ -35,13 +35,13 @@ public sealed class HierarchySession<TEntity> where TEntity : class, IAuditEntit
         return result;
     }
 
-    public async Task<long> InsertAsync(TEntity entity)
+    public async Task<int> InsertAsync(TEntity entity)
     {
         entity.CreatorId = _current.UserId;
         entity.CreatorNic = _current.UserNic;
         entity.CreateTime = DateTime.UtcNow;
         entity.IsDeleted = false;
-        entity.Id = await _orm.Insert(entity).WithTransaction(_transaction).ExecuteIdentityAsync();
+        entity.Id = checked((int)await _orm.Insert(entity).WithTransaction(_transaction).ExecuteIdentityAsync());
         _committed.Add(()=>AuditChanges.Record(null,entity));
         return entity.Id;
     }

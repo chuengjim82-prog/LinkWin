@@ -6,22 +6,22 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class Serv3NameRepository : RepositoryBase<Serv3Name>, IServ3NameRepository
+public partial class Serv3NameRepository : RepositoryBase<Serv3Name, int>, IServ3NameRepository
 {
     public Serv3NameRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<bool> HasCompositionAsync(long id) =>
+    public Task<bool> HasCompositionAsync(int id) =>
         Fsql.Select<Services>().AnyAsync(x => !x.IsDeleted && x.ServNameId == id);
 
-    public Task<Serv3Name?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(Serv3Name entity) => InsertEntityAsync(entity);
+    public Task<Serv3Name?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(Serv3Name entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Serv3Name entity, Serv3Name? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
-    public async Task<long> SaveWithPartsAsync(Serv3Name product, Serv3Name? before, long[] ids)
+    public async Task<int> SaveWithPartsAsync(Serv3Name product, Serv3Name? before, int[] ids)
     {
         using var unit = Fsql.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();
@@ -31,7 +31,7 @@ public partial class Serv3NameRepository : RepositoryBase<Serv3Name>, IServ3Name
             product.CreatorId = Current.UserId;
             product.CreatorNic = Current.UserNic;
             product.CreateTime = now;
-            product.Id = await Fsql.Insert(product).WithTransaction(tx).ExecuteIdentityAsync();
+            product.Id = checked((int)await Fsql.Insert(product).WithTransaction(tx).ExecuteIdentityAsync());
         }
         else
         {
@@ -50,7 +50,7 @@ public partial class Serv3NameRepository : RepositoryBase<Serv3Name>, IServ3Name
         return product.Id;
     }
 
-    public async Task AppendPartsAsync(long productId, long[] ids)
+    public async Task AppendPartsAsync(int productId, int[] ids)
     {
         using var unit = Fsql.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();
@@ -66,11 +66,11 @@ public partial class Serv3NameRepository : RepositoryBase<Serv3Name>, IServ3Name
     }
 
     private async Task<Action> SavePartsAsync(System.Data.Common.DbTransaction tx, Serv3Name product,
-        long[] ids, bool appendOnly)
+        int[] ids, bool appendOnly)
     {
         var now = DateTime.UtcNow;
         var selected = ids.ToHashSet();
-        var ordered = new List<long>();
+        var ordered = new List<int>();
         if (ids.Length > 0)
         {
             ordered = await Fsql.Select<Serv4Item>().WithTransaction(tx)
@@ -130,10 +130,10 @@ public partial class Serv3NameRepository : RepositoryBase<Serv3Name>, IServ3Name
         };
     }
 
-    public async Task<(long total, List<Serv3Name> items)> PageAsync(int page, int size, string? keyword, long? servKindId, CancellationToken ct = default)
+    public async Task<(long total, List<Serv3Name> items)> PageAsync(int page, int size, string? keyword, int? servKindId, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
-        if (servKindId is long id)
+        if (servKindId is int id)
             select = select.Where(x => x.ServKindId == id);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)

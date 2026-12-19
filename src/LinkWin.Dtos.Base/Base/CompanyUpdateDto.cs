@@ -9,7 +9,7 @@ public class CompanyUpdateDto
     public string CrNumber { get; set; } = "";
     public string LegalMan { get; set; } = "";
     public DateTime RegDate { get; set; }
-    public long CountryId { get; set; }
+    public int CountryId { get; set; }
     public string CityName { get; set; } = "";
     public string Address { get; set; } = "";
     public string Phone { get; set; } = "";

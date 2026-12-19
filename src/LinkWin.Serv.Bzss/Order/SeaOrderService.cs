@@ -12,7 +12,7 @@ public sealed partial class SeaOrderService(SeaRepository db, ICurrentUser user,
         Invoice = "tb_Order_Invoice", Goods = "tb_OdrHy_GoodsInfo", Attachment = "tb_Order_ServiceAttn",
         Cost = "tb_Order_ServiceCost", Track = "tb_Order_TrackingInfo";
     const string AdminSql = "select Id from LinkWinBase.dbo.tb_Auth_User where Id=@uid and IsAdmin=1 and IsActived=1 and IsDeleted=0";
-    bool ConfiguredApprover => config.GetSection("SeaOrders:Approvers").Get<long[]>()?.Contains(user.UserId) == true;
+    bool ConfiguredApprover => config.GetSection("SeaOrders:Approvers").Get<int[]>()?.Contains(user.UserId) == true;
     async Task<bool> CanApprove() =>
         ConfiguredApprover || (await db.Query(AdminSql,
             new { uid = user.UserId })).Count == 1;
@@ -62,7 +62,7 @@ public sealed partial class SeaOrderService(SeaRepository db, ICurrentUser user,
         };
         var filter = " where 1=1";
         foreach (var key in new[] { "CustomerId", "CustomsPortId", "ServTypeId", "ServNameId" })
-            if (typeof(SeaSearch).GetProperty(key)!.GetValue(q) is long value)
+            if (typeof(SeaSearch).GetProperty(key)!.GetValue(q) is { } value)
             {
                 filter += $" and o.{key}=@{key}";
                 args[key] = value;
@@ -132,7 +132,7 @@ public sealed partial class SeaOrderService(SeaRepository db, ICurrentUser user,
 
     // The editor and command audit snapshots need the same business fields and version tokens.
     const string HeaderColumns = """
-        b.Id,b.OrderNo,b.OrderDate,b.CustomerId,b.CustomerRefNo,b.ServKindId,b.ServTypeId,b.ServNameId,
+        b.Id,b.OrderNo,b.OrderDate,b.CustomerId,b.CsRefNo,b.ServKindId,b.ServTypeId,b.ServNameId,
         b.XsBjInfoId,b.SalesId,b.OperatorId,b.Statusi,b.Status1,b.ClosedAt,b.Remark,b.RowVer
         """;
     const string BillColumns = """
@@ -177,7 +177,7 @@ public sealed partial class SeaOrderService(SeaRepository db, ICurrentUser user,
                 join dbo.tb_Base_Serv2Type t on t.Id=b.ServTypeId where b.Id=@id
                 """),
             ("parts", $"""
-                declare @product bigint = (select ServNameId from dbo.tb_Order_BaseInfo where Id=@id and IsDeleted=0);
+                declare @product int = (select ServNameId from dbo.tb_Order_BaseInfo where Id=@id and IsDeleted=0);
                 {PartsSql}
                 """),
             ("bill", $"select {BillColumns} from dbo.{Bill} where OrderId=@id and IsDeleted=0"),

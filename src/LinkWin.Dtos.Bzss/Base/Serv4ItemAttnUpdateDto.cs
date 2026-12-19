@@ -2,7 +2,7 @@ namespace LinkWin.Dtos.Bzss.Base;
 
 public class Serv4ItemAttnUpdateDto
 {
-    public long ServItemId { get; set; }
+    public int ServItemId { get; set; }
     public string FileNameEn { get; set; } = "";
     public string FileNameCn { get; set; } = "";
     public string AttnType { get; set; } = "";

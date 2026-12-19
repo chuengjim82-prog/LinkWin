@@ -2,9 +2,9 @@
 IF DB_NAME() <> N'LinkWinBase' THROW 51000,'Expected LinkWinBase',1;
 SET XACT_ABORT ON;
 BEGIN TRAN;
-DECLARE @app bigint=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BZSS' AND IsDeleted=0);
+DECLARE @app int=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BZSS' AND IsDeleted=0);
 IF @app IS NULL THROW 51001,'Missing BZSS app',1;
-DECLARE @parent bigint, @child bigint, @matches int;
+DECLARE @parent int, @child int, @matches int;
 SELECT @parent=MIN(Id), @matches=COUNT(*)
 FROM dbo.tb_Auth_CrudMenu WITH(UPDLOCK,HOLDLOCK)
 WHERE AppsId=@app AND IsDeleted=0

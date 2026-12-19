@@ -5,22 +5,22 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class Serv1KindRepository : RepositoryBase<Serv1Kind>, IServ1KindRepository
+public partial class Serv1KindRepository : RepositoryBase<Serv1Kind, int>, IServ1KindRepository
 {
     public Serv1KindRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public async Task<bool> HasChildrenAsync(long id) =>
+    public async Task<bool> HasChildrenAsync(int id) =>
         await Fsql.Select<Serv2Type>().AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||
         await Fsql.Select<Serv3Name>().AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||
         await Fsql.Select<Serv4Item>().AnyAsync(x => !x.IsDeleted && x.ServKindId == id);
 
-    public Task<Serv1Kind?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(Serv1Kind entity) => InsertEntityAsync(entity);
+    public Task<Serv1Kind?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(Serv1Kind entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Serv1Kind entity, Serv1Kind? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<Serv1Kind> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {

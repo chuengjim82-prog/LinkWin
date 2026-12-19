@@ -5,22 +5,22 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class CsReceiverRepository : RepositoryBase<CsReceiver>, ICsReceiverRepository
+public partial class CsReceiverRepository : RepositoryBase<CsReceiver, int>, ICsReceiverRepository
 {
     public CsReceiverRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<CsReceiver?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(CsReceiver entity)
+    public Task<CsReceiver?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(CsReceiver entity)
     {
         // 表要求更新人编号非空，新增时先记成当前用户。
         entity.UpdaterId = Current.UserId;
         return InsertEntityAsync(entity);
     }
     public Task<int> UpdateAsync(CsReceiver entity, CsReceiver? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<CsReceiver> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {

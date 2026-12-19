@@ -7,7 +7,7 @@ namespace LinkWin.Serv.Base.Auth;
 
 public partial class CrudInfoService
 {
-    public Task<long> CreateAsync(CrudInfoCreateDto dto)
+    public Task<int> CreateAsync(CrudInfoCreateDto dto)
         => _repo.WithHierarchyAsync(async session =>
         {
             HierarchyRules.ValidateParent(session.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, null)),
@@ -15,7 +15,7 @@ public partial class CrudInfoService
             return await session.InsertAsync(dto.Adapt<CrudInfo>());
         });
 
-    public Task UpdateAsync(long id, CrudInfoUpdateDto dto)
+    public Task UpdateAsync(int id, CrudInfoUpdateDto dto)
         => _repo.WithHierarchyAsync(async session =>
         {
             var current = session.Items.FirstOrDefault(x => x.Id == id)
@@ -27,7 +27,7 @@ public partial class CrudInfoService
             return await session.UpdateAsync(current);
         });
 
-    public Task DeleteAsync(long id)
+    public Task DeleteAsync(int id)
         => _repo.WithHierarchyAsync(async session =>
         {
             HierarchyRules.ValidateDelete(session.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, null)), id);

@@ -5,19 +5,19 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class Serv4ItemCostViewRepository : RepositoryBase<Serv4ItemCostView>, IServ4ItemCostViewRepository
+public partial class Serv4ItemCostViewRepository : RepositoryBase<Serv4ItemCostView, int>, IServ4ItemCostViewRepository
 {
     public Serv4ItemCostViewRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Serv4ItemCostView?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<Serv4ItemCostView?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 
-    public async Task<(long total, List<Serv4ItemCostView> items)> PageAsync(int page, int size, string? keyword, long? servItemId, CancellationToken ct = default)
+    public async Task<(long total, List<Serv4ItemCostView> items)> PageAsync(int page, int size, string? keyword, int? servItemId, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
-        if (servItemId is long id)
+        if (servItemId is int id)
             select = select.Where(x => x.ServItemId == id);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)

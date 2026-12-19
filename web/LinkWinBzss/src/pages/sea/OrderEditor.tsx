@@ -35,8 +35,8 @@ import css from './Editor.module.css'
 
 const groups = {
   create: [
-    ['委托信息', 'CustomerId OrderDate CustomerRefNo'],
-    ['业务安排', 'ServTypeId ServNameId SalesId OperatorId Remark']
+    ['委托信息', 'CustomerId OrderDate CsRefNo'],
+    ['业务安排', 'ServTypeId ServNameId Remark']
   ],
   bill: [
     [
@@ -219,6 +219,7 @@ export default function OrderEditor({
         <InputNumber
           {...props}
           min={integer ? 1 : 0}
+          max={k === 'OriginPortId' || k === 'DestPortId' ? 2147483647 : undefined}
           controls={false}
           precision={integer ? 0 : undefined}
           value={v == null ? null : Number(v)}
@@ -239,7 +240,7 @@ export default function OrderEditor({
       <Input
         {...props}
         allowClear
-        maxLength={k === 'Currency' ? 3 : 500}
+        maxLength={k === 'Currency' ? 3 : k === 'CsRefNo' ? 50 : 500}
         placeholder={k === 'Currency' ? 'SAR' : '请输入'}
         value={String(v ?? '')}
         onChange={(e) => set(k === 'Currency' ? e.target.value.toUpperCase() : e.target.value)}

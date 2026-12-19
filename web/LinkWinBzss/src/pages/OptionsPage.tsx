@@ -1,3 +1,5 @@
+import MultiLangText from '@shared/components/MultiLangText'
+import useLanguage from '@shared/i18n/useLanguage'
 import DataList from '@shared/components/DataList'
 import { servicePageAfterSave } from './serviceList'
 import { useEffectEvent, useLayoutEffect, useEffect, useRef, useState } from 'react'
@@ -18,10 +20,12 @@ export type OptionNames = {
   nameEn?: string | null
   nameAr?: string | null
 }
-export type OptionType = OptionNames & {
+export type OptionType = {
+  nameLtId?: number | null
+  names: Record<string, string | null>
   id: number
   kindCode: string
-  sortIdx: number
+  sortIndex: number
   remark?: string | null
   creatorNic?: string
   updaterNic?: string
@@ -67,9 +71,7 @@ function filterTypes(types: OptionType[], keyword: string) {
   const text = keyword.toLowerCase()
   return types.filter((type) =>
     [
-      type.nameCn,
-      type.nameEn,
-      type.nameAr,
+      ...Object.values(type.names),
       type.kindCode,
       type.remark,
       type.creatorNic,
@@ -144,13 +146,20 @@ function OptionMeta({ code, names }: { code: string; names: OptionNames }) {
   )
 }
 
+function useKindName() {
+  const { langCode, defaultCode } = useLanguage()
+  return (row: OptionType) =>
+    row.names[langCode] || row.names[defaultCode] || row.names.zh || row.kindCode
+}
+
 function optionValue(row: OptionType | OptionItem, field: string) {
   if (field === 'kindCode' || field === 'itemCode')
     return 'kindCode' in row ? row.kindCode : row.itemCode
-  if (field === 'sortIdx' || field === 'sortIndex')
-    return 'kindCode' in row ? row.sortIdx : row.sortIndex
-  if (field === 'nameCn' || field === 'nameEn' || field === 'nameAr' || field === 'remark')
-    return row[field]
+  if (field === 'sortIndex' || field === 'remark') return row[field]
+  if ('kindCode' in row) {
+    if (field === 'names')
+      return <MultiLangText value={row.names} mode="subtitle" empty={row.kindCode} />
+  } else if (field === 'nameCn' || field === 'nameEn' || field === 'nameAr') return row[field]
 }
 function OptionList({
   items = false,
@@ -177,6 +186,7 @@ function OptionList({
   removed: () => void
   viewport: React.RefObject<HTMLDivElement | null>
 }) {
+  const kindName = useKindName()
   const { openEditor, openItems } = useOptionPages()
   const compact = useMediaQuery('(max-width: 1100px)')
   const resource = items ? optionItems : optionKinds
@@ -200,7 +210,7 @@ function OptionList({
         labels={mobile}
         resource={resource}
         row={row}
-        name={row.nameCn}
+        name={'kindCode' in row ? kindName(row) : row.nameCn}
         edit={() => openEditor(row.id, query)}
         removed={removed}
       />
@@ -212,7 +222,7 @@ function OptionList({
         type="link"
         size="small"
         icon={<UnorderedListOutlined />}
-        aria-label={'选项项目 ' + row.nameCn}
+        aria-label={'选项项目 ' + kindName(row)}
         onClick={() => openItems(row.id)}
       >
         项目
@@ -299,11 +309,21 @@ function OptionList({
             <>
               <div>
                 <div className={guide.identity}>
-                  <strong>{row.nameCn}</strong>
+                  {category ? (
+                    <MultiLangText value={row.names} mode="subtitle" empty={row.kindCode} />
+                  ) : (
+                    <strong>{row.nameCn}</strong>
+                  )}
                 </div>
-                {category && <small>排序 {row.sortIdx}</small>}
+                {category && <small>排序 {row.sortIndex}</small>}
               </div>
-              <OptionMeta code={category ? row.kindCode : row.itemCode} names={row} />
+              {category ? (
+                <small>
+                  <bdi>{row.kindCode}</bdi>
+                </small>
+              ) : (
+                <OptionMeta code={row.itemCode} names={row} />
+              )}
               {row.remark && <p>{row.remark}</p>}
               <footer>
                 {category ? itemButton(row) : <small>排序 {row.sortIndex}</small>}
@@ -426,20 +446,29 @@ export function OptionsPage() {
           onSaved={(id, body, keepAdding) => {
             if (keepAdding) continueAdding()
             else back()
-            const { kindCode, nameCn, sortIdx } = body
+            const { kindCode, names, sortIndex } = body
             if (
               !Number.isSafeInteger(id) ||
               id <= 0 ||
               typeof kindCode !== 'string' ||
-              typeof nameCn !== 'string' ||
-              typeof sortIdx !== 'number'
+              !names ||
+              typeof names !== 'object' ||
+              Array.isArray(names) ||
+              typeof sortIndex !== 'number'
             ) {
               setReload({})
               return
             }
-            const row = { ...editing, ...optionNames(body), id, kindCode, nameCn, sortIdx }
+            const row = {
+              ...editing,
+              id,
+              kindCode,
+              names,
+              sortIndex,
+              remark: typeof body.remark === 'string' ? body.remark : null
+            }
             const next = [...types.filter((t) => t.id !== id), row].sort(
-              (a, b) => a.sortIdx - b.sortIdx || a.id - b.id
+              (a, b) => a.sortIndex - b.sortIndex || a.id - b.id
             )
             setTypes(next)
             const last = Math.max(
@@ -482,6 +511,7 @@ function ItemPanel({
 }) {
   const navigate = useNavigate()
   const desktop = useEditorDrawer()
+  const kindName = useKindName()
   const { edit, back, initial, continueAdding } = useOptionPages()
   const kindId = type.id
   const [{ query, background }, setRequest] = useState({ query: initial, background: false })
@@ -543,9 +573,10 @@ function ItemPanel({
           defaults={{ kindId }}
           typeOptions={types.map((row) => ({
             value: row.id,
-            label: [row.nameCn + '（' + row.kindCode + '）', row.nameEn, row.nameAr]
-              .filter(Boolean)
-              .join(' · ')
+            label: [
+              kindName(row) + '（' + row.kindCode + '）',
+              ...Object.values(row.names).filter((name) => name && name !== kindName(row))
+            ].join(' · ')
           }))}
           onCancel={back}
           onSaved={(id, body, keepAdding) => {
@@ -586,7 +617,7 @@ function ItemPanel({
     <EditorDrawer
       drawerWithoutSubmit
       width="min(960px, 96vw)"
-      title={type.nameCn + ' · 选项项目'}
+      title={kindName(type) + ' · 选项项目'}
       onCancel={back}
     >
       {form}

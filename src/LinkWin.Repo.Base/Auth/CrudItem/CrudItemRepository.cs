@@ -5,17 +5,17 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Base.Auth;
 
-public partial class CrudItemRepository : RepositoryBase<CrudItem>, ICrudItemRepository
+public partial class CrudItemRepository : RepositoryBase<CrudItem, int>, ICrudItemRepository
 {
     public CrudItemRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<CrudItem?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(CrudItem entity) => InsertEntityAsync(entity);
+    public Task<CrudItem?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(CrudItem entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(CrudItem entity, CrudItem? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<CrudItem> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
     {

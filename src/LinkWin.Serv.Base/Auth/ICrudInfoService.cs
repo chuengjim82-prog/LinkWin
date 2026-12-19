@@ -6,9 +6,9 @@ namespace LinkWin.Serv.Base.Auth;
 
 public partial interface ICrudInfoService : IService
 {
-    Task<CrudInfoDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<CrudInfoDto?> GetAsync(int id, CancellationToken ct = default);
     Task<PagedResult<CrudInfoDto>> PageAsync(CrudInfoQueryDto q, CancellationToken ct = default);
-    Task<long> CreateAsync(CrudInfoCreateDto dto);
-    Task UpdateAsync(long id, CrudInfoUpdateDto dto);
-    Task DeleteAsync(long id);
+    Task<int> CreateAsync(CrudInfoCreateDto dto);
+    Task UpdateAsync(int id, CrudInfoUpdateDto dto);
+    Task DeleteAsync(int id);
 }

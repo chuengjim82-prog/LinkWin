@@ -17,23 +17,23 @@ public partial class ServicesController : ControllerBase
     [HttpGet]
     public Task<PagedResult<ServicesDto>> Page([FromQuery] ServicesQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
-    [HttpGet("{id:long}")]
-    public Task<ServicesDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
+    [HttpGet("{id:int}")]
+    public Task<ServicesDto?> Get(int id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpGet("expand")]
-    public Task<List<OrderServicePartDto>> ExpandAsync(long servKindId, long servNameId, long? servTypeId, CancellationToken ct = default)
+    public Task<List<OrderServicePartDto>> ExpandAsync(int servKindId, int servNameId, int? servTypeId, CancellationToken ct = default)
         => _svc.ExpandAsync(servKindId, servNameId, servTypeId, HttpContext.RequestAborted);
 
     [HttpPost]
-    public Task<long> Create([FromBody] ServicesWriteDto dto) => _svc.CreateAsync(dto);
+    public Task<int> Create([FromBody] ServicesWriteDto dto) => _svc.CreateAsync(dto);
 
-    [HttpPost("append/{servNameId:long}")]
-    public Task Append(long servNameId, [FromBody] long[] servItemIds)
+    [HttpPost("append/{servNameId:int}")]
+    public Task Append(int servNameId, [FromBody] int[] servItemIds)
         => _svc.AppendAsync(servNameId, servItemIds);
 
-    [HttpPut("{id:long}")]
-    public Task Update(long id, [FromBody] ServicesWriteDto dto) => _svc.UpdateAsync(id, dto);
+    [HttpPut("{id:int}")]
+    public Task Update(int id, [FromBody] ServicesWriteDto dto) => _svc.UpdateAsync(id, dto);
 
-    [HttpDelete("{id:long}")]
-    public Task Delete(long id) => _svc.DeleteAsync(id);
+    [HttpDelete("{id:int}")]
+    public Task Delete(int id) => _svc.DeleteAsync(id);
 }

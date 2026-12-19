@@ -54,6 +54,12 @@ static void GenerateArea(string slnRoot, SchemaReader reader, AreaTarget target)
     var svcGen = new ServiceGenerator { ServiceProjectPath = Path.Combine(slnRoot, target.ServiceProject), Target = target };
 
     var tables = reader.Read(target.DatabaseName, target.ConnectionString);
+    tables.RemoveAll(t =>
+    {
+        if (EntityGenerator.BaseClass(t) != null) return false;
+        Console.WriteLine($"Skipped: {t.TableName} 的主键或审计列需要专用映射");
+        return true;
+    });
     foreach (var table in tables)
     {
         entityGen.Generate(table);

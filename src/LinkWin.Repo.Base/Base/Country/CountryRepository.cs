@@ -5,17 +5,17 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Base.Base;
 
-public partial class CountryRepository : RepositoryBase<Country>, ICountryRepository
+public partial class CountryRepository : RepositoryBase<Country, int>, ICountryRepository
 {
     public CountryRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Country?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(Country entity) => InsertEntityAsync(entity);
+    public Task<Country?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(Country entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Country entity, Country? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<Country> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {

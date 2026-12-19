@@ -5,17 +5,17 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.FinsCg;
 
-public partial class BjInfoRepository : RepositoryBase<BjInfo>, IBjInfoRepository
+public partial class BjInfoRepository : RepositoryBase<BjInfo, int>, IBjInfoRepository
 {
     public BjInfoRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<BjInfo?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(BjInfo entity) => InsertEntityAsync(entity);
+    public Task<BjInfo?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(BjInfo entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(BjInfo entity, BjInfo? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<BjInfo> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {

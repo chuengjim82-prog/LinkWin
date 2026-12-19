@@ -10,10 +10,10 @@ public sealed class BjInfoSearchDto : PagedQuery
 
     /// <summary>报价名称按包含匹配，其余标识和代码按原值精确匹配。</summary>
     public string? BjName { get; set; }
-    public long? CustomerId { get; set; }
-    public long? ServKindId { get; set; }
-    public long? ServTypeId { get; set; }
-    public long? XsBjTplId { get; set; }
+    public int? CustomerId { get; set; }
+    public int? ServKindId { get; set; }
+    public int? ServTypeId { get; set; }
+    public int? XsBjTplId { get; set; }
     public string? SettType { get; set; }
     public string? Currency { get; set; }
 

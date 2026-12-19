@@ -5,17 +5,17 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.FinsXs;
 
-public partial class BjTplInfoRepository : RepositoryBase<BjTplInfo>, IBjTplInfoRepository
+public partial class BjTplInfoRepository : RepositoryBase<BjTplInfo, int>, IBjTplInfoRepository
 {
     public BjTplInfoRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<BjTplInfo?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(BjTplInfo entity) => InsertEntityAsync(entity);
+    public Task<BjTplInfo?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(BjTplInfo entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(BjTplInfo entity, BjTplInfo? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<BjTplInfo> items)> PageAsync(int page, int size, string? keyword, BjTemplateFilter filter, CancellationToken ct = default)
     {
@@ -29,8 +29,8 @@ public partial class BjTplInfoRepository : RepositoryBase<BjTplInfo>, IBjTplInfo
         if (codes.Length > 0) select = select.Where(x => codes.Contains(x.BjCode));
         if (KeywordQueryExtensions.Normalize(filter.Name) is string name)
             select = select.Where(x => x.BjName.Contains(name));
-        if (filter.KindId is long kindId) select = select.Where(x => x.ServKindId == kindId);
-        if (filter.ServTypeId is long typeId) select = select.Where(x => x.ServTypeId == typeId);
+        if (filter.KindId is int kindId) select = select.Where(x => x.ServKindId == kindId);
+        if (filter.ServTypeId is int typeId) select = select.Where(x => x.ServTypeId == typeId);
         if (filter.Active is bool active) select = select.Where(x => x.IsActived == active);
         if (KeywordQueryExtensions.Normalize(filter.Creator) is string creator)
             select = select.Where(x => x.CreatorNic.Contains(creator));

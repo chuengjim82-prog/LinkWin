@@ -1,3 +1,3 @@
 namespace LinkWin.Dtos.Bzss.Base;
 
-public sealed record OrderServicePartDto(long ServItemId, int SortIndex);
+public sealed record OrderServicePartDto(int ServItemId, int SortIndex);

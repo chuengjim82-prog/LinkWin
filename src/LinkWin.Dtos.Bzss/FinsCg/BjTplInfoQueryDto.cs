@@ -6,8 +6,8 @@ public class BjTplInfoQueryDto : PagedQuery
 {
     public string[]? BjCodes { get; set; }
     public string? BjName { get; set; }
-    public long? ServKindId { get; set; }
-    public long? ServTypeId { get; set; }
+    public int? ServKindId { get; set; }
+    public int? ServTypeId { get; set; }
     public bool? IsActived { get; set; }
     public string? CreatorNic { get; set; }
     public string? Remark { get; set; }

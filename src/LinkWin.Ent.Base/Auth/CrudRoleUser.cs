@@ -1,48 +1,12 @@
 using FreeSql.DataAnnotations;
-using LinkWin.Core.Entities;
+using LinkWin.Entity;
 
 namespace LinkWin.Ent.Base.Auth;
 
 [Table(Name = "tb_Auth_CrudRoleUser")]
-public class CrudRoleUser : IAuditEntity
+public class CrudRoleUser : CreateDeleteEntity<int>
 {
-    [Column(IsPrimary = true, IsIdentity = true, Name = "Id")]
-    public long Id { get; set; }
+    public int RoleId { get; set; }
 
-    [Column(Name = "RoleId")]
-    public long RoleId { get; set; }
-
-    [Column(Name = "UserId")]
-    public long UserId { get; set; }
-
-    [Column(Name = "IsDeleted")]
-    public bool IsDeleted { get; set; }
-
-    [Column(Name = "CreatorId")]
-    public long CreatorId { get; set; }
-
-    [Column(Name = "CreatorNic")]
-    public string CreatorNic { get; set; } = "";
-
-    [Column(Name = "CreateTime")]
-    public DateTime CreateTime { get; set; }
-
-    [Column(Name = "DeleterId")]
-    public long? DeleterId { get; set; }
-
-    [Column(Name = "DeleterNic")]
-    public string? DeleterNic { get; set; }
-
-    [Column(Name = "DeleteTime")]
-    public DateTime? DeleteTime { get; set; }
-
-    [Column(IsIgnore = true)]
-    public long? UpdaterId { get; set; }
-
-    [Column(IsIgnore = true)]
-    public string? UpdaterNic { get; set; }
-
-    [Column(IsIgnore = true)]
-    public DateTime? UpdateTime { get; set; }
-
+    public int UserId { get; set; }
 }

@@ -6,9 +6,9 @@ namespace LinkWin.Serv.Bzss.Base;
 
 public partial interface ISupplierService : IService
 {
-    Task<SupplierDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<SupplierDto?> GetAsync(int id, CancellationToken ct = default);
     Task<PagedResult<SupplierDto>> PageAsync(SupplierQueryDto q, CancellationToken ct = default);
-    Task<long> CreateAsync(SupplierCreateDto dto);
-    Task UpdateAsync(long id, SupplierUpdateDto dto);
-    Task DeleteAsync(long id);
+    Task<int> CreateAsync(SupplierCreateDto dto);
+    Task UpdateAsync(int id, SupplierUpdateDto dto);
+    Task DeleteAsync(int id);
 }

@@ -15,28 +15,29 @@ public class RbacController : ControllerBase
 
     [HttpGet("menus")]
     public async Task<List<MenuTreeDto>> Menus([FromQuery] string? appsCode,
-        [FromServices] IWebHostEnvironment environment, [FromQuery] bool devTools = false)
+        [FromServices] IWebHostEnvironment environment, [FromQuery] bool includeDeveloperMenus = false)
     {
         var tree = await _menu.GetMenuTreeAsync(appsCode, HttpContext.RequestAborted);
-        if (HttpContext.Items["grants"] is not List<LinkWin.Api.Base.Infrastructure.AppGrant> grants || !grants.Any(x=>x.IsAdmin))
+        var grants = HttpContext.Items["grants"] as List<LinkWin.Api.Base.Infrastructure.AppGrant>;
+        if (grants?.Any(x => x.IsAdmin) != true)
             RemoveLogs(tree);
-        else if (devTools && environment.IsDevelopment() && string.Equals(appsCode, "BASE", StringComparison.OrdinalIgnoreCase)
-            && grants.Any(x => x.AppsCode == "BASE" && x.IsAdmin))
-        {
-            // 开发工具使用虚拟菜单，不写入业务菜单表。
-            var group = tree.Find(node => node.MenuName == "开发管理");
-            if (group == null)
-            {
-                group = new MenuTreeDto { Id = 9_000_000_000, MenuName = "开发管理", MenuIcon = "CodeOutlined" };
-                tree.Add(group);
-            }
-            group.Children.Add(new MenuTreeDto
-            {
-                Id = 9_000_000_001, ParentId = group.Id, MenuName = "组件展示",
-                MenuIcon = "AppstoreOutlined", MenuUrl = "/dev/components"
-            });
-        }
+        var allowDevelopment = includeDeveloperMenus && environment.IsDevelopment()
+            && string.Equals(appsCode, "BASE", StringComparison.OrdinalIgnoreCase)
+            && grants?.Any(x => x.AppsCode == "BASE" && x.IsAdmin) == true;
+        FilterDeveloperMenus(tree, allowDevelopment);
         return tree;
+    }
+
+    private static void FilterDeveloperMenus(List<MenuTreeDto> nodes, bool allowed)
+    {
+        foreach (var node in nodes)
+        {
+            if (node.MenuUrl.StartsWith("/dev/", StringComparison.OrdinalIgnoreCase))
+                node.DeveloperMenu = allowed;
+            FilterDeveloperMenus(node.Children, allowed);
+        }
+        nodes.RemoveAll(node => node.DeveloperMenu == false ||
+            (node.MenuName == "开发管理" && (!allowed || node.Children.Count == 0)));
     }
 
     private static void RemoveLogs(List<MenuTreeDto> nodes)

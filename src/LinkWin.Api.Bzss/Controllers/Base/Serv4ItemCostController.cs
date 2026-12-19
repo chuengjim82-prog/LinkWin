@@ -17,15 +17,15 @@ public partial class Serv4ItemCostController : ControllerBase
     [HttpGet]
     public Task<PagedResult<Serv4ItemCostDto>> Page([FromQuery] Serv4ItemCostQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
-    [HttpGet("{id:long}")]
-    public Task<Serv4ItemCostDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
+    [HttpGet("{id:int}")]
+    public Task<Serv4ItemCostDto?> Get(int id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
-    public Task<long> Create([FromBody] Serv4ItemCostCreateDto dto) => _svc.CreateAsync(dto);
+    public Task<int> Create([FromBody] Serv4ItemCostCreateDto dto) => _svc.CreateAsync(dto);
 
-    [HttpPut("{id:long}")]
-    public Task Update(long id, [FromBody] Serv4ItemCostUpdateDto dto) => _svc.UpdateAsync(id, dto);
+    [HttpPut("{id:int}")]
+    public Task Update(int id, [FromBody] Serv4ItemCostUpdateDto dto) => _svc.UpdateAsync(id, dto);
 
-    [HttpDelete("{id:long}")]
-    public Task Delete(long id) => _svc.DeleteAsync(id);
+    [HttpDelete("{id:int}")]
+    public Task Delete(int id) => _svc.DeleteAsync(id);
 }

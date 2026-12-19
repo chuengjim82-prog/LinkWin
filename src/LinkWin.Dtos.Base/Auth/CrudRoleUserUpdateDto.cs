@@ -2,6 +2,6 @@ namespace LinkWin.Dtos.Base.Auth;
 
 public class CrudRoleUserUpdateDto
 {
-    public long RoleId { get; set; }
-    public long UserId { get; set; }
+    public int RoleId { get; set; }
+    public int UserId { get; set; }
 }

@@ -9,7 +9,7 @@ public static class SsoGuard
     public static async Task Validate(TokenValidatedContext ctx)
     {
         var principal = ctx.Principal!;
-        if (!long.TryParse(principal.FindFirst("sub")?.Value, out var uid) ||
+        if (!int.TryParse(principal.FindFirst("sub")?.Value, out var uid) ||
             !Guid.TryParse(principal.FindFirst("sid")?.Value, out var sid))
         {
             ctx.Fail("Missing session");

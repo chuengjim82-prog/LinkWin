@@ -17,6 +17,6 @@ public partial class Serv3NameViewController : ControllerBase
     [HttpGet]
     public Task<PagedResult<Serv3NameViewDto>> Page([FromQuery] PagedQuery q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
-    [HttpGet("{id:long}")]
-    public Task<Serv3NameViewDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
+    [HttpGet("{id:int}")]
+    public Task<Serv3NameViewDto?> Get(int id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 }

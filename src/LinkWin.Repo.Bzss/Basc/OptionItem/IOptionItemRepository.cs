@@ -5,9 +5,9 @@ namespace LinkWin.Repo.Bzss.Basc;
 
 public partial interface IOptionItemRepository : IRepository
 {
-    Task<OptionItem?> GetAsync(long id, CancellationToken ct = default);
-    Task<(long total, List<OptionItem> items)> PageAsync(int page, int size, string? keyword, long? kindId = null, CancellationToken ct = default);
-    Task<long> InsertAsync(OptionItem entity);
+    Task<OptionItem?> GetAsync(int id, CancellationToken ct = default);
+    Task<(long total, List<OptionItem> items)> PageAsync(int page, int size, string? keyword, int? kindId = null, CancellationToken ct = default);
+    Task<int> InsertAsync(OptionItem entity);
     Task<int> UpdateAsync(OptionItem entity);
-    Task<int> SoftDeleteAsync(long id);
+    Task<int> SoftDeleteAsync(int id);
 }

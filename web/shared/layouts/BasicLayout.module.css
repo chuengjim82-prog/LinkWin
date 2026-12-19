@@ -126,6 +126,10 @@
   min-height: 0;
   overflow: auto;
 }
+.content:has(> [data-full-bleed]) {
+  padding: 0;
+  background: var(--app-surface);
+}
 @media (min-width: 768px) {
   :global(:root[data-theme='light']) .sider {
     --sidebar-bg: #f1f4fa;
@@ -139,7 +143,7 @@
   :global(:root[data-theme='light']) .sider .menu :global(.ant-menu-item-selected) {
     background: #dfe8ff;
   }
-  :global(:root[data-theme='light']) .content:has([data-list-layout]) {
+  :global(:root[data-theme='light']) .content:not([data-dashboard]) {
     padding: 0;
     background: var(--app-surface);
   }

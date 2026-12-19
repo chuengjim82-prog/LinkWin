@@ -16,7 +16,7 @@ public partial class ParameterService : IParameterService
         _repo = repo;
     }
 
-    public async Task<ParameterDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<ParameterDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<ParameterDto>();
@@ -32,10 +32,10 @@ public partial class ParameterService : IParameterService
         };
     }
 
-    public Task<long> CreateAsync(ParameterCreateDto dto)
+    public Task<int> CreateAsync(ParameterCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<Parameter>());
 
-    public async Task UpdateAsync(long id, ParameterUpdateDto dto)
+    public async Task UpdateAsync(int id, ParameterUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -44,5 +44,5 @@ public partial class ParameterService : IParameterService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

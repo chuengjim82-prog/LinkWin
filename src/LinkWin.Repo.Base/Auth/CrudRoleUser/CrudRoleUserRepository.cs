@@ -5,17 +5,17 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Base.Auth;
 
-public partial class CrudRoleUserRepository : RepositoryBase<CrudRoleUser>, ICrudRoleUserRepository
+public partial class CrudRoleUserRepository : RepositoryBase<CrudRoleUser, int>, ICrudRoleUserRepository
 {
     public CrudRoleUserRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<CrudRoleUser?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(CrudRoleUser entity) => InsertEntityAsync(entity);
+    public Task<CrudRoleUser?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(CrudRoleUser entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(CrudRoleUser entity, CrudRoleUser? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<CrudRoleUser> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
@@ -23,7 +23,7 @@ public partial class CrudRoleUserRepository : RepositoryBase<CrudRoleUser>, ICru
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            if (!long.TryParse(kw, out var id)) return (0, new());
+            if (!int.TryParse(kw, out var id)) return (0, new());
             select = select.Where(x => x.Id == id);
         }
         var total = await select.CountAsync(ct);

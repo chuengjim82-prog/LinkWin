@@ -2,10 +2,10 @@ namespace LinkWin.Dtos.Bzss.FinsCg;
 
 public class BjTplItemDto
 {
-    public long Id { get; set; }
-    public long CgBjTplId { get; set; }
-    public long ServNameId { get; set; }
-    public long FeeItemId { get; set; }
+    public int Id { get; set; }
+    public int CgBjTplId { get; set; }
+    public int ServNameId { get; set; }
+    public int FeeItemId { get; set; }
     public bool IsPayOn { get; set; }
     public int BegQty { get; set; }
     public int EndQty { get; set; }
@@ -16,10 +16,10 @@ public class BjTplItemDto
     public decimal TaxRate { get; set; }
     public string? Remark { get; set; }
     public bool IsDeleted { get; set; }
-    public long CreatorId { get; set; }
+    public int CreatorId { get; set; }
     public string CreatorNic { get; set; } = "";
     public DateTime CreateTime { get; set; }
-    public long? DeleterId { get; set; }
+    public int? DeleterId { get; set; }
     public string? DeleterNic { get; set; }
     public DateTime? DeleteTime { get; set; }
 }

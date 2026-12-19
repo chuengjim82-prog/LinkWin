@@ -1,13 +1,11 @@
+using LinkWin.Entity;
 using FreeSql.DataAnnotations;
 
 namespace LinkWin.Ent.File;
 
 [Table(Name = "tb_File_FileArea")]
-public class FileArea
+public class FileArea : EntityBase<int>
 {
-    [Column(IsPrimary = true, IsIdentity = true)]
-    public int Id { get; set; }
-
     public int? BucketId { get; set; }
 
     [Column(StringLength = 50)]
@@ -26,21 +24,21 @@ public class FileArea
 
     public bool? IsDeleted { get; set; }
 
-    public long? CreatorId { get; set; }
+    public int? CreatorId { get; set; }
 
     [Column(StringLength = 50)]
     public string? CreatorNic { get; set; }
 
     public DateTime? CreateTime { get; set; }
 
-    public long? UpdaterId { get; set; }
+    public int? UpdaterId { get; set; }
 
     [Column(StringLength = 50)]
     public string? UpdaterNic { get; set; }
 
     public DateTime? UpdateTime { get; set; }
 
-    public long? DeleterId { get; set; }
+    public int? DeleterId { get; set; }
 
     [Column(StringLength = 50)]
     public string? DeleterNic { get; set; }

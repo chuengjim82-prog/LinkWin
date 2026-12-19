@@ -1,14 +1,15 @@
 using LinkWin.Core.Dtos;
+using LinkWin.Core.Localization;
 
 namespace LinkWin.Dtos.Base.Basc;
 
 public class TextQuery : PagedQuery
 {
-    public long AreaId { get; set; }
-    public long? MissingLanguageId { get; set; }
+    public int AreaId { get; set; }
+    public int? MissingLanguageId { get; set; }
 }
 
-public record LanguageApp(long Id, string Name);
+public record LanguageApp(int Id, string Name);
 public record LanguageCatalog(List<LanguageApp> Apps, List<LanguageDto> Languages, List<LangAreaDto> Areas);
 
 public class LanguageInput
@@ -25,13 +26,14 @@ public class LanguageInput
 
 public class LanguageDto : LanguageInput
 {
-    public long Id { get; set; }
+    public int Id { get; set; }
 }
 
 public class LangAreaInput
 {
-    public long AppsId { get; set; }
-    public long ParentId { get; set; }
+    public LangAreaType AreaType { get; set; }
+    public int AppsId { get; set; }
+    public int ParentId { get; set; }
     public string AreaCode { get; set; } = "";
     public string AreaName { get; set; } = "";
     public int SortIndex { get; set; }
@@ -40,21 +42,22 @@ public class LangAreaInput
 
 public class LangAreaDto : LangAreaInput
 {
-    public long Id { get; set; }
+    public bool HasTexts { get; set; }
+    public int Id { get; set; }
 }
 
 public class LangTextInput
 {
-    public long AreaId { get; set; }
+    public int AreaId { get; set; }
     public string TextCode { get; set; } = "";
     public string TextName { get; set; } = "";
     public string DefaultVal { get; set; } = "";
     public int SortIndex { get; set; }
     public string? Remark { get; set; }
-    public Dictionary<long, string?> Translations { get; set; } = new();
+    public Dictionary<int, string?> Translations { get; set; } = new();
 }
 
 public class LangTextDto : LangTextInput
 {
-    public long Id { get; set; }
+    public int Id { get; set; }
 }

@@ -10,7 +10,7 @@ namespace LinkWin.Serv.Bzss.Base;
 public partial class ServicesService(IServicesRepository _repo, IServ3NameRepository products,
     IServ4ItemRepository items, IServ1KindRepository kinds, IServ2TypeRepository types) : IServicesService
 {
-    public async Task<ServicesDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<ServicesDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<ServicesDto>();
@@ -27,7 +27,7 @@ public partial class ServicesService(IServicesRepository _repo, IServ3NameReposi
     }
 
     // 供下单时复制为独立服务明细，历史订单不通过此方法重新计算。
-    public async Task<List<OrderServicePartDto>> ExpandAsync(long servKindId, long servNameId, long? servTypeId, CancellationToken ct = default)
+    public async Task<List<OrderServicePartDto>> ExpandAsync(int servKindId, int servNameId, int? servTypeId, CancellationToken ct = default)
     {
         var kind = await kinds.GetAsync(servKindId, ct);
         if (kind == null || !kind.IsActived) throw new BusinessException("业务类型不可用");
@@ -54,20 +54,20 @@ public partial class ServicesService(IServicesRepository _repo, IServ3NameReposi
         return rows.Select(x => new OrderServicePartDto(x.ServItemId, x.SortIndex!.Value)).ToList();
     }
 
-    public Task AppendAsync(long servNameId, long[] servItemIds)
+    public Task AppendAsync(int servNameId, int[] servItemIds)
     {
         if (servItemIds is not { Length: > 0 }) throw new BusinessException("请至少选择一项基础服务");
         return products.AppendPartsAsync(servNameId, servItemIds);
     }
 
-    public async Task<long> CreateAsync(ServicesWriteDto dto)
+    public async Task<int> CreateAsync(ServicesWriteDto dto)
     {
         var row = dto.Adapt<Services>();
         await ValidateAsync(row);
         return await _repo.InsertAsync(row);
     }
 
-    public async Task UpdateAsync(long id, ServicesWriteDto dto)
+    public async Task UpdateAsync(int id, ServicesWriteDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.ServNameId != e.ServNameId) throw new BusinessException("不能修改组成所属的产品");
@@ -93,5 +93,5 @@ public partial class ServicesService(IServicesRepository _repo, IServ3NameReposi
             throw new BusinessException("该产品的启用组成中已存在相同的基础服务或执行顺序");
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

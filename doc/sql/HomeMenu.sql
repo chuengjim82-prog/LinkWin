@@ -2,12 +2,12 @@ IF DB_NAME() <> N'LinkWinBase' THROW 51000,'Expected LinkWinBase',1;
 SET XACT_ABORT ON;
 SET NOCOUNT ON;
 BEGIN TRAN;
-DECLARE @base bigint=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BASE' AND IsDeleted=0);
-DECLARE @bzss bigint=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BZSS' AND IsDeleted=0);
+DECLARE @base int=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BASE' AND IsDeleted=0);
+DECLARE @bzss int=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BZSS' AND IsDeleted=0);
 IF @base IS NULL OR @bzss IS NULL THROW 51001,'Missing BASE or BZSS app',1;
 
 -- 只移动从 1 开始连续占用的一级菜单，遇到空位即停止。重复执行不改变排序。
-DECLARE @app bigint, @code varchar(32), @gap int;
+DECLARE @app int, @code varchar(32), @gap int;
 SET @app=@base;
 WHILE @app IS NOT NULL
 BEGIN

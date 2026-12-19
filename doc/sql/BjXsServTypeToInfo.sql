@@ -9,7 +9,7 @@ BEGIN TRY
     IF NOT EXISTS (
         SELECT 1 FROM sys.columns
         WHERE object_id = OBJECT_ID('dbo.tb_FinsXs_BjInfo')
-          AND name = 'ServTypeId' AND TYPE_NAME(user_type_id) = 'bigint' AND is_nullable = 0
+          AND name = 'ServTypeId' AND TYPE_NAME(user_type_id) IN ('int','bigint') AND is_nullable = 0
     ) OR OBJECT_ID('dbo.tb_FinsXs_BjItem', 'U') IS NULL
         THROW 50002, N'字段结构与预期不一致，停止迁移。', 1;
 

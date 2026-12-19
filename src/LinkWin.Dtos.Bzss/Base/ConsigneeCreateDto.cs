@@ -5,7 +5,7 @@ public class ConsigneeCreateDto
     public string Code { get; set; } = "";
     public string NameEn { get; set; } = "";
     public string NameLc { get; set; } = "";
-    public long CountryId { get; set; }
+    public int CountryId { get; set; }
     public string? CustRegNo { get; set; }
     public string? CustVatNo { get; set; }
     public string? Contact { get; set; }

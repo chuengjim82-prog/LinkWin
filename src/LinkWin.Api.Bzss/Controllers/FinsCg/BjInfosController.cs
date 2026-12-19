@@ -17,15 +17,15 @@ public partial class BjInfosController : ControllerBase
     [HttpGet]
     public Task<PagedResult<BjInfoDto>> Page([FromQuery] BjInfoQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
-    [HttpGet("{id:long}")]
-    public Task<BjInfoDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
+    [HttpGet("{id:int}")]
+    public Task<BjInfoDto?> Get(int id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
-    public Task<long> Create([FromBody] BjInfoCreateDto dto) => _svc.CreateAsync(dto);
+    public Task<int> Create([FromBody] BjInfoCreateDto dto) => _svc.CreateAsync(dto);
 
-    [HttpPut("{id:long}")]
-    public Task Update(long id, [FromBody] BjInfoUpdateDto dto) => _svc.UpdateAsync(id, dto);
+    [HttpPut("{id:int}")]
+    public Task Update(int id, [FromBody] BjInfoUpdateDto dto) => _svc.UpdateAsync(id, dto);
 
-    [HttpDelete("{id:long}")]
-    public Task Delete(long id) => _svc.DeleteAsync(id);
+    [HttpDelete("{id:int}")]
+    public Task Delete(int id) => _svc.DeleteAsync(id);
 }

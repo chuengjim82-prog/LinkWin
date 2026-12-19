@@ -16,7 +16,7 @@ public partial class AppsInfoService : IAppsInfoService
         _repo = repo;
     }
 
-    public async Task<AppsInfoDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<AppsInfoDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<AppsInfoDto>();
@@ -32,10 +32,10 @@ public partial class AppsInfoService : IAppsInfoService
         };
     }
 
-    public Task<long> CreateAsync(AppsInfoCreateDto dto)
+    public Task<int> CreateAsync(AppsInfoCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<AppsInfo>());
 
-    public async Task UpdateAsync(long id, AppsInfoUpdateDto dto)
+    public async Task UpdateAsync(int id, AppsInfoUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -44,5 +44,5 @@ public partial class AppsInfoService : IAppsInfoService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

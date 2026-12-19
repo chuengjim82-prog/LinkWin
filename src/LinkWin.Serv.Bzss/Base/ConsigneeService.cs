@@ -18,7 +18,7 @@ public partial class ConsigneeService : IConsigneeService
         _repo = repo;
     }
 
-    public async Task<ConsigneeDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<ConsigneeDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         if (e == null) return null;
@@ -39,10 +39,10 @@ public partial class ConsigneeService : IConsigneeService
         };
     }
 
-    public Task<long> CreateAsync(ConsigneeCreateDto dto)
+    public Task<int> CreateAsync(ConsigneeCreateDto dto)
         => _repo.InsertWithFilesAsync(dto.Adapt<Consignee>(), FileAttnTypes);
 
-    public async Task UpdateAsync(long id, ConsigneeUpdateDto dto)
+    public async Task UpdateAsync(int id, ConsigneeUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -51,9 +51,9 @@ public partial class ConsigneeService : IConsigneeService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 
-    public async Task BindFileAsync(long fileId, ConsigneeFileBindDto dto)
+    public async Task BindFileAsync(int fileId, ConsigneeFileBindDto dto)
     {
         var row = await _repo.GetFileAsync(fileId) ?? throw new BusinessException("文件记录不存在", ApiCodes.NotFound);
         if (dto.FormFileId <= 0)

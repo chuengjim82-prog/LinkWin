@@ -103,9 +103,9 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
             row.ClientIp=ip;
             row.AppsCode=app;
             row.AppsName=Clip(items["log.appName"] as string ?? ctx.User.FindFirst("app_name")?.Value,100);
-            row.AppsId=items["log.appId"] as long? ?? (long.TryParse(ctx.User.FindFirst("app_id")?.Value,out var aid)?aid:null);
+            row.AppsId=items["log.appId"] as int? ?? (int.TryParse(ctx.User.FindFirst("app_id")?.Value,out var aid)?aid:null);
             row.UserName=Clip(items["log.account"] as string ?? ctx.User.FindFirst("account")?.Value,128);
-            row.UserId=items["log.uid"] as long? ?? (long.TryParse(ctx.User.FindFirst("sub")?.Value,out var uid)?uid:null);
+            row.UserId=items["log.uid"] as int? ?? (int.TryParse(ctx.User.FindFirst("sub")?.Value,out var uid)?uid:null);
             row.NickName=Clip(items["log.nick"] as string ?? ctx.User.FindFirst("nic")?.Value,100);
             row.SessionId=items["log.sid"] as Guid? ?? (Guid.TryParse(ctx.User.FindFirst("sid")?.Value,out var sid)?sid:null);
             await queue.WriteAsync(row);

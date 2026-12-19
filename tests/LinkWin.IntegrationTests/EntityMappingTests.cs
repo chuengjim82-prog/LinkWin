@@ -1,0 +1,87 @@
+using FreeSql.DataAnnotations;
+using LinkWin.Core.Entities;
+using LinkWin.Ent.Bzss.Basc;
+using LinkWin.Ent.Bzss.Base;
+using LinkWin.Ent.Bzss.FinsXs;
+using LinkWin.Ent.File;
+using LinkWin.Ent.Logs;
+using LinkWin.Entity;
+using LinkWin.Repository;
+
+namespace LinkWin.IntegrationTests;
+
+[Collection(nameof(TestDatabase))]
+public class EntityMappingTests(TestDatabase db)
+{
+    [SqlFact]
+    public void InheritedColumnsMatchTableAndViewShapes()
+    {
+        var code = db.Orm.CodeFirst;
+        foreach (var type in new[] { typeof(ConsigneeNo), typeof(BjItem), typeof(FileArea),
+                     typeof(FileForm), typeof(LoginLog), typeof(ServicesView) })
+        {
+            var table = code.GetTableByEntity(type);
+            var key = Assert.Single(table.Primarys);
+            Assert.Equal("Id", key.CsName);
+            Assert.Equal(type == typeof(FileForm) || type == typeof(LoginLog) ? typeof(long) : typeof(int), key.CsType);
+            Assert.Equal(type != typeof(ServicesView), key.Attribute.IsIdentity);
+        }
+
+        var detail = code.GetTableByEntity(typeof(BjItem)).ColumnsByCs;
+        Assert.DoesNotContain("UpdaterId", detail.Keys);
+        Assert.DoesNotContain("UpdaterNic", detail.Keys);
+        Assert.DoesNotContain("UpdateTime", detail.Keys);
+        Assert.Equal(typeof(int), detail["CreatorId"].CsType);
+        Assert.Equal(typeof(long?), code.GetTableByEntity(typeof(ConsigneeNo)).ColumnsByCs["FormFileId"].CsType);
+    }
+
+    [SqlFact]
+    public async Task NullableCreationTimePreservesOldNullAndSetsTimeForNewRows()
+    {
+        db.Orm.CodeFirst.SyncStructure(typeof(OptionItem));
+        await db.Orm.Insert(new OptionItem { ItemCode = "old" }).ExecuteAffrowsAsync();
+        var old = await db.Orm.Select<OptionItem>().Where(x => x.ItemCode == "old").FirstAsync();
+        Assert.Null(old.CreateTime);
+
+        var repo = new TestRepository<OptionItem, int>(db);
+        int id = await repo.Insert(new() { ItemCode = "new" });
+        var row = Assert.IsType<OptionItem>(await repo.Get(id));
+        Assert.NotNull(row.CreateTime);
+        Assert.Equal(db.User.UserId, row.CreatorId);
+    }
+
+    [SqlFact]
+    public async Task BigintKeyAboveIntMaxValueSurvivesInsertReadUpdateAndDelete()
+    {
+        db.Orm.CodeFirst.SyncStructure(typeof(LongRow));
+        await db.Sql("DBCC CHECKIDENT ('TestLongRow', RESEED, 4294967296) WITH NO_INFOMSGS;");
+        var repo = new TestRepository<LongRow, long>(db);
+        long id = await repo.Insert(new() { Label = "created" });
+        Assert.True(id > int.MaxValue);
+        var row = Assert.IsType<LongRow>(await repo.Get(id));
+        Assert.Equal(id, row.Id);
+        row.Label = "updated";
+        Assert.Equal(1, await repo.Update(row));
+        var saved = Assert.IsType<LongRow>(await repo.Get(id));
+        Assert.Equal("updated", saved.Label);
+        Assert.Equal(db.User.UserId, saved.UpdaterId);
+        Assert.Equal(1, await repo.Delete(id));
+        Assert.Null(await repo.Get(id));
+    }
+
+    [Table(Name = "TestLongRow")]
+    public class LongRow : AuditEntity<long>
+    {
+        public string Label { get; set; } = "";
+    }
+
+    private sealed class TestRepository<T, TKey>(TestDatabase db) : RepositoryBase<T, TKey>(db.Orm, db.User)
+        where T : class, IAuditEntity<TKey>, new()
+        where TKey : struct, IEquatable<TKey>
+    {
+        public Task<TKey> Insert(T row) => InsertEntityAsync(row);
+        public Task<T?> Get(TKey id) => GetByIdAsync(id);
+        public Task<int> Update(T row) => UpdateEntityAsync(row);
+        public Task<int> Delete(TKey id) => SoftDeleteByIdAsync(id);
+    }
+}

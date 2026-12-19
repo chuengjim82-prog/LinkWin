@@ -6,9 +6,9 @@ namespace LinkWin.Serv.Bzss.Base;
 
 public partial interface IFeeItemService : IService
 {
-    Task<FeeItemDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<FeeItemDto?> GetAsync(int id, CancellationToken ct = default);
     Task<PagedResult<FeeItemDto>> PageAsync(FeeItemQueryDto q, CancellationToken ct = default);
-    Task<long> CreateAsync(FeeItemCreateDto dto);
-    Task UpdateAsync(long id, FeeItemUpdateDto dto);
-    Task DeleteAsync(long id);
+    Task<int> CreateAsync(FeeItemCreateDto dto);
+    Task UpdateAsync(int id, FeeItemUpdateDto dto);
+    Task DeleteAsync(int id);
 }

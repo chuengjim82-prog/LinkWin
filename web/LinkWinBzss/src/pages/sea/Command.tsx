@@ -159,6 +159,8 @@ export default function Command({
           style={{ width: '100%' }}
         />
       )
+    if (k === 'OriginPortId' || k === 'DestPortId')
+      return <InputNumber min={1} max={2147483647} precision={0} style={{ width: '100%' }} />
     if (
       k.endsWith('Id') ||
       [

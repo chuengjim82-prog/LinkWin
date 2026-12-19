@@ -5,16 +5,16 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class ServicesViewRepository : RepositoryBase<ServicesView>, IServicesViewRepository
+public partial class ServicesViewRepository : RepositoryBase<ServicesView, int>, IServicesViewRepository
 {
     public ServicesViewRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<ServicesView?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<ServicesView?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 
-    public async Task<(long total, List<ServicesView> items)> PageAsync(int page, int size, string? keyword, long? itemId, long? nameId, CancellationToken ct = default)
+    public async Task<(long total, List<ServicesView> items)> PageAsync(int page, int size, string? keyword, int? itemId, int? nameId, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (itemId.HasValue) select = select.Where(x => x.ServItemId == itemId.Value);

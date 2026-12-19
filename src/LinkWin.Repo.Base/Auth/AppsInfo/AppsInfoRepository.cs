@@ -5,22 +5,22 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Base.Auth;
 
-public partial class AppsInfoRepository : RepositoryBase<AppsInfo>, IAppsInfoRepository
+public partial class AppsInfoRepository : RepositoryBase<AppsInfo, int>, IAppsInfoRepository
 {
     public AppsInfoRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<AppsInfo?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<AppsInfo?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public async Task<AppsInfo?> GetByCodeAsync(string appsCode, CancellationToken ct = default)
     {
         AppsInfo? app = await Repo.Select.Where(x => !x.IsDeleted && x.AppsCode == appsCode).FirstAsync(ct);
         return app;
     }
-    public Task<long> InsertAsync(AppsInfo entity) => InsertEntityAsync(entity);
+    public Task<int> InsertAsync(AppsInfo entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(AppsInfo entity, AppsInfo? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<AppsInfo> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
     {

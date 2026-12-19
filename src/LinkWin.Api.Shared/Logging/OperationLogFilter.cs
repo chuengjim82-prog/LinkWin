@@ -18,7 +18,8 @@ public sealed class OperationLogFilter : IAsyncActionFilter, IAsyncResultFilter,
     public async Task OnActionExecutionAsync(ActionExecutingContext ctx, ActionExecutionDelegate next)
     {
         var result = await next();
-        if (result.Result is ObjectResult {Value: long id}) ctx.HttpContext.Items["log.id"] = id;
+        if (result.Result is ObjectResult { Value: int or long } value)
+            ctx.HttpContext.Items["log.id"] = value.Value;
     }
 
     public async Task OnResultExecutionAsync(ResultExecutingContext ctx, ResultExecutionDelegate next)

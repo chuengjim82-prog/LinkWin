@@ -16,7 +16,7 @@ public partial class Serv4ItemCostService : IServ4ItemCostService
         _repo = repo;
     }
 
-    public async Task<Serv4ItemCostDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<Serv4ItemCostDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<Serv4ItemCostDto>();
@@ -32,10 +32,10 @@ public partial class Serv4ItemCostService : IServ4ItemCostService
         };
     }
 
-    public Task<long> CreateAsync(Serv4ItemCostCreateDto dto)
+    public Task<int> CreateAsync(Serv4ItemCostCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<Serv4ItemCost>());
 
-    public async Task UpdateAsync(long id, Serv4ItemCostUpdateDto dto)
+    public async Task UpdateAsync(int id, Serv4ItemCostUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -44,5 +44,5 @@ public partial class Serv4ItemCostService : IServ4ItemCostService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

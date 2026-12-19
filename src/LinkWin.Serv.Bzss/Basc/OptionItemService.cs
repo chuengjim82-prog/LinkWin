@@ -15,7 +15,7 @@ public partial class OptionItemService : IOptionItemService
         _repo = repo;
     }
 
-    public async Task<OptionItemDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<OptionItemDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<OptionItemDto>();
@@ -31,10 +31,10 @@ public partial class OptionItemService : IOptionItemService
         };
     }
 
-    public Task<long> CreateAsync(OptionItemCreateDto dto)
+    public Task<int> CreateAsync(OptionItemCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<OptionItem>());
 
-    public async Task UpdateAsync(long id, OptionItemUpdateDto dto)
+    public async Task UpdateAsync(int id, OptionItemUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         dto.Adapt(e);
@@ -42,5 +42,5 @@ public partial class OptionItemService : IOptionItemService
         await _repo.UpdateAsync(e);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

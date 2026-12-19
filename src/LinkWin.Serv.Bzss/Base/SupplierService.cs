@@ -16,7 +16,7 @@ public partial class SupplierService : ISupplierService
         _repo = repo;
     }
 
-    public async Task<SupplierDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<SupplierDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<SupplierDto>();
@@ -32,10 +32,10 @@ public partial class SupplierService : ISupplierService
         };
     }
 
-    public Task<long> CreateAsync(SupplierCreateDto dto)
+    public Task<int> CreateAsync(SupplierCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<Supplier>());
 
-    public async Task UpdateAsync(long id, SupplierUpdateDto dto)
+    public async Task UpdateAsync(int id, SupplierUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -44,5 +44,5 @@ public partial class SupplierService : ISupplierService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

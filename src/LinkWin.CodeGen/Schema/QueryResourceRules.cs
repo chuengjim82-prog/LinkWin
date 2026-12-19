@@ -16,8 +16,11 @@ public static class QueryResourceRules
     public static bool FilterCountry(TableInfo t) => t.DatabaseName == "LwBase" && t.TableName == "tb_Base_City";
     public static bool FilterIds(TableInfo t) => t.DatabaseName == "LwBzss" && t.TableName is "tb_Base_Customer" or "tb_Base_Supplier";
 
+    public static string CountryIdType(TableInfo t) =>
+        TypeMapper.ToCSharp(t.Columns.Single(c => c.Name == "CountryId")).TrimEnd('?');
+
     public static string PageParameter(TableInfo t) => SupportsAll(t) ? ", bool all = false"
-        : FilterCountry(t) ? ", long? countryId = null" : FilterIds(t) ? ", long[]? ids = null" : "";
+        : FilterCountry(t) ? $", {CountryIdType(t)}? countryId = null" : FilterIds(t) ? $", {TypeMapper.IdClrType(t)}[]? ids = null" : "";
 
     public static string PageArgument(TableInfo t) => SupportsAll(t) ? ", q.All"
         : FilterCountry(t) ? ", q.CountryId" : FilterIds(t) ? ", q.Ids" : "";

@@ -1,7 +1,7 @@
 /** 表单清空的中间态不能冒充非空接口字段。 */
 export class FormValueError extends Error {}
 
-export type NumberKind = 'int32' | 'safeInteger'
+export type NumberKind = 'int32' | 'safeInteger' | 'byte'
 /** 手工输入先保留十进制文本，通过校验后才转换为传输用的 number。 */
 export type IntegerInputValue = number | string | null
 
@@ -17,6 +17,7 @@ export function integerError(
   const number = typeof value === 'string' ? Number(value) : value
   if (typeof number !== 'number' || !Number.isSafeInteger(number))
     return `${label}必须是安全范围内的整数`
+  if (kind === 'byte' && (number < 0 || number > 255)) return `${label}必须在 0 至 255 之间`
   if (kind === 'int32' && (number < -2147483648 || number > 2147483647))
     return `${label}必须在 -2147483648 至 2147483647 之间`
   return null

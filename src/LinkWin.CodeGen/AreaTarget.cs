@@ -19,7 +19,7 @@ public sealed class AreaTarget
     public string ServiceNamespace => $"LinkWin.Serv.{Area}";
     public string ApiNamespace => $"LinkWin.Api.{Area}";
 
-    public const string EntityAbstractions = "LinkWin.Core.Entities";
+    public const string EntityAbstractions = "LinkWin.Entity";
     public const string RepositoryAbstractions = "LinkWin.Repository";
     public const string ServiceAbstractions = "LinkWin.Service";
     public const string SharedDtos = "LinkWin.Core.Dtos";

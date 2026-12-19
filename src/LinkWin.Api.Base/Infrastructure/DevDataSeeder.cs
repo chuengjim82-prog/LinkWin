@@ -52,7 +52,7 @@ public static class DevDataSeeder
         await EnsureBzssSupplierMenusAsync(fsql);
     }
 
-    static async Task<long?> BaseAppIdAsync(IFreeSql fsql)
+    static async Task<int?> BaseAppIdAsync(IFreeSql fsql)
     {
         var app = await fsql.Select<AppsInfo>()
             .Where(x => !x.IsDeleted && x.AppsCode == "BASE")
@@ -60,7 +60,7 @@ public static class DevDataSeeder
         return app?.Id;
     }
 
-    static async Task SeedMenusAsync(IFreeSql fsql, long? appsId)
+    static async Task SeedMenusAsync(IFreeSql fsql, int? appsId)
     {
         var authId = await AddAsync(fsql, appsId, 0, "auth", "权限", CrudMenuType.Directory, "Lock", null, 10);
         var bassId = await AddAsync(fsql, appsId, 0, "bass", "基础资料", CrudMenuType.Directory, "Briefcase", null, 20);
@@ -94,7 +94,7 @@ public static class DevDataSeeder
         await AddAsync(fsql, appsId, servId, "bass.serv-costs", "产品服务费用", CrudMenuType.Menu, "PayCircleOutlined", "/base/serv4-item-cost", 40);
     }
 
-    static async Task EnsureCountryMenuAsync(IFreeSql fsql, long? appsId)
+    static async Task EnsureCountryMenuAsync(IFreeSql fsql, int? appsId)
     {
         var parent = await fsql.Select<CrudMenu>()
             .Where(x => !x.IsDeleted && x.MenuCode == "bass")
@@ -109,7 +109,7 @@ public static class DevDataSeeder
         await EnsureMenuAsync(fsql, appsId, bassId, "bass.countries", "国家信息", "GlobalOutlined", "/base/country", 20);
     }
 
-    static async Task EnsureCityMenuAsync(IFreeSql fsql, long? appsId)
+    static async Task EnsureCityMenuAsync(IFreeSql fsql, int? appsId)
     {
         var parent = await fsql.Select<CrudMenu>()
             .Where(x => !x.IsDeleted && x.MenuCode == "bass")
@@ -124,7 +124,7 @@ public static class DevDataSeeder
         await EnsureMenuAsync(fsql, appsId, bassId, "bass.cities", "城市信息", "CompassOutlined", "/base/city", 25);
     }
 
-    static async Task EnsureServKindMenuAsync(IFreeSql fsql, long? appsId)
+    static async Task EnsureServKindMenuAsync(IFreeSql fsql, int? appsId)
     {
         var parent = await fsql.Select<CrudMenu>()
             .Where(x => !x.IsDeleted && x.MenuCode == "serv")
@@ -141,7 +141,7 @@ public static class DevDataSeeder
             .ExecuteAffrowsAsync();
     }
 
-    static async Task EnsureCustomerMenuAsync(IFreeSql fsql, long? appsId)
+    static async Task EnsureCustomerMenuAsync(IFreeSql fsql, int? appsId)
     {
         var parent = await fsql.Select<CrudMenu>()
             .Where(x => !x.IsDeleted && x.MenuCode == "bass")
@@ -177,7 +177,7 @@ public static class DevDataSeeder
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.consignee-nos", "清关授权码", "SafetyCertificateOutlined", "/consignee-nos", 60);
     }
 
-    static async Task EnsureSupplierMenuAsync(IFreeSql fsql, long? appsId)
+    static async Task EnsureSupplierMenuAsync(IFreeSql fsql, int? appsId)
     {
         var parent = await fsql.Select<CrudMenu>()
             .Where(x => !x.IsDeleted && x.MenuCode == "bass")
@@ -249,7 +249,7 @@ public static class DevDataSeeder
             .ExecuteAffrowsAsync();
     }
 
-    static async Task EnsureFileMenusAsync(IFreeSql fsql, long? appsId)
+    static async Task EnsureFileMenusAsync(IFreeSql fsql, int? appsId)
     {
         var parent = await fsql.Select<CrudMenu>()
             .Where(x => !x.IsDeleted && x.MenuCode == "file")
@@ -261,7 +261,7 @@ public static class DevDataSeeder
     }
 
     static async Task EnsureMenuAsync(
-        IFreeSql fsql, long? appsId, long parentId, string code, string name, string icon, string route, int sort)
+        IFreeSql fsql, int? appsId, int parentId, string code, string name, string icon, string route, int sort)
     {
         var existing = await fsql.Select<CrudMenu>()
             .Where(x => !x.IsDeleted && x.MenuCode == code)
@@ -278,8 +278,8 @@ public static class DevDataSeeder
             .ExecuteAffrowsAsync();
     }
 
-    static async Task<long> AddAsync(
-        IFreeSql fsql, long? appsId, long parentId, string code, string name, CrudMenuType type, string icon, string? route, int sort)
+    static async Task<int> AddAsync(
+        IFreeSql fsql, int? appsId, int parentId, string code, string name, CrudMenuType type, string icon, string? route, int sort)
     {
         var id = await fsql.Insert(new CrudMenu
         {
@@ -298,6 +298,6 @@ public static class DevDataSeeder
             CreatorNic = "seed",
             CreateTime = DateTime.Now
         }).ExecuteIdentityAsync();
-        return id;
+        return checked((int)id);
     }
 }

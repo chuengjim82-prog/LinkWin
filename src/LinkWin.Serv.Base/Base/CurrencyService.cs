@@ -16,7 +16,7 @@ public partial class CurrencyService : ICurrencyService
         _repo = repo;
     }
 
-    public async Task<CurrencyDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<CurrencyDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<CurrencyDto>();
@@ -32,10 +32,10 @@ public partial class CurrencyService : ICurrencyService
         };
     }
 
-    public Task<long> CreateAsync(CurrencyCreateDto dto)
+    public Task<int> CreateAsync(CurrencyCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<Currency>());
 
-    public async Task UpdateAsync(long id, CurrencyUpdateDto dto)
+    public async Task UpdateAsync(int id, CurrencyUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -44,5 +44,5 @@ public partial class CurrencyService : ICurrencyService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

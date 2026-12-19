@@ -1,3 +1,4 @@
+import MultiLangInput from '@shared/components/MultiLangInput'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -10,7 +11,10 @@ import type { FieldDef, ResourceFormDef } from '@/resources'
 import styles from './ResourcePage.module.css'
 
 type Row = { id: number } & Record<string, unknown>
-type FormValues = Record<string, string | number | number[] | boolean | null | undefined>
+type FormValues = Record<
+  string,
+  string | number | number[] | boolean | null | undefined | Record<string, string | null>
+>
 
 type Props = {
   page?: {
@@ -106,6 +110,8 @@ export function ResourceDialog({
   }
 
   function renderField(field: FieldDef) {
+    if (field.control === 'multiLang')
+      return <MultiLangInput key={field.name} name={field.name} label={field.label} />
     return (
       <Form.Item
         key={field.name}
@@ -268,6 +274,12 @@ function toFormValue(field: FieldDef, value: unknown): FormValues[string] {
 }
 
 function normalize(field: FieldDef, value: FormValues[string]) {
+  if (field.control === 'multiLang') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+    return Object.fromEntries(
+      Object.entries(value).map(([code, text]) => [code, text?.trim() || null])
+    )
+  }
   if (field.type === 'bool') return Boolean(value)
   if (field.type === 'number') {
     if (value === undefined || value === null || value === '') return null

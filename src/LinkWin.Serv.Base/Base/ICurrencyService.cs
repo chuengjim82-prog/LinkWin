@@ -6,9 +6,9 @@ namespace LinkWin.Serv.Base.Base;
 
 public partial interface ICurrencyService : IService
 {
-    Task<CurrencyDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<CurrencyDto?> GetAsync(int id, CancellationToken ct = default);
     Task<PagedResult<CurrencyDto>> PageAsync(CurrencyQueryDto q, CancellationToken ct = default);
-    Task<long> CreateAsync(CurrencyCreateDto dto);
-    Task UpdateAsync(long id, CurrencyUpdateDto dto);
-    Task DeleteAsync(long id);
+    Task<int> CreateAsync(CurrencyCreateDto dto);
+    Task UpdateAsync(int id, CurrencyUpdateDto dto);
+    Task DeleteAsync(int id);
 }

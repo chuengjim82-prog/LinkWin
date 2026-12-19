@@ -26,10 +26,9 @@ function memoryStorage() {
 
 const localStorage = memoryStorage()
 const sessionStorage = memoryStorage()
-const originalGlobals = ['localStorage', 'sessionStorage', 'window', 'indexedDB'].map((key) => [
-  key,
-  Object.getOwnPropertyDescriptor(globalThis, key)
-])
+const originalGlobals = ['localStorage', 'sessionStorage', 'window', 'location', 'indexedDB'].map(
+  (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]
+)
 const idb = memoryIndexedDB()
 const notices = []
 const originalError = message.error
@@ -37,6 +36,8 @@ const originalWarning = message.warning
 message.error = (value) => notices.push(value)
 message.warning = (value) => notices.push(value)
 const location = {
+  origin: 'http://127.0.0.1:6670',
+  hostname: '127.0.0.1',
   hash: '#/auth/users?keyword=a%20b&page=3#row-7',
   replace(value) {
     this.hash = value
@@ -46,6 +47,7 @@ Object.assign(globalThis, {
   localStorage,
   sessionStorage,
   indexedDB: idb.factory,
+  location,
   window: { location }
 })
 

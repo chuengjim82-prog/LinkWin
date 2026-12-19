@@ -19,20 +19,20 @@ BEGIN TRANSACTION;
 
 -- 语言代码按 BCP 47 录入，应用层规范化。停用只影响可选语言，保留历史译文。
 CREATE TABLE dbo.tb_Basc_Language (
-    Id bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    Id int IDENTITY(1,1) NOT NULL PRIMARY KEY,
     LangCode varchar(64) COLLATE Latin1_General_100_CI_AS NOT NULL UNIQUE,
     NativeName nvarchar(100) NOT NULL,
     IsRtl bit NOT NULL DEFAULT (0),
     IsActived bit NOT NULL DEFAULT (1),
     SortIndex int NOT NULL DEFAULT (0),
     IsDeleted bit NOT NULL DEFAULT (0),
-    CreatorId bigint NOT NULL,
+    CreatorId int NOT NULL,
     CreatorNic varchar(50) NOT NULL,
     CreateTime datetime NOT NULL DEFAULT (GETDATE()),
-    UpdaterId bigint NULL,
+    UpdaterId int NULL,
     UpdaterNic varchar(50) NULL,
     UpdateTime datetime NULL,
-    DeleterId bigint NULL,
+    DeleterId int NULL,
     DeleterNic varchar(50) NULL,
     DeleteTime datetime NULL,
     CHECK (LEN(LTRIM(RTRIM(LangCode))) > 0 AND LEN(LTRIM(RTRIM(NativeName))) > 0)
@@ -40,34 +40,34 @@ CREATE TABLE dbo.tb_Basc_Language (
 
 -- 每个业务记录的每个多语言字段独立创建一组，禁止按相同文字合并。
 CREATE TABLE dbo.tb_Basc_LangText (
-    Id bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    DefaultLanguageId bigint NOT NULL REFERENCES dbo.tb_Basc_Language(Id),
+    Id int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    DefaultLanguageId int NOT NULL REFERENCES dbo.tb_Basc_Language(Id),
     IsDeleted bit NOT NULL DEFAULT (0),
-    CreatorId bigint NOT NULL,
+    CreatorId int NOT NULL,
     CreatorNic varchar(50) NOT NULL,
     CreateTime datetime NOT NULL DEFAULT (GETDATE()),
-    UpdaterId bigint NULL,
+    UpdaterId int NULL,
     UpdaterNic varchar(50) NULL,
     UpdateTime datetime NULL,
-    DeleterId bigint NULL,
+    DeleterId int NULL,
     DeleterNic varchar(50) NULL,
     DeleteTime datetime NULL
 );
 
 -- 缺少翻译时不建行。每个文本组每种语言最多一条有效译文。
 CREATE TABLE dbo.tb_Basc_LangTextItem (
-    Id bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    LangTextId bigint NOT NULL REFERENCES dbo.tb_Basc_LangText(Id),
-    LanguageId bigint NOT NULL REFERENCES dbo.tb_Basc_Language(Id),
+    Id int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    LangTextId int NOT NULL REFERENCES dbo.tb_Basc_LangText(Id),
+    LanguageId int NOT NULL REFERENCES dbo.tb_Basc_Language(Id),
     TextValue nvarchar(500) NOT NULL CHECK (LEN(LTRIM(RTRIM(TextValue))) > 0),
     IsDeleted bit NOT NULL DEFAULT (0),
-    CreatorId bigint NOT NULL,
+    CreatorId int NOT NULL,
     CreatorNic varchar(50) NOT NULL,
     CreateTime datetime NOT NULL DEFAULT (GETDATE()),
-    UpdaterId bigint NULL,
+    UpdaterId int NULL,
     UpdaterNic varchar(50) NULL,
     UpdateTime datetime NULL,
-    DeleterId bigint NULL,
+    DeleterId int NULL,
     DeleterNic varchar(50) NULL,
     DeleteTime datetime NULL
 );
@@ -87,7 +87,7 @@ COMMIT TRANSACTION;
 接入计划（以下示例不执行）
 1. 四张表 tb_Basc_OptionKind、tb_Basc_OptionItem、tb_Finis_FeeItem、tb_Finis_FeeUnit
    分别新增可空 NameId，建立外键及各表内唯一索引。以费用项目为例：
-ALTER TABLE dbo.tb_Finis_FeeItem ADD NameId bigint NULL REFERENCES dbo.tb_Basc_LangText(Id);
+ALTER TABLE dbo.tb_Finis_FeeItem ADD NameId int NULL REFERENCES dbo.tb_Basc_LangText(Id);
 -- 该列创建后另起批次建索引
 CREATE UNIQUE INDEX UX_FeeItem_NameId ON dbo.tb_Finis_FeeItem(NameId) WHERE NameId IS NOT NULL;
 

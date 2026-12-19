@@ -14,7 +14,7 @@ public sealed partial class SeaOrderService
         if (!condition) throw new BusinessException(message);
     }
 
-    const string HeaderFields = "CustomerId* ServTypeId* ServNameId* OrderDate* CustomerRefNo SalesId OperatorId Remark";
+    const string HeaderFields = "CustomerId* ServTypeId* ServNameId* OrderDate* CsRefNo Remark";
     const string BillFields = "WaybillNo* BookingNo CarrierId Vessel VoyageNo OriginPortId DestPortId CustomsPortId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt ShipperName ShipperAddress ConsigneeId ConsigneeName ConsigneeAddress VatNo Packages GrossWeight Volume Remark";
     const string InvoiceFields = "InvoiceNo* InvoiceDate Exporter BussType TransType DealDetails Currency* TtlAmount IsPaymentVoucher Remark";
     const string GoodsFields = "LineNo GoodsName* GoodsSpec HsCode CountryName SaberNo Unit Quantity Price Amount Currency* NWeight GWeight Measurement Remark";
@@ -32,6 +32,11 @@ public sealed partial class SeaOrderService
             {
                 Require(!field.EndsWith('*'), "缺少必填项 " + key);
                 data[key] = null;
+            }
+            else if (key is "CarrierId" or "OriginPortId" or "DestPortId" or "CustomsPortId" or "YardId" or "ReturnYardId")
+            {
+                Require(int.TryParse(value, out var referenceId) && referenceId > 0, key + " 必须为 1 至 2147483647 的整数");
+                data[key] = referenceId;
             }
             else if (key.EndsWith("Id") || key is "LineNo" or "Packages" or "Direction" or "PickupMode" or "ClearanceMode")
             {
@@ -93,11 +98,11 @@ public sealed partial class SeaOrderService
     {
         var product = values.Number("ServNameId");
         var kind = await db.One($"""
-            select k.Id,t.Code from dbo.tb_Base_Serv1Kind k
+            select k.Id,t.Code,c.SaleManId,c.MercherId from dbo.tb_Base_Serv1Kind k
             join dbo.tb_Base_Serv2Type t on t.ServKindId=k.Id and t.IsActived=1 and t.IsDeleted=0
             join dbo.tb_Base_Serv3Name p with(holdlock) on p.ServKindId=k.Id and p.IsSale=1 and p.IsActived=1 and p.IsDeleted=0
+            join dbo.tb_Base_Customer c on c.Id=@customer and c.IsDeleted=0 and c.IsActived=1
             where k.Id in ({Kind}) and p.Id=@product and t.Id=@type
-            and exists(select 1 from dbo.tb_Base_Customer where Id=@customer and IsDeleted=0 and IsActived=1)
             """, new { product, type = values.Number("ServTypeId"), customer = values.Number("CustomerId") });
         var parts = await db.Query(PartsSql, new { product });
         Require(kind.Text("Code") is "JZX" or "XZC" && parts.Any(x => x.Text("Code") == "HYCG") &&
@@ -106,6 +111,14 @@ public sealed partial class SeaOrderService
             && parts.DistinctBy(x => x.Number("SortIndex")).Count() == parts.Count
             && parts.DistinctBy(x => x.Number("Id")).Count() == parts.Count, "请选择已配置清关或清关派送的海运产品，检查组成和排序");
         return kind;
+    }
+
+    async Task PrepareHeader(Row data)
+    {
+        var context = await Product(data);
+        data["ServKindId"] = context.Number("Id");
+        data["SalesId"] = context["SaleManId"];
+        data["OperatorId"] = context["MercherId"];
     }
 
     public Task<long> Execute(SeaCommand cmd) => Execute(cmd, null);
@@ -126,7 +139,7 @@ public sealed partial class SeaOrderService
             data["OrderNo"] = "HY" + cmd.RequestId.ToString("N").ToUpperInvariant();
             var found = await db.Query("select Id from dbo.tb_Order_BaseInfo with(updlock,holdlock) where OrderNo=@no and CreatorId=@uid", new { no = data["OrderNo"], uid = user.UserId });
             if (found.Count > 0) return found[0].Number("Id");
-            data["ServKindId"] = (await Product(data)).Number("Id");
+            await PrepareHeader(data);
             id = await db.Insert(Header, data);
             await TrackChange(cmd, id, null, action, new(), data, "Statusi");
             if (editor != null) await SaveDetails(editor, cmd, id, new(), new(), []);
@@ -173,7 +186,7 @@ public sealed partial class SeaOrderService
                 if (editable)
                 {
                     changes = Fields(cmd, HeaderFields);
-                    await Product(changes);
+                    await PrepareHeader(changes);
                 }
                 else
                 {
@@ -185,7 +198,7 @@ public sealed partial class SeaOrderService
             case "edit":
                 Require(editable);
                 changes = Fields(cmd, HeaderFields);
-                await Product(changes);
+                await PrepareHeader(changes);
                 break;
             case "submit":
                 Require(editable);

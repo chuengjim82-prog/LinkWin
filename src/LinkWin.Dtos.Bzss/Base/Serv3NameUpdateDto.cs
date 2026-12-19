@@ -2,8 +2,8 @@ namespace LinkWin.Dtos.Bzss.Base;
 
 public class Serv3NameUpdateDto
 {
-    public long ServKindId { get; set; }
-    public long[]? ServItemIds { get; set; }
+    public int ServKindId { get; set; }
+    public int[]? ServItemIds { get; set; }
     public string Code { get; set; } = "";
     public string NameEn { get; set; } = "";
     public string NameCn { get; set; } = "";

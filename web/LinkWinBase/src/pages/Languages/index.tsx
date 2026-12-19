@@ -125,6 +125,10 @@ function Configuration({ catalog, reload }: { catalog: LanguageCatalog; reload: 
       {editing && (
         <LanguageEditor
           row={editing}
+          onContinue={(sortIndex) => {
+            setEditing({ ...editing, sortIndex, isDefault: false })
+            reload()
+          }}
           close={() => setEditing(undefined)}
           saved={() => {
             setEditing(undefined)

@@ -4,6 +4,6 @@ namespace LinkWin.Dtos.Bzss.Base;
 
 public class ServicesQueryDto : PagedQuery
 {
-    public long? ServItemId { get; set; }
-    public long? ServNameId { get; set; }
+    public int? ServItemId { get; set; }
+    public int? ServNameId { get; set; }
 }

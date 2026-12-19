@@ -17,6 +17,6 @@ public partial class ServicesViewController : ControllerBase
     [HttpGet]
     public Task<PagedResult<ServicesViewDto>> Page([FromQuery] ServicesQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
-    [HttpGet("{id:long}")]
-    public Task<ServicesViewDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
+    [HttpGet("{id:int}")]
+    public Task<ServicesViewDto?> Get(int id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 }

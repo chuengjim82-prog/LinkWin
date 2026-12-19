@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="../LinkWin.Repository/LinkWin.Repository.csproj" />
     <ProjectReference Include="../LinkWin.Ent.Logs/LinkWin.Ent.Logs.csproj" />
     <ProjectReference Include="../LinkWin.Dtos.Logs/LinkWin.Dtos.Logs.csproj" />
   </ItemGroup>

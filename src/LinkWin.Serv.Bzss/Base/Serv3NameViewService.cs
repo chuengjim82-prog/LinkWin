@@ -14,7 +14,7 @@ public partial class Serv3NameViewService : IServ3NameViewService
         _repo = repo;
     }
 
-    public async Task<Serv3NameViewDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<Serv3NameViewDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<Serv3NameViewDto>();

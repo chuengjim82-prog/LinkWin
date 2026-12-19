@@ -6,15 +6,15 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class FeeItemRepository : RepositoryBase<FeeItem>, IFeeItemRepository
+public partial class FeeItemRepository : RepositoryBase<FeeItem, int>, IFeeItemRepository
 {
     public FeeItemRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<FeeItem?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public async Task<long> InsertAsync(FeeItem entity)
+    public Task<FeeItem?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public async Task<int> InsertAsync(FeeItem entity)
     {
         await SaveAsync(entity, null, true);
         return entity.Id;
@@ -37,7 +37,7 @@ public partial class FeeItemRepository : RepositoryBase<FeeItem>, IFeeItemReposi
             entity.CreatorNic = Current.UserNic;
             entity.CreateTime = DateTime.UtcNow;
             entity.IsDeleted = false;
-            entity.Id = await Fsql.Insert(entity).WithTransaction(tx).ExecuteIdentityAsync();
+            entity.Id = checked((int)await Fsql.Insert(entity).WithTransaction(tx).ExecuteIdentityAsync());
         }
         else
         {
@@ -52,7 +52,7 @@ public partial class FeeItemRepository : RepositoryBase<FeeItem>, IFeeItemReposi
         AuditChanges.Record(before, entity);
         return 1;
     }
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<FeeItem> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {

@@ -17,10 +17,11 @@ public interface ILanguageRepository : IRepository
     Task<List<Language>> LanguagesAsync(CancellationToken ct, bool includeDeleted = false);
     Task<List<LangArea>> AreasAsync(CancellationToken ct);
     Task<List<AppsInfo>> AppsAsync(CancellationToken ct);
-    Task<bool> HasTextsAsync(long area, CancellationToken ct);
-    Task<bool> InUseAsync(long language, CancellationToken ct);
-    Task<List<LangTextItem>> ItemsAsync(long[] ids, CancellationToken ct);
-    Task<(long Total, List<LangText> Rows)> PageAsync(long area, long? missing, PagedQuery query, CancellationToken ct);
+    Task<List<int>> TextAreaIdsAsync(CancellationToken ct);
+    Task<bool> HasTextsAsync(int area, CancellationToken ct);
+    Task<bool> InUseAsync(int language, CancellationToken ct);
+    Task<List<LangTextItem>> ItemsAsync(int[] ids, CancellationToken ct);
+    Task<(long Total, List<LangText> Rows)> PageAsync(int area, int? missing, PagedQuery query, CancellationToken ct);
 }
 
 public class LanguageRepository([FromKeyedServices(DbKeys.Base)] IFreeSql db, ICurrentUser user, ILanguageCache cache) : ILanguageRepository
@@ -57,7 +58,7 @@ public class LanguageRepository([FromKeyedServices(DbKeys.Base)] IFreeSql db, IC
             row.CreatorId = user.UserId;
             row.CreatorNic = user.UserNic;
             row.CreateTime = DateTime.UtcNow;
-            row.Id = await db.Insert(row).WithTransaction(transaction).ExecuteIdentityAsync(ct);
+            row.Id = checked((int)await db.Insert(row).WithTransaction(transaction).ExecuteIdentityAsync(ct));
         }
         else
         {
@@ -94,24 +95,27 @@ public class LanguageRepository([FromKeyedServices(DbKeys.Base)] IFreeSql db, IC
         db.Select<AppsInfo>().WithTransaction(transaction).Where(x => !x.IsDeleted)
             .ToListAsync(x => new AppsInfo { Id = x.Id, AppsName = x.AppsName, AppsCode = x.AppsCode }, ct);
 
-    public Task<bool> HasTextsAsync(long area, CancellationToken ct) =>
+    public Task<List<int>> TextAreaIdsAsync(CancellationToken ct) =>
+        Active<LangText>().Distinct().ToListAsync(x => x.AreaId, ct);
+
+    public Task<bool> HasTextsAsync(int area, CancellationToken ct) =>
         Active<LangText>().AnyAsync(x => x.AreaId == area, ct);
 
-    public async Task<bool> InUseAsync(long language, CancellationToken ct) =>
+    public async Task<bool> InUseAsync(int language, CancellationToken ct) =>
         await Active<LangTextItem>().AnyAsync(x => x.LanguageId == language, ct) ||
         await db.Select<User>().WithTransaction(transaction).Where("IsDeleted=0 AND [Language]=@language", new { language }).AnyAsync(ct);
 
-    public Task<List<LangTextItem>> ItemsAsync(long[] ids, CancellationToken ct) =>
+    public Task<List<LangTextItem>> ItemsAsync(int[] ids, CancellationToken ct) =>
         Active<LangTextItem>().Where(x => ids.Contains(x.LangTextId)).ToListAsync(ct);
 
-    public async Task<(long, List<LangText>)> PageAsync(long area, long? missing, PagedQuery query, CancellationToken ct)
+    public async Task<(long, List<LangText>)> PageAsync(int area, int? missing, PagedQuery query, CancellationToken ct)
     {
         var rows = Active<LangText>().Where(x => x.AreaId == area);
         var kw = KeywordQueryExtensions.Normalize(query.Keyword);
         if (kw != null)
             rows = rows.Where(x => x.TextCode.Contains(kw) || x.TextName.Contains(kw) || x.DefaultVal.Contains(kw)
                 || db.Select<LangTextItem>().Any(i => i.LangTextId == x.Id && !i.IsDeleted && i.LangTextVal.Contains(kw)));
-        if (missing is long lang)
+        if (missing is int lang)
             rows = rows.Where(x => !db.Select<LangTextItem>().Any(i => i.LangTextId == x.Id && !i.IsDeleted && i.LanguageId == lang));
         var total = await rows.CountAsync(ct);
         return (total, await rows.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(query.Page, query.Size).ToListAsync(ct));

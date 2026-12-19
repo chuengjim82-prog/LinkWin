@@ -25,6 +25,7 @@ import {
   TeamOutlined
 } from '@ant-design/icons'
 import useMediaQuery from '@/components/useMediaQuery'
+import { businessPages } from '@/businessPages'
 import mark from '@/assets/lw-mark.svg'
 import { api } from '@/api'
 
@@ -258,6 +259,8 @@ export function Shell() {
 
   const key = menuPath.replace(/^\//, '')
   const resource = findResource(key)
+  const businessPage = businessPages.find((page) => page.path === menuPath)
+  const BusinessPage = businessPage?.Page
   const templatePage = key === 'bj-templates' || key.startsWith('bj-templates/')
   const cgTemplatePage = key === 'cg-bj-templates' || key.startsWith('cg-bj-templates/')
   const cgQuotePage = key === 'cg-bj-quotes' || key.startsWith('cg-bj-quotes/')
@@ -285,7 +288,7 @@ export function Shell() {
                     ? '选项管理'
                     : key === 'serv-kinds'
                       ? '产品服务'
-                      : resource?.title
+                      : (businessPage?.title ?? resource?.title)
   const navigation = (
     <Menu
       className={styles.menu}
@@ -353,6 +356,7 @@ export function Shell() {
           <Content
             ref={content}
             className={styles.content}
+            data-dashboard={key === 'home' || undefined}
             onScroll={(event) => offsets.current.set(pathname, event.currentTarget.scrollTop)}
           >
             <Suspense fallback={<span role="status">正在加载…</span>}>
@@ -387,6 +391,8 @@ export function Shell() {
                 <AttnPage />
               ) : key === 'serv4-item-costs' ? (
                 <CostPage />
+              ) : BusinessPage ? (
+                <BusinessPage />
               ) : resource ? (
                 <ResourcePage key={resource.key} resource={resource} />
               ) : (

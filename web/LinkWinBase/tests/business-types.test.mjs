@@ -21,7 +21,44 @@ const menuLabels = await server.ssrLoadModule('/src/pages/Crud/menuType.ts')
 const { crudMenuResource } = await server.ssrLoadModule('/src/resources/definitions.ts')
 
 const definitions = await server.ssrLoadModule('/src/resources/definitions.ts')
+const codex = await server.ssrLoadModule('/src/resources/forms/codex.ts')
 const { integerError } = await server.ssrLoadModule('/src/resources/formValues.ts')
+
+test('单据编码日期格式在新增、回填、清空和列表显示中保持一致', () => {
+  const resource = definitions.codexResource
+  const form = {
+    ...resource.toForm(),
+    code: 'SO',
+    name: '订单',
+    prefix: 'SO',
+    numBreak: '-',
+    numLength: '4',
+    numStart: 1
+  }
+  assert.equal(resource.toCreate(form).datePart, null)
+  assert.equal(codex.datePartLabel(null), '无')
+  assert.deepEqual(
+    codex.dateParts.map((o) => o.value),
+    ['', 'Y', 'YM', 'M1', 'M2', 'D1', 'D2']
+  )
+  for (const [value, label] of Object.entries({
+    Y: '4位年',
+    YM: '4位年月',
+    M1: '6位年月',
+    M2: '2位月份',
+    D1: '6位年月日',
+    D2: '8位年月日'
+  })) {
+    const data = resource.toCreate({ ...form, datePart: value })
+    assert.equal(data.datePart, value)
+    assert.equal(codex.datePartLabel(value), label)
+    const edit = resource.toForm({ ...data, id: 1 })
+    assert.equal(resource.toUpdate(edit).datePart, value)
+    assert.equal(resource.toUpdate({ ...edit, datePart: '' }).datePart, null)
+  }
+  for (const numLength of [-1, 256, 1.5])
+    assert.throws(() => resource.toCreate({ ...form, numLength }))
+})
 
 const treeConfig = {
   nameField: 'name',
@@ -376,6 +413,11 @@ test('角色选择器保留跨应用父子层级，功能选择器仍检查同�
   }
 })
 
+const integerBounds = {
+  byte: [0, 255],
+  int32: [-2147483648, 2147483647],
+  safeInteger: [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER]
+}
 for (const resource of Object.values(definitions).filter((value) => value?.fields)) {
   const numbers = resource.fields.filter((field) => field.form && field.kind === 'number')
   if (!numbers.length) continue
@@ -386,10 +428,9 @@ for (const resource of Object.values(definitions).filter((value) => value?.field
         : resource.toForm()
     for (const field of numbers) initial[field.name] = 0
     for (const field of numbers) {
-      const max = field.numberKind === 'int32' ? 2147483647 : Number.MAX_SAFE_INTEGER
-      const min = field.numberKind === 'int32' ? -2147483648 : Number.MIN_SAFE_INTEGER
+      const [min, max] = integerBounds[field.numberKind]
       for (const convert of [resource.toCreate, resource.toUpdate]) {
-        for (const value of [0, -1, min, max]) {
+        for (const value of [0, min < 0 ? -1 : 1, min, max]) {
           assert.equal(integerError(value, field.label, field.numberKind), null)
           assert.equal(convert({ ...initial, [field.name]: value })[field.name], value)
         }
@@ -417,10 +458,9 @@ test('手工数字输入在转成 number 前校验原文，创建和编辑不会
     for (const field of numbers) initial[field.name] = 0
     const inputs = numbers.filter((field) => !field.formControl && field.name !== 'parentId')
     for (const field of inputs) {
-      const max = field.numberKind === 'int32' ? '2147483647' : '9007199254740991'
-      const min = field.numberKind === 'int32' ? '-2147483648' : '-9007199254740991'
+      const [min, max] = integerBounds[field.numberKind]
       for (const convert of [resource.toCreate, resource.toUpdate]) {
-        for (const value of ['0', '-1', min, max]) {
+        for (const value of ['0', min < 0 ? '-1' : '1', String(min), String(max)]) {
           assert.equal(integerError(value, field.label, field.numberKind), null)
           assert.equal(convert({ ...initial, [field.name]: value })[field.name], Number(value))
         }

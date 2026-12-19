@@ -19,7 +19,7 @@ public partial class Serv2TypeService : IServ2TypeService
         _kinds = kinds;
     }
 
-    public async Task<Serv2TypeDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<Serv2TypeDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<Serv2TypeDto>();
@@ -35,13 +35,13 @@ public partial class Serv2TypeService : IServ2TypeService
         };
     }
 
-    public async Task<long> CreateAsync(Serv2TypeCreateDto dto)
+    public async Task<int> CreateAsync(Serv2TypeCreateDto dto)
     {
         await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
         return await _repo.InsertAsync(dto.Adapt<Serv2Type>());
     }
 
-    public async Task UpdateAsync(long id, Serv2TypeUpdateDto dto)
+    public async Task UpdateAsync(int id, Serv2TypeUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
@@ -51,5 +51,5 @@ public partial class Serv2TypeService : IServ2TypeService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

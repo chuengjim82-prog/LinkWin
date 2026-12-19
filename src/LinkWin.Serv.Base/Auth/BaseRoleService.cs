@@ -16,7 +16,7 @@ public partial class BaseRoleService : IBaseRoleService
         _repo = repo;
     }
 
-    public async Task<BaseRoleDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<BaseRoleDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<BaseRoleDto>();
@@ -32,10 +32,10 @@ public partial class BaseRoleService : IBaseRoleService
         };
     }
 
-    public Task<long> CreateAsync(BaseRoleCreateDto dto)
+    public Task<int> CreateAsync(BaseRoleCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<BaseRole>());
 
-    public async Task UpdateAsync(long id, BaseRoleUpdateDto dto)
+    public async Task UpdateAsync(int id, BaseRoleUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -44,5 +44,5 @@ public partial class BaseRoleService : IBaseRoleService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

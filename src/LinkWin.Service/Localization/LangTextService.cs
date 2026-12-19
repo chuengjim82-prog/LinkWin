@@ -16,7 +16,7 @@ public sealed class LangTextService(ILanguageStore store, ICurrentLanguage curre
     public async Task<LanguageOption> GetDefaultLanguageAsync(CancellationToken ct = default) =>
         Default(await GetLanguagesAsync(ct));
 
-    public async Task<LanguageOption> GetUserLanguageAsync(long? preference, CancellationToken ct = default)
+    public async Task<LanguageOption> GetUserLanguageAsync(int? preference, CancellationToken ct = default)
     {
         var options = await GetLanguagesAsync(ct);
         return options.FirstOrDefault(x => x.Language == preference) ?? Default(options);
@@ -29,9 +29,9 @@ public sealed class LangTextService(ILanguageStore store, ICurrentLanguage curre
         return values["zh"];
     }
 
-    private async Task<Dictionary<long, MultiLangTextDto>> ResolveAsync(List<TranslationRow> rows, CancellationToken ct)
+    private async Task<Dictionary<int, MultiLangTextDto>> ResolveAsync(List<TranslationRow> rows, CancellationToken ct)
     {
-        var result = new Dictionary<long, MultiLangTextDto>();
+        var result = new Dictionary<int, MultiLangTextDto>();
         if (rows.Count == 0) return result;
         var fallback = await GetDefaultLanguageAsync(ct);
         foreach (var group in rows.GroupBy(x => x.Id))
@@ -45,29 +45,39 @@ public sealed class LangTextService(ILanguageStore store, ICurrentLanguage curre
         return result;
     }
 
-    public async Task<IReadOnlyDictionary<long, MultiLangTextDto>> GetListAsync(IEnumerable<long> ids, CancellationToken ct = default)
+    public async Task<IReadOnlyDictionary<int, MultiLangTextDto>> GetListAsync(IEnumerable<int> ids, CancellationToken ct = default)
     {
         var keys = ids.Where(id => id > 0).Distinct().ToArray();
-        if (keys.Length == 0) return FrozenDictionary<long, MultiLangTextDto>.Empty;
-        return await ResolveAsync(await store.ReadAsync(keys, null, ct), ct);
+        if (keys.Length == 0) return FrozenDictionary<int, MultiLangTextDto>.Empty;
+        return await ResolveAsync(await store.ReadAsync(LangAreaType.Data, keys, null, ct), ct);
     }
 
-    public async Task<MultiLangTextDto?> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<MultiLangTextDto?> GetAsync(int id, CancellationToken ct = default) =>
         (await GetListAsync([id], ct)).GetValueOrDefault(id);
 
-    public async Task<string?> GetDisplayTextAsync(long id, CancellationToken ct = default) =>
+    public async Task<string?> GetDisplayTextAsync(int id, CancellationToken ct = default) =>
         (await GetAsync(id, ct))?.DisplayName;
 
-    public async Task<IReadOnlyDictionary<long, string>> GetDisplayTextsAsync(IEnumerable<long> ids, CancellationToken ct = default) =>
+    public async Task<IReadOnlyDictionary<int, string>> GetDisplayTextsAsync(IEnumerable<int> ids, CancellationToken ct = default) =>
         (await GetListAsync(ids, ct)).ToDictionary(x => x.Key, x => x.Value.DisplayName);
 
-    public Task<List<long>> SearchAsync(long areaId, string keyword, CancellationToken ct = default) =>
-        string.IsNullOrWhiteSpace(keyword) ? Task.FromResult(new List<long>()) : store.SearchAsync(areaId, keyword.Trim(), ct);
+    public Task<List<int>> SearchAsync(int areaId, string keyword, CancellationToken ct = default) =>
+        string.IsNullOrWhiteSpace(keyword) ? Task.FromResult(new List<int>()) : store.SearchAsync(areaId, keyword.Trim(), ct);
 
-    public Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> GetResourcesAsync(long appsId, CancellationToken ct = default) =>
-        cache.GetAsync<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>>($"resources:{appsId}:{current.Language}", async () =>
+    public Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> GetResourcesAsync(int appsId, CancellationToken ct = default) =>
+        ResourcesAsync(appsId, LangAreaType.Frontend, ct);
+
+    public async Task<string?> GetBackendTextAsync(int appsId, string areaCode, string textCode, CancellationToken ct = default)
+    {
+        var resources = await ResourcesAsync(appsId, LangAreaType.Backend, ct);
+        return resources.GetValueOrDefault(areaCode)?.GetValueOrDefault(textCode);
+    }
+
+    private Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> ResourcesAsync(
+        int appsId, LangAreaType type, CancellationToken ct) =>
+        cache.GetAsync<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>>($"resources:{type}:{appsId}:{current.Language}", async () =>
         {
-            var rows = await store.ReadAsync(null, appsId, ct);
+            var rows = await store.ReadAsync(type, null, appsId, ct);
             var texts = await ResolveAsync(rows, ct);
             var modules = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
             // 应用专用文本覆盖同模块、同编码的公共文本。
@@ -82,19 +92,22 @@ public sealed class LangTextService(ILanguageStore store, ICurrentLanguage curre
                 StringComparer.OrdinalIgnoreCase);
         });
 
-    public async Task<T> InTransactionAsync<T>(Func<ILanguageWriteSession, Task<T>> work, CancellationToken ct = default)
+    public Task<T> InTransactionAsync<T>(Func<ILanguageWriteSession, Task<T>> work, CancellationToken ct = default) =>
+        WriteAsync(work, ct, business: true);
+
+    private async Task<T> WriteAsync<T>(Func<ILanguageWriteSession, Task<T>> work, CancellationToken ct, bool business = false)
     {
-        var result = await store.WriteAsync(work, ct);
+        var result = await store.WriteAsync(work, ct, business);
         cache.Invalidate();
         return result;
     }
 
-    public Task<long> CreateAsync(TextChange input, CancellationToken ct = default) =>
-        InTransactionAsync(tx => tx.CreateAsync(input), ct);
+    public Task<int> CreateAsync(TextChange input, CancellationToken ct = default) =>
+        WriteAsync(tx => tx.CreateAsync(input), ct);
 
-    public Task UpdateAsync(long id, TextChange input, CancellationToken ct = default) =>
-        InTransactionAsync(async tx => { await tx.UpdateAsync(id, input); return id; }, ct);
+    public Task UpdateAsync(int id, TextChange input, CancellationToken ct = default) =>
+        WriteAsync(async tx => { await tx.UpdateAsync(id, input); return id; }, ct);
 
-    public Task DeleteAsync(long id, CancellationToken ct = default) =>
-        InTransactionAsync(async tx => { await tx.DeleteAsync(id); return id; }, ct);
+    public Task DeleteAsync(int id, CancellationToken ct = default) =>
+        WriteAsync(async tx => { await tx.DeleteAsync(id); return id; }, ct);
 }

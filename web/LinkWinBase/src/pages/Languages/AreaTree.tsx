@@ -2,11 +2,13 @@ import { useState, type Key } from 'react'
 import { Button, Input, Select, Tree, Flex, Popconfirm, Tooltip } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import type { DataNode } from 'antd/es/tree'
-import type { LanguageCatalog, LangArea } from '@/types/language'
+import { areaTypes, type LangAreaType, type LanguageCatalog, type LangArea } from '@/types/language'
 import styles from './Languages.module.css'
 
 type Props = {
   catalog: LanguageCatalog
+  filter: LangAreaType | undefined
+  setFilter: (type: LangAreaType | undefined) => void
   selected: number
   app: number | undefined
   setApp: (app: number | undefined) => void
@@ -15,23 +17,43 @@ type Props = {
   remove: (id: number) => Promise<void>
 }
 
-export default function AreaTree({ catalog, selected, select, edit, remove, app, setApp }: Props) {
+export default function AreaTree({
+  catalog,
+  selected,
+  select,
+  edit,
+  remove,
+  app,
+  setApp,
+  filter,
+  setFilter
+}: Props) {
   const [search, setSearch] = useState('')
   const [collapsed, setCollapsed] = useState<Key[]>([])
   const term = search.trim().toLowerCase()
   const keys: Key[] = []
   const children = new Map<string, LangArea[]>()
   for (const a of catalog.areas) {
-    const key = a.appsId + '/' + a.parentId
+    const key = a.appsId + '/' + a.areaType + '/' + a.parentId
     const group = children.get(key) ?? []
     group.push(a)
     children.set(key, group)
   }
-  function node(appsId: number, id: number, title: string, area?: LangArea): DataNode[] {
-    const key = id || 'app-' + appsId
-    const nested = (children.get(appsId + '/' + id) ?? []).flatMap((child) =>
-      node(appsId, child.id, child.areaName, child)
-    )
+  function node(
+    appsId: number,
+    id: number,
+    title: string,
+    type?: LangAreaType,
+    area?: LangArea
+  ): DataNode[] {
+    const key = id || 'app-' + appsId + '-' + (type ?? 'root')
+    const nested = type
+      ? (children.get(appsId + '/' + type + '/' + id) ?? []).flatMap((child) =>
+          node(appsId, child.id, child.areaName, type, child)
+        )
+      : areaTypes
+          .filter((t) => !filter || t.value === filter)
+          .flatMap((t) => node(appsId, 0, t.label, t.value))
     if (
       term &&
       !nested.length &&
@@ -40,7 +62,15 @@ export default function AreaTree({ catalog, selected, select, edit, remove, app,
       return []
     keys.push(key)
     function add() {
-      edit({ id: 0, appsId, parentId: id, areaName: '', areaCode: '', sortIndex: 0 })
+      edit({
+        id: 0,
+        appsId,
+        areaType: type ?? filter ?? 1,
+        parentId: id,
+        areaName: '',
+        areaCode: '',
+        sortIndex: 0
+      })
     }
     return [
       {
@@ -51,15 +81,22 @@ export default function AreaTree({ catalog, selected, select, edit, remove, app,
           <div className={styles.node}>
             <span title={title}>{title}</span>
             <div onClick={(e) => e.stopPropagation()}>
-              <Tooltip title={id ? '新增下级模块' : '新增顶级模块'}>
-                <Button
-                  type="text"
-                  size="small"
-                  aria-label={'在' + title + '下新增模块'}
-                  icon={<PlusOutlined />}
-                  onClick={add}
-                />
-              </Tooltip>
+              {type && (
+                <Tooltip title={id ? '新增下级模块' : '新增顶级模块'}>
+                  <Button
+                    type="text"
+                    size="small"
+                    aria-label={
+                      '在' +
+                      (area ? '' : catalog.apps.find((a) => a.id === appsId)?.name + '的') +
+                      title +
+                      '下新增模块'
+                    }
+                    icon={<PlusOutlined />}
+                    onClick={add}
+                  />
+                </Tooltip>
+              )}
               {area && (
                 <>
                   <Button
@@ -102,6 +139,14 @@ export default function AreaTree({ catalog, selected, select, edit, remove, app,
           value={app}
           onChange={setApp}
           options={catalog.apps.map((a) => ({ value: a.id, label: a.name }))}
+        />
+        <Select<LangAreaType | undefined>
+          aria-label="筛选模块类型"
+          allowClear
+          placeholder="全部类型"
+          value={filter}
+          onChange={setFilter}
+          options={areaTypes}
         />
         <Input
           allowClear

@@ -8,13 +8,13 @@ namespace LinkWin.Serv.Base.Auth;
 
 public partial class UserService
 {
-    public async Task<List<UserAppOptionDto>> AppOptionsAsync(long? userId, CancellationToken ct = default)
+    public async Task<List<UserAppOptionDto>> AppOptionsAsync(int? userId, CancellationToken ct = default)
     {
         var options = await _repo.AppOptionsAsync(userId, ct);
         return options.Select(x => new UserAppOptionDto(x.Id, x.Code, x.Name, x.Granted)).ToList();
     }
 
-    public async Task<long> CreateAsync(UserCreateDto dto)
+    public async Task<int> CreateAsync(UserCreateDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Password))
             throw new BusinessException("密码不能为空");
@@ -30,7 +30,7 @@ public partial class UserService
         return await _repo.SaveWithAppsAsync(entity, null, dto.AppIds);
     }
 
-    public async Task UpdateAsync(long id, UserUpdateDto dto)
+    public async Task UpdateAsync(int id, UserUpdateDto dto)
     {
         var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(entity);
@@ -61,7 +61,7 @@ public partial class UserService
         await _repo.SaveWithAppsAsync(entity, before, dto.AppIds, dto.HasLanguage);
     }
 
-    async Task EnsureEmailAvailableAsync(string email, long? excludeUserId = null)
+    async Task EnsureEmailAvailableAsync(string email, int? excludeUserId = null)
     {
         if (string.IsNullOrWhiteSpace(email))
             throw new BusinessException("邮箱不能为空", ApiCodes.BadRequest);

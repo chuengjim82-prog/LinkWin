@@ -3,7 +3,7 @@
     <ProjectReference Include="../../src/LinkWin.Api.File/LinkWin.Api.File.csproj" />
     <ProjectReference Include="../../src/LinkWin.Serv.Bzss/LinkWin.Serv.Bzss.csproj" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
-    <None Include="../../doc/sql/OrderSchema.sql;../../doc/sql/vw_Order_BaseInfoHy.sql;../../doc/sql/FileMaintenance.sql"
+    <None Include="../../doc/sql/OrderSchema.sql;../../doc/sql/vw_Order_BaseInfoHy.sql;../../doc/sql/FileMaintenance.sql;../../doc/sql/BzssReferenceIds.sql"
           Link="Sql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Sql/*.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

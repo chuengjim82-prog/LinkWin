@@ -2,6 +2,6 @@ namespace LinkWin.Serv.File;
 
 public interface ICurrentOperator
 {
-    long UserId { get; }
+    int UserId { get; }
     string UserNic { get; }
 }

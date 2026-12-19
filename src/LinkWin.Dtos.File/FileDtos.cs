@@ -12,13 +12,13 @@ public class BucketDto
     public string? Remark { get; set; }
     public bool? IsActived { get; set; }
     public bool? IsDeleted { get; set; }
-    public long? CreatorId { get; set; }
+    public int? CreatorId { get; set; }
     public string? CreatorNic { get; set; }
     public DateTime? CreateTime { get; set; }
-    public long? UpdaterId { get; set; }
+    public int? UpdaterId { get; set; }
     public string? UpdaterNic { get; set; }
     public DateTime? UpdateTime { get; set; }
-    public long? DeleterId { get; set; }
+    public int? DeleterId { get; set; }
     public string? DeleterNic { get; set; }
     public DateTime? DeleteTime { get; set; }
 }
@@ -43,10 +43,10 @@ public class FileAreaDto
     public string? OwnerKey { get; set; }
     public int? SortIndex { get; set; }
     public string? Remark { get; set; }
-    public long? CreatorId { get; set; }
+    public int? CreatorId { get; set; }
     public string? CreatorNic { get; set; }
     public DateTime? CreateTime { get; set; }
-    public long? UpdaterId { get; set; }
+    public int? UpdaterId { get; set; }
     public string? UpdaterNic { get; set; }
     public DateTime? UpdateTime { get; set; }
 }
@@ -77,7 +77,7 @@ public class FileDto
     public long? FileSize { get; set; }
     public bool? IsDeleted { get; set; }
     public DateTime? CreateTime { get; set; }
-    public long? DeleterId { get; set; }
+    public int? DeleterId { get; set; }
     public string? DeleterNic { get; set; }
     public DateTime? DeleteTime { get; set; }
     public string? ObjectKey { get; set; }
@@ -108,7 +108,7 @@ public class UploadResultDto
 
 public class DeleteFileDto
 {
-    public long? DeleterId { get; set; }
+    public int? DeleterId { get; set; }
     public string? DeleterNic { get; set; }
 }
 

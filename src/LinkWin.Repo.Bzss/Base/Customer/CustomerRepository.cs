@@ -5,19 +5,19 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class CustomerRepository : RepositoryBase<Customer>, ICustomerRepository
+public partial class CustomerRepository : RepositoryBase<Customer, int>, ICustomerRepository
 {
     public CustomerRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Customer?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(Customer entity) => InsertEntityAsync(entity);
+    public Task<Customer?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(Customer entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Customer entity, Customer? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<Customer> items)> PageAsync(int page, int size, string? keyword, long[]? ids = null, CancellationToken ct = default)
+    public async Task<(long total, List<Customer> items)> PageAsync(int page, int size, string? keyword, int[]? ids = null, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (ids is { Length: > 0 }) select = select.Where(x => ids.Contains(x.Id));

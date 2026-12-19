@@ -37,7 +37,7 @@ public class AuthLoginService : IAuthLoginService
         return user;
     }
 
-    public LoginResultDto Issue(User user, Guid sessionId, string appsCode, long appId, string appName)
+    public LoginResultDto Issue(User user, Guid sessionId, string appsCode, int appId, string appName)
     {
         var minutes = Math.Clamp(_cfg.GetValue<int?>("Jwt:AccessTokenMinutes") ?? 15, 3, 60);
         var token = IssueJwt(user.Id, user.NickName, TimeSpan.FromMinutes(minutes), sessionId, appsCode, user.UserName, appId, appName);
@@ -75,7 +75,7 @@ public class AuthLoginService : IAuthLoginService
         await _userRepo.UpdateAsync(user, before);
     }
 
-    string IssueJwt(long userId, string nic, TimeSpan ttl, Guid sessionId, string appsCode, string account, long appId, string appName)
+    string IssueJwt(int userId, string nic, TimeSpan ttl, Guid sessionId, string appsCode, string account, int appId, string appName)
     {
         var secret = _cfg["Jwt:SecretKey"];
         if (string.IsNullOrWhiteSpace(secret))

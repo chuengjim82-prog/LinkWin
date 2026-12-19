@@ -4,7 +4,9 @@ using LinkWin.Core.Entities;
 
 namespace LinkWin.Repository;
 
-public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntity, new()
+public abstract class RepositoryBase<TEntity, TKey>
+    where TEntity : class, IAuditEntity<TKey>, new()
+    where TKey : struct, IEquatable<TKey>
 {
     protected readonly IFreeSql Fsql;
     protected readonly ICurrentUser Current;
@@ -17,10 +19,10 @@ public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntit
 
     protected IBaseRepository<TEntity> Repo => Fsql.GetRepository<TEntity>();
 
-    protected Task<TEntity?> GetByIdAsync(long id, CancellationToken ct = default)
-        => Repo.Select.Where(x => x.Id == id && !x.IsDeleted).FirstAsync(ct)!;
+    protected Task<TEntity?> GetByIdAsync(TKey id, CancellationToken ct = default)
+        => Repo.Select.Where(x => x.Id.Equals(id) && !x.IsDeleted).FirstAsync(ct)!;
 
-    protected async Task<long> InsertEntityAsync(TEntity entity)
+    protected async Task<TKey> InsertEntityAsync(TEntity entity)
     {
         FillAuditOnInsert(entity);
         var inserted = await Repo.InsertAsync(entity);
@@ -38,11 +40,11 @@ public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntit
 
     protected async Task<int> UpdateEntityAsync(TEntity entity, TEntity? before = null)
     {
-        if (before != null && (before.Id != entity.Id || ReferenceEquals(before, entity)))
+        if (before != null && (!before.Id.Equals(entity.Id) || ReferenceEquals(before, entity)))
             throw new ArgumentException("更新前快照必须是同一条记录的独立副本", nameof(before));
         if (before == null && AuditChanges.Sink != null)
             before = await GetByIdAsync(entity.Id);
-        FillAuditOnUpdate(entity);
+        if (entity is IUpdateAudit audit) FillAuditOnUpdate(audit);
         var count = await Fsql.Update<TEntity>().SetSource(entity)
             .IgnoreColumns(x => new { x.CreatorId, x.CreatorNic, x.CreateTime,
                 x.IsDeleted, x.DeleterId, x.DeleterNic, x.DeleteTime })
@@ -53,7 +55,7 @@ public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntit
         return count;
     }
 
-    protected async Task<int> SoftDeleteByIdAsync(long id)
+    protected async Task<int> SoftDeleteByIdAsync(TKey id)
     {
         // 仅在需要审计快照时锁定原记录，保证快照与条件更新对应同一版本。
         using var unit = AuditChanges.Sink == null ? null : Fsql.CreateUnitOfWork();
@@ -62,7 +64,7 @@ public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntit
         if (tx != null)
         {
             row = await Fsql.Select<TEntity>().WithTransaction(tx)
-                .Where(x => x.Id == id && !x.IsDeleted).ForUpdate().FirstAsync();
+                .Where(x => x.Id.Equals(id) && !x.IsDeleted).ForUpdate().FirstAsync();
             if (row == null) return 0;
         }
 
@@ -70,7 +72,7 @@ public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntit
         var userId = Current.UserId;
         var userNic = Current.UserNic;
         var update = Fsql.Update<TEntity>()
-            .Where(x => x.Id == id && !x.IsDeleted)
+            .Where(x => x.Id.Equals(id) && !x.IsDeleted)
             .Set(x => x.IsDeleted, true)
             .Set(x => x.DeleterId, userId)
             .Set(x => x.DeleterNic, userNic)
@@ -98,7 +100,7 @@ public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntit
         e.IsDeleted = false;
     }
 
-    void FillAuditOnUpdate(TEntity e)
+    void FillAuditOnUpdate(IUpdateAudit e)
     {
         e.UpdaterId = Current.UserId;
         e.UpdaterNic = Current.UserNic;

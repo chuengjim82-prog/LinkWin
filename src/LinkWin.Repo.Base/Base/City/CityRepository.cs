@@ -5,19 +5,19 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Base.Base;
 
-public partial class CityRepository : RepositoryBase<City>, ICityRepository
+public partial class CityRepository : RepositoryBase<City, int>, ICityRepository
 {
     public CityRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<City?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(City entity) => InsertEntityAsync(entity);
+    public Task<City?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(City entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(City entity, City? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<City> items)> PageAsync(int page, int size, string? keyword, long? countryId = null, CancellationToken ct = default)
+    public async Task<(long total, List<City> items)> PageAsync(int page, int size, string? keyword, int? countryId = null, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (countryId.HasValue) select = select.Where(x => x.CountryId == countryId.Value);

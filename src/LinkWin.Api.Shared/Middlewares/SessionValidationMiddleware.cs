@@ -35,7 +35,7 @@ public sealed class SessionValidationMiddleware(RequestDelegate next, IConfigura
                 data.TryGetProperty("langCode", out var lang) && data.TryGetProperty("language", out var id) &&
                 context.RequestServices.GetService<LanguageContext>() is { } language)
             {
-                language.Current = new LanguageOption(id.GetInt64(), lang.GetString()!, data.GetProperty("langName").GetString()!,
+                language.Current = new LanguageOption(id.GetInt32(), lang.GetString()!, data.GetProperty("langName").GetString()!,
                     data.GetProperty("isFromRtl").GetBoolean(), false);
                 if (response.Headers.TryGetValues("X-Language-Version", out var versions))
                     context.RequestServices.GetRequiredService<LanguageCache>().Observe(versions.First());

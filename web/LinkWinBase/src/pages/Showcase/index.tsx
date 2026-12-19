@@ -1,6 +1,13 @@
+import { Link, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { Button, Empty, Input, Select, Tabs, Tag, message } from 'antd'
-import { AppstoreOutlined, CopyOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import {
+  AppstoreOutlined,
+  BookOutlined,
+  CopyOutlined,
+  ReloadOutlined,
+  SearchOutlined
+} from '@ant-design/icons'
 import { catalog } from './catalog'
 import Preview from './Preview'
 import styles from './index.module.css'
@@ -15,7 +22,7 @@ const sources = import.meta.glob<string>(
   { query: '?raw', import: 'default', eager: true }
 )
 const groups = Array.from(new Set(catalog.map((item) => item.category)))
-const first = catalog[0]
+
 function Code({ value }: { value: string }) {
   async function copy() {
     try {
@@ -39,17 +46,38 @@ function Code({ value }: { value: string }) {
     </div>
   )
 }
-export default function Showcase() {
-  const [name, setName] = useState(first?.name)
+export default function Showcase({ guide }: { guide: boolean }) {
+  const title = guide ? '组件手册' : '组件展示'
+  const [params, setParams] = useSearchParams()
+  const name = params.get('component')
+  const setName = (component: string) => setParams({ component }, { replace: true })
   const [query, setQuery] = useState('')
   const [version, setVersion] = useState(0)
   const keyword = query.trim().toLowerCase()
   const results = catalog.filter((item) =>
-    [item.name, item.category, item.title, item.scope].some((label) =>
-      label.toLowerCase().includes(keyword)
-    )
+    [
+      item.name,
+      item.category,
+      item.title,
+      item.scope,
+      ...(guide ? [item.note, ...Object.keys(item.params)] : [])
+    ].some((label) => label.toLowerCase().includes(keyword))
   )
   const item = results.find((entry) => entry.name === name) ?? results[0]
+  const parameters =
+    item &&
+    (Object.keys(item.params).length ? (
+      <dl>
+        {Object.entries(item.params).map(([key, desc]) => (
+          <div key={key}>
+            <dt>{key}</dt>
+            <dd>{desc}</dd>
+          </div>
+        ))}
+      </dl>
+    ) : (
+      <p>无需传参，组件从系统上下文读取配置。</p>
+    ))
   const source =
     item &&
     Object.entries(sources).find(
@@ -64,11 +92,11 @@ export default function Showcase() {
         )
     )?.[1]
   return (
-    <section className={styles.page} aria-label="组件展示">
+    <section className={styles.page} aria-label={title}>
       <aside className={styles.side}>
         <header>
-          <AppstoreOutlined />
-          <h1>组件展示</h1>
+          {guide ? <BookOutlined /> : <AppstoreOutlined />}
+          <h1>{title}</h1>
           <span>
             {results.length} / {catalog.length}
           </span>
@@ -125,50 +153,73 @@ export default function Showcase() {
             </div>
             <code>{item.name}</code>
             <p>{item.note}</p>
+            <Link
+              className={styles.jump}
+              to={{
+                pathname: guide ? '/dev/components' : '/dev/component-guide',
+                search: '?component=' + item.name
+              }}
+            >
+              {guide ? '查看交互预览' : '查看组件手册'} →
+            </Link>
           </header>
-          <section className={styles.demo} aria-label="效果预览">
-            <div className={styles.row}>
-              <strong>效果预览</strong>
-              <Button
-                type="text"
-                icon={<ReloadOutlined />}
-                onClick={() => setVersion((v) => v + 1)}
-              >
-                重置
-              </Button>
+          {guide ? (
+            <div className={styles.guide}>
+              <h3>使用示例</h3>
+              <Code value={item.code} />
+              <h3>常用参数</h3>
+              {parameters}
+              <h3>组件文件</h3>
+              <code dir="ltr">
+                web/
+                {item.scope === '共享'
+                  ? 'shared'
+                  : item.scope === '基础系统'
+                    ? 'LinkWinBase/src'
+                    : 'LinkWinBzss/src'}
+                /components/{item.source}
+              </code>
             </div>
-            <div className={styles.stage}>
-              <div>
-                <Preview name={item.name} key={version} />
-              </div>
-            </div>
-          </section>
-          <Tabs
-            items={[
-              { key: 'usage', label: '使用示例', children: <Code value={item.code} /> },
-              {
-                key: 'params',
-                label: '常用参数',
-                children: Object.keys(item.params).length ? (
-                  <dl>
-                    {Object.entries(item.params).map(([key, desc]) => (
-                      <div key={key}>
-                        <dt>{key}</dt>
-                        <dd>{desc}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : (
-                  <p>无需传参，组件从系统上下文读取配置。</p>
-                )
-              },
-              {
-                key: 'source',
-                label: '源码',
-                children: source ? <Code value={source} /> : <Empty description="未找到组件源码" />
-              }
-            ]}
-          />
+          ) : (
+            <>
+              <section className={styles.demo} aria-label="效果预览">
+                <div className={styles.row}>
+                  <strong>效果预览</strong>
+                  <Button
+                    type="text"
+                    icon={<ReloadOutlined />}
+                    onClick={() => setVersion((v) => v + 1)}
+                  >
+                    重置
+                  </Button>
+                </div>
+                <div className={styles.stage}>
+                  <div>
+                    <Preview name={item.name} key={version} />
+                  </div>
+                </div>
+              </section>
+              <Tabs
+                items={[
+                  { key: 'usage', label: '使用示例', children: <Code value={item.code} /> },
+                  {
+                    key: 'params',
+                    label: '常用参数',
+                    children: parameters
+                  },
+                  {
+                    key: 'source',
+                    label: '源码',
+                    children: source ? (
+                      <Code value={source} />
+                    ) : (
+                      <Empty description="未找到组件源码" />
+                    )
+                  }
+                ]}
+              />
+            </>
+          )}
         </article>
       ) : (
         <div className={styles.detail}>

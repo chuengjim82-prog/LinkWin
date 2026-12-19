@@ -21,6 +21,32 @@ public class SeaOrderTests(TestDatabase db)
         [], []);
 
     [SqlFact]
+    public async Task WaybillAcceptsIntReferencesAndFiltersByCustomsPort()
+    {
+        await using var repo = new SeaRepository(db.Config, db.User);
+        var service = new SeaOrderService(repo, db.User, db.Config);
+        var input = Draft("BL-REF") with
+        {
+            Bill = Values(new { WaybillNo = "BL-REF", CustomsPortId = 1, OriginPortId = int.MaxValue })
+        };
+        var id = await service.SaveEditor(input);
+        var detail = JsonSerializer.SerializeToElement(await service.Detail(id));
+        Assert.Equal(int.MaxValue, detail.GetProperty("bill").GetProperty("OriginPortId").GetInt32());
+        var query = new SeaSearch(null, "all", null, "BL-REF", null, 1, null, null, null, null);
+        async Task<long> Count(SeaSearch q) =>
+            JsonSerializer.SerializeToElement(await service.Search(q)).GetProperty("total").GetInt64();
+        Assert.Equal(1, await Count(query));
+        Assert.Equal(0, await Count(query with { CustomsPortId = 2 }));
+
+        var invalid = Draft("BL-OVERFLOW") with
+        {
+            Bill = Values(new { WaybillNo = "BL-OVERFLOW", DestPortId = (long)int.MaxValue + 1 })
+        };
+        var error = await Assert.ThrowsAsync<BusinessException>(() => service.SaveEditor(invalid));
+        Assert.Contains("DestPortId", error.Message);
+    }
+
+    [SqlFact]
     public async Task EditorIsIdempotentAndRollsBackInvalidContainerRemoval()
     {
         await using var repo = new SeaRepository(db.Config, db.User);

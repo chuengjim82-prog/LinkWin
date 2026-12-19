@@ -17,18 +17,18 @@ public class ConsigneeNoController : ControllerBase
     [HttpGet]
     public Task<PagedResult<ConsigneeNoDto>> Page([FromQuery] ConsigneeNoQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
-    [HttpGet("{id:long}")]
-    public Task<ConsigneeNoDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
+    [HttpGet("{id:int}")]
+    public Task<ConsigneeNoDto?> Get(int id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
-    public Task<long> Create([FromBody] ConsigneeNoCreateDto dto) => _svc.CreateAsync(dto);
+    public Task<int> Create([FromBody] ConsigneeNoCreateDto dto) => _svc.CreateAsync(dto);
 
-    [HttpPut("{id:long}")]
-    public Task Update(long id, [FromBody] ConsigneeNoUpdateDto dto) => _svc.UpdateAsync(id, dto);
+    [HttpPut("{id:int}")]
+    public Task Update(int id, [FromBody] ConsigneeNoUpdateDto dto) => _svc.UpdateAsync(id, dto);
 
-    [HttpPut("{id:long}/file")]
-    public Task BindFile(long id, [FromBody] ConsigneeFileBindDto dto) => _svc.BindFileAsync(id, dto);
+    [HttpPut("{id:int}/file")]
+    public Task BindFile(int id, [FromBody] ConsigneeFileBindDto dto) => _svc.BindFileAsync(id, dto);
 
-    [HttpDelete("{id:long}")]
-    public Task Delete(long id) => _svc.DeleteAsync(id);
+    [HttpDelete("{id:int}")]
+    public Task Delete(int id) => _svc.DeleteAsync(id);
 }

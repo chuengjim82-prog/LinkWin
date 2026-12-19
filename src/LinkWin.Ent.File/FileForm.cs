@@ -1,13 +1,11 @@
+using LinkWin.Entity;
 using FreeSql.DataAnnotations;
 
 namespace LinkWin.Ent.File;
 
 [Table(Name = "tb_File_FormFile")]
-public class FileForm
+public class FileForm : EntityBase<long>
 {
-    [Column(IsPrimary = true, IsIdentity = true)]
-    public long Id { get; set; }
-
     public int? FileAreaId { get; set; }
 
     public long? OwnerId { get; set; }
@@ -27,7 +25,7 @@ public class FileForm
 
     public DateTime? CreateTime { get; set; }
 
-    public long? DeleterId { get; set; }
+    public int? DeleterId { get; set; }
 
     [Column(StringLength = 100)]
     public string? DeleterNic { get; set; }

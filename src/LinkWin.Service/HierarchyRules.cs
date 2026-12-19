@@ -2,27 +2,27 @@ using LinkWin.Core.Dtos;
 
 namespace LinkWin.Service;
 
-public sealed record HierarchyNode(long Id, long ParentId, long? AppsId);
+public sealed record HierarchyNode(int Id, int ParentId, int? AppsId);
 
 /// <summary>在事务快照上校验父链；不修改历史异常记录。</summary>
 public static class HierarchyRules
 {
-    public static void ValidateDelete(IEnumerable<HierarchyNode> nodes, long id)
+    public static void ValidateDelete(IEnumerable<HierarchyNode> nodes, int id)
     {
         if (nodes.Any(x => x.ParentId == id))
             throw new BusinessException("存在子节点，请先移动或删除子节点");
     }
 
-    public static void ValidateAppChange(IEnumerable<HierarchyNode> nodes, long id, long? oldApp, long? newApp)
+    public static void ValidateAppChange(IEnumerable<HierarchyNode> nodes, int id, int? oldApp, int? newApp)
     {
         if (oldApp != newApp && nodes.Any(x => x.ParentId == id))
             throw new BusinessException("存在子功能，请先调整子功能后再修改所属应用");
     }
 
-    public static void ValidateParent(IEnumerable<HierarchyNode> nodes, long id, long parentId, long? appsId, bool appScoped)
+    public static void ValidateParent(IEnumerable<HierarchyNode> nodes, int id, int parentId, int? appsId, bool appScoped)
     {
         var byId = nodes.ToDictionary(x => x.Id);
-        var visited = new HashSet<long>();
+        var visited = new HashSet<int>();
         while (parentId != 0)
         {
             if (parentId < 0) throw new BusinessException("上级编号不能为负数");

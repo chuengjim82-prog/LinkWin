@@ -5,8 +5,8 @@ using Microsoft.Data.SqlClient;
 namespace LinkWin.Api.Base.Infrastructure;
 
 public record AppGrant(string AppsCode, string AppsName,
-    [property: System.Text.Json.Serialization.JsonIgnore] bool IsAdmin, long Id, string? WebUrl,
-    [property: System.Text.Json.Serialization.JsonIgnore] long? Preference = null);
+    [property: System.Text.Json.Serialization.JsonIgnore] bool IsAdmin, int Id, string? WebUrl,
+    [property: System.Text.Json.Serialization.JsonIgnore] int? Preference = null);
 public record RefreshCookie(Guid Id, byte[] Hash);
 
 public sealed class SsoSessions(IConfiguration config)
@@ -26,7 +26,7 @@ public sealed class SsoSessions(IConfiguration config)
         catch (FormatException) { return null; }
     }
 
-    public async Task<List<AppGrant>> Grants(long userId, Guid? session = null, bool includeLinkedApps = false)
+    public async Task<List<AppGrant>> Grants(int userId, Guid? session = null, bool includeLinkedApps = false)
     {
         await using var db = Connection();
         await db.OpenAsync();
@@ -49,8 +49,8 @@ public sealed class SsoSessions(IConfiguration config)
         var list = new List<AppGrant>();
         while (await reader.ReadAsync())
             list.Add(new(reader.GetString(0).ToUpperInvariant(), reader.GetString(1),
-                reader.GetBoolean(2), Convert.ToInt64(reader[3]), reader.IsDBNull(4) ? null : reader.GetString(4),
-                reader.IsDBNull(5) ? null : reader.GetInt64(5)));
+                reader.GetBoolean(2), Convert.ToInt32(reader[3]), reader.IsDBNull(4) ? null : reader.GetString(4),
+                reader.IsDBNull(5) ? null : Convert.ToInt32(reader[5])));
         return list;
     }
 
@@ -59,7 +59,7 @@ public sealed class SsoSessions(IConfiguration config)
         return grants.FirstOrDefault(a => a.AppsCode == code) ?? throw new BusinessException("当前账号未获该系统授权", ApiCodes.Forbidden);
     }
 
-    public async Task<string> Create(long userId, Guid id, RefreshCookie? prior)
+    public async Task<string> Create(int userId, Guid id, RefreshCookie? prior)
     {
         var token = RandomNumberGenerator.GetBytes(32);
         await using var db = Connection();
@@ -100,7 +100,7 @@ public sealed class SsoSessions(IConfiguration config)
         using (var reader = await cmd.ExecuteReaderAsync())
         {
             if (!await reader.ReadAsync()) throw new BusinessException("登录已过期", ApiCodes.Unauthorized);
-            user.Id = Convert.ToInt64(reader[0]);
+            user.Id = Convert.ToInt32(reader[0]);
             user.UserName = reader.GetString(1);
             user.NickName = reader.GetString(2);
             expiry = DateTime.SpecifyKind(reader.GetDateTime(3),DateTimeKind.Utc);
@@ -123,7 +123,7 @@ public sealed class SsoSessions(IConfiguration config)
         return (user,null,expiry,grant);
     }
 
-    public async Task Revoke(RefreshCookie? cookie, long? allForUser = null)
+    public async Task Revoke(RefreshCookie? cookie, int? allForUser = null)
     {
         if (cookie == null && allForUser == null) return;
         await using var db = Connection();

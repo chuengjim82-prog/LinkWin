@@ -6,9 +6,9 @@ namespace LinkWin.Serv.Bzss.FinsCg;
 
 public partial interface IBjTplItemService : IService
 {
-    Task<BjTplItemDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<BjTplItemDto?> GetAsync(int id, CancellationToken ct = default);
     Task<PagedResult<BjTplItemDto>> PageAsync(BjTplItemQueryDto q, CancellationToken ct = default);
-    Task<long> CreateAsync(BjTplItemCreateDto dto);
-    Task UpdateAsync(long id, BjTplItemUpdateDto dto);
-    Task DeleteAsync(long id);
+    Task<int> CreateAsync(BjTplItemCreateDto dto);
+    Task UpdateAsync(int id, BjTplItemUpdateDto dto);
+    Task DeleteAsync(int id);
 }

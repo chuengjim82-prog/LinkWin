@@ -28,7 +28,7 @@ public class FormFileVw
 
     public DateTime? CreateTime { get; set; }
 
-    public long? DeleterId { get; set; }
+    public int? DeleterId { get; set; }
 
     [Column(StringLength = 100)]
     public string? DeleterNic { get; set; }

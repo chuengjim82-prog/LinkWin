@@ -5,17 +5,17 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class ConsigneeNoRepository : RepositoryBase<ConsigneeNo>, IConsigneeNoRepository
+public partial class ConsigneeNoRepository : RepositoryBase<ConsigneeNo, int>, IConsigneeNoRepository
 {
     public ConsigneeNoRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<ConsigneeNo?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(ConsigneeNo entity) => InsertEntityAsync(entity);
+    public Task<ConsigneeNo?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(ConsigneeNo entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(ConsigneeNo entity, ConsigneeNo? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     private ISelect<ConsigneeNo, Consignee, SuppCustPort> WithNames() =>
         Fsql.Select<ConsigneeNo, Consignee, SuppCustPort>()
@@ -31,7 +31,7 @@ public partial class ConsigneeNoRepository : RepositoryBase<ConsigneeNo>, IConsi
             CustPortName = p.NameEn
         };
 
-    public async Task<ConsigneeNoRow?> GetWithNamesAsync(long id, CancellationToken ct = default) =>
+    public async Task<ConsigneeNoRow?> GetWithNamesAsync(int id, CancellationToken ct = default) =>
         (await WithNames().Where((a, c, p) => a.Id == id).Limit(1).ToListAsync(Projection, ct)).FirstOrDefault();
 
     public async Task<(long total, List<ConsigneeNoRow> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)

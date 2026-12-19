@@ -15,7 +15,7 @@ public partial class CountryService : ICountryService
         _repo = repo;
     }
 
-    public async Task<CountryDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<CountryDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<CountryDto>();
@@ -31,10 +31,10 @@ public partial class CountryService : ICountryService
         };
     }
 
-    public Task<long> CreateAsync(CountryCreateDto dto)
+    public Task<int> CreateAsync(CountryCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<Country>());
 
-    public async Task UpdateAsync(long id, CountryUpdateDto dto)
+    public async Task UpdateAsync(int id, CountryUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -43,5 +43,5 @@ public partial class CountryService : ICountryService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

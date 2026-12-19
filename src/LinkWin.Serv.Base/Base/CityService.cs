@@ -15,7 +15,7 @@ public partial class CityService : ICityService
         _repo = repo;
     }
 
-    public async Task<CityDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<CityDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<CityDto>();
@@ -31,10 +31,10 @@ public partial class CityService : ICityService
         };
     }
 
-    public Task<long> CreateAsync(CityCreateDto dto)
+    public Task<int> CreateAsync(CityCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<City>());
 
-    public async Task UpdateAsync(long id, CityUpdateDto dto)
+    public async Task UpdateAsync(int id, CityUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -43,5 +43,5 @@ public partial class CityService : ICityService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

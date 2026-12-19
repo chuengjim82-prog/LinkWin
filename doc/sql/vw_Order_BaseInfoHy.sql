@@ -19,7 +19,7 @@ WITH Boxes AS (
     GROUP BY OrderId
 )
 SELECT o.Id, o.OrderNo, o.OrderDate, o.CustomerId, c.NameCn AS CustomerName,
-       o.CustomerRefNo, o.ServKindId, k.NameCn AS ServKindName,
+       o.CsRefNo, o.ServKindId, k.NameCn AS ServKindName,
        o.ServTypeId, t.NameCn AS ServTypeName, o.ServNameId, p.NameCn AS ServName,
        o.XsBjInfoId, o.SalesId, o.OperatorId, o.Statusi, o.Status1, o.ClosedAt, o.Remark,
        w.WaybillNo, w.BookingNo, w.CarrierId, w.Vessel, w.VoyageNo,

@@ -4,5 +4,5 @@ namespace LinkWin.Dtos.Bzss.Base;
 
 public class CustomerQueryDto : PagedQuery
 {
-    public long[]? Ids { get; set; }
+    public int[]? Ids { get; set; }
 }

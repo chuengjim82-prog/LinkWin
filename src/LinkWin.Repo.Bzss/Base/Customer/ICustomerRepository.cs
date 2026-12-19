@@ -5,9 +5,9 @@ namespace LinkWin.Repo.Bzss.Base;
 
 public partial interface ICustomerRepository : IRepository
 {
-    Task<Customer?> GetAsync(long id, CancellationToken ct = default);
-    Task<(long total, List<Customer> items)> PageAsync(int page, int size, string? keyword, long[]? ids = null, CancellationToken ct = default);
-    Task<long> InsertAsync(Customer entity);
+    Task<Customer?> GetAsync(int id, CancellationToken ct = default);
+    Task<(long total, List<Customer> items)> PageAsync(int page, int size, string? keyword, int[]? ids = null, CancellationToken ct = default);
+    Task<int> InsertAsync(Customer entity);
     Task<int> UpdateAsync(Customer entity, Customer? before = null);
-    Task<int> SoftDeleteAsync(long id);
+    Task<int> SoftDeleteAsync(int id);
 }

@@ -5,9 +5,9 @@ namespace LinkWin.Repo.Bzss.Base;
 
 public partial interface IServ4ItemCostRepository : IRepository
 {
-    Task<Serv4ItemCost?> GetAsync(long id, CancellationToken ct = default);
-    Task<(long total, List<Serv4ItemCost> items)> PageAsync(int page, int size, string? keyword, long? servItemId, CancellationToken ct = default);
-    Task<long> InsertAsync(Serv4ItemCost entity);
+    Task<Serv4ItemCost?> GetAsync(int id, CancellationToken ct = default);
+    Task<(long total, List<Serv4ItemCost> items)> PageAsync(int page, int size, string? keyword, int? servItemId, CancellationToken ct = default);
+    Task<int> InsertAsync(Serv4ItemCost entity);
     Task<int> UpdateAsync(Serv4ItemCost entity, Serv4ItemCost? before = null);
-    Task<int> SoftDeleteAsync(long id);
+    Task<int> SoftDeleteAsync(int id);
 }

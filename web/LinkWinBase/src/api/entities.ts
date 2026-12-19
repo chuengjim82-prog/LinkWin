@@ -1,4 +1,6 @@
 import { createCrudApi, withAll } from './crud'
+import type { CodexDto, CodexInput } from '@/resources/forms/codex'
+import type { PagedQuery } from '@/types/api'
 import type {
   UserDto,
   UserCreateDto,
@@ -171,6 +173,8 @@ export const currencyApi = createCrudApi<
   CurrencyUpdateDto,
   CurrencyQueryDto
 >('/base/currency')
+
+export const codexApi = createCrudApi<CodexDto, CodexInput, CodexInput, PagedQuery>('/basc/codexs')
 export const projectApi = createCrudApi<
   ProjectDto,
   ProjectCreateDto,

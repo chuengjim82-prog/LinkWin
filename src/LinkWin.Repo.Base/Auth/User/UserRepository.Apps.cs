@@ -10,12 +10,12 @@ namespace LinkWin.Repo.Base.Auth;
 
 public partial class UserRepository
 {
-    public async Task<List<(long Id, string? Code, string? Name, bool Granted)>> AppOptionsAsync(long? userId, CancellationToken ct = default)
+    public async Task<List<(int Id, string? Code, string? Name, bool Granted)>> AppOptionsAsync(int? userId, CancellationToken ct = default)
     {
         var apps = await Fsql.Select<AppsInfo>().Where(a => !a.IsDeleted)
             .OrderBy(a => a.SortIndex ?? 0).OrderBy(a => a.Id)
             .ToListAsync(a => new { a.Id, a.AppsCode, a.AppsName }, ct);
-        var granted = new HashSet<long?>();
+        var granted = new HashSet<int?>();
         if (userId.HasValue)
         {
             var id = userId.Value;
@@ -25,13 +25,13 @@ public partial class UserRepository
         return apps.Select(a => (a.Id, a.AppsCode, a.AppsName, granted.Contains(a.Id))).ToList();
     }
 
-    public async Task<long> SaveWithAppsAsync(User entity, User? before, long[]? appIds, bool setLanguage = true)
+    public async Task<int> SaveWithAppsAsync(User entity, User? before, int[]? appIds, bool setLanguage = true)
     {
         using var unit = Fsql.CreateUnitOfWork();
         unit.IsolationLevel = IsolationLevel.Serializable;
         var tx = unit.GetOrBeginTransaction();
         await LanguageStore.LockAsync(tx, default);
-        if (setLanguage && entity.Language is long language)
+        if (setLanguage && entity.Language is int language)
             await EnsureLanguageAsync(tx, language, default);
         var available = (await Fsql.Select<AppsInfo>().WithTransaction(tx)
             .Where(a => !a.IsDeleted).ToListAsync(a => a.Id)).ToHashSet();
@@ -45,7 +45,7 @@ public partial class UserRepository
             entity.CreatorId = Current.UserId;
             entity.CreatorNic = Current.UserNic;
             entity.CreateTime = now;
-            entity.Id = await Fsql.Insert(entity).WithTransaction(tx).ExecuteIdentityAsync();
+            entity.Id = checked((int)await Fsql.Insert(entity).WithTransaction(tx).ExecuteIdentityAsync());
         }
         else
         {
@@ -113,7 +113,7 @@ public partial class UserRepository
                 UserId = userId, AppsId = appId, CreatorId = Current.UserId,
                 CreatorNic = Current.UserNic, CreateTime = now
             };
-            row.Id = await Fsql.Insert(row).WithTransaction(tx).ExecuteIdentityAsync();
+            row.Id = checked((int)await Fsql.Insert(row).WithTransaction(tx).ExecuteIdentityAsync());
             changes.Add((null, row));
         }
         unit.Commit();
@@ -121,14 +121,14 @@ public partial class UserRepository
         foreach (var change in changes) AuditChanges.Record(change.Before, change.After);
         return userId;
     }
-    private async Task EnsureLanguageAsync(System.Data.Common.DbTransaction tx, long language, CancellationToken ct)
+    private async Task EnsureLanguageAsync(System.Data.Common.DbTransaction tx, int language, CancellationToken ct)
     {
         if (!await Fsql.Select<Language>().WithTransaction(tx)
             .AnyAsync(x => x.Id == language && !x.IsDeleted && x.IsActived, ct))
             throw new BusinessException("请选择已启用的语言");
     }
 
-    public async Task SetMyLanguageAsync(long? language, CancellationToken ct)
+    public async Task SetMyLanguageAsync(int? language, CancellationToken ct)
     {
         using var unit = Fsql.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();

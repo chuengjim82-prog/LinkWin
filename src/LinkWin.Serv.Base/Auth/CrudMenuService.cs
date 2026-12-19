@@ -15,7 +15,7 @@ public partial class CrudMenuService : ICrudMenuService
         _repo = repo;
     }
 
-    public async Task<CrudMenuDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<CrudMenuDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<CrudMenuDto>();

@@ -1,15 +1,16 @@
 .layout {
   display: flex;
   flex: 1;
-  gap: 12px;
   min-width: 0;
   align-items: stretch;
+}
+.layout > .tree {
+  border-inline-end: 1px solid var(--app-divider);
 }
 .tree {
   width: clamp(252px, 22vw, 340px);
   flex: none;
   background: var(--app-surface);
-  border-radius: 8px;
   padding: 12px;
   overflow: auto;
 }
@@ -42,9 +43,8 @@
   align-items: center;
   gap: 8px;
   background: var(--app-surface);
-  border-radius: 8px;
   padding: 10px 12px;
-  margin-bottom: 12px;
+  border-bottom: 1px solid var(--app-divider);
   overflow-wrap: anywhere;
 }
 .heading strong {
@@ -69,7 +69,6 @@
 .empty {
   flex: 1;
   background: var(--app-surface);
-  border-radius: 8px;
   padding: 48px 12px;
 }
 @media (max-width: 767px) {
@@ -80,4 +79,11 @@
   .filters > :global(.ant-select) {
     width: 100%;
   }
+}
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  margin-bottom: 12px;
 }

@@ -16,7 +16,7 @@ public partial class UserRepository
             .FirstAsync()!;
     }
 
-    public Task<bool> ExistsEmailAsync(string email, long? excludeUserId = null)
+    public Task<bool> ExistsEmailAsync(string email, int? excludeUserId = null)
     {
         var normalized = email.Trim().ToLowerInvariant();
         var select = Repo.Select.Where(u => !u.IsDeleted && u.Email.ToLower() == normalized);

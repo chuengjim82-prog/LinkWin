@@ -10,7 +10,7 @@ public sealed class LogQuery
     public DateTimeOffset? End { get; set; }
     [MaxLength(50)] public string? AppsCode { get; set; }
     [MaxLength(128)] public string? UserName { get; set; }
-    public long? UserId { get; set; }
+    public int? UserId { get; set; }
     [MaxLength(64)] public string? TraceId { get; set; }
     [MaxLength(100)] public string? Keyword { get; set; }
     public bool? IsSuccess { get; set; }

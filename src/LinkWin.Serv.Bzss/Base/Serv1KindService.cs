@@ -16,7 +16,7 @@ public partial class Serv1KindService : IServ1KindService
         _repo = repo;
     }
 
-    public async Task<Serv1KindDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<Serv1KindDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<Serv1KindDto>();
@@ -32,10 +32,10 @@ public partial class Serv1KindService : IServ1KindService
         };
     }
 
-    public Task<long> CreateAsync(Serv1KindCreateDto dto)
+    public Task<int> CreateAsync(Serv1KindCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<Serv1Kind>());
 
-    public async Task UpdateAsync(long id, Serv1KindUpdateDto dto)
+    public async Task UpdateAsync(int id, Serv1KindUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (e.Code == "HY" && dto.Code != e.Code && await _repo.HasChildrenAsync(id))
@@ -46,7 +46,7 @@ public partial class Serv1KindService : IServ1KindService
         await _repo.UpdateAsync(e, before);
     }
 
-    public async Task DeleteAsync(long id)
+    public async Task DeleteAsync(int id)
     {
         if (await _repo.HasChildrenAsync(id))
             throw new BusinessException("业务类型下仍有子类型、产品或基础服务，无法删除");
@@ -56,7 +56,7 @@ public partial class Serv1KindService : IServ1KindService
 
 internal static class ServiceKindRules
 {
-    public static async Task RequireKindAsync(this IServ1KindRepository kinds, long id, bool active)
+    public static async Task RequireKindAsync(this IServ1KindRepository kinds, int id, bool active)
     {
         var kind = await kinds.GetAsync(id) ?? throw new BusinessException("业务类型不存在");
         if (active && !kind.IsActived)

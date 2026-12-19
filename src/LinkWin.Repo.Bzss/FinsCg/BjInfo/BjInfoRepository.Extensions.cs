@@ -28,13 +28,13 @@ public partial class BjInfoRepository
             select = select.Where(x => codes.Contains(x.BjCode));
         if (KeywordQueryExtensions.Normalize(filter.BjName) is string name)
             select = select.Where(x => x.BjName.Contains(name));
-        if (filter.SupplierId is long supplierId)
+        if (filter.SupplierId is int supplierId)
             select = select.Where(x => x.SupplierId == supplierId);
-        if (filter.ServKindId is long servKindId)
+        if (filter.ServKindId is int servKindId)
             select = select.Where(x => x.ServKindId == servKindId);
-        if (filter.ServTypeId is long servTypeId)
+        if (filter.ServTypeId is int servTypeId)
             select = select.Where(x => x.ServTypeId == servTypeId);
-        if (filter.CgBjTplId is long templateId)
+        if (filter.CgBjTplId is int templateId)
             select = select.Where(x => x.CgBjTplId == templateId);
         if (filter.SettType is string settType)
             select = select.Where(x => x.SettType == settType);

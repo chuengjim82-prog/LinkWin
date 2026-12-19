@@ -2,8 +2,8 @@ namespace LinkWin.Dtos.Bzss.Base;
 
 public class CsReceiverUpdateDto
 {
-    public long CustomerId { get; set; }
-    public long CountryId { get; set; }
+    public int CustomerId { get; set; }
+    public int CountryId { get; set; }
     public string Contact { get; set; } = "";
     public string Phone { get; set; } = "";
     public string Address { get; set; } = "";

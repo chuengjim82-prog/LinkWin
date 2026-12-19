@@ -2,7 +2,7 @@ namespace LinkWin.Dtos.Bzss.Basc;
 
 public class OptionItemCreateDto
 {
-    public long KindId { get; set; }
+    public int KindId { get; set; }
     public string ItemCode { get; set; } = "";
     public string? NameEn { get; set; }
     public string NameCn { get; set; } = "";

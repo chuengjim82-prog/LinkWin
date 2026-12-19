@@ -13,7 +13,7 @@ public partial class ConsigneeNoService : IConsigneeNoService
 
     public ConsigneeNoService(IConsigneeNoRepository repo) => _repo = repo;
 
-    public async Task<ConsigneeNoDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<ConsigneeNoDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var row = await _repo.GetWithNamesAsync(id, ct);
         return row == null ? null : Map(row);
@@ -26,14 +26,14 @@ public partial class ConsigneeNoService : IConsigneeNoService
         return new PagedResult<ConsigneeNoDto> { Total = total, Items = dtos };
     }
 
-    public Task<long> CreateAsync(ConsigneeNoCreateDto dto)
+    public Task<int> CreateAsync(ConsigneeNoCreateDto dto)
     {
         var entity = dto.Adapt<ConsigneeNo>();
         ApplyTexts(entity);
         return _repo.InsertAsync(entity);
     }
 
-    public async Task UpdateAsync(long id, ConsigneeNoUpdateDto dto)
+    public async Task UpdateAsync(int id, ConsigneeNoUpdateDto dto)
     {
         var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(entity);
@@ -49,9 +49,9 @@ public partial class ConsigneeNoService : IConsigneeNoService
         await _repo.UpdateAsync(entity, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 
-    public async Task BindFileAsync(long id, ConsigneeFileBindDto dto)
+    public async Task BindFileAsync(int id, ConsigneeFileBindDto dto)
     {
         var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(entity);

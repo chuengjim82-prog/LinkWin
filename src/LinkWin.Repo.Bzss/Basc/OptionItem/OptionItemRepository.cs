@@ -6,23 +6,23 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Basc;
 
-public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionItemRepository
+public partial class OptionItemRepository : RepositoryBase<OptionItem, int>, IOptionItemRepository
 {
     public OptionItemRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<OptionItem?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public async Task<long> InsertAsync(OptionItem entity)
+    public Task<OptionItem?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public async Task<int> InsertAsync(OptionItem entity)
     {
-        var id=await OptionKindRepository.WithActiveKindAsync(Fsql, entity.KindId, transaction =>
+        var id=await OptionKindRepository.WithActiveKindAsync(Fsql, entity.KindId, async transaction =>
         {
             entity.CreatorId = Current.UserId;
             entity.CreatorNic = Current.UserNic;
             entity.CreateTime = DateTime.UtcNow;
             entity.IsDeleted = false;
-            return Fsql.Insert(entity).WithTransaction(transaction).ExecuteIdentityAsync();
+            return checked((int)await Fsql.Insert(entity).WithTransaction(transaction).ExecuteIdentityAsync());
         });
         entity.Id=id;
         AuditChanges.Record(null,entity);
@@ -46,12 +46,12 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
         return result;
     }
 
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<OptionItem> items)> PageAsync(int page, int size, string? keyword, long? kindId = null, CancellationToken ct = default)
+    public async Task<(long total, List<OptionItem> items)> PageAsync(int page, int size, string? keyword, int? kindId = null, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
-        if (kindId is long id)
+        if (kindId is int id)
             select = select.Where(x => x.KindId == id);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)

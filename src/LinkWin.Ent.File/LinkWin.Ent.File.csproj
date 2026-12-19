@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../LinkWin.Entity/LinkWin.Entity.csproj" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="FreeSql" />

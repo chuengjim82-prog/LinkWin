@@ -218,7 +218,7 @@ export default function DetailDrawer({
       label: '委托',
       children: info(
         h,
-        'OrderNo CustomerName ServTypeName ServName OrderDate CustomerRefNo SalesId OperatorId Remark'
+        'OrderNo CustomerName ServTypeName ServName OrderDate CsRefNo SalesId OperatorId Remark'
       )
     },
     {

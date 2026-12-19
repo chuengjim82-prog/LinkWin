@@ -14,7 +14,7 @@ public partial class ServicesViewService : IServicesViewService
         _repo = repo;
     }
 
-    public async Task<ServicesViewDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<ServicesViewDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<ServicesViewDto>();

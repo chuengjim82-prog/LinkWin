@@ -5,24 +5,24 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.FinsCg;
 
-public partial class BjTplItemRepository : RepositoryBase<BjTplItem>, IBjTplItemRepository
+public partial class BjTplItemRepository : RepositoryBase<BjTplItem, int>, IBjTplItemRepository
 {
     public BjTplItemRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<BjTplItem?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<bool> HasItemsAsync(long templateId) =>
+    public Task<BjTplItem?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<bool> HasItemsAsync(int templateId) =>
         Repo.Select.AnyAsync(x => !x.IsDeleted && x.CgBjTplId == templateId);
-    public Task<long> InsertAsync(BjTplItem entity) => InsertEntityAsync(entity);
+    public Task<int> InsertAsync(BjTplItem entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(BjTplItem entity, BjTplItem? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<BjTplItem> items)> PageAsync(int page, int size, string? keyword, long? cgBjTplId = null, CancellationToken ct = default)
+    public async Task<(long total, List<BjTplItem> items)> PageAsync(int page, int size, string? keyword, int? cgBjTplId = null, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
-        if (cgBjTplId is long templateId)
+        if (cgBjTplId is int templateId)
             select = select.Where(x => x.CgBjTplId == templateId);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)

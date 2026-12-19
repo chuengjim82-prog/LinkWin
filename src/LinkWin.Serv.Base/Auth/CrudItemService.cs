@@ -16,7 +16,7 @@ public partial class CrudItemService : ICrudItemService
         _repo = repo;
     }
 
-    public async Task<CrudItemDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<CrudItemDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<CrudItemDto>();
@@ -32,10 +32,10 @@ public partial class CrudItemService : ICrudItemService
         };
     }
 
-    public Task<long> CreateAsync(CrudItemCreateDto dto)
+    public Task<int> CreateAsync(CrudItemCreateDto dto)
         => _repo.InsertAsync(dto.Adapt<CrudItem>());
 
-    public async Task UpdateAsync(long id, CrudItemUpdateDto dto)
+    public async Task UpdateAsync(int id, CrudItemUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
@@ -44,5 +44,5 @@ public partial class CrudItemService : ICrudItemService
         await _repo.UpdateAsync(e, before);
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

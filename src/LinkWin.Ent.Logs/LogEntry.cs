@@ -1,3 +1,4 @@
+using LinkWin.Entity;
 using FreeSql.DataAnnotations;
 using System.Text.Json.Serialization;
 
@@ -8,17 +9,15 @@ namespace LinkWin.Ent.Logs;
 [JsonDerivedType(typeof(OperationLog), "Operation")]
 [JsonDerivedType(typeof(ExceptionLog), "Exception")]
 [JsonDerivedType(typeof(DataChangeLog), "DataChange")]
-public abstract record LogEntry
+public abstract class LogEntry : EntityBase<long>
 {
-    [Column(IsIdentity = true, IsPrimary = true)]
-    public long Id { get; set; }
     public Guid EventId { get; set; } = Guid.NewGuid();
     public string TraceId { get; set; } = "";
     public string ServiceName { get; set; } = "";
-    public long? AppsId { get; set; }
+    public int? AppsId { get; set; }
     public string? AppsCode { get; set; }
     public string? AppsName { get; set; }
-    public long? UserId { get; set; }
+    public int? UserId { get; set; }
     public string? UserName { get; set; }
     public string? NickName { get; set; }
     public Guid? SessionId { get; set; }
@@ -28,7 +27,7 @@ public abstract record LogEntry
 }
 
 [Table(Name = "tb_Logs_Login")]
-public sealed record LoginLog : LogEntry
+public sealed class LoginLog : LogEntry
 {
     public string LoginType { get; set; } = "";
     public DateTime LoginTime { get; set; }
@@ -41,7 +40,7 @@ public sealed record LoginLog : LogEntry
 }
 
 [Table(Name = "tb_Logs_Access")]
-public sealed record AccessLog : LogEntry
+public sealed class AccessLog : LogEntry
 {
     public string RequestMethod { get; set; } = "";
     public string? RequestHost { get; set; }
@@ -71,7 +70,7 @@ public sealed record AccessLog : LogEntry
 }
 
 [Table(Name = "tb_Logs_Operation")]
-public sealed record OperationLog : LogEntry
+public sealed class OperationLog : LogEntry
 {
     public string? ModuleName { get; set; }
     public string OperationType { get; set; } = "";
@@ -84,7 +83,7 @@ public sealed record OperationLog : LogEntry
 }
 
 [Table(Name = "tb_Logs_Exception")]
-public sealed record ExceptionLog : LogEntry
+public sealed class ExceptionLog : LogEntry
 {
     public string ExceptionType { get; set; } = "";
     public string? ExceptionMessage { get; set; }
@@ -96,7 +95,7 @@ public sealed record ExceptionLog : LogEntry
 }
 
 [Table(Name = "tb_Logs_DataChange")]
-public sealed record DataChangeLog : LogEntry
+public sealed class DataChangeLog : LogEntry
 {
     public string DatabaseName { get; set; } = "";
     public string TableName { get; set; } = "";

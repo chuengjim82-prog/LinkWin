@@ -1,3 +1,19 @@
+.jump {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--app-accent);
+}
+.guide h3 {
+  font-size: 15px;
+  margin: 24px 0 10px;
+  color: var(--app-heading);
+}
+.guide > code {
+  display: block;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--app-bg);
+}
 .page {
   display: grid;
   grid-template-columns: 210px minmax(0, 1fr);
@@ -163,6 +179,25 @@
 }
 .mobile {
   display: none;
+}
+@media (min-width: 768px) {
+  :global(:root[data-theme='light']) .page {
+    gap: 0;
+  }
+  :global(:root[data-theme='light']) .side,
+  :global(:root[data-theme='light']) .detail {
+    border-radius: 0;
+  }
+  :global(:root[data-theme='light']) .side {
+    border-inline-end: 1px solid var(--app-divider);
+  }
+}
+@media (min-width: 768px) and (max-width: 900px) {
+  :global(:root[data-theme='light']) .side {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--app-divider);
+    margin-bottom: 0;
+  }
 }
 @media (max-width: 900px) {
   .page {

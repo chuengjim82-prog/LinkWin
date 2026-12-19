@@ -1,23 +1,10 @@
 using FreeSql.DataAnnotations;
-using LinkWin.Core.Entities;
+using LinkWin.Entity;
+using LinkWin.Core.Localization;
 
 namespace LinkWin.Ent.Base.Basc;
 
-public abstract class LanguageRecord : IAuditEntity
-{
-    [Column(IsPrimary = true, IsIdentity = true)]
-    public long Id { get; set; }
-    public bool IsDeleted { get; set; }
-    public long CreatorId { get; set; }
-    public string CreatorNic { get; set; } = "";
-    public DateTime CreateTime { get; set; }
-    public long? UpdaterId { get; set; }
-    public string? UpdaterNic { get; set; }
-    public DateTime? UpdateTime { get; set; }
-    public long? DeleterId { get; set; }
-    public string? DeleterNic { get; set; }
-    public DateTime? DeleteTime { get; set; }
-}
+public abstract class LanguageRecord : AuditEntity<int> { }
 
 [Table(Name = "tb_Basc_Language")]
 public class Language : LanguageRecord
@@ -35,8 +22,10 @@ public class Language : LanguageRecord
 [Table(Name = "tb_Basc_LangArea")]
 public class LangArea : LanguageRecord
 {
-    public long AppsId { get; set; }
-    public long ParentId { get; set; }
+    [Column(MapType = typeof(byte))]
+    public LangAreaType AreaType { get; set; }
+    public int AppsId { get; set; }
+    public int ParentId { get; set; }
     public string AreaCode { get; set; } = "";
     public string AreaName { get; set; } = "";
     public int SortIndex { get; set; }
@@ -46,7 +35,7 @@ public class LangArea : LanguageRecord
 [Table(Name = "tb_Basc_LangText")]
 public class LangText : LanguageRecord
 {
-    public long AreaId { get; set; }
+    public int AreaId { get; set; }
     public string TextCode { get; set; } = "";
     public string TextName { get; set; } = "";
     public string DefaultVal { get; set; } = "";
@@ -57,7 +46,7 @@ public class LangText : LanguageRecord
 [Table(Name = "tb_Basc_LangTextItem")]
 public class LangTextItem : LanguageRecord
 {
-    public long LangTextId { get; set; }
-    public long LanguageId { get; set; }
+    public int LangTextId { get; set; }
+    public int LanguageId { get; set; }
     public string LangTextVal { get; set; } = "";
 }

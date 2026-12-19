@@ -7,7 +7,7 @@ import { ApiError, api } from '@/api'
 const codeLimit = 50
 
 type OptionItem = { id: number; itemCode: string; nameCn: string; nameEn?: string; nameAr?: string }
-type OptionType = { id: number; kindCode: string; nameCn: string }
+type OptionType = { id: number; kindCode: string; names: Record<string, string> }
 type Page<T> = { total: number; items: T[] }
 
 function isPage(value: unknown): value is Page<unknown> {
@@ -48,7 +48,7 @@ async function loadSupplierTypeItems(signal: AbortSignal) {
   const types = await loadAll<OptionType>('/basc/option-kinds', signal)
   const type =
     types.find((item) => item.kindCode === 'SuppType') ??
-    types.find((item) => item.nameCn === '供应商类别')
+    types.find((item) => item.names?.zh === '供应商类别')
   if (!type) return []
   const items = await loadAll<OptionItem>(`/basc/option-items?kindId=${type.id}`, signal)
   const codes = new Set<string>()

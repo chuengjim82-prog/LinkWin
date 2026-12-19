@@ -2,7 +2,7 @@ namespace LinkWin.Dtos.Base.Auth;
 
 public class BaseRoleCreateDto
 {
-    public long? AppsId { get; set; }
+    public int? AppsId { get; set; }
     public string? RoleCode { get; set; }
     public string RoleName { get; set; } = "";
     public int? SortIndex { get; set; }

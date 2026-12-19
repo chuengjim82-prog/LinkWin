@@ -29,28 +29,21 @@ public sealed class OptionItemUpdateDtoValidator : AbstractValidator<OptionItemU
     }
 }
 
-public sealed class OptionKindCreateDtoValidator : AbstractValidator<OptionKindCreateDto>
+public class OptionKindCreateDtoValidator : AbstractValidator<OptionKindCreateDto>
 {
     public OptionKindCreateDtoValidator()
     {
         RuleFor(x => x.KindCode).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.NameEn).MaximumLength(100);
-        RuleFor(x => x.NameCn).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.NameAr).MaximumLength(200);
+        RuleFor(x => x.Names).Must(names => names != null && names.TryGetValue("zh", out var zh) &&
+            !string.IsNullOrWhiteSpace(zh) && names.Values.All(value => value == null || value.Length <= 250))
+            .WithMessage("请填写中文名称，各语言名称最多 250 个字符");
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
 
 public sealed class OptionKindUpdateDtoValidator : AbstractValidator<OptionKindUpdateDto>
 {
-    public OptionKindUpdateDtoValidator()
-    {
-        RuleFor(x => x.KindCode).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.NameEn).MaximumLength(100);
-        RuleFor(x => x.NameCn).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.NameAr).MaximumLength(200);
-        RuleFor(x => x.Remark).MaximumLength(255);
-    }
+    public OptionKindUpdateDtoValidator() => Include(new OptionKindCreateDtoValidator());
 }
 
 public sealed class ParameterCreateDtoValidator : AbstractValidator<ParameterCreateDto>

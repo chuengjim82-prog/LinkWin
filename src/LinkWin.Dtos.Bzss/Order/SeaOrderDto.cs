@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace LinkWin.Dtos.Bzss.Order;
 
 public record SeaSearch(int? Status, string? Scope, int? Code, string? Numbers,
-    long? CustomerId, long? CustomsPortId, long? ServTypeId, long? ServNameId,
+    int? CustomerId, int? CustomsPortId, int? ServTypeId, int? ServNameId,
     DateTime? Start, DateTime? End, int Page = 1, int Size = 20);
 
 public record SeaCommand(Guid RequestId, string Action, long OrderId, string? RowVer,

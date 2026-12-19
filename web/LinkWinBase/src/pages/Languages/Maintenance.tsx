@@ -6,7 +6,13 @@ import useLanguage from '@shared/i18n/useLanguage'
 import DataList from '@shared/components/DataList'
 import useMediaQuery from '@shared/components/useMediaQuery'
 import { languageApi } from '@/api/language'
-import type { LangArea, LanguageCatalog, LangText } from '@/types/language'
+import {
+  areaTypes,
+  type LangAreaType,
+  type LangArea,
+  type LanguageCatalog,
+  type LangText
+} from '@/types/language'
 import type { PagedResult } from '@/types/api'
 import { AreaEditor, TextEditor } from './Editors'
 import AreaTree from './AreaTree'
@@ -26,10 +32,15 @@ export default function Maintenance({
   const [selected, setSelected] = useState(0)
   const [editing, setEditing] = useState<LangArea>()
   const [app, setApp] = useState<number>()
-  const areas = catalog.areas.filter((a) => app === undefined || a.appsId === app)
+  const [filter, setFilter] = useState<LangAreaType>()
+  const areas = catalog.areas.filter(
+    (a) => (app === undefined || a.appsId === app) && (!filter || a.areaType === filter)
+  )
   const area = areas.find((a) => a.id === selected) ?? areas[0]
   const tree = (
     <AreaTree
+      filter={filter}
+      setFilter={setFilter}
       app={app}
       setApp={setApp}
       catalog={catalog}
@@ -46,7 +57,7 @@ export default function Maintenance({
     />
   )
   return (
-    <div className={styles.layout}>
+    <div className={styles.layout} data-full-bleed>
       {mobile ? (
         <Drawer
           title="语言模块"
@@ -63,11 +74,14 @@ export default function Maintenance({
       <section className={crud.page} aria-label="语言维护">
         <div className={styles.heading}>
           {mobile && (
-            <Button icon={<ApartmentOutlined />} onClick={() => setOpen(true)}>
+            <Button icon={<ApartmentOutlined aria-hidden />} onClick={() => setOpen(true)}>
               模块
             </Button>
           )}
           <strong>{area?.areaName ?? '语言维护'}</strong>
+          {area && (
+            <Tag color="blue">{areaTypes.find((t) => t.value === area.areaType)?.label}</Tag>
+          )}
           {area && <Tag>{area.areaCode}</Tag>}
           {area && (
             <Button
@@ -88,7 +102,7 @@ export default function Maintenance({
           )}
         </div>
         {area ? (
-          <TextList key={area.id} areaId={area.id} catalog={catalog} />
+          <TextList key={area.id} area={area} catalog={catalog} reload={reload} />
         ) : (
           <div className={styles.empty}>
             <Empty description="暂无语言模块，请在应用下新增模块">
@@ -98,6 +112,7 @@ export default function Maintenance({
                   setEditing({
                     id: 0,
                     appsId: app ?? 0,
+                    areaType: filter ?? 1,
                     parentId: 0,
                     areaName: '',
                     areaCode: '',
@@ -115,8 +130,18 @@ export default function Maintenance({
         <AreaEditor
           catalog={catalog}
           row={editing}
+          onContinue={(sortIndex, values) => {
+            setEditing({
+              ...editing,
+              areaType: values.areaType,
+              parentId: values.parentId,
+              sortIndex
+            })
+            reload()
+          }}
           close={() => setEditing(undefined)}
-          saved={(id) => {
+          saved={(id, values) => {
+            if (filter) setFilter(values.areaType)
             setEditing(undefined)
             setSelected(id)
             setOpen(false)
@@ -128,7 +153,17 @@ export default function Maintenance({
   )
 }
 
-function TextList({ areaId, catalog }: { areaId: number; catalog: LanguageCatalog }) {
+function TextList({
+  area,
+  catalog,
+  reload
+}: {
+  area: LangArea
+  catalog: LanguageCatalog
+  reload: () => void
+}) {
+  const areaId = area.id
+  const dataArea = area.areaType === 3
   const [editing, setEditing] = useState<LangText>()
   const [keyword, setKeyword] = useState('')
   const [missing, setMissing] = useState<number>()
@@ -204,23 +239,27 @@ function TextList({ areaId, catalog }: { areaId: number; catalog: LanguageCatalo
               >
                 重置
               </Button>
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                onClick={() =>
-                  setEditing({
-                    id: 0,
-                    areaId,
-                    textCode: '',
-                    textName: '',
-                    defaultVal: '',
-                    sortIndex: 0,
-                    translations: {}
-                  })
-                }
-              >
-                新增文本
-              </Button>
+              {dataArea ? (
+                <Tag>数据文本由所属业务创建和删除</Tag>
+              ) : (
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={() =>
+                    setEditing({
+                      id: 0,
+                      areaId,
+                      textCode: '',
+                      textName: '',
+                      defaultVal: '',
+                      sortIndex: 0,
+                      translations: {}
+                    })
+                  }
+                >
+                  新增文本
+                </Button>
+              )}
             </Flex>
           </form>
         }
@@ -251,9 +290,19 @@ function TextList({ areaId, catalog }: { areaId: number; catalog: LanguageCatalo
           total: data.total,
           onChange: (page, size) => setQuery({ ...query, page, size })
         }}
+        actions={
+          dataArea
+            ? (row) => (
+                <Button type="link" size="small" onClick={() => setEditing(row)}>
+                  编辑译文
+                </Button>
+              )
+            : undefined
+        }
         onEdit={setEditing}
         onDelete={async (t) => {
           await languageApi.text.remove(t.id)
+          reload()
           refresh()
         }}
       />
@@ -261,8 +310,14 @@ function TextList({ areaId, catalog }: { areaId: number; catalog: LanguageCatalo
         <TextEditor
           catalog={catalog}
           row={editing}
+          onContinue={(sortIndex) => {
+            setEditing({ ...editing, sortIndex, translations: {} })
+            if (!area.hasTexts) reload()
+            refresh()
+          }}
           close={() => setEditing(undefined)}
           saved={() => {
+            if (!editing.id) reload()
             setEditing(undefined)
             refresh()
           }}

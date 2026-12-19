@@ -7,7 +7,7 @@ export type FieldDef = {
   required?: boolean
   maxLength?: number
   integer?: boolean
-  control?: 'country' | 'city' | 'optionType' | 'suppType' | 'feeItem' | 'lookup'
+  control?: 'multiLang' | 'country' | 'city' | 'optionType' | 'suppType' | 'feeItem' | 'lookup'
   options?: { value: number; label: string; disabled?: boolean }[]
   /** 新增时的初始值。编辑仍使用接口返回的原值。 */
   defaultValue?: string | number | boolean | null
@@ -41,9 +41,16 @@ export const optionKinds: ResourceFormDef = {
   title: '选项类别',
   path: '/basc/option-kinds',
   fields: [
-    { name: 'kindCode', label: '类别编码', type: 'text', required: true },
-    ...optionNames,
-    { name: 'sortIdx', label: '排序', type: 'number', required: true, defaultValue: 0 },
+    { name: 'kindCode', label: '类别编码', type: 'text', required: true, maxLength: 100 },
+    { name: 'names', label: '类别名称', type: 'text', control: 'multiLang', required: true },
+    {
+      name: 'sortIndex',
+      label: '排序',
+      type: 'number',
+      integer: true,
+      required: true,
+      defaultValue: 0
+    },
     { name: 'remark', label: '备注', type: 'textarea' }
   ]
 }
@@ -357,8 +364,8 @@ export const resources: ResourceDef[] = [
       { name: 'phone', label: '电话', type: 'text' },
       { name: 'email', label: '邮箱', type: 'text' },
       { name: 'address', label: '地址', type: 'text' },
-      { name: 'saleManId', label: '业务员', type: 'number' },
-      { name: 'mercherId', label: '跟单员', type: 'number' },
+      { name: 'saleManId', label: '业务员', type: 'number', integer: true },
+      { name: 'mercherId', label: '跟单员', type: 'number', integer: true },
       { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
       { name: 'remark', label: '备注', type: 'textarea' }
     ]

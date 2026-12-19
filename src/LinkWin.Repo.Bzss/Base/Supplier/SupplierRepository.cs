@@ -5,19 +5,19 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class SupplierRepository : RepositoryBase<Supplier>, ISupplierRepository
+public partial class SupplierRepository : RepositoryBase<Supplier, int>, ISupplierRepository
 {
     public SupplierRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Supplier?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<long> InsertAsync(Supplier entity) => InsertEntityAsync(entity);
+    public Task<Supplier?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(Supplier entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Supplier entity, Supplier? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
+    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<Supplier> items)> PageAsync(int page, int size, string? keyword, long[]? ids = null, string? suppType = null, CancellationToken ct = default)
+    public async Task<(long total, List<Supplier> items)> PageAsync(int page, int size, string? keyword, int[]? ids = null, string? suppType = null, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (ids is { Length: > 0 }) select = select.Where(x => ids.Contains(x.Id));

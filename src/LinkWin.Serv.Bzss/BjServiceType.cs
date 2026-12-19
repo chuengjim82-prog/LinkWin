@@ -5,7 +5,7 @@ namespace LinkWin.Serv.Bzss;
 
 internal static class BjServiceType
 {
-    internal static async Task<long> NormalizeAsync(IServ2TypeRepository types, long kindId, long? typeId)
+    internal static async Task<int> NormalizeAsync(IServ2TypeRepository types, int kindId, int? typeId)
     {
         if (kindId <= 0)
             throw new BusinessException("请选择业务类型");

@@ -6,9 +6,9 @@ namespace LinkWin.Serv.Bzss.Base;
 
 public partial interface IServ4ItemCostService : IService
 {
-    Task<Serv4ItemCostDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<Serv4ItemCostDto?> GetAsync(int id, CancellationToken ct = default);
     Task<PagedResult<Serv4ItemCostDto>> PageAsync(Serv4ItemCostQueryDto q, CancellationToken ct = default);
-    Task<long> CreateAsync(Serv4ItemCostCreateDto dto);
-    Task UpdateAsync(long id, Serv4ItemCostUpdateDto dto);
-    Task DeleteAsync(long id);
+    Task<int> CreateAsync(Serv4ItemCostCreateDto dto);
+    Task UpdateAsync(int id, Serv4ItemCostUpdateDto dto);
+    Task DeleteAsync(int id);
 }

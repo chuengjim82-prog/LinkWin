@@ -746,17 +746,86 @@ test('服务新增和编辑适配抽屉和手机页面，支持返回、刷新�
   await expect(sheetEditor(page, '新增业务类型')).toBeVisible()
 })
 
+async function mockKindLanguages(page) {
+  const langs = ['zh', 'en', 'ar', 'fr'].map((langCode, index) => ({
+    language: index + 1,
+    langCode,
+    langName: ['中文', 'English', 'العربية', 'Français'][index],
+    isFromRtl: index === 2,
+    isDefault: index === 0
+  }))
+  await page.route('**/base/api/auth/refresh', (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        data: {
+          userName: 'test',
+          nickName: '测试',
+          token: 'mock',
+          expiresIn: 3600,
+          ...langs[0]
+        }
+      }
+    })
+  )
+  await page.route('**/base/api/auth/languages', (route) =>
+    route.fulfill({ json: { code: 0, data: langs } })
+  )
+}
+
+test('选项类别动态名称、排序及保存后局部更新', async ({ page }) => {
+  await mockKindLanguages(page)
+  const writes = []
+  await page.route('**/bzss/api/basc/option-kinds**', (route) => {
+    const req = route.request()
+    if (req.method() === 'GET')
+      return route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
+    writes.push([req.method(), req.postDataJSON()])
+    return route.fulfill({ json: { code: 0, data: 9 } })
+  })
+  await page.goto('/options')
+  await page.getByRole('button', { name: '新增选项类别' }).click()
+  const form = sheetEditor(page, '新增选项类别')
+  await form.getByPlaceholder('请输入类别编码').fill('MODE')
+  await form.locator('input[lang=zh]').fill('运输方式')
+  await form.locator('input[lang=en]').fill('Transport')
+  await expect(form.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
+  await form.locator('input[lang=ar]').fill('النقل')
+  await form.locator('input[lang=fr]').fill('Livraison')
+  await form.getByRole('spinbutton').fill('8')
+  await form.getByRole('button', { name: /保\s*存/ }).click()
+  await expect(page.getByText('Livraison', { exact: true })).toBeVisible()
+  expect(writes[0]).toEqual([
+    'POST',
+    {
+      kindCode: 'MODE',
+      sortIndex: 8,
+      names: { zh: '运输方式', en: 'Transport', ar: 'النقل', fr: 'Livraison' },
+      remark: null
+    }
+  ])
+  await page.getByLabel('选项类别关键字').fill('Livraison')
+  await page.getByRole('button', { name: '查询选项类别' }).click()
+  await page.getByRole('button', { name: '编辑选项类别 运输方式' }).click()
+  const edit = sheetEditor(page, '编辑选项类别')
+  await expect(edit.locator('input[lang=fr]')).toHaveValue('Livraison')
+  await edit.locator('input[lang=en]').fill('')
+  await edit.getByRole('button', { name: /保\s*存/ }).click()
+  await expect(edit).toBeHidden()
+  expect(writes[1]).toMatchObject(['PUT', { names: { en: null, fr: 'Livraison' }, sortIndex: 8 }])
+  await expect(page.getByLabel('选项类别关键字')).toHaveValue('Livraison')
+})
+
 test('选项类别进入项目列表，新增项目并返回筛选结果', async ({ page }) => {
+  await mockKindLanguages(page)
   const types = [
     {
       id: 1,
-      nameCn: '运输方式',
-      nameEn: 'Transport',
-      nameAr: 'النقل',
+      names: { zh: '运输方式', en: 'Transport', ar: 'النقل' },
       kindCode: 'MODE',
-      sortIdx: 1
+      sortIndex: 1
     },
-    { id: 2, nameCn: '其他类别', kindCode: 'OTHER', sortIdx: 0 }
+    { id: 2, names: { zh: '其他类别' }, kindCode: 'OTHER', sortIndex: 0 }
   ]
   const items = [
     { id: 11, kindId: 1, nameCn: '海运', itemCode: 'HY', sortIndex: 0, remark: '海上运输' }
@@ -786,15 +855,11 @@ test('选项类别进入项目列表，新增项目并返回筛选结果', async
   const optionRow = page.viewportSize().width >= 768 ? 'tbody tr[data-row-key]' : 'article'
   await expect(page.locator(optionRow).filter({ hasText: '运输方式' })).toBeVisible()
   await button('编辑选项类别 运输方式').click()
-  await expect(sheetEditor(page, '编辑选项类别').getByPlaceholder('请输入中文名')).toHaveValue(
-    '运输方式'
-  )
+  await expect(sheetEditor(page, '编辑选项类别').locator('input[lang=zh]')).toHaveValue('运输方式')
   await expect(sheetEditor(page, '编辑选项类别').getByPlaceholder('请输入类别编码')).toHaveValue(
     'MODE'
   )
-  await expect(sheetEditor(page, '编辑选项类别').getByPlaceholder('请输入阿文名')).toHaveValue(
-    'النقل'
-  )
+  await expect(sheetEditor(page, '编辑选项类别').locator('input[lang=ar]')).toHaveValue('النقل')
   await page.goBack()
   await page.getByLabel('选项类别关键字').fill('MODE')
   await button('查询选项类别').click()
@@ -1611,7 +1676,7 @@ test('供应商类别与关键字组合查询和重置', async ({ page }) => {
     if (key === 'supplier') queries.push(Object.fromEntries(url.searchParams))
     const items =
       {
-        'option-kinds': [{ id: 1, kindCode: 'SuppType', nameCn: '供应商类别' }],
+        'option-kinds': [{ id: 1, kindCode: 'SuppType', names: { zh: '供应商类别' } }],
         'option-items': [{ id: 2, itemCode: 'TRUCK', nameCn: '运输公司' }]
       }[key] ?? []
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
@@ -1652,7 +1717,7 @@ test('供应商排序新增、编辑和清空后局部重排', async ({ page }) 
     return respond(
       route,
       {
-        'option-kinds': [{ id: 1, kindCode: 'SuppType', nameCn: '供应商类别' }],
+        'option-kinds': [{ id: 1, kindCode: 'SuppType', names: { zh: '供应商类别' } }],
         'option-items': [{ id: 2, itemCode: 'TRUCK', nameCn: '运输公司' }],
         supplier: [{ id: 1, code: 'SUP-A', sortIndex: 5 }]
       }[key] ?? []
