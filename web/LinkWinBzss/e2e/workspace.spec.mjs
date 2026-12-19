@@ -1534,6 +1534,17 @@ test('公共列表按列生成客户卡片并保留编辑和删除入口', async
   if (page.viewportSize().width < 768) {
     await expect(row.locator('strong')).toHaveText(customer.code)
     expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  } else {
+    const header = page.getByRole('columnheader').first()
+    const id = row.getByRole('cell').first()
+    await expect(header).toHaveText('ID')
+    await expect(id).toHaveText(String(customer.id))
+    const left = (await id.boundingBox()).x
+    const content = page.locator('.ant-table-content')
+    await content.evaluate((el) => (el.scrollLeft = 300))
+    await expect.poll(() => content.evaluate((el) => el.scrollLeft)).toBeGreaterThan(100)
+    expect((await id.boundingBox()).x).toBeCloseTo(left, 0)
+    expect((await header.boundingBox()).x).toBeCloseTo(left, 0)
   }
   await row.getByRole('button', { name: '编辑' }).click()
   const dialog = page.getByRole('dialog', { name: '编辑客户信息' })

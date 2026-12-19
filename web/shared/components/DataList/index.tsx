@@ -7,7 +7,7 @@ import useMediaQuery from '../useMediaQuery'
 import { useTableViewport } from '../../hooks/useTableViewport'
 import DesktopTable from './DesktopTable'
 import MobileCards from './MobileCards'
-import type { ListProps, ListRow } from './types'
+import type { ListColumn, ListProps, ListRow } from './types'
 import styles from './index.module.css'
 
 export type { ListProps, ListColumn } from './types'
@@ -47,9 +47,24 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
         )
       : undefined)
   const mobile = useMediaQuery('(max-width: 767px)')
-  const tableWidth =
-    props.tableWidth ??
-    columns.reduce((sum, col) => sum + (col.width ?? 160), actions ? actionWidth : 0)
+  const pinId = !mobile && !props.tree
+  const existingId = columns.find((column) => column.key === 'id')
+  const idWidth = existingId?.width ?? 90
+  const tableColumns: ListColumn<T>[] = pinId
+    ? [
+        {
+          key: 'id',
+          title: 'ID',
+          fixed: 'left',
+          width: idWidth,
+          render: existingId?.render ?? ((row) => row.id)
+        },
+        ...columns.filter((column) => column.key !== 'id')
+      ]
+    : columns
+  const tableWidth = props.tableWidth
+    ? props.tableWidth + (pinId && !existingId ? idWidth : 0)
+    : tableColumns.reduce((sum, col) => sum + (col.width ?? 160), actions ? actionWidth : 0)
   const { viewportRef, scrollbarRef, scrollWidth, isOverflowing } = useTableViewport(
     mobile ? 0 : tableWidth,
     dataSource
@@ -91,6 +106,7 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
         ) : (
           <DesktopTable
             {...props}
+            columns={tableColumns}
             actions={actions}
             viewport={viewportRef}
             tableWidth={tableWidth}

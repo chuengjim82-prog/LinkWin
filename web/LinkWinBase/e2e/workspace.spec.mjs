@@ -265,6 +265,8 @@ test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({
     await expect(page.getByRole('article').first()).toBeVisible()
     await expect(page.getByRole('table')).toHaveCount(0)
   } else {
+    await expect(page.getByRole('columnheader', { name: 'ID', exact: true })).toHaveCount(1)
+    await expect(page.getByRole('columnheader').first()).toHaveText('ID')
     const scrollbar = page.getByRole('region', { name: '表格横向滚动' })
     await scrollbar.evaluate((element) => {
       element.scrollLeft = 420
@@ -387,6 +389,8 @@ test('新增校验、保存保护、编辑和删除保留原有行为', async ({
 
 test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({ page }, testInfo) => {
   await openResource(page, '/auth/crud-menus', '菜单')
+  if (page.viewportSize().width >= 768)
+    await expect(page.getByRole('columnheader').first()).toHaveText('菜单名称')
   await page.getByRole('button', { name: '全部展开' }).click()
   const parent = page
     .locator('article[data-row-key], tr[data-row-key]')
