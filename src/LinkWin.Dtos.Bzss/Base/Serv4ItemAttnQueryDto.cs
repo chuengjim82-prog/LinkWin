@@ -4,5 +4,5 @@ namespace LinkWin.Dtos.Bzss.Base;
 
 public class Serv4ItemAttnQueryDto : PagedQuery
 {
-    public int? ServItemId { get; set; }
+    public long? ServItemId { get; set; }
 }

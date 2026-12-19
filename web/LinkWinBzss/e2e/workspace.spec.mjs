@@ -991,8 +991,8 @@ for (const [path, title] of [
       await dialog.getByLabel('缴费类型').fill('1')
     } else {
       if (title === '附件') {
-        await dialog.getByLabel('英文名').fill('Fee')
-        await dialog.getByLabel('中文名').fill('费用名称')
+        await expect(dialog.getByLabel('文件名称')).toHaveAttribute('maxlength', '100')
+        await dialog.getByLabel('文件名称').fill('报关资料')
         await dialog.getByLabel('附件类型').fill('资料')
         await dialog.getByLabel('文件类型').fill('pdf')
         await dialog.getByLabel('收集/存入').fill('1')
@@ -1023,6 +1023,10 @@ for (const [path, title] of [
       await dialog.getByLabel('排序').fill('7')
       await arabic.fill('رسوم النقل')
     }
+    if (title === '附件') {
+      await expect(dialog.getByLabel('文件名称')).toHaveValue('报关资料')
+      await dialog.getByLabel('文件名称').fill('报关单')
+    }
     if (title !== '费用项目') {
       const more = dialog.getByRole('button', { name: /更多设置/ })
       await expect(dialog.locator('textarea')).toBeHidden()
@@ -1037,6 +1041,7 @@ for (const [path, title] of [
       const sortText = page.viewportSize().width >= 768 ? '7' : '排序 7'
       await expect(page.locator(listRow(page)).getByText(sortText, { exact: true })).toBeVisible()
     }
+    if (title === '附件') await expect(page.locator(listRow(page)).getByText('报关单')).toBeVisible()
     if (title === '费用项目') await expect(page.getByText('رسوم النقل')).toHaveCount(1)
     await expect(page.getByText('已修改备注')).toHaveCount(1)
     expect(reads).toHaveLength(before)
@@ -1432,8 +1437,7 @@ for (const [label, path] of [
                 {
                   id: 1,
                   servItemId: id,
-                  fileNameCn: '资料' + id,
-                  fileNameEn: 'Document'.repeat(8),
+                  fileName: '资料' + id,
                   fileType: 'PDF',
                   sortIndex: 0,
                   attnType: '文件',

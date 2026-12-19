@@ -2,10 +2,9 @@ namespace LinkWin.Dtos.Bzss.Base;
 
 public class Serv4ItemAttnDto
 {
-    public int Id { get; set; }
-    public int ServItemId { get; set; }
-    public string FileNameEn { get; set; } = "";
-    public string FileNameCn { get; set; } = "";
+    public long Id { get; set; }
+    public long ServItemId { get; set; }
+    public string FileName { get; set; } = "";
     public string AttnType { get; set; } = "";
     public string FileType { get; set; } = "";
     public int SortIndex { get; set; }

@@ -209,7 +209,7 @@ export default function DetailDrawer({
       'SCOC',
       'Fasha 授权',
       ...(o.requiredDocuments || []),
-      ...d.documents.map((x) => String(x.FileNameCn))
+      ...d.documents.map((x) => String(x.FileName))
     ])
   ]
   const sections = [

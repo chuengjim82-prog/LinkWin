@@ -9,7 +9,7 @@ CREATE TABLE dbo.tb_Base_Serv2Type (Id int PRIMARY KEY, ServKindId int, Code var
 CREATE TABLE dbo.tb_Base_Serv3Name (Id int PRIMARY KEY, ServKindId int, Code varchar(20), NameLtId int NOT NULL, IsDeleted bit, IsActived bit, IsSale bit);
 CREATE TABLE dbo.tb_Base_Services (ServNameId int, ServItemId int, IsDeleted bit, IsActived bit, SortIndex int);
 CREATE TABLE dbo.tb_Base_Serv4Item (Id int PRIMARY KEY, NameLtId int NOT NULL, ServKindId int, Code varchar(20), IsDeleted bit, IsActived bit);
-CREATE TABLE dbo.tb_Base_Serv4ItemAttn (Id int PRIMARY KEY, ServItemId int, FileNameCn nvarchar(50), NeAudit bit,
+CREATE TABLE dbo.tb_Base_Serv4ItemAttn (Id bigint PRIMARY KEY, ServItemId bigint, FileName varchar(100), NeAudit bit,
     DirtType int, IsDeleted bit, SortIndex int);
 CREATE TABLE dbo.tb_Base_Serv4ItemCost (Id int PRIMARY KEY, ServItemId int, FeeItemId int, PayType int,
     IsNecessary bit, IsDeleted bit, SortIndex int);

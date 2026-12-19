@@ -60,7 +60,7 @@ public sealed partial class SeaRepository
     public Task<List<Row>> FindTemplateAsync(long product, string doc) =>
         Query("""
             select top 1 a.Id,a.NeAudit from dbo.tb_Base_Serv4ItemAttn a join dbo.tb_Base_Services s on s.ServItemId=a.ServItemId
-            where s.ServNameId=@product and s.IsDeleted=0 and s.IsActived=1 and isnull(a.IsDeleted,0)=0 and a.FileNameCn=@doc
+            where s.ServNameId=@product and s.IsDeleted=0 and s.IsActived=1 and isnull(a.IsDeleted,0)=0 and a.FileName=@doc
             """, new { product, doc });
 
     public async Task<int> NextDocumentVersionAsync(long id, string doc, long cid) =>

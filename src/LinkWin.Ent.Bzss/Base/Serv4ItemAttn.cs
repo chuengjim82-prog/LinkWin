@@ -4,13 +4,11 @@ using LinkWin.Entity;
 namespace LinkWin.Ent.Bzss.Base;
 
 [Table(Name = "tb_Base_Serv4ItemAttn")]
-public class Serv4ItemAttn : NullableTimeAuditEntity<int>
+public class Serv4ItemAttn : NullableTimeAuditEntity<long>
 {
-    public int ServItemId { get; set; }
+    public long ServItemId { get; set; }
 
-    public string FileNameEn { get; set; } = "";
-
-    public string FileNameCn { get; set; } = "";
+    public string FileName { get; set; } = "";
 
     public string AttnType { get; set; } = "";
 

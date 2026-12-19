@@ -193,8 +193,7 @@ export const resources: ResourceDef[] = [
     path: '/base/serv4-item-attn',
     apiRoot: '/bzss/api',
     columns: [
-      { dataIndex: 'fileNameEn', title: '英文名' },
-      { dataIndex: 'fileNameCn', title: '中文名' },
+      { dataIndex: 'fileName', title: '文件名称' },
       { dataIndex: 'attnType', title: '附件类型' },
       { dataIndex: 'fileType', title: '文件类型' },
       { dataIndex: 'sortIndex', title: '排序' },
@@ -211,8 +210,7 @@ export const resources: ResourceDef[] = [
         control: 'optionType',
         required: true
       },
-      { name: 'fileNameEn', label: '英文名', type: 'text', required: true },
-      { name: 'fileNameCn', label: '中文名', type: 'text', required: true },
+      { name: 'fileName', label: '文件名称', type: 'text', required: true, maxLength: 100 },
       { name: 'attnType', label: '附件类型', type: 'text', required: true },
       { name: 'fileType', label: '文件类型', type: 'text', required: true },
       { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },

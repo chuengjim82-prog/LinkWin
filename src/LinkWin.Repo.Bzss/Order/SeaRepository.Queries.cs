@@ -176,7 +176,7 @@ public sealed partial class SeaRepository
                     Source,Remark,CreatorNic,CreateTime
                 from dbo.{Track} where OrderId=@id and IsDeleted=0 order by OccurredAt desc,Id desc
                 """),
-            ("documents", "select t.Id,t.FileNameCn,t.NeAudit,t.DirtType from dbo.tb_Base_Serv4ItemAttn t" + templates),
+            ("documents", "select t.Id,t.FileName,t.NeAudit,t.DirtType from dbo.tb_Base_Serv4ItemAttn t" + templates),
             ("fees", "select t.Id,t.FeeItemId,t.PayType,t.IsNecessary from dbo.tb_Base_Serv4ItemCost t" + templates));
     }
 }

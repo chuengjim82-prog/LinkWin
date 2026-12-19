@@ -99,7 +99,7 @@ export default function Command({
   }
   const docs = [
     ...new Set([
-      ...(d?.documents.map((x) => String(x.FileNameCn)) || []),
+      ...(d?.documents.map((x) => String(x.FileName)) || []),
       '提单',
       '箱单',
       '发票',

@@ -13,10 +13,7 @@ function requireAttachments() {
 
 const attachments = requireAttachments()
 
-type Serv4ItemAttn = { id: number; servItemId: number; fileNameCn: string } & Record<
-  string,
-  unknown
->
+type Serv4ItemAttn = { id: number; servItemId: number; fileName: string } & Record<string, unknown>
 
 export function AttnPage() {
   return (
@@ -24,13 +21,13 @@ export function AttnPage() {
       label="附件"
       moreFields={['neAudit', 'neExtract', 'remark']}
       resource={attachments}
-      name={(row) => row.fileNameCn}
+      name={(row) => row.fileName}
       details={(row) => (
         <>
           <div>
             <div className={guide.identity}>
               <PaperClipOutlined className={styles.clip} />
-              <strong>{row.fileNameCn}</strong>
+              <strong>{row.fileName}</strong>
             </div>
             <Tag color="blue" className={styles.format}>
               {String(row.fileType ?? '')}
@@ -38,9 +35,7 @@ export function AttnPage() {
           </div>
           <dl className={common.cardDetails}>
             {attachments.columns
-              .filter(
-                (c) => !['fileNameCn', 'fileType', 'sortIndex', 'remark'].includes(c.dataIndex)
-              )
+              .filter((c) => !['fileName', 'fileType', 'sortIndex', 'remark'].includes(c.dataIndex))
               .map(({ dataIndex, title }) => (
                 <div key={dataIndex}>
                   <dt>{title}</dt>
@@ -57,13 +52,13 @@ export function AttnPage() {
         </>
       )}
       savedRow={(id, body, editing) =>
-        typeof body.fileNameCn === 'string' && typeof body.servItemId === 'number'
+        typeof body.fileName === 'string' && typeof body.servItemId === 'number'
           ? {
               ...editing,
               ...body,
               id,
               servItemId: body.servItemId,
-              fileNameCn: body.fileNameCn
+              fileName: body.fileName
             }
           : undefined
       }
