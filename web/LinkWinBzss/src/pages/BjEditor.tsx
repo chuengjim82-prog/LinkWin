@@ -1,3 +1,4 @@
+import useFeeName, { type FeeItem } from '@/components/useFeeName'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
 import type { ReactNode } from 'react'
 import { Button, Empty, Space, Popconfirm, Spin } from 'antd'
@@ -12,7 +13,7 @@ import type { ItemValues } from './BjItemFields'
 import view from './CgBjTemplatePage.module.css'
 import styles from './BjTemplatePage.module.css'
 
-type Option = { id: number; nameCn: string }
+type Option = { id: number; displayName: string }
 type Summary = {
   bjName: string
   bjCode: string
@@ -32,7 +33,7 @@ type Props<T> = {
   items: T[]
   types: Option[]
   products: Option[]
-  fees: Option[]
+  fees: FeeItem[]
   loading: boolean
   loadFailed: boolean
   blocked: boolean
@@ -70,6 +71,7 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
   editInfo,
   children
 }: Props<T>) {
+  const { feeName } = useFeeName()
   const desktop = useEditorDrawer()
   if (children && !desktop) return children
   const banner = [
@@ -103,7 +105,7 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
               </span>
               <span>{kindName}</span>
               <span>
-                {types.find((t) => t.id === saved.servTypeId)?.nameCn ||
+                {types.find((t) => t.id === saved.servTypeId)?.displayName ||
                   saved.servTypeId ||
                   '未设置业务子类'}
               </span>
@@ -156,9 +158,9 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
               <span className={view.index}>{String(index + 1).padStart(2, '0')}</span>
               <div className={view.service}>
                 <strong>
-                  {products.find((p) => p.id === row.servNameId)?.nameCn ?? row.servNameId}
+                  {products.find((p) => p.id === row.servNameId)?.displayName ?? row.servNameId}
                 </strong>
-                <small>{fees.find((f) => f.id === row.feeItemId)?.nameCn ?? row.feeItemId}</small>
+                <small>{feeName(fees.find((f) => f.id === row.feeItemId)) || row.feeItemId}</small>
               </div>
               <div className={view.qty}>
                 <span>

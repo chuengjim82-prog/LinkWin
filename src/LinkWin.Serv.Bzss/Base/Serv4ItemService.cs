@@ -1,3 +1,4 @@
+using LinkWin.Core.Localization;
 using LinkWin.Repository;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Bzss.Base;
@@ -10,19 +11,21 @@ namespace LinkWin.Serv.Bzss.Base;
 public partial class Serv4ItemService : IServ4ItemService
 {
     private readonly IServ4ItemRepository _repo;
+    private readonly ILangTextService _texts;
 
     private readonly IServ1KindRepository _kinds;
 
-    public Serv4ItemService(IServ4ItemRepository repo, IServ1KindRepository kinds)
+    public Serv4ItemService(ILangTextService texts, IServ4ItemRepository repo, IServ1KindRepository kinds)
     {
         _repo = repo;
+        _texts = texts;
         _kinds = kinds;
     }
 
     public async Task<Serv4ItemDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
-        return e == null ? null : e.Adapt<Serv4ItemDto>();
+        return e == null ? null : (await CatalogNames.ResolveAsync(_texts, new List<Serv4ItemDto> { e.Adapt<Serv4ItemDto>() }, ct))[0];
     }
 
     public async Task<PagedResult<Serv4ItemDto>> PageAsync(Serv4ItemQueryDto q, CancellationToken ct = default)
@@ -31,36 +34,29 @@ public partial class Serv4ItemService : IServ4ItemService
         return new PagedResult<Serv4ItemDto>
         {
             Total = total,
-            Items = items.Adapt<List<Serv4ItemDto>>()
+            Items = await CatalogNames.ResolveAsync(_texts, items.Adapt<List<Serv4ItemDto>>(), ct)
         };
     }
 
-    public async Task<int> CreateAsync(Serv4ItemCreateDto dto)
-    {
-        await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
-        return await _repo.InsertAsync(dto.Adapt<Serv4Item>());
-    }
+    public Task<int> CreateAsync(Serv4ItemCreateDto dto) => SaveAsync(null, dto);
 
-    public async Task UpdateAsync(int id, Serv4ItemUpdateDto dto)
-    {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
-        await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
-        if (e.ServKindId != dto.ServKindId || e.Code != dto.Code) await RequireNoCompositionAsync(id);
-        var before = AuditChanges.CaptureBefore(e);
-        dto.Adapt(e);
-        e.Id = id;
-        await _repo.UpdateAsync(e, before);
-    }
+    public Task UpdateAsync(int id, Serv4ItemUpdateDto dto) => SaveAsync(id, dto);
 
-    public async Task DeleteAsync(int id)
-    {
-        await RequireNoCompositionAsync(id);
-        await _repo.SoftDeleteAsync(id);
-    }
+    private Task<int> SaveAsync(int? id, Serv4ItemCreateDto dto) =>
+        CatalogNames.SaveAsync(_repo, _texts, id, dto.Names, dto.SortIndex ?? 0, async (row, tx) =>
+        {
+            await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
+            if (id.HasValue && (row.ServKindId != dto.ServKindId || row.Code != dto.Code))
+                await RequireNoCompositionAsync(id.Value, tx);
+            dto.Adapt(row);
+        });
 
-    private async Task RequireNoCompositionAsync(int id)
+    public Task DeleteAsync(int id) =>
+        CatalogNames.DeleteAsync(_repo, _texts, id, tx => RequireNoCompositionAsync(id, tx));
+
+    private async Task RequireNoCompositionAsync(int id, System.Data.Common.DbTransaction tx)
     {
-        if (await _repo.HasCompositionAsync(id))
+        if (await _repo.HasCompositionAsync(id, tx))
             throw new BusinessException("基础服务已被产品引用，无法删除、改编码或更换业务类型");
     }
 }

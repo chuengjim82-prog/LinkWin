@@ -5,8 +5,9 @@ public class Serv2TypeViewDto
     public int Id { get; set; }
     public int ServKindId { get; set; }
     public string Code { get; set; } = "";
-    public string NameEn { get; set; } = "";
-    public string NameCn { get; set; } = "";
+    public int NameLtId { get; set; }
+    public string DisplayName { get; set; } = "";
+    public IReadOnlyDictionary<string, string> Names { get; set; } = new Dictionary<string, string>();
     public int? SortIndex { get; set; }
     public string? Remark { get; set; }
     public bool IsActived { get; set; }
@@ -21,7 +22,8 @@ public class Serv2TypeViewDto
     public string? DeleterNic { get; set; }
     public DateTime? DeleteTime { get; set; }
     public string ServKindCode { get; set; } = "";
-    public string ServKindNameEn { get; set; } = "";
-    public string ServKindNameCn { get; set; } = "";
+    public int ServKindNameLtId { get; set; }
+    public string ServKindDisplayName { get; set; } = "";
+    public IReadOnlyDictionary<string, string> ServKindNames { get; set; } = new Dictionary<string, string>();
     public int ServKindIndex { get; set; }
 }

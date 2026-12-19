@@ -3,52 +3,24 @@ using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Bzss.Base;
 using LinkWin.Repository;
+using LinkWin.Repository.Localization;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class Serv3NameRepository : RepositoryBase<Serv3Name, int>, IServ3NameRepository
+public partial class Serv3NameRepository : CatalogRepository<Serv3Name>, IServ3NameRepository
 {
     public Serv3NameRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<bool> HasCompositionAsync(int id) =>
-        Fsql.Select<Services>().AnyAsync(x => !x.IsDeleted && x.ServNameId == id);
+    public Task<bool> HasCompositionAsync(int id, System.Data.Common.DbTransaction tx) =>
+        Fsql.Select<Services>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServNameId == id);
 
     public Task<Serv3Name?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<int> InsertAsync(Serv3Name entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(Serv3Name entity, Serv3Name? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
-    public async Task<int> SaveWithPartsAsync(Serv3Name product, Serv3Name? before, int[] ids)
-    {
-        using var unit = Fsql.CreateUnitOfWork();
-        var tx = unit.GetOrBeginTransaction();
-        var now = DateTime.UtcNow;
-        if (product.Id == 0)
-        {
-            product.CreatorId = Current.UserId;
-            product.CreatorNic = Current.UserNic;
-            product.CreateTime = now;
-            product.Id = checked((int)await Fsql.Insert(product).WithTransaction(tx).ExecuteIdentityAsync());
-        }
-        else
-        {
-            product.UpdaterId = Current.UserId;
-            product.UpdaterNic = Current.UserNic;
-            product.UpdateTime = now;
-            if (await Fsql.Update<Serv3Name>().WithTransaction(tx).SetSource(product)
-                .Where(x => !x.IsDeleted).ExecuteAffrowsAsync() != 1)
-                throw new BusinessException("产品服务不存在", ApiCodes.NotFound);
-        }
-
-        var recordChanges = await SavePartsAsync(tx, product, ids, appendOnly: false);
-        unit.Commit();
-        AuditChanges.Record(before, product);
-        recordChanges();
-        return product.Id;
-    }
+    public Task<Action> ReplacePartsAsync(System.Data.Common.DbTransaction tx, Serv3Name product, int[] ids) =>
+        SavePartsAsync(tx, product, ids, appendOnly: false);
 
     public async Task AppendPartsAsync(int productId, int[] ids)
     {
@@ -138,11 +110,8 @@ public partial class Serv3NameRepository : RepositoryBase<Serv3Name, int>, IServ
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x =>
-                (x.Code != null && x.Code.StartsWith(kw)) ||
-                (x.NameEn != null && x.NameEn.Contains(kw)) ||
-                (x.NameCn != null && x.NameCn.Contains(kw)) ||
-                (x.Remark != null && x.Remark.Contains(kw)));
+            select = select.Where("(CHARINDEX(@kw,Code)=1 OR CHARINDEX(@kw,Remark)>0 OR "
+                + DataNameStore.Bzss.Matches() + ")", new { kw });
         }
         var total = await select.CountAsync(ct);
         var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);

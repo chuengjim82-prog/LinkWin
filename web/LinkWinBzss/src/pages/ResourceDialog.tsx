@@ -74,7 +74,13 @@ export function ResourceDialog({
     // 编辑转新增时，等表单接收新增默认值后再重置。
     const instance = formRef.current
     instance?.resetFields()
-    const frame = requestAnimationFrame(() => instance?.focusField(resource.fields[0].name))
+    const frame = requestAnimationFrame(() =>
+      instance?.focusField(
+        resource.fields[0].control === 'multiLang'
+          ? [resource.fields[0].name, 'zh']
+          : resource.fields[0].name
+      )
+    )
     return () => cancelAnimationFrame(frame)
   }, [saving, editing, pageForm, resource.fields])
 
@@ -138,7 +144,12 @@ export function ResourceDialog({
             options={field.options?.filter((option) => !option.disabled)}
             loading={!field.options}
             disabled={field.options ? undefined : true}
-            showSearch={{ optionFilterProp: 'label' }}
+            showSearch={{
+              filterOption: (input, option) =>
+                (option?.searchText ?? option?.label ?? '')
+                  .toLowerCase()
+                  .includes(input.trim().toLowerCase())
+            }}
             placeholder={'请选择' + field.label}
             notFoundContent={'暂无可用' + field.label}
             labelRender={({ label }) =>
@@ -148,7 +159,7 @@ export function ResourceDialog({
         ) : field.control === 'feeItem' ? (
           <Select
             options={feeItemOptions}
-            showSearch={{ optionFilterProp: 'label' }}
+            showSearch={{ optionFilterProp: 'searchText' }}
             placeholder="搜索费用项目名称"
             notFoundContent="未找到匹配的费用项目"
           />

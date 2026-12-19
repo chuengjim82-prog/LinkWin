@@ -7,9 +7,8 @@ public sealed class FeeUnitCreateDtoValidator : AbstractValidator<FeeUnitCreateD
 {
     public FeeUnitCreateDtoValidator()
     {
-        RuleFor(x => x.NameEn).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.NameCn).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.NameAr).NotEmpty().MaximumLength(250);
+        RuleFor(x => x.Names).Must(names => names != null && names.TryGetValue("zh", out var zh)
+            && !string.IsNullOrWhiteSpace(zh)).WithMessage("请填写中文名称");
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
@@ -18,9 +17,8 @@ public sealed class FeeUnitUpdateDtoValidator : AbstractValidator<FeeUnitUpdateD
 {
     public FeeUnitUpdateDtoValidator()
     {
-        RuleFor(x => x.NameEn).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.NameCn).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.NameAr).NotEmpty().MaximumLength(250);
+        RuleFor(x => x.Names).Must(names => names != null && names.TryGetValue("zh", out var zh)
+            && !string.IsNullOrWhiteSpace(zh)).WithMessage("请填写中文名称");
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }

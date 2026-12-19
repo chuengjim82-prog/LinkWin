@@ -1,3 +1,4 @@
+using LinkWin.Core.Localization;
 using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Bzss.Base;
 using LinkWin.Repo.Bzss.Base;
@@ -5,28 +6,48 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public partial class Serv4ItemCostViewService : IServ4ItemCostViewService
+public partial class Serv4ItemCostViewService(IServ4ItemCostViewRepository repo, ILangTextService texts) : IServ4ItemCostViewService
 {
-    private readonly IServ4ItemCostViewRepository _repo;
-
-    public Serv4ItemCostViewService(IServ4ItemCostViewRepository repo)
+    private async Task<List<Serv4ItemCostViewDto>> ResolveAsync(List<LinkWin.Ent.Bzss.Base.Serv4ItemCostView> rows, CancellationToken ct)
     {
-        _repo = repo;
+        var names = await texts.GetListAsync(rows.SelectMany(x =>
+            new[] { x.ServItemNameLtId, x.FeeItemNameLtId, x.FeeUnitNameLtId.GetValueOrDefault() }), ct);
+        var items = rows.Adapt<List<Serv4ItemCostViewDto>>();
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            var item = items[i];
+            if (names.TryGetValue(row.ServItemNameLtId, out var service))
+            {
+                item.ServItemDisplayName = service.DisplayName;
+                item.ServItemNames = service.Values;
+            }
+            if (row.FeeUnitNameLtId is int unitId && names.TryGetValue(unitId, out var unit))
+                item.FeeItemUnit = unit.DisplayName;
+            if (!names.TryGetValue(row.FeeItemNameLtId, out var name))
+            {
+                item.FeeItemDisplayName = $"费用项目 #{item.FeeItemId}";
+                continue;
+            }
+            item.FeeItemDisplayName = name.DisplayName;
+            item.FeeItemNames = name.Values;
+        }
+        return items;
     }
 
     public async Task<Serv4ItemCostViewDto?> GetAsync(int id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id, ct);
-        return e == null ? null : e.Adapt<Serv4ItemCostViewDto>();
+        var e = await repo.GetAsync(id, ct);
+        return e == null ? null : (await ResolveAsync([e], ct))[0];
     }
 
     public async Task<PagedResult<Serv4ItemCostViewDto>> PageAsync(Serv4ItemCostQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServItemId, ct);
+        var (total, items) = await repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServItemId, ct);
         return new PagedResult<Serv4ItemCostViewDto>
         {
             Total = total,
-            Items = items.Adapt<List<Serv4ItemCostViewDto>>()
+            Items = await ResolveAsync(items, ct)
         };
     }
 }

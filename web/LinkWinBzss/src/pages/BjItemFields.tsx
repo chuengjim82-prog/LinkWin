@@ -1,3 +1,4 @@
+import useFeeName, { type FeeItem } from '@/components/useFeeName'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import { useState } from 'react'
 import { Form, Input, InputNumber, Select, Switch } from 'antd'
@@ -31,9 +32,10 @@ const emptyItem: ItemValues = {
   remark: ''
 }
 
-type Option = { id: number; nameCn: string }
-type Options = { productOptions: Option[]; fees: Option[] }
+type Option = { id: number; displayName: string }
+type Options = { productOptions: Option[]; fees: FeeItem[] }
 function BjItemFields({ productOptions, fees }: Options) {
+  const { feeOption } = useFeeName()
   return (
     <>
       <Form.Item
@@ -43,7 +45,7 @@ function BjItemFields({ productOptions, fees }: Options) {
       >
         <Select
           placeholder="请选择产品服务"
-          options={productOptions.map((item) => ({ value: item.id, label: item.nameCn }))}
+          options={productOptions.map((item) => ({ value: item.id, label: item.displayName }))}
           showSearch
           optionFilterProp="label"
         />
@@ -55,9 +57,8 @@ function BjItemFields({ productOptions, fees }: Options) {
       >
         <Select
           placeholder="请选择费用项目"
-          options={fees.map((item) => ({ value: item.id, label: item.nameCn }))}
-          showSearch
-          optionFilterProp="label"
+          options={fees.map(feeOption)}
+          showSearch={{ optionFilterProp: 'searchText' }}
         />
       </Form.Item>
       <Form.Item className={editor.toggle} label="代缴" name="isPayOn" valuePropName="checked">

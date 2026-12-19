@@ -19,11 +19,13 @@ public class ServicesViewDto
     public string? DeleterNic { get; set; }
     public DateTime? DeleteTime { get; set; }
     public string ServItemCode { get; set; } = "";
-    public string ServItemNameEn { get; set; } = "";
-    public string ServItemNameCn { get; set; } = "";
+    public int ServItemNameLtId { get; set; }
+    public string ServItemDisplayName { get; set; } = "";
+    public IReadOnlyDictionary<string, string> ServItemNames { get; set; } = new Dictionary<string, string>();
     public int? ServItemIndex { get; set; }
     public string ServNameCode { get; set; } = "";
-    public string ServNameNameEn { get; set; } = "";
-    public string ServNameNameCn { get; set; } = "";
+    public int ServNameNameLtId { get; set; }
+    public string ServNameDisplayName { get; set; } = "";
+    public IReadOnlyDictionary<string, string> ServNameNames { get; set; } = new Dictionary<string, string>();
     public int? ServNameIndex { get; set; }
 }

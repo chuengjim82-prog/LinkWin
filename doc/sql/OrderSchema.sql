@@ -347,5 +347,6 @@ CREATE INDEX IX_tb_Order_TrackingInfo_OrderId_ContainerId_OccurredAt ON dbo.tb_O
 CREATE UNIQUE INDEX UX_tb_Order_TrackingInfo_OrderId_ContainerId_Source_RequestId_EventCode ON dbo.tb_Order_TrackingInfo(OrderId,ContainerId,Source,RequestId,EventCode) WHERE RequestId IS NOT NULL;
 GO
 :r doc/sql/vw_Order_BaseInfoHy.sql
+GO
 IF XACT_STATE() <> 1 THROW 51002, 'Transaction missing', 1;
 COMMIT TRANSACTION;

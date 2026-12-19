@@ -1,18 +1,11 @@
 using FreeSql.DataAnnotations;
-using LinkWin.Entity;
 
 namespace LinkWin.Ent.Bzss.Base;
 
 [Table(Name = "tb_Base_Serv3Name")]
-public class Serv3Name : AuditEntity<int>
+public class Serv3Name : CatalogRow
 {
     public int ServKindId { get; set; }
-
-    public string Code { get; set; } = "";
-
-    public string NameEn { get; set; } = "";
-
-    public string NameCn { get; set; } = "";
 
     public int SortIndex { get; set; }
 

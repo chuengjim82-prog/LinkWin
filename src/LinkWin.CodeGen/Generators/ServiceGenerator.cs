@@ -8,13 +8,12 @@ public class ServiceGenerator
     public string ServiceProjectPath { get; init; } = "";
     public AreaTarget Target { get; init; } = new();
 
-    public void Generate(TableInfo t)
+    public void Generate(TableInfo t, ScaffoldPlan plan)
     {
         var dir = Path.Combine(ServiceProjectPath, t.Module);
-        Directory.CreateDirectory(dir);
 
-        File.WriteAllText(Path.Combine(dir, $"I{t.EntityName}Service.cs"), BuildInterface(t));
-        File.WriteAllText(Path.Combine(dir, $"{t.EntityName}Service.cs"), BuildImplementation(t));
+        plan.Add(Path.Combine(dir, $"I{t.EntityName}Service.cs"), BuildInterface(t));
+        plan.Add(Path.Combine(dir, $"{t.EntityName}Service.cs"), BuildImplementation(t));
     }
 
     string BuildInterface(TableInfo t)

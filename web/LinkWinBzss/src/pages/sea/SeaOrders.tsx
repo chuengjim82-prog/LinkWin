@@ -133,6 +133,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
   const visible = [...first, ...keys.filter((k) => !first.includes(k))].filter((k) =>
     columns[kind].includes(k)
   )
+  if (!byBox) visible.unshift('OrderId')
   useEffect(() => {
     api<Options>(root + '/options')
       .then(setOptions)
@@ -465,6 +466,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
             ...visible.map((k) => ({
               key: k,
               title: labels[k],
+              ...(k === 'OrderId' ? { fixed: 'start' as const, width: 76 } : {}),
               render: (_: unknown, r: Row) => cell(r, k)
             })),
             {

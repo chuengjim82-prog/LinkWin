@@ -11,6 +11,3 @@ public partial interface IBjTplInfoRepository : IRepository
     Task<int> UpdateAsync(BjTplInfo entity, BjTplInfo? before = null);
     Task<int> SoftDeleteAsync(int id);
 }
-
-public sealed record BjTemplateFilter(string[] Codes, string? Name, int? KindId, int? ServTypeId, bool? Active,
-    string? Creator, string? Remark, DateTime? From, DateTime? Before);

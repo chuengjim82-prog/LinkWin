@@ -20,7 +20,8 @@ public static class AuditChanges
         {
             var name = prop.Name;
             var type = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
-            if (!prop.CanRead || prop.GetIndexParameters().Length!=0 || prop.GetCustomAttribute<ColumnAttribute>()?.IsIgnore==true) continue;
+            if (!prop.CanRead || prop.GetIndexParameters().Length!=0 || 
+                prop.GetCustomAttribute<ColumnAttribute>()?.IsIgnore==true) continue;
             if (type != typeof(string) && !type.IsPrimitive && !type.IsEnum && type != typeof(decimal) &&
                 type != typeof(DateTime) && type != typeof(Guid) && type != typeof(DateTimeOffset)) continue;
             if (new[]{"password","pwd","salt","secret","token","session","cookie","authorization","credential",

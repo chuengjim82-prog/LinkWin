@@ -13,6 +13,9 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
 {
     private readonly DirectoryInfo root = Directory.CreateTempSubdirectory("LinkWinUpload-");
     private readonly FileRepository repo = new(db.Orm);
+    private readonly BucketRepository buckets = new(db.Orm);
+    private readonly FileAreaRepository areas = new(db.Orm);
+    private readonly UploadRepository sessions = new(db.Orm);
     private readonly string bucket = Guid.NewGuid().ToString("N");
 
     private sealed class FailingStore(string path) : LocalObjectStore(path), IObjectStore
@@ -22,7 +25,7 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
     }
 
     private async Task CreateBucket() =>
-        await repo.InsertAsync(new Bucket { BucketName = bucket, IsDeleted = false, IsActived = true });
+        await buckets.InsertAsync(new Bucket { BucketName = bucket, IsDeleted = false, IsActived = true });
 
     private Task<UploadResultDto> Upload(FileService files) => files.UploadAsync(
         new() { BucketName = bucket, AppName = "test", AreaName = "demo", OwnerKey = "test", OwnerId = 1 },
@@ -32,7 +35,7 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
     public async Task QueueFailureRollsBackSoftDelete()
     {
         await CreateBucket();
-        var files = new FileService(repo, new LocalObjectStore(root.FullName), db.User);
+        var files = new FileService(repo, buckets, areas, new LocalObjectStore(root.FullName), db.User);
         var id = (await Upload(files)).Id;
         await db.Sql($"ALTER TABLE dbo.tb_File_DeleteTask ADD CONSTRAINT CK_Test_Enqueue CHECK (FileId <> {id})");
         try
@@ -40,7 +43,7 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
             var error = await Record.ExceptionAsync(() => files.DeleteAsync(id, new()));
             Assert.NotNull(error);
             Assert.Contains("CK_Test_Enqueue", error.GetBaseException().Message);
-            Assert.False((await repo.GetAsync<FileForm>(id))!.IsDeleted);
+            Assert.False((await repo.GetIncludingDeletedAsync(id))!.IsDeleted);
         }
         finally { await db.Sql("ALTER TABLE dbo.tb_File_DeleteTask DROP CONSTRAINT CK_Test_Enqueue"); }
     }
@@ -49,27 +52,29 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
     public async Task DeleteRetriesAfterOutageWithoutChangingActor()
     {
         await CreateBucket();
-        var files = new FileService(repo, new FailingStore(root.FullName), db.User);
+        var files = new FileService(repo, buckets, areas, new FailingStore(root.FullName), db.User);
         var id = (await Upload(files)).Id;
         var item = await files.OpenAsync(id);
+        await new BucketService(buckets, db.User).SoftDeleteAsync(item.bucket.Id);
+        await Assert.ThrowsAsync<BusinessException>(() => Upload(files));
         await files.DeleteAsync(id, new() { DeleterId = 99, DeleterNic = "forged" });
         await files.DeleteAsync(id, new());
-        var row = await repo.GetAsync<FileForm>(id);
+        var row = await repo.GetIncludingDeletedAsync(id);
         Assert.True(row!.IsDeleted);
         Assert.Equal(db.User.UserId, row.DeleterId);
         Assert.Equal(db.User.UserNic, row.DeleterNic);
         await Assert.ThrowsAsync<BusinessException>(() => files.OpenAsync(id));
-        var pending = await repo.Select<FileDeleteTask>().Where(x => x.FileId == id).FirstAsync();
+        var pending = await db.Orm.Select<FileDeleteTask>().Where(x => x.FileId == id).FirstAsync();
         Assert.Equal(1, pending.Attempts);
         Assert.Equal(nameof(IOException), pending.LastError);
         var store = new LocalObjectStore(root.FullName);
         Assert.True(await store.ExistsAsync(bucket, item.objectKey));
         await db.Sql($"UPDATE dbo.tb_File_DeleteTask SET NextAttemptUtc=DATEADD(minute,-1,SYSUTCDATETIME()) WHERE FileId={id}");
-        var recovered = new FileService(repo, store, db.User);
+        var recovered = new FileService(repo, buckets, areas, store, db.User);
         var job = new FileDeleteJob(repo, recovered, NullLogger<FileDeleteJob>.Instance);
         await Task.WhenAll(job.RunAsync(10, default), job.RunAsync(10, default));
         Assert.False(await store.ExistsAsync(bucket, item.objectKey));
-        Assert.False(await repo.Select<FileDeleteTask>().Where(x => x.FileId == id).AnyAsync());
+        Assert.False(await db.Orm.Select<FileDeleteTask>().Where(x => x.FileId == id).AnyAsync());
     }
 
     [SqlFact]
@@ -77,22 +82,22 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
     {
         await CreateBucket();
         var store = new LocalObjectStore(root.FullName);
-        var uploads = new ChunkedUploadService(repo, store, new FileService(repo, store, db.User));
+        var uploads = new ChunkedUploadService(sessions, store, new FileService(repo, buckets, areas, store, db.User));
         var plan = await uploads.InitiateAsync(new()
         {
             BucketName = bucket, AppName = "test", AreaName = "demo", OwnerKey = "test",
             OwnerId = 1, FileName = "resume.txt", FileSize = 3, ChunkSize = 4
         });
         var part = await uploads.UploadChunkAsync(plan.SessionKey, 1, new MemoryStream([1, 2, 3]), 3);
-        var session = await repo.Select<UploadSession>().Where(x => x.SessionKey == plan.SessionKey).FirstAsync();
-        await repo.MarkCompletingAsync(session);
+        var session = await db.Orm.Select<UploadSession>().Where(x => x.SessionKey == plan.SessionKey).FirstAsync();
+        await sessions.MarkCompletingAsync(session);
         await store.CompleteMultipartAsync(bucket, plan.ObjectKey, plan.UploadId, [new(1, part.ETag)]);
 
         // The process stopped after the object became visible but before SQL commit.
         await Assert.ThrowsAsync<BusinessException>(() => uploads.AbortAsync(plan.SessionKey));
         var result = await uploads.CompleteAsync(plan.SessionKey);
         Assert.Equal(result.Id, (await uploads.CompleteAsync(plan.SessionKey)).Id);
-        Assert.Equal(1, await repo.Select<FileForm>().Where(x => x.FileNameN == result.FileNameN).CountAsync());
+        Assert.Equal(1, await db.Orm.Select<FileForm>().Where(x => x.FileNameN == result.FileNameN).CountAsync());
     }
 
     [SqlFact]
@@ -100,7 +105,7 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
     {
         await CreateBucket();
         var store = new LocalObjectStore(root.FullName);
-        var uploads = new ChunkedUploadService(repo, store, new FileService(repo, store, db.User));
+        var uploads = new ChunkedUploadService(sessions, store, new FileService(repo, buckets, areas, store, db.User));
         Task<InitiateUploadResultDto> Start() => uploads.InitiateAsync(new()
         {
             BucketName = bucket, AppName = "test", AreaName = "demo", OwnerKey = "test",
@@ -125,7 +130,7 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
         await db.Orm.Update<UploadSession>()
             .Where(x => x.SessionKey == expired.SessionKey || x.SessionKey == merging.SessionKey || x.SessionKey == key)
             .Set(x => x.ExpireTime, DateTime.UtcNow.AddDays(-1)).ExecuteAffrowsAsync();
-        var job = new UploadCleanupJob(repo, uploads, NullLogger<UploadCleanupJob>.Instance);
+        var job = new UploadCleanupJob(sessions, uploads, NullLogger<UploadCleanupJob>.Instance);
         await job.RunAsync(1, default);
         Assert.Equal("Aborted", (await uploads.GetStatusAsync(expired.SessionKey)).Status);
         Assert.Equal("Completed", (await uploads.GetStatusAsync(key)).Status);

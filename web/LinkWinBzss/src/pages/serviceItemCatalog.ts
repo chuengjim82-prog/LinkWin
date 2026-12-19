@@ -5,18 +5,16 @@ export type ServiceItem = {
   servKindId: number
   id: number
   code: string
-  nameEn: string
-  nameCn: string
+  displayName: string
   servKindCode: string
-  servKindNameEn: string
-  servKindNameCn: string
+  servKindDisplayName: string
   remark?: string
   creatorNic?: string
   updaterNic?: string
   deleterNic?: string
 }
-type Kind = { id: number; code: string; nameCn: string; nameEn: string }
-type Item = Omit<ServiceItem, 'servKindNameCn' | 'servKindNameEn' | 'servKindCode'>
+type Kind = { id: number; code: string; displayName: string }
+type Item = Omit<ServiceItem, 'servKindDisplayName' | 'servKindCode'>
 
 async function loadCatalog<T extends { id: number }>(path: string, signal: AbortSignal) {
   const rows: T[] = []
@@ -47,13 +45,12 @@ export async function loadServiceCatalog(signal: AbortSignal) {
     return {
       ...item,
       servKindCode: kind?.code ?? '',
-      servKindNameEn: kind?.nameEn ?? '',
-      servKindNameCn: kind?.nameCn || kind?.code || '未分类'
+      servKindDisplayName: kind?.displayName || kind?.code || '未分类'
     }
   })
   for (const item of types) {
     if (!byId.has(item.servKindId)) {
-      const missing = { id: item.servKindId, nameCn: item.servKindNameCn, code: '', nameEn: '' }
+      const missing = { id: item.servKindId, displayName: item.servKindDisplayName, code: '' }
       kinds.push(missing)
       byId.set(missing.id, missing)
     }
@@ -62,5 +59,5 @@ export async function loadServiceCatalog(signal: AbortSignal) {
 }
 
 export function typeLabel(type: ServiceItem) {
-  return `${type.servKindNameCn} / ${type.nameCn}（${type.code}）`
+  return `${type.servKindDisplayName} / ${type.displayName}（${type.code}）`
 }

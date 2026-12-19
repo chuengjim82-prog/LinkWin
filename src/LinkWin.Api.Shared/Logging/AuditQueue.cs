@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace LinkWin.Api.Shared.Logging;
 
-public sealed class AuditQueue(LogRepository repository, IConfiguration config, IHostEnvironment env,
+public sealed class AuditQueue(ILogRepository repository, IConfiguration config, IHostEnvironment env,
     IDataProtectionProvider protection, ILogger<AuditQueue> logger) : BackgroundService
 {
     private readonly Channel<LogEntry> queue = Channel.CreateBounded<LogEntry>(

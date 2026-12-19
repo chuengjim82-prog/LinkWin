@@ -42,6 +42,19 @@ tb_Basc_LangArea.AreaType 使用 tinyint，保存时必须显式提交 1、2 或
 
 语言配置、模块、文本和用户偏好写入均在 LinkWinBase 取得事务级应用锁 LinkWin.LanguageAdmin。锁内校验默认语言、模块编码、文本编码、语言状态与翻译唯一性。直接写表会绕过这些校验。
 
+## 后端维护
+
+[LanguageAdminController](../../src/LinkWin.Api.Base/Controllers/Basc/LanguageAdminController.cs) 保留统一的管理入口及授权策略。仓储接口和实现按实体放在 [LinkWin.Repo.Base/Basc](../../src/LinkWin.Repo.Base/Basc) 下的同名目录，服务接口和实现分别放在 [LinkWin.Serv.Base/Basc](../../src/LinkWin.Serv.Base/Basc) 下。CodeGen 跳过这四张表，避免覆盖跨表校验和专用接口。
+
+| 实体 | 管理服务 | 职责 |
+| --- | --- | --- |
+| Language | LanguageService | 汇总目录、切换默认语言、校验语言引用 |
+| LangArea | LangAreaService | 加载应用和模块树、校验父子关系及文本引用 |
+| LangText | LangTextAdminService | 分页、搜索、筛选缺失译文、提交文本及译文 |
+| LangTextItem | LangTextItemService | 批量加载当前页的有效译文 |
+
+语言和模块通过 [LanguageAdminSession](../../src/LinkWin.Repo.Base/Basc/LanguageAdminSession.cs) 在锁内读取并保存，提交后再刷新缓存和记录变更。文本和译文由 Base 与 Bzss 共用的 [LangTextService](../../src/LinkWin.Service/Localization/LangTextService.cs) 在同一事务内写入。
+
 ## 第二批接入
 
 用户管理的默认语言绑定 tb_Auth_User.Language。NULL 表示跟随系统。更新用户时省略 language 会保留原值，显式传 null 才清除。原有 admin 账号编辑限制继续生效。个人偏好接口只接受会话所属用户的语言设置。
@@ -71,15 +84,37 @@ Base 和 Bzss 顶栏显示当前生效语言。选择具体语言保存用户偏
 
 本批覆盖公共控件和语言维护页，业务页面固定文案与 Bzss 业务表尚未整体迁移。上线时先更新 Base，再更新 Bzss 和两个前端。
 
-## 第四批 · 选项类别
+## 选项类别和选项项目
 
-LinkWinBzss.dbo.tb_Basc_OptionKind 使用 NameLtId（可空 int）关联 LinkWinBase.dbo.tb_Basc_LangText.Id，排序字段为 SortIndex。前置条件为业务库已完成上述列调整，两个库位于同一 SQL Server 实例，并且 Bzss 连接对公共语言表具有读写权限、可读取应用信息。
+使用 [MoveOptionsToBase.sql](../sql/MoveOptionsToBase.sql) 一次性将业务库的两张选项表移到 LinkWinBase。原表改名归档。迁移时暂停旧接口写入，同时更新 Base、Bzss 的前后端。旧的选项语言回填脚本不再适用。
 
-在 LinkWinBase 执行 [OptionKindLanguage.sql](../sql/OptionKindLanguage.sql) 初始化 BZSS 下的 Basc.OptionKind 数据模块。脚本仅回填未关联的 SuppType 和 FeeUnit，保留已关联名称。其余未关联类别显示编码，首次编辑保存时建立关联。同步发布 Bzss 接口和前端。
+选项管理入口为管理后台「系统设置 → 选项管理」。BASE 管理员通过 /base/api/basc/option-kinds 和 /base/api/basc/option-items 管理。类别 AppsId 为 0 时公共，其他值对应应用主键。未删除的类别在所属应用内 KindCode 唯一。项目通过 KindId 继承归属。已有类别保留 BZSS 归属。两个列表按 SortIndex、Id 排序。
 
-/bzss/api/basc/option-kinds 的新增、编辑提交 kindCode、names、sortIndex 和 remark。names 按语言编码传值，zh 必填，其他语言未提交时保持不变，传 null 清空。列表和详情返回 nameLtId、names 和 displayName。文本编码为 Name.{类别主键}，由服务端管理。删除前检查未删除的选项项目，类别与文本在同一事务内软删除。tb_Basc_OptionItem 名称字段保持原样。
+两个公共数据模块 Basc.OptionKind 和 Basc.OptionItem 沿用原模块主键、语言文本及译文。NameLtId 关联 tb_Basc_LangText.Id。新增时同一事务内先创建临时文本，再写入选项、更新文本编码为 Name.{主键}。编辑和移动保留名称关联，前端提交 names 字典，zh 必填，每种语言最多 250 字符。未提交的译文保持不变，传 null 清空。删除同步软删除名称和译文，类别下有项目时禁止删除。
 
-在 web/LinkWinBzss 下运行 npm run test:e2e -- workspace.spec.mjs --grep 选项类别，验证多语言编辑、列表更新、项目归属与筛选保留。
+业务系统调用 /base/api/basc/options/{kindCode}，后端根据登录应用优先查找专属类别，无匹配才使用公共类别。供应商类别使用 SuppType，保存 ItemCode。管理端使用 options.spec.mjs，业务端使用 workspace.spec.mjs 的供应商用例验证。
+
+## 费用单位与费用项目
+
+LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段 NameLtId 关联 LinkWinBase 的 tb_Basc_LangText.Id。两个数据模块分别为 BZSS 下的 Finis.FeeUnit 和 Finis.FeeItem，AreaType 均为 3。两张表不再保存 NameCn、NameEn、NameAR。
+
+`/bzss/api/base/fee-unit` 与 `/bzss/api/base/fee-item` 返回 nameLtId、names、displayName。保存提交 names 字典，zh 必填，每种语言最多 250 个字符，未提交的译文保留，null 清除译文。新增在同一事务内先创建文本，再插入业务行并将编码定为 Name.{主键}。编辑沿用关联，删除同步软删除文本和译文。
+
+费用项目仍保存 FeeUnitId，新增和编辑校验单位是否启用。已有费用项目引用时禁止删除单位。列表支持按项目和单位的原文或译文搜索。销售、采购报价及模板以 FeeItemId 保存关联。vw_Base_Serv4ItemCost 提供 FeeItemNameLtId 和 FeeUnitNameLtId，服务端批量解析项目与单位名称。海运订单选择费用时记录当时的单位名称，历史单据不重写。
+
+### 从旧版迁移
+
+1. 备份两张费用表和费用视图，暂停旧版接口写入。仅在旧名称列仍存在且已添加可空 NameLtId 的环境中，在 LinkWinBase 依次运行 [FeeUnitLanguage.sql](../sql/FeeUnitLanguage.sql) 和 [FeeItemLanguage.sql](../sql/FeeItemLanguage.sql)。
+2. 核对全部记录和译文，含已软删除记录。在 LinkWinBzss 执行 [FeeLanguageFinalize.sql](../sql/FeeLanguageFinalize.sql)。脚本在同一事务内校验关联、切换视图、删除六个旧列并将两列 NameLtId 改为非空。遇到缺失或冲突时先核对原数据，修复后再运行。
+3. 同步发布新版 Bzss 接口和业务前端，验证费用单位、费用项目、产品服务费用、报价和海运订单。已完成清理的库无需再运行两个历史回填脚本。
+
+## 产品服务目录
+
+业务类型、业务子类、产品服务、基础服务分别使用 BZSS 数据模块 Base.Serv1Kind、Base.Serv2Type、Base.Serv3Name 和 Base.Serv4Item。四张业务表只保存非空 NameLtId，指向 LinkWinBase 的 tb_Basc_LangText。相同中文在不同模块有独立译文。业务编码、报价引用、订单引用和服务组成关系保持不变。附件的 FileNameCn、FileNameEn 不在本次迁移范围内。
+
+保存提交 names 字典，zh 必填。未提交的语言保留，显式传 null 清空译文。服务端在同一事务内写入语言文本、业务数据和产品组成。省略 servItemIds 保留组成，传空数组清空启用项，已有订单的产品仍受组成变更限制。查询按当前语言、系统默认语言、中文原文依次回退。视图提供文本编号，服务层批量解析名称。
+
+从旧版升级时暂停旧接口写入，备份四张表和五个视图。在 LinkWinBzss 为四表添加可空 int NameLtId 后执行 [ServiceCatalogLanguage.sql](../sql/ServiceCatalogLanguage.sql)。确认译文、关联和软删除记录均已处理，再执行 [ServiceCatalogFinalize.sql](../sql/ServiceCatalogFinalize.sql)。脚本在事务内重建五个视图、删除旧列并设置 NameLtId 非空。最后同步更新 Bzss 接口和前端。清理完成的库不再执行历史回填脚本。
 
 ## 验证
 

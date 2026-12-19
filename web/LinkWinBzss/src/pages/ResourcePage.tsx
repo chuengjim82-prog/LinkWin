@@ -1,3 +1,5 @@
+import MultiLangText from '@shared/components/MultiLangText'
+import useLanguage from '@shared/i18n/useLanguage'
 import SuppTypeSelect from './SuppTypeSelect'
 import DataList, { type ListColumn } from '@shared/components/DataList'
 import { servicePageAfterSave } from './serviceList'
@@ -17,9 +19,8 @@ import styles from './ResourcePage.module.css'
 export type ResourceRow = { id: number } & Record<string, unknown>
 
 const emptyHints: Partial<Record<string, string>> = {
-  parameters: '添加参数名称、参数值和类型',
   'fee-items': '填写费用名称并选择费用单位',
-  'fee-units': '添加费用单位的中文、英文和阿文名称'
+  'fee-units': '填写中文名称，可按需添加译文'
 }
 
 export type CardHeader = {
@@ -30,13 +31,12 @@ export type CardHeader = {
 }
 
 const cardHeaders: Partial<Record<string, CardHeader>> = {
-  'fee-items': { name: 'nameCn', subtitle: 'nameEn', badge: 'isActived' },
-  'fee-units': { name: ['nameCn', 'nameEn', 'nameAr'], badge: 'isActived' },
+  'fee-items': { name: 'names', badge: 'isActived' },
+  'fee-units': { name: 'names', badge: 'isActived' },
   currencies: { name: 'name', suffix: 'symbol', badge: 'code' },
   companies: { name: 'cnName', subtitle: 'enName', badge: 'statusS' },
   countries: { name: 'cnName', subtitle: 'enName' },
-  cities: { name: 'nameLc', subtitle: 'nameEn' },
-  parameters: { name: 'paramName' }
+  cities: { name: 'nameLc', subtitle: 'nameEn' }
 }
 
 export type ExtraColumn = {
@@ -82,12 +82,13 @@ export function ResourcePage({
   const [editing, setEditing] = useState<ResourceRow | null | undefined>(undefined)
   const countryField = resource.fields.find((field) => field.control === 'country')
   const countries = useCountries(Boolean(countryField))
+  const { langCode, defaultCode } = useLanguage()
   const fees = resource.key === 'fee-items' || resource.key === 'fee-units'
-  const parameters = resource.key === 'parameters'
   const header = cardHeaders[resource.key]
   const widths: Record<string, number> = {
     code: 100,
     symbol: 90,
+    names: 240,
     feeUnitId: 190,
     isActived: 90,
     isReimb: 96,
@@ -99,9 +100,6 @@ export function ResourcePage({
     currency: 88,
     timeZone: 80,
     sortIndex: 80,
-    isSysParam: 100,
-    paramType: 110,
-    paramValue: 240,
     statusS: 106,
     regDate: 120,
     legalMan: 106,
@@ -126,11 +124,11 @@ export function ResourcePage({
     }
   }
 
-  const fullWidthSearch = Boolean(header) && !parameters
+  const fullWidthSearch = Boolean(header)
   const nameFields = header ? [header.name].flat() : []
   const Editor = header ? CatalogEditor : ResourceDialog
   const emptyHint = emptyHints[resource.key]
-  const emptyTitle = parameters ? '系统参数' : resource.title
+  const emptyTitle = resource.title
   const empty =
     emptyHint && !error && !keyword.trim() && !loading && !syncing && !total ? (
       <div className={emptyView.empty}>
@@ -148,6 +146,8 @@ export function ResourcePage({
       />
     )
   function renderValue(field: string, value: unknown) {
+    if (field === 'names')
+      return <MultiLangText value={(value ?? {}) as Record<string, string>} mode="subtitle" />
     if (fees && field === 'isActived')
       return <Tag color={value ? 'green' : undefined}>{value ? '已启用' : '已停用'}</Tag>
     const lookup = resource.fields.find((item) => item.name === field && item.control === 'lookup')
@@ -191,6 +191,10 @@ export function ResourcePage({
       render: (row) => extraColumn.render(row, () => syncPage())
     })
   function rowName(row: ResourceRow) {
+    if (header?.name === 'names') {
+      const names = row.names as Record<string, string> | undefined
+      return names?.[langCode] || names?.[defaultCode] || names?.zh || '未命名' + resource.title
+    }
     return (
       nameFields
         .map((field) => row[field])
@@ -207,21 +211,17 @@ export function ResourcePage({
           <>
             <div className={guide.identity}>
               <div>
-                <strong dir="auto">{name}</strong>
+                {header.name === 'names' ? (
+                  renderValue('names', row.names)
+                ) : (
+                  <strong dir="auto">{name}</strong>
+                )}
                 {header.suffix && Boolean(row[header.suffix]) && (
                   <bdi className={styles.nameSuffix}>{String(row[header.suffix])}</bdi>
                 )}
                 {Boolean(subtitle) && <small dir="auto">{String(subtitle)}</small>}
               </div>
-              {parameters ? (
-                <Tag color={row.isSysParam ? 'blue' : undefined}>
-                  {row.isSysParam == null
-                    ? '归属未设置'
-                    : row.isSysParam
-                      ? '系统参数'
-                      : '非系统参数'}
-                </Tag>
-              ) : header.badge === 'isActived' ? (
+              {header.badge === 'isActived' ? (
                 <Tag color={badge ? 'green' : undefined}>{badge ? '已启用' : '已停用'}</Tag>
               ) : (
                 Boolean(badge) && (
@@ -231,12 +231,7 @@ export function ResourcePage({
                 )
               )}
             </div>
-            {parameters ? (
-              <div className={styles.parameterValue}>
-                <span>参数值</span>
-                <span>{String(row.paramValue ?? '') || '—'}</span>
-              </div>
-            ) : details?.length ? (
+            {details?.length ? (
               <dl className={styles.cardDetails}>
                 {details.map(({ dataIndex, title }) => (
                   <div key={dataIndex}>
@@ -251,9 +246,8 @@ export function ResourcePage({
               </dl>
             ) : null}
             {Boolean(row.remark) && <p>{String(row.remark)}</p>}
-            <footer className={parameters ? styles.parameterFooter : undefined}>
-              {parameters && <span>类型 {String(row.paramType || '—')}</span>}
-              {(parameters || fees) && <small>排序 {String(row.sortIndex ?? '—')}</small>}
+            <footer>
+              {fees && <small>排序 {String(row.sortIndex ?? '—')}</small>}
               {buttons}
             </footer>
           </>

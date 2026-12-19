@@ -1,0 +1,36 @@
+using LinkWin.Dtos.Bzss.Order;
+using LinkWin.Repository;
+
+namespace LinkWin.Repo.Bzss.Order;
+
+public interface ISeaRepository : IRepository, IAsyncDisposable
+{
+    Task<T> RunTransactionAsync<T>(Func<Task<T>> work, CancellationToken ct = default);
+    Task<bool> IsAdminAsync();
+    Task<Dictionary<string, List<Row>>> OptionsAsync(bool configuredApprover, CancellationToken ct);
+    Task<Dictionary<string, List<Row>>> SearchAsync(SeaSearch q, string[] tokens, CancellationToken ct);
+    Task<Dictionary<string, List<Row>>> DetailAsync(long id, CancellationToken ct);
+    Task<long> Insert(string table, Row fields);
+    Task Update(string table, long orderId, long id, Row fields);
+    Task<Row> ReadProductAsync(long product, long type, long customer);
+    Task<List<Row>> ReadPartsAsync(long product);
+    Task<List<Row>> FindOrderAsync(string no);
+    Task<Row> LockOrderAsync(long id);
+    Task<List<Row>> ReadPriorActionsAsync(long id, string request);
+    Task<List<Row>> ReadBillAsync(long id);
+    Task<List<Row>> LockContainersAsync(long id);
+    Task<List<Row>> ReadInvoiceAsync(long id);
+    Task<Row> ReadGoodsItemAsync(long id, long? item);
+    Task<bool> HasOtherCurrencyAsync(long id, string? currency);
+    Task<bool> HasContainerReferencesAsync(long? cid);
+    Task RequireAttachmentAsync(long id, long file);
+    Task<List<Row>> FindTemplateAsync(long product, string doc);
+    Task<int> NextDocumentVersionAsync(long id, string doc, long cid);
+    Task ReviewDocumentsAsync(long id, int result, string reason);
+    Task LinkInvoiceAsync(long id, long invoice);
+    Task<bool> HasProofAsync(long id, long box, string doc);
+    Task<List<Row>> LockGoodsAsync(long id);
+    Task<bool> HasContainerServicesAsync(long cid);
+    Task<bool> HasOrphanedGoodsAsync(long id);
+    Task<bool> HasInvalidCurrencyAsync(long id, string? currency);
+}

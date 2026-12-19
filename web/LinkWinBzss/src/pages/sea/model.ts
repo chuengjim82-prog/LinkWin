@@ -112,6 +112,7 @@ export const actions: Record<string, string> = {
   return: '确认还柜'
 }
 export const labels: Record<string, string> = {
+  OrderId: 'ID',
   OrderNo: '订单号',
   DocumentCount: '已传资料种类',
   CustomerName: '客户',
@@ -343,7 +344,9 @@ export function orderActions(d: Detail, approve: boolean) {
 export function option(row: Row) {
   return {
     value: Number(row.Id),
-    label: [row.Code, row.NameCn || row.NameEn || row.ContainerNo].filter(Boolean).join(' · ')
+    label: [row.Code, row.DisplayName || row.NameCn || row.NameEn || row.ContainerNo]
+      .filter(Boolean)
+      .join(' · ')
   }
 }
 export const choices: Record<string, [Value, string][]> = {

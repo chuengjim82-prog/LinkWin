@@ -8,7 +8,7 @@ export type FieldDef = {
   maxLength?: number
   integer?: boolean
   control?: 'multiLang' | 'country' | 'city' | 'optionType' | 'suppType' | 'feeItem' | 'lookup'
-  options?: { value: number; label: string; disabled?: boolean }[]
+  options?: { value: number; label: string; searchText?: string; disabled?: boolean }[]
   /** 新增时的初始值。编辑仍使用接口返回的原值。 */
   defaultValue?: string | number | boolean | null
 }
@@ -30,39 +30,13 @@ export type ResourceDef = {
 
 export type ResourceFormDef = Omit<ResourceDef, 'key' | 'columns'>
 
-const optionNames: FieldDef[] = [
-  { name: 'nameCn', label: '中文名', type: 'text', required: true },
-  { name: 'nameEn', label: '英文名', type: 'text' },
-  { name: 'nameAr', label: '阿文名', type: 'text' }
-]
-
-// 选项管理只注册 /options，类别与项目分别使用自己的接口和表单。
-export const optionKinds: ResourceFormDef = {
-  title: '选项类别',
-  path: '/basc/option-kinds',
-  fields: [
-    { name: 'kindCode', label: '类别编码', type: 'text', required: true, maxLength: 100 },
-    { name: 'names', label: '类别名称', type: 'text', control: 'multiLang', required: true },
-    {
-      name: 'sortIndex',
-      label: '排序',
-      type: 'number',
-      integer: true,
-      required: true,
-      defaultValue: 0
-    },
-    { name: 'remark', label: '备注', type: 'textarea' }
-  ]
-}
-
 export const serv1Kinds: ResourceFormDef = {
   title: '业务类型',
   path: '/base/serv1-kind',
   apiRoot: '/bzss/api',
   fields: [
     { name: 'code', label: '编码', type: 'text', required: true },
-    { name: 'nameEn', label: '英文名', type: 'text', required: true },
-    { name: 'nameCn', label: '中文名', type: 'text', required: true },
+    { name: 'names', label: '名称', type: 'text', control: 'multiLang', required: true },
     { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
     { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
     { name: 'remark', label: '备注', type: 'textarea' }
@@ -75,8 +49,7 @@ export const serv3Names: Omit<ResourceDef, 'key'> = {
   apiRoot: '/bzss/api',
   columns: [
     { dataIndex: 'code', title: '编码' },
-    { dataIndex: 'nameEn', title: '英文名' },
-    { dataIndex: 'nameCn', title: '中文名' },
+    { dataIndex: 'names', title: '名称' },
     { dataIndex: 'sortIndex', title: '排序' },
     { dataIndex: 'isSale', title: '销售' },
     { dataIndex: 'isBuy', title: '采购' },
@@ -92,8 +65,7 @@ export const serv3Names: Omit<ResourceDef, 'key'> = {
       required: true
     },
     { name: 'code', label: '编码', type: 'text', required: true },
-    { name: 'nameEn', label: '英文名', type: 'text', required: true },
-    { name: 'nameCn', label: '中文名', type: 'text', required: true },
+    { name: 'names', label: '名称', type: 'text', control: 'multiLang', required: true },
     { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
     { name: 'isSale', label: '销售', type: 'bool', defaultValue: false },
     { name: 'isBuy', label: '采购', type: 'bool', defaultValue: false },
@@ -119,24 +91,6 @@ function serviceCatalog(title: string, path: string): Omit<ResourceDef, 'key'> {
 
 export const serv2Types = serviceCatalog('业务子类', '/base/serv2-type')
 export const serv4Items = serviceCatalog('基础服务', '/base/serv4-item')
-
-export const optionItems: Omit<ResourceDef, 'key'> = {
-  title: '选项项目',
-  path: '/basc/option-items',
-  columns: [
-    { dataIndex: 'itemCode', title: '项编码' },
-    ...optionNames.map(({ name, label }) => ({ dataIndex: name, title: label })),
-    { dataIndex: 'sortIndex', title: '排序' },
-    { dataIndex: 'remark', title: '备注' }
-  ],
-  fields: [
-    { name: 'kindId', label: '所属类别', type: 'number', control: 'optionType', required: true },
-    { name: 'itemCode', label: '项编码', type: 'text', required: true },
-    ...optionNames,
-    { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
-    { name: 'remark', label: '备注', type: 'textarea' }
-  ]
-}
 
 export const resources: ResourceDef[] = [
   {
@@ -274,9 +228,7 @@ export const resources: ResourceDef[] = [
     path: '/base/fee-item',
     apiRoot: '/bzss/api',
     columns: [
-      { dataIndex: 'nameEn', title: '英文名' },
-      { dataIndex: 'nameCn', title: '中文名' },
-      { dataIndex: 'nameAr', title: '阿文名称' },
+      { dataIndex: 'names', title: '项目名称' },
       { dataIndex: 'feeUnitId', title: '费用单位' },
       { dataIndex: 'suppType', title: '收费对象' },
       { dataIndex: 'isReimb', title: '实报实销' },
@@ -287,9 +239,7 @@ export const resources: ResourceDef[] = [
       { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
-      { name: 'nameEn', label: '英文名', type: 'text', required: true },
-      { name: 'nameCn', label: '中文名', type: 'text', required: true },
-      { name: 'nameAr', label: '阿文名称', type: 'text', required: true, maxLength: 250 },
+      { name: 'names', label: '项目名称', type: 'text', control: 'multiLang', required: true },
       { name: 'feeUnitId', label: '费用单位', type: 'number', control: 'lookup', required: true },
       { name: 'suppType', label: '收费对象', type: 'text', control: 'suppType' },
       { name: 'isReimb', label: '实报实销', type: 'bool', defaultValue: false },
@@ -459,27 +409,6 @@ export const resources: ResourceDef[] = [
       { name: 'webUrl', label: '网址', type: 'text' },
       { name: 'address', label: '地址', type: 'text' },
       { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
-      { name: 'remark', label: '备注', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'parameters',
-    title: '参数',
-    path: '/basc/parameters',
-    columns: [
-      { dataIndex: 'paramName', title: '名称' },
-      { dataIndex: 'paramValue', title: '值' },
-      { dataIndex: 'paramType', title: '类型' },
-      { dataIndex: 'isSysParam', title: '系统参数' },
-      { dataIndex: 'sortIndex', title: '排序' },
-      { dataIndex: 'remark', title: '备注' }
-    ],
-    fields: [
-      { name: 'paramName', label: '名称', type: 'text' },
-      { name: 'paramValue', label: '值', type: 'text' },
-      { name: 'paramType', label: '类型', type: 'text' },
-      { name: 'isSysParam', label: '系统参数', type: 'bool' },
-      { name: 'sortIndex', label: '排序', type: 'number' },
       { name: 'remark', label: '备注', type: 'textarea' }
     ]
   }

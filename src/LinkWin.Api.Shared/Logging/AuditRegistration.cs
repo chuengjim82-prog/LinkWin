@@ -12,8 +12,8 @@ public static class AuditRegistration
     public static void AddLinkWinLogs(this IServiceCollection services, IConfiguration config, string sourceKey)
     {
         services.AddLinkWinDatabase(config, DbKeys.Logs, sourceKey);
-        services.AddSingleton<LogRepository>();
-        services.AddSingleton<LogService>();
+        services.AddSingleton<ILogRepository, LogRepository>();
+        services.AddSingleton<ILogService, LogService>();
         services.AddSingleton<AuditQueue>();
         services.AddHostedService(sp=>sp.GetRequiredService<AuditQueue>());
         services.Configure<MvcOptions>(o => o.Filters.Add<OperationLogFilter>());

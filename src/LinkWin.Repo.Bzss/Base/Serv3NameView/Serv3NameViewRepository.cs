@@ -2,6 +2,7 @@ using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Bzss.Base;
 using LinkWin.Repository;
+using LinkWin.Repository.Localization;
 
 namespace LinkWin.Repo.Bzss.Base;
 
@@ -20,14 +21,11 @@ public partial class Serv3NameViewRepository : RepositoryBase<Serv3NameView, int
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x =>
-                (x.Code != null && x.Code.StartsWith(kw)) ||
-                (x.NameEn != null && x.NameEn.Contains(kw)) ||
-                (x.NameCn != null && x.NameCn.Contains(kw)) ||
-                (x.ServKindCode != null && x.ServKindCode.StartsWith(kw)) ||
-                (x.ServKindNameEn != null && x.ServKindNameEn.Contains(kw)) ||
-                (x.ServKindNameCn != null && x.ServKindNameCn.Contains(kw)) ||
-                (x.Remark != null && x.Remark.Contains(kw)));
+            select = select.Where($"""
+                (CHARINDEX(@kw,Remark)>0
+                 OR CHARINDEX(@kw,Code)=1 OR {DataNameStore.Bzss.Matches()}
+                 OR CHARINDEX(@kw,ServKindCode)=1 OR {DataNameStore.Bzss.Matches(nameof(Serv3NameView.ServKindNameLtId))})
+                """, new { kw });
         }
         var total = await select.CountAsync(ct);
         var items = await select

@@ -4,12 +4,25 @@
   min-width: 0;
   align-items: stretch;
 }
-.layout > .tree {
-  border-inline-end: 1px solid var(--app-divider);
+@media (min-width: 768px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .layout > .tree {
+    border-inline-end: 1px solid var(--app-divider);
+  }
+  .tree :global(.ant-tree .ant-tree-indent-unit) {
+    width: 16px;
+  }
+  .tree .node > div > :global(.ant-btn.ant-btn-icon-only) {
+    width: 24px;
+    padding-inline: 0;
+  }
 }
 .tree {
-  width: clamp(252px, 22vw, 340px);
-  flex: none;
+  min-width: 0;
   background: var(--app-surface);
   padding: 12px;
   overflow: auto;

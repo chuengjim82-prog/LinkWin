@@ -26,6 +26,9 @@ var targets = cfg.GetSection("Targets").GetChildren().Select(section => new Area
     ApiProject = section["ApiProject"]
 }).Where(t => t.Area.Length > 0).ToList();
 
+var preview = args.Contains("--preview", StringComparer.OrdinalIgnoreCase);
+args = args.Where(a => !a.Equals("--preview", StringComparison.OrdinalIgnoreCase)).ToArray();
+if (preview) Console.WriteLine("预览模式，不写入文件");
 if (args.Length > 0)
 {
     var selected = new HashSet<string>(args, StringComparer.OrdinalIgnoreCase);
@@ -40,12 +43,12 @@ if (targets.Count == 0)
 
 var reader = new SchemaReader();
 foreach (var target in targets)
-    GenerateArea(slnRoot, reader, target);
+    GenerateArea(slnRoot, reader, target, preview);
 
 Console.WriteLine("Done.");
 return 0;
 
-static void GenerateArea(string slnRoot, SchemaReader reader, AreaTarget target)
+static void GenerateArea(string slnRoot, SchemaReader reader, AreaTarget target, bool preview)
 {
     Console.WriteLine($"Area {target.Area} -> {target.DatabaseName}");
     var entityGen = new EntityGenerator { EntityProjectPath = Path.Combine(slnRoot, target.EntityProject), Target = target };
@@ -53,34 +56,28 @@ static void GenerateArea(string slnRoot, SchemaReader reader, AreaTarget target)
     var dtoGen = new DtoGenerator { DtosProjectPath = Path.Combine(slnRoot, target.DtosProject), Target = target };
     var svcGen = new ServiceGenerator { ServiceProjectPath = Path.Combine(slnRoot, target.ServiceProject), Target = target };
 
-    var tables = reader.Read(target.DatabaseName, target.ConnectionString);
-    tables.RemoveAll(t =>
+    var apiPath = string.IsNullOrWhiteSpace(target.ApiProject) ? null : Path.Combine(slnRoot, target.ApiProject);
+    foreach (var table in reader.Read(target.DatabaseName, target.ConnectionString))
     {
-        if (EntityGenerator.BaseClass(t) != null) return false;
-        Console.WriteLine($"Skipped: {t.TableName} 的主键或审计列需要专用映射");
-        return true;
-    });
-    foreach (var table in tables)
-    {
-        entityGen.Generate(table);
-        repoGen.Generate(table);
-        dtoGen.Generate(table);
-        svcGen.Generate(table);
-        Console.WriteLine($"Generated: {target.Area}/{table.Module}/{table.EntityName}");
+        if (table.Module == "Order" || table.TableName is "tb_Basc_Language" or "tb_Basc_LangArea"
+            or "tb_Basc_LangText" or "tb_Basc_LangTextItem" or "tb_Base_ConsigneeCr" or "tb_Auth_UserSession"
+            || EntityGenerator.BaseClass(table) == null)
+        {
+            Console.WriteLine($"跳过 {table.TableName}，使用专用映射或事务");
+            continue;
+        }
+
+        var plan = new ScaffoldPlan();
+        entityGen.Generate(table, plan);
+        repoGen.Generate(table, plan);
+        dtoGen.Generate(table, plan);
+        svcGen.Generate(table, plan);
+        if (apiPath != null)
+        {
+            new ControllerGenerator { ApiProjectPath = apiPath, Target = target }.Generate(table, plan);
+            new ValidatorGenerator { ApiProjectPath = apiPath, Target = target }.Generate(table, plan);
+        }
+        if (plan.Apply(table.TableName, preview))
+            Console.WriteLine($"Generated: {target.Area}/{table.Module}/{table.EntityName}");
     }
-
-    if (string.IsNullOrWhiteSpace(target.ApiProject))
-        return;
-
-    var apiPath = Path.Combine(slnRoot, target.ApiProject);
-    var controllers = new ControllerGenerator { ApiProjectPath = apiPath, Target = target };
-    foreach (var table in tables)
-        controllers.Generate(table);
-    new ValidatorGenerator
-    {
-        ApiProjectPath = apiPath,
-        DtosProjectPath = Path.Combine(slnRoot, target.DtosProject),
-        Target = target
-    }.Generate(tables);
-    Console.WriteLine($"Generated: {target.Area} API controllers and validators");
 }

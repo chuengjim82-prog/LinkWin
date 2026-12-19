@@ -6,12 +6,7 @@ namespace LinkWin.Ent.Bzss.Base;
 [Table(Name = "tb_Finis_FeeItem")]
 public class FeeItem : AuditEntity<int>
 {
-    public string NameEn { get; set; } = "";
-
-    public string NameCn { get; set; } = "";
-
-    [Column(Name = "NameAR")]
-    public string NameAr { get; set; } = "";
+    public int NameLtId { get; set; }
 
     public int SortIndex { get; set; }
 

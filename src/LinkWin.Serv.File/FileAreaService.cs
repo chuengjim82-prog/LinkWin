@@ -4,51 +4,26 @@ using LinkWin.Repo.File;
 
 namespace LinkWin.Serv.File;
 
-public interface IFileAreaService
-{
-    Task<PagedResult<FileAreaDto>> PageAsync(PagedQuery query, CancellationToken ct = default);
-    Task<int> CreateAsync(FileAreaSaveDto dto);
-    Task UpdateAsync(int id, FileAreaSaveDto dto);
-    Task SoftDeleteAsync(int id);
-}
-
 public class FileAreaService : IFileAreaService
 {
-    private readonly FileRepository _repo;
+    private readonly IFileAreaRepository _repo;
+    private readonly IBucketRepository _buckets;
     private readonly ICurrentOperator _operator;
 
-    public FileAreaService(FileRepository repo, ICurrentOperator current)
+    public FileAreaService(IFileAreaRepository repo, IBucketRepository buckets, ICurrentOperator current)
     {
         _repo = repo;
+        _buckets = buckets;
         _operator = current;
     }
 
     public async Task<PagedResult<FileAreaDto>> PageAsync(PagedQuery query, CancellationToken ct = default)
     {
-        var select = _repo.Select<FileArea, Bucket>()
-            .LeftJoin((area, bucket) => area.BucketId == bucket.Id)
-            .Where((area, _) => area.IsDeleted != true);
-        var keyword = query.Keyword?.Trim();
-        if (!string.IsNullOrEmpty(keyword))
-        {
-            select = select.Where((area, bucket) =>
-                (area.AppName != null && area.AppName.Contains(keyword)) ||
-                (area.AreaName != null && area.AreaName.Contains(keyword)) ||
-                (area.OwnerKey != null && area.OwnerKey.Contains(keyword)) ||
-                (area.Remark != null && area.Remark.Contains(keyword)) ||
-                (bucket.BucketName != null && bucket.BucketName.Contains(keyword)));
-        }
-
-        var total = await select.CountAsync(ct);
-        var rows = await select
-            .OrderBy((area, _) => area.SortIndex)
-            .OrderBy((area, _) => area.Id)
-            .Page(query.Page, query.Size)
-            .ToListAsync((area, bucket) => new { area, bucket }, ct);
+        var (total, rows) = await _repo.PageAsync(query, ct);
         return new PagedResult<FileAreaDto>
         {
             Total = total,
-            Items = rows.Select(row => Map(row.area, row.bucket)).ToList()
+            Items = rows.Select(row => Map(row.Area, row.Bucket)).ToList()
         };
     }
 
@@ -74,12 +49,12 @@ public class FileAreaService : IFileAreaService
         };
         var id = await _repo.InsertAsync(entity);
         if (id <= 0) throw new BusinessException("保存文件夹失败");
-        return (int)id;
+        return id;
     }
 
     public async Task UpdateAsync(int id, FileAreaSaveDto dto)
     {
-        var entity = await _repo.GetAsync<FileArea>(id) ?? throw new BusinessException("文件夹不存在", ApiCodes.NotFound);
+        var entity = await _repo.GetAsync(id) ?? throw new BusinessException("文件夹不存在", ApiCodes.NotFound);
         if (entity.IsDeleted == true) throw new BusinessException("文件夹已删除", ApiCodes.NotFound);
         var bucketId = await RequireBucketIdAsync(dto.BucketId);
         var appName = RequireText(dto.AppName, "应用", 50);
@@ -100,9 +75,9 @@ public class FileAreaService : IFileAreaService
 
     public async Task SoftDeleteAsync(int id)
     {
-        var entity = await _repo.GetAsync<FileArea>(id) ?? throw new BusinessException("文件夹不存在", ApiCodes.NotFound);
+        var entity = await _repo.GetAsync(id) ?? throw new BusinessException("文件夹不存在", ApiCodes.NotFound);
         if (entity.IsDeleted == true) return;
-        var used = await _repo.Select<FileForm>().Where(x => x.FileAreaId == id && x.IsDeleted != true).AnyAsync();
+        var used = await _repo.HasFilesAsync(id);
         if (used) throw new BusinessException("文件夹下仍有文件，不能删除");
         entity.IsDeleted = true;
         entity.DeleterId = _operator.UserId;
@@ -114,16 +89,14 @@ public class FileAreaService : IFileAreaService
     private async Task<int> RequireBucketIdAsync(int bucketId)
     {
         if (bucketId <= 0) throw new BusinessException("请选择存储桶");
-        var bucket = await _repo.GetAsync<Bucket>(bucketId);
-        if (bucket == null || bucket.IsDeleted == true) throw new BusinessException("存储桶不存在", ApiCodes.NotFound);
+        var bucket = await _buckets.GetAsync(bucketId);
+        if (bucket == null) throw new BusinessException("存储桶不存在", ApiCodes.NotFound);
         return bucket.Id;
     }
 
     private async Task EnsureUniqueAsync(int id, int bucketId, string appName, string areaName, string ownerKey)
     {
-        var duplicated = await _repo.Select<FileArea>()
-            .Where(x => x.Id != id && x.IsDeleted != true && x.BucketId == bucketId && x.AppName == appName && x.AreaName == areaName && x.OwnerKey == ownerKey)
-            .AnyAsync();
+        var duplicated = await _repo.FindAsync(bucketId, appName, areaName, ownerKey, id) != null;
         if (duplicated) throw new BusinessException("同一存储桶下已有相同的应用、区域和归属");
     }
 

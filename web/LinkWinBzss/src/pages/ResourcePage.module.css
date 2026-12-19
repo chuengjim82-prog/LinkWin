@@ -538,32 +538,6 @@
   min-width: 0;
   color: var(--app-text);
 }
-.page .parameterValue {
-  justify-content: flex-start;
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--app-accent-bg);
-  line-height: 1.6;
-}
-.parameterValue > span:first-child {
-  flex: none;
-  color: var(--app-text-secondary);
-}
-.parameterValue > span:last-child {
-  min-width: 0;
-  white-space: pre-wrap;
-}
-.parameterFooter {
-  flex-wrap: wrap;
-  color: var(--app-text-secondary);
-  font-size: 12px;
-}
-.parameterFooter > span {
-  padding-right: 8px;
-  border-right: 1px solid var(--app-divider);
-}
-
 .nameSuffix {
   margin-inline-start: 8px;
   color: var(--app-text-secondary);

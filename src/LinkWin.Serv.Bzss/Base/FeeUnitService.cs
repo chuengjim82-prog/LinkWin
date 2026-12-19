@@ -1,48 +1,88 @@
-using LinkWin.Repository;
-using LinkWin.Core.Dtos;
+using LinkWin.Service.Localization;
 using LinkWin.Ent.Bzss.Base;
 using LinkWin.Repo.Bzss.Base;
+using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Bzss.Base;
+using LinkWin.Core.Localization;
+using LinkWin.Repository;
 using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public partial class FeeUnitService : IFeeUnitService
+public partial class FeeUnitService(IFeeUnitRepository repo, ILangTextService texts) : IFeeUnitService
 {
-    private readonly IFeeUnitRepository _repo;
-
-    public FeeUnitService(IFeeUnitRepository repo)
+    private async Task<List<FeeUnitDto>> ResolveAsync(List<FeeUnit> rows, CancellationToken ct)
     {
-        _repo = repo;
+        var names = await texts.GetListAsync(rows.Select(x => x.NameLtId), ct);
+        var items = rows.Adapt<List<FeeUnitDto>>();
+        foreach (var item in items)
+        {
+            if (names.TryGetValue(item.NameLtId, out var name))
+            {
+                item.Names = name.Values;
+                item.DisplayName = name.DisplayName;
+            }
+            else item.DisplayName = $"费用单位 #{item.Id}";
+        }
+        return items;
     }
 
     public async Task<FeeUnitDto?> GetAsync(int id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id, ct);
-        return e == null ? null : e.Adapt<FeeUnitDto>();
+        var row = await repo.GetAsync(id, ct);
+        return row == null ? null : (await ResolveAsync([row], ct))[0];
     }
 
     public async Task<PagedResult<FeeUnitDto>> PageAsync(FeeUnitQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
-        return new PagedResult<FeeUnitDto>
-        {
-            Total = total,
-            Items = items.Adapt<List<FeeUnitDto>>()
-        };
+        var (total, rows) = await repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
+        return new() { Total = total, Items = await ResolveAsync(rows, ct) };
     }
 
-    public Task<int> CreateAsync(FeeUnitCreateDto dto)
-        => _repo.InsertAsync(dto.Adapt<FeeUnit>());
+    public Task<int> CreateAsync(FeeUnitCreateDto dto) => SaveAsync(null, dto);
+    public Task UpdateAsync(int id, FeeUnitUpdateDto dto) => SaveAsync(id, dto);
 
-    public async Task UpdateAsync(int id, FeeUnitUpdateDto dto)
+    private async Task<int> SaveAsync(int? id, FeeUnitCreateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
-        var before = AuditChanges.CaptureBefore(e);
-        dto.Adapt(e);
-        e.Id = id;
-        await _repo.UpdateAsync(e, before);
+        var name = await DataNameChange.PrepareAsync(texts, dto.Names);
+        var result = await texts.InTransactionAsync(async session =>
+        {
+            var tx = session.Transaction;
+            var row = id.HasValue ? await repo.LockAsync(id.Value, tx) : new FeeUnit();
+            var before = id.HasValue ? AuditChanges.CaptureBefore(row) : null;
+            row.IsActived = dto.IsActived;
+            row.SortIndex = dto.SortIndex;
+            row.Remark = dto.Remark;
+            var area = await repo.NameAreaAsync(tx, row);
+            if (!id.HasValue)
+            {
+                // 先取得非空名称编号，插入业务行后再用主键确定文本编码。
+                row.NameLtId = await session.CreateAsync(new TextChange(area, $"Pending.{Guid.NewGuid():N}",
+                    "费用单位", name.Chinese, new Dictionary<int, string?>(), row.SortIndex));
+                await repo.InsertAsync(row, tx);
+            }
+            await name.SaveAsync(session, area, row.Id, row.NameLtId, $"费用单位 {row.Id}", row.SortIndex);
+            if (id.HasValue) await repo.SaveAsync(row, tx);
+            return (before, row);
+        });
+        AuditChanges.Record(result.before, result.row);
+        return result.row.Id;
     }
 
-    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
+    public async Task DeleteAsync(int id)
+    {
+        var result = await texts.InTransactionAsync(async session =>
+        {
+            var tx = session.Transaction;
+            var row = await repo.LockAsync(id, tx);
+            await repo.EnsureEmptyAsync(id, tx);
+            var before = AuditChanges.CaptureBefore(row);
+            await repo.NameAreaAsync(tx, row);
+            await session.DeleteAsync(row.NameLtId);
+            row.IsDeleted = true;
+            await repo.SaveAsync(row, tx);
+            return (before, row);
+        });
+        AuditChanges.Record(result.before, result.row);
+    }
 }

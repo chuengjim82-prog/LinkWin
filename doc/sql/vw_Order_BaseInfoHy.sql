@@ -19,8 +19,8 @@ WITH Boxes AS (
     GROUP BY OrderId
 )
 SELECT o.Id, o.OrderNo, o.OrderDate, o.CustomerId, c.NameCn AS CustomerName,
-       o.CsRefNo, o.ServKindId, k.NameCn AS ServKindName,
-       o.ServTypeId, t.NameCn AS ServTypeName, o.ServNameId, p.NameCn AS ServName,
+       o.CsRefNo, o.ServKindId, k.NameLtId AS ServKindNameLtId,
+       o.ServTypeId, t.NameLtId AS ServTypeNameLtId, o.ServNameId, p.NameLtId AS ServNameLtId,
        o.XsBjInfoId, o.SalesId, o.OperatorId, o.Statusi, o.Status1, o.ClosedAt, o.Remark,
        w.WaybillNo, w.BookingNo, w.CarrierId, w.Vessel, w.VoyageNo,
        w.OriginPortId, w.DestPortId, w.CustomsPortId, w.ConsigneeId, w.ConsigneeName,
@@ -44,4 +44,3 @@ LEFT JOIN Boxes AS b ON b.OrderId = o.Id
 LEFT JOIN dbo.tb_Order_Invoice AS i ON i.OrderId = o.Id AND i.IsDeleted = 0
 LEFT JOIN Goods AS g ON g.OrderId = o.Id
 WHERE o.IsDeleted = 0;
-GO

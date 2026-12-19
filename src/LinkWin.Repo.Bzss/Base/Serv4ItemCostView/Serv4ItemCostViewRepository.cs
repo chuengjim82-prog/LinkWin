@@ -2,6 +2,7 @@ using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Bzss.Base;
 using LinkWin.Repository;
+using LinkWin.Repository.Localization;
 
 namespace LinkWin.Repo.Bzss.Base;
 
@@ -22,10 +23,10 @@ public partial class Serv4ItemCostViewRepository : RepositoryBase<Serv4ItemCostV
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => x.ServItemCode.StartsWith(kw)
-                || x.ServItemNameCn.Contains(kw) || x.ServItemNameEn.Contains(kw)
-                || x.FeeItemNameCn.Contains(kw) || x.FeeItemNameEn.Contains(kw)
-                || (x.Remark != null && x.Remark.Contains(kw)));
+            select = select.Where($"""
+                (CHARINDEX(@kw,ServItemCode)=1 OR CHARINDEX(@kw,Remark)>0
+                 OR {DataNameStore.Bzss.Matches(nameof(Serv4ItemCostView.ServItemNameLtId))} OR {DataNameStore.Bzss.Matches(nameof(Serv4ItemCostView.FeeItemNameLtId))})
+                """, new { kw });
         }
         var total = await select.CountAsync(ct);
         var items = await select.OrderBy(x => x.ServItemIndex).OrderBy(x => x.ServItemId)

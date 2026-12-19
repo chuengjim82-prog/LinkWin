@@ -1,12 +1,10 @@
 namespace LinkWin.Dtos.Bzss.Base;
 
-public class Serv3NameDto
+public class Serv3NameDto : CatalogNameDto
 {
     public int Id { get; set; }
     public int ServKindId { get; set; }
     public string Code { get; set; } = "";
-    public string NameEn { get; set; } = "";
-    public string NameCn { get; set; } = "";
     public int SortIndex { get; set; }
     public bool IsSale { get; set; }
     public bool IsBuy { get; set; }

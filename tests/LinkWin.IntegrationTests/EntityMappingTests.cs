@@ -1,6 +1,6 @@
 using FreeSql.DataAnnotations;
 using LinkWin.Core.Entities;
-using LinkWin.Ent.Bzss.Basc;
+using LinkWin.Ent.Base.Basc;
 using LinkWin.Ent.Bzss.Base;
 using LinkWin.Ent.Bzss.FinsXs;
 using LinkWin.Ent.File;
@@ -27,6 +27,24 @@ public class EntityMappingTests(TestDatabase db)
             Assert.Equal(type != typeof(ServicesView), key.Attribute.IsIdentity);
         }
 
+        var kind = code.GetTableByEntity(typeof(OptionKind)).ColumnsByCs;
+        Assert.Equal(typeof(int), kind[nameof(OptionKind.AppsId)].CsType);
+        Assert.Equal(typeof(int), kind[nameof(OptionKind.NameLtId)].CsType);
+        var option = code.GetTableByEntity(typeof(OptionItem)).ColumnsByCs;
+        Assert.Equal(typeof(int), option[nameof(OptionItem.NameLtId)].CsType);
+        Assert.DoesNotContain("NameCn", option.Keys);
+        Assert.DoesNotContain("NameEn", option.Keys);
+        Assert.DoesNotContain("NameAr", option.Keys);
+
+        foreach (var type in new[] { typeof(Serv1Kind), typeof(Serv2Type), typeof(Serv3Name), typeof(Serv4Item) })
+        {
+            var catalog = code.GetTableByEntity(type).ColumnsByCs;
+            Assert.Equal(typeof(int), catalog[nameof(CatalogRow.NameLtId)].CsType);
+            Assert.DoesNotContain("NameCn", catalog.Keys);
+            Assert.DoesNotContain("NameEn", catalog.Keys);
+            Assert.DoesNotContain("NameAr", catalog.Keys);
+        }
+
         var detail = code.GetTableByEntity(typeof(BjItem)).ColumnsByCs;
         Assert.DoesNotContain("UpdaterId", detail.Keys);
         Assert.DoesNotContain("UpdaterNic", detail.Keys);
@@ -39,13 +57,14 @@ public class EntityMappingTests(TestDatabase db)
     public async Task NullableCreationTimePreservesOldNullAndSetsTimeForNewRows()
     {
         db.Orm.CodeFirst.SyncStructure(typeof(OptionItem));
-        await db.Orm.Insert(new OptionItem { ItemCode = "old" }).ExecuteAffrowsAsync();
+        await db.Orm.Insert(new OptionItem { ItemCode = "old", NameLtId = 1 }).ExecuteAffrowsAsync();
         var old = await db.Orm.Select<OptionItem>().Where(x => x.ItemCode == "old").FirstAsync();
         Assert.Null(old.CreateTime);
 
         var repo = new TestRepository<OptionItem, int>(db);
-        int id = await repo.Insert(new() { ItemCode = "new" });
+        int id = await repo.Insert(new() { ItemCode = "new", NameLtId = 2 });
         var row = Assert.IsType<OptionItem>(await repo.Get(id));
+        Assert.Equal(2, row.NameLtId);
         Assert.NotNull(row.CreateTime);
         Assert.Equal(db.User.UserId, row.CreatorId);
     }

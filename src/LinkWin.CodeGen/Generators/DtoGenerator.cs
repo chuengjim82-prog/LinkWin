@@ -8,15 +8,14 @@ public class DtoGenerator
     public string DtosProjectPath { get; init; } = "";
     public AreaTarget Target { get; init; } = new();
 
-    public void Generate(TableInfo t)
+    public void Generate(TableInfo t, ScaffoldPlan plan)
     {
         var dir = Path.Combine(DtosProjectPath, t.Module);
-        Directory.CreateDirectory(dir);
 
-        File.WriteAllText(Path.Combine(dir, $"{t.EntityName}Dto.cs"), BuildDto(t));
-        File.WriteAllText(Path.Combine(dir, $"{t.EntityName}CreateDto.cs"), BuildCreateDto(t));
-        File.WriteAllText(Path.Combine(dir, $"{t.EntityName}UpdateDto.cs"), BuildUpdateDto(t));
-        File.WriteAllText(Path.Combine(dir, $"{t.EntityName}QueryDto.cs"), BuildQueryDto(t));
+        plan.Add(Path.Combine(dir, $"{t.EntityName}Dto.cs"), BuildDto(t));
+        plan.Add(Path.Combine(dir, $"{t.EntityName}CreateDto.cs"), BuildCreateDto(t));
+        plan.Add(Path.Combine(dir, $"{t.EntityName}UpdateDto.cs"), BuildUpdateDto(t));
+        plan.Add(Path.Combine(dir, $"{t.EntityName}QueryDto.cs"), BuildQueryDto(t));
     }
 
     string BuildDto(TableInfo t)
@@ -28,7 +27,7 @@ public class DtoGenerator
         sb.AppendLine("{");
         foreach (var c in t.Columns)
         {
-            if (IsSensitive(c)) continue;
+            if (DtoColumnRules.IsSensitive(c)) continue;
             var type = TypeMapper.ToCSharp(c);
             var defaultInit = type == "string" ? " = \"\";" : "";
             sb.AppendLine($"    public {type} {c.Name} {{ get; set; }}{defaultInit}");
@@ -44,9 +43,8 @@ public class DtoGenerator
         sb.AppendLine();
         sb.AppendLine($"public class {t.EntityName}CreateDto");
         sb.AppendLine("{");
-        foreach (var c in t.Columns)
+        foreach (var c in t.Columns.Where(DtoColumnRules.IncludeInWriteDto))
         {
-            if (IsAuditOrPk(c) || IsServerOnly(c)) continue;
             var type = TypeMapper.ToCSharp(c);
             var defaultInit = type == "string" ? " = \"\";" : "";
             sb.AppendLine($"    public {type} {c.Name} {{ get; set; }}{defaultInit}");
@@ -62,9 +60,8 @@ public class DtoGenerator
         sb.AppendLine();
         sb.AppendLine($"public class {t.EntityName}UpdateDto");
         sb.AppendLine("{");
-        foreach (var c in t.Columns)
+        foreach (var c in t.Columns.Where(DtoColumnRules.IncludeInWriteDto))
         {
-            if (IsAuditOrPk(c) || IsServerOnly(c)) continue;
             if (c.Name == "Password")
             {
                 sb.AppendLine("    /// <summary>留空表示不修改密码</summary>");
@@ -117,10 +114,4 @@ public class DtoGenerator
         else sb.AppendLine($"public class {t.EntityName}QueryDto : PagedQuery {{ }}");
         return sb.ToString();
     }
-
-    static bool IsAuditOrPk(ColumnInfo c) => DtoColumnRules.IsAuditOrPk(c);
-
-    static bool IsSensitive(ColumnInfo c) => DtoColumnRules.IsSensitive(c);
-
-    static bool IsServerOnly(ColumnInfo c) => DtoColumnRules.IsServerOnly(c);
 }

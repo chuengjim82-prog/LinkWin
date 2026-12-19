@@ -87,26 +87,8 @@ function isMenuTree(value: unknown): value is MenuNode[] {
 }
 
 export async function fetchMenuTree() {
-  const query = import.meta.env.DEV ? { appsCode, includeDeveloperMenus: true } : { appsCode }
+  const query = { appsCode }
   const result = await apiGet<unknown, typeof query>('/auth/menus', query)
   if (!isMenuTree(result)) return invalidApiResponse()
-  // 旧版本机接口没有开发标记，只向管理员返回日志入口。始终使用菜单表中的真实记录。
-  const local = ['localhost', '127.0.0.1', '[::1]']
-  const apiHost = new URL(import.meta.env.VITE_API_BASE_URL || '/', location.origin).hostname
-  const legacyAdmin =
-    import.meta.env.DEV &&
-    local.includes(apiHost) &&
-    local.includes(location.hostname) &&
-    result.some((group) => group.children.some((item) => item.menuUrl === '/logs/login'))
-  function visible(nodes: MenuNode[]): MenuNode[] {
-    return nodes
-      .filter(
-        (item) =>
-          !item.menuUrl.startsWith('/dev/') ||
-          (import.meta.env.DEV && (item.developerMenu ?? legacyAdmin))
-      )
-      .map((item) => ({ ...item, children: visible(item.children) }))
-      .filter((item) => item.menuName !== '开发管理' || item.children.length > 0)
-  }
-  return visible(result)
+  return result
 }

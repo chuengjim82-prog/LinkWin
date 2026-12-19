@@ -9,7 +9,7 @@ export function ServiceTabs({
 }: {
   label: string
   panel: string
-  kinds: { id: number; nameCn: string; code: string }[]
+  kinds: { id: number; displayName: string; code: string }[]
   selectedId?: number
   select: (id: number) => void
 }) {
@@ -31,7 +31,7 @@ export function ServiceTabs({
             ref={selected ? active : undefined}
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
-            title={kind.nameCn + '（' + kind.code + '）'}
+            title={kind.displayName + '（' + kind.code + '）'}
             onClick={() => select(kind.id)}
             onKeyDown={(event) => {
               let next: number
@@ -56,7 +56,7 @@ export function ServiceTabs({
               select(kinds[next].id)
             }}
           >
-            <span>{kind.nameCn}</span>
+            <span>{kind.displayName}</span>
           </button>
         )
       })}

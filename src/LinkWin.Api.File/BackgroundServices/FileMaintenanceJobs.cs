@@ -4,7 +4,7 @@ using LinkWin.Serv.File;
 
 namespace LinkWin.Api.File.BackgroundServices;
 
-public sealed class FileDeleteJob(FileRepository repo, FileService files, ILogger<FileDeleteJob> logger) : IRecurringJob
+public sealed class FileDeleteJob(IFileRepository repo, IFileService files, ILogger<FileDeleteJob> logger) : IRecurringJob
 {
     public async Task RunAsync(int batchSize, CancellationToken ct)
     {
@@ -26,7 +26,7 @@ public sealed class FileDeleteJob(FileRepository repo, FileService files, ILogge
     }
 }
 
-public sealed class UploadCleanupJob(FileRepository repo, ChunkedUploadService uploads, ILogger<UploadCleanupJob> logger)
+public sealed class UploadCleanupJob(IUploadRepository repo, IChunkedUploadService uploads, ILogger<UploadCleanupJob> logger)
     : IRecurringJob
 {
     public async Task RunAsync(int batchSize, CancellationToken ct)

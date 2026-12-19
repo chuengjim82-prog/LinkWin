@@ -46,13 +46,15 @@ builder.Services.AddSingleton<IObjectStore>(objectStore);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddLinkWinLogs(config, DbKeys.File);
 builder.Services.AddScoped<ICurrentOperator, CurrentOperator>();
-builder.Services.AddScoped<FileRepository>();
+builder.Services.AddScoped<IBucketRepository, BucketRepository>();
+builder.Services.AddScoped<IFileAreaRepository, FileAreaRepository>();
+builder.Services.AddScoped<IFileRepository, FileRepository>();
+builder.Services.AddScoped<IUploadRepository, UploadRepository>();
 builder.Services.AddScoped<IBucketService, BucketService>();
 builder.Services.AddScoped<IFileAreaService, FileAreaService>();
 builder.Services.AddScoped<FileService>();
 builder.Services.AddScoped<IFileService>(sp => sp.GetRequiredService<FileService>());
-builder.Services.AddScoped<ChunkedUploadService>();
-builder.Services.AddScoped<IChunkedUploadService>(sp => sp.GetRequiredService<ChunkedUploadService>());
+builder.Services.AddScoped<IChunkedUploadService, ChunkedUploadService>();
 builder.Services.AddRecurringJob<FileDeleteJob>(config, "FileDelete", intervalSeconds: 60);
 builder.Services.AddRecurringJob<UploadCleanupJob>(config, "UploadCleanup", intervalSeconds: 1800);
 

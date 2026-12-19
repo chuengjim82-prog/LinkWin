@@ -12,15 +12,17 @@ import { catalog } from './catalog'
 import Preview from './Preview'
 import styles from './index.module.css'
 
-// 仅开发路由加载组件源文件，业务系统的依赖和接口不会在这里执行。
-const sources = import.meta.glob<string>(
-  [
-    '../../../../shared/components/**/*.tsx',
-    '../../components/**/*.tsx',
-    '../../../../LinkWinBzss/src/components/{CountrySelect,CitySelect,UploadConfirmDialog}.tsx'
-  ],
-  { query: '?raw', import: 'default', eager: true }
-)
+// 发布版保留示例与预览，不将原始 TSX 文件嵌入静态资源。
+const sources = import.meta.env.DEV
+  ? import.meta.glob<string>(
+      [
+        '../../../../shared/components/**/*.tsx',
+        '../../components/**/*.tsx',
+        '../../../../LinkWinBzss/src/components/{CountrySelect,CitySelect,UploadConfirmDialog}.tsx'
+      ],
+      { query: '?raw', import: 'default', eager: true }
+    )
+  : undefined
 const groups = Array.from(new Set(catalog.map((item) => item.category)))
 
 function Code({ value }: { value: string }) {
@@ -80,6 +82,7 @@ export default function Showcase({ guide }: { guide: boolean }) {
     ))
   const source =
     item &&
+    sources &&
     Object.entries(sources).find(
       ([path]) =>
         path.endsWith('/' + item.source) &&
@@ -207,15 +210,19 @@ export default function Showcase({ guide }: { guide: boolean }) {
                     label: '常用参数',
                     children: parameters
                   },
-                  {
-                    key: 'source',
-                    label: '源码',
-                    children: source ? (
-                      <Code value={source} />
-                    ) : (
-                      <Empty description="未找到组件源码" />
-                    )
-                  }
+                  ...(sources
+                    ? [
+                        {
+                          key: 'source',
+                          label: '源码',
+                          children: source ? (
+                            <Code value={source} />
+                          ) : (
+                            <Empty description="未找到组件源码" />
+                          )
+                        }
+                      ]
+                    : [])
                 ]}
               />
             </>

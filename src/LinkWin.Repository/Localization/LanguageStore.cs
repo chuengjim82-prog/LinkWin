@@ -83,12 +83,13 @@ public sealed class LanguageStore(Func<DbConnection> connect, ICurrentUser user)
         return result;
     }
 
-    public static async Task LockAsync(DbTransaction tx, CancellationToken ct)
+    public static async Task LockAsync(DbTransaction tx, CancellationToken ct, bool useCurrentDatabase = false)
     {
         // sp_getapplock 的锁按数据库隔离，跨库时必须显式指定 Base。
-        using var cmd = Command(tx.Connection!, tx, """
+        var prefix = useCurrentDatabase ? "" : "[LinkWinBase].";
+        using var cmd = Command(tx.Connection!, tx, $"""
             DECLARE @result int;
-            EXEC @result=[LinkWinBase].sys.sp_getapplock @Resource='LinkWin.LanguageAdmin',
+            EXEC @result={prefix}sys.sp_getapplock @Resource='LinkWin.LanguageAdmin',
                 @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000;
             SELECT @result;
             """);

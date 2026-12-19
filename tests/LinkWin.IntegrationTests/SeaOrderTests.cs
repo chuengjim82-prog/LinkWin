@@ -2,7 +2,10 @@ using System.Text.Json;
 using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Bzss.Order;
 using LinkWin.Repo.Bzss.Order;
+using LinkWin.Repository;
 using LinkWin.Serv.Bzss.Order;
+using LinkWin.Service;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LinkWin.IntegrationTests;
 
@@ -23,8 +26,14 @@ public class SeaOrderTests(TestDatabase db)
     [SqlFact]
     public async Task WaybillAcceptsIntReferencesAndFiltersByCustomsPort()
     {
-        await using var repo = new SeaRepository(db.Config, db.User);
-        var service = new SeaOrderService(repo, db.User, db.Config);
+        var services = new ServiceCollection();
+        services.AddSingleton(db.Config);
+        services.AddSingleton<ICurrentUser>(db.User);
+        services.AddLinkWinRepositories(typeof(SeaRepository).Assembly);
+        services.AddLinkWinServices(typeof(SeaOrderService).Assembly);
+        await using var provider = services.BuildServiceProvider(validateScopes: true);
+        await using var scope = provider.CreateAsyncScope();
+        var service = scope.ServiceProvider.GetRequiredService<ISeaOrderService>();
         var input = Draft("BL-REF") with
         {
             Bill = Values(new { WaybillNo = "BL-REF", CustomsPortId = 1, OriginPortId = int.MaxValue })

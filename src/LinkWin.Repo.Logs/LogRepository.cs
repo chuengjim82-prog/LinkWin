@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LinkWin.Repo.Logs;
 
-public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db)
+public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db) : ILogRepository
 {
     private const string LoginAttempts = " AND LoginType IN ('LoginSuccess','LoginFail')";
 

@@ -1,3 +1,5 @@
+import MultiLangText from '@shared/components/MultiLangText'
+import useLanguage from '@shared/i18n/useLanguage'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import DataList from '@shared/components/DataList'
 import { ServiceTabs } from './ServiceTabs'
@@ -38,15 +40,21 @@ import useMediaQuery from '@/components/useMediaQuery'
 import { serv1Kinds, serv2Types, serv3Names, serv4Items, type ResourceFormDef } from '@/resources'
 import { Actions, CatalogEditor, Overlay, Pager } from './CatalogControls'
 import common from './ResourcePage.module.css'
-import styles from './OptionsPage.module.css'
 import guide from './ServicesPage.module.css'
+
+type Names = Record<string, string | null>
+
+function useCatalogName() {
+  const { langCode, defaultCode } = useLanguage()
+  return (names: Names) => names[langCode] || names[defaultCode] || names.zh || ''
+}
 
 type Serv1Kind = {
   sortIndex: number
   id: number
   code: string
-  nameEn: string
-  nameCn: string
+  names: Names
+  displayName: string
   remark?: string | null
   creatorNic?: string
   updaterNic?: string
@@ -56,7 +64,8 @@ export type CatalogRow = {
   id: number
   servKindId: number
   code: string
-  nameCn: string
+  names: Names
+  displayName: string
 } & Record<string, unknown>
 type Page<T> = { items: T[]; total: number }
 type Query = { keyword: string; page: number; size: number }
@@ -91,8 +100,8 @@ function filterKinds(kinds: Serv1Kind[], keyword: string) {
   const text = keyword.toLowerCase()
   return kinds.filter((kind) =>
     [
-      kind.nameCn,
-      kind.nameEn,
+      ...Object.values(kind.names ?? {}),
+      kind.displayName,
       kind.code,
       kind.remark,
       kind.creatorNic,
@@ -324,6 +333,7 @@ function unavailable(back: () => void) {
 }
 
 export function ServicesPage() {
+  const display = useCatalogName()
   const { params, open, back, continueAdding } = useServicePages()
   const choosing = params.has('kinds')
   const editingKind = params.get('kindEdit')
@@ -397,11 +407,7 @@ export function ServicesPage() {
 
   const blocked = loading || !!error
   const kindList = (
-    <section
-      hidden={!desktop && !!editingKind}
-      className={styles.types + ' ' + guide.kinds}
-      aria-label="业务类型"
-    >
+    <section hidden={!desktop && !!editingKind} className={guide.kinds} aria-label="业务类型">
       <DataListLayout
         loading={loading}
         interactionBlocked={blocked}
@@ -422,26 +428,26 @@ export function ServicesPage() {
             ? visible.map((kind) => (
                 <div
                   key={kind.id}
-                  className={styles.typeRow}
+                  className={guide.typeRow}
                   data-selected={selected?.id === kind.id}
                 >
                   <button
                     type="button"
-                    className={styles.typeButton}
+                    className={guide.typeButton}
                     aria-pressed={selected?.id === kind.id}
                     onClick={() => {
                       setSelectedId(kind.id)
                       back()
                     }}
-                    title={`${kind.nameCn}（${kind.code}）`}
+                    title={`${kind.displayName}（${kind.code}）`}
                   >
-                    <strong>{kind.nameCn}</strong>
+                    <strong>{kind.displayName}</strong>
                     <span>{kind.code}</span>
                   </button>
                   <Actions
                     resource={serv1Kinds}
                     row={kind}
-                    name={kind.nameCn}
+                    name={kind.displayName}
                     edit={() => open({ kindEdit: String(kind.id) })}
                     removed={() => setReload({})}
                   />
@@ -474,13 +480,14 @@ export function ServicesPage() {
             onSaved={(id, body, keepAdding) => {
               if (keepAdding) continueAdding('kindEdit')
               else back()
-              const { code, nameCn, nameEn, sortIndex, remark } = body
+              const { code, names, sortIndex, remark } = body
               if (
                 !Number.isSafeInteger(id) ||
                 id <= 0 ||
                 typeof code !== 'string' ||
-                typeof nameCn !== 'string' ||
-                typeof nameEn !== 'string' ||
+                !names ||
+                typeof names !== 'object' ||
+                Array.isArray(names) ||
                 typeof sortIndex !== 'number'
               ) {
                 setReload({})
@@ -491,8 +498,8 @@ export function ServicesPage() {
                 isActived: body.isActived,
                 id,
                 code,
-                nameCn,
-                nameEn,
+                names,
+                displayName: display(names),
                 sortIndex,
                 remark: typeof remark === 'string' ? remark : null
               }
@@ -590,6 +597,7 @@ function TypePanel({
 }) {
   const navigate = useNavigate()
   const desktop = useEditorDrawer()
+  const display = useCatalogName()
   const compact = useMediaQuery('(max-width: 1280px)')
   const catalogOptions = catalogEntries.map(({ resource, icon }) => ({
     label: resource.title,
@@ -680,7 +688,7 @@ function TypePanel({
           labels={!desktop}
           resource={resource}
           row={row}
-          name={row.nameCn}
+          name={row.displayName}
           edit={() => open({ ...context, edit: String(row.id) }, query)}
           removed={() => setRequest({ query: { ...query }, background: true })}
         />
@@ -721,11 +729,15 @@ function TypePanel({
         key
       ],
       render: (row: CatalogRow) =>
-        key === 'isSale'
-          ? usage(row)
-          : key === 'isActived'
-            ? serviceStatus(!!row.isActived)
-            : String(row[key] ?? '')
+        key === 'names' ? (
+          <MultiLangText value={row.names} mode="subtitle" />
+        ) : key === 'isSale' ? (
+          usage(row)
+        ) : key === 'isActived' ? (
+          serviceStatus(!!row.isActived)
+        ) : (
+          String(row[key] ?? '')
+        )
     }))
   return (
     <>
@@ -734,7 +746,7 @@ function TypePanel({
         id="service-catalog"
         role="tabpanel"
         aria-labelledby={kind ? `service-catalog-tab-${kind.id}` : undefined}
-        className={styles.items}
+        className={guide.items}
         aria-label={resource.title}
       >
         <Segmented
@@ -773,12 +785,12 @@ function TypePanel({
           }
           cardClassName={guide.card}
           cardContent={(row, buttons) => {
-            const detail = row.code + (row.nameEn ? ' · ' + row.nameEn : '')
+            const detail = row.code
             return (
               <>
                 <div>
                   <div className={guide.identity}>
-                    <strong>{row.nameCn}</strong>
+                    <MultiLangText value={row.names} mode="subtitle" />
                     {productCatalog && usage(row)}
                   </div>
                   {serviceStatus(!!row.isActived)}
@@ -824,7 +836,7 @@ function TypePanel({
           }
           typeOptions={kinds.map((row) => ({
             value: row.id,
-            label: `${row.nameCn}（${row.code}）`
+            label: `${row.displayName}（${row.code}）`
           }))}
           onCancel={back}
           onSaved={(id, body, keepAdding) => {
@@ -841,14 +853,17 @@ function TypePanel({
             const row =
               typeof body.servKindId === 'number' &&
               typeof body.code === 'string' &&
-              typeof body.nameCn === 'string'
+              body.names &&
+              typeof body.names === 'object' &&
+              !Array.isArray(body.names)
                 ? {
                     ...editing,
                     ...changes,
                     id,
                     servKindId: body.servKindId,
                     code: body.code,
-                    nameCn: body.nameCn
+                    names: body.names,
+                    displayName: display(body.names)
                   }
                 : undefined
             const next = row && servicePageAfterSave(data, query, editing, row)
@@ -885,7 +900,7 @@ type Part = {
   id: number
   servNameId: number
   servItemId: number
-  servItemNameCn: string
+  servItemDisplayName: string
   sortIndex: number | null
   isActived: boolean
 } & Record<string, unknown>
@@ -935,8 +950,8 @@ function CompositionSettings({
           .filter((i) => i.isActived || original.includes(i.id))
           .map((i) => ({
             value: i.id,
-            name: i.nameCn,
-            label: i.nameCn + '（' + i.code + '）' + (i.isActived ? '' : '（停用）')
+            name: i.displayName,
+            label: i.displayName + '（' + i.code + '）' + (i.isActived ? '' : '（停用）')
           }))
         for (const id of original) {
           if (!options.some((o) => o.value === id))
@@ -1076,7 +1091,7 @@ function AddPartsPage({
       }
     >
       <div>
-        <p>为「{product.nameCn}」勾选基础服务。新项目按下方顺序追加到已有组成之后。</p>
+        <p>为「{product.displayName}」勾选基础服务。新项目按下方顺序追加到已有组成之后。</p>
         <div className={common.settings}>
           <Checkbox.Group<number>
             aria-label="基础服务"
@@ -1156,7 +1171,7 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
         i.id === editing?.servItemId ||
         (i.isActived && !rows.some((r) => r.isActived && r.servItemId === i.id))
     )
-    .map((i) => ({ value: i.id, label: i.nameCn + '（' + i.code + '）' }))
+    .map((i) => ({ value: i.id, label: i.displayName + '（' + i.code + '）' }))
   function continueParts() {
     setContinuing(true)
     continueAdding('part')
@@ -1198,7 +1213,7 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
             ...body,
             id,
             servItemId: item.id,
-            servItemNameCn: item.nameCn,
+            servItemDisplayName: item.displayName,
             sortIndex: body.sortIndex,
             isActived: body.isActived
           }
@@ -1220,7 +1235,7 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
   if (partForm && !desktop) return partForm
   return (
     <EditorDrawer
-      title={product.nameCn + ' · 产品服务组成'}
+      title={product.displayName + ' · 产品服务组成'}
       onCancel={close}
       drawerWithoutSubmit
       width={640}
@@ -1261,7 +1276,7 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
                 <article className={guide.card} key={row.id}>
                   <div>
                     <div className={guide.identity}>
-                      <strong>{row.servItemNameCn}</strong>
+                      <strong>{row.servItemDisplayName}</strong>
                     </div>
                     {serviceStatus(row.isActived)}
                   </div>
@@ -1272,7 +1287,7 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
                       labels
                       row={row}
                       resource={composition}
-                      name={row.servItemNameCn}
+                      name={row.servItemDisplayName}
                       edit={() => openPart(String(row.id))}
                       removed={refresh}
                     />

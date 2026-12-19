@@ -18,16 +18,12 @@ public class ServicesView : AuditView<int>
 
     public string ServItemCode { get; set; } = "";
 
-    public string ServItemNameEn { get; set; } = "";
-
-    public string ServItemNameCn { get; set; } = "";
+    public int ServItemNameLtId { get; set; }
 
     public int? ServItemIndex { get; set; }
     public string ServNameCode { get; set; } = "";
 
-    public string ServNameNameEn { get; set; } = "";
-
-    public string ServNameNameCn { get; set; } = "";
+    public int ServNameNameLtId { get; set; }
 
     public int? ServNameIndex { get; set; }
 }

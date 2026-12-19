@@ -1,56 +1,24 @@
-import { optionsCache } from '@/api/optionCache'
+import useLanguage from '@shared/i18n/useLanguage'
+import { loadAll } from '@/api/loadAll'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Select, message } from 'antd'
-import { ApiError, api } from '@/api'
+import { ApiError } from '@/api'
 
 const codeLimit = 50
 
-type OptionItem = { id: number; itemCode: string; nameCn: string; nameEn?: string; nameAr?: string }
-type OptionType = { id: number; kindCode: string; names: Record<string, string> }
-type Page<T> = { total: number; items: T[] }
-
-function isPage(value: unknown): value is Page<unknown> {
-  return (
-    !!value &&
-    typeof value === 'object' &&
-    'total' in value &&
-    typeof value.total === 'number' &&
-    Number.isSafeInteger(value.total) &&
-    value.total >= 0 &&
-    'items' in value &&
-    Array.isArray(value.items)
-  )
-}
-
-function loadAll<T extends { id: number }>(path: string, signal: AbortSignal) {
-  signal.throwIfAborted()
-  return optionsCache.get('/bzss/api' + path, 10, (sharedSignal) => fetchAll<T>(path, sharedSignal))
-}
-async function fetchAll<T extends { id: number }>(path: string, signal: AbortSignal) {
-  const rows: T[] = []
-  for (let page = 1; ; page++) {
-    const separator = path.includes('?') ? '&' : '?'
-    const data = await api<Page<T>>(`/bzss/api${path}${separator}page=${page}&size=200`, { signal })
-    if (!isPage(data)) throw new Error('供应商类别列表格式不正确')
-    rows.push(...data.items)
-    if (rows.length >= data.total) {
-      if (rows.length !== data.total || new Set(rows.map((item) => item.id)).size !== rows.length) {
-        throw new Error('供应商类别已发生变化，请重新打开')
-      }
-      return rows
-    }
-    if (!data.items.length) throw new Error('供应商类别列表不完整')
-  }
+type SupplierType = {
+  id: number
+  itemCode: string
+  displayName: string
+  names: Record<string, string>
 }
 
 async function loadSupplierTypeItems(signal: AbortSignal) {
-  const types = await loadAll<OptionType>('/basc/option-kinds', signal)
-  const type =
-    types.find((item) => item.kindCode === 'SuppType') ??
-    types.find((item) => item.names?.zh === '供应商类别')
-  if (!type) return []
-  const items = await loadAll<OptionItem>(`/basc/option-items?kindId=${type.id}`, signal)
+  signal.throwIfAborted()
+  const items = await loadAll<SupplierType>('/base/api/basc/options/SuppType', undefined, signal)
+  if (new Set(items.map((item) => item.id)).size !== items.length)
+    throw new Error('供应商类别已发生变化，请重新打开')
   const codes = new Set<string>()
   return items.filter((item) => {
     const code = item.itemCode?.trim()
@@ -69,9 +37,10 @@ export default function SuppTypeSelect({
   value?: string | number | boolean | null
   onChange?: (value: string | undefined) => void
 }) {
+  const { langCode, defaultCode } = useLanguage()
   const navigate = useNavigate()
   const [reload, setReload] = useState(0)
-  const [items, setItems] = useState<OptionItem[]>([])
+  const [items, setItems] = useState<SupplierType[]>([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
 
@@ -99,11 +68,12 @@ export default function SuppTypeSelect({
   const current = typeof value === 'string' ? value.trim() : ''
   const options = items.map((item) => {
     const code = item.itemCode.trim()
-    const name = item.nameCn.trim()
+    const name =
+      item.names[langCode] || item.names[defaultCode] || item.names.zh || item.displayName
     return {
       value: code,
       label: name || code,
-      search: [name, code, item.nameEn, item.nameAr].filter(Boolean).join(' ')
+      search: [code, ...Object.values(item.names)].filter(Boolean).join(' ')
     }
   })
   if (current && !options.some((option) => option.value === current)) {

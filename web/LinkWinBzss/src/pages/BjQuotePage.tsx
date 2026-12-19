@@ -1,3 +1,4 @@
+import type { FeeItem } from '@/components/useFeeName'
 import BjServiceFields, { type Serv2Type } from './BjServiceFields'
 import BjInfoDrawer from './BjInfoDrawer'
 import useBjItemEditor, { saveBjItem } from './useBjItemEditor'
@@ -13,10 +14,9 @@ import { Button, Empty, Form, Input, Select, Space, Spin, message } from 'antd'
 import { api } from '@/api'
 import styles from './BjTemplatePage.module.css'
 
-type Kind = { id: number; code: string; nameCn: string }
+type Kind = { id: number; code: string; displayName: string }
 type Currency = { code: string; name: string }
 type Serv3Name = Serv2Type & { isSale: boolean }
-type FeeItem = { id: number; nameCn: string }
 type Template = {
   id: number
   bjCode: string
@@ -550,7 +550,7 @@ function QuoteEditor({
       purchase={false}
       template={false}
       saved={saved}
-      kindName={kinds.find((k) => k.id === savedKindId)?.nameCn ?? savedKindId}
+      kindName={kinds.find((k) => k.id === savedKindId)?.displayName ?? savedKindId}
       extra={facts}
       review={saved?.statusi === 1 ? submitReview : undefined}
       items={items}
@@ -587,7 +587,7 @@ function QuoteEditor({
             continuing={!itemEditing && itemEditor.session > 0}
             row={itemEditing}
             back={itemEditor.close}
-            kindName={kinds.find((k) => k.id === savedKindId)?.nameCn ?? savedKindId}
+            kindName={kinds.find((k) => k.id === savedKindId)?.displayName ?? savedKindId}
             name={saved?.bjName ?? ''}
             saving={saving}
             onFinish={saveItem}

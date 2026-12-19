@@ -9,45 +9,46 @@ namespace LinkWin.Api.Base.Controllers.Basc;
 [ApiController]
 [Route("api/basc")]
 [Authorize(Policy = "LanguageAdmin")]
-public class LanguageAdminController(ILanguageAdminService service) : ControllerBase
+public class LanguageAdminController(
+    ILanguageService languages, ILangAreaService areas, ILangTextAdminService texts) : ControllerBase
 {
     [HttpGet("language-catalog")]
-    public Task<LanguageCatalog> Catalog(CancellationToken ct) => service.CatalogAsync(ct);
+    public Task<LanguageCatalog> Catalog(CancellationToken ct) => languages.CatalogAsync(ct);
 
     [HttpGet("lang-texts")]
     public Task<PagedResult<LangTextDto>> Texts([FromQuery] TextQuery query, CancellationToken ct) =>
-        service.TextsAsync(query, ct);
+        texts.PageAsync(query, ct);
 
     [HttpPost("languages")]
     public Task<int> CreateLanguage([FromBody] LanguageInput input, CancellationToken ct) =>
-        service.LanguageAsync(0, input, ct);
+        languages.SaveAsync(0, input, ct);
 
     [HttpPut("languages/{id:int:min(1)}")]
     public Task<int> UpdateLanguage(int id, [FromBody] LanguageInput input, CancellationToken ct) =>
-        service.LanguageAsync(id, input, ct);
+        languages.SaveAsync(id, input, ct);
 
     [HttpDelete("languages/{id:int:min(1)}")]
-    public Task<int> DeleteLanguage(int id, CancellationToken ct) => service.LanguageAsync(id, null, ct);
+    public Task<int> DeleteLanguage(int id, CancellationToken ct) => languages.SaveAsync(id, null, ct);
 
     [HttpPost("lang-areas")]
     public Task<int> CreateArea([FromBody] LangAreaInput input, CancellationToken ct) =>
-        service.AreaAsync(0, input, ct);
+        areas.SaveAsync(0, input, ct);
 
     [HttpPut("lang-areas/{id:int:min(1)}")]
     public Task<int> UpdateArea(int id, [FromBody] LangAreaInput input, CancellationToken ct) =>
-        service.AreaAsync(id, input, ct);
+        areas.SaveAsync(id, input, ct);
 
     [HttpDelete("lang-areas/{id:int:min(1)}")]
-    public Task<int> DeleteArea(int id, CancellationToken ct) => service.AreaAsync(id, null, ct);
+    public Task<int> DeleteArea(int id, CancellationToken ct) => areas.SaveAsync(id, null, ct);
 
     [HttpPost("lang-texts")]
     public Task<int> CreateText([FromBody] LangTextInput input, CancellationToken ct) =>
-        service.TextAsync(0, input, ct);
+        texts.SaveAsync(0, input, ct);
 
     [HttpPut("lang-texts/{id:int:min(1)}")]
     public Task<int> UpdateText(int id, [FromBody] LangTextInput input, CancellationToken ct) =>
-        service.TextAsync(id, input, ct);
+        texts.SaveAsync(id, input, ct);
 
     [HttpDelete("lang-texts/{id:int:min(1)}")]
-    public Task<int> DeleteText(int id, CancellationToken ct) => service.TextAsync(id, null, ct);
+    public Task<int> DeleteText(int id, CancellationToken ct) => texts.SaveAsync(id, null, ct);
 }

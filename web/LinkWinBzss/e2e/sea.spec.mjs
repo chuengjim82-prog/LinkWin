@@ -84,6 +84,8 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   })
   await page.goto('/sea-orders')
   await expect(page.getByText('2 / 3')).toBeVisible()
+  await expect(page.getByRole('columnheader').first()).toHaveText('ID')
+  await expect(page.locator('main tr[data-row-key="6"] td').first()).toHaveText('6')
   const panel = await page.getByRole('region', { name: '海运订单查询' }).boundingBox()
   const grid = await page.locator('main .ant-table-container').boundingBox()
   expect(grid.x).toBeCloseTo(panel.x, 0)

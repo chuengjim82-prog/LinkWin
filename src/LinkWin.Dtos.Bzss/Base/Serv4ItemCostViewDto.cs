@@ -4,6 +4,8 @@ public class Serv4ItemCostViewDto
 {
     public int Id { get; set; }
     public int ServItemId { get; set; }
+    public string FeeItemDisplayName { get; set; } = "";
+    public IReadOnlyDictionary<string, string> FeeItemNames { get; set; } = new Dictionary<string, string>();
     public int FeeItemId { get; set; }
     public int SortIndex { get; set; }
     public int PayType { get; set; }
@@ -20,11 +22,10 @@ public class Serv4ItemCostViewDto
     public string? DeleterNic { get; set; }
     public DateTime? DeleteTime { get; set; }
     public string ServItemCode { get; set; } = "";
-    public string ServItemNameEn { get; set; } = "";
-    public string ServItemNameCn { get; set; } = "";
+    public int ServItemNameLtId { get; set; }
+    public string ServItemDisplayName { get; set; } = "";
+    public IReadOnlyDictionary<string, string> ServItemNames { get; set; } = new Dictionary<string, string>();
     public int? ServItemIndex { get; set; }
-    public string FeeItemNameEn { get; set; } = "";
-    public string FeeItemNameCn { get; set; } = "";
     public string FeeItemUnit { get; set; } = "";
     public string? SuppType { get; set; }
     public bool? IsReimb { get; set; }

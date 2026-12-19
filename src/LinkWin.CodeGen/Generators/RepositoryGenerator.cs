@@ -8,13 +8,12 @@ public class RepositoryGenerator
     public string RepositoryProjectPath { get; init; } = "";
     public AreaTarget Target { get; init; } = new();
 
-    public void Generate(TableInfo t)
+    public void Generate(TableInfo t, ScaffoldPlan plan)
     {
         var dir = Path.Combine(RepositoryProjectPath, t.Module, t.EntityName);
-        Directory.CreateDirectory(dir);
 
-        File.WriteAllText(Path.Combine(dir, $"I{t.EntityName}Repository.cs"), BuildInterface(t));
-        File.WriteAllText(Path.Combine(dir, $"{t.EntityName}Repository.cs"), BuildImplementation(t));
+        plan.Add(Path.Combine(dir, $"I{t.EntityName}Repository.cs"), BuildInterface(t));
+        plan.Add(Path.Combine(dir, $"{t.EntityName}Repository.cs"), BuildImplementation(t));
     }
 
     string BuildInterface(TableInfo t)

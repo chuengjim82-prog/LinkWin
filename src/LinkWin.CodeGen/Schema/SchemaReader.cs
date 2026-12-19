@@ -65,8 +65,9 @@ ORDER BY c.column_id;";
     }
 
     // tb_Auth_User → "Auth"
-    static string ParseModule(string tableName)
+    public static string ParseModule(string tableName)
     {
+        if (tableName is "tb_Finis_FeeItem" or "tb_Finis_FeeUnit") return "Base";
         var parts = tableName.Split('_');
         if (parts.Length < 3) throw new InvalidOperationException($"表名 {tableName} 不符合 tb_<Module>_<Entity> 规则");
         return parts[1];

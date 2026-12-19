@@ -5,7 +5,7 @@ using LinkWin.Repo.Logs;
 
 namespace LinkWin.Serv.Logs;
 
-public sealed class LogService(LogRepository repo)
+public sealed class LogService(ILogRepository repo) : ILogService
 {
     public Task<LogDashboard> Dashboard(DashboardQuery query, CancellationToken ct = default)
     {

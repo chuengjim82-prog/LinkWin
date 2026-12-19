@@ -2,6 +2,7 @@ using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Bzss.Base;
 using LinkWin.Repository;
+using LinkWin.Repository.Localization;
 
 namespace LinkWin.Repo.Bzss.Base;
 
@@ -22,14 +23,11 @@ public partial class ServicesViewRepository : RepositoryBase<ServicesView, int>,
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x =>
-                (x.ServNameCode != null && x.ServNameCode.StartsWith(kw)) ||
-                (x.ServNameNameEn != null && x.ServNameNameEn.Contains(kw)) ||
-                (x.ServNameNameCn != null && x.ServNameNameCn.Contains(kw)) ||
-                (x.ServItemCode != null && x.ServItemCode.StartsWith(kw)) ||
-                (x.ServItemNameEn != null && x.ServItemNameEn.Contains(kw)) ||
-                (x.ServItemNameCn != null && x.ServItemNameCn.Contains(kw)) ||
-                (x.Remark != null && x.Remark.Contains(kw)));
+            select = select.Where($"""
+                (CHARINDEX(@kw,Remark)>0
+                 OR CHARINDEX(@kw,ServItemCode)=1 OR {DataNameStore.Bzss.Matches(nameof(ServicesView.ServItemNameLtId))}
+                 OR CHARINDEX(@kw,ServNameCode)=1 OR {DataNameStore.Bzss.Matches(nameof(ServicesView.ServNameNameLtId))})
+                """, new { kw });
         }
         var total = await select.CountAsync(ct);
         var items = await select

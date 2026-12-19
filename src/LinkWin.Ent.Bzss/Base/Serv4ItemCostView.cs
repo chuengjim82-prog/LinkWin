@@ -19,12 +19,10 @@ public class Serv4ItemCostView : AuditView<int>
     public string? Remark { get; set; }
 
     public string ServItemCode { get; set; } = "";
-    public string ServItemNameEn { get; set; } = "";
-    public string ServItemNameCn { get; set; } = "";
+    public int ServItemNameLtId { get; set; }
     public int? ServItemIndex { get; set; }
-    public string FeeItemNameEn { get; set; } = "";
-    public string FeeItemNameCn { get; set; } = "";
-    public string FeeItemUnit { get; set; } = "";
+    public int FeeItemNameLtId { get; set; }
+    public int? FeeUnitNameLtId { get; set; }
     public string? SuppType { get; set; }
     public bool? IsReimb { get; set; }
     public bool IsSale { get; set; }

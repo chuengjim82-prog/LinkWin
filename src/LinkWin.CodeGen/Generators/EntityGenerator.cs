@@ -31,11 +31,10 @@ public class EntityGenerator
         return nullableTime ? $"NullableTimeAuditEntity<{key}>" : $"AuditEntity<{key}>";
     }
 
-    public void Generate(TableInfo t)
+    public void Generate(TableInfo t, ScaffoldPlan plan)
     {
         var baseClass = BaseClass(t) ?? throw new NotSupportedException($"不支持通用 CRUD 的表 {t.TableName}");
         var dir = Path.Combine(EntityProjectPath, t.Module);
-        Directory.CreateDirectory(dir);
         var sb = new StringBuilder();
         sb.AppendLine("using FreeSql.DataAnnotations;");
         sb.AppendLine($"using {AreaTarget.EntityAbstractions};");
@@ -52,6 +51,6 @@ public class EntityGenerator
             sb.AppendLine($"    public {type} {c.Name} {{ get; set; }}{defaultInit}");
         }
         sb.AppendLine("}");
-        File.WriteAllText(Path.Combine(dir, $"{t.EntityName}.cs"), sb.ToString());
+        plan.Add(Path.Combine(dir, $"{t.EntityName}.cs"), sb.ToString());
     }
 }

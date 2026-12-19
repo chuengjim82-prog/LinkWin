@@ -226,7 +226,7 @@ function TextList({
               options={languages.map((l) => ({ value: l.id, label: l.lngNameCn + '未翻译' }))}
               onChange={setMissing}
             />
-            <Flex gap={8} wrap>
+            <Flex gap={8} wrap align="center">
               <Button type="primary" htmlType="submit">
                 查询
               </Button>
@@ -265,8 +265,8 @@ function TextList({
         }
         cardTitle="textName"
         columns={[
-          { key: 'textName', title: '文本名称', width: 170, render: (t) => t.textName },
           { key: 'textCode', title: '文本编码', width: 170, render: (t) => t.textCode },
+          { key: 'textName', title: '文本名称', width: 170, render: (t) => t.textName },
           { key: 'defaultVal', title: '中文原文', width: 190, render: (t) => t.defaultVal },
           ...languages.map((l) => ({
             key: 'lang' + l.id,

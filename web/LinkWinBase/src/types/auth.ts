@@ -13,7 +13,6 @@ export interface LoginResult extends Partial<import('@shared/sso').SessionLangua
 }
 
 export interface MenuNode {
-  developerMenu?: boolean
   id: number
   parentId: number
   menuName: string

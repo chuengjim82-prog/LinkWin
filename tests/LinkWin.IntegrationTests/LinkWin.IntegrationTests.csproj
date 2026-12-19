@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/LinkWin.Api.File/LinkWin.Api.File.csproj" />
+    <ProjectReference Include="../../src/LinkWin.Ent.Base/LinkWin.Ent.Base.csproj" />
+    <ProjectReference Include="../../src/LinkWin.Serv.Base/LinkWin.Serv.Base.csproj" />
     <ProjectReference Include="../../src/LinkWin.Serv.Bzss/LinkWin.Serv.Bzss.csproj" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
     <None Include="../../doc/sql/OrderSchema.sql;../../doc/sql/vw_Order_BaseInfoHy.sql;../../doc/sql/FileMaintenance.sql;../../doc/sql/BzssReferenceIds.sql"

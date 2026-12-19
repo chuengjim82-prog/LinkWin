@@ -38,9 +38,6 @@ import styles from '@shared/layouts/BasicLayout.module.css'
 const HomePage = lazy(() => import('@/pages/HomePage'))
 const SeaOrders = lazy(() => import('@/pages/sea/SeaOrders'))
 const FeesPage = lazy(() => import('@/pages/FeesPage'))
-const OptionsPage = lazy(() =>
-  import('@/pages/OptionsPage').then((m) => ({ default: m.OptionsPage }))
-)
 const AttnPage = lazy(() => import('@/pages/AttnPage').then((m) => ({ default: m.AttnPage })))
 const CostPage = lazy(() => import('@/pages/CostPage').then((m) => ({ default: m.CostPage })))
 const ServicesPage = lazy(() =>
@@ -97,9 +94,7 @@ const menuIcons: Record<string, ReactNode> = {
   'consignee-nos': <SafetyCertificateOutlined />,
   'cg-bj-quotes': <FileDoneOutlined />,
   'customer-receivers': <EnvironmentOutlined />,
-  suppliers: <ShopOutlined />,
-  options: <AppstoreOutlined />,
-  parameters: <SettingOutlined />
+  suppliers: <ShopOutlined />
 }
 
 // 一级目录没有路由，图标名来自菜单记录。Briefcase 是管理后台沿用的旧名称。
@@ -284,11 +279,9 @@ export function Shell() {
                 ? '提单收件人'
                 : consigneeNoPage
                   ? '清关授权码'
-                  : key === 'options'
-                    ? '选项管理'
-                    : key === 'serv-kinds'
-                      ? '产品服务'
-                      : (businessPage?.title ?? resource?.title)
+                  : key === 'serv-kinds'
+                    ? '产品服务'
+                    : (businessPage?.title ?? resource?.title)
   const navigation = (
     <Menu
       className={styles.menu}
@@ -383,8 +376,6 @@ export function Shell() {
                 <SeaOrders creating={creatingSeaOrder} />
               ) : key === 'fee-items' && resource ? (
                 <FeesPage resource={resource} />
-              ) : key === 'options' ? (
-                <OptionsPage />
               ) : key === 'serv-kinds' ? (
                 <ServicesPage />
               ) : key === 'serv4-item-attns' ? (

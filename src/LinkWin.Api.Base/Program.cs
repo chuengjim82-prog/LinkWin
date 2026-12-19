@@ -38,7 +38,8 @@ builder.Services.AddLinkWinLoginRateLimiter();
 builder.Services.AddLinkWinAuthentication(config, SsoGuard.Validate);
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("LanguageAdmin", policy => policy.RequireAuthenticatedUser().RequireClaim("app", "BASE")
+    foreach (var policyName in new[] { "LanguageAdmin", "OptionAdmin", "ParameterAdmin" })
+        options.AddPolicy(policyName, policy => policy.RequireAuthenticatedUser().RequireClaim("app", "BASE")
         .RequireAssertion(ctx => ctx.Resource is HttpContext http && http.Items["grants"] is List<AppGrant> grants
             && grants.Any(x => x.AppsCode == "BASE" && x.IsAdmin)));
     options.AddPolicy("LogsAdmin", policy =>

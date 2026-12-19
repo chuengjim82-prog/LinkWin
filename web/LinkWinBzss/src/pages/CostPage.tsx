@@ -1,3 +1,4 @@
+import useFeeName, { type FeeItem } from '@/components/useFeeName'
 import { Tag, message } from 'antd'
 import { resources } from '@/resources'
 import { ServiceItemPage } from './ServiceItemPage'
@@ -20,11 +21,10 @@ type Serv4ItemCostView = {
   id: number
   servItemId: number
   feeItemId: number
-  feeItemNameCn: string
-  feeItemNameEn: string
+  feeItemDisplayName: string
+  feeItemNames: Record<string, string>
 } & Record<string, unknown>
 type Page<T> = { items: T[]; total: number }
-type FeeItem = { id: number; nameCn: string; nameEn: string }
 
 async function loadFeeItems(signal: AbortSignal) {
   const items: FeeItem[] = []
@@ -41,15 +41,15 @@ async function loadFeeItems(signal: AbortSignal) {
   }
 }
 
-function feeLabel(item: FeeItem) {
-  return item.nameEn ? `${item.nameCn}（${item.nameEn}）` : item.nameCn
-}
-
-function feeName(row: Serv4ItemCostView) {
-  return row.feeItemNameEn ? `${row.feeItemNameCn}（${row.feeItemNameEn}）` : row.feeItemNameCn
-}
-
 export function CostPage() {
+  const { feeOption, feeName } = useFeeName()
+  function costName(row: Serv4ItemCostView) {
+    return feeName({
+      id: row.feeItemId,
+      displayName: row.feeItemDisplayName,
+      names: row.feeItemNames
+    })
+  }
   const navigate = useNavigate()
   const [feeItems, setFeeItems] = useState<FeeItem[]>([])
   useEffect(() => {
@@ -73,20 +73,19 @@ export function CostPage() {
       moreFields={['isNecessary', 'remark']}
       resource={costs}
       listPath={costs.path + '-view'}
-      feeItemOptions={feeItems.map((row) => ({ value: row.id, label: feeLabel(row) }))}
-      name={feeName}
+      feeItemOptions={feeItems.map(feeOption)}
+      name={costName}
       details={(row) => (
         <>
           <div>
             <div className={guide.identity}>
               <AccountBookOutlined className={styles.clip} />
-              <strong>{row.feeItemNameCn}</strong>
+              <strong dir="auto">{costName(row)}</strong>
             </div>
             <Tag color={row.isNecessary ? 'blue' : undefined}>
               {row.isNecessary ? '必缴' : '非必缴'}
             </Tag>
           </div>
-          {row.feeItemNameEn && <p>{row.feeItemNameEn}</p>}
           <p>缴费类型 {String(row.payType ?? '—')}</p>
         </>
       )}
@@ -99,8 +98,8 @@ export function CostPage() {
               id,
               servItemId: body.servItemId,
               feeItemId: fee.id,
-              feeItemNameCn: fee.nameCn,
-              feeItemNameEn: fee.nameEn
+              feeItemNames: fee.names,
+              feeItemDisplayName: fee.displayName
             }
           : undefined
       }}

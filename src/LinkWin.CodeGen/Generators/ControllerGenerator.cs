@@ -8,15 +8,14 @@ public class ControllerGenerator
     public string ApiProjectPath { get; init; } = "";
     public AreaTarget Target { get; init; } = new();
 
-    public void Generate(TableInfo t)
+    public void Generate(TableInfo t, ScaffoldPlan plan)
     {
         var dir = Path.Combine(ApiProjectPath, "Controllers", t.Module);
-        Directory.CreateDirectory(dir);
-        var entityPlural = Naming.ToPascalPlural(t.EntityName);
-        var file = Path.Combine(dir, $"{entityPlural}Controller.cs");
+        var controller = Naming.ControllerName(t);
+        var file = Path.Combine(dir, $"{controller}.cs");
 
         var moduleLower = t.Module.ToLowerInvariant();
-        var resource = Naming.ToKebabPlural(t.EntityName);
+        var resource = Naming.ResourceName(t);
         var idType = TypeMapper.IdClrType(t);
         var idRoute = TypeMapper.IdRouteConstraint(idType);
 
@@ -32,10 +31,10 @@ public class ControllerGenerator
         sb.AppendLine("[ApiController]");
         sb.AppendLine($"[Route(\"api/{moduleLower}/{resource}\")]");
         sb.AppendLine("[Authorize]");
-        sb.AppendLine($"public partial class {entityPlural}Controller : ControllerBase");
+        sb.AppendLine($"public partial class {controller} : ControllerBase");
         sb.AppendLine("{");
         sb.AppendLine($"    private readonly I{t.EntityName}Service _svc;");
-        sb.AppendLine($"    public {entityPlural}Controller(I{t.EntityName}Service svc) => _svc = svc;");
+        sb.AppendLine($"    public {controller}(I{t.EntityName}Service svc) => _svc = svc;");
         sb.AppendLine();
         sb.AppendLine($"    [HttpGet]");
         sb.AppendLine($"    public Task<PagedResult<{t.EntityName}Dto>> Page([FromQuery] {t.EntityName}QueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);");
@@ -53,6 +52,6 @@ public class ControllerGenerator
         sb.AppendLine($"    public Task Delete({idType} id) => _svc.DeleteAsync(id);");
         sb.AppendLine("}");
 
-        File.WriteAllText(file, sb.ToString());
+        plan.Add(file, sb.ToString());
     }
 }

@@ -1,3 +1,4 @@
+using LinkWin.Core.Localization;
 using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Bzss.Base;
 using LinkWin.Repo.Bzss.Base;
@@ -9,15 +10,37 @@ public partial class ServicesViewService : IServicesViewService
 {
     private readonly IServicesViewRepository _repo;
 
-    public ServicesViewService(IServicesViewRepository repo)
+    private readonly ILangTextService _texts;
+
+    private async Task<List<ServicesViewDto>> ResolveAsync(List<ServicesViewDto> rows, CancellationToken ct)
+    {
+        var names = await _texts.GetListAsync(rows.SelectMany(x => new[] { x.ServItemNameLtId, x.ServNameNameLtId }), ct);
+        foreach (var row in rows)
+        {
+            if (names.TryGetValue(row.ServItemNameLtId, out var name0))
+            {
+                row.ServItemDisplayName = name0.DisplayName;
+                row.ServItemNames = name0.Values;
+            }
+            if (names.TryGetValue(row.ServNameNameLtId, out var name1))
+            {
+                row.ServNameDisplayName = name1.DisplayName;
+                row.ServNameNames = name1.Values;
+            }
+        }
+        return rows;
+    }
+
+    public ServicesViewService(IServicesViewRepository repo, ILangTextService texts)
     {
         _repo = repo;
+        _texts = texts;
     }
 
     public async Task<ServicesViewDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
-        return e == null ? null : e.Adapt<ServicesViewDto>();
+        return e == null ? null : (await ResolveAsync([e.Adapt<ServicesViewDto>()], ct))[0];
     }
 
     public async Task<PagedResult<ServicesViewDto>> PageAsync(ServicesQueryDto q, CancellationToken ct = default)
@@ -26,7 +49,7 @@ public partial class ServicesViewService : IServicesViewService
         return new PagedResult<ServicesViewDto>
         {
             Total = total,
-            Items = items.Adapt<List<ServicesViewDto>>()
+            Items = await ResolveAsync(items.Adapt<List<ServicesViewDto>>(), ct)
         };
     }
 }

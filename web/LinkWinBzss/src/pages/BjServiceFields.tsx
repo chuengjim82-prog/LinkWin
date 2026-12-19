@@ -1,6 +1,6 @@
 import { Form, Select } from 'antd'
 
-type Kind = { id: number; nameCn: string }
+type Kind = { id: number; displayName: string }
 export type Serv2Type = Kind & { servKindId: number; isActived: boolean }
 
 export default function BjServiceFields({
@@ -31,7 +31,7 @@ export default function BjServiceFields({
           optionFilterProp="label"
           placeholder="请选择业务类型"
           disabled={loading || locked}
-          options={kinds.map((k) => ({ value: k.id, label: k.nameCn }))}
+          options={kinds.map((k) => ({ value: k.id, label: k.displayName }))}
           onChange={(id) => {
             form.setFieldValue('servTypeId', undefined)
             onKindChange?.(id)
@@ -52,7 +52,7 @@ export default function BjServiceFields({
           placeholder={kindId ? '请选择业务子类（可选）' : '请先选择业务类型'}
           options={types
             .filter((t) => t.isActived && t.servKindId === kindId)
-            .map((t) => ({ value: t.id, label: t.nameCn }))}
+            .map((t) => ({ value: t.id, label: t.displayName }))}
         />
       </Form.Item>
     </>

@@ -1,9 +1,5 @@
 namespace LinkWin.Serv.File;
 
-public sealed record ObjectPart(int Number, string ETag);
-
-public sealed record StoredObject(long Length, string ETag);
-
 public interface IObjectStore
 {
     // Non-secret destination identity. A retry must never silently switch to another store.

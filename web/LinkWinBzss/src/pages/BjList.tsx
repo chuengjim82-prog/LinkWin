@@ -36,7 +36,7 @@ import styles from './BjTemplatePage.module.css'
 import search from './CgBjQuotePage.module.css'
 
 type Page<T> = { items: T[]; total: number }
-type Kind = { id: number; code: string; nameCn: string }
+type Kind = { id: number; code: string; displayName: string }
 type Currency = { code: string; name: string }
 type Template = { id: number; bjName: string; bjCode: string }
 type Row = Template & { supplierId: number; customerId: number }
@@ -371,7 +371,8 @@ function QuoteList({
     return () => controller.abort()
   }, [query, infoApi, title, saved])
 
-  const kindName = (id: number) => kinds.rows.find((item) => item.id === id)?.nameCn ?? String(id)
+  const kindName = (id: number) =>
+    kinds.rows.find((item) => item.id === id)?.displayName ?? String(id)
   const partnerName = (id: number) => {
     const partner = partners.find((item) => item.id === id)
     return partner ? `${partner.code}-${partner.nameCn}` : String(id)
@@ -442,7 +443,7 @@ function QuoteList({
               <Select
                 {...kinds.props}
                 onChange={() => form.setFieldValue('servTypeId', undefined)}
-                options={kinds.rows.map((item) => ({ value: item.id, label: item.nameCn }))}
+                options={kinds.rows.map((item) => ({ value: item.id, label: item.displayName }))}
               />
             </Form.Item>
             <div className={search.actions}>
@@ -477,7 +478,7 @@ function QuoteList({
                 {...types.props}
                 options={types.rows
                   .filter((t) => !kindId || t.servKindId === kindId)
-                  .map((t) => ({ value: t.id, label: t.nameCn }))}
+                  .map((t) => ({ value: t.id, label: t.displayName }))}
               />
             </Form.Item>
             {template ? (
@@ -535,7 +536,8 @@ function QuoteList({
                 title: '业务子类',
                 dataIndex: 'servTypeId',
                 width: 130,
-                render: (id: number) => types.rows.find((t) => t.id === id)?.nameCn || id || '—'
+                render: (id: number) =>
+                  types.rows.find((t) => t.id === id)?.displayName || id || '—'
               },
               ...(template
                 ? [

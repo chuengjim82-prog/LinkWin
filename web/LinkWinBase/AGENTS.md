@@ -15,7 +15,7 @@
 
 ## 组件展示
 
-- 使用开发环境的 LinkWin.Api.Base 和 Vite 开发服务，以 BASE 管理员身份访问「开发管理 → 组件展示」或 `/#/dev/components`。「开发管理」下的「组件展示」和「组件手册」由菜单表维护，初始化脚本见 [DeveloperMenus.sql](../../doc/sql/DeveloperMenus.sql)。生产构建不包含展示页。
+- 开发和发布环境均使用数据库菜单「开发管理 → 组件展示 / 组件手册」，初始化脚本见 [DeveloperMenus.sql](../../doc/sql/DeveloperMenus.sql)。两个页面沿用基础系统登录要求，暂不另设权限。仅开发环境加载原始组件源码。
 - 新增或修改可复用组件时，同步更新 [组件目录](./src/pages/Showcase/catalog.ts) 的适用系统、用法和常用参数，在 [预览](./src/pages/Showcase/Preview.tsx) 中补充交互示例。预览不得提交业务数据。跨系统模拟示例需标注模拟范围。
 - [源码映射](./src/pages/Showcase/index.tsx) 通过 Vite 读取组件源码。业务系统组件按文件名显式加入，避免导入业务系统运行时。组件目录变化时更新 [展示页测试](./e2e/showcase.spec.mjs)，运行 `npx playwright test e2e/showcase.spec.mjs` 核对权限、示例、窄屏和深色模式。
 

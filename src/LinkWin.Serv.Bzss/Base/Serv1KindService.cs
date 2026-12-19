@@ -1,3 +1,4 @@
+using LinkWin.Core.Localization;
 using LinkWin.Repository;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Bzss.Base;
@@ -10,16 +11,18 @@ namespace LinkWin.Serv.Bzss.Base;
 public partial class Serv1KindService : IServ1KindService
 {
     private readonly IServ1KindRepository _repo;
+    private readonly ILangTextService _texts;
 
-    public Serv1KindService(IServ1KindRepository repo)
+    public Serv1KindService(ILangTextService texts, IServ1KindRepository repo)
     {
         _repo = repo;
+        _texts = texts;
     }
 
     public async Task<Serv1KindDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
-        return e == null ? null : e.Adapt<Serv1KindDto>();
+        return e == null ? null : (await CatalogNames.ResolveAsync(_texts, new List<Serv1KindDto> { e.Adapt<Serv1KindDto>() }, ct))[0];
     }
 
     public async Task<PagedResult<Serv1KindDto>> PageAsync(Serv1KindQueryDto q, CancellationToken ct = default)
@@ -28,38 +31,26 @@ public partial class Serv1KindService : IServ1KindService
         return new PagedResult<Serv1KindDto>
         {
             Total = total,
-            Items = items.Adapt<List<Serv1KindDto>>()
+            Items = await CatalogNames.ResolveAsync(_texts, items.Adapt<List<Serv1KindDto>>(), ct)
         };
     }
 
-    public Task<int> CreateAsync(Serv1KindCreateDto dto)
-        => _repo.InsertAsync(dto.Adapt<Serv1Kind>());
+    public Task<int> CreateAsync(Serv1KindCreateDto dto) => SaveAsync(null, dto);
 
-    public async Task UpdateAsync(int id, Serv1KindUpdateDto dto)
-    {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
-        if (e.Code == "HY" && dto.Code != e.Code && await _repo.HasChildrenAsync(id))
-            throw new BusinessException("海运已配置子类型或产品，无法更改编码");
-        var before = AuditChanges.CaptureBefore(e);
-        dto.Adapt(e);
-        e.Id = id;
-        await _repo.UpdateAsync(e, before);
-    }
+    public Task UpdateAsync(int id, Serv1KindUpdateDto dto) => SaveAsync(id, dto);
 
-    public async Task DeleteAsync(int id)
-    {
-        if (await _repo.HasChildrenAsync(id))
-            throw new BusinessException("业务类型下仍有子类型、产品或基础服务，无法删除");
-        await _repo.SoftDeleteAsync(id);
-    }
-}
+    private Task<int> SaveAsync(int? id, Serv1KindCreateDto dto) =>
+        CatalogNames.SaveAsync(_repo, _texts, id, dto.Names, dto.SortIndex, async (row, tx) =>
+        {
+            if (id.HasValue && row.Code == "HY" && dto.Code != row.Code && await _repo.HasChildrenAsync(id.Value, tx))
+                throw new BusinessException("海运已配置子类型或产品，无法更改编码");
+            dto.Adapt(row);
+        });
 
-internal static class ServiceKindRules
-{
-    public static async Task RequireKindAsync(this IServ1KindRepository kinds, int id, bool active)
-    {
-        var kind = await kinds.GetAsync(id) ?? throw new BusinessException("业务类型不存在");
-        if (active && !kind.IsActived)
-            throw new BusinessException("业务类型已停用");
-    }
+    public Task DeleteAsync(int id) =>
+        CatalogNames.DeleteAsync(_repo, _texts, id, async tx =>
+        {
+            if (await _repo.HasChildrenAsync(id, tx))
+                throw new BusinessException("业务类型下仍有子类型、产品或基础服务，无法删除");
+        });
 }

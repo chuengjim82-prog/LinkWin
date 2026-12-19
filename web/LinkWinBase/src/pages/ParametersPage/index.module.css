@@ -1,0 +1,25 @@
+.page {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.card {
+  padding: 12px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--app-divider);
+}
+.value {
+  margin-block: 8px;
+  padding: 8px;
+  background: var(--app-accent-bg);
+  white-space: pre-wrap;
+}
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}

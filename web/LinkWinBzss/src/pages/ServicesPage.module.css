@@ -1,3 +1,86 @@
+.kinds,
+.items {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.typeRow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--app-divider);
+  border-inline-start: 3px solid transparent;
+  padding-inline-end: 12px;
+}
+
+.typeRow:hover {
+  background: var(--app-row-hover);
+}
+
+.typeRow[data-selected='true'] {
+  border-inline-start-color: var(--app-primary);
+  color: var(--app-accent);
+  background: var(--app-accent-bg);
+}
+
+.typeButton {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  outline-offset: -3px;
+}
+
+.typeButton strong,
+.typeButton span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.typeButton strong {
+  font-weight: 500;
+}
+
+.typeButton span {
+  margin-top: 4px;
+  color: var(--app-text-secondary);
+  font-size: 12px;
+}
+
+.items :global(.ant-table-tbody > tr.ant-table-row) {
+  cursor: default;
+}
+
+.items :global(.ant-table-content) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scroll-thumb) var(--app-scroll-track);
+}
+
+.items :global(.ant-table-content)::-webkit-scrollbar {
+  display: block;
+  height: 8px;
+}
+
+@container (max-width: 220px) {
+  .typeRow {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 0 6px;
+  }
+
+  .typeButton {
+    padding: 8px;
+  }
+}
+
 .hint {
   display: flex;
   align-items: center;

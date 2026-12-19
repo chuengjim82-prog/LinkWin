@@ -2,9 +2,7 @@ namespace LinkWin.Dtos.Bzss.Base;
 
 public class FeeItemCreateDto
 {
-    public string NameEn { get; set; } = "";
-    public string NameCn { get; set; } = "";
-    public string NameAr { get; set; } = "";
+    public Dictionary<string, string?> Names { get; set; } = new();
     public int SortIndex { get; set; }
     public int FeeUnitId { get; set; }
     public string? SuppType { get; set; }

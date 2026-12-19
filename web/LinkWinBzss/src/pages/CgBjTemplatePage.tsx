@@ -1,3 +1,4 @@
+import type { FeeItem } from '@/components/useFeeName'
 import BjServiceFields, { type Serv2Type } from './BjServiceFields'
 import BjInfoDrawer from './BjInfoDrawer'
 import useBjItemEditor, { saveBjItem } from './useBjItemEditor'
@@ -14,9 +15,8 @@ import { api } from '@/api'
 import view from './CgBjTemplatePage.module.css'
 import styles from './BjTemplatePage.module.css'
 
-type Kind = { id: number; nameCn: string }
+type Kind = { id: number; displayName: string }
 type Serv3Name = Serv2Type & { isBuy: boolean }
-type FeeItem = { id: number; nameCn: string }
 type Template = {
   id: number
   bjCode: string
@@ -215,7 +215,7 @@ function TemplateEditor({
     (item) => item.isActived && item.isBuy && item.servKindId === savedKindId
   )
   const back = () => navigate('/cg-bj-templates')
-  const kindName = kinds.find((k) => k.id === savedKindId)?.nameCn ?? savedKindId
+  const kindName = kinds.find((k) => k.id === savedKindId)?.displayName ?? savedKindId
   const blocked = loading || loadFailed || !savedKindId
   const infoFields = (
     <>

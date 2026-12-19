@@ -1,1 +1,5 @@
-[{ "name": "CodexPage", "path": "/basc/codex", "title": "单据编码" }]
+[
+  { "name": "CodexPage", "path": "/basc/codex", "title": "单据编码" },
+  { "name": "OptionsPage", "path": "/basc/options", "title": "选项管理" },
+  { "name": "ParametersPage", "path": "/basc/parameters", "title": "系统参数" }
+]

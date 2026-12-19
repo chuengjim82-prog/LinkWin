@@ -4,9 +4,9 @@ using LinkWin.Api.Shared.Logging;
 using LinkWin.Api.Shared.Middlewares;
 using LinkWin.Api.Shared.Services;
 using LinkWin.Repository;
-using LinkWin.Repo.Bzss.Basc;
+using LinkWin.Repo.Bzss.Base;
 using LinkWin.Service;
-using LinkWin.Serv.Bzss.Basc;
+using LinkWin.Serv.Bzss.Base;
 using Mapster;
 using Serilog;
 
@@ -21,11 +21,9 @@ builder.Services.AddLanguages<LinkWin.Service.Localization.LangTextService>(conf
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddLinkWinLogs(config, DbKeys.Bzss);
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
-builder.Services.AddScoped<LinkWin.Repo.Bzss.Order.SeaRepository>();
-builder.Services.AddScoped<LinkWin.Serv.Bzss.Order.SeaOrderService>();
 
-builder.Services.AddLinkWinRepositories(typeof(OptionKindRepository).Assembly);
-builder.Services.AddLinkWinServices(typeof(OptionKindService).Assembly);
+builder.Services.AddLinkWinRepositories(typeof(CsReceiverRepository).Assembly);
+builder.Services.AddLinkWinServices(typeof(CsReceiverService).Assembly);
 builder.Services.AddMapster();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 

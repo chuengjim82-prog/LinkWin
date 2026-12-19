@@ -12,10 +12,3 @@ public partial interface IConsigneeNoRepository : IRepository
     Task<int> SoftDeleteAsync(int id);
     Task<ConsigneeNoRow?> GetWithNamesAsync(int id, CancellationToken ct = default);
 }
-
-public sealed class ConsigneeNoRow
-{
-    public ConsigneeNo Entity { get; set; } = null!;
-    public string? ConsigneeName { get; set; }
-    public string? CustPortName { get; set; }
-}

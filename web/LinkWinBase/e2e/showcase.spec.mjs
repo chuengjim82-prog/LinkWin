@@ -1,7 +1,7 @@
 import { test, expect } from './helpers/browser.mjs'
 import { installWorkspace, loginWorkspace, noPageOverflow } from './helpers/workspace.mjs'
 
-function developerGroup(marked = true) {
+function developerGroup() {
   return {
     id: 304,
     parentId: 0,
@@ -15,33 +15,15 @@ function developerGroup(marked = true) {
       ...item,
       parentId: 304,
       menuIcon: '',
-      children: [],
-      ...(marked ? { developerMenu: true } : {})
+      children: []
     }))
   }
 }
 
-test('组件展示兼容旧版本机管理员菜单', async ({ context, page }) => {
+test('组件展示与手册使用普通数据库菜单，无需管理员或日志入口', async ({ context, page }) => {
   const { menus } = await installWorkspace(context)
+  menus.push(developerGroup())
   await loginWorkspace(page)
-  menus.push({
-    id: 74,
-    parentId: 0,
-    menuName: '系统日志',
-    menuUrl: '',
-    menuIcon: '',
-    children: [
-      {
-        id: 75,
-        parentId: 74,
-        menuName: '登录日志',
-        menuUrl: '/logs/login',
-        menuIcon: '',
-        children: []
-      }
-    ]
-  })
-  menus.push(developerGroup(false))
   await page.goto('/#/dev/components')
   await page.reload()
   await expect(page.getByLabel('搜索组件')).toBeVisible({ timeout: 20000 })
@@ -58,15 +40,12 @@ test('组件展示兼容旧版本机管理员菜单', async ({ context, page }) 
   await expect(page.getByRole('checkbox', { name: '保存后继续新增' })).toBeVisible()
 })
 
-test('组件展示要求开发菜单权限', async ({ context, page }) => {
-  const { menus } = await installWorkspace(context)
-  menus.push(developerGroup(false))
+test('已登录时可直接访问组件手册且不会生成虚拟菜单', async ({ context, page }) => {
+  await installWorkspace(context)
   await loginWorkspace(page)
-  await page.goto('/#/dev/components')
-  await expect(page.getByText('无权查看组件展示')).toBeVisible()
-  await expect(page.getByLabel('搜索组件')).toHaveCount(0)
   await page.goto('/#/dev/component-guide')
-  await expect(page.getByText('无权查看组件手册')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '组件手册' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: '开发管理' })).toHaveCount(0)
 })
 test('组件展示可搜索、交互、查看参数和源码', async ({ context, page }, testInfo) => {
   await page.addInitScript(() => {
@@ -146,6 +125,13 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
     'UploadConfirmDialog'
   ]) {
     await search.fill(name)
+    if (process.env.SHOWCASE_PRODUCTION === '1') {
+      await expect(main.getByRole('tab', { name: '源码' })).toHaveCount(0)
+      await main.getByRole('tab', { name: '使用示例' }).click()
+      await expect(main.getByRole('tabpanel').locator('pre')).toContainText(name)
+      await noPageOverflow(page)
+      continue
+    }
     await main.getByRole('tab', { name: '源码' }).click()
     await expect(main.getByRole('tabpanel').locator('pre')).toContainText(
       (name === 'PageErrorBoundary' ? 'class ' : 'function ') + name

@@ -1,12 +1,3 @@
 namespace LinkWin.Dtos.Bzss.Base;
 
-public class Serv2TypeUpdateDto
-{
-    public int ServKindId { get; set; }
-    public string Code { get; set; } = "";
-    public string NameEn { get; set; } = "";
-    public string NameCn { get; set; } = "";
-    public int? SortIndex { get; set; }
-    public string? Remark { get; set; }
-    public bool IsActived { get; set; }
-}
+public class Serv2TypeUpdateDto : Serv2TypeCreateDto { }

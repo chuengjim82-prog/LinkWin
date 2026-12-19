@@ -8,7 +8,7 @@ namespace LinkWin.Api.Bzss.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/sea-orders")]
-public class SeaOrdersController(SeaOrderService service) : ControllerBase
+public class SeaOrdersController(ISeaOrderService service) : ControllerBase
 {
     [HttpGet("options")]
     public Task<object> Options() => service.Options(HttpContext.RequestAborted);

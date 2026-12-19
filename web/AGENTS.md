@@ -50,7 +50,7 @@ import DataList from '@shared/components/DataList'
 ```
 
 - 标准查询使用 onSearch 和 onCreate，复杂查询传 filters。普通编辑删除同时传 onEdit 和 onDelete，特殊权限、二次确认或附加动作使用 actions 与 ListActions。cardContent 接收记录和操作区，负责卡片内部布局。
-- 树形列表参考 [基础系统 CRUD](./LinkWinBase/src/pages/Crud/ResourceCrudPage.tsx)，子级数据使用 children。多级选项参考 [选项管理](./LinkWinBzss/src/pages/OptionsPage.tsx)。独立页签各自维护业务状态，展示结构相同的页面复用配置。
+- 树形列表参考 [基础系统 CRUD](./LinkWinBase/src/pages/Crud/ResourceCrudPage.tsx)，子级数据使用 children。多级选项参考 [选项管理](./LinkWinBase/src/pages/OptionsPage/)。独立页签各自维护业务状态，展示结构相同的页面复用配置。
 - 已有单布局列表在增加另一端或改造列表时统一接入。
 
 ## 验证

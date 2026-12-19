@@ -5,8 +5,7 @@ public class Serv3NameCreateDto
     public int ServKindId { get; set; }
     public int[]? ServItemIds { get; set; }
     public string Code { get; set; } = "";
-    public string NameEn { get; set; } = "";
-    public string NameCn { get; set; } = "";
+    public Dictionary<string, string?> Names { get; set; } = new();
     public int SortIndex { get; set; }
     public bool IsSale { get; set; }
     public bool IsBuy { get; set; }

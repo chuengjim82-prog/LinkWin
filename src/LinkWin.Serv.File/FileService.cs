@@ -1,66 +1,42 @@
-using LinkWin.Core.Dtos;
 using LinkWin.Dtos.File;
 using LinkWin.Ent.File;
 using LinkWin.Repo.File;
 
 namespace LinkWin.Serv.File;
 
-public interface IFileService
-{
-    Task<PagedResult<FileDto>> PageAsync(FileQueryDto query, CancellationToken ct = default);
-    Task<FileDto?> GetAsync(long id, CancellationToken ct = default);
-    Task<string> GetUrlAsync(long id, CancellationToken ct = default);
-    Task<UploadResultDto> UploadAsync(UploadFileDto meta, string originalName, string? contentType, Stream content, CancellationToken ct = default);
-    Task<(FileForm file, Bucket bucket, string objectKey)> OpenAsync(long id, CancellationToken ct = default);
-    Task DeleteAsync(long id, DeleteFileDto dto, CancellationToken ct = default);
-}
-
 public class FileService : IFileService
 {
-    private readonly FileRepository _repo;
+    private readonly IFileRepository _repo;
+    private readonly IBucketRepository _buckets;
+    private readonly IFileAreaRepository _areas;
     private readonly IObjectStore _store;
     private readonly ICurrentOperator _operator;
 
-    public FileService(FileRepository repo, IObjectStore store, ICurrentOperator currentOperator)
+    public FileService(IFileRepository repo, IBucketRepository buckets, IFileAreaRepository areas,
+        IObjectStore store, ICurrentOperator currentOperator)
     {
         _repo = repo;
+        _buckets = buckets;
+        _areas = areas;
         _store = store;
         _operator = currentOperator;
     }
 
     public async Task<PagedResult<FileDto>> PageAsync(FileQueryDto query, CancellationToken ct = default)
     {
-        var select = _repo.Select<FormFileVw, Bucket>()
-            .LeftJoin((file, bucket) => file.BucketId == bucket.Id)
-            .Where((file, _) => file.IsDeleted == false || file.IsDeleted == null);
-
-        if (query.BucketId is > 0)
-            select = select.Where((file, _) => file.BucketId == query.BucketId);
-
-        var keyword = query.Keyword?.Trim();
-        if (!string.IsNullOrEmpty(keyword))
-        {
-            select = select.Where((file, _) =>
-                (file.FileNameO != null && file.FileNameO.Contains(keyword)) ||
-                (file.AppName != null && file.AppName.Contains(keyword)) ||
-                (file.OwnerKey != null && file.OwnerKey.Contains(keyword)) ||
-                (file.BucketName != null && file.BucketName.Contains(keyword)));
-        }
-
-        var total = await select.CountAsync(ct);
-        var rows = await select.OrderByDescending((file, _) => file.Id).Page(query.Page, query.Size).ToListAsync((file, bucket) => new { file, bucket }, ct);
+        var (total, rows) = await _repo.PageAsync(query, query.BucketId, ct);
         return new PagedResult<FileDto>
         {
             Total = total,
-            Items = rows.Select(row => Map(row.file, row.bucket)).ToList()
+            Items = rows.Select(row => Map(row.File, row.Bucket)).ToList()
         };
     }
 
     public async Task<FileDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var file = await _repo.Select<FormFileVw>().Where(x => x.Id == id && (x.IsDeleted == false || x.IsDeleted == null)).FirstAsync(ct);
+        var file = await _repo.GetViewAsync(id, ct);
         if (file == null) return null;
-        var bucket = file.BucketId is > 0 ? await _repo.GetAsync<Bucket>(file.BucketId.Value, ct) : null;
+        var bucket = file.BucketId is > 0 ? await _buckets.GetAsync(file.BucketId.Value, ct) : null;
         return Map(file, bucket);
     }
 
@@ -110,7 +86,7 @@ public class FileService : IFileService
         }
         catch
         {
-            await _repo.DeleteAsync<FileForm>(id);
+            await _repo.DeleteAsync(id);
             throw;
         }
 
@@ -134,7 +110,7 @@ public class FileService : IFileService
 
     public async Task DeleteAsync(long id, DeleteFileDto dto, CancellationToken ct = default)
     {
-        var file = await _repo.GetAsync<FileForm>(id, ct) ?? throw new BusinessException("文件不存在", ApiCodes.NotFound);
+        var file = await _repo.GetIncludingDeletedAsync(id, ct) ?? throw new BusinessException("文件不存在", ApiCodes.NotFound);
         if (file.IsDeleted != true)
         {
             FileDeleteTask? task = null;
@@ -164,13 +140,13 @@ public class FileService : IFileService
     public Task<bool> ProcessDeleteAsync(long id, CancellationToken ct) =>
         _repo.WithDeleteLockAsync(id, async () =>
         {
-            var task = await _repo.Select<FileDeleteTask>().Where(x => x.FileId == id).FirstAsync(ct);
+            var task = await _repo.GetDeleteTaskAsync(id, ct);
             if (task == null || task.NextAttemptUtc > DateTime.UtcNow) return false;
             try
             {
                 if (task.RouteHash != RouteHash(task.BucketName))
                     throw new InvalidOperationException("StorageRouteChanged");
-                if (!await _repo.Select<FileForm>().Where(x => x.Id == id && x.IsDeleted == true).AnyAsync(ct))
+                if (!await _repo.IsDeletedAsync(id, ct))
                     throw new InvalidOperationException("FileNotDeleted");
                 await _store.DeleteAsync(task.BucketName, task.ObjectKey, ct);
             }
@@ -196,16 +172,14 @@ public class FileService : IFileService
     {
         var name = bucketName?.Trim();
         if (string.IsNullOrEmpty(name)) throw new BusinessException("BucketName 不能为空");
-        var bucket = await _repo.Select<Bucket>().Where(x => x.BucketName == name && x.IsDeleted != true).FirstAsync()
+        var bucket = await _buckets.FindByNameAsync(name)
             ?? throw new BusinessException($"存储桶 {name} 不存在");
         return bucket;
     }
 
     internal async Task<int> EnsureFileAreaIdAsync(int bucketId, string appName, string areaName, string ownerKey)
     {
-        var existing = await _repo.Select<FileArea>()
-            .Where(x => x.BucketId == bucketId && x.AppName == appName && x.AreaName == areaName && x.OwnerKey == ownerKey && x.IsDeleted != true)
-            .FirstAsync();
+        var existing = await _areas.FindAsync(bucketId, appName, areaName, ownerKey);
         if (existing != null) return existing.Id;
 
         var entity = new FileArea
@@ -219,25 +193,25 @@ public class FileService : IFileService
             CreatorNic = FitVarchar(_operator.UserNic, 50),
             CreateTime = DateTime.UtcNow
         };
-        var id = await _repo.InsertAsync(entity);
+        var id = await _areas.InsertAsync(entity);
         if (id <= 0) throw new BusinessException("保存文件归属失败");
-        return (int)id;
+        return id;
     }
 
     internal async Task<FileForm> RequireFileAsync(long id, CancellationToken ct = default) =>
-        await _repo.Select<FileForm>().Where(x => x.Id == id && (x.IsDeleted == false || x.IsDeleted == null))
-            .FirstAsync(ct) ?? throw new BusinessException("文件不存在", ApiCodes.NotFound);
+        await _repo.GetAsync(id, ct) ?? throw new BusinessException("文件不存在", ApiCodes.NotFound);
 
     internal async Task<FileArea> RequireAreaAsync(int? areaId, CancellationToken ct = default)
     {
         if (areaId is not > 0) throw new BusinessException("文件归属不存在", ApiCodes.NotFound);
-        return await _repo.GetAsync<FileArea>(areaId.Value, ct) ?? throw new BusinessException("文件归属不存在", ApiCodes.NotFound);
+        return await _areas.GetAsync(areaId.Value, ct) ?? throw new BusinessException("文件归属不存在", ApiCodes.NotFound);
     }
 
+    // 既有文件和上传会话仍需按原存储位置读取或清理。新上传按名称查找未删除的桶。
     internal async Task<Bucket> RequireBucketAsync(int? bucketId, CancellationToken ct = default)
     {
         if (bucketId is not > 0) throw new BusinessException("文件对应的存储桶不存在", ApiCodes.NotFound);
-        var bucket = await _repo.GetAsync<Bucket>(bucketId.Value, ct);
+        var bucket = await _buckets.GetIncludingDeletedAsync(bucketId.Value, ct);
         if (bucket == null || string.IsNullOrEmpty(bucket.BucketName))
             throw new BusinessException("文件对应的存储桶不存在", ApiCodes.NotFound);
         return bucket;

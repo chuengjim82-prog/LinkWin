@@ -15,11 +15,11 @@ const legacy = {
   LinkWinBzss: {
     dirs: 'sea',
     files:
-      'AttnPage BjCreatePage BjEditor BjInfoDrawer BjItemFields BjList BjQuotePage BjServiceFields BjTemplatePage CatalogControls CgBjQuotePage CgBjTemplatePage ConsigneeFiles ConsigneeNoPage ConsigneePage CostPage FeeItemsPage FeesPage FeeUnitsPage HomePage LoginPage OptionsPage ResourceDialog ResourcePage ServiceItemPage ServicesPage ServiceTabs SuppTypeSelect',
+      'AttnPage BjCreatePage BjEditor BjInfoDrawer BjItemFields BjList BjQuotePage BjServiceFields BjTemplatePage CatalogControls CgBjQuotePage CgBjTemplatePage ConsigneeFiles ConsigneeNoPage ConsigneePage CostPage FeeItemsPage FeesPage FeeUnitsPage HomePage LoginPage ResourceDialog ResourcePage ServiceItemPage ServicesPage ServiceTabs SuppTypeSelect',
     resources:
-      'currencies companies countries cities serv4-item-attns fee-items serv4-item-costs customers customer-receivers consignees suppliers parameters',
+      'currencies companies countries cities serv4-item-attns fee-items serv4-item-costs customers customer-receivers consignees suppliers',
     reserved:
-      'login home bj-templates cg-bj-templates cg-bj-quotes bj-quotes consignee-nos sea-orders sea-orders/new options serv-kinds'
+      'login home bj-templates cg-bj-templates cg-bj-quotes bj-quotes consignee-nos sea-orders sea-orders/new serv-kinds'
   }
 }
 const required = ['index.tsx', 'DesktopTable.tsx', 'MobileCards.tsx', 'index.module.css']

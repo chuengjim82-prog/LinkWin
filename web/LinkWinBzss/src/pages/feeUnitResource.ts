@@ -5,17 +5,13 @@ export const feeUnits: ResourceDef = {
   title: '费用单位',
   path: '/base/fee-unit',
   columns: [
-    { dataIndex: 'nameEn', title: '英文名' },
-    { dataIndex: 'nameCn', title: '中文名' },
-    { dataIndex: 'nameAr', title: '阿文名称' },
+    { dataIndex: 'names', title: '单位名称' },
     { dataIndex: 'sortIndex', title: '排序' },
     { dataIndex: 'isActived', title: '启用' },
     { dataIndex: 'remark', title: '备注' }
   ],
   fields: [
-    { name: 'nameEn', label: '英文名', type: 'text', required: true, maxLength: 100 },
-    { name: 'nameCn', label: '中文名', type: 'text', required: true, maxLength: 100 },
-    { name: 'nameAr', label: '阿文名称', type: 'text', required: true, maxLength: 250 },
+    { name: 'names', label: '单位名称', type: 'text', control: 'multiLang', required: true },
     {
       name: 'sortIndex',
       label: '排序',
