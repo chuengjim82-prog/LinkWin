@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePagedResult } from '@shared/hooks/usePagedResult'
 import { api, ApiError } from '@/api'
-export function usePagedList<T extends { id: number }>(path: string) {
+export function usePagedList<T extends { id: number }>(path: string, filters = '') {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -10,12 +10,14 @@ export function usePagedList<T extends { id: number }>(path: string) {
   const [version, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion((v) => v + 1), [])
   const request = useMemo(
-    () => ({ path, page, size: pageSize, keyword, version }),
-    [path, page, pageSize, keyword, version]
+    () => ({ path, page, size: pageSize, keyword, filters, version }),
+    [path, page, pageSize, keyword, filters, version]
   )
   const fetchPage = useCallback(
     async (q: typeof request, signal: AbortSignal) => {
-      const params = new URLSearchParams({ page: String(q.page), size: String(q.size) })
+      const params = new URLSearchParams(q.filters)
+      params.set('page', String(q.page))
+      params.set('size', String(q.size))
       if (q.keyword.trim()) params.set('keyword', q.keyword.trim())
       try {
         return await api<{ items: T[]; total: number }>(q.path + '?' + params, { signal })
@@ -31,7 +33,7 @@ export function usePagedList<T extends { id: number }>(path: string) {
   // 默认列表按创建时间倒序。筛选、关联字段和无法判断的分页边界交给服务端。
   function saveRow(row: T, creating: boolean) {
     const { rows, total, syncPage } = result
-    if (keyword.trim() || !Number.isSafeInteger(row.id) || row.id <= 0) return syncPage()
+    if (filters || keyword.trim() || !Number.isSafeInteger(row.id) || row.id <= 0) return syncPage()
     const exists = rows.some((item) => item.id === row.id)
     if (creating) {
       if (page !== 1 || exists) return syncPage()

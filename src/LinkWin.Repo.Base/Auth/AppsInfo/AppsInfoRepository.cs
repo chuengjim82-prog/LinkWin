@@ -12,17 +12,17 @@ public partial class AppsInfoRepository : RepositoryBase<AppsInfo>, IAppsInfoRep
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<AppsInfo?> GetAsync(long id) => GetByIdAsync(id);
-    public async Task<AppsInfo?> GetByCodeAsync(string appsCode)
+    public Task<AppsInfo?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public async Task<AppsInfo?> GetByCodeAsync(string appsCode, CancellationToken ct = default)
     {
-        AppsInfo? app = await Repo.Select.Where(x => !x.IsDeleted && x.AppsCode == appsCode).FirstAsync();
+        AppsInfo? app = await Repo.Select.Where(x => !x.IsDeleted && x.AppsCode == appsCode).FirstAsync(ct);
         return app;
     }
     public Task<long> InsertAsync(AppsInfo entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(AppsInfo entity, AppsInfo? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<AppsInfo> items)> PageAsync(int page, int size, string? keyword, bool all = false)
+    public async Task<(long total, List<AppsInfo> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -33,11 +33,11 @@ public partial class AppsInfoRepository : RepositoryBase<AppsInfo>, IAppsInfoRep
         }
         if (all)
         {
-            var allItems = await select.OrderBy(x => x.SortIndex ?? 0).OrderBy(x => x.Id).ToListAsync();
+            var allItems = await select.OrderBy(x => x.SortIndex ?? 0).OrderBy(x => x.Id).ToListAsync(ct);
             return (allItems.Count, allItems);
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderBy(x => x.SortIndex ?? 0).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderBy(x => x.SortIndex ?? 0).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 

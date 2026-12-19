@@ -15,10 +15,10 @@ public partial class Serv3NameController : ControllerBase
     public Serv3NameController(IServ3NameService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<Serv3NameDto>> Page([FromQuery] Serv3NameQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<Serv3NameDto>> Page([FromQuery] Serv3NameQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<Serv3NameDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<Serv3NameDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] Serv3NameCreateDto dto) => _svc.CreateAsync(dto);

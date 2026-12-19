@@ -6,7 +6,7 @@ namespace LinkWin.Serv.File;
 
 public interface IFileAreaService
 {
-    Task<PagedResult<FileAreaDto>> PageAsync(PagedQuery query);
+    Task<PagedResult<FileAreaDto>> PageAsync(PagedQuery query, CancellationToken ct = default);
     Task<int> CreateAsync(FileAreaSaveDto dto);
     Task UpdateAsync(int id, FileAreaSaveDto dto);
     Task SoftDeleteAsync(int id);
@@ -23,7 +23,7 @@ public class FileAreaService : IFileAreaService
         _operator = current;
     }
 
-    public async Task<PagedResult<FileAreaDto>> PageAsync(PagedQuery query)
+    public async Task<PagedResult<FileAreaDto>> PageAsync(PagedQuery query, CancellationToken ct = default)
     {
         var select = _repo.Select<FileArea, Bucket>()
             .LeftJoin((area, bucket) => area.BucketId == bucket.Id)
@@ -39,12 +39,12 @@ public class FileAreaService : IFileAreaService
                 (bucket.BucketName != null && bucket.BucketName.Contains(keyword)));
         }
 
-        var total = await select.CountAsync();
+        var total = await select.CountAsync(ct);
         var rows = await select
             .OrderBy((area, _) => area.SortIndex)
             .OrderBy((area, _) => area.Id)
             .Page(query.Page, query.Size)
-            .ToListAsync((area, bucket) => new { area, bucket });
+            .ToListAsync((area, bucket) => new { area, bucket }, ct);
         return new PagedResult<FileAreaDto>
         {
             Total = total,
@@ -79,8 +79,8 @@ public class FileAreaService : IFileAreaService
 
     public async Task UpdateAsync(int id, FileAreaSaveDto dto)
     {
-        var entity = await _repo.GetAsync<FileArea>(id) ?? throw new BusinessException("文件夹不存在", 404);
-        if (entity.IsDeleted == true) throw new BusinessException("文件夹已删除", 404);
+        var entity = await _repo.GetAsync<FileArea>(id) ?? throw new BusinessException("文件夹不存在", ApiCodes.NotFound);
+        if (entity.IsDeleted == true) throw new BusinessException("文件夹已删除", ApiCodes.NotFound);
         var bucketId = await RequireBucketIdAsync(dto.BucketId);
         var appName = RequireText(dto.AppName, "应用", 50);
         var areaName = RequireText(dto.AreaName, "区域", 50);
@@ -100,7 +100,7 @@ public class FileAreaService : IFileAreaService
 
     public async Task SoftDeleteAsync(int id)
     {
-        var entity = await _repo.GetAsync<FileArea>(id) ?? throw new BusinessException("文件夹不存在", 404);
+        var entity = await _repo.GetAsync<FileArea>(id) ?? throw new BusinessException("文件夹不存在", ApiCodes.NotFound);
         if (entity.IsDeleted == true) return;
         var used = await _repo.Select<FileForm>().Where(x => x.FileAreaId == id && x.IsDeleted != true).AnyAsync();
         if (used) throw new BusinessException("文件夹下仍有文件，不能删除");
@@ -115,7 +115,7 @@ public class FileAreaService : IFileAreaService
     {
         if (bucketId <= 0) throw new BusinessException("请选择存储桶");
         var bucket = await _repo.GetAsync<Bucket>(bucketId);
-        if (bucket == null || bucket.IsDeleted == true) throw new BusinessException("存储桶不存在", 404);
+        if (bucket == null || bucket.IsDeleted == true) throw new BusinessException("存储桶不存在", ApiCodes.NotFound);
         return bucket.Id;
     }
 

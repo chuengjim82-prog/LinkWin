@@ -15,10 +15,10 @@ public partial class ParametersController : ControllerBase
     public ParametersController(IParameterService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<ParameterDto>> Page([FromQuery] ParameterQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<ParameterDto>> Page([FromQuery] ParameterQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<ParameterDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<ParameterDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] ParameterCreateDto dto) => _svc.CreateAsync(dto);

@@ -1,3 +1,5 @@
+import 'dayjs/locale/ar'
+import 'dayjs/locale/zh-cn'
 import { StrictMode } from 'react'
 import { sso } from './sso'
 import { message } from 'antd'

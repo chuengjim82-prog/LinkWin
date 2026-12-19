@@ -1,3 +1,4 @@
+import useLanguage from '../../i18n/useLanguage'
 import { useState, useRef } from 'react'
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import ListActions from './ListActions'
@@ -34,6 +35,7 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
     focusReturnRef,
     interactionBlocked = loading || !!error
   } = props
+  const { label: text, base } = useLanguage()
   const queryRef = useRef<HTMLButtonElement>(null)
   const actions =
     props.actions ??
@@ -71,7 +73,7 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
   )
   const empty =
     loading || error ? null : props.empty === undefined ? (
-      <Empty description="暂无数据" />
+      <Empty description={text('Empty')} />
     ) : (
       props.empty
     )
@@ -142,8 +144,16 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
             disabled={interactionBlocked}
             showTotal={(count, range) =>
               page.compact || mobile
-                ? '共 ' + count + ' 条'
-                : `第 ${range[0]}–${range[1]} 条 / 总共 ${count} 条`
+                ? base === 'ar'
+                  ? 'المجموع ' + count
+                  : base === 'en'
+                    ? count + ' total'
+                    : '共 ' + count + ' 条'
+                : base === 'ar'
+                  ? `${range[0]}–${range[1]} من ${count}`
+                  : base === 'en'
+                    ? `${range[0]}–${range[1]} of ${count}`
+                    : `第 ${range[0]}–${range[1]} 条 / 总共 ${count} 条`
             }
             onChange={(next, size) => page.onChange(size === page.size ? next : 1, size)}
           />
@@ -182,6 +192,7 @@ function ListSearch({
   loading: boolean
   createDisabled: boolean
 }) {
+  const { label: text, base } = useLanguage()
   const [draft, setDraft] = useState('')
   return (
     <form
@@ -194,7 +205,7 @@ function ListSearch({
       <Input
         allowClear
         aria-label={label + '关键字'}
-        placeholder={label ? '搜索' + label : '请输入关键字'}
+        placeholder={base === 'zh' ? (label ? '搜索' + label : '请输入关键字') : text('Search')}
         value={draft}
         onChange={(event) => {
           const next = event.target.value
@@ -207,8 +218,8 @@ function ListSearch({
         disabled={loading}
         data-action="query"
         htmlType="submit"
-        aria-label={'查询' + label}
-        title="查询"
+        aria-label={text('Search') + label}
+        title={text('Search')}
         icon={<SearchOutlined />}
       />
       {onCreate && (
@@ -217,10 +228,10 @@ function ListSearch({
           data-action="create"
           disabled={createDisabled}
           onClick={onCreate}
-          aria-label={label ? '新增' + label : undefined}
+          aria-label={label ? text('Create') + label : undefined}
           icon={<PlusOutlined aria-hidden />}
         >
-          新增
+          {text('Create')}
         </Button>
       )}
     </form>

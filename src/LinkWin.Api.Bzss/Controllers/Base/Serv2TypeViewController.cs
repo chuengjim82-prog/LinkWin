@@ -15,8 +15,8 @@ public partial class Serv2TypeViewController : ControllerBase
     public Serv2TypeViewController(IServ2TypeViewService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<Serv2TypeViewDto>> Page([FromQuery] PagedQuery q) => _svc.PageAsync(q);
+    public Task<PagedResult<Serv2TypeViewDto>> Page([FromQuery] PagedQuery q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<Serv2TypeViewDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<Serv2TypeViewDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 }

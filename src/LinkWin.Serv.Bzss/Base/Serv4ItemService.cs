@@ -19,15 +19,15 @@ public partial class Serv4ItemService : IServ4ItemService
         _kinds = kinds;
     }
 
-    public async Task<Serv4ItemDto?> GetAsync(long id)
+    public async Task<Serv4ItemDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<Serv4ItemDto>();
     }
 
-    public async Task<PagedResult<Serv4ItemDto>> PageAsync(Serv4ItemQueryDto q)
+    public async Task<PagedResult<Serv4ItemDto>> PageAsync(Serv4ItemQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServKindId);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServKindId, ct);
         return new PagedResult<Serv4ItemDto>
         {
             Total = total,
@@ -43,7 +43,7 @@ public partial class Serv4ItemService : IServ4ItemService
 
     public async Task UpdateAsync(long id, Serv4ItemUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
         if (e.ServKindId != dto.ServKindId || e.Code != dto.Code) await RequireNoCompositionAsync(id);
         var before = AuditChanges.CaptureBefore(e);

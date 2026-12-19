@@ -18,20 +18,20 @@ public partial class ConsigneeService : IConsigneeService
         _repo = repo;
     }
 
-    public async Task<ConsigneeDto?> GetAsync(long id)
+    public async Task<ConsigneeDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         if (e == null) return null;
         var dto = e.Adapt<ConsigneeDto>();
-        await FillFilesAsync([dto]);
+        await FillFilesAsync([dto], ct);
         return dto;
     }
 
-    public async Task<PagedResult<ConsigneeDto>> PageAsync(ConsigneeQueryDto q)
+    public async Task<PagedResult<ConsigneeDto>> PageAsync(ConsigneeQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
         var dtos = items.Adapt<List<ConsigneeDto>>();
-        await FillFilesAsync(dtos);
+        await FillFilesAsync(dtos, ct);
         return new PagedResult<ConsigneeDto>
         {
             Total = total,
@@ -44,7 +44,7 @@ public partial class ConsigneeService : IConsigneeService
 
     public async Task UpdateAsync(long id, ConsigneeUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;
@@ -55,7 +55,7 @@ public partial class ConsigneeService : IConsigneeService
 
     public async Task BindFileAsync(long fileId, ConsigneeFileBindDto dto)
     {
-        var row = await _repo.GetFileAsync(fileId) ?? throw new BusinessException("文件记录不存在", 404);
+        var row = await _repo.GetFileAsync(fileId) ?? throw new BusinessException("文件记录不存在", ApiCodes.NotFound);
         if (dto.FormFileId <= 0)
         {
             row.FormFileId = 0;
@@ -71,9 +71,9 @@ public partial class ConsigneeService : IConsigneeService
         await _repo.BindFileAsync(row);
     }
 
-    async Task FillFilesAsync(List<ConsigneeDto> items)
+    async Task FillFilesAsync(List<ConsigneeDto> items, CancellationToken ct = default)
     {
-        var files = await _repo.ListFilesAsync(items.Select(x => x.Id).ToList());
+        var files = await _repo.ListFilesAsync(items.Select(x => x.Id).ToList(), ct);
         var grouped = files
             .Where(x => x.ConsigneeId != null)
             .GroupBy(x => x.ConsigneeId!.Value)

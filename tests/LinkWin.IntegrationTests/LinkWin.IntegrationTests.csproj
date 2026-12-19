@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/LinkWin.Api.File/LinkWin.Api.File.csproj" />
+    <ProjectReference Include="../../src/LinkWin.Serv.Bzss/LinkWin.Serv.Bzss.csproj" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <None Include="../../doc/sql/OrderSchema.sql;../../doc/sql/vw_Order_BaseInfoHy.sql;../../doc/sql/FileMaintenance.sql"
+          Link="Sql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Sql/*.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Keep the API binaries, but never copy local API configuration into the test host. -->
+  <Target Name="ExcludeApiSettings" AfterTargets="GetCopyToOutputDirectoryItems">
+    <ItemGroup>
+      <_ApiSettings Include="@(_TransitiveItemsToCopyToOutputDirectory)"
+                    Condition="$([System.String]::Copy('%(Filename)').StartsWith('appsettings'))" />
+      <_SourceItemsToCopyToOutputDirectory Remove="@(_ApiSettings)" />
+      <_SourceItemsToCopyToOutputDirectoryAlways Remove="@(_ApiSettings)" />
+      <_SourceItemsToCopyToOutputDirectoryIfDifferent Remove="@(_ApiSettings)" />
+      <AllItemsFullPathWithTargetPath Remove="@(_ApiSettings)" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -15,10 +15,10 @@ public class ConsigneeNoController : ControllerBase
     public ConsigneeNoController(IConsigneeNoService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<ConsigneeNoDto>> Page([FromQuery] ConsigneeNoQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<ConsigneeNoDto>> Page([FromQuery] ConsigneeNoQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<ConsigneeNoDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<ConsigneeNoDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] ConsigneeNoCreateDto dto) => _svc.CreateAsync(dto);

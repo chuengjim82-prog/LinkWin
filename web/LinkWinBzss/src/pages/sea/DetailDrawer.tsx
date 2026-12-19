@@ -88,12 +88,14 @@ export default function DetailDrawer({
   o,
   edit,
   close,
+  hidden,
   focus
 }: {
   d: Detail
   o: Options
   edit: (v: Edit) => void
   close: () => void
+  hidden: boolean
   focus?: number
 }) {
   const h = d.header
@@ -392,7 +394,7 @@ export default function DetailDrawer({
   ]
   return (
     <Drawer
-      open
+      open={!hidden}
       size="min(1180px, 98vw)"
       onClose={close}
       title={

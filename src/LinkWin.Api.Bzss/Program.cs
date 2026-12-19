@@ -16,6 +16,7 @@ builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration
 
 var config = builder.Configuration;
 builder.Services.AddLinkWinDatabase(config, DbKeys.Bzss);
+builder.Services.AddLanguages<LinkWin.Service.Localization.LangTextService>(config, DbKeys.Bzss);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddLinkWinLogs(config, DbKeys.Bzss);

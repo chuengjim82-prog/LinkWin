@@ -16,21 +16,21 @@ public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepos
     private async Task ValidateServicesAsync(BjTplItem row)
     {
         var template = await templates.GetAsync(row.XsBjTplId)
-            ?? throw new BusinessException("销售报价模板不存在", 404);
+            ?? throw new BusinessException("销售报价模板不存在", ApiCodes.NotFound);
         var product = await products.GetAsync(row.ServNameId);
         if (product == null || !product.IsActived || !product.IsSale || product.ServKindId != template.ServKindId)
             throw new BusinessException("请选择模板业务类型下已启用且可销售的产品服务");
     }
 
-    public async Task<BjTplItemDto?> GetAsync(long id)
+    public async Task<BjTplItemDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<BjTplItemDto>();
     }
 
-    public async Task<PagedResult<BjTplItemDto>> PageAsync(BjTplItemQueryDto q)
+    public async Task<PagedResult<BjTplItemDto>> PageAsync(BjTplItemQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.XsBjTplId);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.XsBjTplId, ct);
         return new PagedResult<BjTplItemDto>
         {
             Total = total,
@@ -47,7 +47,7 @@ public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepos
 
     public async Task UpdateAsync(long id, BjTplItemUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.XsBjTplId != e.XsBjTplId) throw new BusinessException("不能更换明细所属的报价模板");
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);

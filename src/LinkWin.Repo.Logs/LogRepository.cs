@@ -1,4 +1,5 @@
 using FreeSql;
+using Microsoft.Data.SqlClient;
 using LinkWin.Dtos.Logs;
 using LinkWin.Ent.Logs;
 using LinkWin.Repository;
@@ -10,7 +11,7 @@ public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db)
 {
     private const string LoginAttempts = " AND LoginType IN ('LoginSuccess','LoginFail')";
 
-    public async Task<LogDashboard> Dashboard(DateTime from, DateTime to, string? appsCode)
+    public async Task<LogDashboard> Dashboard(DateTime from, DateTime to, string? appsCode, CancellationToken ct = default)
     {
         var where = "WHERE CreateTime >= @fromTime AND CreateTime < @toTime";
         if (!string.IsNullOrWhiteSpace(appsCode)) where += " AND AppsCode=@apps";
@@ -33,42 +34,44 @@ public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db)
             UNION ALL
             SELECT 'data-change', {bucket}, TableName, ChangeType, COUNT_BIG(*)
             FROM dbo.tb_Logs_DataChange {where} GROUP BY {bucket}, TableName, ChangeType
-            """, args);
+            """, args, ct);
         var recent = await db.Ado.QueryAsync<LogSummary>($"""
             SELECT TOP (6) Id, CreateTime, AppsCode, AppsName, TraceId, ExceptionType Category, RequestPath Source
             FROM dbo.tb_Logs_Exception {where} ORDER BY CreateTime DESC, Id DESC
-            """, args);
+            """, args, ct);
         foreach (var row in recent) row.CreateTime = DateTime.SpecifyKind(row.CreateTime, DateTimeKind.Utc);
         return new(buckets, recent);
     }
 
-    public async Task SaveAsync(IEnumerable<LogEntry> rows)
-    {
-        foreach (var group in rows.GroupBy(r => r.GetType()))
-        {
-            switch (group.First())
-            {
-                case LoginLog: await Insert(group.Cast<LoginLog>().ToList()); break;
-                case AccessLog: await Insert(group.Cast<AccessLog>().ToList()); break;
-                case OperationLog: await Insert(group.Cast<OperationLog>().ToList()); break;
-                case ExceptionLog: await Insert(group.Cast<ExceptionLog>().ToList()); break;
-                case DataChangeLog: await Insert(group.Cast<DataChangeLog>().ToList()); break;
-            }
-        }
-    }
+    // FreeSql may wrap the original SQL Server exception. Only split data errors,
+    // never connection failures, timeouts, deadlocks or missing tables.
+    public static bool IsDataError(Exception error) =>
+        error.GetBaseException() is SqlException sql && sql.Errors.Cast<SqlError>().Any(e =>
+            e.Number is 245 or 515 or 547 or 241 or 242 or 2628 or 8114 or 8115 or 8152);
 
-    private async Task Insert<T>(List<T> batch) where T : LogEntry
+    public Task SaveAsync(IReadOnlyList<LogEntry> group, CancellationToken ct) =>
+        group[0] switch
+        {
+            LoginLog => Insert(group.Cast<LoginLog>().ToList(), ct),
+            AccessLog => Insert(group.Cast<AccessLog>().ToList(), ct),
+            OperationLog => Insert(group.Cast<OperationLog>().ToList(), ct),
+            ExceptionLog => Insert(group.Cast<ExceptionLog>().ToList(), ct),
+            DataChangeLog => Insert(group.Cast<DataChangeLog>().ToList(), ct),
+            _ => throw new ArgumentException("Unsupported log type")
+        };
+
+    private async Task Insert<T>(List<T> batch, CancellationToken ct) where T : LogEntry
     {
         var ids = batch.Select(x => x.EventId).ToArray();
-        var existing = await db.Select<T>().Where(x => ids.Contains(x.EventId)).ToListAsync(x => x.EventId);
+        var existing = await db.Select<T>().Where(x => ids.Contains(x.EventId)).ToListAsync(x => x.EventId, ct);
         var pending = batch.Where(row => !existing.Contains(row.EventId)).DistinctBy(row => row.EventId).ToList();
-        if (pending.Count > 0) await db.Insert(pending).ExecuteAffrowsAsync();
+        if (pending.Count > 0) await db.Insert(pending).ExecuteAffrowsAsync(ct);
     }
 
-    public async Task<T?> Detail<T>(long id) where T : LogEntry =>
-        await db.Select<T>().Where(x => x.Id == id).FirstAsync();
+    public async Task<T?> Detail<T>(long id, CancellationToken ct = default) where T : LogEntry =>
+        await db.Select<T>().Where(x => x.Id == id).FirstAsync(ct);
 
-    public async Task<(long Total, List<LogSummary> Items)> List<T>(LogQuery q, DateTime from, DateTime to) where T : LogEntry
+    public async Task<(long Total, List<LogSummary> Items)> List<T>(LogQuery q, DateTime from, DateTime to, CancellationToken ct = default) where T : LogEntry
     {
         // All identifiers come from the fixed mapping; request values are parameters.
         var (table, category, summary, source, result) = typeof(T).Name switch
@@ -94,12 +97,12 @@ public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db)
         if (table=="Access" && !string.IsNullOrWhiteSpace(q.RequestMethod)) where += " AND RequestMethod=@method";
         var args = new { fromTime=from, toTime=to, apps=q.AppsCode, trace=q.TraceId, uid=q.UserId, slot=q.LoginSlot,
             account=q.UserName, kw=q.Keyword, success=q.IsSuccess, method=q.RequestMethod, skip=(q.Page-1)*q.Size, take=q.Size };
-        var total = Convert.ToInt64(await db.Ado.ExecuteScalarAsync("SELECT COUNT_BIG(*) "+where,args));
+        var total = Convert.ToInt64(await db.Ado.ExecuteScalarAsync("SELECT COUNT_BIG(*) "+where,args, ct));
         var rows = await db.Ado.QueryAsync<LogSummary>($"""
             SELECT Id,CreateTime,TraceId,AppsCode,AppsName,UserName,NickName,ServiceName,ClientIp,
                 {category} Category, {summary} Summary, {source} Source, {result}
             {where} ORDER BY CreateTime DESC,Id DESC OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY
-            """,args);
+            """,args, ct);
         foreach (var row in rows) row.CreateTime=DateTime.SpecifyKind(row.CreateTime,DateTimeKind.Utc);
         return (total,rows);
     }

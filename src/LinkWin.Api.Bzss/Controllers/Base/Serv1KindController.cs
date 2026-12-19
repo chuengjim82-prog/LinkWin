@@ -15,10 +15,10 @@ public partial class Serv1KindController : ControllerBase
     public Serv1KindController(IServ1KindService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<Serv1KindDto>> Page([FromQuery] Serv1KindQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<Serv1KindDto>> Page([FromQuery] Serv1KindQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<Serv1KindDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<Serv1KindDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] Serv1KindCreateDto dto) => _svc.CreateAsync(dto);

@@ -1,8 +1,25 @@
+import type { LanguageOption } from '@shared/sso'
 import { appsCode } from '@/branding'
 import { apiGet, invalidApiResponse } from './request'
 import { sso } from '@/sso'
 import { message } from 'antd'
 import type { MenuNode, UserAppOption } from '@/types/auth'
+
+export async function fetchLanguages() {
+  const options = await apiGet<LanguageOption[]>('/auth/languages')
+  if (
+    !Array.isArray(options) ||
+    !options.every(
+      (item) =>
+        item &&
+        Number.isSafeInteger(item.language) &&
+        item.language > 0 &&
+        typeof item.langName === 'string'
+    )
+  )
+    return invalidApiResponse()
+  return options
+}
 
 export async function fetchUserAppOptions(userId: number | null) {
   const items = await apiGet<UserAppOption[], { userId: number }>(
@@ -70,7 +87,8 @@ function isMenuTree(value: unknown): value is MenuNode[] {
 }
 
 export async function fetchMenuTree() {
-  const result = await apiGet<unknown, { appsCode: string }>('/auth/menus', { appsCode })
+  const query = import.meta.env.DEV ? { appsCode, devTools: true } : { appsCode }
+  const result = await apiGet<unknown, typeof query>('/auth/menus', query)
   if (!isMenuTree(result)) return invalidApiResponse()
   return result
 }

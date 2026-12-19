@@ -6,6 +6,9 @@ public sealed record StoredObject(long Length, string ETag);
 
 public interface IObjectStore
 {
+    // Non-secret destination identity. A retry must never silently switch to another store.
+    string Destination(string bucketName);
+
     Task SaveAsync(string bucketName, string objectKey, Stream content, CancellationToken ct = default);
     Task<Stream> OpenReadAsync(string bucketName, string objectKey, CancellationToken ct = default);
     Task<StoredObject?> InspectAsync(string bucketName, string objectKey, CancellationToken ct = default);

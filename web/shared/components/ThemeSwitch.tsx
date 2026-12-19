@@ -2,19 +2,22 @@ import { useEffect, useRef } from 'react'
 import { Button, Dropdown, message, type GetRef } from 'antd'
 import { CheckOutlined, DesktopOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons'
 import { isThemeMode, setThemeMode, useTheme } from '../store/theme'
+import useLanguage from '../i18n/useLanguage'
 import styles from './ThemeSwitch.module.css'
 
-const options = [
+const themes = [
   { key: 'system', label: '跟随系统', icon: <DesktopOutlined aria-hidden /> },
   { key: 'light', label: '浅色主题', icon: <SunOutlined aria-hidden /> },
   { key: 'dark', label: '深色主题', icon: <MoonOutlined aria-hidden /> }
 ] as const
 
 export default function ThemeSwitch({ compactOnNarrow = false }: { compactOnNarrow?: boolean }) {
+  const { label, rtl, base } = useLanguage()
+  const options = themes.map((theme) => ({ ...theme, label: label(theme.key) }))
   const buttonRef = useRef<GetRef<typeof Button>>(null)
   const focusFrameRef = useRef<number | null>(null)
   const { mode } = useTheme()
-  const current = options.find((option) => option.key === mode) ?? options[0]
+  const current = options.find((option) => option.key === mode) ?? themes[0]
 
   useEffect(
     () => () => {
@@ -36,7 +39,7 @@ export default function ThemeSwitch({ compactOnNarrow = false }: { compactOnNarr
     <Dropdown
       autoFocus
       trigger={['click']}
-      placement="bottomRight"
+      placement={rtl ? 'bottomLeft' : 'bottomRight'}
       menu={{
         selectable: true,
         selectedKeys: [mode],
@@ -66,8 +69,12 @@ export default function ThemeSwitch({ compactOnNarrow = false }: { compactOnNarr
         icon={current.icon}
         className={compactOnNarrow ? (styles.compact ?? '') : ''}
         aria-haspopup="menu"
-        aria-label={`切换主题，当前${current.label}`}
-        title={compactOnNarrow ? `切换主题，当前${current.label}` : undefined}
+        aria-label={`${label('Theme')}${base === 'zh' ? '，当前' : ' · '}${current.label}`}
+        title={
+          compactOnNarrow
+            ? `${label('Theme')}${base === 'zh' ? '，当前' : ' · '}${current.label}`
+            : undefined
+        }
       >
         <span className={compactOnNarrow ? styles.label : undefined}>{current.label}</span>
       </Button>

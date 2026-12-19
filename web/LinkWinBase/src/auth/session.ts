@@ -4,7 +4,7 @@ export const TOKEN_KEY = 'linkwin-token'
 export const ACCOUNT_KEY = 'linkwin-account'
 export const SESSION_KEY = 'linkwin-session:v1'
 
-export interface UserInfo {
+export interface UserInfo extends Partial<import('../../../shared/sso').SessionLanguage> {
   userName: string
   nickName: string
 }
@@ -81,7 +81,21 @@ function parseRecord(raw: string | null): SessionRecord | null {
         status: 'authenticated',
         sessionId: value.sessionId,
         token: value.token,
-        user: { userName: value.user.userName, nickName: value.user.nickName }
+        user: {
+          userName: value.user.userName,
+          nickName: value.user.nickName,
+          ...(typeof value.user.language === 'number' &&
+          typeof value.user.langCode === 'string' &&
+          typeof value.user.langName === 'string' &&
+          typeof value.user.isFromRtl === 'boolean'
+            ? {
+                language: value.user.language,
+                langCode: value.user.langCode,
+                langName: value.user.langName,
+                isFromRtl: value.user.isFromRtl
+              }
+            : {})
+        }
       }
     }
   }

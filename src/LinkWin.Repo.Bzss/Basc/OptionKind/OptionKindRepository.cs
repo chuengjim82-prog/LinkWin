@@ -14,7 +14,7 @@ public partial class OptionKindRepository : RepositoryBase<OptionKind>, IOptionK
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<OptionKind?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<OptionKind?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(OptionKind entity) => InsertEntityAsync(entity);
     public async Task<int> UpdateAsync(OptionKind entity)
     {
@@ -25,7 +25,7 @@ public partial class OptionKindRepository : RepositoryBase<OptionKind>, IOptionK
         var original = await GetAsync(entity.Id);
         var count = await Fsql.Update<OptionKind>().SetSource(entity).Where(x => !x.IsDeleted).ExecuteAffrowsAsync();
         if(count>0) AuditChanges.Record(original,entity);
-        return count > 0 ? count : throw new BusinessException("选项类别不存在", 404);
+        return count > 0 ? count : throw new BusinessException("选项类别不存在", ApiCodes.NotFound);
     }
 
     public Task<int> SoftDeleteAsync(long id) => WithActiveKindAsync(Fsql, id, async transaction =>
@@ -50,7 +50,7 @@ public partial class OptionKindRepository : RepositoryBase<OptionKind>, IOptionK
         var transaction = unit.GetOrBeginTransaction();
         var type = await orm.Select<OptionKind>().WithTransaction(transaction)
             .Where(x => x.Id == id && !x.IsDeleted).ForUpdate().FirstAsync();
-        if (type == null) throw new BusinessException("选项类别不存在或已删除，请刷新后重试", 404);
+        if (type == null) throw new BusinessException("选项类别不存在或已删除，请刷新后重试", ApiCodes.NotFound);
         var result = await write(transaction);
         unit.Commit();
         if(result is int count && count>0 && deleting)
@@ -62,7 +62,7 @@ public partial class OptionKindRepository : RepositoryBase<OptionKind>, IOptionK
         return result;
     }
 
-    public async Task<(long total, List<OptionKind> items)> PageAsync(int page, int size, string? keyword)
+    public async Task<(long total, List<OptionKind> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -74,9 +74,9 @@ public partial class OptionKindRepository : RepositoryBase<OptionKind>, IOptionK
                 || (x.NameAr != null && x.NameAr.Contains(kw))
                 || (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
+        var total = await select.CountAsync(ct);
         // 按排序号升序。相同排序号再按编号稳定分页。
-        var items = await select.OrderBy(x => x.SortIdx).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        var items = await select.OrderBy(x => x.SortIdx).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 

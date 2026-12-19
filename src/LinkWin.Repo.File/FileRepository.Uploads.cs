@@ -8,14 +8,22 @@ namespace LinkWin.Repo.File;
 public partial class FileRepository
 {
     // 每个上传会话独立互斥，跨进程生效。限制占用的锁连接，给短事务保留连接。
-    private static readonly SemaphoreSlim UploadSlots = new(8, 8);
+    private static readonly SemaphoreSlim LockSlots = new(8, 8);
 
     public async Task<T> WithUploadLockAsync<T>(string sessionKey, Func<Task<T>> action, CancellationToken ct)
     {
         if (!Guid.TryParseExact(sessionKey, "N", out var key))
             throw new BusinessException("上传会话编号无效");
 
-        await UploadSlots.WaitAsync(ct);
+        return await WithLockAsync($"LinkWin.Upload.{key:N}", action, ct);
+    }
+
+    public Task<T> WithDeleteLockAsync<T>(long fileId, Func<Task<T>> action, CancellationToken ct) =>
+        WithLockAsync($"LinkWin.FileDelete.{fileId}", action, ct);
+
+    private async Task<T> WithLockAsync<T>(string resourceName, Func<Task<T>> action, CancellationToken ct)
+    {
+        await LockSlots.WaitAsync(ct);
         try
         {
             using var lease = await _db.Ado.MasterPool.GetAsync(ct);
@@ -23,7 +31,7 @@ public partial class FileRepository
             await using var command = connection.CreateCommand();
             var resource = command.CreateParameter();
             resource.ParameterName = "@resource";
-            resource.Value = $"LinkWin.Upload.{key:N}";
+            resource.Value = resourceName;
             command.Parameters.Add(resource);
             command.CommandText = """
                 DECLARE @result int;
@@ -39,7 +47,7 @@ public partial class FileRepository
                 await connection.CloseAsync();
                 throw;
             }
-            if (status < 0) throw new BusinessException("上传会话正在处理中，请稍后重试", ApiCodes.Conflict);
+            if (status < 0) throw new BusinessException("文件正在处理中，请稍后重试", ApiCodes.Conflict);
             try
             {
                 ct.ThrowIfCancellationRequested();
@@ -63,7 +71,7 @@ public partial class FileRepository
                 }
             }
         }
-        finally { UploadSlots.Release(); }
+        finally { LockSlots.Release(); }
     }
 
     public Task MarkCompletingAsync(UploadSession session) => TransitionAsync(session, "InProgress", "Completing");

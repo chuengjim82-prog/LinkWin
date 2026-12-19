@@ -15,10 +15,10 @@ public partial class CrudMenusController : ControllerBase
     public CrudMenusController(ICrudMenuService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<CrudMenuDto>> Page([FromQuery] CrudMenuQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<CrudMenuDto>> Page([FromQuery] CrudMenuQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<CrudMenuDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<CrudMenuDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] CrudMenuCreateDto dto) => _svc.CreateAsync(dto);

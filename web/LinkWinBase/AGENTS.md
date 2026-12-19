@@ -16,6 +16,12 @@
 - 页面和组件调用已绑定具体类型的业务 API。`src/api/request.ts` 统一处理业务与文件请求的鉴权、响应包装和错误提示。修改登录或 401 处理时，保留请求发出时的会话校验，防止旧请求清除新的登录状态。
 - 页面样式沿用相邻的 `*.module.css`，全局样式集中在 `src/index.css`。格式化和自动修复仅针对本次修改的文件。
 
+## 组件展示
+
+- 使用开发环境的 LinkWin.Api.Base 和 Vite 开发服务，以 BASE 管理员身份访问「开发管理 → 组件展示」或 `/#/dev/components`。菜单由开发环境动态返回，无需写入菜单表。生产构建不包含展示页。
+- 新增或修改可复用组件时，同步更新 [组件目录](./src/pages/Showcase/catalog.ts) 的适用系统、用法和常用参数，在 [预览](./src/pages/Showcase/Preview.tsx) 中补充交互示例。预览不得提交业务数据。跨系统模拟示例需标注模拟范围。
+- [源码映射](./src/pages/Showcase/index.tsx) 通过 Vite 读取组件源码。业务系统组件按文件名显式加入，避免导入业务系统运行时。组件目录变化时更新 [展示页测试](./e2e/showcase.spec.mjs)，运行 `npx playwright test e2e/showcase.spec.mjs` 核对权限、示例、窄屏和深色模式。
+
 ## 类型与契约
 
 - `src/types/api.ts` 维护响应包装与分页协议，`auth.ts`、`unit.ts`、`bzss.ts` 按领域维护请求和响应 DTO。传输契约独立于组件、表单和 UI 库。内部从具体文件导入，纯类型使用 `import type`；`src/types/index.ts` 仅作类型转导出。

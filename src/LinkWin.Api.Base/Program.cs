@@ -18,6 +18,7 @@ builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration
 
 var config = builder.Configuration;
 builder.Services.AddLinkWinDatabase(config, DbKeys.Base);
+builder.Services.AddLanguages<LinkWin.Service.Localization.LangTextService>(config, DbKeys.Base);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddLinkWinLogs(config, DbKeys.Base);
@@ -35,9 +36,15 @@ builder.Services.AddValidatorsFromAssemblyContaining<LoginDtoValidator>();
 builder.Services.AddLinkWinControllers();
 builder.Services.AddLinkWinLoginRateLimiter();
 builder.Services.AddLinkWinAuthentication(config, SsoGuard.Validate);
-builder.Services.AddAuthorization(options => options.AddPolicy("LogsAdmin", policy =>
-    policy.RequireAuthenticatedUser().RequireClaim("app", "BASE").RequireAssertion(ctx =>
-        ctx.Resource is HttpContext http && http.Items["grants"] is List<AppGrant> grants && grants.Any(x => x.IsAdmin))));
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("LanguageAdmin", policy => policy.RequireAuthenticatedUser().RequireClaim("app", "BASE")
+        .RequireAssertion(ctx => ctx.Resource is HttpContext http && http.Items["grants"] is List<AppGrant> grants
+            && grants.Any(x => x.AppsCode == "BASE" && x.IsAdmin)));
+    options.AddPolicy("LogsAdmin", policy =>
+        policy.RequireAuthenticatedUser().RequireClaim("app", "BASE").RequireAssertion(ctx =>
+            ctx.Resource is HttpContext http && http.Items["grants"] is List<AppGrant> grants && grants.Any(x => x.IsAdmin)));
+});
 
 builder.Services.AddLinkWinCors(config);
 builder.Services.AddLinkWinSwagger("LinkWin.Api.Base");

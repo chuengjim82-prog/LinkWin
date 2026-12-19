@@ -8,7 +8,7 @@ public interface IChunkedUploadService
 {
     Task<InitiateUploadResultDto> InitiateAsync(InitiateUploadDto request, CancellationToken ct = default);
     Task<UploadChunkResultDto> UploadChunkAsync(string sessionKey, int partNumber, Stream content, long chunkSize, CancellationToken ct = default);
-    Task<UploadStatusDto> GetStatusAsync(string sessionKey);
+    Task<UploadStatusDto> GetStatusAsync(string sessionKey, CancellationToken ct = default);
     Task<CompleteUploadResultDto> CompleteAsync(string sessionKey, CancellationToken ct = default);
     Task AbortAsync(string sessionKey, CancellationToken ct = default);
 }
@@ -115,7 +115,7 @@ public class ChunkedUploadService : IChunkedUploadService
         // MVC 提供可定位的分片流；其余输入最多只缓存已校验过大小的一片。
         using var buffered = content.CanSeek ? null : await BufferPartAsync(content, (int)chunkSize, ct);
         var etag = await _store.SavePartAsync(bucket.BucketName!, session.ObjectKey, session.OssUploadId, partNumber, buffered ?? content, ct);
-        if (string.IsNullOrWhiteSpace(etag)) throw new BusinessException("存储服务未返回分片 ETag", 502);
+        if (string.IsNullOrWhiteSpace(etag)) throw new BusinessException("存储服务未返回分片 ETag", ApiCodes.BadGateway);
         await _repo.CommitPartAsync(session, new UploadChunk
         {
             SessionId = session.Id,
@@ -129,12 +129,12 @@ public class ChunkedUploadService : IChunkedUploadService
         return Result(session, partNumber, etag);
     }
 
-    public async Task<UploadStatusDto> GetStatusAsync(string sessionKey)
+    public async Task<UploadStatusDto> GetStatusAsync(string sessionKey, CancellationToken ct = default)
     {
-        var session = await RequireSessionAsync(sessionKey);
+        var session = await RequireSessionAsync(sessionKey, ct);
         var parts = await _repo.Select<UploadChunk>()
             .Where(x => x.SessionId == session.Id && x.Status == "Uploaded")
-            .ToListAsync(x => x.PartNumber);
+            .ToListAsync(x => x.PartNumber, ct);
         parts.Sort();
         var expired = session.Status == "InProgress" && DateTime.UtcNow > session.ExpireTime;
         return new UploadStatusDto
@@ -160,7 +160,8 @@ public class ChunkedUploadService : IChunkedUploadService
         if (session.Status == "Completed")
         {
             var existing = await _repo.Select<FileForm>()
-                .Where(x => x.FileNameN == session.FileNameNew && x.OwnerId == session.OwnerId).FirstAsync()
+                .Where(x => x.FileNameN == session.FileNameNew && x.OwnerId == session.OwnerId &&
+                    (x.IsDeleted == false || x.IsDeleted == null)).FirstAsync(ct)
                 ?? throw new BusinessException("已完成的文件记录不存在", ApiCodes.NotFound);
             return CompletionResult(session, bucket, existing, "");
         }
@@ -221,9 +222,17 @@ public class ChunkedUploadService : IChunkedUploadService
     };
 
     public Task AbortAsync(string sessionKey, CancellationToken ct = default) =>
+        AbortCoreAsync(sessionKey, null, ct);
+
+    public Task<bool> CleanupExpiredAsync(string sessionKey, DateTime cutoff, CancellationToken ct) =>
+        AbortCoreAsync(sessionKey, cutoff, ct);
+
+    private Task<bool> AbortCoreAsync(string sessionKey, DateTime? cutoff, CancellationToken ct) =>
         _repo.WithUploadLockAsync(sessionKey, async () =>
         {
-            var session = await _repo.Select<UploadSession>().Where(x => x.SessionKey == sessionKey).FirstAsync();
+            var session = await _repo.Select<UploadSession>().Where(x => x.SessionKey == sessionKey).FirstAsync(ct);
+            if (cutoff.HasValue && (session == null || session.ExpireTime >= cutoff.Value ||
+                session.Status is not ("InProgress" or "Expired" or "Aborting"))) return false;
             if (session == null || session.Status == "Aborted") return true;
             if (session.Status == "Completed") throw new BusinessException("已完成的上传不能取消");
             var bucket = await _files.RequireBucketAsync(session.BucketId);
@@ -247,11 +256,11 @@ public class ChunkedUploadService : IChunkedUploadService
     private static long ExpectedSize(UploadSession session, int number) =>
         number == session.TotalChunks ? session.FileSize - (long)(number - 1) * session.ChunkSize : session.ChunkSize;
 
-    private async Task<UploadSession> RequireSessionAsync(string sessionKey)
+    private async Task<UploadSession> RequireSessionAsync(string sessionKey, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(sessionKey)) throw new BusinessException("SessionKey 不能为空");
-        return await _repo.Select<UploadSession>().Where(x => x.SessionKey == sessionKey).FirstAsync()
-            ?? throw new BusinessException("上传会话不存在", 404);
+        return await _repo.Select<UploadSession>().Where(x => x.SessionKey == sessionKey).FirstAsync(ct)
+            ?? throw new BusinessException("上传会话不存在", ApiCodes.NotFound);
     }
 
     private static void EnsureActive(UploadSession session)

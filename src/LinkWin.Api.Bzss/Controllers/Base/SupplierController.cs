@@ -15,10 +15,10 @@ public partial class SupplierController : ControllerBase
     public SupplierController(ISupplierService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<SupplierDto>> Page([FromQuery] SupplierQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<SupplierDto>> Page([FromQuery] SupplierQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<SupplierDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<SupplierDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] SupplierCreateDto dto) => _svc.CreateAsync(dto);

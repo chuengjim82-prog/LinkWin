@@ -12,12 +12,12 @@ public partial class CrudItemRepository : RepositoryBase<CrudItem>, ICrudItemRep
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<CrudItem?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<CrudItem?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(CrudItem entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(CrudItem entity, CrudItem? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<CrudItem> items)> PageAsync(int page, int size, string? keyword, bool all = false)
+    public async Task<(long total, List<CrudItem> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -27,11 +27,11 @@ public partial class CrudItemRepository : RepositoryBase<CrudItem>, ICrudItemRep
         }
         if (all)
         {
-            var allItems = await select.OrderBy(x => x.Id).ToListAsync();
+            var allItems = await select.OrderBy(x => x.Id).ToListAsync(ct);
             return (allItems.Count, allItems);
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 

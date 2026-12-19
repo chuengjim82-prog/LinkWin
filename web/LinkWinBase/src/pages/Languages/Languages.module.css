@@ -1,0 +1,83 @@
+.layout {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  align-items: stretch;
+}
+.tree {
+  width: clamp(252px, 22vw, 340px);
+  flex: none;
+  background: var(--app-surface);
+  border-radius: 8px;
+  padding: 12px;
+  overflow: auto;
+}
+.tree :global(.ant-tree) {
+  margin-top: 12px;
+  background: transparent;
+  min-width: 220px;
+}
+.tree :global(.ant-tree-node-content-wrapper) {
+  min-width: 0;
+}
+.node {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+.node > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node > div {
+  display: flex;
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--app-surface);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.heading strong {
+  font-size: 16px;
+}
+.heading :global(.ant-tag) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.filters > :global(.ant-input-affix-wrapper) {
+  flex: 1 1 200px;
+}
+.filters > :global(.ant-select) {
+  min-width: 165px;
+}
+.empty {
+  flex: 1;
+  background: var(--app-surface);
+  border-radius: 8px;
+  padding: 48px 12px;
+}
+@media (max-width: 767px) {
+  .tree {
+    width: 100%;
+    padding: 0;
+  }
+  .filters > :global(.ant-select) {
+    width: 100%;
+  }
+}

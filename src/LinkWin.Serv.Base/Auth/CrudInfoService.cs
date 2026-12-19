@@ -15,15 +15,15 @@ public partial class CrudInfoService : ICrudInfoService
         _repo = repo;
     }
 
-    public async Task<CrudInfoDto?> GetAsync(long id)
+    public async Task<CrudInfoDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<CrudInfoDto>();
     }
 
-    public async Task<PagedResult<CrudInfoDto>> PageAsync(CrudInfoQueryDto q)
+    public async Task<PagedResult<CrudInfoDto>> PageAsync(CrudInfoQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.All);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.All, ct);
         return new PagedResult<CrudInfoDto>
         {
             Total = total,

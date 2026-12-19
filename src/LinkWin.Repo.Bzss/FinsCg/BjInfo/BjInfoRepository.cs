@@ -12,12 +12,12 @@ public partial class BjInfoRepository : RepositoryBase<BjInfo>, IBjInfoRepositor
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<BjInfo?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<BjInfo?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(BjInfo entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(BjInfo entity, BjInfo? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<BjInfo> items)> PageAsync(int page, int size, string? keyword)
+    public async Task<(long total, List<BjInfo> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -25,8 +25,8 @@ public partial class BjInfoRepository : RepositoryBase<BjInfo>, IBjInfoRepositor
         {
             select = select.Where(x => (x.BjCode != null && x.BjCode.StartsWith(kw)) || (x.BjName != null && x.BjName.Contains(kw)) || (x.Statuss != null && x.Statuss.Contains(kw)) || (x.SettType != null && x.SettType.Contains(kw)) || (x.Currency != null && x.Currency.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 }

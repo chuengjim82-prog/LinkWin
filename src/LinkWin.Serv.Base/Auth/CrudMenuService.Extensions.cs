@@ -19,7 +19,7 @@ public partial class CrudMenuService
         => _repo.WithHierarchyAsync(async session =>
         {
             var current = session.Items.FirstOrDefault(x => x.Id == id)
-                ?? throw new BusinessException("记录不存在", 404);
+                ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
             var nodes = session.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, x.AppsId));
             HierarchyRules.ValidateAppChange(nodes, id, current.AppsId, dto.AppsId);
             HierarchyRules.ValidateParent(nodes, id, dto.ParentId, dto.AppsId, true);

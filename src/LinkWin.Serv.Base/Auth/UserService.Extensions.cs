@@ -8,9 +8,9 @@ namespace LinkWin.Serv.Base.Auth;
 
 public partial class UserService
 {
-    public async Task<List<UserAppOptionDto>> AppOptionsAsync(long? userId)
+    public async Task<List<UserAppOptionDto>> AppOptionsAsync(long? userId, CancellationToken ct = default)
     {
-        var options = await _repo.AppOptionsAsync(userId);
+        var options = await _repo.AppOptionsAsync(userId, ct);
         return options.Select(x => new UserAppOptionDto(x.Id, x.Code, x.Name, x.Granted)).ToList();
     }
 
@@ -27,14 +27,12 @@ public partial class UserService
         var (hash, salt) = PasswordHelper.Hash(dto.Password);
         entity.Password = hash;
         entity.PwdSalt = salt;
-        return dto.AppIds is { Length: > 0 }
-            ? await _repo.SaveWithAppsAsync(entity, null, dto.AppIds)
-            : await _repo.InsertAsync(entity);
+        return await _repo.SaveWithAppsAsync(entity, null, dto.AppIds);
     }
 
     public async Task UpdateAsync(long id, UserUpdateDto dto)
     {
-        var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(entity);
         var savedPassword = entity.Password;
         var savedPwdSalt = entity.PwdSalt;
@@ -42,7 +40,9 @@ public partial class UserService
         dto.Email = UserEmailHelper.Normalize(dto.Email);
         await EnsureEmailAvailableAsync(dto.Email, id);
 
+        var preference = entity.Language;
         dto.Adapt(entity);
+        if (!dto.HasLanguage) entity.Language = preference;
         entity.Id = id;
         entity.Email = dto.Email;
 
@@ -58,17 +58,14 @@ public partial class UserService
             entity.PwdSalt = savedPwdSalt;
         }
 
-        if (dto.AppIds == null)
-            await _repo.UpdateAsync(entity, before);
-        else
-            await _repo.SaveWithAppsAsync(entity, before, dto.AppIds);
+        await _repo.SaveWithAppsAsync(entity, before, dto.AppIds, dto.HasLanguage);
     }
 
     async Task EnsureEmailAvailableAsync(string email, long? excludeUserId = null)
     {
         if (string.IsNullOrWhiteSpace(email))
-            throw new BusinessException("邮箱不能为空", 400);
+            throw new BusinessException("邮箱不能为空", ApiCodes.BadRequest);
         if (await _repo.ExistsEmailAsync(email, excludeUserId))
-            throw new BusinessException("邮箱已被使用", 400);
+            throw new BusinessException("邮箱已被使用", ApiCodes.BadRequest);
     }
 }

@@ -13,7 +13,7 @@ public partial class FeeItemRepository : RepositoryBase<FeeItem>, IFeeItemReposi
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<FeeItem?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<FeeItem?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public async Task<long> InsertAsync(FeeItem entity)
     {
         await SaveAsync(entity, null, true);
@@ -46,7 +46,7 @@ public partial class FeeItemRepository : RepositoryBase<FeeItem>, IFeeItemReposi
             entity.UpdateTime = DateTime.UtcNow;
             if (await Fsql.Update<FeeItem>().WithTransaction(tx).SetSource(entity)
                 .Where(x => !x.IsDeleted).ExecuteAffrowsAsync() == 0)
-                throw new BusinessException("费用项目不存在", 404);
+                throw new BusinessException("费用项目不存在", ApiCodes.NotFound);
         }
         unit.Commit();
         AuditChanges.Record(before, entity);
@@ -54,7 +54,7 @@ public partial class FeeItemRepository : RepositoryBase<FeeItem>, IFeeItemReposi
     }
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<FeeItem> items)> PageAsync(int page, int size, string? keyword)
+    public async Task<(long total, List<FeeItem> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -69,8 +69,8 @@ public partial class FeeItemRepository : RepositoryBase<FeeItem>, IFeeItemReposi
                 (x.SuppType != null && x.SuppType.Contains(kw)) ||
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 }

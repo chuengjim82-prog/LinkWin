@@ -1,3 +1,4 @@
+import ContinueAdding from '@shared/components/ContinueAdding'
 import DataList from '@shared/components/DataList'
 import { ServiceTabs } from './ServiceTabs'
 import { serviceOrder, servicePageAfterSave } from './serviceList'
@@ -21,6 +22,9 @@ import {
 } from 'antd'
 import {
   ArrowLeftOutlined,
+  AppstoreOutlined,
+  ToolOutlined,
+  BranchesOutlined,
   QuestionCircleOutlined,
   PlusOutlined,
   ApartmentOutlined,
@@ -99,7 +103,6 @@ function filterKinds(kinds: Serv1Kind[], keyword: string) {
 }
 
 function Controls({
-  selector,
   onBack,
   title,
   disabled,
@@ -108,7 +111,6 @@ function Controls({
   search,
   create
 }: {
-  selector?: React.ReactNode
   onBack?: () => void
   title: string
   disabled: boolean
@@ -117,29 +119,30 @@ function Controls({
   search: (keyword: string) => void
   create: () => void
 }) {
+  const addButton = (
+    <Button
+      type="primary"
+      data-action="create"
+      disabled={disabled}
+      icon={<PlusOutlined />}
+      onClick={create}
+      aria-label={`新增${title}`}
+    >
+      新增
+    </Button>
+  )
   return (
     <>
-      <div className={guide.heading}>
-        {onBack && (
+      {onBack && (
+        <div className={guide.heading}>
           <button type="button" className={guide.back} aria-label="返回产品服务" onClick={onBack}>
             <ArrowLeftOutlined aria-hidden />
             返回
           </button>
-        )}
-        {selector ?? <h2>{title}</h2>}
-        {!selector && (
-          <Button
-            type="primary"
-            data-action="create"
-            disabled={disabled}
-            icon={<PlusOutlined />}
-            onClick={create}
-            aria-label={`新增${title}`}
-          >
-            新增
-          </Button>
-        )}
-      </div>
+          <h2>{title}</h2>
+          {addButton}
+        </div>
+      )}
       <form
         className={guide.search}
         onSubmit={(event) => {
@@ -154,7 +157,7 @@ function Controls({
             setDraft(event.target.value)
             if (!event.target.value) search('')
           }}
-          placeholder={selector ? '请输入关键字' : '搜索业务类型或编码'}
+          placeholder={onBack ? '搜索业务类型或编码' : '请输入关键字'}
           aria-label={`${title}关键字`}
           disabled={disabled}
         />
@@ -165,24 +168,18 @@ function Controls({
           title="查询"
           icon={<SearchOutlined />}
         />
-        {selector && (
-          <Button
-            type="primary"
-            data-action="create"
-            disabled={disabled}
-            icon={<PlusOutlined />}
-            onClick={create}
-            aria-label={`新增${title}`}
-          >
-            新增
-          </Button>
-        )}
+        {!onBack && addButton}
       </form>
     </>
   )
 }
 
-const catalogs = [serv3Names, serv4Items, serv2Types]
+const catalogEntries = [
+  { resource: serv3Names, icon: <AppstoreOutlined /> },
+  { resource: serv4Items, icon: <ToolOutlined /> },
+  { resource: serv2Types, icon: <BranchesOutlined /> }
+]
+const catalogs = catalogEntries.map(({ resource }) => resource)
 
 const catalogGuides = {
   [serv3Names.path]: {
@@ -303,7 +300,19 @@ function useServicePages() {
     if (location.state?.servicePage) navigate(-1)
     else setParams({}, { replace: true })
   }
-  return { params, open, back, listQuery: location.state?.listQuery as Query | undefined }
+  function continueAdding(key: string) {
+    if (params.get(key) === 'new') return
+    const next = new URLSearchParams(params)
+    next.set(key, 'new')
+    setParams(next, { replace: true, state: location.state })
+  }
+  return {
+    params,
+    open,
+    back,
+    continueAdding,
+    listQuery: location.state?.listQuery as Query | undefined
+  }
 }
 
 function unavailable(back: () => void) {
@@ -315,7 +324,7 @@ function unavailable(back: () => void) {
 }
 
 export function ServicesPage() {
-  const { params, open, back } = useServicePages()
+  const { params, open, back, continueAdding } = useServicePages()
   const choosing = params.has('kinds')
   const editingKind = params.get('kindEdit')
   const desktop = useEditorDrawer()
@@ -462,8 +471,9 @@ export function ServicesPage() {
             moreFields={['isActived', 'remark']}
             editing={editing}
             onCancel={back}
-            onSaved={(id, body) => {
-              back()
+            onSaved={(id, body, keepAdding) => {
+              if (keepAdding) continueAdding('kindEdit')
+              else back()
               const { code, nameCn, nameEn, sortIndex, remark } = body
               if (
                 !Number.isSafeInteger(id) ||
@@ -581,9 +591,13 @@ function TypePanel({
   const navigate = useNavigate()
   const desktop = useEditorDrawer()
   const compact = useMediaQuery('(max-width: 1280px)')
-  const catalogOptions = catalogs.map((c) => ({ label: c.title, value: c.path }))
+  const catalogOptions = catalogEntries.map(({ resource, icon }) => ({
+    label: resource.title,
+    value: resource.path,
+    icon
+  }))
   const changeCatalog = (path: string) => selectResource(catalogs.find((c) => c.path === path)!)
-  const { params, open, back, listQuery } = useServicePages()
+  const { params, open, back, continueAdding, listQuery } = useServicePages()
   const context = { kind: String(kind?.id), catalog: resource.path }
   const servKindId = kind?.id
   const [{ query, background }, setRequest] = useState({
@@ -723,6 +737,14 @@ function TypePanel({
         className={styles.items}
         aria-label={resource.title}
       >
+        <Segmented
+          className={guide.catalogTabs}
+          block
+          aria-label="服务分类"
+          value={resource.path}
+          options={catalogOptions}
+          onChange={changeCatalog}
+        />
         <DataList<CatalogRow>
           loading={loading && !background}
           interactionBlocked={blocked || loading || !!error}
@@ -730,15 +752,6 @@ function TypePanel({
           filters={
             <Controls
               title={resource.title}
-              selector={
-                <Segmented
-                  block
-                  aria-label="服务分类"
-                  value={resource.path}
-                  options={catalogOptions}
-                  onChange={changeCatalog}
-                />
-              }
               disabled={!kind || blocked || (loading && !background)}
               draft={draft}
               setDraft={setDraft}
@@ -814,13 +827,15 @@ function TypePanel({
             label: `${row.nameCn}（${row.code}）`
           }))}
           onCancel={back}
-          onSaved={(id, body) => {
-            back()
+          onSaved={(id, body, keepAdding) => {
+            if (keepAdding) continueAdding('edit')
+            else back()
             const changes = Object.fromEntries(
               resource.fields.map(({ name }) => [name, body[name]])
             )
             if (typeof body.servKindId === 'number' && body.servKindId !== servKindId) {
-              locate(body.servKindId)
+              if (keepAdding) setRequest({ query: { ...query }, background: true })
+              else locate(body.servKindId)
               return
             }
             const row =
@@ -1009,6 +1024,7 @@ function CompositionSettings({
 }
 
 function AddPartsPage({
+  continuing,
   product,
   options,
   close,
@@ -1017,10 +1033,12 @@ function AddPartsPage({
   product: CatalogRow
   options: { value: number; label: string }[]
   close: () => void
-  saved: () => void
+  continuing: boolean
+  saved: (keepAdding: boolean) => void
 }) {
   const navigate = useNavigate()
   const [failure, setFailure] = useState('')
+  const [keepAdding, setKeepAdding] = useState(continuing)
   const [ids, setIds] = useState<number[]>([])
   const [saving, setSaving] = useState(false)
   async function save() {
@@ -1032,7 +1050,7 @@ function AddPartsPage({
         body: JSON.stringify(ids)
       })
       message.success(`已添加 ${ids.length} 项基础服务`)
-      saved()
+      saved(keepAdding && ids.length < options.length)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
       else setFailure(error instanceof Error ? error.message : '添加失败')
@@ -1043,6 +1061,11 @@ function AddPartsPage({
   return (
     <EditorDrawer
       title="新增产品服务组成"
+      footerStart={
+        options.length > 1 && (
+          <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={saving} />
+        )
+      }
       onCancel={close}
       saving={saving}
       error={failure}
@@ -1073,12 +1096,14 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
   const navigate = useNavigate()
   const [rows, setRows] = useState<Part[]>([])
   const [items, setItems] = useState<CatalogRow[]>([])
-  const { params, open, back } = useServicePages()
+  const { params, open, back, continueAdding } = useServicePages()
   const desktop = useEditorDrawer()
   const partId = params.get('part')
   const listRef = useRef<HTMLDivElement>(null)
   const scrollTop = useRef(0)
+  const [continuing, setContinuing] = useState(false)
   function openPart(part: string) {
+    setContinuing(false)
     if (!desktop) scrollTop.current = listRef.current?.closest('main')?.scrollTop ?? 0
     open({ part })
   }
@@ -1132,14 +1157,27 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
         (i.isActived && !rows.some((r) => r.isActived && r.servItemId === i.id))
     )
     .map((i) => ({ value: i.id, label: i.nameCn + '（' + i.code + '）' }))
-  function saved() {
-    back()
+  function continueParts() {
+    setContinuing(true)
+    continueAdding('part')
+  }
+  function saved(keepAdding = false) {
+    if (keepAdding) continueParts()
+    else back()
     refresh()
   }
   function partEditor() {
     if (loading) return <Spin />
     if (partId === 'new')
-      return <AddPartsPage product={product} options={options} close={back} saved={saved} />
+      return (
+        <AddPartsPage
+          continuing={continuing}
+          product={product}
+          options={options}
+          close={back}
+          saved={saved}
+        />
+      )
     if (!editing) return unavailable(back)
     return (
       <CatalogEditor
@@ -1149,7 +1187,7 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
         fixedValues={{ servNameId: product.id }}
         typeOptions={options}
         onCancel={back}
-        onSaved={(id, body) => {
+        onSaved={(id, body, keepAdding) => {
           const item = items.find((item) => item.id === body.servItemId)
           if (!item || typeof body.sortIndex !== 'number' || typeof body.isActived !== 'boolean') {
             saved()
@@ -1164,8 +1202,16 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
             sortIndex: body.sortIndex,
             isActived: body.isActived
           }
-          setRows(rows.map((part) => (part.id === id ? row : part)).sort(serviceOrder))
-          back()
+          const next = rows.map((part) => (part.id === id ? row : part)).sort(serviceOrder)
+          setRows(next)
+          if (
+            keepAdding &&
+            items.some(
+              (i) => i.isActived && !next.some((r) => r.isActived && r.servItemId === i.id)
+            )
+          )
+            continueParts()
+          else back()
         }}
       />
     )

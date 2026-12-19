@@ -209,6 +209,8 @@ export async function installWorkspace(context) {
       return route.fulfill({
         json: signedIn ? { code: 0, data: { userName: 'ui-review' } } : { code: 401 }
       })
+    if (path === '/auth/languages' && method === 'GET')
+      return route.fulfill({ json: success([{ language: 1, langName: '中文' }]) })
     if (path === '/auth/users/app-options') return route.fulfill({ json: success([]) })
     if (path === '/auth/menus' && method === 'GET') {
       await route.fulfill({ json: success(menus) })

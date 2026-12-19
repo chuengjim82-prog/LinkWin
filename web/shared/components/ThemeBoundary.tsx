@@ -1,11 +1,19 @@
-import { useMemo, type PropsWithChildren } from 'react'
+import { useLayoutEffect, useMemo, type PropsWithChildren } from 'react'
 import { ConfigProvider } from 'antd'
+import arEG from 'antd/locale/ar_EG'
+import enUS from 'antd/locale/en_US'
+import useLanguage from '../i18n/useLanguage'
 import zhCN from 'antd/locale/zh_CN'
 import { useTheme } from '../store/theme'
 import { appThemes } from '../theme/config'
 import useMediaQuery from './useMediaQuery'
 
 export default function ThemeBoundary({ children }: PropsWithChildren) {
+  const { langCode, base, rtl } = useLanguage()
+  useLayoutEffect(() => {
+    document.documentElement.lang = langCode
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr'
+  }, [langCode, rtl])
   const { resolvedTheme } = useTheme()
   const mobile = useMediaQuery('(max-width: 767px)')
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -19,7 +27,8 @@ export default function ThemeBoundary({ children }: PropsWithChildren) {
   // 主树和静态弹层各自订阅同一状态；始终提供 theme，保持组件树及表单状态稳定。
   return (
     <ConfigProvider
-      locale={zhCN}
+      locale={base === 'ar' ? arEG : base === 'en' ? enUS : zhCN}
+      direction={rtl ? 'rtl' : 'ltr'}
       theme={theme}
       form={{
         requiredMark: (label, { required }) =>

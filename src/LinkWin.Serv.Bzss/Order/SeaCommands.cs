@@ -14,6 +14,11 @@ public sealed partial class SeaOrderService
         if (!condition) throw new BusinessException(message);
     }
 
+    const string HeaderFields = "CustomerId* ServTypeId* ServNameId* OrderDate* CustomerRefNo SalesId OperatorId Remark";
+    const string BillFields = "WaybillNo* BookingNo CarrierId Vessel VoyageNo OriginPortId DestPortId CustomsPortId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt ShipperName ShipperAddress ConsigneeId ConsigneeName ConsigneeAddress VatNo Packages GrossWeight Volume Remark";
+    const string InvoiceFields = "InvoiceNo* InvoiceDate Exporter BussType TransType DealDetails Currency* TtlAmount IsPaymentVoucher Remark";
+    const string GoodsFields = "LineNo GoodsName* GoodsSpec HsCode CountryName SaberNo Unit Quantity Price Amount Currency* NWeight GWeight Measurement Remark";
+    const string BoxFields = "ContainerNo* SizeType SealNo Packages GrossWeight Volume DeliveryAddress ReceiverName ReceiverPhone Remark";
     // Keep the write allowlist separate for each operation. A star marks mandatory input.
     static Row Fields(SeaCommand command, string spec)
     {
@@ -103,26 +108,32 @@ public sealed partial class SeaOrderService
         return kind;
     }
 
-    public Task<long> Execute(SeaCommand cmd) => db.Run(async () =>
+    public Task<long> Execute(SeaCommand cmd) => Execute(cmd, null);
+
+    public Task<long> SaveEditor(SeaEditor input) => Execute(new SeaCommand(input.RequestId,
+        input.OrderId == 0 ? "create" : "saveOrder", input.OrderId, input.RowVer, null, null, null, input.Values), input);
+
+    Task<long> Execute(SeaCommand cmd, SeaEditor? editor) => db.RunTransactionAsync(async () =>
     {
         Require(cmd.RequestId != Guid.Empty, "缺少请求标识");
         Require(cmd.AdditionalTargets is not { Length: > 0 } || cmd.Action is "inspect" or "release", "该操作不支持批量处理");
         long id = cmd.OrderId;
         var action = cmd.Action;
-        const string headerFields = "CustomerId* ServTypeId* ServNameId* OrderDate* CustomerRefNo SalesId OperatorId Remark";
+
         if (action == "create")
         {
-            var data = Fields(cmd, headerFields);
+            var data = Fields(cmd, HeaderFields);
             data["OrderNo"] = "HY" + cmd.RequestId.ToString("N").ToUpperInvariant();
             var found = await db.Query("select Id from dbo.tb_Order_BaseInfo with(updlock,holdlock) where OrderNo=@no and CreatorId=@uid", new { no = data["OrderNo"], uid = user.UserId });
             if (found.Count > 0) return found[0].Number("Id");
             data["ServKindId"] = (await Product(data)).Number("Id");
             id = await db.Insert(Header, data);
             await TrackChange(cmd, id, null, action, new(), data, "Statusi");
+            if (editor != null) await SaveDetails(editor, cmd, id, new(), new(), []);
             return id;
         }
-        var order = await db.One("""
-            select b.*,t.Code TypeCode from dbo.tb_Order_BaseInfo b with(updlock,holdlock)
+        var order = await db.One($"""
+            select {HeaderColumns},t.Code TypeCode from dbo.tb_Order_BaseInfo b with(updlock,holdlock)
             join dbo.tb_Base_Serv1Kind k on k.Id=b.ServKindId and k.Code='HY'
             join dbo.tb_Base_Serv2Type t on t.Id=b.ServTypeId where b.Id=@id and b.IsDeleted=0
             """, new { id });
@@ -138,34 +149,18 @@ public sealed partial class SeaOrderService
         var stage = order.Number("Status1");
         var editable = status is 0 or 40;
         var open = editable || (status == 30 && stage == 0);
-        var bill = (await db.Query("select * from dbo.tb_Order_Waybill where OrderId=@id and IsDeleted=0", new { id })).SingleOrDefault() ?? new();
-        var boxes = await db.Query("select * from dbo.tb_OdrHy_Container with(updlock) where OrderId=@id and IsDeleted=0", new { id });
+        var bill = (await db.Query($"select {BillColumns},IsDeleted from dbo.tb_Order_Waybill where OrderId=@id and IsDeleted=0", new { id })).SingleOrDefault() ?? new();
+        var boxes = await db.Query($"select {BoxColumns},IsDeleted from dbo.tb_OdrHy_Container with(updlock) where OrderId=@id and IsDeleted=0", new { id });
         var box = boxes.SingleOrDefault(x => x.Number("Id") == cmd.ContainerId);
         if (cmd.ContainerId != null) Require(box != null && box.Text("RowVer") == cmd.ContainerVersion, "货柜不属于本单或已更新");
-        var invoice = (await db.Query("select * from dbo.tb_Order_Invoice where OrderId=@id and IsDeleted=0", new { id })).SingleOrDefault() ?? new();
+        var invoice = (await db.Query($"select {InvoiceColumns},IsDeleted from dbo.tb_Order_Invoice where OrderId=@id and IsDeleted=0", new { id })).SingleOrDefault() ?? new();
         var changes = new Row();
         var reason = cmd.Values.GetValueOrDefault("Reason").ToString().Trim();
         var product = order.Number("ServNameId");
         var delivery = (await db.Query(PartsSql, new { product })).Any(x => x.Text("Code") == "HYPS");
 
-        async Task Save(string table, Row old, Row data, long? target = null)
-        {
-            if (old.Count == 0)
-            {
-                data["OrderId"] = id;
-                var rowId = await db.Insert(table, data);
-                if (table == Box) target = rowId;
-                data["Id"] = rowId;
-            }
-            else
-            {
-                await db.Update(table, id, old.Number("Id"), data);
-                data["Id"] = old.Number("Id");
-            }
-            await TrackChange(cmd, id, target, action, old, data, "Statusi");
-        }
-        async Task<Row> Item(string table) => cmd.ItemId == null ? new() : await db.One(
-            $"select * from dbo.{table} where Id=@item and OrderId=@id and IsDeleted=0", new { id, item = cmd.ItemId });
+        async Task<Row> GoodsItem() => cmd.ItemId == null ? new() : await db.One(
+            $"select {GoodsColumns},IsDeleted from dbo.{Goods} where Id=@item and OrderId=@id and IsDeleted=0", new { id, item = cmd.ItemId });
         async Task WriteBill(Row data)
         {
             await db.Update(Bill, id, 0, data);
@@ -173,9 +168,23 @@ public sealed partial class SeaOrderService
         }
         switch (action)
         {
+            case "saveOrder" when editor != null:
+                Require(open);
+                if (editable)
+                {
+                    changes = Fields(cmd, HeaderFields);
+                    await Product(changes);
+                }
+                else
+                {
+                    Require(cmd.Values.Count == 0, "已确认订单不可修改委托信息");
+                    await TrackChange(cmd, id, null, action, order, new(), "Statusi");
+                }
+                await SaveDetails(editor, cmd, id, bill, invoice, boxes);
+                break;
             case "edit":
                 Require(editable);
-                changes = Fields(cmd, headerFields);
+                changes = Fields(cmd, HeaderFields);
                 await Product(changes);
                 break;
             case "submit":
@@ -191,49 +200,45 @@ public sealed partial class SeaOrderService
             case "bill":
                 {
                     Require(open);
-                    var data = Fields(cmd, "WaybillNo* BookingNo CarrierId Vessel VoyageNo OriginPortId DestPortId CustomsPortId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt ShipperName ShipperAddress ConsigneeId ConsigneeName ConsigneeAddress VatNo Packages GrossWeight Volume Remark");
-                    await Save(Bill, bill, data); break;
+                    var data = Fields(cmd, BillFields);
+                    await SaveRow(cmd, id, Bill, bill, data); break;
                 }
             case "invoice":
                 {
                     Require(open);
-                    var data = Fields(cmd, "InvoiceNo* InvoiceDate Exporter BussType TransType DealDetails Currency* TtlAmount IsPaymentVoucher Remark");
+                    var data = Fields(cmd, InvoiceFields);
                     Require((await db.Query("select top 1 Id from dbo.tb_OdrHy_GoodsInfo where OrderId=@id and IsDeleted=0 and Currency<>@currency", new { id, currency = data["Currency"] })).Count == 0, "商品币种与发票不一致");
-                    await Save(Invoice, invoice, data);
-                    await db.Query("""
-                    update dbo.tb_OdrHy_GoodsInfo set InvoiceId=@invoice where OrderId=@id and IsDeleted=0 and InvoiceId is null;
-                    update dbo.tb_Order_ServiceAttn set InvoiceId=@invoice where OrderId=@id and IsDeleted=0 and InvoiceId is null
-                        and DocType in (N'发票',N'商业发票')
-                    """, new { id, invoice = data["Id"] });
+                    await SaveRow(cmd, id, Invoice, invoice, data);
+                    await LinkInvoice(id, data.Number("Id"));
                     break;
                 }
             case "box":
             case "removeBox":
                 {
                     Require(open || action == "box" && status == 30 && stage is 30 or 40 && box == null);
-                    var data = action == "box" ? Fields(cmd, "ContainerNo* SizeType SealNo Packages GrossWeight Volume DeliveryAddress ReceiverName ReceiverPhone Remark") : new Row { ["IsDeleted"] = true };
+                    var data = action == "box" ? Fields(cmd, BoxFields) : new Row { ["IsDeleted"] = true };
                     if (action == "box") data["ContainerNo"] = string.Concat(data.Text("ContainerNo").Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
                     else Require(box != null && (await db.Query("""
                     select Id from dbo.tb_OdrHy_GoodsInfo where ContainerId=@cid and IsDeleted=0
                     union all select Id from dbo.tb_Order_ServiceAttn where ContainerId=@cid and IsDeleted=0
                     union all select Id from dbo.tb_Order_ServiceCost where ContainerId=@cid and IsDeleted=0
                     """, new { cid = cmd.ContainerId })).Count == 0, "该柜已有商品、附件或费用");
-                    await Save(Box, box ?? new(), data, cmd.ContainerId); break;
+                    await SaveRow(cmd, id, Box, box ?? new(), data, cmd.ContainerId); break;
                 }
             case "goods":
             case "removeGoods":
                 {
                     Require(open);
-                    var old = await Item(Goods);
+                    var old = await GoodsItem();
                     var data = new Row { ["IsDeleted"] = true };
                     if (action == "goods")
                     {
-                        data = Fields(cmd, "LineNo GoodsName* GoodsSpec HsCode CountryName SaberNo Unit Quantity Price Amount Currency* NWeight GWeight Measurement Remark");
+                        data = Fields(cmd, GoodsFields);
                         Require(invoice.Count == 0 || invoice.Text("Currency") == data.Text("Currency"), "商品币种与发票不一致");
                         data["ContainerId"] = cmd.ContainerId; data["InvoiceId"] = invoice.GetValueOrDefault("Id");
                     }
                     else Require(old.Count > 0);
-                    await Save(Goods, old, data, cmd.ContainerId); break;
+                    await SaveRow(cmd, id, Goods, old, data, cmd.ContainerId); break;
                 }
             case "fee":
                 {
@@ -243,7 +248,7 @@ public sealed partial class SeaOrderService
                     Require(direction == 1 || direction == 2 && data.Number("SupplierId") > 0, "应付费用请选择供应商");
                     if (direction == 1) { data["CustomerId"] = order["CustomerId"]; data["SupplierId"] = null; }
                     data["ContainerId"] = cmd.ContainerId;
-                    await Save(Cost, new(), data, cmd.ContainerId); break;
+                    await SaveRow(cmd, id, Cost, new(), data, cmd.ContainerId); break;
                 }
             case "file":
                 {
@@ -264,7 +269,7 @@ public sealed partial class SeaOrderService
                     """, new { product, doc });
                     if (template.Count > 0) { data["ServItemAttnId"] = template[0]["Id"]; data["NeAudit"] = template[0]["NeAudit"]; }
                     data["VersionNo"] = (await db.One("select count(*)+1 V from dbo.tb_Order_ServiceAttn where OrderId=@id and DocType=@doc and isnull(ContainerId,0)=@cid", new { id, doc, cid = cmd.ContainerId ?? 0 }))["V"];
-                    await Save(Attachment, new(), data, cmd.ContainerId); break;
+                    await SaveRow(cmd, id, Attachment, new(), data, cmd.ContainerId); break;
                 }
             case "sendDocs":
                 Require(status == 30 && stage == 0 && bill.Text("WaybillNo") != "", "请先录入提单");
@@ -324,6 +329,29 @@ public sealed partial class SeaOrderService
         if (changes.Count > 0) await TrackChange(cmd, id, null, action, order, changes, changes.ContainsKey("Statusi") ? "Statusi" : "Status1");
         return id;
     });
+
+    async Task SaveRow(SeaCommand cmd, long id, string table, Row old, Row data, long? target = null)
+    {
+        if (old.Count == 0)
+        {
+            data["OrderId"] = id;
+            var rowId = await db.Insert(table, data);
+            if (table == Box) target = rowId;
+            data["Id"] = rowId;
+        }
+        else
+        {
+            await db.Update(table, id, old.Number("Id"), data);
+            data["Id"] = old.Number("Id");
+        }
+        await TrackChange(cmd, id, target, cmd.Action, old, data, "Statusi");
+    }
+    async Task LinkInvoice(long id, long invoice) =>
+        await db.Query("""
+        update dbo.tb_OdrHy_GoodsInfo set InvoiceId=@invoice where OrderId=@id and IsDeleted=0 and InvoiceId is null;
+        update dbo.tb_Order_ServiceAttn set InvoiceId=@invoice where OrderId=@id and IsDeleted=0 and InvoiceId is null
+            and DocType in (N'发票',N'商业发票')
+        """, new { id, invoice });
 
     async Task Proof(long id, long? cid, string doc)
     {

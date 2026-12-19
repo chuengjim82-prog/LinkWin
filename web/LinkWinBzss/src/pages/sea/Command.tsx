@@ -2,7 +2,6 @@ import { useState } from 'react'
 import {
   Alert,
   AutoComplete,
-  Button,
   Checkbox,
   DatePicker,
   Form,
@@ -16,6 +15,7 @@ import dayjs from 'dayjs'
 import { ensureBucketName, uploadFormFile } from '@/api/formFile'
 import {
   actions,
+  newRequestId,
   boxActions,
   choices,
   fields,
@@ -48,16 +48,7 @@ export default function Command({
   const [form] = Form.useForm()
   const [busy, setBusy] = useState(false)
   const [file, setFile] = useState<File>()
-  const [requestId] = useState(
-    () =>
-      crypto.randomUUID?.() ??
-      'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) =>
-        (
-          (crypto.getRandomValues(new Uint8Array(1))[0] & (c === 'x' ? 15 : 3)) |
-          (c === 'x' ? 0 : 8)
-        ).toString(16)
-      )
-  )
+  const [requestId] = useState(newRequestId)
   const [uploaded, setUploaded] = useState<number>()
   const [additional, setAdditional] = useState<number[]>([])
   const candidates =
@@ -244,11 +235,7 @@ export default function Command({
   }
   const content = (
     <>
-      {a === 'create' && !o.customers.length && (
-        <Alert type="warning" title="请先在客户管理中添加并启用客户" />
-      )}
       {a === 'fee' && !o.fees.length && <Alert type="warning" title="请先配置费用项目" />}
-      {a === 'create' && <p>选择清关或清关派送产品。保存草稿后，可在订单详情中补录提单和货柜。</p>}
       {a === 'declare' && (
         <Alert type="info" title="仅登记已在 Fasha 提交的申报，请先上传整票报关单。" />
       )}
@@ -354,25 +341,6 @@ export default function Command({
       </Form>
     </>
   )
-  if (a === 'create')
-    return (
-      <section className={styles.page}>
-        <div className={styles.createPage}>
-          <div className={styles.summary}>
-            <h2>委托信息</h2>
-            <Button disabled={busy} onClick={close}>
-              返回列表
-            </Button>
-          </div>
-          {content}
-          <div className={styles.saveBar}>
-            <Button type="primary" loading={busy} onClick={submit}>
-              保存草稿
-            </Button>
-          </div>
-        </div>
-      </section>
-    )
   return (
     <Modal
       title={actions[a] + (box ? ' · ' + box.ContainerNo : '')}

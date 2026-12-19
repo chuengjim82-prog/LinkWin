@@ -12,9 +12,9 @@ public partial class Serv2TypeViewRepository : RepositoryBase<Serv2TypeView>, IS
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Serv2TypeView?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<Serv2TypeView?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 
-    public async Task<(long total, List<Serv2TypeView> items)> PageAsync(int page, int size, string? keyword)
+    public async Task<(long total, List<Serv2TypeView> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -29,13 +29,13 @@ public partial class Serv2TypeViewRepository : RepositoryBase<Serv2TypeView>, IS
                 (x.ServKindNameCn != null && x.ServKindNameCn.Contains(kw)) ||
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
+        var total = await select.CountAsync(ct);
         var items = await select
             .OrderBy(x => x.ServKindIndex)
             .OrderBy(x => x.SortIndex)
             .OrderBy(x => x.Id)
             .Page(page, size)
-            .ToListAsync();
+            .ToListAsync(ct);
         return (total, items);
     }
 }

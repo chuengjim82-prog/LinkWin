@@ -15,10 +15,10 @@ public partial class ConsigneeController : ControllerBase
     public ConsigneeController(IConsigneeService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<ConsigneeDto>> Page([FromQuery] ConsigneeQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<ConsigneeDto>> Page([FromQuery] ConsigneeQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<ConsigneeDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<ConsigneeDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] ConsigneeCreateDto dto) => _svc.CreateAsync(dto);

@@ -11,14 +11,17 @@ namespace LinkWin.Api.Bzss.Controllers;
 public class SeaOrdersController(SeaOrderService service) : ControllerBase
 {
     [HttpGet("options")]
-    public Task<object> Options() => service.Options();
+    public Task<object> Options() => service.Options(HttpContext.RequestAborted);
 
     [HttpPost("search")]
-    public Task<object> Search(SeaSearch query) => service.Search(query);
+    public Task<object> Search(SeaSearch query) => service.Search(query, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<object> Get(long id) => service.Detail(id);
+    public Task<object> Get(long id) => service.Detail(id, HttpContext.RequestAborted);
 
     [HttpPost("command")]
     public Task<long> Execute(SeaCommand command) => service.Execute(command);
+
+    [HttpPost("save")]
+    public Task<long> Save(SeaEditor editor) => service.SaveEditor(editor);
 }

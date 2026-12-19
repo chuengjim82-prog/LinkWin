@@ -14,10 +14,39 @@ public partial class FileRepository
 
     public ISelect<T1, T2> Select<T1, T2>() where T1 : class where T2 : class => _db.Select<T1, T2>();
 
-    public async Task<T?> GetAsync<T>(object id) where T : class
+    public async Task<T?> GetAsync<T>(object id, CancellationToken ct = default) where T : class
     {
-        var entity = await _db.Select<T>(id).FirstAsync();
+        var entity = await _db.Select<T>(id).FirstAsync(ct);
         return entity;
+    }
+
+    public async Task MarkDeletedAsync(FileForm file, long? userId, string? userNic, FileDeleteTask? task)
+    {
+        var now = DateTime.UtcNow;
+        using var unit = _db.CreateUnitOfWork();
+        var tx = unit.GetOrBeginTransaction();
+        var count = await _db.Update<FileForm>().WithTransaction(tx)
+            .Where(x => x.Id == file.Id && (x.IsDeleted == false || x.IsDeleted == null))
+            .Set(x => x.IsDeleted, true)
+            .Set(x => x.DeleterId, userId)
+            .Set(x => x.DeleterNic, userNic)
+            .Set(x => x.DeleteTime, now)
+            .ExecuteAffrowsAsync();
+        if (count == 0) return;
+        if (task != null)
+        {
+            task.CreateTime = task.NextAttemptUtc = now;
+            if (await _db.Insert(task).WithTransaction(tx).ExecuteAffrowsAsync() != 1)
+                throw new InvalidOperationException("无法登记文件删除任务");
+        }
+        unit.Commit();
+
+        var before = AuditChanges.CaptureBefore(file);
+        file.IsDeleted = true;
+        file.DeleterId = userId;
+        file.DeleterNic = userNic;
+        file.DeleteTime = now;
+        AuditChanges.Record(before, file);
     }
 
     public async Task<long> InsertAsync<T>(T entity) where T : class

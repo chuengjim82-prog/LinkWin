@@ -5,6 +5,7 @@ namespace LinkWin.Serv.File;
 public class LocalObjectStore : IObjectStore
 {
     private readonly string _root;
+    public string Destination(string bucketName) => $"local|{_root}|{bucketName}";
 
     public LocalObjectStore(string root)
     {
@@ -30,7 +31,7 @@ public class LocalObjectStore : IObjectStore
     public Task<Stream> OpenReadAsync(string bucketName, string objectKey, CancellationToken ct = default)
     {
         var path = ObjectPath(bucketName, objectKey);
-        if (!System.IO.File.Exists(path)) throw new BusinessException("文件内容不存在", 404);
+        if (!System.IO.File.Exists(path)) throw new BusinessException("文件内容不存在", ApiCodes.NotFound);
         Stream stream = System.IO.File.OpenRead(path);
         return Task.FromResult(stream);
     }
@@ -48,7 +49,8 @@ public class LocalObjectStore : IObjectStore
     public Task DeleteAsync(string bucketName, string objectKey, CancellationToken ct = default)
     {
         var path = ObjectPath(bucketName, objectKey);
-        if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+        try { System.IO.File.Delete(path); }
+        catch (DirectoryNotFoundException) { }
         return Task.CompletedTask;
     }
 
@@ -64,7 +66,7 @@ public class LocalObjectStore : IObjectStore
         ObjectKeyRules.Normalize(objectKey);
         if (string.IsNullOrWhiteSpace(bucketName)) throw new BusinessException("存储桶名称无效");
         var dir = PartDir(uploadId);
-        if (!Directory.Exists(dir)) throw new BusinessException("分片上传不存在", 404);
+        if (!Directory.Exists(dir)) throw new BusinessException("分片上传不存在", ApiCodes.NotFound);
         var path = Path.Combine(dir, partNumber.ToString("D6"));
         using var md5 = MD5.Create();
         await using (var file = System.IO.File.Create(path))
@@ -85,7 +87,7 @@ public class LocalObjectStore : IObjectStore
     public async Task<string> CompleteMultipartAsync(string bucketName, string objectKey, string uploadId, IReadOnlyList<ObjectPart> parts, CancellationToken ct = default)
     {
         var dir = PartDir(uploadId);
-        if (!Directory.Exists(dir)) throw new BusinessException("分片上传不存在", 404);
+        if (!Directory.Exists(dir)) throw new BusinessException("分片上传不存在", ApiCodes.NotFound);
         if (parts.Count == 0) throw new BusinessException("没有可合并的分片");
 
         var path = ObjectPath(bucketName, objectKey);
@@ -126,11 +128,16 @@ public class LocalObjectStore : IObjectStore
         ObjectKeyRules.Normalize(objectKey);
         if (string.IsNullOrWhiteSpace(bucketName)) throw new BusinessException("存储桶名称无效");
         var dir = PartDir(uploadId);
-        if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        try { Directory.Delete(dir, true); }
+        catch (DirectoryNotFoundException) { }
         return Task.CompletedTask;
     }
 
-    private string PartDir(string uploadId) => Resolve(_root, ".multipart", uploadId);
+    private string PartDir(string uploadId)
+    {
+        if (!Guid.TryParseExact(uploadId, "N", out var id)) throw new BusinessException("本地分片编号无效");
+        return Resolve(_root, ".multipart", id.ToString("N"));
+    }
 
     private string ObjectPath(string bucketName, string objectKey) => Resolve(_root, bucketName, objectKey);
 

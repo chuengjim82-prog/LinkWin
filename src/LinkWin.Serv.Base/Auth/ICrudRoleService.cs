@@ -6,8 +6,8 @@ namespace LinkWin.Serv.Base.Auth;
 
 public partial interface ICrudRoleService : IService
 {
-    Task<CrudRoleDto?> GetAsync(long id);
-    Task<PagedResult<CrudRoleDto>> PageAsync(CrudRoleQueryDto q);
+    Task<CrudRoleDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<PagedResult<CrudRoleDto>> PageAsync(CrudRoleQueryDto q, CancellationToken ct = default);
     Task<long> CreateAsync(CrudRoleCreateDto dto);
     Task UpdateAsync(long id, CrudRoleUpdateDto dto);
     Task DeleteAsync(long id);

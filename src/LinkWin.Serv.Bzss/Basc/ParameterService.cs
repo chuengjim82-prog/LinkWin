@@ -16,15 +16,15 @@ public partial class ParameterService : IParameterService
         _repo = repo;
     }
 
-    public async Task<ParameterDto?> GetAsync(long id)
+    public async Task<ParameterDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<ParameterDto>();
     }
 
-    public async Task<PagedResult<ParameterDto>> PageAsync(ParameterQueryDto q)
+    public async Task<PagedResult<ParameterDto>> PageAsync(ParameterQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
         return new PagedResult<ParameterDto>
         {
             Total = total,
@@ -37,7 +37,7 @@ public partial class ParameterService : IParameterService
 
     public async Task UpdateAsync(long id, ParameterUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;

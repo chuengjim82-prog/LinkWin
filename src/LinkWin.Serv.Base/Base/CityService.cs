@@ -15,15 +15,15 @@ public partial class CityService : ICityService
         _repo = repo;
     }
 
-    public async Task<CityDto?> GetAsync(long id)
+    public async Task<CityDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<CityDto>();
     }
 
-    public async Task<PagedResult<CityDto>> PageAsync(CityQueryDto q)
+    public async Task<PagedResult<CityDto>> PageAsync(CityQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.CountryId);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.CountryId, ct);
         return new PagedResult<CityDto>
         {
             Total = total,
@@ -36,7 +36,7 @@ public partial class CityService : ICityService
 
     public async Task UpdateAsync(long id, CityUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;

@@ -61,14 +61,14 @@ public class AuthLoginService : IAuthLoginService
     public async Task ChangePasswordAsync(ChangePasswordDto dto)
     {
         if (!_current.IsAuthenticated || _current.UserId <= 0)
-            throw new BusinessException("未登录", 401);
+            throw new BusinessException("未登录", ApiCodes.Unauthorized);
         var user = await _userRepo.GetAsync(_current.UserId)
-            ?? throw new BusinessException("用户不存在", 404);
+            ?? throw new BusinessException("用户不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(user);
         if (!PasswordHelper.Verify(dto.OldPassword, user.PwdSalt, user.Password))
-            throw new BusinessException("原密码错误", 400);
+            throw new BusinessException("原密码错误", ApiCodes.BadRequest);
         if (dto.OldPassword == dto.NewPassword)
-            throw new BusinessException("新密码不能与原密码相同", 400);
+            throw new BusinessException("新密码不能与原密码相同", ApiCodes.BadRequest);
         var (hash, salt) = PasswordHelper.Hash(dto.NewPassword);
         user.Password = hash;
         user.PwdSalt = salt;

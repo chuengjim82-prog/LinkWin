@@ -6,8 +6,8 @@ namespace LinkWin.Serv.Bzss.Base;
 
 public partial interface IConsigneeService : IService
 {
-    Task<ConsigneeDto?> GetAsync(long id);
-    Task<PagedResult<ConsigneeDto>> PageAsync(ConsigneeQueryDto q);
+    Task<ConsigneeDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<PagedResult<ConsigneeDto>> PageAsync(ConsigneeQueryDto q, CancellationToken ct = default);
     Task<long> CreateAsync(ConsigneeCreateDto dto);
     Task UpdateAsync(long id, ConsigneeUpdateDto dto);
     Task DeleteAsync(long id);

@@ -1,5 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import OrderEditor from './OrderEditor'
+import type { Tab } from './editor'
+import { useNavigate, useLocation } from 'react-router-dom'
 import {
   Button,
   Checkbox,
@@ -64,6 +66,10 @@ function getColumns(kind: string) {
 }
 export default function SeaOrders({ creating }: { creating: boolean }) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const editId = Number(new URLSearchParams(location.search).get('edit'))
+  const editing = !creating && editId > 0
+  const editor = creating || editing
   const navRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const nav = navRef.current
@@ -89,8 +95,8 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
   const [result, setResult] = useState<Result>()
   const [loading, setLoading] = useState(false)
   const [exporting, setExporting] = useState(false)
-  const [visited, setVisited] = useState(!creating)
-  if (!creating && !visited) setVisited(true)
+  const [visited, setVisited] = useState(!editor)
+  if (!editor && !visited) setVisited(true)
   const [revision, refresh] = useState(0)
   const [d, setDetail] = useState<Detail>()
   const [edit, setEdit] = useState<Edit>()
@@ -266,22 +272,66 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
     return v
   }
   const back = () => navigate('/sea-orders', { replace: true })
-  const createPage = creating && (
-    <Command
-      edit={{ action: 'create' }}
-      o={o}
-      close={back}
-      saved={(id) => {
-        refresh((x) => x + 1)
-        back()
-        void detail(id)
-      }}
-    />
-  )
+  const [loadError, setLoadError] = useState('')
+  const current = editing && d?.header.Id === editId ? d : undefined
+  useEffect(() => {
+    if (!editing || current) return
+    let active = true
+    api<Detail>(root + '/' + editId)
+      .then((data) => {
+        if (active) setDetail(data)
+      })
+      .catch((e) => {
+        if (active) setLoadError(e.message)
+      })
+    return () => {
+      active = false
+    }
+  }, [editing, current, editId])
+  function openEditor(id: number, tab: Tab = 'create', line?: number) {
+    setLoadError('')
+    navigate('/sea-orders?edit=' + id, { state: { tab, line, fromDetail: !!d } })
+  }
+  const allowed =
+    !current ||
+    [0, 40].includes(Number(current.header.Statusi)) ||
+    (current.header.Statusi === 30 && current.header.Status1 === 0)
   return (
     <>
-      {createPage}
-      <section style={creating ? { display: 'none' } : undefined} className={styles.page}>
+      {editor &&
+        (creating || (current && allowed) ? (
+          <OrderEditor
+            key={creating ? 'new' : editId}
+            d={current}
+            initialLine={location.state?.line}
+            fromDetail={location.state?.fromDetail}
+            initial={creating ? 'create' : (location.state?.tab ?? 'create')}
+            o={o}
+            close={() => {
+              if (!location.state?.fromDetail) setDetail(undefined)
+              back()
+            }}
+            saved={(id) => {
+              refresh((x) => x + 1)
+              back()
+              void detail(id)
+            }}
+          />
+        ) : (
+          <Space>
+            {allowed ? loadError || '正在读取订单…' : '当前状态不可编辑'}
+            <Button
+              onClick={() => {
+                setDetail(undefined)
+                back()
+              }}
+            >
+              返回列表
+            </Button>
+          </Space>
+        ))}
+      <section data-list-layout style={editor ? { display: 'none' } : undefined} className={styles.page}>
+        {' '}
         <div ref={navRef} className={styles.nav}>
           <div className={styles.primary} role="group" aria-label="一级状态">
             {tab('primary', '全部', count(result?.primary))}
@@ -415,15 +465,29 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
               fixed: 'end',
               key: 'actions',
               render: (_, r) => (
-                <Button
-                  type="link"
-                  size="small"
-                  onClick={() => detail(Number(r.OrderId), Number(r.ContainerId) || undefined)}
-                >
-                  {byBox && r.OrderStatus === 30 && ![95, 100].includes(Number(r.ContainerStatus))
-                    ? '处理此柜'
-                    : '详情'}
-                </Button>
+                <Space size={2}>
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() => detail(Number(r.OrderId), Number(r.ContainerId) || undefined)}
+                  >
+                    {byBox && r.OrderStatus === 30 && ![95, 100].includes(Number(r.ContainerStatus))
+                      ? '处理此柜'
+                      : '详情'}
+                  </Button>
+                  {!byBox &&
+                    (r.OrderStatus === 0 ||
+                      r.OrderStatus === 40 ||
+                      (r.OrderStatus === 30 && r.OrderStage === 0)) && (
+                      <Button
+                        size="small"
+                        type="link"
+                        onClick={() => openEditor(Number(r.OrderId))}
+                      >
+                        编辑
+                      </Button>
+                    )}
+                </Space>
               )
             }
           ]}
@@ -444,7 +508,19 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
             key={Number(d.header.Id)}
             d={d}
             o={o}
-            edit={setEdit}
+            hidden={editor}
+            edit={(e) => {
+              if (
+                ['edit', 'bill', 'invoice', 'goods', 'box'].includes(e.action) &&
+                (d.header.Statusi !== 30 || d.header.Status1 === 0)
+              ) {
+                openEditor(
+                  Number(d.header.Id),
+                  e.action === 'edit' ? 'create' : (e.action as Tab),
+                  ['box', 'goods'].includes(e.action) ? Number(e.row?.Id ?? -1) : undefined
+                )
+              } else setEdit(e)
+            }}
             focus={focus}
             close={() => {
               setDetail(undefined)

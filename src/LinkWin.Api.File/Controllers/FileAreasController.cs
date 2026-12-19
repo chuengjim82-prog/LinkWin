@@ -14,7 +14,7 @@ public class FileAreasController : ControllerBase
     public FileAreasController(IFileAreaService areas) => _areas = areas;
 
     [HttpGet]
-    public Task<PagedResult<FileAreaDto>> Page([FromQuery] PagedQuery query) => _areas.PageAsync(query);
+    public Task<PagedResult<FileAreaDto>> Page([FromQuery] PagedQuery query) => _areas.PageAsync(query, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<int> Create([FromBody] FileAreaSaveDto dto) => _areas.CreateAsync(dto);

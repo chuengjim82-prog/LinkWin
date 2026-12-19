@@ -14,15 +14,15 @@ public partial class Serv3NameViewService : IServ3NameViewService
         _repo = repo;
     }
 
-    public async Task<Serv3NameViewDto?> GetAsync(long id)
+    public async Task<Serv3NameViewDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<Serv3NameViewDto>();
     }
 
-    public async Task<PagedResult<Serv3NameViewDto>> PageAsync(PagedQuery q)
+    public async Task<PagedResult<Serv3NameViewDto>> PageAsync(PagedQuery q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
         return new PagedResult<Serv3NameViewDto>
         {
             Total = total,

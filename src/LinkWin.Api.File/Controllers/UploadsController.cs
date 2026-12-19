@@ -26,7 +26,7 @@ public class UploadsController : ControllerBase
     }
 
     [HttpGet("{sessionKey}")]
-    public Task<UploadStatusDto> Status(string sessionKey) => _uploads.GetStatusAsync(sessionKey);
+    public Task<UploadStatusDto> Status(string sessionKey) => _uploads.GetStatusAsync(sessionKey, HttpContext.RequestAborted);
 
     [HttpPost("complete")]
     public Task<CompleteUploadResultDto> Complete([FromBody] SessionKeyDto dto, CancellationToken ct) =>

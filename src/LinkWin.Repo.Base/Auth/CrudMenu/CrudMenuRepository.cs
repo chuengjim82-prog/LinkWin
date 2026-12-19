@@ -12,12 +12,12 @@ public partial class CrudMenuRepository : RepositoryBase<CrudMenu>, ICrudMenuRep
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<CrudMenu?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<CrudMenu?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(CrudMenu entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(CrudMenu entity, CrudMenu? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<CrudMenu> items)> PageAsync(int page, int size, string? keyword, bool all = false)
+    public async Task<(long total, List<CrudMenu> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -27,11 +27,11 @@ public partial class CrudMenuRepository : RepositoryBase<CrudMenu>, ICrudMenuRep
         }
         if (all)
         {
-            var allItems = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).ToListAsync();
+            var allItems = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).ToListAsync(ct);
             return (allItems.Count, allItems);
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 

@@ -15,5 +15,5 @@ public class SuppCustPortsController : ControllerBase
     public SuppCustPortsController(ISuppCustPortService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<SuppCustPortDto>> Page([FromQuery] SuppCustPortQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<SuppCustPortDto>> Page([FromQuery] SuppCustPortQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 }

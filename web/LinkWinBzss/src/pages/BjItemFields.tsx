@@ -1,3 +1,5 @@
+import ContinueAdding from '@shared/components/ContinueAdding'
+import { useState } from 'react'
 import { Form, Input, InputNumber, Select, Switch } from 'antd'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import editor from '@shared/components/EditorDrawer.module.css'
@@ -105,10 +107,21 @@ type Props = Options & {
   kindName?: string | number
   name: string
   saving: boolean
-  onFinish: (values: ItemValues) => Promise<void>
+  continuing: boolean
+  onFinish: (values: ItemValues, keepAdding: boolean) => Promise<void>
 }
 
-export function BjItemSheet({ row, back, kindName, name, saving, onFinish, ...options }: Props) {
+export function BjItemSheet({
+  continuing,
+  row,
+  back,
+  kindName,
+  name,
+  saving,
+  onFinish,
+  ...options
+}: Props) {
+  const [keepAdding, setKeepAdding] = useState(continuing)
   const [form] = Form.useForm<ItemValues>()
   const formId = 'quote-item-form'
   return (
@@ -116,6 +129,9 @@ export function BjItemSheet({ row, back, kindName, name, saving, onFinish, ...op
       title={row ? '编辑报价明细' : '新增报价明细'}
       saving={saving}
       onCancel={back}
+      footerStart={
+        <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={saving} />
+      }
       formId={formId}
     >
       <Form<ItemValues>
@@ -126,7 +142,7 @@ export function BjItemSheet({ row, back, kindName, name, saving, onFinish, ...op
         initialValues={row ?? emptyItem}
         disabled={saving}
         scrollToFirstError={{ focus: true, block: 'center' }}
-        onFinish={onFinish}
+        onFinish={(values) => onFinish(values, keepAdding)}
       >
         <div className={view.source}>
           <span>{kindName}</span>

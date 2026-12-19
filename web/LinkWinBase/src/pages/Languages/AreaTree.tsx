@@ -1,0 +1,128 @@
+import { useState, type Key } from 'react'
+import { Button, Input, Select, Tree, Flex, Popconfirm, Tooltip } from 'antd'
+import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
+import type { DataNode } from 'antd/es/tree'
+import type { LanguageCatalog, LangArea } from '@/types/language'
+import styles from './Languages.module.css'
+
+type Props = {
+  catalog: LanguageCatalog
+  selected: number
+  app: number | undefined
+  setApp: (app: number | undefined) => void
+  select: (id: number) => void
+  edit: (row: LangArea) => void
+  remove: (id: number) => Promise<void>
+}
+
+export default function AreaTree({ catalog, selected, select, edit, remove, app, setApp }: Props) {
+  const [search, setSearch] = useState('')
+  const [collapsed, setCollapsed] = useState<Key[]>([])
+  const term = search.trim().toLowerCase()
+  const keys: Key[] = []
+  const children = new Map<string, LangArea[]>()
+  for (const a of catalog.areas) {
+    const key = a.appsId + '/' + a.parentId
+    const group = children.get(key) ?? []
+    group.push(a)
+    children.set(key, group)
+  }
+  function node(appsId: number, id: number, title: string, area?: LangArea): DataNode[] {
+    const key = id || 'app-' + appsId
+    const nested = (children.get(appsId + '/' + id) ?? []).flatMap((child) =>
+      node(appsId, child.id, child.areaName, child)
+    )
+    if (
+      term &&
+      !nested.length &&
+      !(title + ' ' + (area?.areaCode ?? '')).toLowerCase().includes(term)
+    )
+      return []
+    keys.push(key)
+    function add() {
+      edit({ id: 0, appsId, parentId: id, areaName: '', areaCode: '', sortIndex: 0 })
+    }
+    return [
+      {
+        key,
+        selectable: !!id,
+        children: nested,
+        title: (
+          <div className={styles.node}>
+            <span title={title}>{title}</span>
+            <div onClick={(e) => e.stopPropagation()}>
+              <Tooltip title={id ? '新增下级模块' : '新增顶级模块'}>
+                <Button
+                  type="text"
+                  size="small"
+                  aria-label={'在' + title + '下新增模块'}
+                  icon={<PlusOutlined />}
+                  onClick={add}
+                />
+              </Tooltip>
+              {area && (
+                <>
+                  <Button
+                    type="text"
+                    size="small"
+                    aria-label={'编辑模块' + title}
+                    icon={<EditOutlined />}
+                    onClick={() => edit(area)}
+                  />
+                  <Popconfirm
+                    title={'确认删除模块“' + title + '”？'}
+                    onConfirm={() => void remove(id).catch(() => undefined)}
+                  >
+                    <Button
+                      danger
+                      type="text"
+                      size="small"
+                      aria-label={'删除模块' + title}
+                      icon={<DeleteOutlined />}
+                    />
+                  </Popconfirm>
+                </>
+              )}
+            </div>
+          </div>
+        )
+      }
+    ]
+  }
+  const tree = catalog.apps
+    .filter((a) => app === undefined || a.id === app)
+    .flatMap((a) => node(a.id, 0, a.name))
+  return (
+    <aside className={styles.tree}>
+      <Flex vertical gap={10}>
+        <Select
+          aria-label="筛选应用"
+          allowClear
+          placeholder="全部应用"
+          value={app}
+          onChange={setApp}
+          options={catalog.apps.map((a) => ({ value: a.id, label: a.name }))}
+        />
+        <Input
+          allowClear
+          aria-label="搜索模块"
+          placeholder="搜索模块名称或编码"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </Flex>
+      <Tree
+        blockNode
+        showLine={{ showLeafIcon: false }}
+        treeData={tree}
+        selectedKeys={[selected]}
+        expandedKeys={keys.filter((k) => term || !collapsed.includes(k))}
+        onExpand={(expanded) => setCollapsed(keys.filter((k) => !expanded.includes(k)))}
+        onSelect={(_, info) => {
+          if (typeof info.node.key === 'number') select(info.node.key)
+        }}
+      />
+      {!tree.length && <span>未找到匹配模块</span>}
+    </aside>
+  )
+}

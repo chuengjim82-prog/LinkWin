@@ -1,3 +1,5 @@
+using LinkWin.Api.File.BackgroundServices;
+using LinkWin.Api.Shared.BackgroundJobs;
 using LinkWin.Api.Shared.Extensions;
 using LinkWin.Api.Shared.Logging;
 using LinkWin.Api.File.Infrastructure;
@@ -49,7 +51,10 @@ builder.Services.AddScoped<IBucketService, BucketService>();
 builder.Services.AddScoped<IFileAreaService, FileAreaService>();
 builder.Services.AddScoped<FileService>();
 builder.Services.AddScoped<IFileService>(sp => sp.GetRequiredService<FileService>());
-builder.Services.AddScoped<IChunkedUploadService, ChunkedUploadService>();
+builder.Services.AddScoped<ChunkedUploadService>();
+builder.Services.AddScoped<IChunkedUploadService>(sp => sp.GetRequiredService<ChunkedUploadService>());
+builder.Services.AddRecurringJob<FileDeleteJob>(config, "FileDelete", intervalSeconds: 60);
+builder.Services.AddRecurringJob<UploadCleanupJob>(config, "UploadCleanup", intervalSeconds: 1800);
 
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
 {

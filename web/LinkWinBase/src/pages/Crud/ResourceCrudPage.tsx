@@ -1,3 +1,4 @@
+import ContinueAdding from '@shared/components/ContinueAdding'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button, Empty, Input, Modal, Select, Space, Tooltip, message } from 'antd'
 import { InboxOutlined, PlusOutlined } from '@ant-design/icons'
@@ -89,6 +90,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
+  const [keepAdding, setKeepAdding] = useState(false)
   const [formSession, setFormSession] = useState(0)
   const [formValues, setFormValues] = useState<F>(() => resource.toForm())
   const [deleteConfirmation, setDeleteConfirmation] = useState<{
@@ -156,6 +158,8 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     if (node.kind === 'group') return field.name === resource.tree?.nameField ? '层级异常' : null
     const row = node.record
     const value = field.read(row)
+    if (field.formControl === 'language')
+      return resource.relations?.languageName?.(row) || '跟随系统'
     if (field.name === resource.tree?.nameField)
       return (
         <span className={styles.treeName ?? ''}>
@@ -208,7 +212,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     const addChild = resource.tree && (
       <Tooltip title={node.treeIssue ? '请先修复层级异常' : '新增子级'}>
         <Button
-          type="primary"
+          type={childAfterEdit ? 'text' : 'primary'}
           data-action="create"
           size="small"
           icon={<PlusOutlined />}
@@ -266,6 +270,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     const values = resource.tree && parent ? resource.tree.form.child(initial, parent) : initial
     setFormValues(values)
     setFormSession((current) => current + 1)
+    setKeepAdding(false)
     setOpen(true)
   }
 
@@ -274,6 +279,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     setEditingId(Number(row.id))
     setFormValues(resource.toForm(row))
     setFormSession((current) => current + 1)
+    setKeepAdding(false)
     setOpen(true)
   }
 
@@ -300,7 +306,11 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       if (!mountedRef.current) return
       if (resource.tree) pendingLocateRef.current = savedId
       message.success('保存成功')
-      setOpen(false)
+      if (keepAdding) {
+        if (editingId !== null) setFormValues(resource.toForm())
+        setEditingId(null)
+        setFormSession((current) => current + 1)
+      } else setOpen(false)
       setReloadVersion((current) => current + 1)
     } catch (error: unknown) {
       if (error instanceof FormValueError) message.error(error.message)
@@ -504,6 +514,11 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         classNames={{ container: styles.dialogContainer ?? '', body: styles.dialogBody ?? '' }}
         title={editingId ? `编辑${resource.title}` : `新增${resource.title}`}
         confirmLoading={saving}
+        footer={(buttons) => (
+          <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={saving}>
+            {buttons}
+          </ContinueAdding>
+        )}
         onCancel={() => {
           if (!submittingRef.current) setOpen(false)
         }}

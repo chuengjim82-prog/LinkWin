@@ -12,12 +12,12 @@ public partial class CompanyRepository : RepositoryBase<Company>, ICompanyReposi
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Company?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<Company?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(Company entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Company entity, Company? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<Company> items)> PageAsync(int page, int size, string? keyword)
+    public async Task<(long total, List<Company> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -25,8 +25,8 @@ public partial class CompanyRepository : RepositoryBase<Company>, ICompanyReposi
         {
             select = select.Where(x => (x.StatusS != null && x.StatusS.Contains(kw)) || (x.EnName != null && x.EnName.Contains(kw)) || (x.CnName != null && x.CnName.Contains(kw)) || (x.CrNumber != null && x.CrNumber.Contains(kw)) || (x.LegalMan != null && x.LegalMan.Contains(kw)) || (x.CityName != null && x.CityName.Contains(kw)) || (x.Address != null && x.Address.Contains(kw)) || (x.Phone != null && x.Phone.Contains(kw)) || (x.Email != null && x.Email.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 

@@ -1,9 +1,8 @@
 import FormSection from '@shared/components/FormSection'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import editor from '@shared/components/EditorDrawer.module.css'
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Checkbox, Pagination, Spin, message } from 'antd'
+import { Button, Pagination, Spin, message } from 'antd'
 import { ListActions } from '@shared/components/DataList'
 import { ApiError, api } from '@/api'
 import useMediaQuery from '@/components/useMediaQuery'
@@ -115,8 +114,6 @@ export function CatalogEditor({
   mobileDrawer?: boolean
   moreFields?: string[]
 }) {
-  const [checked, setChecked] = useState(true)
-  const canContinue = props.resource.key === 'fee-units' && props.editing === null
   return (
     <ResourceDialog
       {...props}
@@ -133,10 +130,9 @@ export function CatalogEditor({
           : props.fieldGroup
       }
       page={{
-        keepAdding: canContinue && checked,
         formClass: editor.fields,
         fieldClass: (field) => (field.type === 'bool' ? editor.toggle : undefined),
-        render: (form, title, saving, formId, error) => (
+        render: (form, title, saving, formId, error, continueAdding) => (
           <EditorDrawer
             mobileDrawer={mobileDrawer}
             title={title}
@@ -144,18 +140,7 @@ export function CatalogEditor({
             saving={saving}
             error={error}
             formId={formId}
-            footerStart={
-              canContinue && (
-                <Checkbox
-                  styles={{ icon: { borderRadius: 0 } }}
-                  checked={checked}
-                  disabled={saving}
-                  onChange={(event) => setChecked(event.target.checked)}
-                >
-                  保存后继续新增
-                </Checkbox>
-              )
-            }
+            footerStart={continueAdding}
           >
             {form}
           </EditorDrawer>

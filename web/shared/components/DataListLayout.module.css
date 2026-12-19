@@ -32,6 +32,17 @@
   overflow: clip;
 }
 
+@media (min-width: 768px) {
+  :global(:root[data-theme='light']) .container > .controlsPanel,
+  :global(:root[data-theme='light']) .container > .tablePanel {
+    border-radius: 0;
+  }
+  :global(:root[data-theme='light']) .container > .controlsPanel {
+    background: var(--app-surface);
+    border-bottom: 1px solid var(--app-divider);
+  }
+}
+
 .tableContents {
   display: flex;
   flex: 1 1 0;

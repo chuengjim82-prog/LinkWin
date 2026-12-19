@@ -15,10 +15,10 @@ public partial class Serv2TypeController : ControllerBase
     public Serv2TypeController(IServ2TypeService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<Serv2TypeDto>> Page([FromQuery] Serv2TypeQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<Serv2TypeDto>> Page([FromQuery] Serv2TypeQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<Serv2TypeDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<Serv2TypeDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] Serv2TypeCreateDto dto) => _svc.CreateAsync(dto);

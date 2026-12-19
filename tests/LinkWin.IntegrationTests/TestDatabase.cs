@@ -1,0 +1,98 @@
+using System.Text.RegularExpressions;
+using LinkWin.Ent.Bzss.Base;
+using LinkWin.Ent.File;
+using LinkWin.Ent.Logs;
+using LinkWin.Repository;
+using LinkWin.Serv.File;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+
+namespace LinkWin.IntegrationTests;
+
+public sealed class SqlFactAttribute : FactAttribute
+{
+    internal static bool Enabled => Environment.GetEnvironmentVariable("LINKWIN_SQL_TESTS") == "1";
+
+    public SqlFactAttribute()
+    {
+        if (!Enabled) Skip = "设置 LINKWIN_SQL_TESTS=1 后使用本机独立 SQL Server 测试库";
+    }
+}
+
+[CollectionDefinition(nameof(TestDatabase))]
+public sealed class SqlCollection : ICollectionFixture<TestDatabase>;
+
+public sealed class TestUser : ICurrentUser, ICurrentOperator
+{
+    public long UserId => 1;
+    public string UserNic => "tester";
+    public IReadOnlyList<string> Permissions => [];
+    public bool IsAuthenticated => true;
+}
+
+public sealed class TestDatabase : IAsyncLifetime
+{
+    // Never load an API configuration or accept a database name from the environment.
+    private const string Local = "Server=.;Integrated Security=true;TrustServerCertificate=true;Pooling=false;Connect Timeout=5;";
+    private readonly string name = "LinkWinTests_" + Guid.NewGuid().ToString("N");
+    private bool created;
+    private string Connection => Local + "Database=" + name;
+    public IFreeSql Orm { get; private set; } = null!;
+    public TestUser User { get; } = new();
+    public IConfiguration Config => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Db:Bzss"] = Connection,
+        ["SeaOrders:Approvers:0"] = User.UserId.ToString()
+    }).Build();
+
+    public async Task InitializeAsync()
+    {
+        if (!SqlFactAttribute.Enabled) return;
+        await Execute(Local + "Database=master", $"CREATE DATABASE [{name}]");
+        created = true;
+        try
+        {
+            Orm = FreeSqlFactory.Create(Connection, "tests", false);
+            Orm.CodeFirst.SyncStructure(typeof(Bucket), typeof(FileArea), typeof(FileForm), typeof(UploadSession),
+                typeof(UploadChunk), typeof(ConsigneeNo), typeof(LoginLog));
+            await Sql(Script("FileMaintenance.sql"));
+            await Sql(Script("FileMaintenance.sql"));
+            await Sql(Script("Fixtures.sql"));
+
+            // Run the repository's SQLCMD schema and view, keeping the database guard in place.
+            var schema = Script("OrderSchema.sql").Replace(":ON ERROR EXIT", "")
+                .Replace("DB_NAME() <> N'LinkWinBzss'", $"DB_NAME() <> N'{name}'")
+                .Replace(":r doc/sql/vw_Order_BaseInfoHy.sql", Script("vw_Order_BaseInfoHy.sql"));
+            await Sql(schema);
+        }
+        catch
+        {
+            await DisposeAsync();
+            throw;
+        }
+    }
+
+    private static string Script(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sql", file));
+
+    public Task Sql(string sql) => Execute(Connection, sql);
+
+    private static async Task Execute(string connection, string sql)
+    {
+        await using var db = new SqlConnection(connection);
+        await db.OpenAsync();
+        foreach (var batch in Regex.Split(sql, @"(?im)^[ \t]*GO[ \t]*\r?$"))
+        {
+            if (string.IsNullOrWhiteSpace(batch)) continue;
+            await using var command = new SqlCommand(batch, db);
+            await command.ExecuteNonQueryAsync();
+        }
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (!created) return;
+        Orm?.Dispose();
+        await Execute(Local + "Database=master", $"DROP DATABASE [{name}]");
+        created = false;
+    }
+}

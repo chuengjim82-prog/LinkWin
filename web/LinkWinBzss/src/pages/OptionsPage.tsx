@@ -100,6 +100,13 @@ function useOptionPages() {
   return {
     kind,
     edit,
+    continueAdding: () => {
+      if (edit !== 'new') {
+        const next = new URLSearchParams(params)
+        next.set('edit', 'new')
+        setParams(next, { replace: true, state })
+      }
+    },
     openItems,
     openEditor,
     back,
@@ -331,7 +338,7 @@ export function OptionsPage() {
   const navigate = useNavigate()
   const [types, setTypes] = useState<OptionType[]>([])
 
-  const { kind, edit, openItems, back, initial } = useOptionPages()
+  const { kind, edit, openItems, back, initial, continueAdding } = useOptionPages()
   const [query, setQuery] = useState(kind ? initialQuery : initial)
   const desktop = useEditorDrawer()
 
@@ -416,8 +423,9 @@ export function OptionsPage() {
           resource={optionKinds}
           editing={editing}
           onCancel={back}
-          onSaved={(id, body) => {
-            back()
+          onSaved={(id, body, keepAdding) => {
+            if (keepAdding) continueAdding()
+            else back()
             const { kindCode, nameCn, sortIdx } = body
             if (
               !Number.isSafeInteger(id) ||
@@ -474,7 +482,7 @@ function ItemPanel({
 }) {
   const navigate = useNavigate()
   const desktop = useEditorDrawer()
-  const { edit, back, initial } = useOptionPages()
+  const { edit, back, initial, continueAdding } = useOptionPages()
   const kindId = type.id
   const [{ query, background }, setRequest] = useState({ query: initial, background: false })
   const setQuery = (next: Query) => setRequest({ query: next, background: false })
@@ -540,9 +548,12 @@ function ItemPanel({
               .join(' · ')
           }))}
           onCancel={back}
-          onSaved={(id, body) => {
+          onSaved={(id, body, keepAdding) => {
             if (typeof body.kindId === 'number' && body.kindId !== kindId) {
-              locate(body.kindId)
+              if (keepAdding) {
+                continueAdding()
+                setRequest({ query: { ...query }, background: true })
+              } else locate(body.kindId)
               return
             }
             const { itemCode, nameCn, sortIndex } = body
@@ -555,7 +566,8 @@ function ItemPanel({
             const next = row && servicePageAfterSave(data, query, editing, row)
             if (next) setData(next)
             else setRequest({ query: { ...query }, background: true })
-            back()
+            if (keepAdding) continueAdding()
+            else back()
           }}
         />
       )

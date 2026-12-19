@@ -71,7 +71,8 @@ export const states: Record<number, string> = {
 }
 export const actions: Record<string, string> = {
   create: '新增海运订单',
-  edit: '编辑委托',
+  edit: '编辑订单',
+  saveOrder: '保存订单',
   bill: '提单信息',
   invoice: '商业发票',
   goods: '商品明细',
@@ -393,4 +394,16 @@ export function format(r: Row, k: string, o: Options, d?: Detail): string {
   if (typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v))
     return v.replace('T', ' ').slice(0, k.endsWith('Date') || k === 'LastReturnDay' ? 10 : 16)
   return String(v)
+}
+
+export function newRequestId() {
+  return (
+    crypto.randomUUID?.() ??
+    'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) =>
+      (
+        (crypto.getRandomValues(new Uint8Array(1))[0] & (c === 'x' ? 15 : 3)) |
+        (c === 'x' ? 0 : 8)
+      ).toString(16)
+    )
+  )
 }

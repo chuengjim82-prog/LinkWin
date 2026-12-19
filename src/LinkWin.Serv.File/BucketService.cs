@@ -7,9 +7,9 @@ namespace LinkWin.Serv.File;
 
 public interface IBucketService
 {
-    Task<BucketDto?> GetAsync(int id);
-    Task<List<BucketDto>> ListAsync();
-    Task<PagedResult<BucketDto>> PageAsync(PagedQuery query);
+    Task<BucketDto?> GetAsync(int id, CancellationToken ct = default);
+    Task<List<BucketDto>> ListAsync(CancellationToken ct = default);
+    Task<PagedResult<BucketDto>> PageAsync(PagedQuery query, CancellationToken ct = default);
     Task<int> CreateAsync(BucketSaveDto dto);
     Task UpdateAsync(int id, BucketSaveDto dto);
     Task DeactivateAsync(int id);
@@ -28,19 +28,19 @@ public class BucketService : IBucketService
         _operator = current;
     }
 
-    public async Task<BucketDto?> GetAsync(int id)
+    public async Task<BucketDto?> GetAsync(int id, CancellationToken ct = default)
     {
-        var entity = await _repo.GetAsync<Bucket>(id);
+        var entity = await _repo.GetAsync<Bucket>(id, ct);
         return entity == null ? null : Map(entity);
     }
 
-    public async Task<List<BucketDto>> ListAsync()
+    public async Task<List<BucketDto>> ListAsync(CancellationToken ct = default)
     {
-        var items = await _repo.Select<Bucket>().Where(x => x.IsDeleted != true).OrderBy(x => x.SortIndex).OrderBy(x => x.Id).ToListAsync();
+        var items = await _repo.Select<Bucket>().Where(x => x.IsDeleted != true).OrderBy(x => x.SortIndex).OrderBy(x => x.Id).ToListAsync(ct);
         return items.Select(Map).ToList();
     }
 
-    public async Task<PagedResult<BucketDto>> PageAsync(PagedQuery query)
+    public async Task<PagedResult<BucketDto>> PageAsync(PagedQuery query, CancellationToken ct = default)
     {
         var select = _repo.Select<Bucket>().Where(x => x.IsDeleted != true);
         var keyword = query.Keyword?.Trim();
@@ -61,8 +61,8 @@ public class BucketService : IBucketService
                 (matchTencent && x.BucketKind == "Tencent"));
         }
 
-        var total = await select.CountAsync();
-        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(query.Page, query.Size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(query.Page, query.Size).ToListAsync(ct);
         return new PagedResult<BucketDto> { Total = total, Items = items.Select(Map).ToList() };
     }
 
@@ -91,7 +91,7 @@ public class BucketService : IBucketService
 
     public async Task UpdateAsync(int id, BucketSaveDto dto)
     {
-        var entity = await _repo.GetAsync<Bucket>(id) ?? throw new BusinessException("存储桶不存在", 404);
+        var entity = await _repo.GetAsync<Bucket>(id) ?? throw new BusinessException("存储桶不存在", ApiCodes.NotFound);
         var name = RequireName(dto.BucketName);
         var kind = RequireKind(dto.BucketKind);
         var duplicated = await _repo.Select<Bucket>()
@@ -110,8 +110,8 @@ public class BucketService : IBucketService
 
     public async Task DeactivateAsync(int id)
     {
-        var entity = await _repo.GetAsync<Bucket>(id) ?? throw new BusinessException("存储桶不存在", 404);
-        if (entity.IsDeleted == true) throw new BusinessException("存储桶已删除", 404);
+        var entity = await _repo.GetAsync<Bucket>(id) ?? throw new BusinessException("存储桶不存在", ApiCodes.NotFound);
+        if (entity.IsDeleted == true) throw new BusinessException("存储桶已删除", ApiCodes.NotFound);
         entity.IsActived = false;
         StampUpdate(entity);
         await _repo.UpdateAsync(entity);
@@ -119,7 +119,7 @@ public class BucketService : IBucketService
 
     public async Task SoftDeleteAsync(int id)
     {
-        var entity = await _repo.GetAsync<Bucket>(id) ?? throw new BusinessException("存储桶不存在", 404);
+        var entity = await _repo.GetAsync<Bucket>(id) ?? throw new BusinessException("存储桶不存在", ApiCodes.NotFound);
         StampDelete(entity);
         await _repo.UpdateAsync(entity);
     }
@@ -132,7 +132,7 @@ public class BucketService : IBucketService
             .AnyAsync();
         if (used) throw new BusinessException("存储桶下仍有文件，不能物理删除");
         var rows = await _repo.DeleteAsync<Bucket>(id);
-        if (rows == 0) throw new BusinessException("存储桶不存在", 404);
+        if (rows == 0) throw new BusinessException("存储桶不存在", ApiCodes.NotFound);
     }
 
     public static string RequireName(string? name)

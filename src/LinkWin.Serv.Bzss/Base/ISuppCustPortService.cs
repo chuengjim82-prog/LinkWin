@@ -6,5 +6,5 @@ namespace LinkWin.Serv.Bzss.Base;
 
 public interface ISuppCustPortService : IService
 {
-    Task<PagedResult<SuppCustPortDto>> PageAsync(SuppCustPortQueryDto q);
+    Task<PagedResult<SuppCustPortDto>> PageAsync(SuppCustPortQueryDto q, CancellationToken ct = default);
 }

@@ -13,20 +13,16 @@ public partial class ConsigneeNoService : IConsigneeNoService
 
     public ConsigneeNoService(IConsigneeNoRepository repo) => _repo = repo;
 
-    public async Task<ConsigneeNoDto?> GetAsync(long id)
+    public async Task<ConsigneeNoDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var entity = await _repo.GetAsync(id);
-        if (entity == null) return null;
-        var dto = entity.Adapt<ConsigneeNoDto>();
-        await FillNamesAsync([dto]);
-        return dto;
+        var row = await _repo.GetWithNamesAsync(id, ct);
+        return row == null ? null : Map(row);
     }
 
-    public async Task<PagedResult<ConsigneeNoDto>> PageAsync(ConsigneeNoQueryDto q)
+    public async Task<PagedResult<ConsigneeNoDto>> PageAsync(ConsigneeNoQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
-        var dtos = items.Adapt<List<ConsigneeNoDto>>();
-        await FillNamesAsync(dtos);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
+        var dtos = items.Select(Map).ToList();
         return new PagedResult<ConsigneeNoDto> { Total = total, Items = dtos };
     }
 
@@ -39,7 +35,7 @@ public partial class ConsigneeNoService : IConsigneeNoService
 
     public async Task UpdateAsync(long id, ConsigneeNoUpdateDto dto)
     {
-        var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(entity);
         var fileId = entity.FormFileId;
         var fileNameO = entity.FileNameO;
@@ -57,7 +53,7 @@ public partial class ConsigneeNoService : IConsigneeNoService
 
     public async Task BindFileAsync(long id, ConsigneeFileBindDto dto)
     {
-        var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(entity);
         if (dto.FormFileId <= 0)
         {
@@ -74,15 +70,12 @@ public partial class ConsigneeNoService : IConsigneeNoService
         await _repo.UpdateAsync(entity, before);
     }
 
-    async Task FillNamesAsync(List<ConsigneeNoDto> items)
+    private static ConsigneeNoDto Map(ConsigneeNoRow row)
     {
-        var consignees = await _repo.ConsigneeNamesAsync(items.Select(x => x.ConsigneeId).Distinct().ToList());
-        var ports = await _repo.CustPortNamesAsync(items.Select(x => x.CustPortId).Distinct().ToList());
-        foreach (var item in items)
-        {
-            item.ConsigneeName = consignees.GetValueOrDefault(item.ConsigneeId);
-            item.CustPortName = ports.GetValueOrDefault(item.CustPortId);
-        }
+        var dto = row.Entity.Adapt<ConsigneeNoDto>();
+        dto.ConsigneeName = row.ConsigneeName;
+        dto.CustPortName = row.CustPortName;
+        return dto;
     }
 
     static void ApplyTexts(ConsigneeNo entity)

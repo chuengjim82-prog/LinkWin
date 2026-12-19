@@ -6,8 +6,8 @@ namespace LinkWin.Serv.Base.Auth;
 
 public partial interface ICrudMenuService : IService
 {
-    Task<CrudMenuDto?> GetAsync(long id);
-    Task<PagedResult<CrudMenuDto>> PageAsync(CrudMenuQueryDto q);
+    Task<CrudMenuDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<PagedResult<CrudMenuDto>> PageAsync(CrudMenuQueryDto q, CancellationToken ct = default);
     Task<long> CreateAsync(CrudMenuCreateDto dto);
     Task UpdateAsync(long id, CrudMenuUpdateDto dto);
     Task DeleteAsync(long id);

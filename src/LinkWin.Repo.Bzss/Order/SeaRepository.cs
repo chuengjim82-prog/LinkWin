@@ -18,10 +18,10 @@ public sealed class SeaRepository(IConfiguration config, ICurrentUser user) : IA
     readonly SqlConnection connection = new(DatabaseServiceCollectionExtensions.ResolveConnection(config, DbKeys.Bzss));
     SqlTransaction? transaction;
 
-    public async Task<T> Run<T>(Func<Task<T>> work)
+    public async Task<T> RunTransactionAsync<T>(Func<Task<T>> work, CancellationToken ct = default)
     {
-        await connection.OpenAsync();
-        await using var tx = (SqlTransaction)await connection.BeginTransactionAsync();
+        if (connection.State != ConnectionState.Open) await connection.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await connection.BeginTransactionAsync(ct);
         transaction = tx;
         try
         {
@@ -33,13 +33,16 @@ public sealed class SeaRepository(IConfiguration config, ICurrentUser user) : IA
         {
             throw new BusinessException(ex.Number is 2601 or 2627 ? "编号重复，请刷新后核对" : "请检查字段长度、格式和关联数据");
         }
+        finally
+        {
+            transaction = null;
+        }
     }
 
     public ValueTask DisposeAsync() => connection.DisposeAsync();
 
-    public async Task<List<Row>> Query(string sql, object? args = null)
+    private static void Bind(SqlCommand cmd, object? args)
     {
-        await using var cmd = new SqlCommand(sql, connection, transaction);
         if (args != null)
         {
             var values = args as Row ?? new Row();
@@ -47,13 +50,45 @@ public sealed class SeaRepository(IConfiguration config, ICurrentUser user) : IA
                 foreach (var p in args.GetType().GetProperties()) values[p.Name] = p.GetValue(args);
             foreach (var pair in values) cmd.Parameters.AddWithValue("@" + pair.Key, pair.Value ?? DBNull.Value);
         }
+    }
+
+    public async Task<List<Row>> Query(string sql, object? args = null)
+    {
+        await using var cmd = new SqlCommand(sql, connection, transaction);
+        Bind(cmd, args);
         await using var reader = await cmd.ExecuteReaderAsync();
+        return await ReadRowsAsync(reader, CancellationToken.None);
+    }
+
+    // Each statement returns one named result set. The entire batch shares one parameter list.
+    public async Task<Dictionary<string, List<Row>>> ReadBatchAsync(
+        object? args, CancellationToken ct, params (string Name, string Sql)[] queries)
+    {
+        if (connection.State != ConnectionState.Open) await connection.OpenAsync(ct);
+        var sql = string.Join(";\n", queries.Select(q => q.Sql));
+        await using var cmd = new SqlCommand(sql, connection, transaction);
+        Bind(cmd, args);
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        var results = new Dictionary<string, List<Row>>(queries.Length);
+        foreach (var (name, _) in queries)
+        {
+            if (results.Count != 0 && !await reader.NextResultAsync(ct))
+                throw new InvalidOperationException($"海运查询缺少结果集 {name}");
+            results.Add(name, await ReadRowsAsync(reader, ct));
+        }
+        if (await reader.NextResultAsync(ct)) throw new InvalidOperationException("海运查询返回了多余的结果集");
+        return results;
+    }
+
+    private static async Task<List<Row>> ReadRowsAsync(SqlDataReader reader, CancellationToken ct)
+    {
+        var names = Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToArray();
         var rows = new List<Row>();
-        while (await reader.ReadAsync())
+        while (await reader.ReadAsync(ct))
         {
             var row = new Row();
             for (var i = 0; i < reader.FieldCount; i++)
-                row[reader.GetName(i)] = reader.IsDBNull(i) ? null :
+                row[names[i]] = reader.IsDBNull(i) ? null :
                     reader.GetValue(i) is byte[] bytes ? Convert.ToBase64String(bytes) : reader.GetValue(i);
             rows.Add(row);
         }

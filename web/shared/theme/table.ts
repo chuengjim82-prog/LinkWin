@@ -1,5 +1,5 @@
 export const lightTableColors = {
-  tableHeader: '#edf2fa',
+  tableHeader: '#f2f4f8',
   tableHeading: '#606a7a',
   tableHeaderSplit: '#dde3ec'
 }

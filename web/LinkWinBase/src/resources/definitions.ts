@@ -73,6 +73,7 @@ export const userResource = {
   path: '/auth/users',
   title: '用户',
   api: api.userApi,
+  relations: { languageName: (row) => row.languageName },
   readOnlyReason: (row) =>
     row.userName.trim().toLowerCase() === 'admin' ? 'admin 用户不可编辑或删除' : undefined,
   load: (page, size, keyword) => api.userApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
@@ -106,6 +107,18 @@ export const userResource = {
       '邮箱',
       { kind: 'string', required: true, table: true },
       (row) => row.email
+    ),
+    userFields.form(
+      'language',
+      '默认语言',
+      {
+        kind: 'number',
+        numberKind: 'safeInteger',
+        formControl: 'language',
+        nullable: true,
+        table: true
+      },
+      (row) => row.language
     ),
     userFields.form('isAdmin', '管理员', { kind: 'bool', table: true }, (row) => row.isAdmin),
     userFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),

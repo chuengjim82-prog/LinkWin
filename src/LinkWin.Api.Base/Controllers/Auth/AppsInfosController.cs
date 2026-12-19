@@ -15,10 +15,10 @@ public partial class AppsInfosController : ControllerBase
     public AppsInfosController(IAppsInfoService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<AppsInfoDto>> Page([FromQuery] AppsInfoQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<AppsInfoDto>> Page([FromQuery] AppsInfoQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<AppsInfoDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<AppsInfoDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] AppsInfoCreateDto dto) => _svc.CreateAsync(dto);

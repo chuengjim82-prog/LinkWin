@@ -14,15 +14,15 @@ public partial class ServicesViewService : IServicesViewService
         _repo = repo;
     }
 
-    public async Task<ServicesViewDto?> GetAsync(long id)
+    public async Task<ServicesViewDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<ServicesViewDto>();
     }
 
-    public async Task<PagedResult<ServicesViewDto>> PageAsync(ServicesQueryDto q)
+    public async Task<PagedResult<ServicesViewDto>> PageAsync(ServicesQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServItemId, q.ServNameId);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServItemId, q.ServNameId, ct);
         return new PagedResult<ServicesViewDto>
         {
             Total = total,

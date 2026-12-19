@@ -1,6 +1,7 @@
 import { Alert, Button, Drawer } from 'antd'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import styles from './EditorDrawer.module.css'
+import useLanguage from '../i18n/useLanguage'
 import useEditorDrawer from './useEditorDrawer'
 
 export type EditorDrawerProps = {
@@ -32,6 +33,7 @@ export default function EditorDrawer({
   footerStart,
   error
 }: EditorDrawerProps) {
+  const { rtl, label } = useLanguage()
   const desktop = useEditorDrawer()
   const back = () => {
     if (!saving) onCancel()
@@ -40,7 +42,7 @@ export default function EditorDrawer({
     submit ??
     (formId && (
       <Button type="primary" htmlType="submit" form={formId} loading={saving}>
-        保存
+        {label('Save')}
       </Button>
     ))
   const actions = primary && (
@@ -48,7 +50,7 @@ export default function EditorDrawer({
       {error && <Alert type="error" title={error} />}
       {footerStart && <div className={styles.footerStart}>{footerStart}</div>}
       <Button disabled={saving} onClick={back}>
-        取消
+        {label('Cancel')}
       </Button>
       {primary}
     </footer>
@@ -58,7 +60,7 @@ export default function EditorDrawer({
     return (
       <Drawer
         open
-        placement="right"
+        placement={rtl ? 'left' : 'right'}
         size={desktop ? width : '100%'}
         title={<h1 className={styles.drawerTitle}>{title}</h1>}
         closable={{ placement: 'end', disabled: saving }}
@@ -84,7 +86,7 @@ export default function EditorDrawer({
           onClick={back}
           icon={<ArrowLeftOutlined aria-hidden />}
         >
-          返回
+          {label('Back')}
         </Button>
         <h1>{title}</h1>
       </header>

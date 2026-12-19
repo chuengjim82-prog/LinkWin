@@ -16,15 +16,15 @@ public partial class FeeItemService : IFeeItemService
         _repo = repo;
     }
 
-    public async Task<FeeItemDto?> GetAsync(long id)
+    public async Task<FeeItemDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<FeeItemDto>();
     }
 
-    public async Task<PagedResult<FeeItemDto>> PageAsync(FeeItemQueryDto q)
+    public async Task<PagedResult<FeeItemDto>> PageAsync(FeeItemQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
         return new PagedResult<FeeItemDto>
         {
             Total = total,
@@ -37,7 +37,7 @@ public partial class FeeItemService : IFeeItemService
 
     public async Task UpdateAsync(long id, FeeItemUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;

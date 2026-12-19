@@ -15,8 +15,8 @@ public partial class Serv4ItemCostViewController : ControllerBase
     public Serv4ItemCostViewController(IServ4ItemCostViewService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<Serv4ItemCostViewDto>> Page([FromQuery] Serv4ItemCostQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<Serv4ItemCostViewDto>> Page([FromQuery] Serv4ItemCostQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<Serv4ItemCostViewDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<Serv4ItemCostViewDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 }

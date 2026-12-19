@@ -6,6 +6,6 @@ namespace LinkWin.Serv.Bzss.Base;
 
 public partial interface IServ2TypeViewService : IService
 {
-    Task<Serv2TypeViewDto?> GetAsync(long id);
-    Task<PagedResult<Serv2TypeViewDto>> PageAsync(PagedQuery q);
+    Task<Serv2TypeViewDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<PagedResult<Serv2TypeViewDto>> PageAsync(PagedQuery q, CancellationToken ct = default);
 }

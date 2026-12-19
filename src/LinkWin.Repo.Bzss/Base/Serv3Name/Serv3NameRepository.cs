@@ -16,7 +16,7 @@ public partial class Serv3NameRepository : RepositoryBase<Serv3Name>, IServ3Name
     public Task<bool> HasCompositionAsync(long id) =>
         Fsql.Select<Services>().AnyAsync(x => !x.IsDeleted && x.ServNameId == id);
 
-    public Task<Serv3Name?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<Serv3Name?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(Serv3Name entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Serv3Name entity, Serv3Name? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
@@ -40,7 +40,7 @@ public partial class Serv3NameRepository : RepositoryBase<Serv3Name>, IServ3Name
             product.UpdateTime = now;
             if (await Fsql.Update<Serv3Name>().WithTransaction(tx).SetSource(product)
                 .Where(x => !x.IsDeleted).ExecuteAffrowsAsync() != 1)
-                throw new BusinessException("产品服务不存在", 404);
+                throw new BusinessException("产品服务不存在", ApiCodes.NotFound);
         }
 
         var recordChanges = await SavePartsAsync(tx, product, ids, appendOnly: false);
@@ -56,7 +56,7 @@ public partial class Serv3NameRepository : RepositoryBase<Serv3Name>, IServ3Name
         var tx = unit.GetOrBeginTransaction();
         var product = await Fsql.Select<Serv3Name>().WithTransaction(tx)
             .Where(x => x.Id == productId && !x.IsDeleted).ForUpdate().FirstAsync()
-            ?? throw new BusinessException("产品服务不存在", 404);
+            ?? throw new BusinessException("产品服务不存在", ApiCodes.NotFound);
         if (!await Fsql.Select<Serv1Kind>().WithTransaction(tx)
             .AnyAsync(x => x.Id == product.ServKindId && !x.IsDeleted && x.IsActived))
             throw new BusinessException("业务类型不可用");
@@ -130,7 +130,7 @@ public partial class Serv3NameRepository : RepositoryBase<Serv3Name>, IServ3Name
         };
     }
 
-    public async Task<(long total, List<Serv3Name> items)> PageAsync(int page, int size, string? keyword, long? servKindId)
+    public async Task<(long total, List<Serv3Name> items)> PageAsync(int page, int size, string? keyword, long? servKindId, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (servKindId is long id)
@@ -144,8 +144,8 @@ public partial class Serv3NameRepository : RepositoryBase<Serv3Name>, IServ3Name
                 (x.NameCn != null && x.NameCn.Contains(kw)) ||
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 }

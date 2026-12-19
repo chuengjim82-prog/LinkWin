@@ -4,7 +4,7 @@ namespace LinkWin.Repo.Bzss.FinsCg;
 
 public partial interface IBjInfoRepository
 {
-    Task<(long total, List<BjInfo> items)> SearchAsync(int page, int size, BjInfoSearchFilter filter);
+    Task<(long total, List<BjInfo> items)> SearchAsync(int page, int size, BjInfoSearchFilter filter, CancellationToken ct = default);
 }
 
 /// <summary>已校验的采购报价查询条件。日期下界包含，上界不包含。</summary>

@@ -1,0 +1,24 @@
+.footer {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.footer > div {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 8px;
+}
+.footer > div > button + button {
+  margin-inline-start: 0;
+}
+@media (max-width: 390px) {
+  .footer > div {
+    width: 100%;
+  }
+  .footer > div button {
+    flex: 1;
+  }
+}

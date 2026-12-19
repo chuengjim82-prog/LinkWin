@@ -6,7 +6,7 @@ namespace LinkWin.Repo.Bzss.FinsXs;
 
 public partial class BjInfoRepository
 {
-    public async Task<(long total, List<BjInfo> items)> SearchAsync(int page, int size, BjInfoSearchFilter filter)
+    public async Task<(long total, List<BjInfo> items)> SearchAsync(int page, int size, BjInfoSearchFilter filter, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
 
@@ -53,9 +53,9 @@ public partial class BjInfoRepository
         if (filter.ValidBefore is DateTime validBefore)
             select = select.Where(x => x.BegDate < validBefore);
 
-        var total = await select.CountAsync();
+        var total = await select.CountAsync(ct);
         var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id)
-            .Page(page, size).ToListAsync();
+            .Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 }

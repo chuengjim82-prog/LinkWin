@@ -11,17 +11,17 @@ namespace LinkWin.Api.Base.Controllers.Logs;
 public sealed class LogDashboardController(LogService logs) : ControllerBase
 {
     [HttpGet]
-    public Task<LogDashboard> Get([FromQuery] DashboardQuery query) => logs.Dashboard(query);
+    public Task<LogDashboard> Get([FromQuery] DashboardQuery query) => logs.Dashboard(query, HttpContext.RequestAborted);
 }
 
 [ApiController, Authorize(Policy = "LogsAdmin"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public abstract class LogsController<T>(LogService logs) : ControllerBase where T : LogEntry
 {
     [HttpGet]
-    public Task<PagedResult<LogSummary>> Page([FromQuery] LogQuery query) => logs.List<T>(query);
+    public Task<PagedResult<LogSummary>> Page([FromQuery] LogQuery query) => logs.List<T>(query, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<T> Detail(long id) => logs.Detail<T>(id);
+    public Task<T> Detail(long id) => logs.Detail<T>(id, HttpContext.RequestAborted);
 }
 
 [Route("api/logs/login")]

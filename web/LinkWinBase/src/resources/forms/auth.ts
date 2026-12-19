@@ -43,6 +43,7 @@ import type {
 
 /** Auth 编辑状态与传输 DTO 分离，数字字段允许暂时清空。 */
 export interface UserForm {
+  language: number | null
   appIds?: number[]
   userName: string
   nickName: string
@@ -57,6 +58,7 @@ export interface UserForm {
 
 export function userToForm(row?: UserDto): UserForm {
   return {
+    language: row?.language ?? null,
     userName: row?.userName ?? '',
     nickName: row?.nickName ?? '',
     password: '',
@@ -72,6 +74,7 @@ export function userToForm(row?: UserDto): UserForm {
 export function userToCreate(values: UserForm): UserCreateDto {
   return {
     ...(values.appIds !== undefined ? { appIds: values.appIds } : {}),
+    language: nullableNumber(values.language, '默认语言'),
     userName: values.userName,
     nickName: values.nickName,
     password: values.password,
@@ -87,6 +90,7 @@ export function userToCreate(values: UserForm): UserCreateDto {
 export function userToUpdate(values: UserForm): UserUpdateDto {
   return {
     ...(values.appIds !== undefined ? { appIds: values.appIds } : {}),
+    language: nullableNumber(values.language, '默认语言'),
     userName: values.userName,
     nickName: values.nickName,
     ...(values.password ? { password: values.password } : {}),

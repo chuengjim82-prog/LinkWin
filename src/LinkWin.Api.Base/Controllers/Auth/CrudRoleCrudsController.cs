@@ -15,10 +15,10 @@ public partial class CrudRoleCrudsController : ControllerBase
     public CrudRoleCrudsController(ICrudRoleCrudService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<CrudRoleCrudDto>> Page([FromQuery] CrudRoleCrudQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<CrudRoleCrudDto>> Page([FromQuery] CrudRoleCrudQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<CrudRoleCrudDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<CrudRoleCrudDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] CrudRoleCrudCreateDto dto) => _svc.CreateAsync(dto);

@@ -12,12 +12,12 @@ public partial class Serv4ItemAttnRepository : RepositoryBase<Serv4ItemAttn>, IS
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Serv4ItemAttn?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<Serv4ItemAttn?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(Serv4ItemAttn entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Serv4ItemAttn entity, Serv4ItemAttn? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<Serv4ItemAttn> items)> PageAsync(int page, int size, string? keyword, long? servItemId)
+    public async Task<(long total, List<Serv4ItemAttn> items)> PageAsync(int page, int size, string? keyword, long? servItemId, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (servItemId is long id)
@@ -32,8 +32,8 @@ public partial class Serv4ItemAttnRepository : RepositoryBase<Serv4ItemAttn>, IS
                 (x.FileType != null && x.FileType.Contains(kw)) ||
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 }

@@ -1,0 +1,141 @@
+.editor {
+  background: var(--app-surface);
+  color: var(--app-text);
+  min-height: 100%;
+  container-type: inline-size;
+  --pad: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.top,
+.footer {
+  position: sticky;
+  background: var(--app-surface);
+  z-index: 5;
+  padding-inline: var(--pad);
+}
+.top {
+  top: 0;
+  padding-top: 12px;
+}
+.bar,
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  color: var(--app-text-secondary);
+}
+.bar strong {
+  color: var(--app-text);
+  font-size: 16px;
+}
+.top .bar {
+  margin-bottom: 10px;
+}
+.editor .top > div:last-child {
+  padding-bottom: 0;
+}
+.group {
+  padding: 18px var(--pad) 0;
+}
+.group h3 {
+  font-size: 15px;
+  border-left: 3px solid var(--app-primary);
+  padding-left: 8px;
+  margin: 0 0 14px;
+  line-height: 18px;
+}
+.grid,
+.more,
+.cardFields {
+  display: grid;
+  gap: 12px 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.more,
+.cardFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grid :global(.ant-form-item),
+.more :global(.ant-form-item),
+.cardFields :global(.ant-form-item) {
+  margin: 0;
+  min-width: 0;
+}
+.wide,
+.cardFields > div:first-child {
+  grid-column: 1/-1;
+}
+.card {
+  width: 100%;
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 0 auto;
+}
+.strip {
+  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
+  padding: 12px var(--pad);
+}
+.footer {
+  bottom: 0;
+  border-top: 1px solid var(--app-border);
+  padding-block: 12px;
+  margin-top: 20px;
+  display: grid;
+  gap: 8px;
+}
+@container (max-width:850px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:540px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .top,
+  .footer,
+  .group,
+  .strip {
+    --pad: 10px;
+  }
+  .bar {
+    font-size: 13px;
+  }
+  .footer .bar > div:last-child {
+    margin-left: auto;
+  }
+  .top {
+    position: static;
+  }
+}
+@media (max-width: 520px) {
+  .more {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 767px) {
+  .list {
+    flex: none;
+  }
+}
+@container (max-width:540px) {
+  .editor .top [role='group'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .editor .top [role='group'] button {
+    flex: 1 0 28%;
+    min-height: 40px;
+  }
+}

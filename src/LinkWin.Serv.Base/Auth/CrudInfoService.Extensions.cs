@@ -19,7 +19,7 @@ public partial class CrudInfoService
         => _repo.WithHierarchyAsync(async session =>
         {
             var current = session.Items.FirstOrDefault(x => x.Id == id)
-                ?? throw new BusinessException("记录不存在", 404);
+                ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
             HierarchyRules.ValidateParent(session.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, null)),
                 id, dto.ParentId, null, false);
             dto.Adapt(current);

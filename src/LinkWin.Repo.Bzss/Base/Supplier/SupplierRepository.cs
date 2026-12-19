@@ -12,15 +12,16 @@ public partial class SupplierRepository : RepositoryBase<Supplier>, ISupplierRep
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Supplier?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<Supplier?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(Supplier entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Supplier entity, Supplier? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<Supplier> items)> PageAsync(int page, int size, string? keyword, long[]? ids = null)
+    public async Task<(long total, List<Supplier> items)> PageAsync(int page, int size, string? keyword, long[]? ids = null, string? suppType = null, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (ids is { Length: > 0 }) select = select.Where(x => ids.Contains(x.Id));
+        if (!string.IsNullOrEmpty(suppType)) select = select.Where(x => x.SuppType == suppType);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
@@ -36,8 +37,8 @@ public partial class SupplierRepository : RepositoryBase<Supplier>, ISupplierRep
                 (x.Address != null && x.Address.Contains(kw)) ||
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 }

@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Bzss.Base;
@@ -12,10 +13,10 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Consignee?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<Consignee?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<int> UpdateAsync(Consignee entity, Consignee? before = null) => UpdateEntityAsync(entity, before);
 
-    public async Task<(long total, List<Consignee> items)> PageAsync(int page, int size, string? keyword)
+    public async Task<(long total, List<Consignee> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -32,8 +33,8 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
                 (x.Address != null && x.Address.Contains(kw)) ||
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 
@@ -71,17 +72,18 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
         var tx = unit.GetOrBeginTransaction();
         var entity = await Fsql.Select<Consignee>().WithTransaction(tx)
             .Where(x => x.Id == id && !x.IsDeleted)
-            .FirstAsync();
+            .ForUpdate().FirstAsync();
         if (entity == null) return 0;
         var now = DateTime.UtcNow;
-        var files=await Fsql.Select<ConsigneeCr>().WithTransaction(tx).Where(x=>x.ConsigneeId==id && !x.IsDeleted).ToListAsync();
-        await Fsql.Update<Consignee>().WithTransaction(tx)
+        var files=await Fsql.Select<ConsigneeCr>().WithTransaction(tx).Where(x=>x.ConsigneeId==id && !x.IsDeleted).ForUpdate().ToListAsync();
+        var count = await Fsql.Update<Consignee>().WithTransaction(tx)
             .Set(x => x.IsDeleted, true)
             .Set(x => x.DeleterId, Current.UserId)
             .Set(x => x.DeleterNic, Current.UserNic)
             .Set(x => x.DeleteTime, now)
-            .Where(x => x.Id == id)
+            .Where(x => x.Id == id && !x.IsDeleted)
             .ExecuteAffrowsAsync();
+        if (count == 0) return 0;
         await Fsql.Update<ConsigneeCr>().WithTransaction(tx)
             .Set(x => x.IsDeleted, true)
             .Set(x => x.DeleterId, Current.UserId)
@@ -108,13 +110,13 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
         return 1;
     }
 
-    public Task<List<ConsigneeCr>> ListFilesAsync(IReadOnlyCollection<long> consigneeIds)
+    public Task<List<ConsigneeCr>> ListFilesAsync(IReadOnlyCollection<long> consigneeIds, CancellationToken ct = default)
     {
         if (consigneeIds.Count == 0) return Task.FromResult(new List<ConsigneeCr>());
         return Fsql.Select<ConsigneeCr>()
             .Where(x => !x.IsDeleted && x.ConsigneeId != null && consigneeIds.Contains(x.ConsigneeId.Value))
             .OrderBy(x => x.Id)
-            .ToListAsync();
+            .ToListAsync(ct);
     }
 
     public async Task<ConsigneeCr?> GetFileAsync(long id)
@@ -125,8 +127,10 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee>, IConsignee
         entity.UpdaterId = Current.UserId;
         entity.UpdaterNic = Current.UserNic;
         entity.UpdateTime = DateTime.UtcNow;
-        var before=await GetFileAsync(entity.Id);
-        if(await Fsql.Update<ConsigneeCr>().SetSource(entity).ExecuteAffrowsAsync()>0)
-            AuditChanges.Record(before,entity);
+        var before = await GetFileAsync(entity.Id);
+        var count = await Fsql.Update<ConsigneeCr>().SetSource(entity)
+            .Where(x => !x.IsDeleted).ExecuteAffrowsAsync();
+        if (count == 0) throw new BusinessException("文件记录不存在或已删除", ApiCodes.NotFound);
+        AuditChanges.Record(before, entity);
     }
 }

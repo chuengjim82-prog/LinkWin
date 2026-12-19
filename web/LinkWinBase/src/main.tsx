@@ -1,4 +1,7 @@
+import 'dayjs/locale/ar'
+import 'dayjs/locale/zh-cn'
 import { StrictMode } from 'react'
+import { sessionLanguage } from '@shared/sso'
 import { sso } from './sso'
 import { message } from 'antd'
 import { initializeSession, saveSession, SESSION_KEY, TOKEN_KEY, ACCOUNT_KEY } from './auth/session'
@@ -21,7 +24,11 @@ async function restore() {
   const session = await initializeSession()
   const login = await sso.start()
   if (login)
-    await saveSession({ userName: login.userName, nickName: login.nickName }, login.token, session)
+    await saveSession(
+      { userName: login.userName, nickName: login.nickName, ...sessionLanguage(login) },
+      login.token,
+      session
+    )
 }
 
 const appRoot = createRoot(root)

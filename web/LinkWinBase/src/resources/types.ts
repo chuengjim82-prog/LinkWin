@@ -9,7 +9,7 @@ export interface Entity {
 }
 type StringControl = 'httpMethod' | 'menuType'
 type NumberControl =
-  'department' | 'crudInfo' | 'app' | 'user' | 'crudRole' | 'dataRole' | 'crudInfoId'
+  'language' | 'department' | 'crudInfo' | 'app' | 'user' | 'crudRole' | 'dataRole' | 'crudInfoId'
 interface FieldOptionsBase {
   required?: boolean
   table?: boolean
@@ -108,6 +108,7 @@ export interface ResourceDef<E extends Entity, F extends object, C, U> {
   /** 查询栏提供应用下拉，选中后随查询一起筛选。 */
   queryApps?: boolean
   relations?: {
+    languageName?: (row: E) => string | null
     departmentId?: (row: E) => number | null
     appsId?: (row: E) => number | null
     userId?: (row: E) => number | null

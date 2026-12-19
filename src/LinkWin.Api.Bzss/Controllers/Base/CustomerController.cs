@@ -15,10 +15,10 @@ public partial class CustomerController : ControllerBase
     public CustomerController(ICustomerService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<CustomerDto>> Page([FromQuery] CustomerQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<CustomerDto>> Page([FromQuery] CustomerQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<CustomerDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<CustomerDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] CustomerCreateDto dto) => _svc.CreateAsync(dto);

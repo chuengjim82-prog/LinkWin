@@ -1,0 +1,259 @@
+import { useState } from 'react'
+import { Button, Form, Input, Select, Space, Switch, Tag, message } from 'antd'
+import ContinueAdding from '@shared/components/ContinueAdding'
+import EditorDrawer from '@shared/components/EditorDrawer'
+import FormSection from '@shared/components/FormSection'
+import DataList, { ListActions } from '@shared/components/DataList'
+import DataListLayout from '@shared/components/DataListLayout'
+import MultiLangInput from '@shared/components/MultiLangInput'
+import MultiLangText from '@shared/components/MultiLangText'
+import ThemeBoundary from '@shared/components/ThemeBoundary'
+import ThemeSwitch from '@shared/components/ThemeSwitch'
+import SystemSwitch from '@shared/components/SystemSwitch'
+import IconGlyph from '@/components/icons/IconGlyph'
+import IconPicker from '@/components/IconPicker'
+import RemoteEntitySelect from '@/components/RemoteEntitySelect'
+import DepartmentSelect from '@/components/DepartmentSelect'
+import UserSelect from '@/components/UserSelect'
+import PageErrorBoundary from '@/components/PageErrorBoundary'
+import type { PagedQuery } from '@/types/api'
+import styles from './index.module.css'
+
+const services = [
+  { id: 1, name: '清关', code: 'HYCG' },
+  { id: 2, name: '派送', code: 'HYPS' }
+]
+const reader = {
+  page: ({ keyword }: PagedQuery) => {
+    const items = services.filter((row) => row.name.includes(keyword ?? ''))
+    return Promise.resolve({ items, total: items.length })
+  },
+  detail: (id: number) => Promise.resolve(services.find((row) => row.id === id) ?? null)
+}
+const translations = { zh: '海运', en: 'Ocean freight', ar: 'الشحن البحري' }
+const cities = [
+  ['上海', '深圳'],
+  ['迪拜', '阿布扎比']
+]
+export default function Preview({ name }: { name: string }) {
+  const [checked, setChecked] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  const [id, setId] = useState<number | null>(null)
+  const [icon, setIcon] = useState('AppstoreOutlined')
+  const [country, setCountry] = useState(0)
+  const [language, setLanguage] = useState('zh')
+  const rows = services.filter((row) => row.name.includes(text))
+  const select = { value: id, onChange: setId }
+  const close = () => setOpen(false)
+  switch (name) {
+    case 'FormSection':
+      return (
+        <FormSection
+          title="更多设置"
+          summary={<Tag color="blue">{checked ? '已启用' : '未启用'}</Tag>}
+        >
+          <Space orientation="vertical" style={{ width: '100%' }}>
+            <Space>
+              启用
+              <Switch checked={checked} onChange={setChecked} />
+            </Space>
+            <Input placeholder="请输入备注" />
+          </Space>
+        </FormSection>
+      )
+    case 'ContinueAdding':
+      return (
+        <ContinueAdding checked={checked} onChange={setChecked} disabled={false}>
+          <Button onClick={() => setChecked(false)}>取消</Button>
+          <Button
+            type="primary"
+            onClick={() => void message.success(checked ? '已保存，继续新增' : '已保存并关闭')}
+          >
+            保存
+          </Button>
+        </ContinueAdding>
+      )
+    case 'EditorDrawer':
+      return (
+        <>
+          <Button type="primary" onClick={() => setOpen(true)}>
+            打开编辑抽屉
+          </Button>
+          {open && (
+            <EditorDrawer title="编辑名称" formId="demo-form" onCancel={close}>
+              <form
+                id="demo-form"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  close()
+                  message.success('示例已保存')
+                }}
+              >
+                <Input aria-label="名称" required defaultValue="清关" />
+              </form>
+            </EditorDrawer>
+          )}
+        </>
+      )
+    case 'DataList':
+      return (
+        <div className={styles.list}>
+          <DataList
+            dataSource={rows}
+            columns={[
+              { key: 'name', title: '名称', render: (row) => row.name },
+              { key: 'code', title: '编码', render: (row) => row.code }
+            ]}
+            onSearch={setText}
+            searchLabel="搜索服务"
+            cardTitle="name"
+          />
+        </div>
+      )
+    case 'DataListLayout':
+      return (
+        <div className={styles.list}>
+          <DataListLayout
+            filters={
+              <Input
+                placeholder="筛选名称"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+            }
+            table={rows.map((row) => (
+              <p key={row.id}>{row.name}</p>
+            ))}
+            pagination={<>共 {rows.length} 条</>}
+          />
+        </div>
+      )
+    case 'ListActions':
+      return (
+        <ListActions
+          labels
+          edit={() => void message.info('编辑示例')}
+          confirm={{
+            title: '确认删除示例？',
+            onConfirm: () => {
+              message.success('已确认')
+            }
+          }}
+        />
+      )
+    case 'MultiLangInput':
+      return (
+        <Form>
+          <MultiLangInput
+            name="title"
+            label="名称"
+            languages={[
+              { langCode: 'zh', langName: '中文', isFromRtl: false },
+              { langCode: 'en', langName: 'English', isFromRtl: false }
+            ]}
+          />
+        </Form>
+      )
+    case 'MultiLangText':
+      return <MultiLangText mode="subtitle" value={translations} />
+    case 'ThemeSwitch':
+      return <ThemeSwitch />
+    case 'ThemeBoundary':
+      return (
+        <ThemeBoundary>
+          <Space wrap>
+            <ThemeSwitch />
+            <Button type="primary">主要按钮</Button>
+          </Space>
+        </ThemeBoundary>
+      )
+    case 'SystemSwitch':
+      return (
+        <SystemSwitch
+          sso={{
+            listApps: () =>
+              Promise.resolve([
+                { key: 'base', name: '基础系统', href: null },
+                { key: 'bzss', name: '业务系统', href: null }
+              ])
+          }}
+        />
+      )
+    case 'LanguageSwitcher':
+      return (
+        <Space wrap>
+          <Select
+            value={language}
+            onChange={setLanguage}
+            options={['zh', 'en', 'ar'].map((value, i) => ({
+              value,
+              label: ['中文', 'English', 'العربية'][i]
+            }))}
+          />
+          <MultiLangText language={language} value={translations} />
+        </Space>
+      )
+    case 'IconPicker':
+      return <IconPicker value={icon} onChange={setIcon} />
+    case 'IconGlyph':
+      return (
+        <Space wrap>
+          <IconPicker value={icon} onChange={setIcon} />
+          <IconGlyph name={icon} decorative />
+          {icon}
+        </Space>
+      )
+    case 'PageErrorBoundary':
+      return (
+        <PageErrorBoundary resetKey="demo">
+          <Tag color="success">页面内容正常</Tag>
+        </PageErrorBoundary>
+      )
+    case 'RemoteEntitySelect':
+      return (
+        <RemoteEntitySelect
+          {...select}
+          api={reader}
+          entityName="基础服务"
+          placeholder="搜索清关或派送"
+          getLabel={(row) => row.name}
+        />
+      )
+    case 'DepartmentSelect':
+      return <DepartmentSelect {...select} />
+    case 'UserSelect':
+      return <UserSelect {...select} />
+    case 'CountrySelect':
+    case 'CitySelect':
+      return (
+        <Space wrap>
+          <Select
+            aria-label="国家"
+            value={country}
+            onChange={setCountry}
+            options={[
+              { value: 0, label: '中国' },
+              { value: 1, label: '阿联酋' }
+            ]}
+          />
+          <Select
+            key={country}
+            aria-label="城市"
+            placeholder="选择城市"
+            allowClear
+            options={cities[country]?.map((value) => ({ value, label: value })) ?? []}
+          />
+        </Space>
+      )
+    case 'UploadConfirmDialog':
+      return (
+        <Space wrap>
+          <input aria-label="选择示例文件" type="file" onChange={(e) => setText(e.target.value)} />
+          <Button disabled={!text} onClick={() => void message.info('演示完成，未上传文件')}>
+            模拟确认
+          </Button>
+        </Space>
+      )
+  }
+}

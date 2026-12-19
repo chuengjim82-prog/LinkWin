@@ -61,9 +61,11 @@ async function loadSupplierTypeItems(signal: AbortSignal) {
 }
 
 export default function SuppTypeSelect({
+  filter = false,
   value,
   onChange
 }: {
+  filter?: boolean
   value?: string | number | boolean | null
   onChange?: (value: string | undefined) => void
 }) {
@@ -110,6 +112,7 @@ export default function SuppTypeSelect({
 
   return (
     <Select
+      aria-label={filter ? '供应商类别' : undefined}
       allowClear
       loading={loading}
       value={current || undefined}
@@ -120,7 +123,7 @@ export default function SuppTypeSelect({
             .toLowerCase()
             .includes(input.trim().toLowerCase())
       }}
-      placeholder="请选择供应商类别"
+      placeholder={filter ? '供应商类别' : '请选择供应商类别'}
       notFoundContent={
         failed ? (
           <button type="button" onClick={() => setReload((count) => count + 1)}>

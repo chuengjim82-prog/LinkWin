@@ -11,9 +11,9 @@ public class SuppCustPortService : ISuppCustPortService
 
     public SuppCustPortService(ISuppCustPortRepository repo) => _repo = repo;
 
-    public async Task<PagedResult<SuppCustPortDto>> PageAsync(SuppCustPortQueryDto q)
+    public async Task<PagedResult<SuppCustPortDto>> PageAsync(SuppCustPortQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
         return new PagedResult<SuppCustPortDto>
         {
             Total = total,

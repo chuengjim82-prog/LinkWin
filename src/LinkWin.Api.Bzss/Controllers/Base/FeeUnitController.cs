@@ -15,10 +15,10 @@ public partial class FeeUnitController : ControllerBase
     public FeeUnitController(IFeeUnitService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<FeeUnitDto>> Page([FromQuery] FeeUnitQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<FeeUnitDto>> Page([FromQuery] FeeUnitQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<FeeUnitDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<FeeUnitDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] FeeUnitCreateDto dto) => _svc.CreateAsync(dto);

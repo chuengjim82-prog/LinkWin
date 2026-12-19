@@ -15,10 +15,10 @@ public partial class BjItemsController : ControllerBase
     public BjItemsController(IBjItemService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<BjItemDto>> Page([FromQuery] BjItemQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<BjItemDto>> Page([FromQuery] BjItemQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<BjItemDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<BjItemDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] BjItemCreateDto dto) => _svc.CreateAsync(dto);

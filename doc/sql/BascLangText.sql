@@ -1,4 +1,5 @@
--- LinkWinBzss 公共多语言表设计。只新建三张表和初始语言，不修改业务表。
+-- 已废弃的三表草案，请勿执行。正式方案使用 LinkWinBase 的四张表及 LanguageSetup.sql。
+THROW 51000, 'Obsolete schema. Use LinkWinBase and LanguageSetup.sql.', 1;
 -- SQL Server 单批次运行。初始化审计身份暂定为 0 / system，部署前按实际账号调整。
 SET XACT_ABORT ON;
 SET ANSI_NULLS ON;

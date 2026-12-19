@@ -1,0 +1,137 @@
+import dayjs from 'dayjs'
+import { fields, labels, type Detail, type Row } from './model'
+
+export const tabs = {
+  create: '订单信息',
+  bill: '提单信息',
+  invoice: '商业发票',
+  box: '货柜明细',
+  goods: '商品明细'
+}
+export type Tab = keyof typeof tabs
+export type Line = Row & { id: number }
+export function init(d?: Detail) {
+  return {
+    create: d?.header ?? ({ OrderDate: dayjs().format('YYYY-MM-DD') } as Row),
+    bill: d?.bill ?? ({} as Row),
+    invoice: d?.invoice ?? ({} as Row),
+    box: (d?.boxes ?? []).map((r) => ({ ...r, id: Number(r.Id) })) as Line[],
+    goods: (d?.goods ?? []).map((r) => ({ ...r, id: Number(r.Id) })) as Line[]
+  }
+}
+export type Draft = ReturnType<typeof init>
+export function keys(tab: Tab) {
+  return fields[tab].replaceAll('*', '').split(' ')
+}
+const blank = (v: unknown) => v == null || String(v).trim() === ''
+function values(tab: Tab, row: Row) {
+  return Object.fromEntries(
+    keys(tab)
+      .filter((k) => k !== 'ContainerId')
+      .map((k) => [k, row[k] ?? null])
+  )
+}
+export function validate(draft: Draft, locked: boolean) {
+  const seen = new Set<string>()
+  for (const tab of Object.keys(tabs) as Tab[]) {
+    if (tab === 'create' && locked) continue
+    const data = draft[tab]
+    const rows = Array.isArray(data) ? data : [data]
+    for (const [index, row] of rows.entries()) {
+      if (
+        (tab === 'bill' || tab === 'invoice') &&
+        !row.OrderId &&
+        keys(tab).every((k) => blank(row[k]))
+      )
+        continue
+      const error = (text: string) => ({
+        tab,
+        text: Array.isArray(data) ? '第 ' + (index + 1) + ' 行' + text : text
+      })
+      for (const f of fields[tab].split(' ')) {
+        const k = f.replace('*', '')
+        if (f.endsWith('*') && blank(row[k])) return error('请填写' + labels[k])
+        if (k === 'Currency' && !/^[a-z]{3}$/i.test(String(row[k])))
+          return error('币种须为三位字母代码')
+        if (k === 'ContainerNo') {
+          const no = String(row[k]).replace(/\s/g, '').toUpperCase()
+          if (seen.has(no)) return error('柜号重复')
+          seen.add(no)
+        }
+      }
+      if (tab === 'goods' && draft.invoice.Currency && row.Currency !== draft.invoice.Currency)
+        return error('商品币种与发票不一致')
+    }
+  }
+}
+export function payload(draft: Draft, requestId: string, d?: Detail) {
+  function child(tab: 'bill' | 'invoice') {
+    const row = draft[tab]
+    return keys(tab).some((k) => !blank(row[k]) || !blank(d?.[tab]?.[k])) && row !== d?.[tab]
+      ? values(tab, row)
+      : null
+  }
+  function lines(tab: 'goods' | 'box', old: Row[] = []) {
+    const originals = new Map(old.map((r) => [r.Id, r]))
+    return draft[tab]
+      .filter((r) => {
+        const before = originals.get(r.id)
+        return !before || keys(tab).some((k) => (before[k] ?? null) !== (r[k] ?? null))
+      })
+      .map((r) => ({
+        key: r.id,
+        rowVer: r.RowVer,
+        boxKey: tab === 'goods' ? r.ContainerId : null,
+        values: values(tab, r)
+      }))
+  }
+  const boxIds = new Set(draft.box.map((r) => r.id)),
+    goodsIds = new Set(draft.goods.map((r) => r.id))
+  return {
+    requestId,
+    orderId: d?.header.Id ?? 0,
+    rowVer: d?.header.RowVer,
+    values: d?.header.Statusi === 30 ? {} : values('create', draft.create),
+    bill: child('bill'),
+    invoice: child('invoice'),
+    boxes: lines('box', d?.boxes),
+    goods: lines('goods', d?.goods),
+    removedBoxes:
+      d?.boxes
+        .filter((r) => !boxIds.has(Number(r.Id)))
+        .map((r) => ({ containerId: r.Id, rowVer: r.RowVer })) ?? [],
+    removedGoods: d?.goods.filter((r) => !goodsIds.has(Number(r.Id))).map((r) => r.Id) ?? []
+  }
+}
+export function checks(d: Draft, bulk: boolean) {
+  const notes: string[] = []
+  const pending = d.goods.filter((r) => !r.ContainerId).length
+  if (!bulk && pending) notes.push(pending + ' 行商品待分柜')
+  const sum = (k: string) => Number(d.box.reduce((n, r) => n + Number(r[k] ?? 0), 0).toFixed(4))
+  for (const k of ['Packages', 'GrossWeight', 'Volume']) {
+    if (
+      d.box.length &&
+      d.bill[k] != null &&
+      (d.box.some((r) => r[k] == null) || sum(k) !== Number(d.bill[k]))
+    )
+      notes.push('货柜' + labels[k] + '与提单待核对')
+  }
+  const totals = new Map<string, number>()
+  for (const r of d.goods) {
+    const code = String(r.Currency ?? '')
+    totals.set(code, (totals.get(code) ?? 0) + Math.round(Number(r.Amount ?? 0) * 10000))
+  }
+  const amount = [...totals].map(([code, n]) => code + ' ' + n / 10000).join(' / ')
+  if (d.goods.some((r) => r.Amount == null)) notes.push('商品金额待补充')
+  else if (d.invoice.TtlAmount != null && d.goods.length) {
+    const diff =
+      Math.round(Number(d.invoice.TtlAmount) * 10000) -
+      (totals.get(String(d.invoice.Currency)) ?? 0)
+    if (diff) notes.push('发票与商品差额 ' + diff / 10000)
+  }
+  return {
+    notes,
+    amount,
+    boxes: sum('Packages') + ' 件 · ' + sum('GrossWeight') + ' kg · ' + sum('Volume') + ' m³'
+  }
+}

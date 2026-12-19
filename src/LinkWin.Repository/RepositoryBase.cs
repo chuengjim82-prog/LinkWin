@@ -1,4 +1,5 @@
 using FreeSql;
+using LinkWin.Core.Dtos;
 using LinkWin.Core.Entities;
 
 namespace LinkWin.Repository;
@@ -16,8 +17,8 @@ public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntit
 
     protected IBaseRepository<TEntity> Repo => Fsql.GetRepository<TEntity>();
 
-    protected Task<TEntity?> GetByIdAsync(long id)
-        => Repo.Select.Where(x => x.Id == id && !x.IsDeleted).FirstAsync()!;
+    protected Task<TEntity?> GetByIdAsync(long id, CancellationToken ct = default)
+        => Repo.Select.Where(x => x.Id == id && !x.IsDeleted).FirstAsync(ct)!;
 
     protected async Task<long> InsertEntityAsync(TEntity entity)
     {
@@ -42,22 +43,50 @@ public abstract class RepositoryBase<TEntity> where TEntity : class, IAuditEntit
         if (before == null && AuditChanges.Sink != null)
             before = await GetByIdAsync(entity.Id);
         FillAuditOnUpdate(entity);
-        var count = await Repo.UpdateAsync(entity);
-        if (count > 0) AuditChanges.Record(before,entity);
+        var count = await Fsql.Update<TEntity>().SetSource(entity)
+            .IgnoreColumns(x => new { x.CreatorId, x.CreatorNic, x.CreateTime,
+                x.IsDeleted, x.DeleterId, x.DeleterNic, x.DeleteTime })
+            .Where(x => !x.IsDeleted)
+            .ExecuteAffrowsAsync();
+        if (count == 0) throw new BusinessException("记录不存在或已删除", ApiCodes.NotFound);
+        AuditChanges.Record(before, entity);
         return count;
     }
 
     protected async Task<int> SoftDeleteByIdAsync(long id)
     {
-        var e = await GetByIdAsync(id);
-        if (e == null) return 0;
-        var before = AuditChanges.Copy(e);
-        e.IsDeleted = true;
-        e.DeleterId = Current.UserId;
-        e.DeleterNic = Current.UserNic;
-        e.DeleteTime = DateTime.UtcNow;
-        var count = await Repo.UpdateAsync(e);
-        if (count > 0) AuditChanges.Record(before,e);
+        // 仅在需要审计快照时锁定原记录，保证快照与条件更新对应同一版本。
+        using var unit = AuditChanges.Sink == null ? null : Fsql.CreateUnitOfWork();
+        var tx = unit?.GetOrBeginTransaction();
+        TEntity? row = null;
+        if (tx != null)
+        {
+            row = await Fsql.Select<TEntity>().WithTransaction(tx)
+                .Where(x => x.Id == id && !x.IsDeleted).ForUpdate().FirstAsync();
+            if (row == null) return 0;
+        }
+
+        var now = DateTime.UtcNow;
+        var userId = Current.UserId;
+        var userNic = Current.UserNic;
+        var update = Fsql.Update<TEntity>()
+            .Where(x => x.Id == id && !x.IsDeleted)
+            .Set(x => x.IsDeleted, true)
+            .Set(x => x.DeleterId, userId)
+            .Set(x => x.DeleterNic, userNic)
+            .Set(x => x.DeleteTime, now);
+        if (tx != null) update.WithTransaction(tx);
+        var count = await update.ExecuteAffrowsAsync();
+        unit?.Commit();
+        if (count > 0 && row != null)
+        {
+            var before = AuditChanges.Copy(row);
+            row.IsDeleted = true;
+            row.DeleterId = userId;
+            row.DeleterNic = userNic;
+            row.DeleteTime = now;
+            AuditChanges.Record(before, row);
+        }
         return count;
     }
 

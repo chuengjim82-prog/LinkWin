@@ -64,7 +64,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
         items,
         total: items.length
       }
-    } else if (path === 'command') {
+    } else if (path === 'command' || path === 'save') {
       command = r.request().postDataJSON()
       data = 6
     } else
@@ -110,7 +110,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   await save.click()
   await expect(page).toHaveURL(/\/sea-orders$/)
   expect(command).toMatchObject({
-    action: 'create',
+    orderId: 0,
     values: { CustomerId: 1, ServTypeId: 2, ServNameId: 3 }
   })
   await expect(page.getByRole('dialog')).toBeVisible()

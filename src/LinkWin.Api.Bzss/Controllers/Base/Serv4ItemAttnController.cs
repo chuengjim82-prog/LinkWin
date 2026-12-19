@@ -15,10 +15,10 @@ public partial class Serv4ItemAttnController : ControllerBase
     public Serv4ItemAttnController(IServ4ItemAttnService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<Serv4ItemAttnDto>> Page([FromQuery] Serv4ItemAttnQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<Serv4ItemAttnDto>> Page([FromQuery] Serv4ItemAttnQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<Serv4ItemAttnDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<Serv4ItemAttnDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] Serv4ItemAttnCreateDto dto) => _svc.CreateAsync(dto);

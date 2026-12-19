@@ -10,6 +10,8 @@ import {
   UserOutlined
 } from '@ant-design/icons'
 import type { BreadcrumbProps, MenuProps } from 'antd'
+import LanguageSwitcher from '@shared/components/LanguageSwitcher'
+import useLanguage from '@shared/i18n/useLanguage'
 import ThemeSwitch from '@/components/ThemeSwitch'
 import SystemSwitch from '@shared/components/SystemSwitch'
 import { readSession } from '@/session'
@@ -32,6 +34,7 @@ export default function HeaderBar({
 }) {
   const navigate = useNavigate()
   const session = readSession()
+  const { label, rtl } = useLanguage()
   const [open, setOpen] = useState(false)
   const name = session?.nickName || session?.userName || '用户'
 
@@ -39,7 +42,7 @@ export default function HeaderBar({
     {
       key: 'logout',
       icon: <LogoutOutlined />,
-      label: '退出登录',
+      label: label('Logout'),
       onClick: () => {
         setOpen(false)
         void sso
@@ -60,7 +63,7 @@ export default function HeaderBar({
               icon={<MenuOutlined />}
               onClick={onOpenNavigation}
               className={styles.menuButton}
-              aria-label="打开导航菜单"
+              aria-label={label('Navigation')}
               aria-haspopup="dialog"
               aria-expanded={navigationOpen}
             />
@@ -72,10 +75,10 @@ export default function HeaderBar({
           <>
             <Button
               type="text"
-              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              icon={collapsed !== rtl ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
               onClick={onToggleCollapsed}
               className={styles.collapseButton}
-              aria-label={collapsed ? '展开菜单' : '收起菜单'}
+              aria-label={label(collapsed ? 'Expand' : 'Collapse')}
             />
             {breadcrumb && breadcrumb.length > 0 && (
               <Breadcrumb className={styles.pageCrumb} items={breadcrumb} />
@@ -84,6 +87,7 @@ export default function HeaderBar({
         )}
       </div>
       <div className={styles.actions}>
+        <LanguageSwitcher />
         <ThemeSwitch compactOnNarrow />
         <SystemSwitch sso={sso} />
         <Dropdown
@@ -91,14 +95,14 @@ export default function HeaderBar({
           open={open}
           onOpenChange={setOpen}
           menu={{ items: userMenuItems }}
-          placement="bottomRight"
+          placement={rtl ? 'bottomLeft' : 'bottomRight'}
         >
           <button
             type="button"
             className={styles.userMenu}
             aria-haspopup="menu"
             aria-expanded={open}
-            aria-label="账号菜单"
+            aria-label={label('Account')}
             title={name}
           >
             <UserOutlined aria-hidden />

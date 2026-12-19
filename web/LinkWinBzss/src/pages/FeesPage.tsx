@@ -12,7 +12,6 @@ export default function FeesPage({ resource }: { resource: ResourceDef }) {
       className={styles.tabs}
       defaultActiveKey="items"
       tabBarGutter={0}
-      indicator={{ size: 56, align: 'center' }}
       items={[
         {
           key: 'items',

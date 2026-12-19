@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using LinkWin.Api.Shared.Services;
+using LinkWin.Core.Localization;
 
 namespace LinkWin.Api.Base.Infrastructure;
 
@@ -20,7 +22,14 @@ public static class SsoGuard
             .Grants(uid, sid, includeLinkedApps: listApps);
         if (!grants.Any(x => x.AppsCode == principal.FindFirst("app")?.Value))
             ctx.Fail("Session expired or application access revoked");
-        else ctx.HttpContext.Items["grants"] = grants;
+        else
+        {
+            ctx.HttpContext.Items["grants"] = grants;
+            var services = ctx.HttpContext.RequestServices;
+            var language = services.GetRequiredService<LanguageContext>();
+            language.Current = await services.GetRequiredService<ILangTextService>()
+                .GetUserLanguageAsync(grants[0].Preference, ctx.HttpContext.RequestAborted);
+        }
     }
 
     public static async Task Authorize(HttpContext ctx, RequestDelegate next)
@@ -35,7 +44,7 @@ public static class SsoGuard
             var grants = (List<AppGrant>)ctx.Items["grants"]!;
             if ((write && managesAccess && !grants.Any(x => x.IsAdmin))
                 || (action == "/menus" && !string.Equals(ctx.Request.Query["appsCode"], code, StringComparison.OrdinalIgnoreCase))
-                || (code != "BASE" && action is not ("/menus" or "/apps" or "/me" or "/change-password" or "/logout" or "/refresh" or "/login")))
+                || (code != "BASE" && action is not ("/menus" or "/apps" or "/me" or "/languages" or "/language" or "/language-resources" or "/change-password" or "/logout" or "/refresh" or "/login")))
             {
                 ctx.Response.StatusCode = 403;
                 return;

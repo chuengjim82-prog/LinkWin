@@ -11,3 +11,9 @@ public record SeaCommand(Guid RequestId, string Action, long OrderId, string? Ro
     SeaTarget[]? AdditionalTargets = null);
 
 public record SeaTarget(long ContainerId, string RowVer);
+
+// Positive keys identify existing rows. Negative keys live only in this edit session.
+public record SeaLine(long Key, long? BoxKey, string? RowVer, Dictionary<string, JsonElement> Values);
+public record SeaEditor(Guid RequestId, long OrderId, string? RowVer, Dictionary<string, JsonElement> Values,
+    Dictionary<string, JsonElement>? Bill, Dictionary<string, JsonElement>? Invoice,
+    SeaLine[] Boxes, SeaLine[] Goods, SeaTarget[] RemovedBoxes, long[] RemovedGoods);

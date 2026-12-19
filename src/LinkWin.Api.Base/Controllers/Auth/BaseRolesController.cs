@@ -15,10 +15,10 @@ public partial class BaseRolesController : ControllerBase
     public BaseRolesController(IBaseRoleService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<BaseRoleDto>> Page([FromQuery] BaseRoleQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<BaseRoleDto>> Page([FromQuery] BaseRoleQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<BaseRoleDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<BaseRoleDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] BaseRoleCreateDto dto) => _svc.CreateAsync(dto);

@@ -9,6 +9,9 @@ public class User : IAuditEntity
     [Column(IsPrimary = true, IsIdentity = true, Name = "Id")]
     public long Id { get; set; }
 
+    [Column(Name = "Language")]
+    public long? Language { get; set; }
+
     [Column(Name = "UserName")]
     public string UserName { get; set; } = "";
 

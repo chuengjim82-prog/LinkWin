@@ -14,6 +14,33 @@
   gap: 16px 24px;
   align-items: center;
 }
+.searchBar[data-suppliers] {
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr) max-content;
+  gap: 12px;
+}
+.searchBar[data-suppliers] > :global(.ant-select) {
+  min-width: 0;
+  width: 100%;
+}
+.searchBar[data-suppliers] .searchActions {
+  justify-self: end;
+}
+.searchBar[data-suppliers] .keywordInput {
+  max-width: 360px;
+}
+@media (max-width: 900px) {
+  .searchBar[data-suppliers] {
+    grid-template-columns: minmax(120px, 2fr) minmax(0, 3fr);
+    gap: 8px;
+  }
+  .searchBar[data-suppliers] .searchActions {
+    grid-column: 1/-1;
+  }
+  .searchBar[data-suppliers] > :is(:global(.ant-select), .keywordInput) {
+    height: 40px;
+  }
+}
 .keywordInput {
   flex: 0 1 360px;
   min-width: 0;

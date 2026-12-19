@@ -14,14 +14,14 @@ public class BucketsController : ControllerBase
     public BucketsController(IBucketService buckets) => _buckets = buckets;
 
     [HttpGet]
-    public Task<PagedResult<BucketDto>> Page([FromQuery] PagedQuery query) => _buckets.PageAsync(query);
+    public Task<PagedResult<BucketDto>> Page([FromQuery] PagedQuery query) => _buckets.PageAsync(query, HttpContext.RequestAborted);
 
     [HttpGet("list")]
-    public Task<List<BucketDto>> List() => _buckets.ListAsync();
+    public Task<List<BucketDto>> List() => _buckets.ListAsync(HttpContext.RequestAborted);
 
     [HttpGet("{id:int}")]
     public async Task<BucketDto> Get(int id) =>
-        await _buckets.GetAsync(id) ?? throw new BusinessException("存储桶不存在", 404);
+        await _buckets.GetAsync(id, HttpContext.RequestAborted) ?? throw new BusinessException("存储桶不存在", ApiCodes.NotFound);
 
     [HttpPost]
     public Task<int> Create([FromBody] BucketSaveDto dto) => _buckets.CreateAsync(dto);

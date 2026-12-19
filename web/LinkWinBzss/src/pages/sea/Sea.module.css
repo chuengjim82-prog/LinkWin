@@ -34,6 +34,12 @@
   padding-inline: var(--page-gutter);
   background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
 }
+@media (min-width: 768px) {
+  :global(:root[data-theme='light']) .queryPanel {
+    background: var(--app-surface);
+    border-bottom: 1px solid var(--app-divider);
+  }
+}
 .nav[data-inline] + .queryPanel .search {
   margin-top: 12px;
 }
@@ -196,33 +202,6 @@
 }
 .focus td {
   background: var(--app-accent-bg) !important;
-}
-.createPage {
-  max-width: 1080px;
-  margin: 0 auto;
-}
-.createPage h2 {
-  font-size: 17px;
-  margin: 0;
-}
-.createPage p {
-  color: var(--app-text-secondary);
-}
-.createPage .form {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
-  gap: 20px;
-  max-height: none;
-  overflow: visible;
-  padding: 8px 0;
-}
-.createPage .form > :last-child {
-  grid-column: 1 / -1;
-}
-.saveBar {
-  display: flex;
-  justify-content: flex-end;
-  padding: 16px 0;
-  border-top: 1px solid var(--app-border);
 }
 .page :global(.ant-table) {
   margin-inline: calc(-1 * var(--page-gutter));

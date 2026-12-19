@@ -12,9 +12,9 @@ public partial class ServicesViewRepository : RepositoryBase<ServicesView>, ISer
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<ServicesView?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<ServicesView?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 
-    public async Task<(long total, List<ServicesView> items)> PageAsync(int page, int size, string? keyword, long? itemId, long? nameId)
+    public async Task<(long total, List<ServicesView> items)> PageAsync(int page, int size, string? keyword, long? itemId, long? nameId, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (itemId.HasValue) select = select.Where(x => x.ServItemId == itemId.Value);
@@ -31,14 +31,14 @@ public partial class ServicesViewRepository : RepositoryBase<ServicesView>, ISer
                 (x.ServItemNameCn != null && x.ServItemNameCn.Contains(kw)) ||
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
+        var total = await select.CountAsync(ct);
         var items = await select
             .OrderBy(x => x.ServNameIndex)
             .OrderBy(x => x.ServNameId)
             .OrderBy(x => x.SortIndex)
             .OrderBy(x => x.Id)
             .Page(page, size)
-            .ToListAsync();
+            .ToListAsync(ct);
         return (total, items);
     }
 }

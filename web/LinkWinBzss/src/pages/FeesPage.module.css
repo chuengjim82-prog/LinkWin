@@ -20,6 +20,28 @@
 .tabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab) {
   flex: 1 1 0;
   justify-content: center;
+  padding: 0;
+  min-height: 46px;
+  color: var(--app-text-secondary);
+}
+.tabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab-btn) {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  width: max-content;
+  font-weight: 500;
+}
+.tabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab:not(.ant-tabs-tab-active):hover) {
+  color: var(--app-primary);
+  background: color-mix(in srgb, var(--app-primary) 4%, transparent);
+}
+.tabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab-active) {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--app-primary) 9%, transparent)
+  );
 }
 .tabs > :global(.ant-tabs-nav) :global(.ant-tabs-nav-list)::after {
   content: '';
@@ -33,9 +55,21 @@
   pointer-events: none;
 }
 .tabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab-active .ant-tabs-tab-btn) {
+  color: var(--app-primary);
   font-weight: 600;
+  text-shadow: none;
 }
+/* 底线随文字宽度变化，避免等分页签在缩放或切换语言后出现偏移。 */
 .tabs > :global(.ant-tabs-nav) :global(.ant-tabs-ink-bar) {
+  display: none;
+}
+.tabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab-active .ant-tabs-tab-btn)::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
   height: 3px;
-  border-radius: 2px;
+  border-radius: 3px 3px 0 0;
+  background: currentColor;
+  pointer-events: none;
 }

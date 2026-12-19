@@ -6,8 +6,8 @@ namespace LinkWin.Serv.Bzss.Base;
 
 public partial interface ICustomerService : IService
 {
-    Task<CustomerDto?> GetAsync(long id);
-    Task<PagedResult<CustomerDto>> PageAsync(CustomerQueryDto q);
+    Task<CustomerDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<PagedResult<CustomerDto>> PageAsync(CustomerQueryDto q, CancellationToken ct = default);
     Task<long> CreateAsync(CustomerCreateDto dto);
     Task UpdateAsync(long id, CustomerUpdateDto dto);
     Task DeleteAsync(long id);

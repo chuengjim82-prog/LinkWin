@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/LinkWin.Service/LinkWin.Service.csproj" />
+    <ProjectReference Include="../../src/LinkWin.Serv.File/LinkWin.Serv.File.csproj" />
+  </ItemGroup>
+</Project>

@@ -14,15 +14,15 @@ public partial class Serv2TypeViewService : IServ2TypeViewService
         _repo = repo;
     }
 
-    public async Task<Serv2TypeViewDto?> GetAsync(long id)
+    public async Task<Serv2TypeViewDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<Serv2TypeViewDto>();
     }
 
-    public async Task<PagedResult<Serv2TypeViewDto>> PageAsync(PagedQuery q)
+    public async Task<PagedResult<Serv2TypeViewDto>> PageAsync(PagedQuery q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
         return new PagedResult<Serv2TypeViewDto>
         {
             Total = total,

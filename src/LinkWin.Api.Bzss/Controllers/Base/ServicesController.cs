@@ -15,14 +15,14 @@ public partial class ServicesController : ControllerBase
     public ServicesController(IServicesService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<ServicesDto>> Page([FromQuery] ServicesQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<ServicesDto>> Page([FromQuery] ServicesQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<ServicesDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<ServicesDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpGet("expand")]
-    public Task<List<OrderServicePartDto>> ExpandAsync(long servKindId, long servNameId, long? servTypeId)
-        => _svc.ExpandAsync(servKindId, servNameId, servTypeId);
+    public Task<List<OrderServicePartDto>> ExpandAsync(long servKindId, long servNameId, long? servTypeId, CancellationToken ct = default)
+        => _svc.ExpandAsync(servKindId, servNameId, servTypeId, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] ServicesWriteDto dto) => _svc.CreateAsync(dto);

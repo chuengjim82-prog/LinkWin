@@ -16,15 +16,15 @@ public partial class AppsInfoService : IAppsInfoService
         _repo = repo;
     }
 
-    public async Task<AppsInfoDto?> GetAsync(long id)
+    public async Task<AppsInfoDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<AppsInfoDto>();
     }
 
-    public async Task<PagedResult<AppsInfoDto>> PageAsync(AppsInfoQueryDto q)
+    public async Task<PagedResult<AppsInfoDto>> PageAsync(AppsInfoQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.All);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.All, ct);
         return new PagedResult<AppsInfoDto>
         {
             Total = total,
@@ -37,7 +37,7 @@ public partial class AppsInfoService : IAppsInfoService
 
     public async Task UpdateAsync(long id, AppsInfoUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;

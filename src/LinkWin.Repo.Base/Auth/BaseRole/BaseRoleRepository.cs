@@ -12,12 +12,12 @@ public partial class BaseRoleRepository : RepositoryBase<BaseRole>, IBaseRoleRep
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<BaseRole?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<BaseRole?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(BaseRole entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(BaseRole entity, BaseRole? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<BaseRole> items)> PageAsync(int page, int size, string? keyword)
+    public async Task<(long total, List<BaseRole> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -25,8 +25,8 @@ public partial class BaseRoleRepository : RepositoryBase<BaseRole>, IBaseRoleRep
         {
             select = select.Where(x => (x.RoleCode != null && x.RoleCode.StartsWith(kw)) || (x.RoleName != null && x.RoleName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 

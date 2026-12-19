@@ -1,6 +1,7 @@
 using System.Data;
 using System.Data.Common;
 using FreeSql;
+using LinkWin.Core.Dtos;
 using LinkWin.Core.Entities;
 
 namespace LinkWin.Repository;
@@ -64,8 +65,13 @@ public sealed class HierarchySession<TEntity> where TEntity : class, IAuditEntit
 
     private async Task<int> SaveAsync(TEntity entity)
     {
-        var count = await _orm.Update<TEntity>().WithTransaction(_transaction).SetSource(entity).ExecuteAffrowsAsync();
-        if (count>0) _committed.Add(()=>AuditChanges.Record(_before.GetValueOrDefault(entity.Id),entity));
+        var update = _orm.Update<TEntity>().WithTransaction(_transaction).SetSource(entity)
+            .Where(x => !x.IsDeleted);
+        if (entity.IsDeleted)
+            update.UpdateColumns(x => new { x.IsDeleted, x.DeleterId, x.DeleterNic, x.DeleteTime });
+        var count = await update.ExecuteAffrowsAsync();
+        if (count == 0) throw new BusinessException("记录不存在或已删除", ApiCodes.NotFound);
+        _committed.Add(()=>AuditChanges.Record(_before.GetValueOrDefault(entity.Id),entity));
         return count;
     }
 }

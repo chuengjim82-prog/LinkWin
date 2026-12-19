@@ -30,6 +30,7 @@ import { api } from '@/api'
 
 import { findResource } from '@/resources'
 import { readSession } from '@/session'
+import useLanguage from '@shared/i18n/useLanguage'
 import HeaderBar from './HeaderBar'
 import styles from '@shared/layouts/BasicLayout.module.css'
 
@@ -186,6 +187,7 @@ function toMenuItem(node: MenuNode): NonNullable<MenuProps['items']>[number] {
 }
 
 export function Shell() {
+  const { rtl } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const content = useRef<HTMLElement>(null)
@@ -396,7 +398,7 @@ export function Shell() {
       </Layout>
       <Drawer
         title="业务系统"
-        placement="left"
+        placement={rtl ? 'right' : 'left'}
         size="min(288px, calc(100vw - 32px))"
         open={isMobile && navOpen}
         onClose={() => setNavOpen(false)}

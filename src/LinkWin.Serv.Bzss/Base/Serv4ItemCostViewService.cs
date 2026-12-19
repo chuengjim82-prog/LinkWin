@@ -14,15 +14,15 @@ public partial class Serv4ItemCostViewService : IServ4ItemCostViewService
         _repo = repo;
     }
 
-    public async Task<Serv4ItemCostViewDto?> GetAsync(long id)
+    public async Task<Serv4ItemCostViewDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<Serv4ItemCostViewDto>();
     }
 
-    public async Task<PagedResult<Serv4ItemCostViewDto>> PageAsync(Serv4ItemCostQueryDto q)
+    public async Task<PagedResult<Serv4ItemCostViewDto>> PageAsync(Serv4ItemCostQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServItemId);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServItemId, ct);
         return new PagedResult<Serv4ItemCostViewDto>
         {
             Total = total,

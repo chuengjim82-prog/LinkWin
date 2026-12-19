@@ -11,7 +11,7 @@ public class SuppCustPortRepository : ISuppCustPortRepository
 
     public SuppCustPortRepository([FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql) => _db = fsql;
 
-    public async Task<(long total, List<SuppCustPort> items)> PageAsync(int page, int size, string? keyword)
+    public async Task<(long total, List<SuppCustPort> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
         var select = _db.Select<SuppCustPort>().Where(x => x.IsActived);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -23,8 +23,8 @@ public class SuppCustPortRepository : ISuppCustPortRepository
                 (x.NameCn != null && x.NameCn.Contains(kw)) ||
                 (x.NameLc != null && x.NameLc.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderBy(x => x.Code).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderBy(x => x.Code).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 }

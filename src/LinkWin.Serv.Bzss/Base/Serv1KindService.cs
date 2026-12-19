@@ -16,15 +16,15 @@ public partial class Serv1KindService : IServ1KindService
         _repo = repo;
     }
 
-    public async Task<Serv1KindDto?> GetAsync(long id)
+    public async Task<Serv1KindDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<Serv1KindDto>();
     }
 
-    public async Task<PagedResult<Serv1KindDto>> PageAsync(Serv1KindQueryDto q)
+    public async Task<PagedResult<Serv1KindDto>> PageAsync(Serv1KindQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
         return new PagedResult<Serv1KindDto>
         {
             Total = total,
@@ -37,7 +37,7 @@ public partial class Serv1KindService : IServ1KindService
 
     public async Task UpdateAsync(long id, Serv1KindUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (e.Code == "HY" && dto.Code != e.Code && await _repo.HasChildrenAsync(id))
             throw new BusinessException("海运已配置子类型或产品，无法更改编码");
         var before = AuditChanges.CaptureBefore(e);

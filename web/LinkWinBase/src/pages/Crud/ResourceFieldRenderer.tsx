@@ -1,3 +1,4 @@
+import LanguageSelect from './LanguageSelect'
 import IntegerInput from './IntegerInput'
 import { DatePicker, Input, Select, Switch } from 'antd'
 import IconPicker from '@/components/IconPicker'
@@ -26,6 +27,7 @@ export function renderControl<E, F>(
     field.formControl === 'crudInfoId'
   )
     return <CrudRelationSelect kind={field.formControl} active={active} disabled={saving} />
+  if (field.formControl === 'language') return <LanguageSelect active={active} disabled={saving} />
   if (field.formControl === 'app') return <AppSelect active={active} disabled={saving} />
   if (field.formControl === 'user') return <UserSelect active={active} disabled={saving} />
   if (field.formControl === 'crudInfo') return <CrudInfoSelect active={active} disabled={saving} />

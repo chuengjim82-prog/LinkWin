@@ -15,15 +15,15 @@ public class MenuTreeService : IMenuTreeService
         _appsRepo = appsRepo;
     }
 
-    public async Task<List<MenuTreeDto>> GetMenuTreeAsync(string? appsCode)
+    public async Task<List<MenuTreeDto>> GetMenuTreeAsync(string? appsCode, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(appsCode))
             throw new BusinessException("请指定应用编码");
 
-        var app = await _appsRepo.GetByCodeAsync(appsCode.Trim());
-        if (app == null) throw new BusinessException("应用不存在", 404);
+        var app = await _appsRepo.GetByCodeAsync(appsCode.Trim(), ct);
+        if (app == null) throw new BusinessException("应用不存在", ApiCodes.NotFound);
 
-        var all = await _menuRepo.ListByAppAsync(app.Id);
+        var all = await _menuRepo.ListByAppAsync(app.Id, ct);
         var nodes = all
             .Where(m => m.IsDeleted == false && !m.IsHided)
             .OrderBy(m => m.SortIndex)

@@ -27,6 +27,9 @@ public class Supplier : IAuditEntity
     [Column(Name = "SuppType")]
     public string SuppType { get; set; } = "";
 
+    [Column(Name = "SortIndex")]
+    public int? SortIndex { get; set; }
+
     [Column(Name = "Contact")]
     public string? Contact { get; set; }
 

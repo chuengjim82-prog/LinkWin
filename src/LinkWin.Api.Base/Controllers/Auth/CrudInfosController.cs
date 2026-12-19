@@ -15,10 +15,10 @@ public partial class CrudInfosController : ControllerBase
     public CrudInfosController(ICrudInfoService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<CrudInfoDto>> Page([FromQuery] CrudInfoQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<CrudInfoDto>> Page([FromQuery] CrudInfoQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<CrudInfoDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<CrudInfoDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] CrudInfoCreateDto dto) => _svc.CreateAsync(dto);

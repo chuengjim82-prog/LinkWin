@@ -22,15 +22,15 @@ public partial class BjInfoService : IBjInfoService
         _types = types;
     }
 
-    public async Task<BjInfoDto?> GetAsync(long id)
+    public async Task<BjInfoDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<BjInfoDto>();
     }
 
-    public async Task<PagedResult<BjInfoDto>> PageAsync(BjInfoQueryDto q)
+    public async Task<PagedResult<BjInfoDto>> PageAsync(BjInfoQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
         return new PagedResult<BjInfoDto>
         {
             Total = total,
@@ -46,7 +46,7 @@ public partial class BjInfoService : IBjInfoService
 
     public async Task UpdateAsync(long id, BjInfoUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.ServKindId != e.ServKindId && await _items.HasItemsAsync(id))
             throw new BusinessException("报价单已有报价明细，不能更换业务类型");
         dto.ServTypeId = await BjServiceType.NormalizeAsync(_types, dto.ServKindId, dto.ServTypeId);

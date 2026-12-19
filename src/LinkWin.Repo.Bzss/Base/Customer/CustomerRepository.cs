@@ -12,12 +12,12 @@ public partial class CustomerRepository : RepositoryBase<Customer>, ICustomerRep
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Customer?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<Customer?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(Customer entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Customer entity, Customer? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<Customer> items)> PageAsync(int page, int size, string? keyword, long[]? ids = null)
+    public async Task<(long total, List<Customer> items)> PageAsync(int page, int size, string? keyword, long[]? ids = null, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (ids is { Length: > 0 }) select = select.Where(x => ids.Contains(x.Id));
@@ -35,8 +35,8 @@ public partial class CustomerRepository : RepositoryBase<Customer>, ICustomerRep
                 (x.Address != null && x.Address.Contains(kw)) ||
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 }

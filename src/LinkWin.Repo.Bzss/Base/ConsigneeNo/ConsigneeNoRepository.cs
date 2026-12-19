@@ -12,60 +12,52 @@ public partial class ConsigneeNoRepository : RepositoryBase<ConsigneeNo>, IConsi
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<ConsigneeNo?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<ConsigneeNo?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(ConsigneeNo entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(ConsigneeNo entity, ConsigneeNo? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<ConsigneeNo> items)> PageAsync(int page, int size, string? keyword)
+    private ISelect<ConsigneeNo, Consignee, SuppCustPort> WithNames() =>
+        Fsql.Select<ConsigneeNo, Consignee, SuppCustPort>()
+            .LeftJoin((a, c, p) => a.ConsigneeId == c.Id)
+            .LeftJoin((a, c, p) => a.CustPortId == p.Id)
+            .Where((a, c, p) => !a.IsDeleted);
+
+    private static readonly System.Linq.Expressions.Expression<Func<ConsigneeNo, Consignee, SuppCustPort, ConsigneeNoRow>>
+        Projection = (a, c, p) => new ConsigneeNoRow
+        {
+            Entity = a,
+            ConsigneeName = c.NameEn,
+            CustPortName = p.NameEn
+        };
+
+    public async Task<ConsigneeNoRow?> GetWithNamesAsync(long id, CancellationToken ct = default) =>
+        (await WithNames().Where((a, c, p) => a.Id == id).Limit(1).ToListAsync(Projection, ct)).FirstOrDefault();
+
+    public async Task<(long total, List<ConsigneeNoRow> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
-        var select = Repo.Select.Where(x => !x.IsDeleted);
+        var select = WithNames();
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            var consigneeIds = await Fsql.Select<Consignee>()
-                .Where(x => !x.IsDeleted && (
-                    (x.Code != null && x.Code.StartsWith(kw)) ||
-                    (x.NameEn != null && x.NameEn.Contains(kw)) ||
-                    (x.NameLc != null && x.NameLc.Contains(kw))))
-                .ToListAsync(x => x.Id);
-            var portIds = await Fsql.Select<SuppCustPort>()
-                .Where(x =>
-                    (x.Code != null && x.Code.StartsWith(kw)) ||
-                    (x.NameEn != null && x.NameEn.Contains(kw)) ||
-                    (x.NameCn != null && x.NameCn.Contains(kw)))
-                .ToListAsync(x => x.Id);
-            if (consigneeIds.Count == 0) consigneeIds.Add(-1);
-            if (portIds.Count == 0) portIds.Add(-1);
-            select = select.Where(x =>
-                (x.AuthzNo != null && x.AuthzNo.Contains(kw)) ||
-                (x.AuthzTypes != null && x.AuthzTypes.Contains(kw)) ||
-                (x.AuthzExps != null && x.AuthzExps.Contains(kw)) ||
-                (x.Remark != null && x.Remark.Contains(kw)) ||
-                (x.FileNameO != null && x.FileNameO.Contains(kw)) ||
-                consigneeIds.Contains(x.ConsigneeId) ||
-                portIds.Contains(x.CustPortId));
+            select = select.Where((a, c, p) =>
+                (a.AuthzNo != null && a.AuthzNo.Contains(kw)) ||
+                (a.AuthzTypes != null && a.AuthzTypes.Contains(kw)) ||
+                (a.AuthzExps != null && a.AuthzExps.Contains(kw)) ||
+                (a.Remark != null && a.Remark.Contains(kw)) ||
+                (a.FileNameO != null && a.FileNameO.Contains(kw)) ||
+                (!c.IsDeleted && (
+                    (c.Code != null && c.Code.StartsWith(kw)) ||
+                    (c.NameEn != null && c.NameEn.Contains(kw)) ||
+                    (c.NameLc != null && c.NameLc.Contains(kw)))) ||
+                (p.Code != null && p.Code.StartsWith(kw)) ||
+                (p.NameEn != null && p.NameEn.Contains(kw)) ||
+                (p.NameCn != null && p.NameCn.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderByDescending((a, c, p) => a.CreateTime)
+            .OrderByDescending((a, c, p) => a.Id).Page(page, size).ToListAsync(Projection, ct);
         return (total, items);
-    }
-
-    public async Task<Dictionary<long, string>> ConsigneeNamesAsync(IReadOnlyCollection<long> ids)
-    {
-        if (ids.Count == 0) return new Dictionary<long, string>();
-        var rows = await Fsql.Select<Consignee>()
-            .Where(x => ids.Contains(x.Id))
-            .ToListAsync(x => new { x.Id, x.NameEn });
-        return rows.ToDictionary(x => x.Id, x => x.NameEn ?? "");
-    }
-
-    public async Task<Dictionary<long, string>> CustPortNamesAsync(IReadOnlyCollection<long> ids)
-    {
-        if (ids.Count == 0) return new Dictionary<long, string>();
-        var rows = await Fsql.Select<SuppCustPort>()
-            .Where(x => ids.Contains(x.Id))
-            .ToListAsync(x => new { x.Id, x.NameEn });
-        return rows.ToDictionary(x => x.Id, x => x.NameEn ?? "");
     }
 }

@@ -15,13 +15,13 @@ public partial class BjTplInfosController : ControllerBase
     public BjTplInfosController(IBjTplInfoService svc) => _svc = svc;
 
     [HttpPost("search")]
-    public Task<PagedResult<BjTplInfoDto>> Search([FromBody] BjTplInfoQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<BjTplInfoDto>> Search([FromBody] BjTplInfoQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet]
-    public Task<PagedResult<BjTplInfoDto>> Page([FromQuery] BjTplInfoQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<BjTplInfoDto>> Page([FromQuery] BjTplInfoQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<BjTplInfoDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<BjTplInfoDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] BjTplInfoCreateDto dto) => _svc.CreateAsync(dto);

@@ -6,8 +6,8 @@ namespace LinkWin.Serv.Bzss.Basc;
 
 public partial interface IOptionKindService : IService
 {
-    Task<OptionKindDto?> GetAsync(long id);
-    Task<PagedResult<OptionKindDto>> PageAsync(OptionKindQueryDto q);
+    Task<OptionKindDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<PagedResult<OptionKindDto>> PageAsync(OptionKindQueryDto q, CancellationToken ct = default);
     Task<long> CreateAsync(OptionKindCreateDto dto);
     Task UpdateAsync(long id, OptionKindUpdateDto dto);
     /// <summary>软删除已清空的选项类别，不级联删除选项项。</summary>

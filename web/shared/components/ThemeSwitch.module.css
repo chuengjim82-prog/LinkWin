@@ -1,3 +1,15 @@
+.language {
+  display: inline-block;
+  max-width: 86px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 959px) {
+  .language {
+    display: none;
+  }
+}
 .option {
   display: inline-flex;
   align-items: center;

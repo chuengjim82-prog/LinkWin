@@ -2,25 +2,27 @@ import { useRef, useState } from 'react'
 import { Button, Dropdown, type MenuProps } from 'antd'
 import { SwapOutlined } from '@ant-design/icons'
 import type { SystemLink } from '../sso'
+import useLanguage from '../i18n/useLanguage'
 import styles from './ThemeSwitch.module.css'
 
 export default function SystemSwitch({ sso }: { sso: { listApps(): Promise<SystemLink[]> } }) {
+  const { rtl, label } = useLanguage()
   const [apps, setApps] = useState<SystemLink[]>([])
-  const [status, setStatus] = useState('正在加载应用…')
+  const [status, setStatus] = useState(label('Loading'))
   const requestId = useRef(0)
 
   async function load(open: boolean) {
     const id = ++requestId.current
     if (!open) return
     setApps([])
-    setStatus('正在加载应用…')
+    setStatus(label('Loading'))
     try {
       const result = await sso.listApps()
       if (id !== requestId.current) return
       setApps(result)
-      setStatus('暂无其他可切换的系统')
+      setStatus(label('NoApps'))
     } catch {
-      if (id === requestId.current) setStatus('加载失败，请重新展开')
+      if (id === requestId.current) setStatus(label('Retry'))
     }
   }
 
@@ -31,7 +33,7 @@ export default function SystemSwitch({ sso }: { sso: { listApps(): Promise<Syste
         label: (
           <span className={styles.option}>
             {name}
-            {!href && '（网址未配置或无效）'}
+            {!href && label('InvalidUrl')}
           </span>
         ),
         onClick: () => {
@@ -43,7 +45,7 @@ export default function SystemSwitch({ sso }: { sso: { listApps(): Promise<Syste
   return (
     <Dropdown
       trigger={['click']}
-      placement="bottomRight"
+      placement={rtl ? 'bottomLeft' : 'bottomRight'}
       onOpenChange={(open) => void load(open)}
       menu={{ items }}
     >
@@ -52,10 +54,10 @@ export default function SystemSwitch({ sso }: { sso: { listApps(): Promise<Syste
         icon={<SwapOutlined aria-hidden />}
         className={styles.compact ?? ''}
         aria-haspopup="menu"
-        aria-label="切换系统"
-        title="切换系统"
+        aria-label={label('SwitchApp')}
+        title={label('SwitchApp')}
       >
-        <span className={styles.label}>切换系统</span>
+        <span className={styles.label}>{label('SwitchApp')}</span>
       </Button>
     </Dropdown>
   )

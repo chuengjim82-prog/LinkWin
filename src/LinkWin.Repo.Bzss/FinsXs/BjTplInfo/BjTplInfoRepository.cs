@@ -12,12 +12,12 @@ public partial class BjTplInfoRepository : RepositoryBase<BjTplInfo>, IBjTplInfo
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<BjTplInfo?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<BjTplInfo?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(BjTplInfo entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(BjTplInfo entity, BjTplInfo? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<BjTplInfo> items)> PageAsync(int page, int size, string? keyword, BjTemplateFilter filter)
+    public async Task<(long total, List<BjTplInfo> items)> PageAsync(int page, int size, string? keyword, BjTemplateFilter filter, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -38,8 +38,8 @@ public partial class BjTplInfoRepository : RepositoryBase<BjTplInfo>, IBjTplInfo
             select = select.Where(x => x.Remark != null && x.Remark.Contains(remark));
         if (filter.From is DateTime from) select = select.Where(x => x.CreateTime >= from);
         if (filter.Before is DateTime before) select = select.Where(x => x.CreateTime < before);
-        var total = await select.CountAsync();
-        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 

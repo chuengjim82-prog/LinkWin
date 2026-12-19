@@ -12,6 +12,12 @@
   z-index: 100;
 }
 
+@media (min-width: 768px) {
+  :global(:root[data-theme='light']) .header {
+    border-bottom: 1px solid var(--app-divider);
+  }
+}
+
 .identity,
 .brand,
 .actions,
@@ -183,6 +189,31 @@
   }
   .userName {
     display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .actions {
+    gap: 0;
+  }
+  .brand span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand {
+    flex-shrink: 1;
+  }
+}
+@media (max-width: 375px) {
+  .header {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .actions > button {
+    min-width: 36px;
+    width: 36px;
+    padding-inline: 0;
   }
 }
 

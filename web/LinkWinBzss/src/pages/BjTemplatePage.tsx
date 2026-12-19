@@ -181,7 +181,7 @@ function TemplateEditor({
     }
   }
 
-  async function saveItem(values: ItemValues) {
+  async function saveItem(values: ItemValues, keepAdding: boolean) {
     if (saving || !id || !values.servNameId || !values.feeItemId) return
     const body = {
       ...values,
@@ -191,7 +191,7 @@ function TemplateEditor({
     setSaving(true)
     try {
       const savedRow = await saveBjItem(itemApi, itemEditing?.id, body)
-      itemEditor.close()
+      itemEditor.finish(keepAdding)
       message.success('保存成功')
       if (savedRow) {
         const row = {
@@ -336,7 +336,8 @@ function TemplateEditor({
       ) : (
         itemEditor.active && (
           <BjItemSheet
-            key={itemEditing?.id ?? 'new'}
+            key={itemEditing?.id ? 'edit-' + itemEditing.id : 'new-' + itemEditor.session}
+            continuing={!itemEditing && itemEditor.session > 0}
             row={itemEditing}
             back={itemEditor.close}
             kindName={kinds.find((k) => k.id === savedKindId)?.nameCn ?? savedKindId}

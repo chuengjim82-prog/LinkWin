@@ -288,10 +288,11 @@ function ServicePanel<T extends ServiceRow>({
           defaults={{ servItemId: itemId }}
           typeOptions={types.map((row) => ({ value: row.id, label: typeLabel(row) }))}
           onCancel={() => setEditing(undefined)}
-          onSaved={(id, body) => {
-            setEditing(undefined)
+          onSaved={(id, body, keepAdding) => {
+            setEditing(keepAdding ? null : undefined)
             if (typeof body.servItemId === 'number' && body.servItemId !== itemId) {
-              locate(body.servItemId)
+              if (keepAdding) syncPage()
+              else locate(body.servItemId)
               return
             }
             const row = savedRow(id, body, editing)

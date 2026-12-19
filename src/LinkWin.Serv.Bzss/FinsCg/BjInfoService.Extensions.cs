@@ -7,7 +7,7 @@ namespace LinkWin.Serv.Bzss.FinsCg;
 
 public partial class BjInfoService
 {
-    public async Task<PagedResult<BjInfoDto>> SearchAsync(BjInfoSearchDto q)
+    public async Task<PagedResult<BjInfoDto>> SearchAsync(BjInfoSearchDto q, CancellationToken ct = default)
     {
         if (q.SupplierId is <= 0 || q.ServKindId is <= 0 || q.ServTypeId is <= 0 || q.CgBjTplId is <= 0)
             throw new BusinessException("供应商、业务类型、业务子类和报价模板的编号必须为正整数");
@@ -30,7 +30,7 @@ public partial class BjInfoService
             ValidFrom: validity.From,
             ValidBefore: validity.Before);
 
-        var (total, items) = await _repo.SearchAsync(q.Page, q.Size, filter);
+        var (total, items) = await _repo.SearchAsync(q.Page, q.Size, filter, ct);
         return new PagedResult<BjInfoDto> { Total = total, Items = items.Adapt<List<BjInfoDto>>() };
     }
 }

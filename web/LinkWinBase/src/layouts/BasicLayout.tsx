@@ -6,6 +6,7 @@ import { fetchMenuTree } from '@/api/auth'
 import PageErrorBoundary from '@/components/PageErrorBoundary'
 import { useApp } from '@/store/AppContext'
 import { menuIcon } from './menuIcons'
+import useLanguage from '@shared/i18n/useLanguage'
 import HeaderBar from './HeaderBar'
 import styles from '@shared/layouts/BasicLayout.module.css'
 import type { MenuNode } from '@/types/auth'
@@ -59,6 +60,7 @@ export default function BasicLayout() {
 }
 
 function SessionLayout() {
+  const { rtl } = useLanguage()
   const {
     isLoggedIn,
     menus,
@@ -200,7 +202,7 @@ function SessionLayout() {
       </Layout>
       <Drawer
         title={appName}
-        placement="left"
+        placement={rtl ? 'right' : 'left'}
         size="min(288px, calc(100vw - 32px))"
         open={isMobile && mobileNavigation.open}
         onClose={closeNavigation}

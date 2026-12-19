@@ -9,6 +9,8 @@ public sealed class TencentObjectStore : IObjectStore
 {
     private readonly string _logicalName;
     private readonly string _bucket;
+    private readonly string _destination;
+    public string Destination(string bucketName) => _destination;
     private readonly CosXmlServer _client;
 
     public TencentObjectStore(string logicalName, StorageProviderOptions options)
@@ -16,6 +18,7 @@ public sealed class TencentObjectStore : IObjectStore
         _logicalName = logicalName;
         _bucket = Require(options.Bucket, "Bucket");
         var region = Require(options.Region, "Region");
+        _destination = $"cos|{region}|{_bucket}";
         var config = new CosXmlConfig.Builder()
             .IsHttps(options.EnableHttps)
             .SetRegion(region)
@@ -61,7 +64,7 @@ public sealed class TencentObjectStore : IObjectStore
                 var head = _client.HeadObject(new HeadObjectRequest(_bucket, key));
                 var size = head.responseHeaders.FirstOrDefault(x =>
                     string.Equals(x.Key, "Content-Length", StringComparison.OrdinalIgnoreCase)).Value?.FirstOrDefault();
-                if (!long.TryParse(size, out var length)) throw new BusinessException("无法确认对象大小", 502);
+                if (!long.TryParse(size, out var length)) throw new BusinessException("无法确认对象大小", ApiCodes.BadGateway);
                 return new StoredObject(length, head.eTag ?? "");
             }
             catch (CosServerException ex) when (ex.statusCode == 404) { return null; }
@@ -131,7 +134,7 @@ public sealed class TencentObjectStore : IObjectStore
         }
         catch (CosServerException ex) when (ex.statusCode == 404 && typeof(T) == typeof(Stream))
         {
-            throw new BusinessException("文件内容不存在", 404);
+            throw new BusinessException("文件内容不存在", ApiCodes.NotFound);
         }
         catch (BusinessException)
         {
@@ -139,15 +142,15 @@ public sealed class TencentObjectStore : IObjectStore
         }
         catch (CosServerException ex)
         {
-            throw new BusinessException($"腾讯云 COS 操作失败: {Describe(ex)}", 502);
+            throw new BusinessException($"腾讯云 COS 操作失败: {Describe(ex)}", ApiCodes.BadGateway);
         }
         catch (CosClientException ex)
         {
-            throw new BusinessException($"腾讯云 COS 操作失败: {ex.Message}", 502);
+            throw new BusinessException($"腾讯云 COS 操作失败: {ex.Message}", ApiCodes.BadGateway);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            throw new BusinessException($"腾讯云 COS 操作失败: {ex.Message}", 502);
+            throw new BusinessException($"腾讯云 COS 操作失败: {ex.Message}", ApiCodes.BadGateway);
         }
     }
 

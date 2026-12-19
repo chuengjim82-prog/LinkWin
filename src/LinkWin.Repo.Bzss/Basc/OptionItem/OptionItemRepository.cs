@@ -13,7 +13,7 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<OptionItem?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<OptionItem?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public async Task<long> InsertAsync(OptionItem entity)
     {
         var id=await OptionKindRepository.WithActiveKindAsync(Fsql, entity.KindId, transaction =>
@@ -40,7 +40,7 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
             entity.UpdateTime = DateTime.UtcNow;
             var count = await Fsql.Update<OptionItem>().WithTransaction(transaction)
                 .SetSource(entity).Where(x => !x.IsDeleted).ExecuteAffrowsAsync();
-            return count > 0 ? count : throw new BusinessException("选项项不存在", 404);
+            return count > 0 ? count : throw new BusinessException("选项项不存在", ApiCodes.NotFound);
         });
         AuditChanges.Record(before,entity);
         return result;
@@ -48,7 +48,7 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
 
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<OptionItem> items)> PageAsync(int page, int size, string? keyword, long? kindId = null)
+    public async Task<(long total, List<OptionItem> items)> PageAsync(int page, int size, string? keyword, long? kindId = null, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (kindId is long id)
@@ -62,9 +62,9 @@ public partial class OptionItemRepository : RepositoryBase<OptionItem>, IOptionI
                 || (x.NameAr != null && x.NameAr.Contains(kw))
                 || (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
+        var total = await select.CountAsync(ct);
         // 按排序号升序。相同排序号再按编号稳定分页。
-        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 

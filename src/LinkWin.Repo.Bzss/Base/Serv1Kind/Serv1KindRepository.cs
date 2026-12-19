@@ -17,12 +17,12 @@ public partial class Serv1KindRepository : RepositoryBase<Serv1Kind>, IServ1Kind
         await Fsql.Select<Serv3Name>().AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||
         await Fsql.Select<Serv4Item>().AnyAsync(x => !x.IsDeleted && x.ServKindId == id);
 
-    public Task<Serv1Kind?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<Serv1Kind?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(Serv1Kind entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Serv1Kind entity, Serv1Kind? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<Serv1Kind> items)> PageAsync(int page, int size, string? keyword)
+    public async Task<(long total, List<Serv1Kind> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -34,8 +34,8 @@ public partial class Serv1KindRepository : RepositoryBase<Serv1Kind>, IServ1Kind
                 (x.NameCn != null && x.NameCn.Contains(kw)) ||
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 }

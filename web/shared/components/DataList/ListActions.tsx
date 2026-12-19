@@ -1,3 +1,4 @@
+import useLanguage from '../../i18n/useLanguage'
 import { Button, Popconfirm, Tooltip, type PopconfirmProps } from 'antd'
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { useState, type ReactNode } from 'react'
@@ -26,25 +27,26 @@ export default function ListActions({
   beforeEdit,
   afterEdit
 }: Props) {
+  const { label: text } = useLanguage()
   const [confirming, setConfirming] = useState(false)
   return (
     <div className={styles.actions}>
       {beforeEdit}
-      <Tooltip title={labels ? null : (editHint ?? '编辑')}>
+      <Tooltip title={labels ? null : (editHint ?? text('Edit'))}>
         <Button
           type="text"
           size="small"
           icon={<EditOutlined />}
-          aria-label={'编辑' + label}
+          aria-label={text('Edit') + label}
           disabled={disabled}
           onClick={edit}
         >
-          {labels ? '编辑' : null}
+          {labels ? text('Edit') : null}
         </Button>
       </Tooltip>
       {afterEdit}
       <Popconfirm
-        title="确认删除？"
+        title={text('ConfirmDelete')}
         {...confirm}
         onOpenChange={(open) => {
           setConfirming(open)
@@ -53,7 +55,13 @@ export default function ListActions({
       >
         <Tooltip
           title={
-            confirming ? null : deleteHint === undefined ? (labels ? null : '删除') : deleteHint
+            confirming
+              ? null
+              : deleteHint === undefined
+                ? labels
+                  ? null
+                  : text('Delete')
+                : deleteHint
           }
         >
           <Button
@@ -61,10 +69,10 @@ export default function ListActions({
             size="small"
             danger
             icon={<DeleteOutlined />}
-            aria-label={'删除' + label}
+            aria-label={text('Delete') + label}
             disabled={disabled || !!confirm.disabled}
           >
-            {labels ? '删除' : null}
+            {labels ? text('Delete') : null}
           </Button>
         </Tooltip>
       </Popconfirm>

@@ -12,9 +12,9 @@ public partial class Serv4ItemCostViewRepository : RepositoryBase<Serv4ItemCostV
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<Serv4ItemCostView?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<Serv4ItemCostView?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 
-    public async Task<(long total, List<Serv4ItemCostView> items)> PageAsync(int page, int size, string? keyword, long? servItemId)
+    public async Task<(long total, List<Serv4ItemCostView> items)> PageAsync(int page, int size, string? keyword, long? servItemId, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (servItemId is long id)
@@ -27,9 +27,9 @@ public partial class Serv4ItemCostViewRepository : RepositoryBase<Serv4ItemCostV
                 || x.FeeItemNameCn.Contains(kw) || x.FeeItemNameEn.Contains(kw)
                 || (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
+        var total = await select.CountAsync(ct);
         var items = await select.OrderBy(x => x.ServItemIndex).OrderBy(x => x.ServItemId)
-            .OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+            .OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 }

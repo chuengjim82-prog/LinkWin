@@ -2,6 +2,8 @@ namespace LinkWin.Dtos.Base.Auth;
 
 public class UserDto
 {
+    public long? Language { get; set; }
+    public string? LanguageName { get; set; }
     public long Id { get; set; }
     public string UserName { get; set; } = "";
     public string NickName { get; set; } = "";

@@ -136,6 +136,12 @@ test('按业务类型独立切换产品、子类型和基础服务', async ({ pa
   }
   await page.goto('/serv-kinds')
   await expect(page.locator(listRow(page)).getByText('serv3-name-1')).toBeVisible()
+  const categories = page.locator('#service-catalog > [aria-label="服务分类"]')
+  await expect(categories).toBeVisible()
+  const bar = await categories.boundingBox()
+  const search = await page.getByRole('textbox', { name: '产品服务关键字' }).boundingBox()
+  expect(bar.y + bar.height).toBeLessThanOrEqual(search.y)
+  expect(bar.width).toBeCloseTo((await page.locator('#service-catalog').boundingBox()).width, 0)
   const help = page.getByRole('button', { name: '配置说明' })
   const picker = page.getByRole('tab', { name: '海运' })
   const top = await picker.boundingBox()
@@ -246,12 +252,13 @@ test('产品组成一次追加多项基础服务并保留已有组成', async ({
   const editor = sheetEditor(page, '新增产品服务组成')
   const submit = editor.getByRole('button', { name: /添\s*加/ })
   await expect(submit).toBeDisabled()
-  await expect(editor.getByRole('checkbox')).toHaveCount(2)
+  await expect(editor.getByRole('checkbox', { name: /清关|派送/ })).toHaveCount(2)
   await editor.getByText('清关（CC）').click()
   await editor.getByText('派送（DL）').click()
   await submit.click()
   await expect(editor.getByText('模拟保存失败')).toBeVisible()
   await expect(editor.getByRole('checkbox', { checked: true })).toHaveCount(2)
+  await editor.getByRole('checkbox', { name: '保存后继续新增' }).check()
   await submit.click()
   await expect(editor).toBeHidden()
   const cards = partsView.getByRole('article')
@@ -628,7 +635,12 @@ for (const [title, routePath, parentKey] of [
     await expect(dialog.getByLabel('业务子类')).toHaveCount(0)
     const beforeEdit = itemReads
     await dialog.getByLabel('单位').fill('箱')
+    await dialog.getByLabel('保存后继续新增').check()
     await save().click()
+    dialog = sheetEditor(page, '新增报价明细')
+    await expect(dialog.getByLabel('单位')).toHaveValue('')
+    await expect(dialog.getByLabel('保存后继续新增')).toBeChecked()
+    await dialog.getByRole('button', { name: /取\s*消/ }).click()
     await expect(page.getByText(/数量 .*箱/)).toBeVisible()
     expect(itemReads).toBe(beforeEdit)
     for (const write of writes) expect(write.body).not.toHaveProperty('servTypeId')
@@ -703,7 +715,11 @@ test('服务新增和编辑适配抽屉和手机页面，支持返回、刷新�
   await expect(sheetEditor(page, '编辑产品服务').getByPlaceholder('请输入编码')).toHaveValue('CD')
   const readsBeforeSave = listReads
   await page.getByPlaceholder('请输入中文名').fill('清关派送')
+  await sheetEditor(page, '编辑产品服务').getByLabel('保存后继续新增').check()
   await save.click()
+  await expect(editor.getByPlaceholder('请输入编码')).toHaveValue('')
+  await expect(editor.getByLabel('保存后继续新增')).toBeChecked()
+  await editor.getByRole('button', { name: /取\s*消/ }).click()
   await expect(heading('编辑产品服务')).toBeHidden()
   await expect(button('新增产品服务')).toBeVisible()
   await expect(button('编辑产品服务 清关派送')).toBeVisible()
@@ -793,7 +809,11 @@ test('选项类别进入项目列表，新增项目并返回筛选结果', async
   await form.getByPlaceholder('请输入中文名').fill('空运')
   await form.getByPlaceholder('请输入英文名').fill('Air')
   await form.getByPlaceholder('请输入阿文名').fill('جوي')
+  await form.getByLabel('保存后继续新增').check()
   await form.getByRole('button', { name: /保\s*存/ }).click()
+  await expect(form.getByPlaceholder('请输入项编码')).toHaveValue('')
+  await expect(form.getByLabel('保存后继续新增')).toBeChecked()
+  await form.getByRole('button', { name: /取\s*消/ }).click()
   await expect(panel.locator(optionRow)).toHaveCount(2)
   expect(items[1]).toMatchObject({
     kindId: 1,
@@ -959,6 +979,8 @@ for (const [path, title] of [
         const arabic = dialog.getByLabel('阿文名称')
         await expect(arabic).toHaveAttribute('maxlength', '250')
         await arabic.fill('رسوم التخليص')
+        await expect(dialog.getByLabel('保存后继续新增')).toBeChecked()
+        await dialog.getByLabel('保存后继续新增').uncheck()
       }
     }
     const before = reads.length
@@ -968,6 +990,7 @@ for (const [path, title] of [
     if (title === '费用项目') {
       const arabic = dialog.getByLabel('阿文名称')
       await expect(arabic).toHaveValue('رسوم التخليص')
+      await expect(dialog.getByLabel('保存后继续新增')).not.toBeChecked()
       await dialog.getByLabel('排序').fill('7')
       await arabic.fill('رسوم النقل')
     }
@@ -981,7 +1004,10 @@ for (const [path, title] of [
     } else await dialog.locator('textarea').fill('已修改备注')
     await save.click()
     await expect(dialog).toBeHidden()
-    if (title === '费用项目') await expect(page.getByText('排序 7')).toBeVisible()
+    if (title === '费用项目') {
+      const sortText = page.viewportSize().width >= 768 ? '7' : '排序 7'
+      await expect(page.locator(listRow(page)).getByText(sortText, { exact: true })).toBeVisible()
+    }
     if (title === '费用项目') await expect(page.getByText('رسوم النقل')).toHaveCount(1)
     await expect(page.getByText('已修改备注')).toHaveCount(1)
     expect(reads).toHaveLength(before)
@@ -1232,6 +1258,22 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
   // 按可见区域检查，避免 aria-hidden 掩盖实际仍显示的面板。
   const mobile = page.viewportSize().width < 768
   const checkVisiblePanel = async () => {
+    const alignment = await page.getByRole('tab', { selected: true }).evaluate((label) => {
+      const line = label.ownerDocument.defaultView.getComputedStyle(label, '::after')
+      const box = label.getBoundingClientRect()
+      const range = label.ownerDocument.createRange()
+      range.selectNodeContents(label)
+      const text = range.getBoundingClientRect()
+      return {
+        offset:
+          box.x + parseFloat(line.left) + parseFloat(line.width) / 2 - (text.x + text.width / 2),
+        bottom: label.closest('[role=tablist]').getBoundingClientRect().bottom - box.bottom,
+        height: line.height
+      }
+    })
+    expect(Math.abs(alignment.offset)).toBeLessThan(1)
+    expect(Math.abs(alignment.bottom)).toBeLessThan(1)
+    expect(alignment.height).toBe('3px')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(panel.getByLabel('关键字').locator('xpath=ancestor::form/..')).toHaveCSS(
       'background-image',
@@ -1283,7 +1325,7 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
     .filter({ hasText: 'Box' })
     .getByRole('button', { name: /^编辑/ })
     .click()
-  await expect(modal.getByLabel('保存后继续新增')).toHaveCount(0)
+  await expect(modal.getByLabel('保存后继续新增')).not.toBeChecked()
   await expect(sort).toHaveValue('10')
   await sort.fill('2')
   await modal.getByLabel('中文名').fill('整箱')
@@ -1304,6 +1346,7 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
   await add.click()
   await expect(sort).toHaveValue('0')
   await sort.fill('8')
+  await modal.getByLabel('保存后继续新增').uncheck()
   await modal.getByLabel('英文名').fill('Freight')
   await modal.getByLabel('中文名').fill('运费')
   await modal.getByLabel('阿文名称').fill('رسوم')
@@ -1555,4 +1598,156 @@ test('公共列表按列生成客户卡片并保留编辑和删除入口', async
   await page.locator('.ant-popconfirm .ant-btn-primary').click()
   await expect(page.getByText('暂无数据')).toBeVisible()
   expect(deleted).toBe(true)
+})
+
+test('供应商类别与关键字组合查询和重置', async ({ page }) => {
+  const queries = []
+  await page.route('**/base/api/base/countr**', (route) =>
+    route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
+  )
+  await page.route('**/bzss/api/**', (route) => {
+    const url = new URL(route.request().url())
+    const key = url.pathname.split('/').at(-1)
+    if (key === 'supplier') queries.push(Object.fromEntries(url.searchParams))
+    const items =
+      {
+        'option-kinds': [{ id: 1, kindCode: 'SuppType', nameCn: '供应商类别' }],
+        'option-items': [{ id: 2, itemCode: 'TRUCK', nameCn: '运输公司' }]
+      }[key] ?? []
+    return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
+  })
+  await page.goto('/suppliers')
+  const form = page.locator('form[data-suppliers]')
+  const select = form.getByRole('combobox', { name: '供应商类别' })
+  await select.click()
+  await page.locator('.ant-select-item-option').filter({ hasText: '运输公司' }).click()
+  await form.getByLabel('关键字').fill('华南')
+  await form.getByRole('button', { name: /查\s*询/ }).click()
+  await expect
+    .poll(() => queries.at(-1))
+    .toMatchObject({ suppType: 'TRUCK', keyword: '华南', page: '1' })
+  expect(await form.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await form.getByRole('button', { name: /重\s*置/ }).click()
+  await expect.poll(() => queries.at(-1)).toEqual({ page: '1', size: '20' })
+  await expect(form.getByLabel('关键字')).toHaveValue('')
+  await expect(form.getByText('运输公司')).toHaveCount(0)
+})
+
+test('供应商排序新增、编辑和清空后局部重排', async ({ page }) => {
+  const writes = []
+  let reads = 0
+  const respond = (route, items) =>
+    route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
+  await page.route('**/base/api/base/countr**', (route) =>
+    respond(route, [{ id: 1, cnName: '中国', enName: 'China', code2: 'CN', code3: 'CHN' }])
+  )
+  await page.route('**/bzss/api/**', (route) => {
+    const request = route.request()
+    const key = new URL(request.url()).pathname.split('/').at(-1)
+    if (request.method() !== 'GET') {
+      writes.push(request.postDataJSON().sortIndex)
+      return route.fulfill({ json: { code: 0, data: 3 } })
+    }
+    if (key === 'supplier') reads++
+    return respond(
+      route,
+      {
+        'option-kinds': [{ id: 1, kindCode: 'SuppType', nameCn: '供应商类别' }],
+        'option-items': [{ id: 2, itemCode: 'TRUCK', nameCn: '运输公司' }],
+        supplier: [{ id: 1, code: 'SUP-A', sortIndex: 5 }]
+      }[key] ?? []
+    )
+  })
+  await page.goto('/suppliers')
+  const rows = page.locator(listRow(page))
+  await expect(rows.first()).toContainText('SUP-A')
+  const initial = reads
+  await page.getByRole('button', { name: /新\s*增/ }).click()
+  const dialog = page.getByRole('dialog')
+  for (const label of ['编码', '英文名', '中文名', '本地名'])
+    await dialog.getByRole('textbox', { name: label }).fill('SUP-B')
+  for (const [i, name] of ['中国', '运输公司'].entries()) {
+    await dialog.locator('.ant-select').nth(i).click()
+    await page.locator('.ant-select-item-option').filter({ hasText: name }).click()
+  }
+  const sort = dialog.getByRole('spinbutton', { name: /排序/ })
+  const save = dialog.locator('.ant-modal-footer .ant-btn-primary')
+  await sort.fill('2')
+  await dialog.getByLabel('保存后继续新增').check()
+  await save.click()
+  await expect(dialog.getByRole('textbox', { name: '编码' })).toHaveValue('')
+  await expect(dialog.getByLabel('保存后继续新增')).toBeChecked()
+  await dialog.getByRole('button', { name: /取\s*消/ }).click()
+  await expect(dialog).toBeHidden()
+  await expect(rows.first()).toContainText('SUP-B')
+  for (const [before, after] of [
+    ['2', '8'],
+    ['8', '']
+  ]) {
+    await rows.filter({ hasText: 'SUP-B' }).getByRole('button', { name: /编辑/ }).click()
+    await expect(sort).toHaveValue(before)
+    await sort.fill(after)
+    await save.click()
+    await expect(dialog).toBeHidden()
+    await expect(rows.first()).toContainText(after ? 'SUP-A' : 'SUP-B')
+  }
+  expect(writes).toEqual([2, 8, null])
+  expect(reads).toBe(initial)
+})
+
+test('费用项目编辑后继续新增，重置字段并切换为创建请求', async ({ page }) => {
+  const writes = []
+  await page.route('**/bzss/api/**', (route) => {
+    const req = route.request()
+    if (req.method() !== 'GET') {
+      writes.push([req.method(), req.postDataJSON().nameEn])
+      return route.fulfill({ json: { code: 0, data: 23 } })
+    }
+    const items =
+      {
+        'fee-unit': [{ id: 9, nameCn: '票', nameEn: 'Shipment', nameAr: '票', isActived: true }],
+        'fee-item': [
+          {
+            id: 22,
+            nameCn: '运费',
+            nameEn: 'Freight',
+            nameAr: 'رسوم',
+            feeUnitId: 9,
+            sortIndex: 7,
+            isActived: true,
+            remark: '已有备注'
+          }
+        ]
+      }[new URL(req.url()).pathname.split('/').at(-1)] ?? []
+    return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
+  })
+  await page.goto('/fee-items')
+  await page.getByRole('button', { name: /^编辑/ }).first().click()
+  const drawer = page.getByRole('dialog')
+  const check = drawer.getByLabel('保存后继续新增')
+  const save = drawer.getByRole('button', { name: /^保\s*存$/ })
+  const field = drawer.getByLabel('英文名')
+  await expect(check).not.toBeChecked()
+  await check.check()
+  await field.fill('Freight updated')
+  await save.click()
+  await expect(drawer).toHaveAccessibleName('新增费用项目')
+  await expect(field).toHaveValue('')
+  await expect(field).toBeFocused()
+  await expect(drawer.locator('textarea')).toHaveValue('')
+  await expect(drawer.getByText('请选择费用单位')).toBeVisible()
+  await expect(drawer.getByLabel('排序')).toHaveValue('0')
+  await expect(check).toBeChecked()
+  await field.fill('Delivery')
+  await drawer.getByLabel('中文名').fill('派送')
+  await drawer.getByLabel('阿文名称').fill('رسوم')
+  await drawer.getByLabel('费用单位').click()
+  await page.locator('.ant-select-item-option').filter({ hasText: 'Shipment' }).click()
+  await save.click()
+  await expect(field).toHaveValue('')
+  await expect(check).toBeChecked()
+  expect(writes).toEqual([
+    ['PUT', 'Freight updated'],
+    ['POST', 'Delivery']
+  ])
 })

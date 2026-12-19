@@ -1,3 +1,4 @@
+import ContinueAdding from '@shared/components/ContinueAdding'
 import { loadAll } from '@/api/loadAll'
 import { usePagedList } from '@/components/usePagedList'
 import { useEffect, useRef, useState } from 'react'
@@ -125,6 +126,8 @@ export function ConsigneeNoPage() {
   } = usePagedList<Row>('/bzss/api/base/consignee-no')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editing, setEditing] = useState<Row | null | undefined>(undefined)
+  const [keepAdding, setKeepAdding] = useState(false)
+  const [formSession, setFormSession] = useState(0)
   const [saving, setSaving] = useState(false)
   const [consignees, setConsignees] = useState<Option[]>([])
   const [ports, setPorts] = useState<Option[]>([])
@@ -198,7 +201,8 @@ export function ConsigneeNoPage() {
         }
       )
       message.success('保存成功')
-      setEditing(undefined)
+      setEditing(keepAdding ? null : undefined)
+      if (keepAdding) setFormSession((n) => n + 1)
       // 服务端补全收件人、口岸及授权类型文本。
       syncPage()
     } catch (error) {
@@ -570,6 +574,12 @@ export function ConsigneeNoPage() {
         open={editing !== undefined}
         title={editing ? '编辑清关授权码' : '新增清关授权码'}
         confirmLoading={saving}
+        afterClose={() => setKeepAdding(false)}
+        footer={(buttons) => (
+          <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={saving}>
+            {buttons}
+          </ContinueAdding>
+        )}
         destroyOnHidden
         onCancel={() => {
           if (!saving) setEditing(undefined)
@@ -577,6 +587,7 @@ export function ConsigneeNoPage() {
         okButtonProps={{ htmlType: 'submit', form: 'consignee-no-form' }}
       >
         <Form
+          key={formSession}
           id="consignee-no-form"
           layout="horizontal"
           colon={false}

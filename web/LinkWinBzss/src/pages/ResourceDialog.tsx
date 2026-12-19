@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import ContinueAdding from '@shared/components/ContinueAdding'
+import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Form, type FormInstance, Input, InputNumber, Modal, Select, Switch, message } from 'antd'
 import { ApiError, api } from '@/api'
@@ -13,7 +14,6 @@ type FormValues = Record<string, string | number | number[] | boolean | null | u
 
 type Props = {
   page?: {
-    keepAdding?: boolean
     formClass: string
     fieldClass?: (field: FieldDef) => string | undefined
     render: (
@@ -21,7 +21,8 @@ type Props = {
       title: string,
       saving: boolean,
       formId: string,
-      error: string
+      error: string,
+      continueAdding: ReactElement
     ) => ReactElement
   }
   resource: ResourceFormDef & { key?: string }
@@ -58,14 +59,20 @@ export function ResourceDialog({
   const cityField = resource.fields.find((field) => field.control === 'city')
   const editFormId = `${resource.key ?? resource.path}-edit-form`
   const [saving, setSaving] = useState(false)
+  const [keepAdding, setKeepAdding] = useState(
+    editing === null && (resource.key === 'fee-items' || resource.key === 'fee-units')
+  )
   const [failure, setFailure] = useState('')
   const focusAfterReset = useRef(false)
-  useEffect(() => {
-    if (!saving && focusAfterReset.current) {
-      focusAfterReset.current = false
-      pageForm.focusField(resource.fields[0].name)
-    }
-  }, [saving, pageForm, resource.fields])
+  useLayoutEffect(() => {
+    if (saving || editing !== null || !focusAfterReset.current) return
+    focusAfterReset.current = false
+    // 编辑转新增时，等表单接收新增默认值后再重置。
+    const instance = formRef.current
+    instance?.resetFields()
+    const frame = requestAnimationFrame(() => instance?.focusField(resource.fields[0].name))
+    return () => cancelAnimationFrame(frame)
+  }, [saving, editing, pageForm, resource.fields])
 
   const initialValues: FormValues = { ...defaults }
   for (const field of resource.fields) {
@@ -87,12 +94,8 @@ export function ResourceDialog({
         body: JSON.stringify({ ...body, ...fixedValues })
       })
       message.success('保存成功')
-      const keepAdding = editing === null && page?.keepAdding === true
       onSaved(editing?.id ?? result, body, keepAdding)
-      if (keepAdding) {
-        focusAfterReset.current = true
-        pageForm.resetFields()
-      }
+      if (keepAdding) focusAfterReset.current = true
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
       else if (page) setFailure(error instanceof Error ? error.message : '保存失败')
@@ -223,11 +226,25 @@ export function ResourceDialog({
     </Form>
   )
   const title = (editing ? '编辑' : '新增') + resource.title
-  if (page) return page.render(form, title, saving, editFormId, failure)
+  if (page)
+    return page.render(
+      form,
+      title,
+      saving,
+      editFormId,
+      failure,
+      <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={saving} />
+    )
   return (
     <Modal
       title={title}
       open={editing !== undefined}
+      afterClose={() => setKeepAdding(false)}
+      footer={(buttons) => (
+        <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={saving}>
+          {buttons}
+        </ContinueAdding>
+      )}
       width={560}
       centered
       className={styles.editDialog}

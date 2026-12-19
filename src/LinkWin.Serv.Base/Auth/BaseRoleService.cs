@@ -16,15 +16,15 @@ public partial class BaseRoleService : IBaseRoleService
         _repo = repo;
     }
 
-    public async Task<BaseRoleDto?> GetAsync(long id)
+    public async Task<BaseRoleDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<BaseRoleDto>();
     }
 
-    public async Task<PagedResult<BaseRoleDto>> PageAsync(BaseRoleQueryDto q)
+    public async Task<PagedResult<BaseRoleDto>> PageAsync(BaseRoleQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
         return new PagedResult<BaseRoleDto>
         {
             Total = total,
@@ -37,7 +37,7 @@ public partial class BaseRoleService : IBaseRoleService
 
     public async Task UpdateAsync(long id, BaseRoleUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;

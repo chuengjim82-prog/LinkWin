@@ -15,10 +15,10 @@ public partial class CompanyController : ControllerBase
     public CompanyController(ICompanyService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<CompanyDto>> Page([FromQuery] CompanyQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<CompanyDto>> Page([FromQuery] CompanyQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<CompanyDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<CompanyDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] CompanyCreateDto dto) => _svc.CreateAsync(dto);

@@ -10,15 +10,15 @@ namespace LinkWin.Serv.Bzss.Base;
 public partial class ServicesService(IServicesRepository _repo, IServ3NameRepository products,
     IServ4ItemRepository items, IServ1KindRepository kinds, IServ2TypeRepository types) : IServicesService
 {
-    public async Task<ServicesDto?> GetAsync(long id)
+    public async Task<ServicesDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<ServicesDto>();
     }
 
-    public async Task<PagedResult<ServicesDto>> PageAsync(ServicesQueryDto q)
+    public async Task<PagedResult<ServicesDto>> PageAsync(ServicesQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServItemId, q.ServNameId);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServItemId, q.ServNameId, ct);
         return new PagedResult<ServicesDto>
         {
             Total = total,
@@ -27,29 +27,29 @@ public partial class ServicesService(IServicesRepository _repo, IServ3NameReposi
     }
 
     // 供下单时复制为独立服务明细，历史订单不通过此方法重新计算。
-    public async Task<List<OrderServicePartDto>> ExpandAsync(long servKindId, long servNameId, long? servTypeId)
+    public async Task<List<OrderServicePartDto>> ExpandAsync(long servKindId, long servNameId, long? servTypeId, CancellationToken ct = default)
     {
-        var kind = await kinds.GetAsync(servKindId);
+        var kind = await kinds.GetAsync(servKindId, ct);
         if (kind == null || !kind.IsActived) throw new BusinessException("业务类型不可用");
         if (servTypeId.HasValue)
         {
-            var type = await types.GetAsync(servTypeId.Value);
+            var type = await types.GetAsync(servTypeId.Value, ct);
             if (type == null || !type.IsActived || type.ServKindId != kind.Id)
                 throw new BusinessException("业务子类不可用或与业务类型不匹配");
         }
         else if (kind.Code is "HY" or "LY")
             throw new BusinessException("海运和陆运必须选择业务子类");
 
-        var product = await products.GetAsync(servNameId);
+        var product = await products.GetAsync(servNameId, ct);
         if (product == null || !product.IsActived || !product.IsSale || product.ServKindId != kind.Id)
             throw new BusinessException("销售产品不可用或与业务类型不匹配");
 
-        var rows = await _repo.ActivePartsAsync(servNameId);
+        var rows = await _repo.ActivePartsAsync(servNameId, ct);
         if (rows.Count == 0) throw new BusinessException("产品尚未配置启用的基础服务");
         if (rows.Any(x => !x.SortIndex.HasValue) || rows.Select(x => x.SortIndex).Distinct().Count() != rows.Count)
             throw new BusinessException("产品服务执行顺序缺失或重复");
         var ids = rows.Select(x => x.ServItemId).ToArray();
-        if (await _repo.CountAvailableAsync(kind.Id, ids) != rows.Count)
+        if (await _repo.CountAvailableAsync(kind.Id, ids, ct) != rows.Count)
             throw new BusinessException("产品包含重复、不可用或业务类型不匹配的基础服务");
         return rows.Select(x => new OrderServicePartDto(x.ServItemId, x.SortIndex!.Value)).ToList();
     }
@@ -69,7 +69,7 @@ public partial class ServicesService(IServicesRepository _repo, IServ3NameReposi
 
     public async Task UpdateAsync(long id, ServicesWriteDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.ServNameId != e.ServNameId) throw new BusinessException("不能修改组成所属的产品");
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);

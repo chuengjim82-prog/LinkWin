@@ -38,10 +38,10 @@ public class ControllerGenerator
         sb.AppendLine($"    public {entityPlural}Controller(I{t.EntityName}Service svc) => _svc = svc;");
         sb.AppendLine();
         sb.AppendLine($"    [HttpGet]");
-        sb.AppendLine($"    public Task<PagedResult<{t.EntityName}Dto>> Page([FromQuery] {t.EntityName}QueryDto q) => _svc.PageAsync(q);");
+        sb.AppendLine($"    public Task<PagedResult<{t.EntityName}Dto>> Page([FromQuery] {t.EntityName}QueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);");
         sb.AppendLine();
         sb.AppendLine($"    [HttpGet(\"{{id:{idRoute}}}\")]");
-        sb.AppendLine($"    public Task<{t.EntityName}Dto?> Get({idType} id) => _svc.GetAsync(id);");
+        sb.AppendLine($"    public Task<{t.EntityName}Dto?> Get({idType} id) => _svc.GetAsync(id, HttpContext.RequestAborted);");
         sb.AppendLine();
         sb.AppendLine($"    [HttpPost]");
         sb.AppendLine($"    public Task<{idType}> Create([FromBody] {t.EntityName}CreateDto dto) => _svc.CreateAsync(dto);");

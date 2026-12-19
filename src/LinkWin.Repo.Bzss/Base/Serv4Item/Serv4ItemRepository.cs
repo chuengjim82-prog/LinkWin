@@ -15,12 +15,12 @@ public partial class Serv4ItemRepository : RepositoryBase<Serv4Item>, IServ4Item
     public Task<bool> HasCompositionAsync(long id) =>
         Fsql.Select<Services>().AnyAsync(x => !x.IsDeleted && x.ServItemId == id);
 
-    public Task<Serv4Item?> GetAsync(long id) => GetByIdAsync(id);
+    public Task<Serv4Item?> GetAsync(long id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<long> InsertAsync(Serv4Item entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(Serv4Item entity, Serv4Item? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(long id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<Serv4Item> items)> PageAsync(int page, int size, string? keyword, long? servKindId)
+    public async Task<(long total, List<Serv4Item> items)> PageAsync(int page, int size, string? keyword, long? servKindId, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (servKindId is long id)
@@ -34,8 +34,8 @@ public partial class Serv4ItemRepository : RepositoryBase<Serv4Item>, IServ4Item
                 (x.NameCn != null && x.NameCn.Contains(kw)) ||
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
-        var total = await select.CountAsync();
-        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync();
+        var total = await select.CountAsync(ct);
+        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
         return (total, items);
     }
 }

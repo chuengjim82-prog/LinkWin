@@ -15,14 +15,14 @@ public partial class UsersController : ControllerBase
     public UsersController(IUserService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<UserDto>> Page([FromQuery] UserQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<UserDto>> Page([FromQuery] UserQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<UserDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<UserDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpGet("app-options")]
     public Task<List<UserAppOptionDto>> AppOptions([FromQuery] long? userId)
-        => _svc.AppOptionsAsync(userId);
+        => _svc.AppOptionsAsync(userId, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] UserCreateDto dto) => _svc.CreateAsync(dto);

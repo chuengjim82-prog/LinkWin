@@ -4,6 +4,15 @@ public class UserUpdateDto
 {
     /// <summary>未传时不修改系统授权，空数组表示取消全部显式授权。</summary>
     public long[]? AppIds { get; set; }
+    private long? _language;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasLanguage { get; private set; }
+    public long? Language
+    {
+        get => _language;
+        set { _language = value; HasLanguage = true; }
+    }
+
     public string UserName { get; set; } = "";
     public string NickName { get; set; } = "";
     /// <summary>留空表示不修改密码</summary>

@@ -15,10 +15,10 @@ public partial class CountryController : ControllerBase
     public CountryController(ICountryService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<CountryDto>> Page([FromQuery] CountryQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<CountryDto>> Page([FromQuery] CountryQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<CountryDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<CountryDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] CountryCreateDto dto) => _svc.CreateAsync(dto);

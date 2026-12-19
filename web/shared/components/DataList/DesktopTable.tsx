@@ -1,3 +1,4 @@
+import useLanguage from '../../i18n/useLanguage'
 import { Table } from 'antd'
 import type { TableColumnsType } from 'antd'
 import type { ListProps, ListRow } from './types'
@@ -16,6 +17,7 @@ export default function DesktopTable<T extends ListRow>({
   stickyHeader,
   viewport
 }: ListProps<T> & { viewport: React.RefObject<HTMLDivElement | null> }) {
+  const { label } = useLanguage()
   const fields: TableColumnsType<T> = columns.map(({ key, title, width, fixed, render }) => ({
     key,
     title,
@@ -27,7 +29,7 @@ export default function DesktopTable<T extends ListRow>({
   if (actions)
     fields.push({
       key: 'actions',
-      title: '操作',
+      title: label('Actions'),
       fixed: 'right',
       width: actionWidth,
       align: 'center',

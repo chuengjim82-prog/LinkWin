@@ -1,3 +1,4 @@
+import SuppTypeSelect from './SuppTypeSelect'
 import DataList, { type ListColumn } from '@shared/components/DataList'
 import { servicePageAfterSave } from './serviceList'
 import { usePagedList } from '@/components/usePagedList'
@@ -53,6 +54,9 @@ export function ResourcePage({
   extraColumn?: ExtraColumn
   onChanged?: () => void
 }) {
+  const suppliers = resource.key === 'suppliers'
+  const [typeDraft, setTypeDraft] = useState<string>()
+  const [suppType, setSuppType] = useState<string>()
   const queryButtonRef = useRef<HTMLButtonElement>(null)
   const [draft, setDraft] = useState('')
   const {
@@ -70,7 +74,10 @@ export function ResourcePage({
     loading,
     error,
     refresh
-  } = usePagedList<ResourceRow>((resource.apiRoot ?? '/bzss/api') + resource.path)
+  } = usePagedList<ResourceRow>(
+    (resource.apiRoot ?? '/bzss/api') + resource.path,
+    suppliers && suppType ? new URLSearchParams({ suppType }).toString() : ''
+  )
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editing, setEditing] = useState<ResourceRow | null | undefined>(undefined)
   const countryField = resource.fields.find((field) => field.control === 'country')
@@ -282,12 +289,15 @@ export function ResourcePage({
               filters: (
                 <form
                   className={styles.searchBar}
+                  data-suppliers={suppliers || undefined}
                   onSubmit={(event) => {
                     event.preventDefault()
                     setPage(1)
                     setKeyword(draft)
+                    setSuppType(typeDraft)
                   }}
                 >
+                  {suppliers && <SuppTypeSelect filter value={typeDraft} onChange={setTypeDraft} />}
                   <Input
                     className={styles.keywordInput}
                     aria-label="关键字"
@@ -308,6 +318,8 @@ export function ResourcePage({
                     <Button
                       onClick={() => {
                         setDraft('')
+                        setTypeDraft(undefined)
+                        setSuppType(undefined)
                         setPage(1)
                         setKeyword('')
                       }}
@@ -370,9 +382,11 @@ export function ResourcePage({
           countries={countries}
           onCancel={() => setEditing(undefined)}
           onSaved={(id, body, keepAdding) => {
-            if (!keepAdding) setEditing(undefined)
+            setEditing(keepAdding ? null : undefined)
             onChanged?.()
-            if (fees) {
+            if (suppliers && suppType) {
+              syncPage()
+            } else if (fees || suppliers) {
               syncPage(
                 servicePageAfterSave(
                   { items: rows, total },

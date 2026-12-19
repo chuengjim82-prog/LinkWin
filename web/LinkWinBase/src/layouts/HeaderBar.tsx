@@ -11,6 +11,8 @@ import {
 } from '@ant-design/icons'
 import type { BreadcrumbProps, MenuProps } from 'antd'
 import { useApp } from '@/store/AppContext'
+import LanguageSwitcher from '@shared/components/LanguageSwitcher'
+import useLanguage from '@shared/i18n/useLanguage'
 import ThemeSwitch from '@/components/ThemeSwitch'
 import SystemSwitch from '@shared/components/SystemSwitch'
 import styles from '@shared/layouts/HeaderBar.module.css'
@@ -32,6 +34,7 @@ export default function HeaderBar({
   breadcrumb?: BreadcrumbProps['items']
 }) {
   const { user, logout } = useApp()
+  const { label, rtl } = useLanguage()
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const focusFrameRef = useRef<number | null>(null)
@@ -60,7 +63,7 @@ export default function HeaderBar({
     {
       key: 'logout',
       icon: <LogoutOutlined />,
-      label: '退出登录',
+      label: label('Logout'),
       onClick: handleLogout
     }
   ]
@@ -75,7 +78,7 @@ export default function HeaderBar({
               icon={<MenuOutlined />}
               onClick={onOpenNavigation}
               className={styles.menuButton ?? ''}
-              aria-label="打开导航菜单"
+              aria-label={label('Navigation')}
               aria-haspopup="dialog"
               aria-expanded={navigationOpen}
             />
@@ -93,10 +96,10 @@ export default function HeaderBar({
           <>
             <Button
               type="text"
-              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              icon={collapsed !== rtl ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
               onClick={onToggleCollapsed}
               className={styles.collapseButton ?? ''}
-              aria-label={collapsed ? '展开菜单' : '收起菜单'}
+              aria-label={label(collapsed ? 'Expand' : 'Collapse')}
             />
             {breadcrumb && breadcrumb.length > 0 && (
               <Breadcrumb className={styles.pageCrumb ?? ''} items={breadcrumb} />
@@ -105,6 +108,7 @@ export default function HeaderBar({
         )}
       </div>
       <div className={styles.actions}>
+        <LanguageSwitcher />
         <ThemeSwitch compactOnNarrow />
         <SystemSwitch sso={sso} />
         <Dropdown
@@ -121,7 +125,7 @@ export default function HeaderBar({
               }
             }
           }}
-          placement="bottomRight"
+          placement={rtl ? 'bottomLeft' : 'bottomRight'}
         >
           <button
             ref={buttonRef}
@@ -129,7 +133,7 @@ export default function HeaderBar({
             className={styles.userMenu}
             aria-haspopup="menu"
             aria-expanded={open}
-            aria-label="账号菜单"
+            aria-label={label('Account')}
             title={user?.nickName || user?.userName || '用户'}
           >
             <UserOutlined aria-hidden />

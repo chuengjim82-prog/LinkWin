@@ -1,4 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
+using LinkWin.Core.Localization;
+using LinkWin.Api.Shared.Services;
+using LinkWin.Repo.Base.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using LinkWin.Serv.Base.Auth;
@@ -15,9 +18,11 @@ public class LoginController : ControllerBase
     private readonly IAuthLoginService _svc;
     private readonly SsoSessions _sessions;
     private readonly bool _secure;
+    private readonly ILangTextService _languages;
 
-    public LoginController(IAuthLoginService svc, SsoSessions sessions, IWebHostEnvironment env, IConfiguration config)
+    public LoginController(IAuthLoginService svc, SsoSessions sessions, IWebHostEnvironment env, IConfiguration config, ILangTextService languages)
     {
+        _languages = languages;
         _svc = svc;
         _sessions = sessions;
         _secure = config.GetValue<bool?>("Sso:SecureCookie") ?? !env.IsDevelopment();
@@ -44,7 +49,7 @@ public class LoginController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         var code = Request.Headers["X-LinkWin-App"].ToString();
-        if (code is not ("BASE" or "BZSS")) throw new BusinessException("缺少应用标识",403);
+        if (code is not ("BASE" or "BZSS")) throw new BusinessException("缺少应用标识", ApiCodes.Forbidden);
         return code;
     }
 
@@ -58,7 +63,7 @@ public class LoginController : ControllerBase
         var grant = SsoSessions.Require(await _sessions.Grants(user.Id),code);
         var id = Guid.NewGuid();
         Identify(user,id,grant);
-        var result = _svc.Issue(user,id,code,grant.Id,grant.AppsName);
+        var result = await IssueAsync(user, id, grant);
         var value = await _sessions.Create(user.Id,id,Current);
         Response.Cookies.Append(CookieName,value,Options(DateTimeOffset.UtcNow.AddDays(7)));
         return result;
@@ -68,11 +73,23 @@ public class LoginController : ControllerBase
     public async Task<LoginResultDto> Refresh()
     {
         var code = ClientApp();
-        var cookie = Current ?? throw new BusinessException("请先登录",401);
+        var cookie = Current ?? throw new BusinessException("请先登录", ApiCodes.Unauthorized);
         var (user,value,expiry,grant) = await _sessions.Refresh(cookie,code);
         if (value != null) Response.Cookies.Append(CookieName,value,Options(expiry));
         Identify(user,cookie.Id,grant);
-        return _svc.Issue(user,cookie.Id,code,grant.Id,grant.AppsName);
+        return await IssueAsync(user, cookie.Id, grant);
+    }
+
+    private async Task<LoginResultDto> IssueAsync(LinkWin.Ent.Base.Auth.User user, Guid session, AppGrant grant)
+    {
+        var option = await _languages.GetUserLanguageAsync(grant.Preference, HttpContext.RequestAborted);
+        var result = _svc.Issue(user, session, grant.AppsCode, grant.Id, grant.AppsName);
+        result.LanguagePreference = grant.Preference;
+        result.Language = option.Language;
+        result.LangCode = option.LangCode;
+        result.LangName = option.LangName;
+        result.IsFromRtl = option.IsFromRtl;
+        return result;
     }
 
     [HttpPost("logout"), AllowAnonymous]
@@ -85,8 +102,33 @@ public class LoginController : ControllerBase
     }
 
     [HttpGet("me"), Authorize]
-    public object Me() => new { userId=User.FindFirst("sub")!.Value, nickName=User.Identity!.Name,
-        appsCode=User.FindFirst("app")!.Value };
+    public object Me([FromServices] ICurrentLanguage language, [FromServices] LanguageCache cache)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["X-Language-Version"] = cache.Version;
+        return new { userId = User.FindFirst("sub")!.Value, nickName = User.Identity!.Name,
+            appsCode = User.FindFirst("app")!.Value, language.Language, language.LangCode,
+            languagePreference = ((List<AppGrant>)HttpContext.Items["grants"]!)[0].Preference, languageVersion = cache.Version,
+            language.LangName, language.IsFromRtl };
+    }
+
+    [HttpGet("languages"), Authorize]
+    public Task<IReadOnlyList<LanguageOption>> Languages(CancellationToken ct) => _languages.GetLanguagesAsync(ct);
+
+    [HttpPut("language"), Authorize]
+    public async Task<LanguageOption> SetLanguage([FromBody] LanguagePreference input,
+        [FromServices] IUserRepository users, CancellationToken ct)
+    {
+        await users.SetMyLanguageAsync(input.Language, ct);
+        return await _languages.GetUserLanguageAsync(input.Language, ct);
+    }
+
+    [HttpGet("language-resources"), Authorize]
+    public Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> Resources(CancellationToken ct)
+    {
+        var app = SsoSessions.Require((List<AppGrant>)HttpContext.Items["grants"]!, User.FindFirst("app")!.Value);
+        return _languages.GetResourcesAsync(app.Id, ct);
+    }
 
     [HttpGet("apps"), Authorize]
     public List<AppGrant> Apps() => (List<AppGrant>)HttpContext.Items["grants"]!;

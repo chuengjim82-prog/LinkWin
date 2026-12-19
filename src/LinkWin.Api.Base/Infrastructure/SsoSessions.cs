@@ -5,7 +5,8 @@ using Microsoft.Data.SqlClient;
 namespace LinkWin.Api.Base.Infrastructure;
 
 public record AppGrant(string AppsCode, string AppsName,
-    [property: System.Text.Json.Serialization.JsonIgnore] bool IsAdmin, long Id, string? WebUrl);
+    [property: System.Text.Json.Serialization.JsonIgnore] bool IsAdmin, long Id, string? WebUrl,
+    [property: System.Text.Json.Serialization.JsonIgnore] long? Preference = null);
 public record RefreshCookie(Guid Id, byte[] Hash);
 
 public sealed class SsoSessions(IConfiguration config)
@@ -31,7 +32,7 @@ public sealed class SsoSessions(IConfiguration config)
         await db.OpenAsync();
         using var cmd = db.CreateCommand();
         cmd.CommandText = """
-            SELECT COALESCE(a.AppsCode,''),COALESCE(a.AppsName,a.AppsCode,''),u.IsAdmin,a.Id,a.WebUrl
+            SELECT COALESCE(a.AppsCode,''),COALESCE(a.AppsName,a.AppsCode,''),u.IsAdmin,a.Id,a.WebUrl,u.[Language]
             FROM dbo.tb_Auth_AppsInfo a CROSS JOIN dbo.tb_Auth_User u
             WHERE a.IsDeleted=0 AND (@includeLinkedApps=1 OR a.AppsCode IN ('BASE','BZSS'))
             AND u.Id=@uid AND u.IsDeleted=0 AND u.IsActived=1
@@ -48,13 +49,14 @@ public sealed class SsoSessions(IConfiguration config)
         var list = new List<AppGrant>();
         while (await reader.ReadAsync())
             list.Add(new(reader.GetString(0).ToUpperInvariant(), reader.GetString(1),
-                reader.GetBoolean(2), Convert.ToInt64(reader[3]), reader.IsDBNull(4) ? null : reader.GetString(4)));
+                reader.GetBoolean(2), Convert.ToInt64(reader[3]), reader.IsDBNull(4) ? null : reader.GetString(4),
+                reader.IsDBNull(5) ? null : reader.GetInt64(5)));
         return list;
     }
 
     public static AppGrant Require(List<AppGrant> grants, string code)
     {
-        return grants.FirstOrDefault(a => a.AppsCode == code) ?? throw new BusinessException("当前账号未获该系统授权",403);
+        return grants.FirstOrDefault(a => a.AppsCode == code) ?? throw new BusinessException("当前账号未获该系统授权", ApiCodes.Forbidden);
     }
 
     public async Task<string> Create(long userId, Guid id, RefreshCookie? prior)
@@ -97,7 +99,7 @@ public sealed class SsoSessions(IConfiguration config)
         DateTime expiry;
         using (var reader = await cmd.ExecuteReaderAsync())
         {
-            if (!await reader.ReadAsync()) throw new BusinessException("登录已过期",401);
+            if (!await reader.ReadAsync()) throw new BusinessException("登录已过期", ApiCodes.Unauthorized);
             user.Id = Convert.ToInt64(reader[0]);
             user.UserName = reader.GetString(1);
             user.NickName = reader.GetString(2);
@@ -117,7 +119,7 @@ public sealed class SsoSessions(IConfiguration config)
         if (await cmd.ExecuteNonQueryAsync()==1)
             return (user,$"{cookie.Id:N}.{Convert.ToHexString(token)}",expiry,grant);
         cmd.CommandText = $"SELECT 1 FROM dbo.tb_Auth_UserSession WHERE {Matches} AND {Active}";
-        if (await cmd.ExecuteScalarAsync() == null) throw new BusinessException("登录已过期",401);
+        if (await cmd.ExecuteScalarAsync() == null) throw new BusinessException("登录已过期", ApiCodes.Unauthorized);
         return (user,null,expiry,grant);
     }
 

@@ -54,19 +54,19 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
         if (proxy && Guid.TryParse(req.Headers["X-LinkWin-Trace"],out var trace))
             ctx.TraceIdentifier=trace.ToString("N");
         if (proxy && IPAddress.TryParse(req.Headers["X-LinkWin-Client"],out var forwarded)) remote=forwarded;
+        var body=await Body(req);
         var changes = new List<AuditChanges.Change>();
         AuditChanges.Sink = change => {lock(changes) changes.Add(change);};
-        var body=await Body(req);
         try { await next(ctx); }
         finally
         {
             AuditChanges.Sink=null;
-            try { Write(ctx,start,clock.ElapsedMilliseconds,remote?.ToString(),path,body,changes); }
+            try { await WriteAsync(ctx,start,clock.ElapsedMilliseconds,remote?.ToString(),path,body,changes); }
             catch(Exception ex) { logger.LogWarning("Audit capture failed: {Type}",ex.GetType().Name); }
         }
     }
 
-    private void Write(HttpContext ctx,DateTime start,long elapsed,string? ip,string path,string? body,List<AuditChanges.Change> changes)
+    private async Task WriteAsync(HttpContext ctx,DateTime start,long elapsed,string? ip,string path,string? body,List<AuditChanges.Change> changes)
     {
         var req=ctx.Request;
         var res=ctx.Response;
@@ -75,8 +75,18 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
         var app=ctx.User.FindFirst("app")?.Value ?? (login ? req.Headers["X-LinkWin-App"].ToString() : null);
         if (app is not ("BASE" or "BZSS" or "FINS")) app=null;
         var code=items["log.code"] as int? ?? res.StatusCode;
-        var ok=res.StatusCode<400 && (code==0 || code is >=200 and <400);
-        var message=ok?"成功":code switch {ApiCodes.Unauthorized or ApiCodes.SessionInvalidated=>"未登录或会话失效",403=>"无访问权限",404=>"记录不存在",409=>"数据冲突",429=>"请求频率过高",499=>"客户端取消请求",>=500=>"服务内部错误",_=>"业务校验未通过"};
+        var ok=res.StatusCode<400 && (code==ApiCodes.Success || code is >=200 and <400);
+        var message = ok ? "成功" : code switch
+        {
+            ApiCodes.Unauthorized or ApiCodes.SessionInvalidated => "未登录或会话失效",
+            ApiCodes.Forbidden => "无访问权限",
+            ApiCodes.NotFound => "记录不存在",
+            ApiCodes.Conflict => "数据冲突",
+            ApiCodes.TooManyRequests => "请求频率过高",
+            ApiCodes.ClientClosedRequest => "客户端取消请求",
+            >= ApiCodes.ServerError => "服务内部错误",
+            _ => "业务校验未通过"
+        };
         var controller=Clip(req.RouteValues["controller"]?.ToString(),100);
         var action=Clip(req.RouteValues["action"]?.ToString(),100);
         var agent=Clip(req.Headers.UserAgent.ToString(),1000) ?? "";
@@ -86,7 +96,7 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
         // Avoid storing arbitrary route values, session keys, URLs, query strings and exception messages.
         var route=(ctx.GetEndpoint() as Microsoft.AspNetCore.Routing.RouteEndpoint)?.RoutePattern.RawText;
         var requestPath=Clip(route==null ? "/api/unknown" : "/"+route.TrimStart('/'),1000)!;
-        void Emit(LogEntry row)
+        async Task EmitAsync(LogEntry row)
         {
             row.TraceId=Clip(ctx.TraceIdentifier,64)!;
             row.ServiceName=env.ApplicationName;
@@ -98,18 +108,18 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
             row.UserId=items["log.uid"] as long? ?? (long.TryParse(ctx.User.FindFirst("sub")?.Value,out var uid)?uid:null);
             row.NickName=Clip(items["log.nick"] as string ?? ctx.User.FindFirst("nic")?.Value,100);
             row.SessionId=items["log.sid"] as Guid? ?? (Guid.TryParse(ctx.User.FindFirst("sid")?.Value,out var sid)?sid:null);
-            queue.Write(row);
+            await queue.WriteAsync(row);
         }
 
         var query=req.Query.Where(p=>Safe(p.Key,p.Value.ToString())).ToDictionary(p=>p.Key,p=>p.Value.ToString());
-        Emit(new AccessLog { RequestTime=start,ResponseTime=DateTime.UtcNow,ElapsedMs=elapsed,RequestMethod=Clip(req.Method,10)!,
+        await EmitAsync(new AccessLog { RequestTime=start,ResponseTime=DateTime.UtcNow,ElapsedMs=elapsed,RequestMethod=Clip(req.Method,10)!,
             RequestPath=requestPath,RequestHost=Clip(req.Host.Value,255),RequestBody=body,
             RequestQuery=query.Count>0?JsonSerializer.Serialize(query):null,ControllerName=controller,ActionName=action,
             ContentType=Clip(req.ContentType?.Split(';')[0],150),ContentLength=req.ContentLength,ResponseLength=res.ContentLength,
             StatusCode=res.StatusCode,ResultCode=code,ResultMessage=message,IsSuccess=ok,IsAuthenticated=ctx.User.Identity?.IsAuthenticated==true,
             UserAgent=agent,BrowserName=browser.Groups[1].Value,BrowserVersion=Clip(browser.Groups[2].Value,50),OsName=os,DeviceType=device });
         if (items["log.exception"] is Exception error)
-            Emit(new ExceptionLog { ExceptionType=Clip(error.GetType().FullName,255)!,ExceptionMessage=message,
+            await EmitAsync(new ExceptionLog { ExceptionType=Clip(error.GetType().FullName,255)!,ExceptionMessage=message,
                 StackTrace=error.StackTrace,InnerException=error.InnerException?.GetType().FullName,
                 RequestPath=requestPath,ControllerName=controller,ActionName=action });
         if (login)
@@ -120,7 +130,7 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
                 "/api/auth/change-password"=>"ChangePassword",
                 _=>ok?"SsoLogin":code==403?"AccessDenied":"SessionExpired" };
             if (path!="/api/auth/refresh" || (req.Cookies.ContainsKey("lw-refresh") && (!ok || req.Headers["X-LinkWin-Restore"]=="1")))
-                Emit(new LoginLog {LoginTime=start,LoginType=type,FailReason=ok?null:message,IsSuccess=ok,
+                await EmitAsync(new LoginLog {LoginTime=start,LoginType=type,FailReason=ok?null:message,IsSuccess=ok,
                     BrowserName=browser.Groups[1].Value,OsName=os,DeviceType=device,UserAgent=agent});
         }
         var op=ctx.GetEndpoint()?.Metadata.GetMetadata<OperationLogAttribute>();
@@ -130,11 +140,11 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
             _=>req.Method switch {"POST"=>"Create","PATCH" or "PUT"=>"Update","DELETE"=>"Delete",_=>null}
         };
         if (!login && controller!=null && (kind!=null || op!=null))
-            Emit(new OperationLog {ModuleName=op?.Module??controller,OperationType=kind??"Custom",OperationName=op?.Name??$"{controller}.{action}",
+            await EmitAsync(new OperationLog {ModuleName=op?.Module??controller,OperationType=kind??"Custom",OperationName=op?.Name??$"{controller}.{action}",
                 BusinessId=Clip((req.RouteValues["id"]??items["log.id"])?.ToString(),100),
                 OperationContent=requestPath,IsSuccess=ok,ResultMessage=message});
         foreach(var change in changes)
-            Emit(new DataChangeLog { DatabaseName=env.ApplicationName switch {"LinkWin.Api.File"=>"LinkWinFile","LinkWin.Api.Bzss"=>"LinkWinBzss",_=>"LinkWinBase"},
+            await EmitAsync(new DataChangeLog { DatabaseName=env.ApplicationName switch {"LinkWin.Api.File"=>"LinkWinFile","LinkWin.Api.Bzss"=>"LinkWinBzss",_=>"LinkWinBase"},
                 TableName=change.Table,TableDesc=controller,RecordId=change.Id,ChangeType=change.Kind,
                 BeforeData=change.Before,AfterData=change.After,ChangedFields=change.Fields});
     }

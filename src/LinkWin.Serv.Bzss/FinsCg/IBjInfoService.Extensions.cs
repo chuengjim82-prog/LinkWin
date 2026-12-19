@@ -5,5 +5,5 @@ namespace LinkWin.Serv.Bzss.FinsCg;
 
 public partial interface IBjInfoService
 {
-    Task<PagedResult<BjInfoDto>> SearchAsync(BjInfoSearchDto q);
+    Task<PagedResult<BjInfoDto>> SearchAsync(BjInfoSearchDto q, CancellationToken ct = default);
 }

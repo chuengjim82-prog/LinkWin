@@ -16,21 +16,21 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
     private async Task ValidateServicesAsync(BjItem row)
     {
         var quote = await quotes.GetAsync(row.CgBjInfoId)
-            ?? throw new BusinessException("采购报价单不存在", 404);
+            ?? throw new BusinessException("采购报价单不存在", ApiCodes.NotFound);
         var product = await products.GetAsync(row.ServNameId);
         if (product == null || !product.IsActived || !product.IsBuy || product.ServKindId != quote.ServKindId)
             throw new BusinessException("请选择报价单业务类型下已启用且可采购的产品服务");
     }
 
-    public async Task<BjItemDto?> GetAsync(long id)
+    public async Task<BjItemDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id);
+        var e = await _repo.GetAsync(id, ct);
         return e == null ? null : e.Adapt<BjItemDto>();
     }
 
-    public async Task<PagedResult<BjItemDto>> PageAsync(BjItemQueryDto q)
+    public async Task<PagedResult<BjItemDto>> PageAsync(BjItemQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.CgBjInfoId);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.CgBjInfoId, ct);
         return new PagedResult<BjItemDto>
         {
             Total = total,
@@ -47,7 +47,7 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
 
     public async Task UpdateAsync(long id, BjItemUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", 404);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.CgBjInfoId != e.CgBjInfoId) throw new BusinessException("不能更换明细所属的报价单");
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);

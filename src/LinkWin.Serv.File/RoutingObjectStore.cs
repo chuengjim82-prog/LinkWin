@@ -46,6 +46,8 @@ public sealed class RoutingObjectStore : IObjectStore
         };
     }
 
+    public string Destination(string bucketName) => Resolve(bucketName).Destination(bucketName);
+
     public Task SaveAsync(string bucketName, string objectKey, Stream content, CancellationToken ct = default) =>
         Resolve(bucketName).SaveAsync(bucketName, objectKey, content, ct);
 

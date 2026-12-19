@@ -1,4 +1,7 @@
 using System.Net;
+using LinkWin.Api.Shared.Services;
+using LinkWin.Core.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -27,6 +30,15 @@ public sealed class SessionValidationMiddleware(RequestDelegate next, IConfigura
             {
                 context.Response.StatusCode = 503;
                 return;
+            }
+            if (result.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object &&
+                data.TryGetProperty("langCode", out var lang) && data.TryGetProperty("language", out var id) &&
+                context.RequestServices.GetService<LanguageContext>() is { } language)
+            {
+                language.Current = new LanguageOption(id.GetInt64(), lang.GetString()!, data.GetProperty("langName").GetString()!,
+                    data.GetProperty("isFromRtl").GetBoolean(), false);
+                if (response.Headers.TryGetValues("X-Language-Version", out var versions))
+                    context.RequestServices.GetRequiredService<LanguageCache>().Observe(versions.First());
             }
         }
         await next(context);

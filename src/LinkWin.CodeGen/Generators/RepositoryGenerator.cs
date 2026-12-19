@@ -28,8 +28,8 @@ public class RepositoryGenerator
         var idType = TypeMapper.IdClrType(t);
         sb.AppendLine($"public partial interface I{t.EntityName}Repository : IRepository");
         sb.AppendLine("{");
-        sb.AppendLine($"    Task<{t.EntityName}?> GetAsync({idType} id);");
-        sb.AppendLine($"    Task<(long total, List<{t.EntityName}> items)> PageAsync(int page, int size, string? keyword{QueryResourceRules.PageParameter(t)});");
+        sb.AppendLine($"    Task<{t.EntityName}?> GetAsync({idType} id, CancellationToken ct = default);");
+        sb.AppendLine($"    Task<(long total, List<{t.EntityName}> items)> PageAsync(int page, int size, string? keyword{QueryResourceRules.PageParameter(t)}, CancellationToken ct = default);");
         sb.AppendLine($"    Task<{idType}> InsertAsync({t.EntityName} entity);");
         sb.AppendLine($"    Task<int> UpdateAsync({t.EntityName} entity, {t.EntityName}? before = null);");
         sb.AppendLine($"    Task<int> SoftDeleteAsync({idType} id);");
@@ -57,7 +57,7 @@ public class RepositoryGenerator
         sb.AppendLine("        : base(fsql, currentUser) { }");
         sb.AppendLine();
         var idType = TypeMapper.IdClrType(t);
-        sb.AppendLine($"    public Task<{t.EntityName}?> GetAsync({idType} id) => GetByIdAsync(id);");
+        sb.AppendLine($"    public Task<{t.EntityName}?> GetAsync({idType} id, CancellationToken ct = default) => GetByIdAsync(id, ct);");
         sb.AppendLine(idType == "long"
             ? $"    public Task<long> InsertAsync({t.EntityName} entity) => InsertEntityAsync(entity);"
             : $"    public async Task<{idType}> InsertAsync({t.EntityName} entity) => ({idType})await InsertEntityAsync(entity);");
@@ -72,7 +72,7 @@ public class RepositoryGenerator
     {
         var sb = new StringBuilder();
         sb.AppendLine();
-        sb.AppendLine($"    public async Task<(long total, List<{t.EntityName}> items)> PageAsync(int page, int size, string? keyword{QueryResourceRules.PageParameter(t)})");
+        sb.AppendLine($"    public async Task<(long total, List<{t.EntityName}> items)> PageAsync(int page, int size, string? keyword{QueryResourceRules.PageParameter(t)}, CancellationToken ct = default)");
         sb.AppendLine("    {");
         sb.AppendLine("        var select = Repo.Select.Where(x => !x.IsDeleted);");
         if (QueryResourceRules.FilterCountry(t))
@@ -110,12 +110,12 @@ public class RepositoryGenerator
             if (QueryResourceRules.SortPageByIndex(t)) pageOrder = sort + ".OrderBy(x => x.Id)";
             sb.AppendLine("        if (all)");
             sb.AppendLine("        {");
-            sb.AppendLine($"            var allItems = await select{sort}.OrderBy(x => x.Id).ToListAsync();");
+            sb.AppendLine($"            var allItems = await select{sort}.OrderBy(x => x.Id).ToListAsync(ct);");
             sb.AppendLine("            return (allItems.Count, allItems);");
             sb.AppendLine("        }");
         }
-        sb.AppendLine("        var total = await select.CountAsync();");
-        sb.AppendLine($"        var items = await select{pageOrder}.Page(page, size).ToListAsync();");
+        sb.AppendLine("        var total = await select.CountAsync(ct);");
+        sb.AppendLine($"        var items = await select{pageOrder}.Page(page, size).ToListAsync(ct);");
         sb.AppendLine("        return (total, items);");
         sb.AppendLine("    }");
         return sb.ToString();

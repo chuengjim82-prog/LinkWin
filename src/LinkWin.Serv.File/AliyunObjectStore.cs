@@ -7,6 +7,8 @@ public sealed class AliyunObjectStore : IObjectStore
 {
     private readonly string _logicalName;
     private readonly string _bucket;
+    private readonly string _destination;
+    public string Destination(string bucketName) => _destination;
     private readonly OssClient _client;
 
     public AliyunObjectStore(string logicalName, StorageProviderOptions options)
@@ -14,6 +16,7 @@ public sealed class AliyunObjectStore : IObjectStore
         _logicalName = logicalName;
         _bucket = Require(options.Bucket, "Bucket");
         var endpoint = Host(Require(options.Endpoint, "Endpoint"));
+        _destination = $"oss|{endpoint}|{_bucket}";
         var config = new ClientConfiguration();
         if (options.EnableHttps) config.Protocol = Protocol.Https;
         _client = new OssClient(endpoint, Require(options.AccessKeyId, "AccessKeyId"), Require(options.AccessKeySecret, "AccessKeySecret"), config);
@@ -112,7 +115,7 @@ public sealed class AliyunObjectStore : IObjectStore
         }
         catch (OssException ex) when (IsMissing(ex) && typeof(T) == typeof(Stream))
         {
-            throw new BusinessException("文件内容不存在", 404);
+            throw new BusinessException("文件内容不存在", ApiCodes.NotFound);
         }
         catch (BusinessException)
         {
@@ -120,11 +123,11 @@ public sealed class AliyunObjectStore : IObjectStore
         }
         catch (OssException ex)
         {
-            throw new BusinessException($"阿里云 OSS 操作失败: {ex.ErrorCode} {ex.Message}", 502);
+            throw new BusinessException($"阿里云 OSS 操作失败: {ex.ErrorCode} {ex.Message}", ApiCodes.BadGateway);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            throw new BusinessException($"阿里云 OSS 操作失败: {ex.Message}", 502);
+            throw new BusinessException($"阿里云 OSS 操作失败: {ex.Message}", ApiCodes.BadGateway);
         }
     }
 

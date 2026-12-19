@@ -19,15 +19,15 @@ public class FilesController : ControllerBase
 
     [HttpGet("{id:long}")]
     public async Task<FileDto> Get(long id) =>
-        await _files.GetAsync(id) ?? throw new BusinessException("文件不存在", 404);
+        await _files.GetAsync(id, HttpContext.RequestAborted) ?? throw new BusinessException("文件不存在", ApiCodes.NotFound);
 
     [HttpGet("{id:long}/url")]
-    public Task<string> Address(long id) => _files.GetUrlAsync(id);
+    public Task<string> Address(long id) => _files.GetUrlAsync(id, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}/content")]
     public async Task<IActionResult> Content(long id, CancellationToken ct)
     {
-        var (file, bucket, objectKey) = await _files.OpenAsync(id);
+        var (file, bucket, objectKey) = await _files.OpenAsync(id, HttpContext.RequestAborted);
         var stream = await _store.OpenReadAsync(bucket.BucketName!, objectKey, ct);
         return File(stream, string.IsNullOrWhiteSpace(file.FileType) ? "application/octet-stream" : file.FileType, file.FileNameO);
     }

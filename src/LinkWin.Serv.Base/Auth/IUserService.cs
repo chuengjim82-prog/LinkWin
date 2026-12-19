@@ -6,9 +6,9 @@ namespace LinkWin.Serv.Base.Auth;
 
 public partial interface IUserService : IService
 {
-    Task<List<UserAppOptionDto>> AppOptionsAsync(long? userId);
-    Task<UserDto?> GetAsync(long id);
-    Task<PagedResult<UserDto>> PageAsync(UserQueryDto q);
+    Task<List<UserAppOptionDto>> AppOptionsAsync(long? userId, CancellationToken ct = default);
+    Task<UserDto?> GetAsync(long id, CancellationToken ct = default);
+    Task<PagedResult<UserDto>> PageAsync(UserQueryDto q, CancellationToken ct = default);
     Task<long> CreateAsync(UserCreateDto dto);
     Task UpdateAsync(long id, UserUpdateDto dto);
     Task DeleteAsync(long id);

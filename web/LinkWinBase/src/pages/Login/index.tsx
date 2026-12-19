@@ -5,6 +5,7 @@ import type { InputRef } from 'antd'
 import { login } from '@/api/auth'
 import type { LoginRequest } from '@/types/auth'
 import { useApp } from '@/store/AppContext'
+import { sessionLanguage } from '@shared/sso'
 import { sso } from '@/sso'
 import ThemeSwitch from '@/components/ThemeSwitch'
 import { appName, usePageTitle } from '@/branding'
@@ -59,10 +60,10 @@ export default function Login() {
     if (user || loading) return
     return sso.watchLogin(
       () => !submittingRef.current && isCurrentSession(),
-      async ({ userName, nickName, token }) => {
+      async ({ userName, nickName, token, ...rest }) => {
         submittingRef.current = true
         try {
-          await saveLogin({ userName, nickName }, token)
+          await saveLogin({ userName, nickName, ...sessionLanguage(rest) }, token)
         } finally {
           submittingRef.current = false
         }
@@ -91,7 +92,7 @@ export default function Login() {
       const next = await prepareLoginDestination(result.userName, isCurrentSession)
       if (!isCurrentSession()) return
       const savedSession = await saveLogin(
-        { userName: result.userName, nickName: result.nickName },
+        { userName: result.userName, nickName: result.nickName, ...sessionLanguage(result) },
         result.token
       )
       if (!isCurrentRequestSession(savedSession)) return

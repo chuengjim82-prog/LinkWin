@@ -15,10 +15,10 @@ public partial class CsReceiverController : ControllerBase
     public CsReceiverController(ICsReceiverService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<CsReceiverDto>> Page([FromQuery] CsReceiverQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<CsReceiverDto>> Page([FromQuery] CsReceiverQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<CsReceiverDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<CsReceiverDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] CsReceiverCreateDto dto) => _svc.CreateAsync(dto);

@@ -126,9 +126,22 @@
   min-height: 0;
   overflow: auto;
 }
-@media (max-width: 767px) {
-  .content {
-    padding: 12px;
+@media (min-width: 768px) {
+  :global(:root[data-theme='light']) .sider {
+    --sidebar-bg: #f1f4fa;
+    background: var(--sidebar-bg);
+  }
+  .sider .siderBrand,
+  .sider .menu,
+  .sider .menu :global(.ant-menu-sub.ant-menu-inline) {
+    background: var(--sidebar-bg, var(--app-field));
+  }
+  :global(:root[data-theme='light']) .sider .menu :global(.ant-menu-item-selected) {
+    background: #dfe8ff;
+  }
+  :global(:root[data-theme='light']) .content:has([data-list-layout]) {
+    padding: 0;
+    background: var(--app-surface);
   }
 }
 .drawerBody {

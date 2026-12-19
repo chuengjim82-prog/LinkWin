@@ -15,10 +15,10 @@ public partial class Serv4ItemCostController : ControllerBase
     public Serv4ItemCostController(IServ4ItemCostService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<Serv4ItemCostDto>> Page([FromQuery] Serv4ItemCostQueryDto q) => _svc.PageAsync(q);
+    public Task<PagedResult<Serv4ItemCostDto>> Page([FromQuery] Serv4ItemCostQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 
     [HttpGet("{id:long}")]
-    public Task<Serv4ItemCostDto?> Get(long id) => _svc.GetAsync(id);
+    public Task<Serv4ItemCostDto?> Get(long id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
     [HttpPost]
     public Task<long> Create([FromBody] Serv4ItemCostCreateDto dto) => _svc.CreateAsync(dto);

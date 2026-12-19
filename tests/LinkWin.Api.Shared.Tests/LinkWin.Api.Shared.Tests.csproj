@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/LinkWin.Api.Shared/LinkWin.Api.Shared.csproj" />
+  </ItemGroup>
+</Project>

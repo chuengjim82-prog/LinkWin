@@ -1,4 +1,6 @@
 using System.Data;
+using LinkWin.Repository.Localization;
+using LinkWin.Ent.Base.Basc;
 using FreeSql;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Base.Auth;
@@ -8,29 +10,32 @@ namespace LinkWin.Repo.Base.Auth;
 
 public partial class UserRepository
 {
-    public async Task<List<(long Id, string? Code, string? Name, bool Granted)>> AppOptionsAsync(long? userId)
+    public async Task<List<(long Id, string? Code, string? Name, bool Granted)>> AppOptionsAsync(long? userId, CancellationToken ct = default)
     {
         var apps = await Fsql.Select<AppsInfo>().Where(a => !a.IsDeleted)
             .OrderBy(a => a.SortIndex ?? 0).OrderBy(a => a.Id)
-            .ToListAsync(a => new { a.Id, a.AppsCode, a.AppsName });
+            .ToListAsync(a => new { a.Id, a.AppsCode, a.AppsName }, ct);
         var granted = new HashSet<long?>();
         if (userId.HasValue)
         {
             var id = userId.Value;
             granted.UnionWith(await Fsql.Select<AppsUser>()
-                .Where(x => x.UserId == id && !x.IsDeleted).ToListAsync(x => x.AppsId));
+                .Where(x => x.UserId == id && !x.IsDeleted).ToListAsync(x => x.AppsId, ct));
         }
         return apps.Select(a => (a.Id, a.AppsCode, a.AppsName, granted.Contains(a.Id))).ToList();
     }
 
-    public async Task<long> SaveWithAppsAsync(User entity, User? before, long[] appIds)
+    public async Task<long> SaveWithAppsAsync(User entity, User? before, long[]? appIds, bool setLanguage = true)
     {
         using var unit = Fsql.CreateUnitOfWork();
         unit.IsolationLevel = IsolationLevel.Serializable;
         var tx = unit.GetOrBeginTransaction();
+        await LanguageStore.LockAsync(tx, default);
+        if (setLanguage && entity.Language is long language)
+            await EnsureLanguageAsync(tx, language, default);
         var available = (await Fsql.Select<AppsInfo>().WithTransaction(tx)
             .Where(a => !a.IsDeleted).ToListAsync(a => a.Id)).ToHashSet();
-        var selected = appIds.ToHashSet();
+        var selected = (appIds ?? []).ToHashSet();
         if (!selected.IsSubsetOf(available))
             throw new BusinessException("所选应用已删除或不存在，请重新打开用户表单");
 
@@ -47,12 +52,19 @@ public partial class UserRepository
             entity.UpdaterId = Current.UserId;
             entity.UpdaterNic = Current.UserNic;
             entity.UpdateTime = now;
-            var count = await Fsql.Update<User>().WithTransaction(tx).SetSource(entity)
-                .Where(u => !u.IsDeleted).ExecuteAffrowsAsync();
-            if (count != 1) throw new BusinessException("用户不存在或已删除", 404);
+            var update = Fsql.Update<User>().WithTransaction(tx).SetSource(entity);
+            if (!setLanguage) update.IgnoreColumns(u => u.Language);
+            var count = await update.Where(u => !u.IsDeleted).ExecuteAffrowsAsync();
+            if (count != 1) throw new BusinessException("用户不存在或已删除", ApiCodes.NotFound);
         }
 
         var userId = entity.Id;
+        if (appIds == null)
+        {
+            unit.Commit();
+            AuditChanges.Record(before, entity);
+            return userId;
+        }
         var rows = await Fsql.Select<AppsUser>().WithTransaction(tx)
             .Where(x => x.UserId == userId && x.AppsId != null)
             .OrderByDescending(x => x.Id).ForUpdate().ToListAsync();
@@ -108,5 +120,33 @@ public partial class UserRepository
         AuditChanges.Record(before, entity);
         foreach (var change in changes) AuditChanges.Record(change.Before, change.After);
         return userId;
+    }
+    private async Task EnsureLanguageAsync(System.Data.Common.DbTransaction tx, long language, CancellationToken ct)
+    {
+        if (!await Fsql.Select<Language>().WithTransaction(tx)
+            .AnyAsync(x => x.Id == language && !x.IsDeleted && x.IsActived, ct))
+            throw new BusinessException("请选择已启用的语言");
+    }
+
+    public async Task SetMyLanguageAsync(long? language, CancellationToken ct)
+    {
+        using var unit = Fsql.CreateUnitOfWork();
+        var tx = unit.GetOrBeginTransaction();
+        await LanguageStore.LockAsync(tx, ct);
+        if (language.HasValue) await EnsureLanguageAsync(tx, language.Value, ct);
+        var id = Current.UserId;
+        var row = await Fsql.Select<User>().WithTransaction(tx)
+            .Where(x => x.Id == id && x.IsActived && !x.IsDeleted).ForUpdate().FirstAsync(ct)
+            ?? throw new BusinessException("用户不存在或已停用", ApiCodes.Forbidden);
+        var before = AuditChanges.CaptureBefore(row);
+        row.Language = language;
+        row.UpdaterId = id;
+        row.UpdaterNic = Current.UserNic;
+        row.UpdateTime = DateTime.UtcNow;
+        if (await Fsql.Update<User>().WithTransaction(tx).SetSource(row)
+            .UpdateColumns(x => new { x.Language, x.UpdaterId, x.UpdaterNic, x.UpdateTime })
+            .ExecuteAffrowsAsync(ct) != 1) throw new BusinessException("保存语言偏好失败");
+        unit.Commit();
+        AuditChanges.Record(before, row);
     }
 }

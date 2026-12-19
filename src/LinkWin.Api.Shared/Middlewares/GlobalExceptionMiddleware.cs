@@ -30,9 +30,9 @@ public class GlobalExceptionMiddleware
             await _next(ctx);
         }
         catch (Exception ex) when (ctx.RequestAborted.IsCancellationRequested
-                                   && ex is OperationCanceledException or IOException)
+                                   && (ex is IOException || ex.GetBaseException() is OperationCanceledException))
         {
-            ctx.Items["log.code"] = StatusCodes.Status499ClientClosedRequest;
+            ctx.Items["log.code"] = ApiCodes.ClientClosedRequest;
             if (!ctx.Response.HasStarted) ctx.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
         }
         catch (Exception ex)
