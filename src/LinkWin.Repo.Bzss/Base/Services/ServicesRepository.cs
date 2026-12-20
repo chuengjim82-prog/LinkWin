@@ -30,7 +30,7 @@ public partial class ServicesRepository : RepositoryBase<Services, int>, IServic
     private async Task RequireUnused(int product)
     {
         if (await Fsql.Select<LinkWin.Ent.Bzss.Order.OrderReference>()
-            .AnyAsync(x => x.ServNameId == product && !x.IsDeleted))
+            .AnyAsync(x => x.ServNameId == product && (x.IsDeleted == null || x.IsDeleted == false)))
             throw new BusinessException("产品已有订单，变更组成请新建产品");
     }
 

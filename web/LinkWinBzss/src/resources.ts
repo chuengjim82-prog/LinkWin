@@ -8,7 +8,7 @@ export type FieldDef = {
   maxLength?: number
   integer?: boolean
   control?: 'multiLang' | 'country' | 'city' | 'optionType' | 'suppType' | 'feeItem' | 'lookup'
-  options?: { value: number; label: string; searchText?: string; disabled?: boolean }[]
+  options?: { value: number | string; label: string; searchText?: string; disabled?: boolean }[]
   /** 新增时的初始值。编辑仍使用接口返回的原值。 */
   defaultValue?: string | number | boolean | null
 }
@@ -191,11 +191,9 @@ export const resources: ResourceDef[] = [
     path: '/base/serv4-item-attn',
     apiRoot: '/bzss/api',
     columns: [
-      { dataIndex: 'fileName', title: '文件名称' },
-      { dataIndex: 'attnType', title: '附件类型' },
+      { dataIndex: 'attnName', title: '文件名称' },
       { dataIndex: 'fileType', title: '文件类型' },
       { dataIndex: 'sortIndex', title: '排序' },
-      { dataIndex: 'dirtType', title: '收集/存入' },
       { dataIndex: 'neAudit', title: '需要审核' },
       { dataIndex: 'neExtract', title: '提取内容' },
       { dataIndex: 'remark', title: '备注' }
@@ -208,14 +206,19 @@ export const resources: ResourceDef[] = [
         control: 'optionType',
         required: true
       },
-      { name: 'fileName', label: '文件名称', type: 'text', required: true, maxLength: 100 },
-      { name: 'attnType', label: '附件类型', type: 'text', required: true },
-      { name: 'fileType', label: '文件类型', type: 'text', required: true },
+      { name: 'attnName', label: '文件名称', type: 'text', required: true, maxLength: 100 },
+      {
+        name: 'fileType',
+        label: '文件类型',
+        type: 'text',
+        required: true,
+        control: 'lookup',
+        options: ['File', 'Invoice'].map((value) => ({ value, label: value }))
+      },
       { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
-      { name: 'dirtType', label: '收集/存入', type: 'number', required: true },
       { name: 'neAudit', label: '需要审核', type: 'bool', defaultValue: false },
       { name: 'neExtract', label: '提取内容', type: 'bool', defaultValue: false },
-      { name: 'remark', label: '备注', type: 'textarea' }
+      { name: 'remark', label: '备注', type: 'textarea', maxLength: 255 }
     ]
   },
   {

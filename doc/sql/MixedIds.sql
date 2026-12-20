@@ -86,7 +86,7 @@ INSERT @plan VALUES
 ('LinkWinBzss','tb_OdrHy_GoodsInfo','OriginCountryId,CreatorId,UpdaterId,DeleterId'),
 ('LinkWinBzss','tb_Order_BaseInfo','CustomerId,ServKindId,ServTypeId,ServNameId,CreatorId,UpdaterId,DeleterId'),
 ('LinkWinBzss','tb_Order_Invoice','CreatorId,UpdaterId,DeleterId'),
-('LinkWinBzss','tb_Order_ServiceAttn','ServItemAttnId,AuditorId,CreatorId,UpdaterId,DeleterId'),
+('LinkWinBzss','tb_Order_ServiceAttn','ServItemAttnId,AuditerId,CreatorId,UpdaterId,DeleterId'),
 ('LinkWinBzss','tb_Order_ServiceCost','ServItemCostId,FeeItemId,CustomerId,SupplierId,CreatorId,UpdaterId,DeleterId'),
 ('LinkWinBzss','tb_Order_TrackingInfo','CreatorId,UpdaterId,DeleterId'),
 ('LinkWinBzss','tb_Order_Waybill','ConsigneeId,BrokerId,CreatorId,UpdaterId,DeleterId'),

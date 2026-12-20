@@ -1,6 +1,10 @@
 import { api } from '@/api'
 export type Value = string | number | boolean | null
 export type Row = Record<string, Value>
+export function needsAudit(row: Row) {
+  return row.NeAudit === true || row.NeAudit === 1
+}
+
 export type Detail = {
   header: Row
   bill: Row | null
@@ -22,6 +26,8 @@ export type Options = {
   ports: Row[]
   consignees: Row[]
   suppliers: Row[]
+  custAgents: Row[]
+  carriers: Row[]
   fees: Row[]
   canApprove: boolean
   requiredDocuments?: string[]
@@ -56,7 +62,7 @@ export function statusField(s: StatusDef) {
 }
 
 export function statusDef(o: Options, field: string, code: number, typeId?: Value) {
-  if (field === 'OrderStatus' && code === 40) code = 10
+  if (field === 'OrderStatus' && code === 40) code = 99
   if (field === 'OrderStage' && code === 40) code = 30
   if (field === 'ContainerStatus' && code === 25) code = 20
   if (field === 'ContainerStatus' && [40, 50].includes(code)) code = 30
@@ -64,7 +70,7 @@ export function statusDef(o: Options, field: string, code: number, typeId?: Valu
   return (
     matches.find((s) => s.ServTypeId === typeId) ??
     matches.find((s) => !s.ServTypeId) ??
-    (typeId == null ? matches[0] : undefined)
+    (typeId == null || typeId === 0 ? matches[0] : undefined)
   )
 }
 
@@ -133,8 +139,12 @@ export const actions: Record<string, string> = {
   removeGoods: '移除商品',
   fee: '登记费用',
   file: '上传资料',
+  auditFile: '审核附件',
+  uploadOrderFile: '上传订单附件',
+  replaceOrderFile: '重新上传订单附件',
+  removeOrderFile: '删除订单附件文件',
   submit: '提交委托',
-  confirm: '确认委托',
+  confirm: '提交审核',
   approve: '审核通过',
   reject: '退回委托',
   cancel: '取消委托',
@@ -173,9 +183,9 @@ export const labels: Record<string, string> = {
   ServName: '产品服务',
   ServTypeId: '业务子类',
   ServNameId: '产品服务',
+  CustAgentId: '清关代理',
   OrderDate: '订单日期',
-  CsRefNo: '客户参考号',
-  SalesId: '销售人员 ID',
+  SaleManId: '销售人员 ID',
   OperatorId: '操作人员 ID',
   Remark: '备注',
   Reason: '原因 / 依据',
@@ -283,8 +293,18 @@ export const labels: Record<string, string> = {
   FeeItemId: '费用项目',
   UnitPrice: '成交单价',
   TaxRate: '税率',
-  DocType: '资料类型',
-  VersionNo: '版本',
+  AttachmentId: '资料类型',
+  AttnName: '资料类型',
+  FileNameO: '文件原名',
+  IsUpload: '已上传',
+  UploadTime: '上传时间',
+  NeAudit: '需要审核',
+  IsAudit: '已审核',
+  AuditTime: '审核时间',
+  AuditMemo: '审核说明',
+  NeExtract: '需要提取',
+  IsExtract: '已提取',
+  IsQuoted: '已引用',
   AuditResult: '审核结果',
   CreatorNic: '登记人',
   CreateTime: '登记时间',
@@ -306,14 +326,15 @@ for (const [prefix, name] of Object.entries({ Pickup: '提柜', Delivery: '派�
     labels[prefix + key] = name + label
 }
 export const fields: Record<string, string> = {
-  create: 'CustomerId* OrderDate* ServTypeId* ServNameId* CsRefNo Remark',
-  bill: 'WaybillNo* BookingNo CarrierId Vessel VoyageNo CustomsPortId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt OriginPortId DestPortId ShipperName ShipperAddress ConsigneeId ConsigneeName ConsigneeAddress VatNo Packages GrossWeight Volume Remark',
+  create: 'CustomerId* OrderDate* ServTypeId* ServNameId* CustAgentId* Remark',
+  bill: 'WaybillNo* BookingNo CarrierId Vessel VoyageNo CustomsPortId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt OriginPortId DestPortId ConsigneeId* ConsigneeName ConsigneeAddress VatNo ShipperName ShipperAddress Packages GrossWeight Volume Remark',
   invoice:
     'InvoiceNo* InvoiceDate Exporter BussType TransType DealDetails Currency* TtlAmount IsPaymentVoucher Remark',
   goods:
     'GoodsName* LineNo ContainerId GoodsSpec HsCode CountryName SaberNo Unit Quantity Price Amount Currency* NWeight GWeight Measurement Remark',
   box: 'ContainerNo* SizeType SealNo Packages GrossWeight Volume DeliveryAddress ReceiverName ReceiverPhone Remark',
-  file: 'DocType* ContainerId Remark',
+  file: 'AttachmentId* ContainerId Remark',
+  auditFile: 'AuditResult* AuditMemo',
   fee: 'Direction* FeeItemId* SupplierId ContainerId Quantity* Unit UnitPrice* TaxRate Currency* Amount* Remark',
   reject: 'Reason*',
   cancel: 'Reason*',
@@ -341,7 +362,9 @@ export const fields: Record<string, string> = {
 }
 fields.edit = fields.create
 export function isDelivery(d?: Detail) {
-  return !!d?.parts.some((x) => x.Code === 'HYPS')
+  return typeof d?.header.NeedDelivery === 'boolean'
+    ? d.header.NeedDelivery
+    : !!d?.parts.some((x) => x.Code === 'HYPS')
 }
 export function boxActions(d: Detail, b: Row) {
   if (d.header.Statusi !== 30 || ![30, 40, 50].includes(Number(d.header.Status1))) return []
@@ -374,7 +397,7 @@ export function orderActions(d: Detail, approve: boolean) {
     case 40:
       return ['submit', 'edit', 'cancel']
     case 10:
-      return ['confirm', 'edit', 'reject', 'cancel']
+      return ['edit', 'reject', 'cancel']
     case 20:
       return approve ? ['approve', 'reject'] : []
     case 30:
@@ -392,10 +415,21 @@ export function orderActions(d: Detail, approve: boolean) {
   }
   return []
 }
+export function consigneeFields(consignees: Row[], id: Value | undefined) {
+  const row = id ? consignees.find((item) => Number(item.Id) === Number(id)) : undefined
+  if (!row) return { VatNo: '' }
+  // 海运选项使用数据库列名，收货主体资料使用小驼峰字段名。税号按文本保留前导零。
+  const vat = row.CustVatNo ?? row.CustVATNo ?? row.custVatNo
+  return {
+    ConsigneeName: row.NameEn ?? '',
+    ConsigneeAddress: row.Address ?? '',
+    VatNo: String(vat ?? '').trim()
+  }
+}
 export function option(row: Row) {
   return {
     value: Number(row.Id),
-    label: [row.Code, row.DisplayName || row.NameCn || row.NameEn || row.ContainerNo]
+    label: [row.Code, row.DisplayName || row.NameCn || row.NameEn || row.NameLc || row.ContainerNo]
       .filter(Boolean)
       .join(' · ')
   }
@@ -420,15 +454,14 @@ export const choices: Record<string, [Value, string][]> = {
   ]
 }
 export function source(key: string, o: Options, d?: Detail) {
-  if (
-    key.endsWith('SupplierId') ||
-    ['BrokerId', 'CarrierId', 'YardId', 'ReturnYardId'].includes(key)
-  )
+  if (key.endsWith('SupplierId') || ['BrokerId', 'YardId', 'ReturnYardId'].includes(key))
     return o.suppliers
   return (
     {
       CustomerId: o.customers,
       ServNameId: o.products,
+      CustAgentId: o.custAgents ?? [],
+      CarrierId: o.carriers ?? [],
       ServTypeId: o.types,
       ConsigneeId: o.consignees,
       CustomsPortId: o.ports,
@@ -444,7 +477,8 @@ export function displayStatus(r: Row, k: string) {
     return r.ContainerStatus ?? r.Statusi
   }
   if (k === 'OrderStage') {
-    if ([10, 40].includes(Number(r.OrderStatus))) return 0
+    if (r.OrderStatus === 10) return 0
+    if (r.OrderStatus === 40) return 99
     if (r.OrderStatus === 20) return 10
     if (r.OrderStatus === 90 || r.OrderStatus === 99) return r.OrderStatus
     if (r.OrderStage === 50 || r.OrderStage === 0 || r.OrderStage === 10) return null

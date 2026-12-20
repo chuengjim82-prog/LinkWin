@@ -1031,9 +1031,9 @@ for (const [title, routePath, parentKey] of [
     const add = page.getByRole('button', { name: '新增报价明细' })
     await add.click()
     const picker = page.getByRole('dialog', { name: '选择费用项目' })
-    const next = picker.getByRole('button', { name: '下一步' })
+    const confirmFees = picker.getByRole('button', { name: /^确\s*认$/ })
     await expect(picker.locator('.ant-drawer-footer')).toBeInViewport()
-    await expect(next).toBeDisabled()
+    await expect(confirmFees).toBeDisabled()
     await expect(picker.getByRole('checkbox')).toHaveCount(3)
     const tabs = picker.getByRole('tab')
     await expect(tabs).toHaveText(['全部', '清关', '派送'])
@@ -1046,39 +1046,10 @@ for (const [title, routePath, parentKey] of [
     await picker.getByLabel('筛选费用项目').fill('运输')
     await picker.getByText('全选当前结果').click()
     await expect(picker.getByText('已选 2 项')).toBeVisible()
-    await next.click()
-    let dialog = sheetEditor(page, '新增报价明细')
-    await expect(dialog).toBeVisible()
-    if (page.viewportSize().width >= 768) {
-      await expect(dialog).toHaveCSS('width', '520px')
-      await expect(add).toBeVisible()
-    } else {
-      await expect(page.getByRole('dialog')).toHaveCount(0)
-      await expect(add).toHaveCount(0)
-    }
-    const save = () => dialog.getByRole('button', { name: /^保\s*存$/ })
-    await expect(save()).toBeInViewport()
-    await save().click()
-    await expect(dialog.getByText('请输入单价', { exact: true }).first()).toBeVisible()
-    async function choose(label, value) {
-      await dialog.getByRole('combobox', { name: label }).click()
-      await expect(page.getByText(/整车|其他方向专用|陆运产品|已停用/)).toHaveCount(0)
-      await page
-        .locator('.ant-select-dropdown:visible .ant-select-item-option-content')
-        .filter({ hasText: value })
-        .click()
-    }
-    await expect(dialog.getByLabel('业务子类')).toHaveCount(0)
-    await choose('产品服务', '清派')
+    await expect(picker.getByText('清派', { exact: true })).toBeVisible()
     const beforeAdd = itemReads
-    await expect(dialog.getByLabel('单位').first()).toHaveValue('票')
-    await expect(dialog.getByLabel('单位').last()).toHaveValue('车')
-    await dialog.getByLabel('单价').first().fill('15.25')
-    await dialog.getByLabel('单价').last().fill('60')
-    await dialog.getByText('重新选择').click()
-    await expect(picker.getByText('已选 2 项')).toBeVisible()
-    await picker.getByRole('button', { name: '确认选择' }).click()
-    await save().click()
+    await confirmFees.click()
+    await expect(picker).toBeHidden()
     await expect(page.getByText('报关费', { exact: true })).toBeVisible()
     expect(itemReads).toBe(beforeAdd)
     await expect(page.getByText('集装箱', { exact: true })).toBeVisible()
@@ -1087,7 +1058,7 @@ for (const [title, routePath, parentKey] of [
       .filter({ hasText: '报关费' })
       .getByRole('button', { name: '编辑明细' })
       .click()
-    dialog = sheetEditor(page, '编辑报价明细')
+    const dialog = sheetEditor(page, '编辑报价明细')
     await expect(dialog).toBeVisible()
     await page.reload()
     await expect(dialog.getByLabel('单位')).toHaveValue('票')
@@ -1096,13 +1067,9 @@ for (const [title, routePath, parentKey] of [
     const beforeEdit = itemReads
     await dialog.getByLabel('单位').fill('箱')
     await dialog.getByLabel('保存后继续新增').check()
-    await save().click()
-    await picker.getByText('报关费', { exact: true }).click()
-    await next.click()
-    dialog = sheetEditor(page, '新增报价明细')
-    await expect(dialog.getByLabel('单价')).toHaveValue('')
-    await expect(dialog.getByLabel('保存后继续新增')).toBeChecked()
-    await dialog.getByRole('button', { name: /取\s*消/ }).click()
+    await dialog.getByRole('button', { name: /^保\s*存$/ }).click()
+    await expect(picker.getByText('已选 0 项')).toBeVisible()
+    await picker.getByRole('button', { name: /取\s*消/ }).click()
     await expect(page.getByText(/数量 .*箱/)).toBeVisible()
     expect(itemReads).toBe(beforeEdit)
     for (const write of writes) expect(write.body).not.toHaveProperty('servTypeId')
@@ -1110,8 +1077,8 @@ for (const [title, routePath, parentKey] of [
       {
         method: 'POST',
         body: [
-          { [parentKey]: 7, unit: '票', servNameId: 21, feeItemId: 31, price: 15.25 },
-          { [parentKey]: 7, unit: '车', servNameId: 21, feeItemId: 32, price: 60 }
+          { [parentKey]: 7, unit: '票', servNameId: 21, feeItemId: 31, price: 0 },
+          { [parentKey]: 7, unit: '车', servNameId: 21, feeItemId: 32, price: 0 }
         ]
       },
       { method: 'PUT', body: { [parentKey]: 7, unit: '箱', servNameId: 21, feeItemId: 31 } }
@@ -1342,6 +1309,14 @@ for (const [path, title] of [
     await page.route('**/bzss/api/**', (route) => {
       const req = route.request()
       const key = new URL(req.url()).pathname.split('/').at(-1)
+      if (title === '附件' && ['POST', 'PUT'].includes(req.method())) {
+        const body = req.postDataJSON()
+        expect(body.attnName).toBe(req.method() === 'POST' ? '报关资料' : '报关单')
+        expect(body).not.toHaveProperty('fileName')
+        expect(body).not.toHaveProperty('attnType')
+        expect(body.fileType).toBe(req.method() === 'POST' ? 'File' : 'Invoice')
+        expect(body).not.toHaveProperty('dirtType')
+      }
       if (key === 'batch') {
         const body = req.postDataJSON()
         batches.push(body)
@@ -1425,11 +1400,16 @@ for (const [path, title] of [
       await page.locator('.ant-select-item-option').filter({ hasText: '测试缴费' }).click()
     } else {
       if (title === '附件') {
+        await expect(dialog.getByRole('button', { name: /更多设置/ })).toHaveCount(0)
+        await expect(dialog.getByLabel('备注')).toBeVisible()
         await expect(dialog.getByLabel('文件名称')).toHaveAttribute('maxlength', '100')
         await dialog.getByLabel('文件名称').fill('报关资料')
-        await dialog.getByLabel('附件类型').fill('资料')
-        await dialog.getByLabel('文件类型').fill('pdf')
-        await dialog.getByLabel('收集/存入').fill('1')
+        await expect(dialog.getByLabel('附件类型')).toHaveCount(0)
+        await dialog.getByRole('combobox', { name: '文件类型' }).click()
+        const types = page.locator('.ant-select-dropdown:visible .ant-select-item-option')
+        await expect(types).toHaveText(['File', 'Invoice'])
+        await types.first().click()
+        await expect(dialog.getByLabel('收集/存入')).toHaveCount(0)
       } else {
         await dialog.getByLabel('费用单位').click()
         await page.locator('.ant-select-item-option').filter({ hasText: '票' }).click()
@@ -1478,6 +1458,9 @@ for (const [path, title] of [
     }
     if (title === '附件') {
       await expect(dialog.getByLabel('文件名称')).toHaveValue('报关资料')
+      await expect(dialog.locator('.ant-select').last()).toContainText('File')
+      await dialog.getByRole('combobox', { name: '文件类型' }).click()
+      await page.locator('.ant-select-item-option').filter({ hasText: 'Invoice' }).click()
       await dialog.getByLabel('文件名称').fill('报关单')
     }
     if (title === '费用') {
@@ -1497,13 +1480,11 @@ for (const [path, title] of [
       await expect(dialog.locator('textarea')).toBeVisible()
     }
     if (title === '附件') {
-      const more = dialog.getByRole('button', { name: /更多设置/ })
-      await expect(dialog.locator('textarea')).toBeHidden()
-      await more.click()
-      await dialog.locator('textarea').fill('已修改备注')
-      await more.click()
-      await expect(dialog.locator('textarea')).toBeHidden()
-    } else await dialog.locator('textarea').fill('已修改备注')
+      await expect(dialog.getByRole('button', { name: /更多设置/ })).toHaveCount(0)
+      await expect(dialog.getByText('需要审核')).toBeVisible()
+      await expect(dialog.getByText('提取内容')).toBeVisible()
+    }
+    await dialog.locator('textarea').fill('已修改备注')
     await save.click()
     await expect(dialog).toBeHidden()
     if (title === '费用项目') {
@@ -1920,13 +1901,11 @@ for (const [label, path] of [
                 {
                   id: 1,
                   servItemId: id,
-                  fileName: '资料' + id,
+                  attnName: '资料' + id,
                   fileType: 'PDF',
                   sortIndex: 0,
-                  attnType: '文件',
                   neAudit: true,
-                  neExtract: false,
-                  dirtType: 1
+                  neExtract: false
                 }
               ]
         }[url.pathname.split('/').at(-1)] ?? []

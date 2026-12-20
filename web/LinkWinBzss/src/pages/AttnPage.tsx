@@ -15,7 +15,7 @@ function requireAttachments() {
 
 const definition = requireAttachments()
 
-type Serv4ItemAttn = { id: number; servItemId: number; fileName: string } & Record<string, unknown>
+type Serv4ItemAttn = { id: number; servItemId: number; attnName: string } & Record<string, unknown>
 
 export function AttnPage() {
   const text = useServiceText()
@@ -24,15 +24,14 @@ export function AttnPage() {
   return (
     <ServiceItemPage<Serv4ItemAttn>
       label={text('Serv4ItemAttn.Label')}
-      moreFields={['neAudit', 'neExtract', 'remark']}
       resource={attachments}
-      name={(row) => row.fileName}
+      name={(row) => row.attnName}
       details={(row) => (
         <>
           <div>
             <div className={guide.identity}>
               <PaperClipOutlined className={styles.clip} />
-              <strong dir="auto">{row.fileName}</strong>
+              <strong dir="auto">{row.attnName}</strong>
             </div>
             <Tag color="blue" className={styles.format}>
               {String(row.fileType ?? '')}
@@ -40,7 +39,7 @@ export function AttnPage() {
           </div>
           <dl className={common.cardDetails}>
             {attachments.columns
-              .filter((c) => !['fileName', 'fileType', 'sortIndex', 'remark'].includes(c.dataIndex))
+              .filter((c) => !['attnName', 'fileType', 'sortIndex', 'remark'].includes(c.dataIndex))
               .map(({ dataIndex, title }) => (
                 <div key={dataIndex}>
                   <dt>{title}</dt>
@@ -57,13 +56,13 @@ export function AttnPage() {
         </>
       )}
       savedRow={(id, body, editing) =>
-        typeof body.fileName === 'string' && typeof body.servItemId === 'number'
+        typeof body.attnName === 'string' && typeof body.servItemId === 'number'
           ? {
               ...editing,
               ...body,
               id,
               servItemId: body.servItemId,
-              fileName: body.fileName
+              attnName: body.attnName
             }
           : undefined
       }

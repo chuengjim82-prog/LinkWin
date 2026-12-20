@@ -23,7 +23,7 @@ export function statusColumns(options?: StatusOptions): ListColumn<OrderStatus>[
       )
     },
     { key: 'statuss', title: '状态码', width: 210, render: (r) => r.statuss },
-    { key: 'statusi', title: '状态值', width: 85, render: (r) => r.statusi },
+    { key: 'statusi', title: '状态值', width: 85, render: (r) => r.statusi ?? '—' },
     {
       key: 'statusLevel',
       title: '状态层级',

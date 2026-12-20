@@ -19,7 +19,7 @@ INSERT @plan VALUES
 (N'tb_Base_Customer',N'MercherId'),
 (N'tb_OdrHy_Container',N'YardId'),
 (N'tb_OdrHy_Container',N'ReturnYardId'),
-(N'tb_Order_BaseInfo',N'SalesId'),
+(N'tb_Order_BaseInfo',N'SaleManId'),
 (N'tb_Order_BaseInfo',N'OperatorId'),
 (N'tb_Order_TrackingInfo',N'OperatorId'),
 (N'tb_Order_Waybill',N'CarrierId'),
@@ -59,7 +59,7 @@ BEGIN TRY
         AND c.name=p.col AND TYPE_NAME(c.user_type_id)=@target AND c.is_nullable=1)<>11
         THROW 51003, 'Column verification failed', 1;
     IF (SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID('dbo.vw_Order_BaseInfoHy')
-        AND name IN ('SalesId','OperatorId','CarrierId','OriginPortId','DestPortId','CustomsPortId')
+        AND name IN ('SaleManId','OperatorId','CarrierId','OriginPortId','DestPortId','CustomsPortId')
         AND TYPE_NAME(user_type_id)=@target)<>6
         THROW 51004, 'View metadata verification failed', 1;
     INSERT #MigratedIds EXEC sys.sp_executesql @snapshot;

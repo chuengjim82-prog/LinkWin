@@ -13,7 +13,7 @@ public sealed class CodexCreateDtoValidator : AbstractValidator<CodexCreateDto>
         RuleFor(x => x.Name).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Prefix).NotEmpty().MaximumLength(50);
         RuleFor(x => x.DatePart).Must(value => value is null or "" or "Y" or "YM" or "M1" or "M2" or "D1" or "D2").WithMessage("日期格式无效");
-        RuleFor(x => x.NumBreak).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.NumBreak).MaximumLength(50);
         RuleFor(x => x.DateLast).MaximumLength(50);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
@@ -27,7 +27,7 @@ public sealed class CodexUpdateDtoValidator : AbstractValidator<CodexUpdateDto>
         RuleFor(x => x.Name).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Prefix).NotEmpty().MaximumLength(50);
         RuleFor(x => x.DatePart).Must(value => value is null or "" or "Y" or "YM" or "M1" or "M2" or "D1" or "D2").WithMessage("日期格式无效");
-        RuleFor(x => x.NumBreak).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.NumBreak).MaximumLength(50);
         RuleFor(x => x.DateLast).MaximumLength(50);
         RuleFor(x => x.Remark).MaximumLength(255);
     }

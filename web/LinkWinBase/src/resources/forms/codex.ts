@@ -61,7 +61,7 @@ export function toInput(v: CodexForm): CodexInput {
     name: v.name.trim(),
     prefix: v.prefix.trim(),
     datePart: v.datePart || null,
-    numBreak: v.numBreak,
+    numBreak: v.numBreak ?? '',
     numLength: requiredNumber(v.numLength, '值长度', 'byte'),
     numStart: requiredNumber(v.numStart, '开始值', 'int32'),
     numLast: nullableNumber(v.numLast, '最后值', 'int32'),

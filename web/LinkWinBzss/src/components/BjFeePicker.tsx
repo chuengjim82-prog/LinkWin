@@ -1,19 +1,23 @@
 import { useState } from 'react'
-import { Alert, Button, Tabs } from 'antd'
+import { Alert, Button, Select, Tabs } from 'antd'
 import { uniqueQuoteFees } from '@/api/feeItemX'
+import styles from './BjFeeFields.module.css'
 import useFeeName from './useFeeName'
 import FeePicker from '@/pages/FeeItemXPage/FeePicker'
 import useQuoteFees, { type FeeChoice, type FeeScope } from './useQuoteFees'
 
 type Props = {
   scope: FeeScope
-  selected: FeeChoice[]
-  onConfirm: (items: FeeChoice[]) => void
+  products: { id: number; displayName: string }[]
+  saving: boolean
+  onConfirm: (items: FeeChoice[], servNameId: number) => void
   onCancel: () => void
 }
-export default function BjFeePicker({ scope, selected, onConfirm, onCancel }: Props) {
+export default function BjFeePicker({ scope, products, saving, onConfirm, onCancel }: Props) {
   const { rows, options, error, retry } = useQuoteFees(scope)
-  const [ids, setIds] = useState(() => selected.map((item) => item.value))
+  const [ids, setIds] = useState<number[]>([])
+  const [product, setProduct] = useState<number>()
+  const productId = products.length === 1 ? products[0].id : product
   const [service, setService] = useState('all')
   const { feeName } = useFeeName()
   const services = new Map((rows ?? []).map((row) => [row.servItemId, row]))
@@ -42,6 +46,7 @@ export default function BjFeePicker({ scope, selected, onConfirm, onCancel }: Pr
     )
   const checked = new Set(ids)
   const chosen = options.filter((item) => checked.has(item.value))
+  const invalid = chosen.find((item) => !item.unit.trim() || item.unit.length > 50)
   return (
     <FeePicker
       title="选择费用项目"
@@ -60,11 +65,10 @@ export default function BjFeePicker({ scope, selected, onConfirm, onCancel }: Pr
       selected={ids}
       onChange={setIds}
       onClose={onCancel}
-      confirmText={selected.length ? '确认选择' : '下一步'}
-      confirmDisabled={!chosen.length || chosen.length !== ids.length}
-      onConfirm={() => onConfirm(chosen)}
-      saving={false}
-      error=""
+      confirmDisabled={!productId || !!invalid || !chosen.length || chosen.length !== ids.length}
+      onConfirm={() => productId && onConfirm(chosen, productId)}
+      saving={saving}
+      error={invalid ? '请先为「' + invalid.label + '」配置有效单位，再添加该费用。' : ''}
       emptyText={
         '暂无适用的费用项目。请在「业务收支项目」中配置' +
         (scope.typeId ? '通用或当前子类的' : '通用') +
@@ -76,6 +80,18 @@ export default function BjFeePicker({ scope, selected, onConfirm, onCancel }: Pr
         error && <Alert type="error" title={error} action={<Button onClick={retry}>重试</Button>} />
       }
     >
+      <Select<number>
+        aria-label="产品服务"
+        aria-required
+        prefix="产品服务"
+        placeholder={products.length ? '请选择共用产品服务' : '暂无可用产品服务'}
+        disabled={saving || !products.length}
+        className={styles.product}
+        showSearch={{ optionFilterProp: 'label' }}
+        options={products.map(({ id, displayName }) => ({ value: id, label: displayName }))}
+        value={productId}
+        onChange={setProduct}
+      />
       {!!tabs.length && (
         <Tabs
           aria-label="基础服务"

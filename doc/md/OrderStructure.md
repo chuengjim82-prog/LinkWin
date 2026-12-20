@@ -1,6 +1,6 @@
 # 海运订单表结构与逻辑关系
 
-2026-12-19 从 LinkWinBzss 开发库 dbo 架构读取。8 张表共 275 个字段，24 个索引（含主键及唯一约束索引），另有 1 个列表视图。物理外键为 0。下图表示业务归属，数据库仍通过主键、唯一约束和唯一索引限制重复记录。
+2026-12-20 从 LinkWinBzss 开发库 dbo 架构读取。8 张表共 289 个字段，21 个索引（含主键及唯一约束索引），另有 1 个列表视图。物理外键为 0。下图表示业务归属，数据库仍通过主键、唯一约束和唯一索引限制重复记录。
 
 ## 订单归属
 
@@ -15,18 +15,16 @@ erDiagram
     tb_Order_BaseInfo ||--o{ tb_Order_TrackingInfo : "轨迹 OrderId"
 ```
 
-所有子表的 OrderId 均必填，关联订单主表 Id。提单以 OrderId 为主键。商业发票以 Id 为主键，OrderId 单独唯一。待确认订单可暂缺提单和发票。
+所有子表的 OrderId 均必填，关联订单主表 Id。提单以 Id 为自增主键，每个订单最多有一份未删除的提单。商业发票以 Id 为主键，OrderId 单独唯一。待确认订单可暂缺提单和发票。
 
 ## 柜级与发票关联
 
 ```mermaid
 erDiagram
     tb_OdrHy_Container |o--o{ tb_OdrHy_GoodsInfo : "ContainerId"
-    tb_OdrHy_Container |o--o{ tb_Order_ServiceAttn : "ContainerId"
     tb_OdrHy_Container |o--o{ tb_Order_ServiceCost : "ContainerId"
     tb_OdrHy_Container |o--o{ tb_Order_TrackingInfo : "ContainerId"
     tb_Order_Invoice |o--o{ tb_OdrHy_GoodsInfo : "InvoiceId"
-    tb_Order_Invoice |o--o{ tb_Order_ServiceAttn : "InvoiceId"
 ```
 
 - ContainerId 和 InvoiceId 允许为空。填写时，目标柜或发票的 OrderId 必须与当前记录一致。删除外键后，这项一致性需要写入方校验。
@@ -38,49 +36,54 @@ erDiagram
 
 字段按数据库列序排列。SQL Server 的 timestamp 表示 rowversion 并发版本号。索引表列出键列，不含包含列。
 
-### 订单主表 · tb_Order_BaseInfo（26 列）
+### 订单主表 · tb_Order_BaseInfo（34 列）
 
 | 字段 | 类型 | 可空 | 键与属性 | 默认值 |
 |---|---|---|---|---|
 | Id | bigint | 否 | 自增、主键 | — |
-| OrderNo | nvarchar(64) | 否 | 唯一 | — |
-| OrderDate | datetime2(3) | 否 | — | — |
-| CustomerId | int | 否 | — | — |
-| CsRefNo | varchar(50) | 是 | — | — |
+| Statusi | tinyint | 否 | — | — |
+| Status1 | tinyint | 是 | — | — |
+| OrderNo | varchar(50) | 否 | — | — |
+| OrderDate | datetime | 否 | — | — |
 | ServKindId | int | 否 | — | — |
-| ServTypeId | int | 是 | — | — |
+| ServTypeId | int | 否 | — | — |
 | ServNameId | int | 否 | — | — |
+| CustomerId | int | 否 | — | — |
+| CustAgentId | int | 否 | — | — |
+| BrokerAuthCode | varchar(50) | 是 | — | — |
+| DeclarationNo | varchar(50) | 是 | — | — |
+| ClearanceTime | datetime | 是 | — | — |
+| DeclareDocNo | varchar(50) | 是 | — | — |
+| BookingNo | varchar(50) | 是 | — | — |
+| TransAgentId | int | 是 | — | — |
+| TransAgentDept | varchar(50) | 是 | — | — |
 | XsBjInfoId | int | 是 | — | — |
-| SalesId | int | 是 | — | — |
+| SaleManId | int | 是 | — | — |
 | OperatorId | int | 是 | — | — |
-| Statusi | int | 否 | — | `((10))` |
-| Status1 | int | 否 | — | `((0))` |
+| NeedDelivery | bit | 是 | — | — |
 | ClosedAt | datetime2(3) | 是 | — | — |
-| Remark | nvarchar(500) | 是 | — | — |
-| RowVer | timestamp | 否 | — | — |
-| IsDeleted | bit | 否 | — | `((0))` |
-| CreatorId | int | 否 | — | — |
-| CreatorNic | varchar(50) | 否 | — | — |
-| CreateTime | datetime | 否 | — | `(getdate())` |
-| UpdaterId | int | 是 | — | — |
+| Remark | varchar(255) | 是 | — | — |
+| RowVer | rowversion | 是 | — | — |
+| IsDeleted | bit | 是 | — | — |
+| CreatorId | bigint | 是 | — | — |
+| CreatorNic | varchar(50) | 是 | — | — |
+| CreateTime | datetime | 是 | — | — |
+| UpdaterId | bigint | 是 | — | — |
 | UpdaterNic | varchar(50) | 是 | — | — |
 | UpdateTime | datetime | 是 | — | — |
-| DeleterId | int | 是 | — | — |
+| DeleterId | bigint | 是 | — | — |
 | DeleterNic | varchar(50) | 是 | — | — |
 | DeleteTime | datetime | 是 | — | — |
 
 | 索引 | 类型 | 键列 | 过滤条件 |
 |---|---|---|---|
-| IX_tb_Order_BaseInfo_CustomerId_OrderDate | 普通 | CustomerId,OrderDate | — |
-| IX_tb_Order_BaseInfo_ServKindId_Statusi_Status1_OrderDate_Id | 普通 | ServKindId,Statusi,Status1,OrderDate,Id | — |
-| PK__tb_Order__3214EC078621D4B7 | 主键 | Id | — |
-| UQ__tb_Order__C3907C7517FF8CDE | 唯一 | OrderNo | — |
+| PK_TB_ORDER_BASEINFO | 主键 | Id | — |
 
-### 提单与清关申报 · tb_Order_Waybill（44 列）
+### 提单与清关申报 · tb_Order_Waybill（45 列）
 
 | 字段 | 类型 | 可空 | 键与属性 | 默认值 |
 |---|---|---|---|---|
-| OrderId | bigint | 否 | 主键 | — |
+| OrderId | bigint | 否 | 有效记录唯一 | — |
 | BookingNo | nvarchar(64) | 是 | — | — |
 | WaybillNo | nvarchar(64) | 是 | — | — |
 | CarrierId | int | 是 | — | — |
@@ -124,12 +127,14 @@ erDiagram
 | DeleterId | int | 是 | — | — |
 | DeleterNic | varchar(50) | 是 | — | — |
 | DeleteTime | datetime | 是 | — | — |
+| Id | bigint | 否 | 自增、主键 | — |
 
 | 索引 | 类型 | 键列 | 过滤条件 |
 |---|---|---|---|
 | IX_tb_Order_Waybill_ETA | 普通 | ETA | — |
 | IX_tb_Order_Waybill_WaybillNo | 普通 | WaybillNo | — |
-| PK__tb_Order__C3905BCFA13E7282 | 主键 | OrderId | — |
+| PK_tb_Order_Waybill | 主键 | Id | — |
+| UX_tb_Order_Waybill_OrderId | 唯一 | OrderId | IsDeleted = 0 |
 
 ### 商业发票 · tb_Order_Invoice（22 列）
 
@@ -293,29 +298,33 @@ erDiagram
 | IX_tb_OdrHy_GoodsInfo_OrderId_LineNo | 普通 | OrderId,LineNo | — |
 | PK__tb_OdrHy__3214EC07DC7B1996 | 主键 | Id | — |
 
-### 业务附件 · tb_Order_ServiceAttn（25 列）
+### 业务附件 · tb_Order_ServiceAttn（30 列）
 
 | 字段 | 类型 | 可空 | 键与属性 | 默认值 |
 |---|---|---|---|---|
 | Id | bigint | 否 | 自增、主键 | — |
 | OrderId | bigint | 否 | — | — |
-| ContainerId | bigint | 是 | — | — |
-| InvoiceId | bigint | 是 | — | — |
-| ServItemAttnId | int | 是 | — | — |
-| DocType | nvarchar(64) | 否 | — | — |
-| OssFileId | bigint | 是 | — | — |
-| IsRequired | bit | 否 | — | `((0))` |
-| NeAudit | bit | 否 | — | `((0))` |
+| ServItemAttnId | int | 否 | — | — |
+| AttnName | varchar(50) | 否 | — | — |
+| NeAudit | bit | 否 | — | — |
+| NeExtract | bit | 否 | — | — |
+| IsExtract | bit | 否 | — | — |
+| IsAudit | bit | 否 | — | — |
+| IsQuoted | bit | 否 | — | — |
+| FormFileId | bigint | 否 | — | — |
+| FileNameO | varchar(255) | 是 | — | — |
+| FileNameN | varchar(255) | 是 | — | — |
+| IsUpload | bit | 否 | — | — |
+| UploadTime | datetime | 是 | — | — |
 | AuditResult | int | 是 | — | — |
-| AuditorId | int | 是 | — | — |
-| AuditTime | datetime2(3) | 是 | — | — |
-| AuditMemo | nvarchar(500) | 是 | — | — |
-| VersionNo | int | 否 | — | `((1))` |
-| Remark | nvarchar(500) | 是 | — | — |
-| IsDeleted | bit | 否 | — | `((0))` |
-| CreatorId | int | 否 | — | — |
-| CreatorNic | varchar(50) | 否 | — | — |
-| CreateTime | datetime | 否 | — | `(getdate())` |
+| AuditTime | datetime | 是 | — | — |
+| AuditerId | int | 是 | — | — |
+| AuditMemo | varchar(255) | 是 | — | — |
+| Remark | varchar(255) | 是 | — | — |
+| IsDeleted | bit | 是 | — | — |
+| CreatorId | int | 是 | — | — |
+| CreatorNic | varchar(50) | 是 | — | — |
+| CreateTime | datetime | 是 | — | — |
 | UpdaterId | int | 是 | — | — |
 | UpdaterNic | varchar(50) | 是 | — | — |
 | UpdateTime | datetime | 是 | — | — |
@@ -325,8 +334,9 @@ erDiagram
 
 | 索引 | 类型 | 键列 | 过滤条件 |
 |---|---|---|---|
-| IX_tb_Order_ServiceAttn_OrderId_ContainerId_DocType | 普通 | OrderId,ContainerId,DocType | — |
-| PK__tb_Order__3214EC071F2938F6 | 主键 | Id | — |
+| PK_TB_ORDER_SERVICEATTN | 主键 | Id | — |
+
+货柜凭证通过订单上传轨迹的 ContainerId 与 AfterJson.Id 关联到附件。
 
 ### 应收与应付费用 · tb_Order_ServiceCost（28 列）
 
@@ -401,31 +411,38 @@ erDiagram
 | PK__tb_Order__3214EC0705BDC43A | 主键 | Id | — |
 | UX_tb_Order_TrackingInfo_OrderId_ContainerId_Source_RequestId_EventCode | 唯一 | OrderId,ContainerId,Source,RequestId,EventCode | ([RequestId] IS NOT NULL) |
 
-### 海运订单列表视图 · vw_Order_BaseInfoHy（48 列）
+### 海运订单列表视图 · vw_Order_BaseInfoHy（55 列）
 
 | 字段 | 类型 | 可空 | 键与属性 | 默认值 |
 |---|---|---|---|---|
 | Id | bigint | 否 | — | — |
-| OrderNo | nvarchar(64) | 否 | — | — |
-| OrderDate | datetime2(3) | 否 | — | — |
+| OrderNo | varchar(50) | 否 | — | — |
+| OrderDate | datetime | 否 | — | — |
 | CustomerId | int | 否 | — | — |
 | CustomerName | varchar(250) | 是 | — | — |
-| CsRefNo | varchar(50) | 是 | — | — |
 | ServKindId | int | 否 | — | — |
-| ServKindName | varchar(250) | 否 | — | — |
-| ServTypeId | int | 是 | — | — |
-| ServTypeName | varchar(250) | 是 | — | — |
+| ServKindNameLtId | int | 否 | — | — |
+| ServTypeId | int | 否 | — | — |
+| ServTypeNameLtId | int | 是 | — | — |
 | ServNameId | int | 否 | — | — |
-| ServName | varchar(250) | 是 | — | — |
+| ServNameLtId | int | 是 | — | — |
+| CustAgentId | int | 否 | — | — |
+| BrokerAuthCode | varchar(50) | 是 | — | — |
+| ClearanceTime | datetime | 是 | — | — |
+| DeclareDocNo | varchar(50) | 是 | — | — |
+| TransAgentId | int | 是 | — | — |
+| TransAgentDept | varchar(50) | 是 | — | — |
+| NeedDelivery | bit | 是 | — | — |
 | XsBjInfoId | int | 是 | — | — |
-| SalesId | int | 是 | — | — |
+| SaleManId | int | 是 | — | — |
 | OperatorId | int | 是 | — | — |
-| Statusi | int | 否 | — | — |
-| Status1 | int | 否 | — | — |
+| Statusi | tinyint | 否 | — | — |
+| Status1 | tinyint | 是 | — | — |
 | ClosedAt | datetime2(3) | 是 | — | — |
-| Remark | nvarchar(500) | 是 | — | — |
+| Remark | varchar(255) | 是 | — | — |
 | WaybillNo | nvarchar(64) | 是 | — | — |
 | BookingNo | nvarchar(64) | 是 | — | — |
+| OrderBookingNo | varchar(50) | 是 | — | — |
 | CarrierId | int | 是 | — | — |
 | Vessel | nvarchar(200) | 是 | — | — |
 | VoyageNo | nvarchar(64) | 是 | — | — |

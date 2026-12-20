@@ -35,6 +35,7 @@ public partial class CodexService : ICodexService
     private static async Task<T> SaveAsync<T>(Codex entity, Func<Task<T>> write)
     {
         entity.Code = entity.Code.Trim();
+        entity.NumBreak ??= string.Empty;
         if (string.IsNullOrEmpty(entity.DatePart)) entity.DatePart = null;
         try
         {

@@ -98,8 +98,7 @@ public sealed partial class SeaRepository(IConfiguration config, ICurrentUser us
         foreach (var pair in fields) data.Add(pair.Key, pair.Value);
         var names = string.Join(",", data.Keys.Select(k => $"[{k}]"));
         var values = string.Join(",", data.Keys.Select(k => "@" + k));
-        var key = table == SeaTables.Bill ? "OrderId" : "Id";
-        return (await One($"insert dbo.{table} ({names}) output inserted.{key} as Id values ({values})", data)).Number("Id");
+        return (await One($"insert dbo.{table} ({names}) output inserted.Id values ({values})", data)).Number("Id");
     }
 
     public async Task Update(string table, long orderId, long id, Row fields)
@@ -110,11 +109,11 @@ public sealed partial class SeaRepository(IConfiguration config, ICurrentUser us
         var where = table switch
         {
             SeaTables.Header => "Id=@oid",
-            SeaTables.Bill => "OrderId=@oid",
             _ => "OrderId=@oid and Id=@rid"
         };
         data["oid"] = orderId;
         data["rid"] = id;
-        await One($"update dbo.{table} set {set} output inserted.IsDeleted where {where} and IsDeleted=0", data);
+        var active = table is SeaTables.Header or SeaTables.Attachment ? "isnull(IsDeleted,0)=0" : "IsDeleted=0";
+        await One($"update dbo.{table} set {set} output inserted.IsDeleted where {where} and {active}", data);
     }
 }

@@ -114,7 +114,7 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 ## 产品服务目录
 
-关联页面在 LinkWinBase 执行 [ServiceRelationsUILanguage.sql](../sql/ServiceRelationsUILanguage.sql)。产品组成沿用 Page.Serv3Name，附件和费用分别维护在 Page.Serv4ItemAttn、Page.Serv4ItemCost。三者均为公共前端模块（AppsId=0，AreaType=1）。脚本保留已有译文，维护时请保留 {name}、{count} 占位符。附件 FileName 继续保存英文，费用项目和基础服务使用已有名称译文。缴费类型与收集/存入仍按原始编码保存和显示。
+关联页面在 LinkWinBase 执行 [ServiceRelationsUILanguage.sql](../sql/ServiceRelationsUILanguage.sql)。产品组成沿用 Page.Serv3Name，附件和费用分别维护在 Page.Serv4ItemAttn、Page.Serv4ItemCost。三者均为公共前端模块（AppsId=0，AreaType=1）。脚本保留已有译文，维护时请保留 {name}、{count} 占位符。附件名称保存到 AttnName，标签沿用 fileName 语言键，费用项目和基础服务使用已有名称译文。缴费类型按系统选项 PayFeeType 显示名称，保存数字编码。
 
 在 LinkWinBase 执行 [ServiceCatalogUILanguage.sql](../sql/ServiceCatalogUILanguage.sql) 初始化四个公共前端模块（AppsId=0，AreaType=1）。Page.Serv1Kind、Page.Serv2Type、Page.Serv3Name、Page.Serv4Item 分别维护业务类型、业务子类、产品服务、基础服务的界面文案。列表和表单按字段名共用资源，GuideTitle 的 {name} 表示分类标题，Guide1 等按配置说明中的显示顺序排列。重复执行脚本保留已有译文。业务记录名称仍由对应的 Base.* 数据模块维护。
 

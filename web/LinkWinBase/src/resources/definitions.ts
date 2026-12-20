@@ -1023,12 +1023,7 @@ export const codexResource = {
       { kind: 'string', formControl: 'datePart', nullable: true },
       (r) => r.datePart
     ),
-    cf.form(
-      'numBreak',
-      '分隔符',
-      { kind: 'string', required: true, maxLength: 50 },
-      (r) => r.numBreak
-    ),
+    cf.form('numBreak', '分隔符', { kind: 'string', maxLength: 50 }, (r) => r.numBreak),
     cf.form(
       'numLength',
       '值长度',

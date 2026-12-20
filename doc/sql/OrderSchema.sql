@@ -15,35 +15,40 @@ BEGIN TRANSACTION;
 -- 订单主表
 CREATE TABLE dbo.tb_Order_BaseInfo (
     [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [OrderNo] nvarchar(64) NOT NULL,
-    [OrderDate] datetime2(3) NOT NULL,
-    [CustomerId] int NOT NULL REFERENCES dbo.tb_Base_Customer(Id),
-    [CsRefNo] varchar(50) NULL,
-    [ServKindId] int NOT NULL REFERENCES dbo.tb_Base_Serv1Kind(Id),
-    [ServTypeId] int NULL REFERENCES dbo.tb_Base_Serv2Type(Id),
-    [ServNameId] int NOT NULL REFERENCES dbo.tb_Base_Serv3Name(Id),
-    [XsBjInfoId] int NULL REFERENCES dbo.tb_FinsXs_BjInfo(Id),
-    [SalesId] int NULL,
+    [Statusi] tinyint NOT NULL,
+    [Status1] tinyint NULL,
+    [OrderNo] varchar(50) NOT NULL,
+    [OrderDate] datetime NOT NULL,
+    [ServKindId] int NOT NULL,
+    [ServTypeId] int NOT NULL,
+    [ServNameId] int NOT NULL,
+    [CustomerId] int NOT NULL,
+    [CustAgentId] int NOT NULL,
+    [BrokerAuthCode] varchar(50) NULL,
+    [DeclarationNo] varchar(50) NULL,
+    [ClearanceTime] datetime NULL,
+    [DeclareDocNo] varchar(50) NULL,
+    [BookingNo] varchar(50) NULL,
+    [TransAgentId] int NULL,
+    [TransAgentDept] varchar(50) NULL,
+    [XsBjInfoId] int NULL,
+    [SaleManId] int NULL,
     [OperatorId] int NULL,
-    [Statusi] int NOT NULL DEFAULT(10),
-    [Status1] int NOT NULL DEFAULT(0),
+    [NeedDelivery] bit NULL,
     [ClosedAt] datetime2(3) NULL,
-    [Remark] nvarchar(500) NULL,
-    [RowVer] rowversion,
-    IsDeleted bit NOT NULL DEFAULT(0),
-    CreatorId int NOT NULL,
-    CreatorNic varchar(50) NOT NULL,
-    CreateTime datetime NOT NULL DEFAULT(GETDATE()),
-    UpdaterId int NULL,
-    UpdaterNic varchar(50) NULL,
-    UpdateTime datetime NULL,
-    DeleterId int NULL,
-    DeleterNic varchar(50) NULL,
-    DeleteTime datetime NULL,
-    UNIQUE(OrderNo)
+    [Remark] varchar(255) NULL,
+    [RowVer] rowversion NULL,
+    [IsDeleted] bit NULL,
+    [CreatorId] bigint NULL,
+    [CreatorNic] varchar(50) NULL,
+    [CreateTime] datetime NULL,
+    [UpdaterId] bigint NULL,
+    [UpdaterNic] varchar(50) NULL,
+    [UpdateTime] datetime NULL,
+    [DeleterId] bigint NULL,
+    [DeleterNic] varchar(50) NULL,
+    [DeleteTime] datetime NULL
 );
-CREATE INDEX IX_tb_Order_BaseInfo_ServKindId_Statusi_Status1_OrderDate_Id ON dbo.tb_Order_BaseInfo(ServKindId,Statusi,Status1,OrderDate,Id);
-CREATE INDEX IX_tb_Order_BaseInfo_CustomerId_OrderDate ON dbo.tb_Order_BaseInfo(CustomerId,OrderDate);
 
 -- 订单商业发票
 CREATE TABLE dbo.tb_Order_Invoice (
@@ -75,7 +80,8 @@ CREATE TABLE dbo.tb_Order_Invoice (
 
 -- 提单及申报
 CREATE TABLE dbo.tb_Order_Waybill (
-    [OrderId] bigint NOT NULL REFERENCES dbo.tb_Order_BaseInfo(Id),
+    [Id] bigint IDENTITY(1,1) NOT NULL CONSTRAINT PK_tb_Order_Waybill PRIMARY KEY CLUSTERED,
+    [OrderId] bigint NOT NULL,
     [BookingNo] nvarchar(64) NULL,
     [WaybillNo] nvarchar(64) NULL,
     [CarrierId] int NULL,
@@ -118,9 +124,9 @@ CREATE TABLE dbo.tb_Order_Waybill (
     UpdateTime datetime NULL,
     DeleterId int NULL,
     DeleterNic varchar(50) NULL,
-    DeleteTime datetime NULL,
-    PRIMARY KEY(OrderId)
+    DeleteTime datetime NULL
 );
+CREATE UNIQUE INDEX UX_tb_Order_Waybill_OrderId ON dbo.tb_Order_Waybill(OrderId) WHERE IsDeleted=0;
 CREATE INDEX IX_tb_Order_Waybill_WaybillNo ON dbo.tb_Order_Waybill(WaybillNo);
 CREATE INDEX IX_tb_Order_Waybill_ETA ON dbo.tb_Order_Waybill(ETA);
 
@@ -250,34 +256,35 @@ CREATE INDEX IX_tb_OdrHy_GoodsInfo_OrderId_LineNo ON dbo.tb_OdrHy_GoodsInfo(Orde
 -- 订单附件
 CREATE TABLE dbo.tb_Order_ServiceAttn (
     [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [OrderId] bigint NOT NULL REFERENCES dbo.tb_Order_BaseInfo(Id),
-    [ContainerId] bigint NULL,
-    [InvoiceId] bigint NULL,
-    [ServItemAttnId] int NULL REFERENCES dbo.tb_Base_Serv4ItemAttn(Id),
-    [DocType] nvarchar(64) NOT NULL,
-    [OssFileId] bigint NULL,
-    [IsRequired] bit NOT NULL DEFAULT(0),
-    [NeAudit] bit NOT NULL DEFAULT(0),
+    [OrderId] bigint NOT NULL,
+    [ServItemAttnId] int NOT NULL,
+    [AttnName] varchar(50) NOT NULL,
+    [NeAudit] bit NOT NULL,
+    [NeExtract] bit NOT NULL,
+    [IsExtract] bit NOT NULL,
+    [IsAudit] bit NOT NULL,
+    [IsQuoted] bit NOT NULL,
+    [FormFileId] bigint NOT NULL,
+    [FileNameO] varchar(255) NULL,
+    [FileNameN] varchar(255) NULL,
+    [IsUpload] bit NOT NULL,
+    [UploadTime] datetime NULL,
     [AuditResult] int NULL,
-    [AuditorId] int NULL,
-    [AuditTime] datetime2(3) NULL,
-    [AuditMemo] nvarchar(500) NULL,
-    [VersionNo] int NOT NULL DEFAULT(1),
-    [Remark] nvarchar(500) NULL,
-    IsDeleted bit NOT NULL DEFAULT(0),
-    CreatorId int NOT NULL,
-    CreatorNic varchar(50) NOT NULL,
-    CreateTime datetime NOT NULL DEFAULT(GETDATE()),
-    UpdaterId int NULL,
-    UpdaterNic varchar(50) NULL,
-    UpdateTime datetime NULL,
-    DeleterId int NULL,
-    DeleterNic varchar(50) NULL,
-    DeleteTime datetime NULL,
-    FOREIGN KEY(OrderId,ContainerId) REFERENCES dbo.tb_OdrHy_Container(OrderId,Id),
-    FOREIGN KEY(OrderId,InvoiceId) REFERENCES dbo.tb_Order_Invoice(OrderId,Id)
+    [AuditTime] datetime NULL,
+    [AuditerId] int NULL,
+    [AuditMemo] varchar(255) NULL,
+    [Remark] varchar(255) NULL,
+    [IsDeleted] bit NULL,
+    [CreatorId] int NULL,
+    [CreatorNic] varchar(50) NULL,
+    [CreateTime] datetime NULL,
+    [UpdaterId] int NULL,
+    [UpdaterNic] varchar(50) NULL,
+    [UpdateTime] datetime NULL,
+    [DeleterId] int NULL,
+    [DeleterNic] varchar(50) NULL,
+    [DeleteTime] datetime NULL
 );
-CREATE INDEX IX_tb_Order_ServiceAttn_OrderId_ContainerId_DocType ON dbo.tb_Order_ServiceAttn(OrderId,ContainerId,DocType);
 
 -- 订单费用
 CREATE TABLE dbo.tb_Order_ServiceCost (

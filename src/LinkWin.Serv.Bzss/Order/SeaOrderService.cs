@@ -1,13 +1,15 @@
 using LinkWin.Core.Localization;
 using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Bzss.Order;
+using LinkWin.Repo.Base.Basc;
 using LinkWin.Repo.Bzss.Order;
 using LinkWin.Repository;
 using Microsoft.Extensions.Configuration;
 
 namespace LinkWin.Serv.Bzss.Order;
 
-public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user, IConfiguration config, ILangTextService? texts = null) : ISeaOrderService
+public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user, IConfiguration config,
+    ICodexRepository codex, ILangTextService? texts = null) : ISeaOrderService
 {
     bool ConfiguredApprover => config.GetSection("SeaOrders:Approvers").Get<int[]>()?.Contains(user.UserId) == true;
     Task<bool> CanApprove() => ConfiguredApprover ? Task.FromResult(true) : db.IsAdminAsync();
@@ -36,7 +38,8 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
             canApprove = rows["approval"].Count == 1,
             statuses = rows["statuses"],
             requiredDocuments = config.GetSection("SeaOrders:RequiredDocuments").Get<string[]>() ?? [],
-            customers = rows["customers"], suppliers = rows["suppliers"], ports = rows["ports"],
+            customers = rows["customers"], suppliers = rows["suppliers"], custAgents = rows["custAgents"],
+            carriers = rows["carriers"], ports = rows["ports"],
             consignees = rows["consignees"], types = rows["types"], products = rows["products"], fees = rows["fees"]
         };
     }
@@ -76,7 +79,9 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
             header = rows["header"].SingleOrDefault() ?? throw new BusinessException("记录不存在或不属于本单"),
             parts = rows["parts"], bill = rows["bill"].SingleOrDefault(), invoice = rows["invoice"].SingleOrDefault(),
             boxes = rows["boxes"], goods = rows["goods"], files = rows["files"], costs = rows["costs"],
-            events = rows["events"], documents = rows["documents"], fees = rows["fees"]
+            events = rows["events"], documents = rows["files"].DistinctBy(x => x.Number("ServItemAttnId"))
+                .Select(x => new { Id = x["Id"], ServItemAttnId = x["ServItemAttnId"], AttnName = x["AttnName"],
+                    FileName = x["AttnName"], NeAudit = x["NeAudit"], NeExtract = x["NeExtract"] }), fees = rows["fees"]
         };
     }, ct);
 }

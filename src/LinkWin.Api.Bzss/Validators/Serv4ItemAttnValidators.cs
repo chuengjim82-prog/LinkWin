@@ -8,8 +8,7 @@ public sealed class Serv4ItemAttnCreateDtoValidator : AbstractValidator<Serv4Ite
     public Serv4ItemAttnCreateDtoValidator()
     {
         RuleFor(x => x.ServItemId).GreaterThan(0);
-        RuleFor(x => x.FileName).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.AttnType).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.AttnName).NotEmpty().MaximumLength(100);
         RuleFor(x => x.FileType).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
@@ -20,8 +19,7 @@ public sealed class Serv4ItemAttnUpdateDtoValidator : AbstractValidator<Serv4Ite
     public Serv4ItemAttnUpdateDtoValidator()
     {
         RuleFor(x => x.ServItemId).GreaterThan(0);
-        RuleFor(x => x.FileName).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.AttnType).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.AttnName).NotEmpty().MaximumLength(100);
         RuleFor(x => x.FileType).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Remark).MaximumLength(255);
     }

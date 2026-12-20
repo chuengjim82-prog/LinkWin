@@ -35,8 +35,12 @@ public sealed partial class SeaOrderService
         SeaCommand Child(string action) => cmd with { RequestId = Guid.NewGuid(), Action = action };
         if (input.Bill != null)
         {
-            var data = Fields(cmd with { Values = input.Bill }, BillFields);
+            var data = await PrepareBill(cmd with { Values = input.Bill });
             await SaveRow(Child("bill"), id, Bill, bill, data);
+        }
+        else if (bill.Count > 0)
+        {
+            Require(bill.Number("ConsigneeId") > 0, "请选择收货主体");
         }
         if (input.Invoice != null)
         {

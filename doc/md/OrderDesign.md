@@ -17,7 +17,7 @@ erDiagram
     tb_Order_BaseInfo ||--o{ tb_Order_TrackingInfo : events
 ~~~
 
-所有子表以 OrderId 引用 tb_Order_BaseInfo.Id。海运一单一票，待确认订单可暂缺提单。订单发票一对一，待确认订单允许暂缺。柜、商品按实际数量录入。附件、费用和轨迹可附加 ContainerId 定位某柜。
+所有子表以 OrderId 引用 tb_Order_BaseInfo.Id。海运一单一票，待确认订单可暂缺提单。订单发票一对一，待确认订单允许暂缺。柜、商品按实际数量录入。费用和轨迹可附加 ContainerId 定位某柜，柜级凭证按上传轨迹关联。
 
 SQL Server 普通主键 Id 为 bigint IDENTITY。外键 bigint，编号 nvarchar(64)，名称 nvarchar(200)，地址及备注 nvarchar(500)，日期 date，时间 datetime2(3)，金额和数量 decimal(19,4)，单价 decimal(19,6)，币种 char(3)，状态 int，标志 bit。沿用 IAuditEntity 和软删除规范，主表与货柜增加 RowVer rowversion。跟踪记录只追加。未发生的时间、尚未决定的标志留 NULL。下文问号标明可选关联。
 
@@ -25,10 +25,12 @@ SQL Server 普通主键 Id 为 bigint IDENTITY。外键 bigint，编号 nvarchar
 
 | 分组 | 字段 | 约束 |
 |---|---|---|
-| 委托 | Id, OrderNo, OrderDate, CustomerId, CsRefNo | OrderNo 全局唯一，CustomerId 引用 tb_Base_Customer，客户参考号可空 |
-| 产品 | ServKindId, ServTypeId?, ServNameId | 分别关联 tb_Base_Serv1Kind、tb_Base_Serv2Type、tb_Base_Serv3Name。子类型与产品平行，均须归属所选业务类型。HY、LY 必选子类型 |
-| 报价与人员 | XsBjInfoId?, SalesId?, OperatorId? | 采购按费用行选择供应商和报价 |
-| 状态 | Statusi, Status1, ClosedAt, Remark | Statusi 为订单管理状态，Status1 为业务阶段 |
+| 委托 | Id, OrderNo, OrderDate, CustomerId | OrderNo 按 OrderNoHY 规则生成，当前主表无订单号唯一索引，CustomerId 引用 tb_Base_Customer |
+| 产品 | ServKindId, ServTypeId, ServNameId | 分别关联 tb_Base_Serv1Kind、tb_Base_Serv2Type、tb_Base_Serv3Name。子类型与产品平行，均须归属所选业务类型。海运业务子类必填，新增和编辑均需选择有效子类 |
+| 清关 | CustAgentId, BrokerAuthCode?, DeclarationNo?, ClearanceTime?, DeclareDocNo? | 清关代理必填，从 vw_Base_SuppCustAgent 选择 |
+| 运输 | BookingNo?, TransAgentId?, TransAgentDept?, NeedDelivery? | BookingNo 为预约订单号，与提单订舱号分开。保存订单基础信息时按产品是否包含 HYPS 确定 NeedDelivery |
+| 报价与人员 | XsBjInfoId?, SaleManId?, OperatorId? | 采购按费用行选择供应商和报价 |
+| 状态 | Statusi, Status1?, ClosedAt?, Remark? | Statusi 为订单管理状态，Status1 为业务阶段 |
 
 页面分组见 [订单状态交接](SeaOrderStatusHandoff.md)。内部动作 Statusi 取 10 待确认、20 待审核、30 执行中、40 已退回、90 已完成、99 已取消。海运 Status1 取 0 待确认、10 资料待审、20 待申报、30 清关中、40 第三方操作、50 分柜处理中、90 完成。进入分柜后单柜状态变化不覆盖整单阶段。
 
@@ -47,17 +49,17 @@ SQL Server 普通主键 Id 为 bigint IDENTITY。外键 bigint，编号 nvarchar
 
 ## 2. tb_Order_Waybill · 提单及当前申报
 
-OrderId 同时作主键和外键。申报按最后一次有效结果展示，重复申报写轨迹。提单不另设业务状态。
+Id 为 bigint 自增主键，OrderId 关联订单，过滤唯一索引限制每个订单最多一份未删除提单。申报按最后一次有效结果展示，重复申报写轨迹。提单不另设业务状态。
 
 | 分组 | 字段 |
 |---|---|
-| 运输 | OrderId, WaybillNo, BookingNo, CarrierId, Vessel, VoyageNo, OriginPortId, DestPortId, CustomsPortId |
+| 运输 | Id, OrderId, WaybillNo, BookingNo, CarrierId, Vessel, VoyageNo, OriginPortId, DestPortId, CustomsPortId |
 | 时间 | ETD, ETA, ArrivedAt, DischargedAt, ManifestConfirmedAt, SplitAt |
 | 收发货 | ShipperName, ShipperAddress, ConsigneeId, ConsigneeName, ConsigneeAddress, VatNo |
 | 提单申报总量 | Packages, GrossWeight, Volume |
 | 清关 | ClearanceMode, BrokerId, MasarSeenAt, DeadlineAt, DeclarationNo, ExternalRefNo, SubmittedAt, AcceptedAt, FailureReason, Remark |
 
-ConsigneeId 引用 tb_Base_Consignee。到港提醒按 DeadlineAt 调度，起算事件待业务确认。申报总量按原始提单保存，可与柜合计及商品合计核对。
+CarrierId 为可空 int，船公司从 vw_Base_SuppShipping 选择，保存时校验所选 Id 仍在视图中，清空时存 NULL。ConsigneeId 引用 tb_Base_Consignee。到港提醒按 DeadlineAt 调度，起算事件待业务确认。申报总量按原始提单保存，可与柜合计及商品合计核对。
 
 ## 3. tb_Order_Invoice · 订单商业发票
 
@@ -99,7 +101,9 @@ ConsigneeId 引用 tb_Base_Consignee。到港提醒按 DeadlineAt 调度，起�
 
 ## 6. tb_Order_ServiceAttn · 订单附件
 
-Id、OrderId、ContainerId?、InvoiceId?、ServItemAttnId?、DocType、OssFileId?、IsRequired、NeAudit、AuditResult、AuditorId、AuditTime、AuditMemo、VersionNo、Remark。每个文件或版本一行，未上传的要求允许空文件。按 tb_Base_Serv4ItemAttn 生成资料清单。报关单按订单，商业发票按 InvoiceId，签收及还柜凭证按 ContainerId。一次签收可上传多张图片。
+建单时，按 ServNameId 对应的有效基础服务筛选 tb_Base_Serv4ItemAttn。每个有效模板生成一条订单附件，保存 ServItemAttnId、AttnName、NeAudit 和 NeExtract。待上传记录的 FormFileId 为 0，IsUpload、IsAudit、IsExtract、IsQuoted 初始为 0。更换产品时保留已上传及引用的资料，移除不再适用的空行，补齐缺少的模板。
+
+首次上传回填 FormFileId、FileNameO、FileNameN、IsUpload、UploadTime。补传保留旧文件并新增记录。审核更新 IsAudit、AuditResult、AuditerId、AuditTime、AuditMemo。柜级凭证从 tb_Order_TrackingInfo 的 file 事件按 OrderId 和 AfterJson.Id 取得 ContainerId，签收和还柜只接受本柜凭证。
 
 ## 7. tb_Order_ServiceCost · 订单费用
 

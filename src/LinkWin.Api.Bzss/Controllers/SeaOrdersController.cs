@@ -22,6 +22,12 @@ public class SeaOrdersController(ISeaOrderService service) : ControllerBase
     [HttpPost("command")]
     public Task<long> Execute(SeaCommand command) => service.Execute(command);
 
+    [HttpPost("attachment")]
+    public Task<object> SaveAttachment(SeaOrderAttachment input) => service.SaveAttachment(input);
+
     [HttpPost("save")]
     public Task<long> Save(SeaEditor editor) => service.SaveEditor(editor);
+
+    [HttpPost("submit-review")]
+    public Task<long> SubmitForReview(SeaEditor editor) => service.SubmitForReview(editor);
 }

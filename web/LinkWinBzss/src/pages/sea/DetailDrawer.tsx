@@ -2,9 +2,10 @@ import PageDrawer from '@shared/components/PageDrawer'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useState, type ReactNode } from 'react'
 import { Button, Descriptions, Empty, Space, Table, Tabs, Tag, message } from 'antd'
-import { fetchFormFileContent } from '@/api/formFile'
+import OrderAttachments from './OrderAttachments'
 import {
   actions,
+  needsAudit,
   boxActions,
   format,
   fields,
@@ -53,19 +54,6 @@ function printReceipt(d: Detail, b: Row, o: Options) {
   popup.print()
 }
 
-async function download(r: Row) {
-  try {
-    const { blob } = await fetchFormFileContent(Number(r.OssFileId))
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = String(r.Remark || r.DocType)
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-  } catch (e) {
-    message.error((e as Error).message)
-  }
-}
-
 function diff(r: Row) {
   try {
     const before = JSON.parse(String(r.BeforeJson)) || {}
@@ -91,6 +79,7 @@ export default function DetailDrawer({
   edit,
   close,
   hidden,
+  onRefresh,
   focus
 }: {
   d: Detail
@@ -98,9 +87,11 @@ export default function DetailDrawer({
   edit: (v: Edit) => void
   close: () => void
   hidden: boolean
+  onRefresh: () => Promise<void>
   focus?: number
 }) {
   const { ui } = useLanguage()
+  const [savingFile, setSavingFile] = useState(false)
   const h = d.header
   const stage = Number(h.Status1)
   const status = Number(h.Statusi)
@@ -125,6 +116,7 @@ export default function DetailDrawer({
   ) {
     return (
       <Button
+        disabled={savingFile}
         key={action + (doc || '')}
         type={primary ? 'primary' : 'default'}
         size="small"
@@ -204,24 +196,17 @@ export default function DetailDrawer({
     totals[key] = (totals[key] || 0) + Number(r.Amount)
   })
   const boxRows = d.boxes
-  const templates = [
-    ...new Set([
-      '提单',
-      '箱单',
-      '发票',
-      'SCOC',
-      'Fasha 授权',
-      ...(o.requiredDocuments || []),
-      ...d.documents.map((x) => String(x.FileName))
-    ])
-  ]
+  const uploaded = (r: Row) => !!r.IsUpload && Number(r.FormFileId) > 0
+  const files = d.files.filter(needsAudit)
+  const templates = [...new Set(files.map((row) => String(row.AttnName)))]
+  const required = o.requiredDocuments?.filter((name) => templates.includes(name))
   const sections = [
     {
       key: 'header',
       label: '委托',
       children: info(
         h,
-        'OrderNo CustomerName ServTypeName ServName OrderDate CsRefNo SalesId OperatorId Remark'
+        'OrderNo CustomerName ServTypeName ServName OrderDate SaleManId OperatorId Remark'
       )
     },
     {
@@ -329,35 +314,36 @@ export default function DetailDrawer({
     },
     {
       key: 'files',
-      label: '资料 ' + d.files.length,
+      label: '资料 ' + files.filter(uploaded).length + '/' + files.length,
       children: (
         <>
-          <Space wrap>
-            {status !== 99 && button('file')}
-            {!!o.requiredDocuments?.length && (
-              <span>审核必需资料 {o.requiredDocuments.join('、')}</span>
+          {!!required?.length && <span>审核必需资料 {required.join('、')}</span>}
+          <OrderAttachments
+            mode="detail"
+            order={d}
+            busy={savingFile}
+            onBusy={setSavingFile}
+            editable={open}
+            onAudit={
+              o.canApprove && (status === 20 || (status === 30 && stage === 10))
+                ? (row) => edit({ action: 'auditFile', row })
+                : undefined
+            }
+
+            onRefresh={onRefresh}
+            renderInfo={(row) => (
+              <Space wrap size="small">
+                {['ContainerId', 'UploadTime', 'AuditMemo', 'AuditTime', 'Remark']
+                  .filter((k) => row[k] != null && row[k] !== '')
+                  .map((k) => (
+                    <span key={k}>
+                      {labels[k]} {format(row, k, o, d)}
+                    </span>
+                  ))}
+                {!!row.NeExtract && <span>{row.IsExtract ? '已提取' : '待提取'}</span>}
+              </Space>
             )}
-            {templates.map((name) => (
-              <Tag
-                key={name}
-                color={
-                  d.files.some((x) => x.DocType === name && !x.ContainerId) ? 'success' : 'default'
-                }
-              >
-                {name}
-              </Tag>
-            ))}
-          </Space>
-          {table(
-            d.files,
-            'DocType ContainerId VersionNo AuditResult Remark CreatorNic CreateTime',
-            (r) =>
-              r.OssFileId && (
-                <Button size="small" onClick={() => download(r)}>
-                  {ui('Button.Download')}
-                </Button>
-              )
-          )}
+          />
         </>
       )
     },
@@ -398,6 +384,7 @@ export default function DetailDrawer({
   return (
     <PageDrawer
       open={!hidden}
+      saving={savingFile}
       size="min(1180px, 98vw)"
       onClose={close}
       title={
@@ -417,7 +404,8 @@ export default function DetailDrawer({
       <div className={styles.summary}>
         <Space wrap>
           <strong>{h.CustomerName}</strong>
-          {h.ServTypeName} · {h.ServName} · {isDelivery(d) ? '清关派送' : '仅清关'} 提单{' '}
+          {h.ServTypeName && <>{h.ServTypeName} · </>}
+          {h.ServName} · {isDelivery(d) ? '清关派送' : '仅清关'} 提单{' '}
           {d.bill?.WaybillNo || '待录入'}
         </Space>
         <Space wrap>
@@ -426,7 +414,13 @@ export default function DetailDrawer({
           )}
         </Space>
       </div>
-      <Tabs activeKey={tab} onChange={setTab} items={sections} />
+      <Tabs
+        activeKey={tab}
+        onChange={(key) => {
+          if (!savingFile) setTab(key)
+        }}
+        items={sections}
+      />
     </PageDrawer>
   )
 }

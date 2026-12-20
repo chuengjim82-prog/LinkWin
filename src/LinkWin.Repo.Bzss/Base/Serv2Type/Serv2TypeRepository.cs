@@ -17,7 +17,7 @@ public partial class Serv2TypeRepository : CatalogRepository<Serv2Type>, IServ2T
     public async Task RequireUnusedAsync(int id, System.Data.Common.DbTransaction tx)
     {
         if (await Fsql.Select<LinkWin.Ent.Bzss.Order.OrderReference>().WithTransaction(tx)
-            .AnyAsync(x => x.ServTypeId == id && !x.IsDeleted))
+            .AnyAsync(x => x.ServTypeId == id && (x.IsDeleted == null || x.IsDeleted == false)))
             throw new LinkWin.Core.Dtos.BusinessException("子类型已有订单，无法删除、改编码或更换业务类型");
     }
 

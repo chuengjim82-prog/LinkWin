@@ -118,6 +118,8 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
     RowVer: 'box' + i
   }))
   let query, command
+  let createAttempt
+  let optionsRequests = 0
   await page.route('**/bzss/api/sea-orders/**', (r) => {
     const path = r.request().url().split('/').at(-1)
     let data
@@ -126,12 +128,13 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
         customers: [{ Id: 1, NameCn: '测试客户' }],
         types: [{ Id: 2, NameCn: '集装箱' }],
         ports: [],
+        custAgents: ++optionsRequests === 1 ? [] : [{ Id: 9, Code: 'AG', NameCn: '测试代理' }],
         products: [{ Id: 3, NameCn: '清关产品', Parts: 'HYCG', IsSale: true, IsActived: true }],
         consignees: [],
         suppliers: [],
         fees: [],
         statuses: [
-          ...['待确认', '待审核', '执行中', '已完成', '已取消'].map((DisplayName, i) => ({
+          ...['待确认', '待审核', '执行中', '已完成', '已退回'].map((DisplayName, i) => ({
             DisplayName,
             StatusLevel: 1,
             ObjectType: 1,
@@ -149,7 +152,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
             '已完成',
             '已签收',
             '已还柜',
-            '已取消'
+            '已退回'
           ].map((DisplayName, i) => ({
             DisplayName,
             StatusLevel: 2,
@@ -161,7 +164,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
           ...s,
           IsActived: true,
           IsVisibled: true,
-          IsFinished: ['已完成', '已取消', '已签收', '已还柜'].includes(s.DisplayName)
+          IsFinished: ['已完成', '已退回', '已签收', '已还柜'].includes(s.DisplayName)
         })),
         canApprove: true
       }
@@ -181,7 +184,33 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
         items,
         total: items.length
       }
-    } else if (path === 'command' || path === 'save') {
+    } else if (path === 'save') {
+      command = r.request().postDataJSON()
+      if (!createAttempt) {
+        createAttempt = command
+        return r.fulfill({ json: { code: 500, message: '新增失败，请重试' } })
+      }
+      data = 7
+    } else if (path === '7') {
+      data = {
+        header: {
+          ...createAttempt.values,
+          Id: 7,
+          OrderNo: 'HY002',
+          Statusi: 10,
+          Status1: 0,
+          RowVer: 'v1'
+        },
+        parts: [{ Code: 'HYCG' }],
+        boxes: [],
+        goods: [],
+        documents: [],
+        fees: [],
+        files: [],
+        costs: [],
+        events: []
+      }
+    } else if (path === 'command') {
       command = r.request().postDataJSON()
       data = 6
     } else
@@ -213,27 +242,60 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   const initialSearches = searches
   await page.getByRole('button', { name: '新增海运订单' }).click()
   await expect(page).toHaveURL(/\/sea-orders\/new$/)
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('button', { name: '返回列表' }).click()
+  const drawer = page.getByRole('dialog', { name: '新增海运订单' })
+  await expect(drawer).toBeVisible()
+  const fields = drawer.locator('.ant-form-item')
+  await expect(fields).toHaveCount(6)
+  const rows = await fields.evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect().top)
+  )
+  expect(new Set(rows).size).toBe(6)
+  await expect(drawer.getByText('提单信息')).toHaveCount(0)
+  await expect(page.locator('main .ant-table-container').first()).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/\/sea-orders$/)
   await expect(page.getByText('2 / 3')).toBeVisible()
   expect(searches).toBe(initialSearches)
   await page.getByRole('button', { name: '新增海运订单' }).click()
   const save = page.getByRole('button', { name: '保存订单' })
+  await expect(drawer.getByRole('button', { name: '提交审核' })).toHaveCount(0)
   await save.click()
   await expect(page.getByText('请填写客户', { exact: true })).toBeVisible()
-  for (const [index, name] of ['测试客户', '集装箱', '清关产品'].entries()) {
-    await page.locator('main .ant-select').nth(index).click()
+  for (const [index, name] of ['测试客户', '集装箱', '清关产品', '测试代理'].entries()) {
+    if (name === '集装箱') {
+      await save.click()
+      await expect(drawer.getByText('请选择业务子类')).toBeVisible()
+    }
+    if (name === '测试代理') {
+      await save.click()
+      await expect(drawer.getByText('请填写清关代理')).toBeVisible()
+    }
+    await drawer.locator('.ant-select').nth(index).click()
     await page.locator('.ant-select-item-option-content').filter({ hasText: name }).click()
   }
   await save.click()
-  await expect(page).toHaveURL(/\/sea-orders$/)
+  await expect(drawer.getByText('新增失败，请重试')).toBeVisible()
+  await expect(page).toHaveURL(/\/sea-orders\/new$/)
+  await expect(drawer).toContainText('测试客户')
+  await save.click()
+  await expect(page).toHaveURL(/\/sea-orders\?edit=7$/)
+  expect(command).toEqual(createAttempt)
   expect(command).toMatchObject({
     orderId: 0,
-    values: { CustomerId: 1, ServTypeId: 2, ServNameId: 3 }
+    values: { CustomerId: 1, ServTypeId: 2, ServNameId: 3, CustAgentId: 9 },
+    bill: null,
+    invoice: null,
+    boxes: [],
+    goods: []
   })
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(drawer).toHaveCount(0)
+  await expect(page.getByRole('group', { name: '订单资料' })).toBeVisible()
+  await expect(page.getByText('HY002', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '保存修改' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '提交审核' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: '返回列表' }).click()
+  await expect(page).toHaveURL(/\/sea-orders$/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('group', { name: '一级状态' }).getByRole('button')).toHaveText([
     '全部1',
@@ -241,7 +303,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
     '待审核',
     '执行中1',
     '已完成',
-    '已取消'
+    '已退回'
   ])
   const secondary = page.getByRole('group', { name: '二级状态' })
   if (page.viewportSize().width >= 1200) {
@@ -284,14 +346,14 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
     '已完成',
     '已签收',
     '已还柜',
-    '已取消'
+    '已退回'
   ])
   const management = page.getByRole('group', { name: '一级状态' })
   for (const [name, children] of [
     ['待确认', ['待确认']],
     ['待审核', ['待审核']],
     ['已完成', ['已完成', '已签收', '已还柜']],
-    ['已取消', ['已取消']]
+    ['已退回', ['已退回']]
   ]) {
     await management.getByText(name, { exact: true }).click()
     await expect(tabs).toHaveText(['全部', ...children])

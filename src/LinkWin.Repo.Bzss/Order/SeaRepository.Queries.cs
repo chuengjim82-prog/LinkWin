@@ -6,6 +6,17 @@ namespace LinkWin.Repo.Bzss.Order;
 
 public sealed partial class SeaRepository
 {
+    // 附件表只存订单。上传事件的 AfterJson.Id 是 SaveRow 记录的附件主键。
+    const string AttachmentSource = """
+        dbo.tb_Order_ServiceAttn a
+        outer apply (
+            select top 1 tr.ContainerId from dbo.tb_Order_TrackingInfo tr
+            where tr.OrderId=a.OrderId and tr.EventCode='file' and tr.Source='BZSS' and tr.IsDeleted=0
+              and try_convert(bigint,json_value(tr.AfterJson,'$.Id'))=a.Id
+            order by tr.Id desc
+        ) scope
+        """;
+
     const string AdminSql = "select Id from LinkWinBase.dbo.tb_Auth_User where Id=@uid and IsAdmin=1 and IsActived=1 and IsDeleted=0";
     const string Kind = "select Id from dbo.tb_Base_Serv1Kind where Code='HY' and IsDeleted=0 and IsActived=1";
     const string PartsSql = """
@@ -16,11 +27,13 @@ public sealed partial class SeaRepository
 
     // The editor and command audit snapshots need the same business fields and version tokens.
     const string HeaderColumns = """
-        b.Id,b.OrderNo,b.OrderDate,b.CustomerId,b.CsRefNo,b.ServKindId,b.ServTypeId,b.ServNameId,
-        b.XsBjInfoId,b.SalesId,b.OperatorId,b.Statusi,b.Status1,b.ClosedAt,b.Remark,b.RowVer
+        b.Id,b.OrderNo,b.OrderDate,b.CustomerId,b.ServKindId,b.ServTypeId,b.ServNameId,
+        b.CustAgentId,b.BrokerAuthCode,b.DeclarationNo,b.ClearanceTime,b.DeclareDocNo,b.BookingNo,
+        b.TransAgentId,b.TransAgentDept,b.NeedDelivery,
+        b.XsBjInfoId,b.SaleManId,b.OperatorId,b.Statusi,isnull(b.Status1,0) Status1,b.ClosedAt,b.Remark,b.RowVer
         """;
     const string BillColumns = """
-        OrderId,BookingNo,WaybillNo,CarrierId,Vessel,VoyageNo,OriginPortId,DestPortId,CustomsPortId,
+        Id,OrderId,BookingNo,WaybillNo,CarrierId,Vessel,VoyageNo,OriginPortId,DestPortId,CustomsPortId,
         ETD,ETA,ArrivedAt,DischargedAt,ManifestConfirmedAt,SplitAt,ShipperName,ShipperAddress,
         ConsigneeId,ConsigneeName,ConsigneeAddress,VatNo,Packages,GrossWeight,Volume,ClearanceMode,
         BrokerId,MasarSeenAt,DeadlineAt,DeclarationNo,ExternalRefNo,SubmittedAt,AcceptedAt,FailureReason,Remark
@@ -54,6 +67,8 @@ public sealed partial class SeaRepository
         ReadBatchAsync(new { uid = user.UserId }, ct,
             ("approval", configuredApprover ? "select 1 Id" : AdminSql),
             ("customers", "select Id,Code,NameCn from dbo.tb_Base_Customer where IsDeleted=0 and IsActived=1"),
+            ("custAgents", "select Id,Code,NameCn,NameEn,NameLc from dbo.vw_Base_SuppCustAgent order by Code,Id"),
+            ("carriers", "select Id,Code,NameCn,NameEn,NameLc from dbo.vw_Base_SuppShipping order by Code,Id"),
             ("suppliers", "select Id,Code,NameCn from dbo.tb_Base_Supplier where IsDeleted=0 and IsActived=1"),
             ("ports", "select Id,Code,NameEn,NameCn from dbo.vw_Base_SuppCustPort where IsActived=1"),
             ("consignees", "select Id,Code,NameEn,Address,CustVatNo from dbo.tb_Base_Consignee where IsDeleted=0 and IsActived=1"),
@@ -118,8 +133,9 @@ public sealed partial class SeaRepository
         const string view = """
              from dbo.vw_Order_BaseInfoHy o
              cross apply (values (
-                case when o.Statusi=40 then 10 else o.Statusi end,
-                case when o.Statusi in (10,40) then 0 when o.Statusi=20 then 10
+                case when o.Statusi=40 then 99 else o.Statusi end,
+                case when o.Statusi=10 then 0 when o.Statusi=20 then 10
+                     when o.Statusi=40 then 99
                      when o.Statusi in (90,99) then o.Statusi
                      when o.Statusi=30 and o.Status1 in (20,30) then o.Status1
                      when o.Statusi=30 and o.Status1=40 then 30 end
@@ -154,13 +170,14 @@ public sealed partial class SeaRepository
             c.LastReturnDay,c.SignedTime,c.ReturnedTime,c.CloseReason,
             o.ServTypeId,o.Statusi OrderStatus,o.Status1 OrderStage,o.OrderNo,o.CustomerName,o.WaybillNo,
             coalesce(c.DeliverySupplierId,c.PickupSupplierId) SupplierId
-            """ : """
+            """ : $"""
             o.Id,o.Id OrderId,o.OrderNo,o.CustomerName,o.ServTypeNameLtId,o.ServNameLtId,o.WaybillNo,o.InvoiceNo,
             o.Vessel,o.VoyageNo,o.ETA,o.ReleasedCount,o.ContainerCount,o.SignedCount,o.PendingReturnCount,
             o.ReturnedPortCount,o.ClosedCount,o.ServTypeId,o.Statusi OrderStatus,o.Status1 OrderStage,
             o.ConsigneeName,o.CustomsPortId,o.ArrivedAt,o.OrderDate,
             (select DeadlineAt from dbo.tb_Order_Waybill where OrderId=o.Id and IsDeleted=0) DeadlineAt,
-            (select count(distinct DocType) from dbo.tb_Order_ServiceAttn where OrderId=o.Id and IsDeleted=0 and ContainerId is null and OssFileId is not null) DocumentCount
+            (select count(distinct a.AttnName) from {AttachmentSource} where a.OrderId=o.Id and isnull(a.IsDeleted,0)=0
+                and scope.ContainerId is null and a.IsUpload=1 and a.FormFileId>0) DocumentCount
             """;
         var pageSql = "select " + projection + source + " order by o.Id desc" + (byBox ? ",c.Id" : "") +
             " offset @skip rows fetch next @take rows only";
@@ -183,10 +200,10 @@ public sealed partial class SeaRepository
             ("header", $"""
                 select {HeaderColumns},v.CustomerName,v.ServNameLtId,v.ServTypeNameLtId,t.Code TypeCode
                 from dbo.tb_Order_BaseInfo b with(holdlock) join dbo.vw_Order_BaseInfoHy v on v.Id=b.Id
-                join dbo.tb_Base_Serv2Type t on t.Id=b.ServTypeId where b.Id=@id
+                left join dbo.tb_Base_Serv2Type t on t.Id=b.ServTypeId where b.Id=@id
                 """),
             ("parts", $"""
-                declare @product int = (select ServNameId from dbo.tb_Order_BaseInfo where Id=@id and IsDeleted=0);
+                declare @product int = (select ServNameId from dbo.tb_Order_BaseInfo where Id=@id and isnull(IsDeleted,0)=0);
                 {PartsSql}
                 """),
             ("bill", $"select {BillColumns} from dbo.{Bill} where OrderId=@id and IsDeleted=0"),
@@ -194,9 +211,10 @@ public sealed partial class SeaRepository
             ("boxes", $"select {BoxColumns} from dbo.{Box} where OrderId=@id and IsDeleted=0 order by Id"),
             ("goods", $"select {GoodsColumns} from dbo.{Goods} where OrderId=@id and IsDeleted=0 order by [LineNo],Id"),
             ("files", $"""
-                select Id,OrderId,ContainerId,InvoiceId,ServItemAttnId,DocType,OssFileId,IsRequired,NeAudit,
-                    AuditResult,AuditorId,AuditTime,AuditMemo,VersionNo,Remark,CreatorNic,CreateTime
-                from dbo.{Attachment} where OrderId=@id and IsDeleted=0 order by Id
+                select a.Id,a.OrderId,scope.ContainerId,a.ServItemAttnId,a.AttnName,a.NeAudit,a.NeExtract,
+                    a.IsExtract,a.IsAudit,a.IsQuoted,a.FormFileId,a.FileNameO,a.FileNameN,a.IsUpload,a.UploadTime,
+                    a.AuditResult,a.AuditerId,a.AuditTime,a.AuditMemo,a.Remark,a.CreatorNic,a.CreateTime
+                from {AttachmentSource} where a.OrderId=@id and isnull(a.IsDeleted,0)=0 order by a.Id
                 """),
             ("costs", $"""
                 select Id,OrderId,ContainerId,ServItemCostId,Direction,FeeItemId,CustomerId,SupplierId,
@@ -208,7 +226,6 @@ public sealed partial class SeaRepository
                     Source,Remark,CreatorNic,CreateTime
                 from dbo.{Track} where OrderId=@id and IsDeleted=0 order by OccurredAt desc,Id desc
                 """),
-            ("documents", "select t.Id,t.FileName,t.NeAudit,t.DirtType from dbo.tb_Base_Serv4ItemAttn t" + templates),
             ("fees", "select t.Id,t.FeeItemId,t.PayType,t.IsNecessary from dbo.tb_Base_Serv4ItemCost t" + templates));
     }
 }

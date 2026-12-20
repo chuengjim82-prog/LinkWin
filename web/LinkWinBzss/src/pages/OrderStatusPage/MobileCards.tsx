@@ -31,7 +31,7 @@ export default function MobileCards({
         <bdi dir="ltr" aria-label="状态码">
           {row.statuss}
         </bdi>
-        <span>状态值 {row.statusi}</span>
+        <span>状态值 {row.statusi ?? '—'}</span>
         <span>排序 {row.sortIndex}</span>
       </div>
       <div className={styles.scope}>

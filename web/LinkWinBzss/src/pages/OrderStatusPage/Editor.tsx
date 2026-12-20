@@ -128,13 +128,15 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
               options={options.types.filter((t) => t.servKindId === kind).map(option)}
             />
           </Form.Item>
-          <Form.Item name="statusi" label="状态值" rules={required}>
-            <InputNumber
-              min={-2147483648}
-              max={2147483647}
-              precision={0}
-              placeholder="整数，如 10"
-            />
+          <Form.Item
+            name="statusi"
+            label="状态值"
+            rules={[
+              ...required,
+              { type: 'integer', min: 0, max: 255, message: '请输入 0 到 255 之间的整数' }
+            ]}
+          >
+            <InputNumber min={0} max={255} precision={0} placeholder="0–255 的整数" />
           </Form.Item>
           <Form.Item
             name="statuss"

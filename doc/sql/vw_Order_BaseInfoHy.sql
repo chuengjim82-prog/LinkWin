@@ -19,12 +19,13 @@ WITH Boxes AS (
     GROUP BY OrderId
 )
 SELECT o.Id, o.OrderNo, o.OrderDate, o.CustomerId, c.NameCn AS CustomerName,
-       o.CsRefNo, o.ServKindId, k.NameLtId AS ServKindNameLtId,
+       o.ServKindId, k.NameLtId AS ServKindNameLtId,
        o.ServTypeId, t.NameLtId AS ServTypeNameLtId, o.ServNameId, p.NameLtId AS ServNameLtId,
-       o.XsBjInfoId, o.SalesId, o.OperatorId, o.Statusi, o.Status1, o.ClosedAt, o.Remark,
-       w.WaybillNo, w.BookingNo, w.CarrierId, w.Vessel, w.VoyageNo,
+       o.CustAgentId, o.BrokerAuthCode, o.ClearanceTime, o.DeclareDocNo, o.TransAgentId, o.TransAgentDept,
+       o.NeedDelivery, o.XsBjInfoId, o.SaleManId, o.OperatorId, o.Statusi, o.Status1, o.ClosedAt, o.Remark,
+       w.WaybillNo, w.BookingNo, o.BookingNo AS OrderBookingNo, w.CarrierId, w.Vessel, w.VoyageNo,
        w.OriginPortId, w.DestPortId, w.CustomsPortId, w.ConsigneeId, w.ConsigneeName,
-       w.ETD, w.ETA, w.ArrivedAt, w.DischargedAt, w.DeclarationNo, w.SplitAt,
+       w.ETD, w.ETA, w.ArrivedAt, w.DischargedAt, COALESCE(o.DeclarationNo, w.DeclarationNo) AS DeclarationNo, w.SplitAt,
        COALESCE(b.ContainerCount, 0) AS ContainerCount,
        COALESCE(b.ReleasedCount, 0) AS ReleasedCount,
        COALESCE(b.SignedCount, 0) AS SignedCount,
@@ -43,4 +44,4 @@ LEFT JOIN dbo.tb_Order_Waybill AS w ON w.OrderId = o.Id AND w.IsDeleted = 0
 LEFT JOIN Boxes AS b ON b.OrderId = o.Id
 LEFT JOIN dbo.tb_Order_Invoice AS i ON i.OrderId = o.Id AND i.IsDeleted = 0
 LEFT JOIN Goods AS g ON g.OrderId = o.Id
-WHERE o.IsDeleted = 0;
+WHERE ISNULL(o.IsDeleted, 0) = 0;

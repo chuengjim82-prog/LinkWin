@@ -105,7 +105,7 @@ WITH Boxes AS (
     GROUP BY OrderId
 )
 SELECT o.Id, o.OrderNo, o.OrderDate, o.CustomerId, c.NameCn AS CustomerName,
-       o.CsRefNo, o.ServKindId, k.NameLtId AS ServKindNameLtId,
+       o.ServKindId, k.NameLtId AS ServKindNameLtId,
        o.ServTypeId, t.NameLtId AS ServTypeNameLtId, o.ServNameId, p.NameLtId AS ServNameLtId,
        o.XsBjInfoId, o.SalesId, o.OperatorId, o.Statusi, o.Status1, o.ClosedAt, o.Remark,
        w.WaybillNo, w.BookingNo, w.CarrierId, w.Vessel, w.VoyageNo,

@@ -12,7 +12,7 @@ public sealed partial class SeaOrderService
         var id = cmd.OrderId;
         var now = DateTime.Now;
         Require(boxes.All(x => x.Number("Statusi") == 0) && bill.Count > 0 && cmd.Values.GetValueOrDefault("Manifest").ToString() == "True", "请确认完整柜清单");
-        await db.Update(Bill, id, 0, new() { ["SplitAt"] = now });
+        await db.Update(Bill, id, bill.Number("Id"), new() { ["SplitAt"] = now });
         order["Status1"] = 50;
         foreach (var other in boxes.Except(targets))
         {

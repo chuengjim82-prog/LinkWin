@@ -4,7 +4,9 @@ using LinkWin.Api.Shared.Logging;
 using LinkWin.Api.Shared.Middlewares;
 using LinkWin.Api.Shared.Services;
 using LinkWin.Repository;
+using LinkWin.Repo.Base.Basc;
 using LinkWin.Repo.Bzss.Base;
+using Microsoft.Data.SqlClient;
 using LinkWin.Service;
 using LinkWin.Serv.Bzss.Base;
 using Mapster;
@@ -16,6 +18,11 @@ builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration
 
 var config = builder.Configuration;
 builder.Services.AddLinkWinDatabase(config, DbKeys.Bzss);
+// 未单独配置基础库时，沿用业务库所在实例和登录身份。
+if (string.IsNullOrWhiteSpace(config["Db:Base"]))
+    config["Db:Base"] = new SqlConnectionStringBuilder(config["Db:Bzss"]) { InitialCatalog = "LinkWinBase" }.ConnectionString;
+builder.Services.AddLinkWinDatabase(config, DbKeys.Base);
+builder.Services.AddScoped<ICodexRepository, CodexRepository>();
 builder.Services.AddLanguages<LinkWin.Service.Localization.LangTextService>(config, DbKeys.Bzss);
 
 builder.Services.AddHttpContextAccessor();

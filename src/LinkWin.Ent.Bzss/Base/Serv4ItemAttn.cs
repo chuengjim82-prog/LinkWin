@@ -8,15 +8,11 @@ public class Serv4ItemAttn : NullableTimeAuditEntity<long>
 {
     public long ServItemId { get; set; }
 
-    public string FileName { get; set; } = "";
-
-    public string AttnType { get; set; } = "";
+    public string AttnName { get; set; } = "";
 
     public string FileType { get; set; } = "";
 
     public int SortIndex { get; set; }
-
-    public int DirtType { get; set; }
 
     public bool NeAudit { get; set; }
 

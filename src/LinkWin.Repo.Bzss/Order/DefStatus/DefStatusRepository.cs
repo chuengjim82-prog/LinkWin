@@ -66,7 +66,7 @@ public class DefStatusRepository : RepositoryBase<DefStatus, int>, IDefStatusRep
                 EXISTS (SELECT 1 FROM dbo.tb_Base_Serv4ItemStatus s WITH(UPDLOCK,HOLDLOCK)
                         WHERE s.DefStatusId=d.Id AND s.IsDeleted=0)
                 OR EXISTS (SELECT 1 FROM dbo.tb_Order_BaseInfo o
-                    WHERE o.IsDeleted=0 AND (d.ServKindId IS NULL OR o.ServKindId=d.ServKindId)
+                    WHERE ISNULL(o.IsDeleted,0)=0 AND (d.ServKindId IS NULL OR o.ServKindId=d.ServKindId)
                       AND (d.ServTypeId IS NULL OR o.ServTypeId=d.ServTypeId)
                       AND ((d.ObjectType=1 AND d.Statusi=CASE WHEN d.StatusLevel=1 THEN o.Statusi ELSE o.Status1 END)
                         OR (d.ObjectType=2 AND EXISTS (SELECT 1 FROM dbo.tb_OdrHy_Container c

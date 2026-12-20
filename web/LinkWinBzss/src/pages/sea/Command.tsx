@@ -2,13 +2,13 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
 import {
   Alert,
-  AutoComplete,
   Checkbox,
   DatePicker,
   Form,
   Input,
   InputNumber,
   Modal,
+  Radio,
   Select,
   message
 } from 'antd'
@@ -19,6 +19,7 @@ import {
   newRequestId,
   boxActions,
   choices,
+  consigneeFields,
   fields,
   isDelivery,
   labels,
@@ -32,6 +33,18 @@ import {
 import styles from './Sea.module.css'
 
 export type Edit = { action: string; row?: Row; box?: Row; doc?: string }
+type CommandFields = {
+  ConsigneeId?: number
+  FeeItemId?: number
+  ContainerId?: number
+  AuditResult?: number
+  AuditMemo?: string
+  AttachmentId?: number
+  FormFileId?: number
+  Quantity?: number
+  Price?: number
+  UnitPrice?: number
+}
 export default function Command({
   edit,
   d,
@@ -81,7 +94,8 @@ export default function Command({
   }
   if (a === 'file' || a === 'fee' || a === 'goods')
     defaults.ContainerId = row?.ContainerId ?? box?.Id ?? undefined
-  if (a === 'file') defaults.DocType = doc
+  const docs = (d?.documents ?? []).filter((x) => x.AttnName === doc)
+  if (a === 'file' && docs.length === 1) defaults.AttachmentId = docs[0].Id
   if (typeof defaults.IsPaymentVoucher === 'boolean')
     defaults.IsPaymentVoucher = String(defaults.IsPaymentVoucher)
   if (a === 'dispatch') {
@@ -99,23 +113,13 @@ export default function Command({
           ? dayjs()
           : undefined
   }
-  const docs = [
-    ...new Set([
-      ...(d?.documents.map((x) => String(x.FileName)) || []),
-      '提单',
-      '箱单',
-      '发票',
-      'SCOC',
-      'Fasha 授权',
-      ...(o.requiredDocuments || []),
-      '报关单',
-      '港口放行单',
-      '空柜还柜卡',
-      '签收凭证',
-      '还柜凭证'
-    ])
-  ]
   function input(k: string) {
+    if (k === 'AuditResult')
+      return (
+        <Radio.Group options={choices.AuditResult.map(([value, label]) => ({ value, label }))} />
+      )
+    if (k === 'AuditMemo')
+      return <Input.TextArea rows={3} maxLength={255} placeholder="退回时请填写原因" />
     const rows = source(k, o, d)
     if (rows)
       return (
@@ -140,10 +144,22 @@ export default function Command({
             .map(([value, label]) => ({ value, label }))}
         />
       )
-    if (k === 'DocType')
+    if (k === 'AttachmentId')
       return (
-        <AutoComplete options={docs.map((value) => ({ value }))} placeholder="选择或输入资料名称" />
+        <Select
+          showSearch={{ optionFilterProp: 'label' }}
+          options={docs.map((item) => ({
+            value: item.Id,
+            label:
+              String(item.AttnName) +
+              (docs.some((x) => x.Id !== item.Id && x.AttnName === item.AttnName)
+                ? ' · #' + item.ServItemAttnId
+                : '')
+          }))}
+          placeholder="请选择订单资料"
+        />
       )
+    if (a === 'file' && k === 'Remark') return <Input maxLength={255} />
     if (k === 'NeedReturn' || k === 'IsPaymentVoucher')
       return (
         <Select
@@ -185,14 +201,25 @@ export default function Command({
     return <Input allowClear maxLength={500} />
   }
   async function submit() {
-    const values = await form.validateFields().catch(() => null)
+    const values: CommandFields | null = await form.validateFields().catch(() => null)
     if (!values || busy) return
+    if (a === 'auditFile') {
+      if (values.AuditResult === 2 && !values.AuditMemo?.trim()) {
+        form.setFields([{ name: 'AuditMemo', errors: ['请填写退回原因'] }])
+        return
+      }
+      values.FormFileId = Number(row?.FormFileId)
+    }
     if (a === 'file' && !file) return message.warning('请选择文件')
     setBusy(true)
     try {
-      for (const [k, v] of Object.entries(values))
-        if (dayjs.isDayjs(v)) values[k] = v.format(isDate(k) ? 'YYYY-MM-DD' : 'YYYY-MM-DDTHH:mm:ss')
       if (a === 'file' && file && d) {
+        const template = docs.find((x) => x.Id === values.AttachmentId)
+        if (!template) return message.warning('请选择订单资料')
+        if (['签收凭证', '还柜凭证'].includes(String(template.AttnName)) && !values.ContainerId)
+          return message.warning('凭证必须选择货柜')
+        if (template.AttnName === '报关单' && values.ContainerId)
+          return message.warning('报关单属于整票，无需选择货柜')
         const id =
           uploaded ??
           (
@@ -210,8 +237,7 @@ export default function Command({
             )
           ).id
         setUploaded(id)
-        values.OssFileId = id
-        values.Remark = values.Remark || file.name
+        values.FormFileId = id
       }
       const target = ['file', 'fee', 'goods'].includes(a)
         ? d?.boxes.find((x) => x.Id === values.ContainerId)
@@ -227,7 +253,14 @@ export default function Command({
           .filter((x) => additional.includes(Number(x.Id)))
           .map((x) => ({ containerId: x.Id, rowVer: x.RowVer })),
         itemId: row?.Id,
-        values
+        values: Object.fromEntries(
+          Object.entries(values).map(([key, value]) => [
+            key,
+            dayjs.isDayjs(value)
+              ? value.format(isDate(key) ? 'YYYY-MM-DD' : 'YYYY-MM-DDTHH:mm:ss')
+              : value
+          ])
+        )
       })
       message.success(actions[a] + '已保存')
       saved(id)
@@ -239,6 +272,7 @@ export default function Command({
   }
   const content = (
     <>
+      {a === 'file' && !docs.length && <Alert type="warning" title={'订单附件清单中没有' + doc} />}
       {a === 'fee' && !o.fees.length && <Alert type="warning" title="请先配置费用项目" />}
       {a === 'declare' && (
         <Alert type="info" title="仅登记已在 Fasha 提交的申报，请先上传整票报关单。" />
@@ -259,31 +293,25 @@ export default function Command({
           {actions[a]}？
         </p>
       )}
+      {a === 'auditFile' && (
+        <p style={{ overflowWrap: 'anywhere' }}>{row?.FileNameO || row?.FileNameN}</p>
+      )}
       <Form
         form={form}
         layout="vertical"
         initialValues={defaults}
-        onValuesChange={(changed, all) => {
-          if (changed.ConsigneeId) {
-            const r = o.consignees.find((x) => x.Id === changed.ConsigneeId)
-            if (r)
-              form.setFieldsValue({
-                ConsigneeName: r.NameEn,
-                ConsigneeAddress: r.Address,
-                VatNo: r.CustVatNo
-              })
-          }
+        onValuesChange={(changed: CommandFields, all: CommandFields) => {
+          if ('ConsigneeId' in changed)
+            form.setFieldsValue(consigneeFields(o.consignees, changed.ConsigneeId))
           if (changed.FeeItemId)
             form.setFieldValue('Unit', o.fees.find((x) => x.Id === changed.FeeItemId)?.FeeUnitName)
+          const price = all.Price ?? all.UnitPrice
           if (
             (changed.Quantity != null || changed.Price != null || changed.UnitPrice != null) &&
             all.Quantity != null &&
-            (all.Price ?? all.UnitPrice) != null
+            price != null
           )
-            form.setFieldValue(
-              'Amount',
-              Number((all.Quantity * (all.Price ?? all.UnitPrice)).toFixed(4))
-            )
+            form.setFieldValue('Amount', Number((all.Quantity * price).toFixed(4)))
         }}
       >
         <div className={styles.form}>
@@ -352,7 +380,11 @@ export default function Command({
   )
   return (
     <Modal
-      title={actions[a] + (box ? ' · ' + box.ContainerNo : '')}
+      title={
+        actions[a] +
+        (a === 'auditFile' ? ' · ' + row?.AttnName : box ? ' · ' + box.ContainerNo : '')
+      }
+      okText={a === 'auditFile' ? '确认审核' : undefined}
       open
       onCancel={close}
       onOk={submit}

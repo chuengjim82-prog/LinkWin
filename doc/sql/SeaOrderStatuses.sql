@@ -36,7 +36,7 @@ BEGIN TRY
     (1,1,20,'Mgmt.PendingApproval',N'待审核',N'Awaiting review',N'بانتظار المراجعة','gold',20,1,0,0,0),
     (1,1,30,'Mgmt.Confirmed',N'执行中',N'In progress',N'قيد التنفيذ','blue',30,1,0,0,0),
     (1,1,90,'Mgmt.Completed',N'已完成',N'Completed',N'مكتمل','green',40,1,1,0,0),
-    (1,1,99,'Mgmt.Cancelled',N'已取消',N'Cancelled',N'ملغى','default',50,1,1,0,0),
+    (1,1,99,'Mgmt.Cancelled',N'已退回',N'Sent back',N'تمت الإعادة للتعديل','default',50,1,1,0,0),
     (2,1,0,'Sea.PendingConfirmation',N'待确认',N'Awaiting confirmation',N'بانتظار التأكيد','orange',10,1,0,1,1),
     (2,1,10,'Sea.Review',N'待审核',N'Awaiting review',N'بانتظار المراجعة','gold',20,1,0,1,1),
     (2,1,20,'Sea.Declare',N'待申报',N'Awaiting declaration',N'بانتظار تقديم البيان','gold',30,1,0,1,0),
@@ -48,7 +48,7 @@ BEGIN TRY
     (2,1,90,'Sea.Closed',N'已完成',N'Completed',N'مكتمل','green',90,1,1,1,1),
     (2,2,70,'Box.Signed',N'已签收',N'Signed for',N'تم التوقيع بالاستلام','green',100,1,1,0,1),
     (2,2,90,'Box.Returned',N'已还柜',N'Container returned',N'تمت إعادة الحاوية','green',110,1,1,0,1),
-    (2,1,99,'Sea.Cancelled',N'已取消',N'Cancelled',N'ملغى','default',120,1,1,1,1);
+    (2,1,99,'Sea.Cancelled',N'已退回',N'Sent back',N'تمت الإعادة للتعديل','default',120,1,1,1,1);
   -- 仅用于从旧版 26 条状态迁移一次。常规初始化不删除任何记录。
   DECLARE @replaceLegacy bit=0;
   IF @replaceLegacy=1

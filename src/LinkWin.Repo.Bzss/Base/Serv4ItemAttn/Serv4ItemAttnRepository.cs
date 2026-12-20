@@ -26,9 +26,8 @@ public partial class Serv4ItemAttnRepository : RepositoryBase<Serv4ItemAttn, lon
         if (kw != null)
         {
             select = select.Where(x =>
-                (x.FileName != null && x.FileName.Contains(kw)) ||
-                (x.AttnType != null && x.AttnType.Contains(kw)) ||
-                (x.FileType != null && x.FileType.Contains(kw)) ||
+                x.AttnName.Contains(kw) ||
+                x.FileType.Contains(kw) ||
                 (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync(ct);

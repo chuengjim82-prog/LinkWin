@@ -40,12 +40,12 @@ erDiagram
 
 | 表或视图 | 基数和页面用途 | 关键字段 |
 |---|---|---|
-| tb_Order_BaseInfo | 海空陆共用主表，海运业务类型 HY | Id、OrderNo、OrderDate、CustomerId、ServKindId、ServTypeId、ServNameId、XsBjInfoId、Statusi、Status1、ClosedAt、RowVer |
-| tb_Order_Waybill | 一单一提单，OrderId 为主键，待确认时可缺 | WaybillNo、Vessel、VoyageNo、CustomsPortId、ETA、ClearanceMode、MasarSeenAt、DeadlineAt、DeclarationNo、ManifestConfirmedAt、SplitAt |
+| tb_Order_BaseInfo | 海空陆共用主表，海运业务类型 HY | Id、OrderNo、OrderDate、CustomerId、ServKindId、ServTypeId、ServNameId、CustAgentId、NeedDelivery、SaleManId、OperatorId、XsBjInfoId、Statusi、Status1、ClosedAt、RowVer |
+| tb_Order_Waybill | 一单一份有效提单，Id 为自增主键，OrderId 关联订单，待确认时可缺 | WaybillNo、Vessel、VoyageNo、CustomsPortId、ETA、ClearanceMode、MasarSeenAt、DeadlineAt、DeclarationNo、ManifestConfirmedAt、SplitAt |
 | tb_Order_Invoice | 一单一张商业发票，Id 为主键，OrderId 唯一，待确认时可缺 | InvoiceNo、InvoiceDate、Currency、TtlAmount |
 | tb_OdrHy_Container | 一单多柜，查验、运输、暂存、签收、还柜均落在本表 | Id、ContainerNo、SizeType、Statusi、InspectionNo、HoldTime、ReleasedAt、InstructedAt、PickupMode、PickedUpAt、StorageInTime、StorageOutTime、DeliveryStartTime、SignedTime、NeedReturn、ReturnedTime、ReturnedPortTime、ClosedAt、CloseReason、RowVer |
 | tb_OdrHy_GoodsInfo | 多行商品，可关联发票和柜 | InvoiceId、ContainerId、LineNo、GoodsName、HsCode、Quantity、Price、Amount、Currency |
-| tb_Order_ServiceAttn | 多份资料和凭证，区分订单、柜和发票 | ContainerId、InvoiceId、ServItemAttnId、DocType、OssFileId、IsRequired、NeAudit、AuditResult、VersionNo |
+| tb_Order_ServiceAttn | 建单时从产品包含的基础服务生成附件清单，柜级凭证通过上传轨迹关联 | OrderId、ServItemAttnId、AttnName、FormFileId、IsUpload、NeAudit、IsAudit、AuditResult、NeExtract、IsExtract |
 | tb_Order_ServiceCost | 多笔费用，Direction 1 应收、2 应付 | ContainerId、ServItemCostId、FeeItemId、XsBjItemId、CgBjItemId、SupplierId、Amount、Currency |
 | tb_Order_TrackingInfo | 多次操作，ContainerId 为空表示订单级 | EventCode、FromStatus、ToStatus、OccurredAt、OperatorId、RequestId、BeforeJson、AfterJson |
 | vw_Order_BaseInfoHy | 列表一单一行，柜级查询另联货柜表 | ContainerCount、ReleasedCount、SignedCount、PendingReturnCount、ReturnedCount、ReturnedPortCount、ClosedCount |
@@ -77,7 +77,7 @@ erDiagram
 | — | 1/1 | 20 | Mgmt.PendingApproval | 待审核 | — | 进行中 |
 | — | 1/1 | 30 | Mgmt.Confirmed | 执行中 | — | 进行中 |
 | — | 1/1 | 90 | Mgmt.Completed | 已完成 | — | 终态 |
-| — | 1/1 | 99 | Mgmt.Cancelled | 已取消 | — | 终态 |
+| — | 1/1 | 99 | Mgmt.Cancelled | 已退回 | — | 终态 |
 | 待确认 | 2/1 | 0 | Sea.PendingConfirmation | 待确认 | 清关、派送 | 进行中 |
 | 待审核 | 2/1 | 10 | Sea.Review | 待审核 | 清关、派送 | 进行中 |
 | 执行中 | 2/1 | 20 | Sea.Declare | 待申报 | 清关 | 进行中 |
@@ -89,11 +89,11 @@ erDiagram
 | 已完成 | 2/1 | 90 | Sea.Closed | 已完成 | 清关、派送 | 终态 |
 | 已完成 | 2/2 | 70 | Box.Signed | 已签收 | 派送 | 终态 |
 | 已完成 | 2/2 | 90 | Box.Returned | 已还柜 | 派送 | 终态 |
-| 已取消 | 2/1 | 99 | Sea.Cancelled | 已取消 | 清关、派送 | 终态 |
+| 已退回 | 2/1 | 99 | Sea.Cancelled | 已退回 | 清关、派送 | 终态 |
 
 **导航与原始操作状态**。保留操作流程的原始值，接口返回原值以确定权限和可用动作。导航的分组规则如下。
 
-- 一级 10 含退回待修改的原始 40。一级 10、20、90、99 对应二级订单筛选值 0、10、90、99。
+- 两级「已退回」筛选值均为 99，包含原始 40（退回后可编辑重提）和 99（取消后终止）。操作权限按原始值判断。一级 10、20、90、99 对应二级订单筛选值 0、10、90、99。
 - 一级 30 下，订单阶段 20 对应待申报，30 和 40 对应清关中。分柜阶段 50 按柜查询。执行中尚在整理或审核资料的订单（阶段 0、10）保留在执行中「全部」，不重复列入其他一级。
 - 执行中未关闭的柜，查验中含 20、25，待提柜含 30、40、50，暂存中为 55，出派中为 60。未启动、分柜待处理、待还柜等没有独立标签，从订单详情办理。
 - 已完成下，已完成按订单计数。已还柜按有 ReturnedTime 的柜计数。已签收按有 SignedTime 且无 ReturnedTime 的柜计数。退港与还柜分开处理。

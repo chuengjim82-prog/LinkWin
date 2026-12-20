@@ -6,8 +6,8 @@ import { availableCosts, addCosts } from '@/api/serviceCosts'
 import type { Choice } from '@/api/feeItemX'
 import { useServiceText } from '@/i18n/serviceLanguage'
 import useLanguage from '@shared/i18n/useLanguage'
-import FeePicker from './FeeItemXPage/FeePicker'
-import type { ServiceItem } from './serviceItemCatalog'
+import FeePicker from '@/pages/FeeItemXPage/FeePicker'
+import type { ServiceItem } from '@/pages/serviceItemCatalog'
 import styles from './CostPicker.module.css'
 
 type Props = {

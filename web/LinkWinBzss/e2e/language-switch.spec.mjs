@@ -112,10 +112,8 @@ for (const part of ['attns', 'costs', 'components']) {
         {
           id: 3,
           servItemId: 8,
-          fileName: 'Invoice.pdf',
+          attnName: 'Invoice.pdf',
           fileType: 'PDF',
-          attnType: 'A',
-          dirtType: 1,
           sortIndex: 1
         }
       ],

@@ -12,7 +12,7 @@ public class DefStatus : AuditEntity<int>
     public int? ServTypeId { get; set; }
     public byte StatusLevel { get; set; }
     public int ObjectType { get; set; }
-    public int Statusi { get; set; }
+    public byte? Statusi { get; set; }
     public string Statuss { get; set; } = "";
     public string? DisColor { get; set; }
     public byte SortIndex { get; set; }

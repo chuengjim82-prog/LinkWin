@@ -31,12 +31,14 @@ function values(tab: Tab, row: Row) {
       .map((k) => [k, row[k] ?? null])
   )
 }
-export function validate(draft: Draft, locked: boolean) {
+export function validate(draft: Draft, locked: boolean, forReview = false) {
   const seen = new Set<string>()
   for (const tab of Object.keys(tabs) as Tab[]) {
     if (tab === 'create' && locked) continue
     const data = draft[tab]
     const rows = Array.isArray(data) ? data : [data]
+    if (forReview && (tab === 'box' || tab === 'goods') && !rows.length)
+      return { tab, text: '提交审核前请至少添加一条' + tabs[tab] }
     for (const [index, row] of rows.entries()) {
       if (
         (tab === 'bill' || tab === 'invoice') &&
@@ -50,6 +52,8 @@ export function validate(draft: Draft, locked: boolean) {
       })
       for (const f of fields[tab].split(' ')) {
         const k = f.replace('*', '')
+        if ((k === 'ServTypeId' || k === 'ConsigneeId') && !(Number(row[k]) > 0))
+          return error('请选择' + labels[k])
         if (f.endsWith('*') && blank(row[k])) return error('请填写' + labels[k])
         if (k === 'Currency' && !/^[a-z]{3}$/i.test(String(row[k])))
           return error('币种须为三位字母代码')

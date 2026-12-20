@@ -14,7 +14,8 @@ export interface StatusInput {
   remark: string | null
 }
 
-export interface OrderStatus extends StatusInput {
+export interface OrderStatus extends Omit<StatusInput, 'statusi'> {
+  statusi: number | null
   id: number
   nameLtId: number
   displayName: string

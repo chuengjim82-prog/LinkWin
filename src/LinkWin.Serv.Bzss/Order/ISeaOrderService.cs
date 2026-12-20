@@ -9,5 +9,7 @@ public interface ISeaOrderService : IService
     Task<object> Search(SeaSearch query, CancellationToken ct = default);
     Task<object> Detail(long id, CancellationToken ct = default);
     Task<long> Execute(SeaCommand command);
+    Task<object> SaveAttachment(SeaOrderAttachment input);
     Task<long> SaveEditor(SeaEditor editor);
+    Task<long> SubmitForReview(SeaEditor editor);
 }

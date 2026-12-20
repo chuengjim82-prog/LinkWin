@@ -53,6 +53,8 @@ const empty: Options = {
   customers: [],
   types: [],
   suppliers: [],
+  custAgents: [],
+  carriers: [],
   consignees: [],
   ports: [],
   fees: [],
@@ -94,7 +96,6 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
       : 'create'
   const editId = Number(new URLSearchParams(location.search).get('edit'))
   const editing = !creating && editId > 0
-  const editor = creating || editing
   const navRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const nav = navRef.current
@@ -142,8 +143,8 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
   const [result, setResult] = useState<Result>()
   const [loading, setLoading] = useState(false)
   const [exporting, setExporting] = useState(false)
-  const [visited, setVisited] = useState(!editor)
-  if (!editor && !visited) setVisited(true)
+  const [visited, setVisited] = useState(!editing)
+  if (!editing && !visited) setVisited(true)
   const [revision, refresh] = useState(0)
   const [d, setDetail] = useState<Detail>()
   const [edit, setEdit] = useState<Edit>()
@@ -342,24 +343,34 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
   }
   const back = () => navigate('/sea-orders', { replace: true })
   const [loadError, setLoadError] = useState('')
-  const current = editing && d?.header.Id === editId ? d : undefined
+  // 直接进入编辑页时只加载表单数据，返回列表时不打开详情抽屉。
+  const [editorData, setEditorData] = useState<Detail>()
+  const source = fromDetail ? d : editorData
+  const current = editing && source?.header.Id === editId ? source : undefined
+  const hasDetail = fromDetail && d?.header.Id === editId
   useEffect(() => {
-    if (!editing || current) return
+    if (!editing || hasDetail) return
     let active = true
     api<Detail>(root + '/' + editId)
       .then((data) => {
-        if (active) setDetail(data)
+        if (!active) return
+        if (fromDetail) setDetail(data)
+        else setEditorData(data)
       })
       .catch((e: unknown) => {
         if (active) setLoadError(e instanceof Error ? e.message : String(e))
       })
     return () => {
       active = false
+      setEditorData(undefined)
     }
-  }, [editing, current, editId])
+  }, [editing, fromDetail, hasDetail, editId])
   function openEditor(id: number, tab: Tab = 'create', line?: number) {
     setLoadError('')
-    navigate('/sea-orders?edit=' + id, { state: { tab, line, fromDetail: !!d } })
+    navigate('/sea-orders?edit=' + id, {
+      replace: creating,
+      state: { tab, line, fromDetail: !creating && !!d }
+    })
   }
   const allowed =
     !current ||
@@ -367,7 +378,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
     (current.header.Statusi === 30 && current.header.Status1 === 0)
   return (
     <>
-      {editor &&
+      {(creating || editing) &&
         (creating || (current && allowed) ? (
           <OrderEditor
             key={creating ? 'new' : editId}
@@ -376,14 +387,42 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
             fromDetail={fromDetail}
             initial={creating ? 'create' : initial}
             o={o}
+            loadingOptions={retrying}
+            onReloadOptions={() => {
+              setRetrying(true)
+              retryOptions((n) => n + 1)
+            }}
+            onAttachmentSaved={(file, rowVer) => {
+              const update = fromDetail ? setDetail : setEditorData
+              update((prev) =>
+                prev && prev === current
+                  ? {
+                      ...prev,
+                      header: { ...prev.header, RowVer: rowVer },
+                      files: prev.files.map((row) => (row.Id === file.Id ? file : row))
+                    }
+                  : prev
+              )
+              refresh((x) => x + 1)
+            }}
+            onReloadOrder={async () => {
+              const data = await api<Detail>(root + '/' + editId, { cache: 'no-store' })
+              const update = fromDetail ? setDetail : setEditorData
+              update((prev) => (prev === current ? data : prev))
+              return data
+            }}
             close={() => {
               if (!fromDetail) setDetail(undefined)
               back()
             }}
-            saved={(id) => {
+            saved={(id, action) => {
               refresh((x) => x + 1)
-              back()
-              void detail(id)
+              if (creating) {
+                openEditor(id)
+              } else if (action === 'submit-review') {
+                back()
+                void detail(id)
+              }
             }}
           />
         ) : (
@@ -399,7 +438,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
             </BackButton>
           </Space>
         ))}
-      <section style={editor ? { display: 'none' } : undefined} className={styles.page}>
+      <section style={editing ? { display: 'none' } : undefined} className={styles.page}>
         {optionsIssue && (
           <Alert
             type="warning"
@@ -674,7 +713,11 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
             key={Number(d.header.Id)}
             d={d}
             o={o}
-            hidden={editor}
+            hidden={editing}
+            onRefresh={async () => {
+              refresh((value) => value + 1)
+              await detail(Number(d.header.Id), focus)
+            }}
             edit={(e) => {
               if (
                 ['edit', 'bill', 'invoice', 'goods', 'box'].includes(e.action) &&

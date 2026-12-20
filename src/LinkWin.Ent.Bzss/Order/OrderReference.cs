@@ -9,6 +9,6 @@ public class OrderReference
     [Column(IsPrimary = true)]
     public long Id { get; set; }
     public int ServNameId { get; set; }
-    public int? ServTypeId { get; set; }
-    public bool IsDeleted { get; set; }
+    public int ServTypeId { get; set; }
+    public bool? IsDeleted { get; set; }
 }

@@ -55,10 +55,12 @@ test('单据编码单行查询、编辑和连续新增', async ({ page }) => {
   await expect(dialog.getByRole('button', { name: '返回', exact: true })).toBeVisible()
   await expect(dialog.getByRole('checkbox')).toHaveCount(0)
   await dialog.getByLabel('名称').fill('销售订单')
+  await dialog.getByLabel('分隔符').clear()
   await dialog.getByRole('button', { name: /保\s*存/ }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('销售订单', { exact: true })).toBeVisible()
   expect(rows[0].datePart).toBe('Y')
+  expect(rows[0].numBreak).toBe('')
   await toolbar.locator('[data-action="create"]').click()
   await expect(dialog.getByText('新增单据编码')).toBeVisible()
   await dialog.getByRole('checkbox').check()
@@ -66,7 +68,6 @@ test('单据编码单行查询、编辑和连续新增', async ({ page }) => {
     ['编码', 'PO'],
     ['名称', '采购单'],
     ['前缀', 'P'],
-    ['分隔符', '-'],
     ['值长度', '4'],
     ['开始值', '1']
   ]) {
@@ -76,6 +77,7 @@ test('单据编码单行查询、编辑和连续新增', async ({ page }) => {
   await dialog.getByRole('button', { name: /保\s*存/ }).click()
   await expect(dialog.getByRole('textbox', { name: '编码', exact: true })).toHaveValue('')
   expect(rows[1]).toMatchObject({ code: 'PO', datePart: null, numLength: 4, isActived: true })
+  expect(rows[1].numBreak).toBe('')
   await dialog.getByRole('button', { name: /取\s*消/ }).click()
   await expect(page.getByText('采购单', { exact: true })).toBeVisible()
 })

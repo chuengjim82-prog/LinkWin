@@ -287,7 +287,7 @@ function ServicePanel<T extends ServiceRow>({
     )
   }
   const widths: Record<string, number> = {
-    fileName: 220,
+    attnName: 220,
     feeItemId: 240,
     sortIndex: 76,
     remark: 180
