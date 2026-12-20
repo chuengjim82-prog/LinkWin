@@ -1,3 +1,4 @@
+import useLanguage from '../i18n/useLanguage'
 import type { ReactNode } from 'react'
 import { Checkbox } from 'antd'
 import styles from './ContinueAdding.module.css'
@@ -9,12 +10,8 @@ type Props = {
   children?: ReactNode
 }
 
-export default function ContinueAdding({
-  checked,
-  onChange,
-  disabled,
-  children
-}: Props) {
+export default function ContinueAdding({ checked, onChange, disabled, children }: Props) {
+  const { ui } = useLanguage()
   const check = (
     <Checkbox
       styles={{ icon: { borderRadius: 0 } }}
@@ -22,7 +19,7 @@ export default function ContinueAdding({
       disabled={disabled}
       onChange={(e) => onChange(e.target.checked)}
     >
-      保存后继续新增
+      {ui('Form.ContinueAdding')}
     </Checkbox>
   )
   return children ? (

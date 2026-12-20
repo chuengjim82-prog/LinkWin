@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import { Button, Tooltip, theme } from 'antd'
 import LoadingOutlined from '@ant-design/icons/es/icons/LoadingOutlined'
@@ -39,6 +40,7 @@ function ResolvedIconGlyph({
   className?: string | undefined
   decorative: boolean
 }) {
+  const { ui } = useLanguage()
   const { token } = theme.useToken()
   const [attempt, setAttempt] = useState(0)
   // 图标身份变化由 key 重建状态，已加载的组件仅在初始化或异步完成时读取。
@@ -88,7 +90,7 @@ function ResolvedIconGlyph({
                 setAttempt((current) => current + 1)
               }}
             >
-              重试
+              {ui('Button.TryAgain')}
             </Button>
           </span>
         ) : (

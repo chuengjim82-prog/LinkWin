@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('整单编辑保留输入、新柜分配、失败重试和待预报权限', async ({ page }) => {
+test('整单编辑保留输入、新柜分配、失败重试和二级待确认权限', async ({ page }) => {
   await page.route('**/base/api/auth/**', (r) =>
     r.fulfill({
       json: {
@@ -12,7 +12,7 @@ test('整单编辑保留输入、新柜分配、失败重试和待预报权限',
     })
   )
   const requests = []
-  let status = 0
+  let status = 10
   await page.route('**/bzss/api/sea-orders/**', (r) => {
     const route = r.request().url().split('/').at(-1)
     let data
@@ -21,6 +21,25 @@ test('整单编辑保留输入、新柜分配、失败重试和待预报权限',
         customers: [{ Id: 1, NameCn: '示例客户' }],
         types: [{ Id: 2, NameCn: '集装箱', Code: 'JZX' }],
         products: [{ Id: 3, NameCn: '清关', Parts: 'HYCG', IsSale: true, IsActived: true }],
+        statuses: [
+          {
+            StatusLevel: 1,
+            ObjectType: 1,
+            Statusi: 10,
+            DisplayName: '待确认',
+            IsActived: true,
+            IsVisibled: true
+          },
+          {
+            StatusLevel: 2,
+            ObjectType: 1,
+            Statusi: 0,
+            DisplayName: '待确认',
+            Parts: 'HYCG',
+            IsActived: true,
+            IsVisibled: true
+          }
+        ],
         ports: [],
         consignees: [],
         fees: [],
@@ -32,7 +51,6 @@ test('整单编辑保留输入、新柜分配、失败重试和待预报权限',
         total: 1,
         primary: [],
         counts: [],
-        history: {},
         stages: []
       }
     else if (route === 'save') {
@@ -82,7 +100,7 @@ test('整单编辑保留输入、新柜分配、失败重试和待预报权限',
   await click('货柜明细')
   await click('新增货柜')
   await dialog.getByLabel('柜号', { exact: true }).fill('TEMP01')
-  await click('完成')
+  await dialog.getByRole('button', { name: '返回', exact: true }).click()
   await click('商品明细')
   await click('新增商品')
   await dialog.getByLabel('商品名称', { exact: true }).fill('杯子')
@@ -92,9 +110,9 @@ test('整单编辑保留输入、新柜分配、失败重试和待预报权限',
   await click('完成')
   await click('提单信息')
   await expect(page.getByLabel('提单号', { exact: true })).toHaveValue('BL-123')
-  await click('保存草稿')
+  await click('保存修改')
   await expect(page.getByText('保存失败，请重试')).toBeVisible()
-  await click('保存草稿')
+  await click('保存修改')
   await expect(dialog).toBeVisible()
   expect(requests).toHaveLength(2)
   expect(requests[1]).toEqual(requests[0])

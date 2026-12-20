@@ -1,0 +1,77 @@
+.bar,
+.singleRow,
+.compact,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.bar,
+.singleRow,
+.compact {
+  width: 100%;
+  container-type: inline-size;
+}
+.bar > :global(.ant-select) {
+  width: min(200px, 26%);
+  min-width: 0;
+}
+.keyword {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.bar .keyword {
+  height: 32px;
+  padding-block: 0;
+}
+.actions {
+  flex: none;
+  white-space: nowrap;
+}
+.singleRow .keyword,
+.compact .keyword,
+.singleRow .actions > button,
+.compact .actions > button {
+  min-height: 40px;
+}
+@media (max-width: 767px) {
+  .bar,
+  .singleRow,
+  .compact,
+  .actions {
+    gap: 4px;
+  }
+  .bar .keyword,
+  .singleRow .keyword,
+  .compact .keyword,
+  .singleRow .actions > button,
+  .compact .actions > button,
+  .bar .actions > button {
+    min-height: 44px;
+  }
+  .actions > button {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@container (max-width: 480px) {
+  .actions > button {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .actions > button:has(:global(.ant-btn-icon)) {
+    min-width: 40px;
+  }
+  /* 保留图标按钮的可访问名称。 */
+  .actions > button > :global(.ant-btn-icon) + span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .bar .keyword {
+    padding-inline: 6px;
+  }
+}

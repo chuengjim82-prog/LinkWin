@@ -15,6 +15,7 @@ export interface LoginResult extends Partial<import('@shared/sso').SessionLangua
 export interface MenuNode {
   id: number
   parentId: number
+  menuCode?: string
   menuName: string
   menuUrl: string
   menuIcon: string

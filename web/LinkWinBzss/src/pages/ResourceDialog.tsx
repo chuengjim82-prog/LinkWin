@@ -1,3 +1,5 @@
+import { useServiceText } from '@/i18n/serviceLanguage'
+import useLanguage from '@shared/i18n/useLanguage'
 import MultiLangInput from '@shared/components/MultiLangInput'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
@@ -33,7 +35,9 @@ type Props = {
   editing: Row | null | undefined
   countries?: ReturnType<typeof useCountries>
   typeOptions?: { value: number; label: string }[]
-  feeItemOptions?: { value: number; label: string }[]
+  feeItemOptions?: (
+    id: unknown
+  ) => { value: number; label: string; searchText: string; disabled?: boolean }[]
   fieldGroup?: { names: string[]; render: (fields: ReactElement[]) => ReactElement }
   extraField?: { name: string; resetOn: string; render: (saving: boolean) => ReactElement }
   fixedValues?: FormValues
@@ -56,6 +60,12 @@ export function ResourceDialog({
   onCancel,
   onSaved
 }: Props) {
+  const serviceText = useServiceText()
+  const {
+    ui,
+    actionName,
+    reference: { text }
+  } = useLanguage()
   const navigate = useNavigate()
   // 在抽屉与独立页面间切换时保留已输入的字段。
   const [pageForm] = Form.useForm<FormValues>()
@@ -103,19 +113,30 @@ export function ResourceDialog({
         method: editing ? 'PUT' : 'POST',
         body: JSON.stringify({ ...body, ...fixedValues })
       })
-      message.success('保存成功')
+      message.success(ui('Message.Saved'))
       onSaved(editing?.id ?? result, body, keepAdding)
       if (keepAdding) focusAfterReset.current = true
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
-      else if (page) setFailure(error instanceof Error ? error.message : '保存失败')
-      else message.error(error instanceof Error ? error.message : '保存失败')
+      else if (page) setFailure(error instanceof Error ? error.message : ui('Message.SaveFailed'))
+      else message.error(error instanceof Error ? error.message : ui('Message.SaveFailed'))
     } finally {
       setSaving(false)
     }
   }
 
   function renderField(field: FieldDef) {
+    if (field.control === 'feeItem')
+      return (
+        <Form.Item key={field.name} noStyle dependencies={['servItemId']}>
+          {({ getFieldValue }) =>
+            renderControl(field, feeItemOptions?.(getFieldValue('servItemId')))
+          }
+        </Form.Item>
+      )
+    return renderControl(field)
+  }
+  function renderControl(field: FieldDef, fees?: ReturnType<NonNullable<Props['feeItemOptions']>>) {
     if (field.control === 'multiLang')
       return <MultiLangInput key={field.name} name={field.name} label={field.label} />
     return (
@@ -130,7 +151,9 @@ export function ResourceDialog({
                 {
                   required: true,
                   ...(field.name === 'nameAr' ? { whitespace: true } : {}),
-                  message: field.control ? '请选择' + field.label : `请填写${field.label}`
+                  message: ui(field.control ? 'Form.SelectNamed' : 'Form.Fill', {
+                    name: field.label
+                  })
                 }
               ]
             : undefined
@@ -150,25 +173,30 @@ export function ResourceDialog({
                   .toLowerCase()
                   .includes(input.trim().toLowerCase())
             }}
-            placeholder={'请选择' + field.label}
-            notFoundContent={'暂无可用' + field.label}
+            placeholder={ui('Form.SelectNamed', { name: field.label })}
+            notFoundContent={field.name === 'feeUnitId' ? text('FeeUnit.None') : ui('Button.Empty')}
             labelRender={({ label }) =>
-              label ?? (field.options ? '请重新选择' + field.label : '加载中…')
+              label ??
+              (field.options
+                ? field.name === 'feeUnitId'
+                  ? text('FeeUnit.Reselect')
+                  : ui('Form.SelectNamed', { name: field.label })
+                : ui('Message.LoadingHint'))
             }
           />
         ) : field.control === 'feeItem' ? (
           <Select
-            options={feeItemOptions}
+            options={fees}
             showSearch={{ optionFilterProp: 'searchText' }}
-            placeholder="搜索费用项目名称"
-            notFoundContent="未找到匹配的费用项目"
+            placeholder={serviceText('Serv4ItemCost.Search')}
+            notFoundContent={serviceText('Serv4ItemCost.NoItem')}
           />
         ) : field.control === 'optionType' ? (
           <Select
             options={typeOptions}
             showSearch={{ optionFilterProp: 'label' }}
-            placeholder={`搜索${field.label}名称或编码`}
-            notFoundContent={`未找到匹配的${field.label}`}
+            placeholder={serviceText('Serv1Kind.Search', { name: field.label })}
+            notFoundContent={serviceText('Serv1Kind.NotFound', { name: field.label })}
           />
         ) : field.control === 'country' && countries ? (
           <CountrySelect countries={countries} />
@@ -188,14 +216,21 @@ export function ResourceDialog({
         ) : (
           <Input
             maxLength={field.maxLength}
-            dir={field.name === 'nameAr' ? 'auto' : undefined}
-            placeholder={page ? `请输入${field.label}` : undefined}
+            dir={partner || field.name === 'nameAr' ? 'auto' : undefined}
+            placeholder={page ? ui('Form.Enter', { name: field.label }) : undefined}
           />
         )}
       </Form.Item>
     )
   }
 
+  const partner = [
+    '/base/customer',
+    '/base/supplier',
+    '/base/cs-receiver',
+    '/base/consignee'
+  ].includes(resource.path)
+  const vertical = Boolean(page) || partner
   const form = (
     <Form<FormValues>
       ref={formRef}
@@ -203,16 +238,21 @@ export function ResourceDialog({
       id={editFormId}
       key={editing ? String(editing.id) : 'create'}
       initialValues={initialValues}
-      layout={page ? 'vertical' : 'horizontal'}
+      layout={vertical ? 'vertical' : 'horizontal'}
       disabled={page && saving}
-      scrollToFirstError={page ? { block: 'center', focus: true } : false}
+      scrollToFirstError={vertical ? { block: 'center', focus: true } : false}
       colon={false}
       labelAlign="start"
-      labelCol={page ? undefined : { flex: '96px' }}
-      wrapperCol={page ? undefined : { flex: 'auto' }}
+      labelCol={vertical ? undefined : { flex: '96px' }}
+      wrapperCol={vertical ? undefined : { flex: 'auto' }}
       size={page ? 'large' : 'small'}
-      className={page?.formClass ?? styles.editForm}
+      className={
+        page?.formClass ??
+        (partner ? [styles.editForm, styles.partnerForm].join(' ') : styles.editForm)
+      }
       onValuesChange={(changed) => {
+        if (feeItemOptions && 'servItemId' in changed)
+          formRef.current?.setFieldValue('feeItemId', undefined)
         if (extraField && extraField.resetOn in changed)
           formRef.current?.setFieldValue(extraField.name, undefined)
         // 只在用户改选国家时清空城市，编辑回填和字典加载都不能覆盖历史名称。
@@ -242,7 +282,7 @@ export function ResourceDialog({
       )}
     </Form>
   )
-  const title = (editing ? '编辑' : '新增') + resource.title
+  const title = actionName(ui(editing ? 'Button.Edit' : 'Button.Create'), resource.title)
   if (page)
     return page.render(
       form,

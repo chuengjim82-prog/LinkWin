@@ -1,4 +1,11 @@
 [
+  { "name": "BucketsPage", "path": "/file/buckets", "title": "存储桶" },
+  { "name": "AreasPage", "path": "/file/areas", "title": "文件夹" },
+  { "name": "FilesPage", "path": "/file/files", "title": "文件列表" },
+  { "name": "CountryPage", "path": "/base/country", "title": "国家信息" },
+  { "name": "CityPage", "path": "/base/city", "title": "城市信息" },
+  { "name": "CompanyPage", "path": "/base/company", "title": "公司主体" },
+  { "name": "CurrencyPage", "path": "/base/currency", "title": "币种列表" },
   { "name": "CodexPage", "path": "/basc/codex", "title": "单据编码" },
   { "name": "OptionsPage", "path": "/basc/options", "title": "选项管理" },
   { "name": "ParametersPage", "path": "/basc/parameters", "title": "系统参数" }

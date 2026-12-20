@@ -1,6 +1,6 @@
 namespace LinkWin.Dtos.Base.Base;
 
-public class CurrencyDto
+public class CurrencyDto : ReferenceNameDto
 {
     public int Id { get; set; }
     public string Code { get; set; } = "";

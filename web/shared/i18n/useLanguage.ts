@@ -1,45 +1,11 @@
+import { referenceTexts } from './reference'
+import { common, formatText, type CommonKey, type Parameters } from './common'
 import { useSyncExternalStore } from 'react'
 import { sso } from '@/sso'
 import type { LanguageOption, LanguageResources, Login } from '../sso'
 
-type Labels = Record<string, [string, string, string]>
-const common: Labels = {
-  Language: ['切换语言', 'Change language', 'تغيير اللغة'],
-  Follow: ['跟随系统默认语言', 'Use system default', 'اتباع لغة النظام'],
-  Failed: [
-    '语言加载失败，请重试',
-    'Could not load languages. Try again.',
-    'تعذّر تحميل اللغات. أعد المحاولة.'
-  ],
-  SaveFailed: [
-    '切换语言失败，请重试',
-    'Could not change language. Try again.',
-    'تعذّر تغيير اللغة. أعد المحاولة.'
-  ],
-  SwitchApp: ['切换系统', 'Switch app', 'تبديل التطبيق'],
-  Account: ['账号菜单', 'Account menu', 'قائمة الحساب'],
-  Logout: ['退出登录', 'Sign out', 'تسجيل الخروج'],
-  Navigation: ['打开导航菜单', 'Open navigation', 'فتح قائمة التنقل'],
-  Expand: ['展开菜单', 'Expand menu', 'توسيع القائمة'],
-  Collapse: ['收起菜单', 'Collapse menu', 'طي القائمة'],
-  Theme: ['切换主题', 'Change theme', 'تغيير المظهر'],
-  system: ['跟随系统', 'System', 'النظام'],
-  light: ['浅色主题', 'Light', 'فاتح'],
-  dark: ['深色主题', 'Dark', 'داكن'],
-  Save: ['保存', 'Save', 'حفظ'],
-  Cancel: ['取消', 'Cancel', 'إلغاء'],
-  Back: ['返回', 'Back', 'رجوع'],
-  Create: ['新增', 'Add', 'إضافة'],
-  Edit: ['编辑', 'Edit', 'تعديل'],
-  Delete: ['删除', 'Delete', 'حذف'],
-  ConfirmDelete: ['确认删除？', 'Delete this record?', 'هل تريد حذف هذا السجل؟'],
-  Search: ['查询', 'Search', 'بحث'],
-  Empty: ['暂无数据', 'No data', 'لا توجد بيانات'],
-  Actions: ['操作', 'Actions', 'الإجراءات'],
-  Loading: ['正在加载…', 'Loading…', 'جارٍ التحميل…'],
-  NoApps: ['暂无其他可切换的系统', 'No other apps available', 'لا توجد تطبيقات أخرى'],
-  Retry: ['加载失败，请重新展开', 'Reopen to retry', 'أعد الفتح للمحاولة مجددًا'],
-  InvalidUrl: ['（网址未配置或无效）', ' (invalid URL)', ' (رابط غير صالح)']
+function isCommonKey(key: string): key is CommonKey {
+  return Object.hasOwn(common, key)
 }
 
 function snapshot(login: Login | null, resources: LanguageResources, languages: LanguageOption[]) {
@@ -49,7 +15,15 @@ function snapshot(login: Login | null, resources: LanguageResources, languages: 
   function t(area: string, code: string, fallback?: string) {
     const value = resources?.[area]?.[code]
     if (typeof value === 'string' && value.trim()) return value
-    return (area === 'Common.Button' ? common[code]?.[index] : undefined) ?? fallback ?? code
+    const key = area.startsWith('Common.') ? area.slice(7) + '.' + code : ''
+    return (isCommonKey(key) ? common[key][index] : undefined) ?? fallback ?? code
+  }
+  function ui(key: CommonKey, params?: Parameters) {
+    const [group, code] = key.split('.')
+    return formatText(t('Common.' + group, code ?? key), params)
+  }
+  function actionName(action: string, name: string) {
+    return name ? ui('Form.ActionNamed', { action, name }) : action
   }
   return {
     langCode,
@@ -61,6 +35,11 @@ function snapshot(login: Login | null, resources: LanguageResources, languages: 
     languages,
     defaultCode: languages.find((l) => l.isDefault)?.langCode ?? 'zh',
     t,
+    ui,
+    actionName,
+    reference: referenceTexts(t, index),
+    menuLabel: (node: { menuCode?: string; menuName: string }) =>
+      node.menuCode ? t('Common.Menu', node.menuCode, node.menuName) : node.menuName,
     label: (code: string) => t('Common.Button', code)
   }
 }

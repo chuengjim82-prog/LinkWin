@@ -1,5 +1,7 @@
+import { useAutoSearch } from '@shared/hooks/useAutoSearch'
+import PageDrawer from '@shared/components/PageDrawer'
 import { useEffect, useState } from 'react'
-import { Button, Drawer, Flex, Input, Select, Tag, Empty } from 'antd'
+import { Button, Flex, Input, Select, Tag, Empty } from 'antd'
 import { PlusOutlined, ApartmentOutlined } from '@ant-design/icons'
 import MultiLangText from '@shared/components/MultiLangText'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -26,7 +28,7 @@ export default function Maintenance({
   catalog: LanguageCatalog
   reload: () => void
 }) {
-  const { rtl } = useLanguage()
+  const { ui, rtl } = useLanguage()
   const mobile = useMediaQuery('(max-width: 767px)')
   const [open, setOpen] = useState(false)
   const [selected, setSelected] = useState(0)
@@ -59,7 +61,7 @@ export default function Maintenance({
   return (
     <div className={styles.layout} data-full-bleed>
       {mobile ? (
-        <Drawer
+        <PageDrawer
           title="语言模块"
           placement={rtl ? 'right' : 'left'}
           size="90%"
@@ -67,7 +69,7 @@ export default function Maintenance({
           onClose={() => setOpen(false)}
         >
           {tree}
-        </Drawer>
+        </PageDrawer>
       ) : (
         tree
       )}
@@ -75,7 +77,7 @@ export default function Maintenance({
         <div className={styles.heading}>
           {mobile && (
             <Button icon={<ApartmentOutlined aria-hidden />} onClick={() => setOpen(true)}>
-              模块
+              {ui('Form.Module')}
             </Button>
           )}
           <strong>{area?.areaName ?? '语言维护'}</strong>
@@ -162,6 +164,7 @@ function TextList({
   catalog: LanguageCatalog
   reload: () => void
 }) {
+  const { ui } = useLanguage()
   const areaId = area.id
   const dataArea = area.areaType === 3
   const [editing, setEditing] = useState<LangText>()
@@ -171,6 +174,9 @@ function TextList({
   const [data, setData] = useState<PagedResult<LangText>>({ total: 0, items: [] })
   const [failed, setFailed] = useState(false)
   const [finished, setFinished] = useState<typeof query>()
+  const search = () =>
+    setQuery({ ...query, page: 1, keyword: keyword.trim(), missing: missing ?? 0 })
+  const auto = useAutoSearch(search)
   const loading = query !== finished
   const languages = catalog.languages.filter((l) => l.isActived && l.langCode !== 'zh')
   const refresh = () => setQuery((q) => ({ ...q }))
@@ -208,15 +214,20 @@ function TextList({
             className={styles.filters}
             onSubmit={(e) => {
               e.preventDefault()
-              setQuery({ ...query, page: 1, keyword: keyword.trim(), missing: missing ?? 0 })
+              auto.cancel()
+              search()
             }}
           >
             <Input
               allowClear
               aria-label="搜索文本"
-              placeholder="编码、名称、原文或译文"
+              placeholder={ui('Form.TextSearch')}
               value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
+              {...auto.composition}
+              onChange={(e) => {
+                setKeyword(e.target.value)
+                auto.schedule(e.target.value)
+              }}
             />
             <Select
               allowClear
@@ -226,22 +237,21 @@ function TextList({
               options={languages.map((l) => ({ value: l.id, label: l.lngNameCn + '未翻译' }))}
               onChange={setMissing}
             />
-            <Flex gap={8} wrap align="center">
+            <Flex gap={4} align="center">
               <Button type="primary" htmlType="submit">
-                查询
+                {ui('Button.Search')}
               </Button>
               <Button
                 onClick={() => {
+                  auto.cancel()
                   setKeyword('')
                   setMissing(undefined)
                   setQuery({ ...query, page: 1, keyword: '', missing: 0 })
                 }}
               >
-                重置
+                {ui('Button.Reset')}
               </Button>
-              {dataArea ? (
-                <Tag>数据文本由所属业务创建和删除</Tag>
-              ) : (
+              {!dataArea && (
                 <Button
                   type="primary"
                   icon={<PlusOutlined />}
@@ -261,6 +271,7 @@ function TextList({
                 </Button>
               )}
             </Flex>
+            {dataArea && <Tag>数据文本由所属业务创建和删除</Tag>}
           </form>
         }
         cardTitle="textName"

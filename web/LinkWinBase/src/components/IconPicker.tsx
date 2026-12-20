@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import {
   Button,
@@ -35,6 +36,7 @@ export default function IconPicker({
   ref,
   ...props
 }: IconPickerProps) {
+  const { ui } = useLanguage()
   const [open, setOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [theme, setTheme] = useState<IconTheme | 'all'>('all')
@@ -143,7 +145,7 @@ export default function IconPicker({
             pageSize={PAGE_SIZE}
             total={matches.length}
             showSizeChanger={false}
-            showTotal={(total) => `共 ${total} 个图标`}
+            showTotal={(total) => ui('Table.Icons', { count: total })}
             responsive
             onChange={setPage}
           />

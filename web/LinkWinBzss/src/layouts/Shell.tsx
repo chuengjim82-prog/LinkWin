@@ -1,3 +1,4 @@
+import useDocumentTitle from '@shared/i18n/useDocumentTitle'
 import { lazy, Suspense } from 'react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
@@ -18,6 +19,7 @@ import {
   GlobalOutlined,
   PaperClipOutlined,
   PayCircleOutlined,
+  CheckCircleOutlined,
   SafetyCertificateOutlined,
   SettingOutlined,
   ShopOutlined,
@@ -55,9 +57,6 @@ const BjQuotePage = lazy(() =>
 const CgBjQuotePage = lazy(() =>
   import('@/pages/CgBjQuotePage').then((m) => ({ default: m.CgBjQuotePage }))
 )
-const ConsigneeNoPage = lazy(() =>
-  import('@/pages/ConsigneeNoPage').then((m) => ({ default: m.ConsigneeNoPage }))
-)
 const ConsigneePage = lazy(() =>
   import('@/pages/ConsigneePage').then((m) => ({ default: m.ConsigneePage }))
 )
@@ -71,6 +70,7 @@ const appsCode = 'BZSS'
 type MenuNode = {
   id: number
   parentId: number
+  menuCode?: string
   menuName: string
   menuUrl: string
   menuIcon: string
@@ -110,6 +110,7 @@ const iconsByName: Record<string, ReactNode> = {
   GlobalOutlined: <GlobalOutlined />,
   PaperClipOutlined: <PaperClipOutlined />,
   PayCircleOutlined: <PayCircleOutlined />,
+  CheckCircleOutlined: <CheckCircleOutlined />,
   EnvironmentOutlined: <EnvironmentOutlined />,
   FileDoneOutlined: <FileDoneOutlined />,
   FileTextOutlined: <FileTextOutlined />,
@@ -130,6 +131,7 @@ function isMenuNode(value: unknown): value is MenuNode {
     typeof value.id === 'number' &&
     Number.isSafeInteger(value.id) &&
     value.id > 0 &&
+    (!('menuCode' in value) || typeof value.menuCode === 'string') &&
     'menuName' in value &&
     typeof value.menuName === 'string' &&
     'menuUrl' in value &&
@@ -165,25 +167,29 @@ function findChain(nodes: MenuNode[], pathname: string, trail: MenuNode[] = []):
   return []
 }
 
-function toMenuItem(node: MenuNode): NonNullable<MenuProps['items']>[number] {
+function toMenuItem(
+  node: MenuNode,
+  menuLabel: ReturnType<typeof useLanguage>['menuLabel']
+): NonNullable<MenuProps['items']>[number] {
   const icon = iconFor(node)
   if (node.children.length) {
     return {
       key: node.menuUrl || `dir-${node.id}`,
       icon,
-      label: node.menuName,
-      children: node.children.map(toMenuItem)
+      label: menuLabel(node),
+      children: node.children.map((child) => toMenuItem(child, menuLabel))
     }
   }
   return {
     key: node.menuUrl || `item-${node.id}`,
     icon,
-    label: node.menuName
+    label: menuLabel(node)
   }
 }
 
 export function Shell() {
-  const { rtl } = useLanguage()
+  const { rtl, t, menuLabel } = useLanguage()
+  const appTitle = t('Common.Menu', 'AppTitle', '业务系统')
   const navigate = useNavigate()
   const location = useLocation()
   const content = useRef<HTMLElement>(null)
@@ -213,7 +219,8 @@ export function Shell() {
   const collapsedNavigation = !isMobile && collapsed
   const creatingSeaOrder = location.pathname === '/sea-orders/new'
   const menuPath = creatingSeaOrder ? '/sea-orders' : location.pathname
-  const chain = useMemo(() => findChain(menus, menuPath), [menus, menuPath])
+  const activePath = menuPath.match(/^\/(?:cg-)?bj-(?:quotes|templates)(?=\/)/)?.[0] ?? menuPath
+  const chain = useMemo(() => findChain(menus, activePath), [menus, activePath])
 
   // 菜单第一次到达时展开全部目录。之后只补当前页的父级，手动收起的目录保持收起。
   if (seededMenus !== menus || expandedChain !== chain) {
@@ -250,8 +257,6 @@ export function Shell() {
     }
   }, [token])
 
-  if (!session) return <Navigate to="/login" replace />
-
   const key = menuPath.replace(/^\//, '')
   const resource = findResource(key)
   const businessPage = businessPages.find((page) => page.path === menuPath)
@@ -261,8 +266,7 @@ export function Shell() {
   const cgQuotePage = key === 'cg-bj-quotes' || key.startsWith('cg-bj-quotes/')
   const quotePage = key === 'bj-quotes' || key.startsWith('bj-quotes/')
   const consigneePage = key === 'consignees'
-  const consigneeNoPage = key === 'consignee-nos'
-  const title =
+  const fallbackTitle =
     key === 'sea-orders'
       ? creatingSeaOrder
         ? '新增海运订单'
@@ -277,28 +281,28 @@ export function Shell() {
               ? '销售报价模板'
               : consigneePage
                 ? '提单收件人'
-                : consigneeNoPage
-                  ? '清关授权码'
-                  : key === 'serv-kinds'
-                    ? '产品服务'
-                    : (businessPage?.title ?? resource?.title)
+                : key === 'serv-kinds'
+                  ? '产品服务'
+                  : (businessPage?.title ?? resource?.title)
+  const current = chain.at(-1)
+  const title = creatingSeaOrder
+    ? t('Common.Menu', 'bzss.sea-orders.new', '新增海运订单')
+    : current
+      ? menuLabel(current)
+      : key === 'home'
+        ? t('Common.Menu', 'home', '首页')
+        : key === 'serv4-item-statuses'
+          ? t('Common.Menu', 'bzss.serv-statuses', fallbackTitle)
+          : fallbackTitle
+  useDocumentTitle(title, appTitle)
+  if (!session) return <Navigate to="/login" replace />
   const navigation = (
     <Menu
       className={styles.menu}
       mode="inline"
       inlineIndent={12}
       inlineCollapsed={collapsedNavigation}
-      selectedKeys={[
-        cgQuotePage
-          ? '/cg-bj-quotes'
-          : cgTemplatePage
-            ? '/cg-bj-templates'
-            : quotePage
-              ? '/bj-quotes'
-              : templatePage
-                ? '/bj-templates'
-                : menuPath
-      ]}
+      selectedKeys={[activePath]}
       openKeys={collapsedNavigation ? popupOpenKeys : openKeys}
       onOpenChange={collapsedNavigation ? setPopupOpenKeys : setOpenKeys}
       onClick={({ key: next }) => {
@@ -308,7 +312,7 @@ export function Shell() {
           setNavOpen(false)
         }
       }}
-      items={menus.map(toMenuItem)}
+      items={menus.map((node) => toMenuItem(node, menuLabel))}
     />
   )
 
@@ -326,10 +330,10 @@ export function Shell() {
             <Link
               className={styles.siderBrand}
               to="/home"
-              aria-label={collapsed ? '业务系统' : undefined}
+              aria-label={collapsed ? appTitle : undefined}
             >
               <img src={mark} alt="" />
-              <span>业务系统</span>
+              <span>{appTitle}</span>
             </Link>
             {navigation}
           </Sider>
@@ -344,7 +348,11 @@ export function Shell() {
               setPopupOpenKeys([])
               setCollapsed((value) => !value)
             }}
-            breadcrumb={title ? [{ title }] : undefined}
+            breadcrumb={
+              title
+                ? [...chain.slice(0, -1).map((node) => ({ title: menuLabel(node) })), { title }]
+                : undefined
+            }
           />
           <Content
             ref={content}
@@ -370,8 +378,6 @@ export function Shell() {
                 <BjTemplatePage />
               ) : consigneePage ? (
                 <ConsigneePage />
-              ) : consigneeNoPage ? (
-                <ConsigneeNoPage />
               ) : key === 'sea-orders' ? (
                 <SeaOrders creating={creatingSeaOrder} />
               ) : key === 'fee-items' && resource ? (
@@ -394,7 +400,7 @@ export function Shell() {
         </Layout>
       </Layout>
       <Drawer
-        title="业务系统"
+        title={appTitle}
         placement={rtl ? 'right' : 'left'}
         size="min(288px, calc(100vw - 32px))"
         open={isMobile && navOpen}

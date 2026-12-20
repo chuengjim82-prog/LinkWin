@@ -1,3 +1,4 @@
+import useLanguage from '../../i18n/useLanguage'
 import { Fragment } from 'react'
 import { Button } from 'antd'
 import { DownOutlined, RightOutlined } from '@ant-design/icons'
@@ -18,6 +19,7 @@ export default function MobileCards<T extends ListRow>({
   cardClassName,
   resourceKey
 }: ListProps<T>) {
+  const { ui } = useLanguage()
   const open = new Set(tree?.expanded)
   const title =
     columns.find((c) => (cardTitle ? c.key === cardTitle : c.key !== 'id')) ?? columns[0]
@@ -50,7 +52,9 @@ export default function MobileCards<T extends ListRow>({
                       type="text"
                       size="small"
                       aria-expanded={expanded}
-                      aria-label={expanded ? '收起子级' : '展开子级'}
+                      aria-label={ui(
+                        expanded ? 'Button.CollapseChildren' : 'Button.ExpandChildren'
+                      )}
                       icon={expanded ? <DownOutlined /> : <RightOutlined />}
                       onClick={() =>
                         tree.expand(

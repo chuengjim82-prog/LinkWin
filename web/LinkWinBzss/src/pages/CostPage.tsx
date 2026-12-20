@@ -1,13 +1,18 @@
+import { useRelatedResource, useServiceText } from '@/i18n/serviceLanguage'
 import useFeeName, { type FeeItem } from '@/components/useFeeName'
 import { Tag, message } from 'antd'
 import { resources } from '@/resources'
+import CostPicker from './CostPicker'
 import { ServiceItemPage } from './ServiceItemPage'
 import guide from './ServicesPage.module.css'
 import styles from './ServiceItemPage.module.css'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AccountBookOutlined } from '@ant-design/icons'
-import { ApiError, api } from '@/api'
+import { ApiError } from '@/api'
+import { loadAll } from '@/api/loadAll'
+import { viewPath } from '@/api/feeItemX'
+import type { FeeItemX } from '@/types/feeItemX'
 
 function requireCosts() {
   const resource = resources.find((item) => item.key === 'serv4-item-costs')
@@ -15,7 +20,7 @@ function requireCosts() {
   return resource
 }
 
-const costs = requireCosts()
+const definition = requireCosts()
 
 type Serv4ItemCostView = {
   id: number
@@ -24,37 +29,57 @@ type Serv4ItemCostView = {
   feeItemDisplayName: string
   feeItemNames: Record<string, string>
 } & Record<string, unknown>
-type Page<T> = { items: T[]; total: number }
-
-async function loadFeeItems(signal: AbortSignal) {
-  const items: FeeItem[] = []
-  for (let page = 1; ; page++) {
-    const data = await api<Page<FeeItem>>(`/bzss/api/base/fee-item?page=${page}&size=200`, {
-      signal
-    })
-    if (!Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items)) {
-      throw new Error('费用项目列表格式不正确')
-    }
-    items.push(...data.items)
-    if (items.length >= data.total) return items
-    if (!data.items.length) throw new Error('费用项目列表不完整')
-  }
+function toFee(row: Pick<FeeItemX, 'feeItemId' | 'feeItemDisplayName' | 'feeItemNames'>): FeeItem {
+  return { id: row.feeItemId, displayName: row.feeItemDisplayName, names: row.feeItemNames }
 }
 
 export function CostPage() {
+  const text = useServiceText()
+  const costs = useRelatedResource('Serv4ItemCost', definition)
   const { feeOption, feeName } = useFeeName()
   function costName(row: Serv4ItemCostView) {
-    return feeName({
-      id: row.feeItemId,
-      displayName: row.feeItemDisplayName,
-      names: row.feeItemNames
-    })
+    return feeName(toFee(row))
   }
+  const [payItems, setPayItems] = useState<(FeeItem & { itemCode: string })[]>()
+  const payTypes = payItems?.flatMap((item) => {
+    const code = item.itemCode.trim()
+    const value = Number(code)
+    if (
+      !/^-?\d+$/.test(code) ||
+      !Number.isSafeInteger(value) ||
+      value < -2147483648 ||
+      value > 2147483647
+    )
+      return []
+    const { label, searchText } = feeOption(item)
+    return [{ value, label: label || code, searchText: code + ' ' + searchText }]
+  })
   const navigate = useNavigate()
-  const [feeItems, setFeeItems] = useState<FeeItem[]>([])
+  useEffect(() => {
+    const ctrl = new AbortController()
+    loadAll<FeeItem & { itemCode: string }>(
+      '/base/api/basc/options/PayFeeType',
+      undefined,
+      ctrl.signal
+    )
+      .then((rows) => {
+        if (!ctrl.signal.aborted) setPayItems(rows)
+      })
+      .catch((reason) => {
+        if (ctrl.signal.aborted) return
+        if (reason instanceof ApiError && reason.status === 401)
+          void navigate('/login', { replace: true })
+        else {
+          setPayItems([])
+          message.error(reason instanceof Error ? reason.message : text('Serv4ItemCost.Failed'))
+        }
+      })
+    return () => ctrl.abort()
+  }, [navigate, text])
+  const [feeItems, setFeeItems] = useState<FeeItemX[]>([])
   useEffect(() => {
     const controller = new AbortController()
-    loadFeeItems(controller.signal)
+    loadAll<FeeItemX>(viewPath, {}, controller.signal)
       .then((rows) => {
         if (!controller.signal.aborted) setFeeItems(rows)
       })
@@ -62,18 +87,36 @@ export function CostPage() {
         if (controller.signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401)
           navigate('/login', { replace: true })
-        else message.error(reason instanceof Error ? reason.message : '费用项目加载失败')
+        else message.error(reason instanceof Error ? reason.message : text('Serv4ItemCost.Failed'))
       })
     return () => controller.abort()
-  }, [navigate])
+  }, [navigate, text])
 
   return (
     <ServiceItemPage<Serv4ItemCostView>
-      label="费用"
-      moreFields={['isNecessary', 'remark']}
-      resource={costs}
+      label={text('Serv4ItemCost.Label')}
+      resource={{
+        ...costs,
+        fields: costs.fields.map((field) =>
+          field.name === 'payType' ? { ...field, options: payTypes } : field
+        )
+      }}
+      renderCreate={(service, close, saved) => (
+        <CostPicker payTypes={payTypes} service={service} onClose={close} onSaved={saved} />
+      )}
       listPath={costs.path + '-view'}
-      feeItemOptions={feeItems.map(feeOption)}
+      feeItemOptions={(service, editing) => {
+        const fees = new Map<number, FeeItem>()
+        for (const row of feeItems) {
+          if (row.servKindId !== service.servKindId || row.servItemId !== service.id) continue
+          fees.set(row.feeItemId, toFee(row))
+        }
+        const options = Array.from(fees.values(), feeOption)
+        if (editing && editing.servItemId === service.id && !fees.has(editing.feeItemId)) {
+          return [...options, { ...feeOption(toFee(editing)), disabled: true }]
+        }
+        return options
+      }}
       name={costName}
       details={(row) => (
         <>
@@ -83,14 +126,24 @@ export function CostPage() {
               <strong dir="auto">{costName(row)}</strong>
             </div>
             <Tag color={row.isNecessary ? 'blue' : undefined}>
-              {row.isNecessary ? '必缴' : '非必缴'}
+              {text(row.isNecessary ? 'Serv4ItemCost.Required' : 'Serv4ItemCost.Optional')}
             </Tag>
           </div>
-          <p>缴费类型 {String(row.payType ?? '—')}</p>
+          <p>
+            {text('Serv4ItemCost.payType')}{' '}
+            {payTypes?.find((x) => x.value === row.payType)?.label ?? String(row.payType ?? '—')}
+          </p>
         </>
       )}
       savedRow={(id, body, editing) => {
-        const fee = feeItems.find((item) => item.id === body.feeItemId)
+        const match = feeItems.find(
+          (item) => item.servItemId === body.servItemId && item.feeItemId === body.feeItemId
+        )
+        const fee = match
+          ? toFee(match)
+          : editing && editing.feeItemId === body.feeItemId
+            ? toFee(editing)
+            : undefined
         return fee && typeof body.servItemId === 'number'
           ? {
               ...editing,

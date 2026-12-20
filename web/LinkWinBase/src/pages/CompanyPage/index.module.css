@@ -1,0 +1,8 @@
+.card [data-field='address'],
+.card [data-field='email'],
+.card [data-field='regDate'] {
+  grid-column: 1 / -1;
+}
+.card > header > bdi {
+  flex-basis: 100%;
+}

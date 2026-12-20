@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useState, type ReactNode } from 'react'
 import { Form, Input, InputNumber, Select, Switch, message } from 'antd'
 import ContinueAdding from '@shared/components/ContinueAdding'
@@ -57,6 +58,7 @@ function Editor<T extends { id: number; sortIndex: number }>({
   save: (data: T) => Promise<number>
   children: ReactNode
 }) {
+  const { ui } = useLanguage()
   const [saving, setSaving] = useState(false)
   const [keepAdding, setKeepAdding] = useState(false)
   const [formVersion, setFormVersion] = useState(0)
@@ -71,12 +73,12 @@ function Editor<T extends { id: number; sortIndex: number }>({
         onContinue(Math.min(values.sortIndex + 1, 2147483647), values)
         setFormVersion((version) => version + 1)
         setSaving(false)
-        message.success('保存成功')
+        message.success(ui('Message.Saved'))
       } else {
         saved(id, values)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '保存失败，请重试')
+      setError(e instanceof Error ? e.message : ui('Message.SaveRetry'))
       setSaving(false)
     }
   }
@@ -128,6 +130,7 @@ function LanguageSwitch({
 }
 
 export function LanguageEditor({ row, ...props }: Props<Language> & { row: Language }) {
+  const { ui } = useLanguage()
   return (
     <Editor
       {...props}
@@ -152,10 +155,10 @@ export function LanguageEditor({ row, ...props }: Props<Language> & { row: Langu
         <Input dir="auto" maxLength={200} />
       </Form.Item>
       <SortField />
-      <FormSection title="更多设置" summary="启用、系统默认、从右向左、备注">
+      <FormSection title={ui('Form.Settings')} summary="启用、系统默认、从右向左、备注">
         <LanguageSwitch
           name="isActived"
-          label="启用"
+          label={ui('Button.Enable')}
           disabled={row.langCode === 'zh' || row.isDefault}
         />
         <LanguageSwitch name="isDefault" label="系统默认" disabled={row.isDefault} />

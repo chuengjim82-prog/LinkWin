@@ -1,0 +1,119 @@
+using System.Data.Common;
+using FreeSql;
+using LinkWin.Ent.Bzss.Base;
+using Microsoft.Extensions.DependencyInjection;
+using LinkWin.Core.Dtos;
+using LinkWin.Ent.Bzss.Order;
+using LinkWin.Repository;
+using LinkWin.Repository.Localization;
+
+namespace LinkWin.Repo.Bzss.Order;
+
+public class DefStatusRepository : RepositoryBase<DefStatus, int>, IDefStatusRepository
+{
+    public DefStatusRepository(
+        [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
+        ICurrentUser currentUser)
+        : base(fsql, currentUser) { }
+
+    public Task<DefStatus?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public async Task<DefStatus> LockAsync(int id, DbTransaction tx) =>
+        await Fsql.Select<DefStatus>().WithTransaction(tx).Where(x => x.Id == id && !x.IsDeleted)
+            .ForUpdate().FirstAsync() ?? throw new BusinessException("订单状态不存在或已删除，请刷新后重试", ApiCodes.NotFound);
+
+    public async Task<int> NameAreaAsync(DbTransaction tx, DefStatus row)
+    {
+        var area = await DataNameStore.Bzss.RequireAreaAsync(tx, "Order.DefStatus", row.NameLtId == 0 ? null : row.NameLtId);
+        if (row.NameLtId != 0 && await Fsql.Select<DefStatus>().WithTransaction(tx)
+            .AnyAsync(x => x.Id != row.Id && !x.IsDeleted && x.NameLtId == row.NameLtId))
+            throw new BusinessException("多个订单状态关联同一名称，请先修复关联");
+        return area;
+    }
+
+    public async Task InsertAsync(DefStatus row, DbTransaction tx)
+    {
+        row.CreatorId = Current.UserId;
+        row.CreatorNic = Current.UserNic;
+        row.CreateTime = DateTime.UtcNow;
+        row.Id = checked((int)await Fsql.Insert(row).WithTransaction(tx).ExecuteIdentityAsync());
+    }
+
+    public async Task ValidateAsync(DefStatus row, DbTransaction tx)
+    {
+        if (row.ServKindId is int kind && !await Fsql.Select<Serv1Kind>().WithTransaction(tx)
+            .AnyAsync(x => x.Id == kind && !x.IsDeleted && (!row.IsActived || x.IsActived)))
+            throw new BusinessException("业务类型不存在或已停用");
+        if (row.ServTypeId is int type && !await Fsql.Select<Serv2Type>().WithTransaction(tx)
+            .AnyAsync(x => x.Id == type && x.ServKindId == row.ServKindId && !x.IsDeleted && (!row.IsActived || x.IsActived)))
+            throw new BusinessException("请选择当前业务类型下的有效业务子类");
+        var others = Fsql.Select<DefStatus>().WithTransaction(tx).Where(x => !x.IsDeleted && x.Id != row.Id);
+        if (await others.AnyAsync(x => x.Statuss == row.Statuss))
+            throw new BusinessException("状态码已存在，请更换状态码");
+        if (await Fsql.Select<DefStatus>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.Id != row.Id
+            && x.ServKindId == row.ServKindId && x.ServTypeId == row.ServTypeId && x.StatusLevel == row.StatusLevel
+            && x.ObjectType == row.ObjectType && x.Statusi == row.Statusi))
+            throw new BusinessException("同一业务范围、状态层级和操作对象下的状态值不能重复");
+    }
+
+    public async Task EnsureEmptyAsync(DefStatus row, DbTransaction tx)
+    {
+        // 服务通过主键关联，订单及货柜通过状态值关联。
+        using var cmd = tx.Connection!.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            SELECT 1 FROM dbo.tb_Order_DefStatus d
+            WHERE d.Id=@id AND (
+                EXISTS (SELECT 1 FROM dbo.tb_Base_Serv4ItemStatus s WITH(UPDLOCK,HOLDLOCK)
+                        WHERE s.DefStatusId=d.Id AND s.IsDeleted=0)
+                OR EXISTS (SELECT 1 FROM dbo.tb_Order_BaseInfo o
+                    WHERE o.IsDeleted=0 AND (d.ServKindId IS NULL OR o.ServKindId=d.ServKindId)
+                      AND (d.ServTypeId IS NULL OR o.ServTypeId=d.ServTypeId)
+                      AND ((d.ObjectType=1 AND d.Statusi=CASE WHEN d.StatusLevel=1 THEN o.Statusi ELSE o.Status1 END)
+                        OR (d.ObjectType=2 AND EXISTS (SELECT 1 FROM dbo.tb_OdrHy_Container c
+                            WHERE c.OrderId=o.Id AND c.IsDeleted=0 AND c.Statusi=d.Statusi)))))
+            """;
+        var id = cmd.CreateParameter();
+        id.ParameterName = "@id";
+        id.Value = row.Id;
+        cmd.Parameters.Add(id);
+        if (await cmd.ExecuteScalarAsync() != null)
+            throw new BusinessException("该状态已被服务或订单使用，不能删除或修改状态标识");
+    }
+
+    public async Task SaveAsync(DefStatus row, DbTransaction tx)
+    {
+        if (row.IsDeleted)
+        {
+            row.DeleterId = Current.UserId;
+            row.DeleterNic = Current.UserNic;
+            row.DeleteTime = DateTime.UtcNow;
+        }
+        else
+        {
+            row.UpdaterId = Current.UserId;
+            row.UpdaterNic = Current.UserNic;
+            row.UpdateTime = DateTime.UtcNow;
+        }
+        if (await Fsql.Update<DefStatus>().WithTransaction(tx).SetSource(row)
+            .Where(x => !x.IsDeleted).ExecuteAffrowsAsync() != 1)
+            throw new BusinessException("订单状态已变更，请刷新后重试");
+    }
+
+    public async Task<(long total, List<DefStatus> items)> PageAsync(int page, int size, string? keyword, byte? statusLevel, CancellationToken ct = default)
+    {
+        var select = Repo.Select.Where(x => !x.IsDeleted);
+        if (statusLevel is byte level)
+            select = select.Where(x => x.StatusLevel == level);
+        var kw = KeywordQueryExtensions.Normalize(keyword);
+        if (kw != null)
+        {
+            select = select.Where("(CHARINDEX(@kw,Statuss)>0 OR CHARINDEX(@kw,Remark)>0 OR CHARINDEX(@kw,CONVERT(varchar(12),Statusi))>0 OR "
+                + DataNameStore.Bzss.Matches() + ")", new { kw });
+        }
+        var total = await select.CountAsync(ct);
+        // 按排序号升序。相同排序号再按编号稳定分页。
+        var items = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);
+        return (total, items);
+    }
+
+}

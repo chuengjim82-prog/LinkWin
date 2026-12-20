@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
 import {
   Alert,
@@ -44,6 +45,7 @@ export default function Command({
   close: () => void
   saved: (id: number) => void
 }) {
+  const { ui } = useLanguage()
   const { action: a, row, box, doc } = edit
   const [form] = Form.useForm()
   const [busy, setBusy] = useState(false)
@@ -120,7 +122,7 @@ export default function Command({
         <Select
           allowClear
           showSearch={{ optionFilterProp: 'label' }}
-          placeholder="请选择"
+          placeholder={ui('Form.Select')}
           options={rows.map((r) => ({
             ...option(r),
             disabled:
@@ -251,7 +253,12 @@ export default function Command({
       {a === 'portReturn' && (
         <Alert type="warning" title="请核对退港费用。确认后将异常终止此柜。" />
       )}
-      {!entries.length && <p>确认{actions[a]}？</p>}
+      {!entries.length && (
+        <p>
+          {ui('Button.ConfirmAction')}
+          {actions[a]}？
+        </p>
+      )}
       <Form
         form={form}
         layout="vertical"

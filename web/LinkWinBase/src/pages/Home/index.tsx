@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { lazy, Suspense } from 'react'
 import { useApp } from '@/store/AppContext'
 import { useNavigate } from 'react-router-dom'
@@ -13,6 +14,7 @@ function links(menu: MenuNode): MenuNode[] {
 }
 
 export default function Home() {
+  const { menuLabel, t } = useLanguage()
   const { user, menus } = useApp()
   const navigate = useNavigate()
   usePageTitle('首页')
@@ -24,12 +26,15 @@ export default function Home() {
     )
   }
   return (
-    <section aria-label="首页" className={styles.page}>
+    <section aria-label={t('Common.Menu', 'home', '首页')} className={styles.page}>
       <header className={styles.banner}>
         <img width="48" height="48" src={appEmblem} alt="" />
         <div>
-          <p>{appName}</p>
-          <h1>欢迎，{user?.nickName || user?.userName || ''}</h1>
+          <p>{t('Common.Menu', 'AppTitle', appName)}</p>
+          <h1>
+            {t('Common.Menu', 'Welcome', '欢迎，')}
+            {user?.nickName || user?.userName || ''}
+          </h1>
         </div>
       </header>
       <div className={styles.groups}>
@@ -38,10 +43,10 @@ export default function Home() {
           if (!items.length) return null
           return (
             <section key={menu.id} className={styles.group}>
-              {menu.children.length > 0 && <h2>{menu.menuName}</h2>}
+              {menu.children.length > 0 && <h2>{menuLabel(menu)}</h2>}
               {items.map((item) => (
                 <button type="button" key={item.id} onClick={() => void navigate(item.menuUrl)}>
-                  {item.menuName}
+                  {menuLabel(item)}
                   <span aria-hidden="true">→</span>
                 </button>
               ))}

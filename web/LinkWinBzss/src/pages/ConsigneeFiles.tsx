@@ -1,3 +1,5 @@
+import useFileError from '@/i18n/useFileError'
+import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
 import { Button, Modal, Popconfirm, Tooltip, message } from 'antd'
 import { DeleteOutlined, UploadOutlined } from '@ant-design/icons'
@@ -13,7 +15,8 @@ import { UploadConfirmDialog } from '@/components/UploadConfirmDialog'
 import { readSession } from '@/session'
 import styles from './ResourcePage.module.css'
 
-const fileKinds = ['ConsigneeCR', 'VATCertificate', 'NationalAddress', 'ConsigneeLOA']
+const fileKinds = ['ConsigneeCR', 'VATCertificate', 'NationalAddress', 'ConsigneeLOA'] as const
+const rank = (code?: string | null) => fileKinds.findIndex((item) => item === code)
 const imageExtensions = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'])
 
 type Preview = { url: string; kind: 'image' | 'pdf'; name: string }
@@ -53,13 +56,22 @@ export function ConsigneeFiles({
   files: ConsigneeFile[]
   onChanged: () => void
 }) {
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
+  const fileError = useFileError()
+  function fileLabel(code?: string | null) {
+    const key = fileKinds.find((item) => item === code)
+    return key ? text(`Consignee.${key}`) : code || text('Consignee.File')
+  }
   const [target, setTarget] = useState<ConsigneeFile | null>(null)
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState(0)
   const [preview, setPreview] = useState<Preview | null>(null)
   const ordered = [...files].sort((a, b) => {
-    const left = fileKinds.indexOf(a.attnType ?? '')
-    const right = fileKinds.indexOf(b.attnType ?? '')
+    const left = rank(a.attnType)
+    const right = rank(b.attnType)
     return (left < 0 ? fileKinds.length : left) - (right < 0 ? fileKinds.length : right)
   })
 
@@ -94,14 +106,14 @@ export function ConsigneeFiles({
         try {
           await deleteFormFile(previousId, readSession()?.nickName || readSession()?.userName || '')
         } catch {
-          message.warning('新文件已保存，旧文件未能删除')
+          message.warning(text('Consignee.CleanupFailed'))
         }
       }
-      message.success(previousId > 0 ? '文件已更新' : '文件上传成功')
+      message.success(previousId > 0 ? ui('Message.FileUpdated') : ui('Message.Uploaded'))
       setTarget(null)
       onChanged()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '上传失败')
+      message.error(fileError(error, ui('Message.UploadFailed')))
     } finally {
       setUploading(false)
       setProgress(0)
@@ -121,10 +133,10 @@ export function ConsigneeFiles({
         method: 'PUT',
         body: JSON.stringify({ formFileId: 0, fileNameO: '', fileNameN: '' })
       })
-      message.success('文件已删除')
+      message.success(ui('Message.FileDeleted'))
       onChanged()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '删除失败')
+      message.error(fileError(error, ui('Message.DeleteFailed')))
     }
   }
 
@@ -138,10 +150,10 @@ export function ConsigneeFiles({
   async function openFile(file: ConsigneeFile) {
     const fileId = file.formFileId
     if (!fileId || fileId <= 0) return
-    const hide = message.loading('正在打开文件', 0)
+    const hide = message.loading(text('Consignee.Opening'), 0)
     try {
       const { blob, contentType } = await fetchFormFileContent(fileId)
-      const name = file.fileNameO?.trim() || file.attnType || '文件'
+      const name = file.fileNameO?.trim() || file.attnType || text('Consignee.File')
       const kind = previewKind(name, contentType)
       if (!kind) {
         downloadBlob(blob, name)
@@ -153,7 +165,7 @@ export function ConsigneeFiles({
         return { url, kind, name }
       })
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '无法打开文件')
+      message.error(fileError(error, text('Consignee.OpenFailed')))
     } finally {
       hide()
     }
@@ -165,22 +177,39 @@ export function ConsigneeFiles({
     <>
       <div className={styles.fileList} onClick={(event) => event.stopPropagation()}>
         {ordered.map((file) => {
-          const name = file.attnType || ''
+          const name = fileLabel(file.attnType)
+          const upload = text('Consignee.UploadFile', { name })
+          const replace = text('Consignee.ReplaceFile', { name })
+          const removeLabel = text('Consignee.DeleteFile', { name })
           const stored = file.formFileId != null && file.formFileId > 0
           return (
             <div key={file.id} className={styles.fileRow}>
+              {stored && (
+                <Tooltip title={replace}>
+                  <Button
+                    type="link"
+                    size="small"
+                    className={styles.fileAction}
+                    icon={<UploadOutlined />}
+                    aria-label={replace}
+                    onClick={() => setTarget(file)}
+                  />
+                </Tooltip>
+              )}
               {stored ? (
-                <Popconfirm title={`删除${name}？`} onConfirm={() => remove(file)}>
-                  <Tooltip title="删除文件">
-                    <Button
-                      type="link"
-                      size="small"
-                      danger
-                      className={styles.fileAction}
-                      icon={<DeleteOutlined />}
-                      aria-label={`删除${name}`}
-                    />
-                  </Tooltip>
+                <Popconfirm
+                  title={text('Consignee.ConfirmDeleteFile', { name })}
+                  onConfirm={() => remove(file)}
+                >
+                  <Button
+                    title={removeLabel}
+                    type="link"
+                    size="small"
+                    danger
+                    className={styles.fileAction}
+                    icon={<DeleteOutlined />}
+                    aria-label={removeLabel}
+                  />
                 </Popconfirm>
               ) : (
                 <Button
@@ -188,7 +217,7 @@ export function ConsigneeFiles({
                   size="small"
                   className={styles.fileAction}
                   icon={<UploadOutlined />}
-                  aria-label={`上传${name}`}
+                  aria-label={upload}
                   onClick={() => setTarget(file)}
                 />
               )}
@@ -196,8 +225,8 @@ export function ConsigneeFiles({
                 type="link"
                 size="small"
                 className={stored ? styles.fileLink : styles.fileName}
-                title={stored ? file.fileNameO || name : `上传${name}`}
-                aria-label={stored ? `打开${name}` : `上传${name}`}
+                title={stored ? file.fileNameO || name : upload}
+                aria-label={stored ? text('Consignee.OpenFile', { name }) : upload}
                 onClick={() => (stored ? void openFile(file) : setTarget(file))}
               >
                 {name}
@@ -207,6 +236,14 @@ export function ConsigneeFiles({
         })}
       </div>
       <UploadConfirmDialog
+        title={
+          target
+            ? text(
+                (target.formFileId ?? 0) > 0 ? 'Consignee.ReplaceFile' : 'Consignee.UploadFile',
+                { name: fileLabel(target.attnType) }
+              )
+            : undefined
+        }
         open={target != null}
         uploading={uploading}
         progress={progress}
@@ -217,7 +254,7 @@ export function ConsigneeFiles({
       />
       <Modal
         open={preview != null}
-        title={preview?.name}
+        title={<bdi>{preview?.name}</bdi>}
         footer={null}
         width={preview?.kind === 'pdf' ? 900 : 720}
         centered

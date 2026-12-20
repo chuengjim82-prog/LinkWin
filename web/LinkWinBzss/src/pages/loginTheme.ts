@@ -57,10 +57,6 @@ function createAppearance(palette: LoginPalette) {
         verticalLabelPadding: '0 0 9px',
         itemMarginBottom: 24
       },
-      // 页面圆角会让 16px 的复选框变成圆形，记住密码保持方形。
-      Checkbox: {
-        borderRadiusSM: 2
-      },
       Button: {
         colorPrimary: palette['--login-button'],
         colorPrimaryHover: palette['--login-button-hover'],

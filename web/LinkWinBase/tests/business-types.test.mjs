@@ -105,16 +105,17 @@ test('用户保存区分未修改授权、选中多个系统和取消全部授�
   }
 })
 
-test('城市信息要求英文名、本地名和国家', () => {
+test('城市信息保留多语言名称、本地名和国家', () => {
   const form = bzssForms.cityToForm()
   assert.throws(() => bzssForms.cityToCreate(form), /请填写国家/)
   const created = bzssForms.cityToCreate({
     ...form,
-    nameEn: 'Shanghai',
+    names: { zh: '上海', en: 'Shanghai', ar: 'شنغهاي' },
     nameLc: '上海',
     countryId: '8'
   })
-  assert.equal(created.nameEn, 'Shanghai')
+  assert.equal(created.names.en, 'Shanghai')
+  assert.equal(created.names.ar, 'شنغهاي')
   assert.equal(created.nameLc, '上海')
   assert.equal(created.countryId, 8)
   assert.equal(created.remark, '')

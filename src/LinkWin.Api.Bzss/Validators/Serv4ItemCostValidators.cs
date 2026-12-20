@@ -22,3 +22,14 @@ public sealed class Serv4ItemCostUpdateDtoValidator : AbstractValidator<Serv4Ite
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
+
+public sealed class Serv4ItemCostBatchCreateDtoValidator : AbstractValidator<Serv4ItemCostBatchCreateDto>
+{
+    public Serv4ItemCostBatchCreateDtoValidator()
+    {
+        RuleFor(x => x.ServKindId).GreaterThan(0);
+        RuleFor(x => x.ServItemId).GreaterThan(0);
+        RuleFor(x => x.FeeItemIds).NotEmpty();
+        RuleForEach(x => x.FeeItemIds).GreaterThan(0);
+    }
+}

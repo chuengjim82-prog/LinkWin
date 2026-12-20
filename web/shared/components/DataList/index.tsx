@@ -1,8 +1,8 @@
 import useLanguage from '../../i18n/useLanguage'
-import { useState, useRef } from 'react'
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { useRef } from 'react'
+import SearchBar from '../SearchBar'
 import ListActions from './ListActions'
-import { Button, Empty, Pagination, Spin, Input } from 'antd'
+import { Button, Empty, Pagination, Spin } from 'antd'
 import DataListLayout from '../DataListLayout'
 import useMediaQuery from '../useMediaQuery'
 import { useTableViewport } from '../../hooks/useTableViewport'
@@ -35,7 +35,7 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
     focusReturnRef,
     interactionBlocked = loading || !!error
   } = props
-  const { label: text, base } = useLanguage()
+  const { label: text, ui } = useLanguage()
   const queryRef = useRef<HTMLButtonElement>(null)
   const actions =
     props.actions ??
@@ -83,7 +83,8 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
       filters={
         filters ??
         (onSearch ? (
-          <ListSearch
+          <SearchBar
+            compact
             onSearch={onSearch}
             onCreate={onCreate}
             label={searchLabel ?? ''}
@@ -123,7 +124,7 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
             className={styles.horizontalScroll}
             data-overflow={isOverflowing}
             role="region"
-            aria-label="表格横向滚动"
+            aria-label={ui('Table.Scroll')}
             tabIndex={isOverflowing ? 0 : -1}
           >
             <div className={styles.horizontalScrollContent} style={{ width: scrollWidth }} />
@@ -144,16 +145,8 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
             disabled={interactionBlocked}
             showTotal={(count, range) =>
               page.compact || mobile
-                ? base === 'ar'
-                  ? 'المجموع ' + count
-                  : base === 'en'
-                    ? count + ' total'
-                    : '共 ' + count + ' 条'
-                : base === 'ar'
-                  ? `${range[0]}–${range[1]} من ${count}`
-                  : base === 'en'
-                    ? `${range[0]}–${range[1]} of ${count}`
-                    : `第 ${range[0]}–${range[1]} 条 / 总共 ${count} 条`
+                ? ui('Table.Total', { count })
+                : ui('Table.Range', { start: range[0], end: range[1], count })
             }
             onChange={(next, size) => page.onChange(size === page.size ? next : 1, size)}
           />
@@ -163,12 +156,12 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
         loading ? (
           <div className={styles.loadingMask} role="status" aria-live="polite" tabIndex={-1}>
             <Spin size="large" />
-            <span>正在加载中</span>
+            <span>{ui('Message.Loading')}</span>
           </div>
         ) : error ? (
           <div className={styles.failureMask} role="alert">
             <span>{error}</span>
-            {retry && <Button onClick={retry}>重新加载</Button>}
+            {retry && <Button onClick={retry}>{ui('Button.Reload')}</Button>}
           </div>
         ) : null
       }
@@ -177,63 +170,3 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
 }
 
 export { ListActions }
-function ListSearch({
-  onSearch,
-  onCreate,
-  label,
-  queryRef,
-  loading,
-  createDisabled
-}: {
-  onSearch: (keyword: string) => void
-  onCreate: (() => void) | undefined
-  label: string
-  queryRef: React.RefObject<HTMLButtonElement | null>
-  loading: boolean
-  createDisabled: boolean
-}) {
-  const { label: text, base } = useLanguage()
-  const [draft, setDraft] = useState('')
-  return (
-    <form
-      className={styles.search}
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (!loading) onSearch(draft.trim())
-      }}
-    >
-      <Input
-        allowClear
-        aria-label={label + '关键字'}
-        placeholder={base === 'zh' ? (label ? '搜索' + label : '请输入关键字') : text('Search')}
-        value={draft}
-        onChange={(event) => {
-          const next = event.target.value
-          setDraft(next)
-          if (!next) onSearch('')
-        }}
-      />
-      <Button
-        ref={queryRef}
-        disabled={loading}
-        data-action="query"
-        htmlType="submit"
-        aria-label={text('Search') + label}
-        title={text('Search')}
-        icon={<SearchOutlined />}
-      />
-      {onCreate && (
-        <Button
-          type="primary"
-          data-action="create"
-          disabled={createDisabled}
-          onClick={onCreate}
-          aria-label={label ? text('Create') + label : undefined}
-          icon={<PlusOutlined aria-hidden />}
-        >
-          {text('Create')}
-        </Button>
-      )}
-    </form>
-  )
-}

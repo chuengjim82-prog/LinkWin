@@ -12,7 +12,7 @@ test('通用列表打开编辑表单并提交多行备注', async ({ page }) => 
       if (url.pathname.endsWith('/menus')) data = []
       if (url.pathname.endsWith('/currency'))
         data = {
-          items: [{ id: 1, code: 'USD', name: '美元', symbol: '$', remark: '初始' }],
+          items: [{ id: 1, code: 'USD', names: { zh: '美元' }, symbol: '$', remark: '初始' }],
           total: 1
         }
       if (req.method() === 'PUT') {
@@ -25,7 +25,9 @@ test('通用列表打开编辑表单并提交多行备注', async ({ page }) => 
   await page.goto('/#/base/currency')
   await page.getByRole('button', { name: '编辑', exact: true }).click()
   const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('input[lang=zh]')).toHaveValue('美元')
   await dialog.locator('textarea').fill('第一行\n第二行')
-  await dialog.locator('.ant-modal-footer .ant-btn-primary').click()
+  await dialog.locator('.ant-drawer-footer .ant-btn-primary').click()
+  await expect.poll(() => saved?.names?.zh).toBe('美元')
   await expect.poll(() => saved?.remark).toBe('第一行\n第二行')
 })

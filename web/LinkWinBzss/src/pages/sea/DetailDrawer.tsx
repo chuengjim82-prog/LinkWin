@@ -1,5 +1,7 @@
+import PageDrawer from '@shared/components/PageDrawer'
+import useLanguage from '@shared/i18n/useLanguage'
 import { useState, type ReactNode } from 'react'
-import { Button, Descriptions, Drawer, Empty, Space, Table, Tabs, Tag, message } from 'antd'
+import { Button, Descriptions, Empty, Space, Table, Tabs, Tag, message } from 'antd'
 import { fetchFormFileContent } from '@/api/formFile'
 import {
   actions,
@@ -8,9 +10,9 @@ import {
   fields,
   isDelivery,
   labels,
-  management,
+  statusName,
+  statusDef,
   orderActions,
-  stages,
   type Detail,
   type Options,
   type Row
@@ -98,10 +100,11 @@ export default function DetailDrawer({
   hidden: boolean
   focus?: number
 }) {
+  const { ui } = useLanguage()
   const h = d.header
   const stage = Number(h.Status1)
   const status = Number(h.Statusi)
-  const open = [0, 40].includes(status) || (status === 30 && stage === 0)
+  const open = [10, 40].includes(status) || (status === 30 && stage === 0)
   const active = status === 30 && [30, 40, 50].includes(stage)
   const [tab, setTab] = useState(
     focus || active
@@ -184,7 +187,7 @@ export default function DetailDrawer({
           ...(ops
             ? [
                 {
-                  title: '操作',
+                  title: ui('Button.Actions'),
                   key: 'ops',
                   fixed: 'end' as const,
                   render: (_: unknown, r: Row) => <Space wrap>{ops(r)}</Space>
@@ -351,7 +354,7 @@ export default function DetailDrawer({
             (r) =>
               r.OssFileId && (
                 <Button size="small" onClick={() => download(r)}>
-                  下载
+                  {ui('Button.Download')}
                 </Button>
               )
           )}
@@ -393,15 +396,21 @@ export default function DetailDrawer({
     }
   ]
   return (
-    <Drawer
+    <PageDrawer
       open={!hidden}
       size="min(1180px, 98vw)"
       onClose={close}
       title={
         <Space wrap>
           {h.OrderNo}
-          <Tag color="blue">{management[status]}</Tag>
-          {[30, 90].includes(status) && <Tag>{stages[stage]}</Tag>}
+          <Tag color={statusDef(o, 'OrderStatus', status)?.DisColor}>
+            {statusName(o, 'OrderStatus', status)}
+          </Tag>
+          {status === 30 && [20, 30, 40].includes(stage) && (
+            <Tag color={statusDef(o, 'OrderStage', stage, h.ServTypeId)?.DisColor}>
+              {statusName(o, 'OrderStage', stage, h.ServTypeId)}
+            </Tag>
+          )}
         </Space>
       }
     >
@@ -418,6 +427,6 @@ export default function DetailDrawer({
         </Space>
       </div>
       <Tabs activeKey={tab} onChange={setTab} items={sections} />
-    </Drawer>
+    </PageDrawer>
   )
 }

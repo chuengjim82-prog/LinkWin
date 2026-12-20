@@ -1,0 +1,61 @@
+import type { ListColumn } from '@shared/components/DataList'
+import type { Supplier } from './useSuppliers'
+import type { ResourceDef } from '@/resources'
+import useLanguage from '@shared/i18n/useLanguage'
+import { partnerNames } from '@/components/partnerNames'
+import { Tag } from 'antd'
+import styles from '../ResourcePage.module.css'
+
+export function useColumns(
+  resource: ResourceDef,
+  country: (row: Supplier) => string,
+  category: (row: Supplier) => string
+): ListColumn<Supplier>[] {
+  const { base, ui, reference } = useLanguage()
+  const title = (key: string) => resource.columns.find((c) => c.dataIndex === key)?.title ?? key
+  function column(
+    key: keyof Supplier,
+    width: number,
+    render: ListColumn<Supplier>['render'] = (r) => r[key] ?? '—'
+  ): ListColumn<Supplier> {
+    return { key, title: title(key), width, render }
+  }
+  return [
+    column('code', 115),
+    {
+      key: 'partnerName',
+      title: reference.text('Supplier.Name'),
+      width: 260,
+      render: (row) => {
+        const [primary, ...others] = partnerNames(row, base)
+        return primary ? (
+          <div className={styles.partnerName}>
+            <bdi>{primary}</bdi>
+            {others.length > 0 && (
+              <small>
+                {others.map((name) => (
+                  <bdi key={name}>{name}</bdi>
+                ))}
+              </small>
+            )}
+          </div>
+        ) : (
+          '—'
+        )
+      }
+    },
+    column('countryId', 200, country),
+    column('suppType', 140, category),
+    column('sortIndex', 82),
+    column('contact', 140),
+    column('phone', 150),
+    column('webUrl', 180),
+    column('address', 220),
+    column('isActived', 105, (row) => (
+      <Tag color={row.isActived ? 'green' : undefined}>
+        {ui(row.isActived ? 'Form.Enabled' : 'Form.Disabled')}
+      </Tag>
+    )),
+    column('remark', 180)
+  ]
+}

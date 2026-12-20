@@ -12,26 +12,29 @@ import styles from '@shared/layouts/BasicLayout.module.css'
 import type { MenuNode } from '@/types/auth'
 import { redirectUnauthenticated } from '@/auth/loginRedirect'
 import useMediaQuery from '@/components/useMediaQuery'
-import { appEmblem, appName } from '@/branding'
+import { appEmblem, appName, MenuCodeContext } from '@/branding'
 
 const { Sider, Content } = Layout
 
 type MenuItemResult = NonNullable<MenuProps['items']>[number]
 
-function toMenuItem(node: MenuNode): MenuItemResult {
+function toMenuItem(
+  node: MenuNode,
+  menuLabel: ReturnType<typeof useLanguage>['menuLabel']
+): MenuItemResult {
   const icon = menuIcon(node.menuIcon)
   if (node.children?.length) {
     return {
       key: node.menuUrl || `dir-${node.id}`,
       icon,
-      label: node.menuName,
-      children: node.children.map(toMenuItem)
+      label: menuLabel(node),
+      children: node.children.map((child) => toMenuItem(child, menuLabel))
     }
   }
   return {
     key: node.menuUrl || `item-${node.id}`,
     icon,
-    label: node.menuName
+    label: menuLabel(node)
   }
 }
 
@@ -60,7 +63,8 @@ export default function BasicLayout() {
 }
 
 function SessionLayout() {
-  const { rtl } = useLanguage()
+  const { rtl, t, menuLabel } = useLanguage()
+  const appTitle = t('Common.Menu', 'AppTitle', appName)
   const {
     isLoggedIn,
     menus,
@@ -149,7 +153,7 @@ function SessionLayout() {
           closeNavigation()
         }
       }}
-      items={menus.map(toMenuItem)}
+      items={menus.map((node) => toMenuItem(node, menuLabel))}
     />
   )
 
@@ -167,10 +171,10 @@ function SessionLayout() {
             <Link
               className={styles.siderBrand}
               to="/home"
-              aria-label={collapsed ? appName : undefined}
+              aria-label={collapsed ? appTitle : undefined}
             >
               <img src={appEmblem} alt="" />
-              <span>{appName}</span>
+              <span>{appTitle}</span>
             </Link>
             {navigation}
           </Sider>
@@ -186,7 +190,7 @@ function SessionLayout() {
               setCollapsed((value) => !value)
             }}
             breadcrumb={
-              chain.length > 1 ? chain.map((node) => ({ title: node.menuName })) : undefined
+              chain.length > 1 ? chain.map((node) => ({ title: menuLabel(node) })) : undefined
             }
           />
           <Content
@@ -197,14 +201,16 @@ function SessionLayout() {
               <Suspense
                 fallback={<Spin size="large" style={{ display: 'block', margin: '100px auto' }} />}
               >
-                <Outlet />
+                <MenuCodeContext.Provider value={chain.at(-1)?.menuCode}>
+                  <Outlet />
+                </MenuCodeContext.Provider>
               </Suspense>
             </PageErrorBoundary>
           </Content>
         </Layout>
       </Layout>
       <Drawer
-        title={appName}
+        title={appTitle}
         placement={rtl ? 'right' : 'left'}
         size="min(288px, calc(100vw - 32px))"
         open={isMobile && mobileNavigation.open}

@@ -1,16 +1,17 @@
-import { useEffect } from 'react'
+import { createContext, useContext } from 'react'
+import useLanguage from '@shared/i18n/useLanguage'
+import useDocumentTitle from '@shared/i18n/useDocumentTitle'
 import emblem from '@/assets/lw-mark.svg'
 
 export const appName = '管理工作台'
-export const appsCode = 'BASE'
 export const appEmblem = emblem
 
-/** 路由离开后先回到应用标题，避免异步页面加载期间残留上一页名称。 */
-export function usePageTitle(title: string) {
-  useEffect(() => {
-    document.title = `${title} · ${appName}`
-    return () => {
-      document.title = appName
-    }
-  }, [title])
+export const MenuCodeContext = createContext<string | undefined>(undefined)
+
+export function usePageTitle(fallback: string) {
+  const code = useContext(MenuCodeContext)
+  const { t } = useLanguage()
+  const title = code ? t('Common.Menu', code, fallback) : fallback
+  useDocumentTitle(title, t('Common.Menu', 'AppTitle', appName))
+  return title
 }

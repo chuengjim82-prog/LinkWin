@@ -9,6 +9,19 @@ namespace LinkWin.Serv.Bzss.Base;
 
 public partial class Serv4ItemCostService : IServ4ItemCostService
 {
+    public async Task<int[]> CreateBatchAsync(Serv4ItemCostBatchCreateDto dto)
+    {
+        var ids = dto.FeeItemIds;
+        if (dto.ServKindId <= 0 || dto.ServItemId <= 0 || ids is not { Length: > 0 }
+            || ids.Any(id => id <= 0) || ids.Distinct().Count() != ids.Length)
+            throw new BusinessException("请选择有效的基础服务和不重复的费用项目");
+
+        var rows = await _repo.InsertBatchAsync(dto.ServKindId, dto.ServItemId, dto.PayType, ids);
+        foreach (var row in rows)
+            AuditChanges.Record(null, row);
+        return rows.Select(row => row.Id).ToArray();
+    }
+
     private readonly IServ4ItemCostRepository _repo;
 
     public Serv4ItemCostService(IServ4ItemCostRepository repo)

@@ -1,4 +1,6 @@
-import useFeeName, { type FeeItem } from '@/components/useFeeName'
+import BjFeeFields, { BjCharges } from '@/components/BjFeeFields'
+import BjFeePicker from '@/components/BjFeePicker'
+import type { FeeChoice, FeeScope } from '@/components/useQuoteFees'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import { useState } from 'react'
 import { Form, Input, InputNumber, Select, Switch } from 'antd'
@@ -7,8 +9,8 @@ import editor from '@shared/components/EditorDrawer.module.css'
 import view from './CgBjTemplatePage.module.css'
 
 export type ItemValues = {
-  servNameId?: number
-  feeItemId?: number
+  servNameId: number
+  feeItemId: number
   isPayOn: boolean
   begQty: number
   endQty: number
@@ -20,7 +22,10 @@ export type ItemValues = {
   remark?: string
 }
 
-const emptyItem: ItemValues = {
+type Values = ItemValues & {
+  charges: Record<string, { unit: string; price: number }>
+}
+const emptyItem = {
   isPayOn: false,
   begQty: 0,
   endQty: 0,
@@ -33,9 +38,14 @@ const emptyItem: ItemValues = {
 }
 
 type Option = { id: number; displayName: string }
-type Options = { productOptions: Option[]; fees: FeeItem[] }
-function BjItemFields({ productOptions, fees }: Options) {
-  const { feeOption } = useFeeName()
+type Options = FeeScope & { productOptions: Option[] }
+function BjItemFields({
+  productOptions,
+  current,
+  selected,
+  onChange,
+  ...scope
+}: Options & { current: number | undefined; selected: FeeChoice[]; onChange: () => void }) {
   return (
     <>
       <Form.Item
@@ -50,37 +60,35 @@ function BjItemFields({ productOptions, fees }: Options) {
           optionFilterProp="label"
         />
       </Form.Item>
-      <Form.Item
-        label="费用项目"
-        name="feeItemId"
-        rules={[{ required: true, message: '请选择费用项目' }]}
-      >
-        <Select
-          placeholder="请选择费用项目"
-          options={fees.map(feeOption)}
-          showSearch={{ optionFilterProp: 'searchText' }}
-        />
-      </Form.Item>
+      {current ? (
+        <BjFeeFields {...scope} current={current} />
+      ) : (
+        <BjCharges selected={selected} onChange={onChange} />
+      )}
       <Form.Item className={editor.toggle} label="代缴" name="isPayOn" valuePropName="checked">
         <Switch checkedChildren="是" unCheckedChildren="否" />
       </Form.Item>
       <h2 className={view.group}>计价与税费</h2>
-      <Form.Item
-        label="单位"
-        name="unit"
-        rules={[{ required: true, whitespace: true, message: '请输入单位' }]}
-      >
-        <Input maxLength={50} placeholder="例如：票、车、箱" />
-      </Form.Item>
+      {current && (
+        <Form.Item
+          label="单位"
+          name="unit"
+          rules={[{ required: true, whitespace: true, message: '请输入单位' }]}
+        >
+          <Input maxLength={50} placeholder="例如：票、车、箱" />
+        </Form.Item>
+      )}
       <Form.Item label="数量从" name="begQty" rules={[{ required: true, message: '请填写数量从' }]}>
         <InputNumber style={{ width: '100%' }} inputMode="numeric" precision={0} />
       </Form.Item>
       <Form.Item label="数量至" name="endQty" rules={[{ required: true, message: '请填写数量至' }]}>
         <InputNumber style={{ width: '100%' }} inputMode="numeric" precision={0} />
       </Form.Item>
-      <Form.Item label="单价" name="price" rules={[{ required: true, message: '请填写单价' }]}>
-        <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
-      </Form.Item>
+      {current && (
+        <Form.Item label="单价" name="price" rules={[{ required: true, message: '请填写单价' }]}>
+          <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
+        </Form.Item>
+      )}
       <Form.Item label="币种" name="currency" rules={[{ required: true, message: '请填写币种' }]}>
         <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
       </Form.Item>
@@ -109,7 +117,7 @@ type Props = Options & {
   name: string
   saving: boolean
   continuing: boolean
-  onFinish: (values: ItemValues, keepAdding: boolean) => Promise<void>
+  onFinish: (values: ItemValues[], keepAdding: boolean) => Promise<void>
 }
 
 export function BjItemSheet({
@@ -123,7 +131,20 @@ export function BjItemSheet({
   ...options
 }: Props) {
   const [keepAdding, setKeepAdding] = useState(continuing)
-  const [form] = Form.useForm<ItemValues>()
+  const [selected, setSelected] = useState<FeeChoice[]>([])
+  const [picking, setPicking] = useState(!row)
+  const picker = picking && (
+    <BjFeePicker
+      scope={options}
+      selected={selected}
+      onCancel={() => (selected.length ? setPicking(false) : back())}
+      onConfirm={(items) => {
+        setSelected(items)
+        setPicking(false)
+      }}
+    />
+  )
+  if (!row && !selected.length) return picker
   const formId = 'quote-item-form'
   return (
     <EditorDrawer
@@ -135,23 +156,37 @@ export function BjItemSheet({
       }
       formId={formId}
     >
-      <Form<ItemValues>
-        form={form}
+      <Form<Values>
         id={formId}
         className={editor.fields}
         layout="vertical"
         initialValues={row ?? emptyItem}
         disabled={saving}
         scrollToFirstError={{ focus: true, block: 'center' }}
-        onFinish={(values) => onFinish(values, keepAdding)}
+        onFinish={({ charges, ...common }) => {
+          const lines = row
+            ? [common]
+            : selected.map(({ value: feeItemId }) => ({
+                ...common,
+                feeItemId,
+                ...charges[String(feeItemId)]
+              }))
+          void onFinish(lines, keepAdding)
+        }}
       >
         <div className={view.source}>
           <span>{kindName}</span>
           <strong>{name}</strong>
         </div>
         <h2 className={view.group}>服务与费用</h2>
-        <BjItemFields {...options} />
+        <BjItemFields
+          {...options}
+          current={row?.feeItemId}
+          selected={selected}
+          onChange={() => setPicking(true)}
+        />
       </Form>
+      {picker}
     </EditorDrawer>
   )
 }

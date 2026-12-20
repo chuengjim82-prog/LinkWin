@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('系统参数按应用筛选、内置保护和普通参数增删', async ({ page }) => {
+test('系统参数查询栏单行铺满、内置保护和普通参数增删', async ({ page }) => {
   const rows = [
     {
       id: 1,
@@ -45,18 +45,37 @@ test('系统参数按应用筛选、内置保护和普通参数增删', async ({
           1
         )
       else {
-        const app = url.searchParams.get('appsId')
-        const items = rows.filter((r) => app === null || String(r.appsId) === app)
+        const keyword = url.searchParams.get('keyword') || ''
+        const items = rows.filter((r) => r.paramName.includes(keyword))
         data = { items, total: items.length }
       }
     }
     await route.fulfill({ json: { code: 0, data } })
   })
   await page.goto('/#/basc/parameters')
-  const dialog = page.getByRole('dialog')
+  const dialog = page.locator('.ant-drawer').getByRole('dialog')
   const del = page.getByRole('button', { name: '删除参数' })
   await expect(del).toBeDisabled({ timeout: 20000 })
+  const bar = page.locator('form').filter({ has: page.locator('[data-action="query"]') })
+  await expect(bar.getByRole('combobox')).toHaveCount(0)
+  await expect
+    .poll(() =>
+      bar.evaluate((form) => {
+        const input = form.querySelector('.ant-input-affix-wrapper').getBoundingClientRect()
+        const buttons = [...form.querySelectorAll('button.ant-btn')].map((b) =>
+          b.getBoundingClientRect()
+        )
+        return (
+          buttons.length === 3 &&
+          form.scrollWidth <= form.clientWidth + 1 &&
+          buttons.every((b) => Math.abs(b.top - input.top) < 2) &&
+          Math.abs(buttons[0].left - input.right) <= 14
+        )
+      })
+    )
+    .toBe(true)
   await page.getByRole('button', { name: '编辑参数' }).click()
+  await expect(dialog.getByText('编辑参数')).toBeVisible()
   await expect(dialog.getByLabel('参数编码')).toBeDisabled()
   await expect(dialog.getByRole('switch')).toBeDisabled()
   await dialog.getByLabel('参数值').fill('30')
@@ -68,17 +87,26 @@ test('系统参数按应用筛选、内置保护和普通参数增删', async ({
     paramCode: 'PageSize',
     isSysParam: true
   })
-  await page.getByRole('combobox', { name: '筛选所属应用' }).click()
-  await page.locator('.ant-select-item-option').filter({ hasText: '业务系统' }).click()
+  await bar.getByRole('textbox').fill('业务分页')
+  await bar.locator('[data-action="query"]').click()
   await expect(del).toHaveCount(0)
+  await bar.getByRole('button', { name: /重\s*置/ }).click()
+  await expect(del).toBeDisabled()
   await page.getByRole('button', { name: /^新\s*增$/ }).click()
+  await expect(dialog.getByText('新增参数')).toBeVisible()
+  await dialog.getByRole('combobox').click()
+  await page.locator('.ant-select-item-option').filter({ hasText: '业务系统' }).click()
+  await dialog.getByRole('checkbox').check()
   await dialog.getByLabel('参数编码').fill('PageSize')
   await dialog.getByLabel('参数名称').fill('业务分页')
   await dialog.getByRole('button', { name: /保\s*存/ }).click()
   await expect(page.getByText('业务分页', { exact: true })).toBeVisible()
+  await expect(dialog.getByLabel('参数编码')).toHaveValue('')
+  await dialog.getByRole('button', { name: /取\s*消/ }).click()
+  await expect(dialog).toHaveCount(0)
   expect(rows[1]).toMatchObject({ appsId: 2, isSysParam: false, sortIndex: 0 })
-  await del.click()
+  await del.last().click()
   await page.locator('.ant-popconfirm .ant-btn-primary').click()
-  await expect(del).toHaveCount(0)
+  await expect(del).toHaveCount(1)
   expect(rows).toHaveLength(1)
 })

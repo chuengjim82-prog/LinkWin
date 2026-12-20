@@ -100,13 +100,13 @@ export const resources: ResourceDef[] = [
     apiRoot: '/base/api',
     columns: [
       { dataIndex: 'code', title: '代码' },
-      { dataIndex: 'name', title: '名称' },
+      { dataIndex: 'names', title: '名称' },
       { dataIndex: 'symbol', title: '符号' },
       { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
       { name: 'code', label: '代码', type: 'text', required: true },
-      { name: 'name', label: '名称', type: 'text', required: true },
+      { name: 'names', label: '名称', type: 'text', control: 'multiLang', required: true },
       { name: 'symbol', label: '符号', type: 'text', required: true },
       { name: 'remark', label: '备注', type: 'textarea' }
     ]
@@ -153,8 +153,7 @@ export const resources: ResourceDef[] = [
     columns: [
       { dataIndex: 'code2', title: '二字码' },
       { dataIndex: 'code3', title: '三字码' },
-      { dataIndex: 'cnName', title: '中文名' },
-      { dataIndex: 'enName', title: '英文名' },
+      { dataIndex: 'names', title: '名称' },
       { dataIndex: 'currency', title: '币种' },
       { dataIndex: 'timeZone', title: '时区' },
       { dataIndex: 'remark', title: '备注' }
@@ -162,8 +161,7 @@ export const resources: ResourceDef[] = [
     fields: [
       { name: 'code2', label: '二字码', type: 'text', required: true },
       { name: 'code3', label: '三字码', type: 'text', required: true },
-      { name: 'cnName', label: '中文名', type: 'text', required: true },
-      { name: 'enName', label: '英文名', type: 'text', required: true },
+      { name: 'names', label: '名称', type: 'text', control: 'multiLang', required: true },
       { name: 'currency', label: '币种', type: 'text', required: true },
       { name: 'timeZone', label: '时区', type: 'number', required: true },
       { name: 'remark', label: '备注', type: 'textarea' }
@@ -175,14 +173,14 @@ export const resources: ResourceDef[] = [
     path: '/base/city',
     apiRoot: '/base/api',
     columns: [
-      { dataIndex: 'nameEn', title: '英文名' },
+      { dataIndex: 'names', title: '名称' },
       { dataIndex: 'nameLc', title: '本地名' },
       { dataIndex: 'countryId', title: '国家' },
       { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
-      { name: 'nameEn', label: '英文名', type: 'text', required: true },
-      { name: 'nameLc', label: '本地名', type: 'text', required: true },
+      { name: 'names', label: '名称', type: 'text', control: 'multiLang', required: true },
+      { name: 'nameLc', label: '本地名', type: 'text' },
       { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
       { name: 'remark', label: '备注', type: 'textarea' }
     ]
@@ -240,9 +238,6 @@ export const resources: ResourceDef[] = [
       { name: 'names', label: '项目名称', type: 'text', control: 'multiLang', required: true },
       { name: 'feeUnitId', label: '费用单位', type: 'number', control: 'lookup', required: true },
       { name: 'suppType', label: '收费对象', type: 'text', control: 'suppType' },
-      { name: 'isReimb', label: '实报实销', type: 'bool', defaultValue: false },
-      { name: 'isSale', label: '销售', type: 'bool', defaultValue: false },
-      { name: 'isBuy', label: '采购', type: 'bool', defaultValue: false },
       {
         name: 'sortIndex',
         label: '排序',
@@ -251,6 +246,9 @@ export const resources: ResourceDef[] = [
         defaultValue: 0,
         integer: true
       },
+      { name: 'isReimb', label: '实报实销', type: 'bool', defaultValue: false },
+      { name: 'isSale', label: '销售', type: 'bool', defaultValue: false },
+      { name: 'isBuy', label: '采购', type: 'bool', defaultValue: false },
       { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
       { name: 'remark', label: '备注', type: 'textarea' }
     ]
@@ -277,44 +275,8 @@ export const resources: ResourceDef[] = [
       },
       { name: 'feeItemId', label: '费用项目', type: 'number', control: 'feeItem', required: true },
       { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
-      { name: 'payType', label: '缴费类型', type: 'number', required: true },
+      { name: 'payType', label: '缴费类型', type: 'number', control: 'lookup', required: true },
       { name: 'isNecessary', label: '是否必缴', type: 'bool', defaultValue: false },
-      { name: 'remark', label: '备注', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'customers',
-    title: '客户信息',
-    path: '/base/customer',
-    apiRoot: '/bzss/api',
-    columns: [
-      { dataIndex: 'code', title: '编码' },
-      { dataIndex: 'nameCn', title: '中文名' },
-      { dataIndex: 'nameEn', title: '英文名' },
-      { dataIndex: 'countryId', title: '国家' },
-      { dataIndex: 'cityName', title: '城市' },
-      { dataIndex: 'contact', title: '联系人' },
-      { dataIndex: 'phone', title: '电话' },
-      { dataIndex: 'email', title: '邮箱' },
-      { dataIndex: 'address', title: '地址' },
-      { dataIndex: 'saleManId', title: '业务员' },
-      { dataIndex: 'mercherId', title: '跟单员' },
-      { dataIndex: 'isActived', title: '启用' },
-      { dataIndex: 'remark', title: '备注' }
-    ],
-    fields: [
-      { name: 'code', label: '编码', type: 'text', required: true },
-      { name: 'nameCn', label: '中文名', type: 'text', required: true },
-      { name: 'nameEn', label: '英文名', type: 'text', required: true },
-      { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
-      { name: 'cityName', label: '城市', type: 'text', control: 'city' },
-      { name: 'contact', label: '联系人', type: 'text' },
-      { name: 'phone', label: '电话', type: 'text' },
-      { name: 'email', label: '邮箱', type: 'text' },
-      { name: 'address', label: '地址', type: 'text' },
-      { name: 'saleManId', label: '业务员', type: 'number', integer: true },
-      { name: 'mercherId', label: '跟单员', type: 'number', integer: true },
-      { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
       { name: 'remark', label: '备注', type: 'textarea' }
     ]
   },
@@ -369,43 +331,7 @@ export const resources: ResourceDef[] = [
       { name: 'custVatNo', label: 'VAT登记号', type: 'text' },
       { name: 'contact', label: '联系人', type: 'text' },
       { name: 'phone', label: '电话', type: 'text' },
-      { name: 'address', label: '地址', type: 'text' },
-      { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
-      { name: 'remark', label: '备注', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'suppliers',
-    title: '供应商信息',
-    path: '/base/supplier',
-    apiRoot: '/bzss/api',
-    columns: [
-      { dataIndex: 'code', title: '编码' },
-      { dataIndex: 'nameEn', title: '英文名' },
-      { dataIndex: 'nameCn', title: '中文名' },
-      { dataIndex: 'nameLc', title: '本地名' },
-      { dataIndex: 'countryId', title: '国家' },
-      { dataIndex: 'suppType', title: '类别' },
-      { dataIndex: 'sortIndex', title: '排序' },
-      { dataIndex: 'contact', title: '联系人' },
-      { dataIndex: 'phone', title: '电话' },
-      { dataIndex: 'webUrl', title: '网址' },
-      { dataIndex: 'address', title: '地址' },
-      { dataIndex: 'isActived', title: '启用' },
-      { dataIndex: 'remark', title: '备注' }
-    ],
-    fields: [
-      { name: 'code', label: '编码', type: 'text', required: true },
-      { name: 'nameEn', label: '英文名', type: 'text', required: true },
-      { name: 'nameCn', label: '中文名', type: 'text', required: true },
-      { name: 'nameLc', label: '本地名', type: 'text', required: true },
-      { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
-      { name: 'suppType', label: '类别', type: 'text', control: 'suppType', required: true },
-      { name: 'sortIndex', label: '排序', type: 'number', integer: true },
-      { name: 'contact', label: '联系人', type: 'text' },
-      { name: 'phone', label: '电话', type: 'text' },
-      { name: 'webUrl', label: '网址', type: 'text' },
-      { name: 'address', label: '地址', type: 'text' },
+      { name: 'address', label: '地址', type: 'textarea' },
       { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
       { name: 'remark', label: '备注', type: 'textarea' }
     ]

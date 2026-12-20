@@ -8,29 +8,35 @@
   color: var(--app-heading);
   overflow-wrap: anywhere;
 }
-.sheet header {
+.drawerHeading,
+.sheet > header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  border-bottom: 1px solid var(--app-divider);
-  padding: 16px 24px;
+  gap: 8px;
 }
-.sheet header button {
-  padding-inline: 6px;
-  color: var(--app-text-secondary);
+.drawerHeading > button + h1,
+.sheet h1 {
+  border-inline-start: 1px solid var(--app-divider);
+  padding-inline-start: 12px;
+}
+.sheet > header {
+  min-height: 48px;
+  border-bottom: 1px solid var(--app-divider);
+  padding-inline: 24px;
 }
 .sheet h1 {
   font-size: 19px;
   font-weight: 600;
   margin: 0;
   line-height: 1.4;
-  border-left: 1px solid var(--app-divider);
-  padding-left: 16px;
 }
 .sheetBody {
   padding: 24px 30px;
 }
 .drawerTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
   margin: 0;
   font-size: 18px;
   font-weight: 600;
@@ -129,16 +135,11 @@
   }
 }
 @media (max-width: 680px) {
-  .sheet header {
-    gap: 8px;
-    padding: 10px 12px;
-  }
-  .sheet header button {
-    height: 40px;
+  .sheet > header {
+    padding-inline: 8px 12px;
   }
   .sheet h1 {
     font-size: 17px;
-    padding-left: 12px;
   }
   .sheetBody {
     padding: 16px;
@@ -198,12 +199,12 @@
   grid-template-columns: 1fr;
 }
 @media (min-width: 681px) {
-  .fields.fields > :global(.ant-form-item) :global(.ant-form-item-row) {
+  .fields:not(.stacked) > :global(.ant-form-item) :global(.ant-form-item-row) {
     display: grid;
     grid-template-columns: 88px minmax(0, 1fr);
     align-items: start;
   }
-  .fields.fields > :global(.ant-form-item) :global(.ant-form-item-label) {
+  .fields:not(.stacked) > :global(.ant-form-item) :global(.ant-form-item-label) {
     padding: 9px 0;
     text-align: start;
   }

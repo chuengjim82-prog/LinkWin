@@ -1,0 +1,16 @@
+.card [data-field='createTime'],
+.card [data-field='updateTime'],
+.card [data-field='bindDomain'] {
+  grid-column: 1/-1;
+}
+.card footer {
+  flex-wrap: wrap;
+}
+.card footer button {
+  padding-inline: 5px;
+  min-height: 40px;
+  gap: 4px;
+}
+.sortInput {
+  width: 100%;
+}

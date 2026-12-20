@@ -1,3 +1,4 @@
 import { createSso } from '../../shared/sso'
 
-export const sso = createSso('BASE', import.meta.env.VITE_API_BASE_URL || '')
+export const appsCode = 'BASE'
+export const sso = createSso(appsCode, import.meta.env.VITE_API_BASE_URL || '')

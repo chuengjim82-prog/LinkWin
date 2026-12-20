@@ -1,32 +1,103 @@
+import type useLanguage from '@shared/i18n/useLanguage'
+import { useLayoutEffect, useState } from 'react'
+import { Tooltip } from 'antd'
 import MultiLangText from '@shared/components/MultiLangText'
 import type { ListColumn } from '@shared/components/DataList'
-import type { Row } from './index'
-export function desktopColumns(kind: boolean, appName: (id: number) => string): ListColumn<Row>[] {
-  return [
-    { key: 'id', title: 'ID', width: 56, render: (r) => r.id },
+import type { Row } from '@/types/options'
+import styles from './index.module.css'
+
+export function usePanelWidth() {
+  const [panel, ref] = useState<HTMLElement | null>(null)
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    if (!panel) return
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setWidth(Math.floor(entry.contentRect.width))
+    })
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [panel])
+  return { ref, width }
+}
+
+export function desktopColumns(
+  kind: boolean,
+  appName: (id: number) => string,
+  text: ReturnType<typeof useLanguage>['reference']['text'],
+  width: number
+): ListColumn<Row>[] {
+  const separateCode = width >= 456
+  const showApp = kind && width >= 560
+  const code = (row: Row) => ('kindCode' in row ? row.kindCode : row.itemCode)
+  const columns: ListColumn<Row>[] = [
+    {
+      key: 'id',
+      title: 'ID',
+      width: 48,
+      render: (r) => <span className={styles.muted}>{r.id}</span>
+    },
     {
       key: 'names',
-      title: kind ? '类别名称' : '项目名称',
-      width: 144,
-      render: (r) => <MultiLangText value={r.names} mode="subtitle" empty={r.displayName} />
-    },
-    {
-      key: 'code',
-      title: '编码',
-      width: 120,
-      render: (r) => ('kindCode' in r ? r.kindCode : r.itemCode)
-    },
-    ...(kind
-      ? [
-          {
-            key: 'appsId',
-            title: '所属应用',
-            width: 110,
-            render: (r: Row) => ('appsId' in r ? appName(r.appsId) : null)
+      title: text(kind ? 'Options.KindName' : 'Options.ItemName'),
+      render: (r) => (
+        <Tooltip
+          placement="topLeft"
+          mouseEnterDelay={0.45}
+          title={
+            <>
+              <MultiLangText value={r.names} mode="all" empty={r.displayName} />
+              <div>
+                {code(r)} · {text('Options.sortIndex')} {r.sortIndex}
+              </div>
+              {'appsId' in r && <div>{appName(r.appsId)}</div>}
+              {r.remark && <div>{r.remark}</div>}
+            </>
           }
-        ]
-      : []),
-    { key: 'sortIndex', title: '排序', width: 70, render: (r) => r.sortIndex },
-    { key: 'remark', title: '备注', render: (r) => r.remark }
+        >
+          <div className={styles.name}>
+            <MultiLangText
+              value={r.names}
+              mode={separateCode ? 'subtitle' : 'current'}
+              empty={r.displayName}
+            />
+            {!separateCode && (
+              <small>
+                {code(r)}
+                {'appsId' in r && ' · ' + appName(r.appsId)}
+              </small>
+            )}
+          </div>
+        </Tooltip>
+      )
+    }
   ]
+  if (separateCode)
+    columns.push({
+      key: 'code',
+      title: text('Options.Code'),
+      width: width >= 620 ? 144 : 110,
+      render: (r) => <span title={code(r)}>{code(r)}</span>
+    })
+  if (showApp)
+    columns.push({
+      key: 'appsId',
+      title: text('Options.App'),
+      width: 100,
+      render: (r) => ('appsId' in r ? appName(r.appsId) : null)
+    })
+  if (width >= 380)
+    columns.push({
+      key: 'sortIndex',
+      title: text('Options.sortIndex'),
+      width: 60,
+      render: (r) => r.sortIndex
+    })
+  if (width >= (kind ? 780 : 680))
+    columns.push({
+      key: 'remark',
+      title: text('Options.remark'),
+      width: 140,
+      render: (r) => r.remark
+    })
+  return columns
 }

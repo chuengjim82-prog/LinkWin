@@ -9,12 +9,21 @@ import { ResourcePage } from './ResourcePage'
 
 type Unit = { id: number; names: Record<string, string>; displayName: string; isActived: boolean }
 
-function unitOption(unit: Unit, code: string, fallback: string) {
+function unitOption(
+  unit: Unit,
+  code: string,
+  fallback: string,
+  text: ReturnType<typeof useLanguage>['reference']['text']
+) {
   const name =
-    unit.names[code] || unit.names[fallback] || unit.names.zh || unit.displayName || '单位不可用'
+    unit.names[code] ||
+    unit.names[fallback] ||
+    unit.names.zh ||
+    unit.displayName ||
+    text('FeeUnit.Unavailable')
   return {
     value: unit.id,
-    label: name + (unit.isActived ? '' : '（停用）'),
+    label: unit.isActived ? name : text('FeeUnit.Disabled', { name }),
     searchText: Object.values(unit.names).join(' '),
     disabled: !unit.isActived || unit.id > 2147483647
   }
@@ -28,9 +37,14 @@ export default function FeeItemsPage({
   revision: number
 }) {
   const navigate = useNavigate()
-  const { langCode, defaultCode } = useLanguage()
+  const {
+    ui,
+    langCode,
+    defaultCode,
+    reference: { text }
+  } = useLanguage()
   const [units, setUnits] = useState<Unit[]>()
-  const options = units?.map((unit) => unitOption(unit, langCode, defaultCode))
+  const options = units?.map((unit) => unitOption(unit, langCode, defaultCode, text))
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   useEffect(() => {
@@ -61,10 +75,10 @@ export default function FeeItemsPage({
       {failed && (
         <Alert
           type="error"
-          title="费用单位加载失败"
+          title={text('FeeUnit.Failed')}
           action={
             <Button size="small" onClick={() => setRetry((n) => n + 1)}>
-              重新加载
+              {ui('Button.Reload')}
             </Button>
           }
         />

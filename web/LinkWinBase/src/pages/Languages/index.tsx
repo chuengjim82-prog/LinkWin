@@ -1,3 +1,5 @@
+import useLanguage from '@shared/i18n/useLanguage'
+import { usePageTitle } from '@/branding'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Spin, Tag } from 'antd'
 import DataList from '@shared/components/DataList'
@@ -8,6 +10,8 @@ import Maintenance from './Maintenance'
 import styles from '../Crud/Crud.module.css'
 
 export default function Languages({ maintenance = false }: { maintenance?: boolean }) {
+  const { ui } = useLanguage()
+  usePageTitle(maintenance ? '语言维护' : '语言配置')
   const [catalog, setCatalog] = useState<LanguageCatalog>()
   const [revision, setRevision] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -34,7 +38,7 @@ export default function Languages({ maintenance = false }: { maintenance?: boole
       <Alert
         type="error"
         title="语言配置加载失败"
-        action={<Button onClick={reload}>重试</Button>}
+        action={<Button onClick={reload}>{ui('Button.TryAgain')}</Button>}
       />
     )
   if (!catalog) return <Spin />
@@ -46,6 +50,7 @@ export default function Languages({ maintenance = false }: { maintenance?: boole
 }
 
 function Configuration({ catalog, reload }: { catalog: LanguageCatalog; reload: () => void }) {
+  const { ui } = useLanguage()
   const [editing, setEditing] = useState<Language>()
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
@@ -63,7 +68,7 @@ function Configuration({ catalog, reload }: { catalog: LanguageCatalog; reload: 
           setKeyword(k.trim().toLowerCase())
           setPage(1)
         }}
-        searchLabel="语言名称或编码"
+        searchLabel={ui('Form.LanguageSearch')}
         onCreate={() =>
           setEditing({
             id: 0,
@@ -104,10 +109,12 @@ function Configuration({ catalog, reload }: { catalog: LanguageCatalog; reload: 
           },
           {
             key: 'isActived',
-            title: '状态',
+            title: ui('Form.Status'),
             width: 95,
             render: (l) => (
-              <Tag color={l.isActived ? 'green' : 'default'}>{l.isActived ? '启用' : '停用'}</Tag>
+              <Tag color={l.isActived ? 'green' : 'default'}>
+                {l.isActived ? ui('Button.Enable') : ui('Button.Disable')}
+              </Tag>
             )
           },
           { key: 'sortIndex', title: '排序', width: 80, render: (l) => l.sortIndex }

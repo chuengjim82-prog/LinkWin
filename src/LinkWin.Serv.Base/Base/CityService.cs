@@ -1,3 +1,4 @@
+using LinkWin.Core.Localization;
 using LinkWin.Repository;
 using LinkWin.Ent.Base.Base;
 using LinkWin.Repo.Base.Base;
@@ -9,16 +10,18 @@ namespace LinkWin.Serv.Base.Base;
 public partial class CityService : ICityService
 {
     private readonly ICityRepository _repo;
+    private readonly ILangTextService _texts;
 
-    public CityService(ICityRepository repo)
+    public CityService(ICityRepository repo, ILangTextService texts)
     {
         _repo = repo;
+        _texts = texts;
     }
 
     public async Task<CityDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
-        return e == null ? null : e.Adapt<CityDto>();
+        return e == null ? null : (await ReferenceNames.ResolveAsync<CityDto>(_texts, [e.Adapt<CityDto>()], ct))[0];
     }
 
     public async Task<PagedResult<CityDto>> PageAsync(CityQueryDto q, CancellationToken ct = default)
@@ -27,21 +30,26 @@ public partial class CityService : ICityService
         return new PagedResult<CityDto>
         {
             Total = total,
-            Items = items.Adapt<List<CityDto>>()
+            Items = await ReferenceNames.ResolveAsync(_texts, items.Adapt<List<CityDto>>(), ct)
         };
     }
 
-    public Task<int> CreateAsync(CityCreateDto dto)
-        => _repo.InsertAsync(dto.Adapt<City>());
+    public Task<int> CreateAsync(CityCreateDto dto) => SaveAsync(null, dto);
+    public Task UpdateAsync(int id, CityUpdateDto dto) => SaveAsync(id, dto);
+    public Task DeleteAsync(int id) => ReferenceNames.DeleteAsync(_repo, _texts, id);
 
-    public async Task UpdateAsync(int id, CityUpdateDto dto)
+    private Task<int> SaveAsync(int? id, CityCreateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
-        var before = AuditChanges.CaptureBefore(e);
-        dto.Adapt(e);
-        e.Id = id;
-        await _repo.UpdateAsync(e, before);
+        var names = dto.Names ?? new() { ["zh"] = dto.NameLc, ["en"] = dto.NameEn };
+        return ReferenceNames.SaveAsync(_repo, _texts, id, names, (row, zh) =>
+        {
+            row.CountryId = dto.CountryId;
+            // 地址按本地名保存，修改译文时保留已有本地名。
+            if (!string.IsNullOrWhiteSpace(dto.NameLc)) row.NameLc = dto.NameLc.Trim();
+            else if (row.Id == 0) row.NameLc = zh;
+            if (row.NameLc.Length > 100) throw new BusinessException("城市本地名不能超过 100 个字符");
+            if (names.TryGetValue("en", out var en)) row.NameEn = ReferenceNames.LegacyValue(en, 100);
+            row.Remark = dto.Remark;
+        }, row => $"City.{row.Id}");
     }
-
-    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

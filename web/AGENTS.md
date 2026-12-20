@@ -1,8 +1,39 @@
-# LinkWin 前端页面开发规范
+# LinkWin 前端开发规范
 
 适用于 web 下所有现有及新增的前端。新项目在开发说明中链接本文件，将 `@shared` 指向 web/shared，沿用现有应用的 TypeScript 路径映射和 Vite 依赖去重配置。
 
 LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite，`@/` 指向项目的 `src/`。在目标前端目录执行 `npm ci` 安装依赖，执行 `npm run dev` 启动开发服务。页面和组件使用相邻的 `*.module.css`。
+
+## 代码与目录
+
+- 所有复选框沿用 `web/shared/index.css` 的直角方形样式，页面和局部主题不单独设置复选框圆角。单选框和开关保留各自的样式。
+
+- 使用两个项目相同的 Prettier 设置。2 空格缩进、LF 换行、普通字符串单引号、JSX 属性双引号、不加分号和尾逗号，建议行宽 100。仅格式化本次修改的文件。
+- 组件、类型、接口用 PascalCase，函数、变量与 CSS Modules 类名用 camelCase。事件属性用 `onSave`，处理函数用 `handleSave`，布尔状态用 `isOpen`、`hasPermission` 等能够表达含义的名称。组件文件与主组件同名，页面入口为 `index.tsx`，自定义 Hook 使用 `useXxx.ts`。路由各段用小写短横线，例如 `/base/supplier-types`。
+- `@/` 只引用当前项目，跨项目复用代码放在 `@shared/`。普通业务类型用 .ts，环境声明用 .d.ts，纯类型用 `import type`。不使用显式 any、非空断言或强制类型断言绕开检查。外部未知数据按 unknown 接收并校验。不要用宽泛索引签名代替业务字段。
+- 两个项目的应用源码使用[同一套 ESLint 规则](./scripts/eslint.mjs)。独立业务页目录 `src/pages/*Page/` 下每个 TS/TSX 文件上限 600 行、每个函数 350 行（均不计空行和纯注释行），函数圈复杂度上限 40（modified 模式）。优先按职责拆分表单、请求、列定义与状态，不通过压缩行数或禁用规则过检。
+- Hook 只在组件或自定义 Hook 顶层调用。依赖数组包含实际使用的响应式数据，派生值直接计算。订阅、计时器和异步请求处理清理，避免旧结果覆盖新查询。只在确有需要时缓存计算或回调。
+
+## 接口、错误与日志
+
+- 新业务接口放在 `src/api/<领域>.ts`，请求和响应 DTO 放在 `src/types/<领域>.ts`。通过当前应用已有的请求层处理鉴权、响应解包和 401，业务函数暴露具体参数、返回值和必要的取消信号。不要在展示组件内拼 URL、读令牌或重复封装请求。
+- 和后端核对字段名、主键、可空值、分页及排序。区分空值、0 和 false。表单模型与 DTO 分开，集中维护转换与校验。前端权限控制操作入口，服务端仍需鉴权。
+- 区分空数据与请求失败。加载失败保留条件并提供重试，取消或过期请求不弹错，同一次失败只提示一次。用户提示说明可采取的操作。需要排查时仅记录模块、动作、错误码、请求标识等必要信息。禁止将密码、令牌、原始请求响应、个人资料写入日志或提交到仓库。
+
+## 查询与编辑
+
+- 标准关键字查询使用 DataList 的 `onSearch`，内置[共用查询栏](./shared/components/SearchBar.tsx)。组合查询用 `filters` 传入 SearchBar，附加条件作为 children，业务按钮放入 actions。业务页管理查询值和页码。受控模式同时传 value 和 onChange。重置时组件清空关键字，页面清理其他条件并查询第一页。查询框占满同行剩余宽度，手机端与查询、重置等按钮保持单行。停止输入 300ms 后自动查询，输入法组词时暂停，清空即查，回车或点击查询立即执行。重置和卸载取消待执行查询。复杂筛选表单复用 useAutoSearch。
+- 新增和编辑复用同一个表单，按记录主键和打开次数初始化。打开新增时清除旧值，编辑时回填，校验失败聚焦错误字段。提交期间防重复，失败保留输入，成功只更新受影响区域并保留筛选、页签、滚动位置与父级详情。排序、汇总或分页边界不确定时后台核对当前页。
+- 普通对话框沿用 ThemeBoundary 的 centered，不按物理屏幕计算 top。编辑抽屉优先复用 EditorDrawer，分组用 FormSection，连续新增用 ContinueAdding。新增成功且选择继续时重置表单；编辑成功关闭编辑层。关闭后恢复触发位置的焦点。
+- 通用文字从 `@shared/i18n/useLanguage` 获取，优先复用已有键，新增公共键提供中文、英文、阿拉伯文回退。多语言业务字段复用 MultiLangInput 和 MultiLangText，保留其他语言的值。布局优先使用逻辑方向属性，检查长文案和从右向左布局。
+- 新增或修改可复用组件时同步维护管理工作台的组件目录、交互预览、手册、源码映射与测试。演示用本地数据，不写入真实业务系统。
+
+## 提交与审查
+
+- 每次提交聚焦一件事，提交说明写清模块、动作和目的，例如“查询栏：统一供应商筛选和重置”。提交前核对暂存差异，不混入其他任务、凭据、业务数据、构建产物或临时测试文件。
+- 评审说明列出影响页面、接口和权限变化、已跑测试、未覆盖风险。改动界面提供关键尺寸截图。检查错误恢复、重复提交、未保存输入、窄屏和明暗主题。修改共用能力时核对两个前端。
+- 在目标项目执行 `npm run check`。修改页面生成器时，两个项目均安装依赖后从任一项目执行 `npm run test:pages`。浏览器回归单独执行 `npm run test:e2e`，模拟接口不能代替真实联调。
+- ESLint 零警告。业务系统升级前的存量问题由 `eslint-suppressions.json` 按文件和规则计数，禁止增加配额。修复后用 `npx eslint . --prune-suppressions` 清理失效记录并核对差异。用 `npm run lint:strict` 查看不计基线的完整结果。布局、交互、翻译、日志和评审规范仍要结合测试与人工审查。
 
 ## 后台页面布局（方案三）
 
@@ -12,7 +43,7 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
 
 ## 新增业务列表
 
-新增业务列表必须使用独立目录，参考 [单据编码](./LinkWinBase/src/pages/CodexPage/)。在目标前端目录运行 `npm run generate:page -- Supplier /supplier 供应商`。省略后两个参数时默认使用短横线路径和英文标题。生成器自动登记 `src/businessPages.json`，业务接口、菜单与授权需按需求配置。
+新增业务列表必须使用独立目录，简单列表参考 [单据编码](./LinkWinBase/src/pages/CodexPage/)，复杂主从列表参考 [选项管理](./LinkWinBase/src/pages/OptionsPage/)，将编辑表单和数据逻辑分别放在 `Editor.tsx` 和独立 hook 中。在目标前端目录运行 `npm run generate:page -- Supplier /supplier 供应商`。省略后两个参数时默认使用短横线路径和英文标题。生成器自动登记 `src/businessPages.json`，业务接口、菜单与授权需按需求配置。
 
 - `src/pages/XxxPage/index.tsx` 统一管理请求、筛选、页签、页码、权限、选中、展开、表单及保存，引用两个布局和 `index.module.css`。可在同目录扩展表单、类型、hooks 和测试。
 - `DesktopTable.tsx` 提供桌面列或表格，`MobileCards.tsx` 提供手机卡片。两者只处理展示和事件回调，不直接调用接口。
@@ -50,7 +81,7 @@ import DataList from '@shared/components/DataList'
 ```
 
 - 标准查询使用 onSearch 和 onCreate，复杂查询传 filters。普通编辑删除同时传 onEdit 和 onDelete，特殊权限、二次确认或附加动作使用 actions 与 ListActions。cardContent 接收记录和操作区，负责卡片内部布局。
-- 树形列表参考 [基础系统 CRUD](./LinkWinBase/src/pages/Crud/ResourceCrudPage.tsx)，子级数据使用 children。多级选项参考 [选项管理](./LinkWinBase/src/pages/OptionsPage/)。独立页签各自维护业务状态，展示结构相同的页面复用配置。
+- 树形列表参考 [基础系统 CRUD](./LinkWinBase/src/pages/Crud/ResourceCrudPage.tsx)，子级数据使用 children。独立页签各自维护业务状态，展示结构相同的页面复用配置。
 - 已有单布局列表在增加另一端或改造列表时统一接入。
 
 ## 验证

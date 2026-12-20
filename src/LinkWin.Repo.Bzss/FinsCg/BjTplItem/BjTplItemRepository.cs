@@ -1,3 +1,6 @@
+using LinkWin.Repo.Bzss.Base;
+using LinkWin.Ent.Bzss.Base;
+using LinkWin.Core.Dtos;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Bzss.FinsCg;
@@ -15,6 +18,20 @@ public partial class BjTplItemRepository : RepositoryBase<BjTplItem, int>, IBjTp
     public Task<BjTplItem?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<bool> HasItemsAsync(int templateId) =>
         Repo.Select.AnyAsync(x => !x.IsDeleted && x.CgBjTplId == templateId);
+    public Task<bool> AllowsFeeAsync(int kindId, int typeId, int feeId) =>
+        Fsql.Select<FeeItemXView>().ForQuote(kindId, typeId, true).AnyAsync(x => x.FeeItemId == feeId);
+
+    public Task<List<BjTplItem>> InsertBatchAsync(List<BjTplItem> rows) =>
+        BjItemBatch.InsertAsync(Fsql, Current, rows, rows[0].ServNameId,
+            rows.Select(x => x.FeeItemId).ToArray(), true, async tx =>
+            {
+                var id = rows[0].CgBjTplId;
+                var header = await Fsql.Select<BjTplInfo>().WithTransaction(tx)
+                    .Where(x => x.Id == id && !x.IsDeleted).ForUpdate().FirstAsync()
+                    ?? throw new BusinessException("报价主表不存在", ApiCodes.NotFound);
+                return (header.ServKindId, header.ServTypeId);
+            });
+
     public Task<int> InsertAsync(BjTplItem entity) => InsertEntityAsync(entity);
     public Task<int> UpdateAsync(BjTplItem entity, BjTplItem? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);

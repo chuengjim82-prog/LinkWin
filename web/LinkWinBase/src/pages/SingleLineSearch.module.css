@@ -1,0 +1,28 @@
+.filters {
+  width: 100%;
+  min-width: 0;
+}
+.filters form,
+.filters form > div {
+  flex-wrap: nowrap;
+}
+.filters form > div {
+  flex: none;
+}
+.filters form > :global(.ant-input-affix-wrapper) {
+  flex: 1 1 0;
+  max-width: none;
+}
+@media (max-width: 767px) {
+  .filters form,
+  .filters form > div {
+    gap: 6px;
+  }
+  .filters form :global(.ant-btn) {
+    min-width: 40px;
+    padding-inline: 8px;
+  }
+  .filters form > :global(.ant-input-affix-wrapper) {
+    height: 44px;
+  }
+}

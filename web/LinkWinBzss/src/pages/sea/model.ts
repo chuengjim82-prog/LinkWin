@@ -15,6 +15,7 @@ export type Detail = {
   fees: Row[]
 }
 export type Options = {
+  statuses: StatusDef[]
   customers: Row[]
   products: Row[]
   types: Row[]
@@ -29,7 +30,6 @@ export type Result = {
   primary: Row[]
   stages: Row[]
   counts: Row[]
-  history: Row
   total: number
   items: Row[]
 }
@@ -37,38 +37,90 @@ export const root = '/bzss/api/sea-orders'
 export function post<T>(name: string, data: object) {
   return api<T>(root + '/' + name, { method: 'POST', body: JSON.stringify(data) })
 }
-export const management: Record<number, string> = {
-  0: '草稿',
-  10: '待确认',
-  20: '待审批',
-  30: '已确认',
-  40: '已退回',
-  90: '已完成',
-  99: '已取消'
+export type StatusDef = {
+  StatusLevel: number
+  ObjectType: number
+  Statusi: number
+  Code: string
+  DisplayName: string
+  DisColor: string
+  IsActived: boolean
+  IsVisibled: boolean
+  IsFinished: boolean
+  ServTypeId: number | null
+  Parts: string | null
 }
-export const stages: Record<number, string> = {
-  0: '待预报',
-  10: '资料待审核',
-  20: '待申报',
-  30: '清关中',
-  40: '第三方操作中',
-  50: '分柜处理中',
-  90: '已完结'
+
+export function statusField(s: StatusDef) {
+  return s.StatusLevel === 1 ? 'OrderStatus' : s.ObjectType === 2 ? 'ContainerStatus' : 'OrderStage'
 }
-export const states: Record<number, string> = {
-  0: '未启动',
-  10: '待处理',
-  20: '查验中',
-  25: '异常',
-  30: '已放行',
-  40: '已下指令',
-  50: '已预约',
-  55: '暂存中',
-  60: '派送中',
-  80: '待还柜',
-  95: '已退港',
-  100: '已完成'
+
+export function statusDef(o: Options, field: string, code: number, typeId?: Value) {
+  if (field === 'OrderStatus' && code === 40) code = 10
+  if (field === 'OrderStage' && code === 40) code = 30
+  if (field === 'ContainerStatus' && code === 25) code = 20
+  if (field === 'ContainerStatus' && [40, 50].includes(code)) code = 30
+  const matches = o.statuses?.filter((s) => statusField(s) === field && s.Statusi === code) ?? []
+  return (
+    matches.find((s) => s.ServTypeId === typeId) ??
+    matches.find((s) => !s.ServTypeId) ??
+    (typeId == null ? matches[0] : undefined)
+  )
 }
+
+export function statusName(o: Options, field: string, code: number, typeId?: Value) {
+  const def = statusDef(o, field, code, typeId)
+  return def?.DisplayName || def?.Code || '—'
+}
+
+export function parentStatus(s: StatusDef) {
+  if (s.ObjectType === 2) return [70, 90].includes(s.Statusi) ? 90 : 30
+  switch (s.Statusi) {
+    case 0:
+      return 10
+    case 10:
+      return 20
+    case 90:
+      return 90
+    case 99:
+      return 99
+    default:
+      return 30
+  }
+}
+
+function partCodes(parts: Value) {
+  return String(parts ?? '')
+    .split(',')
+    .map((code) => code.trim())
+    .filter(Boolean)
+}
+
+export function statusTabs(o: Options, filters: { servTypeId?: number; servNameId?: number }) {
+  const selected = new Set(
+    partCodes(o.products.find((p) => p.Id === filters.servNameId)?.Parts ?? null)
+  )
+  const tabs = new Map<string, StatusDef>()
+  for (const s of o.statuses ?? []) {
+    if (!s.IsActived || !s.IsVisibled) continue
+    if (filters.servTypeId && s.ServTypeId && filters.servTypeId !== s.ServTypeId) continue
+    if (s.StatusLevel === 1) {
+      if (s.ObjectType !== 1) continue
+    } else {
+      if (s.StatusLevel !== 2 || ![1, 2].includes(s.ObjectType)) continue
+      if (!partCodes(s.Parts).some((code) => !filters.servNameId || selected.has(code))) continue
+    }
+    // A filter identifies an object and business value, not a definition ID.
+    const key = statusField(s) + ':' + s.Statusi
+    if (
+      !tabs.has(key) ||
+      (filters.servTypeId ? s.ServTypeId === filters.servTypeId : !s.ServTypeId)
+    )
+      tabs.set(key, s)
+  }
+  return [...tabs.values()]
+}
+
 export const actions: Record<string, string> = {
   create: '新增海运订单',
   edit: '编辑订单',
@@ -83,7 +135,7 @@ export const actions: Record<string, string> = {
   file: '上传资料',
   submit: '提交委托',
   confirm: '确认委托',
-  approve: '审批通过',
+  approve: '审核通过',
   reject: '退回委托',
   cancel: '取消委托',
   sendDocs: '提交资料审核',
@@ -319,11 +371,10 @@ export function boxActions(d: Detail, b: Row) {
 }
 export function orderActions(d: Detail, approve: boolean) {
   switch (d.header.Statusi) {
-    case 0:
     case 40:
       return ['submit', 'edit', 'cancel']
     case 10:
-      return ['confirm', 'reject']
+      return ['confirm', 'edit', 'reject', 'cancel']
     case 20:
       return approve ? ['approve', 'reject'] : []
     case 30:
@@ -386,13 +437,26 @@ export function source(key: string, o: Options, d?: Detail) {
     } as Record<string, Row[] | undefined>
   )[key]
 }
+export function displayStatus(r: Row, k: string) {
+  if (k === 'ContainerStatus') {
+    if (r.ReturnedTime) return 90
+    if (r.SignedTime) return 70
+    return r.ContainerStatus ?? r.Statusi
+  }
+  if (k === 'OrderStage') {
+    if ([10, 40].includes(Number(r.OrderStatus))) return 0
+    if (r.OrderStatus === 20) return 10
+    if (r.OrderStatus === 90 || r.OrderStatus === 99) return r.OrderStatus
+    if (r.OrderStage === 50 || r.OrderStage === 0 || r.OrderStage === 10) return null
+  }
+  return r[k]
+}
 export function format(r: Row, k: string, o: Options, d?: Detail): string {
-  const v = k === 'ContainerStatus' ? (r.ContainerStatus ?? r.Statusi) : r[k]
+  const v = displayStatus(r, k)
   if (k === 'Progress') return r.ReleasedCount + ' / ' + r.ContainerCount
   if (v == null || v === '') return '—'
-  if (k === 'OrderStatus') return management[Number(v)]
-  if (k === 'OrderStage') return [30, 90].includes(Number(r.OrderStatus)) ? stages[Number(v)] : '—'
-  if (k === 'ContainerStatus') return states[Number(v)]
+  if (['OrderStatus', 'OrderStage', 'ContainerStatus'].includes(k))
+    return statusName(o, k, Number(v), r.ServTypeId ?? d?.header.ServTypeId)
   if (k === 'EventCode') return actions[String(v).replace(/Bill$/, '')] || String(v)
   if (typeof v === 'boolean') return v ? '是' : '否'
   const ref = source(k, o, d)?.find((x) => x.Id === v)

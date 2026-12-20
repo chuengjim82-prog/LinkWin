@@ -64,6 +64,9 @@ export type CompanyQueryDto = PagedQuery
 
 export interface CountryDto {
   id: number
+  nameLtId: number | null
+  displayName: string
+  names: Record<string, string>
   code2: string
   code3: string
   cnName: string
@@ -86,8 +89,7 @@ export interface CountryDto {
 export interface CountryCreateDto {
   code2: string
   code3: string
-  cnName: string
-  enName: string
+  names: Record<string, string>
   currency: string
   timeZone: number
   remark: string | null
@@ -96,8 +98,7 @@ export interface CountryCreateDto {
 export interface CountryUpdateDto {
   code2: string
   code3: string
-  cnName: string
-  enName: string
+  names: Record<string, string>
   currency: string
   timeZone: number
   remark: string | null
@@ -107,6 +108,9 @@ export type CountryQueryDto = PagedQuery
 
 export interface CityDto {
   id: number
+  nameLtId: number | null
+  displayName: string
+  names: Record<string, string>
   nameEn: string
   nameLc: string
   countryId: number
@@ -124,14 +128,14 @@ export interface CityDto {
 }
 
 export interface CityCreateDto {
-  nameEn: string
+  names: Record<string, string>
   nameLc: string
   countryId: number
   remark: string | null
 }
 
 export interface CityUpdateDto {
-  nameEn: string
+  names: Record<string, string>
   nameLc: string
   countryId: number
   remark: string | null
@@ -141,6 +145,9 @@ export type CityQueryDto = PagedQuery
 
 export interface CurrencyDto {
   id: number
+  nameLtId: number | null
+  displayName: string
+  names: Record<string, string>
   code: string
   name: string
   symbol: string
@@ -159,14 +166,14 @@ export interface CurrencyDto {
 
 export interface CurrencyCreateDto {
   code: string
-  name: string
+  names: Record<string, string>
   symbol: string
   remark: string | null
 }
 
 export interface CurrencyUpdateDto {
   code: string
-  name: string
+  names: Record<string, string>
   symbol: string
   remark: string | null
 }

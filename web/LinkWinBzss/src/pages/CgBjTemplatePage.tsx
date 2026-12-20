@@ -1,7 +1,10 @@
+import useLanguage from '@shared/i18n/useLanguage'
+import BackButton from '@shared/components/BackButton'
 import type { FeeItem } from '@/components/useFeeName'
 import BjServiceFields, { type Serv2Type } from './BjServiceFields'
 import BjInfoDrawer from './BjInfoDrawer'
-import useBjItemEditor, { saveBjItem } from './useBjItemEditor'
+import { saveBjItems } from '@/api/bjItems'
+import useBjItemEditor from './useBjItemEditor'
 import editor from '@shared/components/EditorDrawer.module.css'
 import BjEditor from './BjEditor'
 import { BjItemSheet, type ItemValues } from './BjItemFields'
@@ -67,6 +70,7 @@ function TemplateEditor({
 }: {
   onSaved: (row: { id: number; bjName: string; bjCode: string }) => void
 }) {
+  const { ui } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const idText = location.pathname.split('/')[2]
@@ -156,43 +160,37 @@ function TemplateEditor({
         setSaved({ ...values, servTypeId: values.servTypeId ?? 0, remark: body.remark ?? '' })
         itemEditor.close()
         onSaved({ ...body, id })
-        message.success('更新成功')
+        message.success(ui('Message.Updated'))
       } else {
         const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
         onSaved({ ...body, id: created })
-        message.success('添加成功')
+        message.success(ui('Message.Added'))
         navigate(`/cg-bj-templates/${created}`, { replace: true })
       }
     } catch (error) {
-      fail(error, '保存失败')
+      fail(error, ui('Message.SaveFailed'))
     } finally {
       setSaving(false)
     }
   }
 
-  async function saveItem(values: ItemValues, keepAdding: boolean) {
-    if (saving || !id || !values.servNameId || !values.feeItemId) return
-    const body = {
-      ...values,
+  async function saveItem(values: ItemValues[], keepAdding: boolean) {
+    if (saving || !id || !values.length) return
+    const rows = values.map((line) => ({
+      ...line,
       cgBjTplId: id,
-      remark: values.remark?.trim() || null
-    }
+      remark: line.remark?.trim() || undefined
+    }))
     setSaving(true)
     try {
-      const savedRow = await saveBjItem(itemApi, itemEditing?.id, body)
+      const savedRows = await saveBjItems<TemplateItem>(itemApi, itemEditing, rows)
+      setItems((current) =>
+        itemEditing
+          ? current.map((item) => (item.id === itemEditing.id ? savedRows[0] : item))
+          : [...savedRows, ...current]
+      )
       itemEditor.finish(keepAdding)
-      message.success('保存成功')
-      if (savedRow) {
-        const row = {
-          ...itemEditing,
-          ...savedRow,
-          servNameId: values.servNameId,
-          feeItemId: values.feeItemId
-        }
-        setItems((current) =>
-          itemEditing ? current.map((item) => (item.id === row.id ? row : item)) : [row, ...current]
-        )
-      } else await loadItems(id).catch((error) => fail(error, '明细已保存，刷新列表失败'))
+      message.success(ui('Message.Saved'))
     } catch (error) {
       fail(error, '保存明细失败')
     } finally {
@@ -204,7 +202,7 @@ function TemplateEditor({
     if (!id) return
     try {
       await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
-      message.success('删除成功')
+      message.success(ui('Message.Deleted'))
       await loadItems(id)
     } catch (error) {
       fail(error, '删除明细失败')
@@ -234,7 +232,12 @@ function TemplateEditor({
         <Input maxLength={250} allowClear placeholder="请输入模板名称" />
       </Form.Item>
       <BjServiceFields kinds={kinds} types={types} loading={loading} locked={items.length > 0} />
-      <Form.Item className={editor.toggle} label="启用" name="isActived" valuePropName="checked">
+      <Form.Item
+        className={editor.toggle}
+        label={ui('Button.Enable')}
+        name="isActived"
+        valuePropName="checked"
+      >
         <Switch checkedChildren="开" unCheckedChildren="关" />
       </Form.Item>
       <Form.Item className={styles.wide} label="备注" name="remark">
@@ -252,9 +255,11 @@ function TemplateEditor({
       return (
         <Empty className={view.empty} description="报价资料加载失败">
           <Space>
-            <Button onClick={() => navigate(templatePath, { replace: true })}>返回模板</Button>
+            <BackButton onClick={() => navigate(templatePath, { replace: true })}>
+              返回模板
+            </BackButton>
             <Button type="primary" onClick={() => setRetry((n) => n + 1)}>
-              重新加载
+              {ui('Button.Reload')}
             </Button>
           </Space>
         </Empty>
@@ -263,7 +268,7 @@ function TemplateEditor({
     if (itemEditor.missing)
       return (
         <Empty description="该报价明细已不存在">
-          <Button onClick={itemEditor.close}>返回</Button>
+          <BackButton onClick={itemEditor.close}>{ui('Button.Back')}</BackButton>
         </Empty>
       )
   }
@@ -318,6 +323,9 @@ function TemplateEditor({
       ) : (
         itemEditor.active && (
           <BjItemSheet
+            purchase={true}
+            kindId={savedKindId ?? 0}
+            typeId={saved?.servTypeId ?? 0}
             key={itemEditing?.id ? 'edit-' + itemEditing.id : 'new-' + itemEditor.session}
             continuing={!itemEditing && itemEditor.session > 0}
             row={itemEditing}

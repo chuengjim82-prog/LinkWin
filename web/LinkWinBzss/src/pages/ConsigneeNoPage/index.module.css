@@ -1,0 +1,124 @@
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: min-content;
+}
+.card {
+  margin-block: 10px;
+  border: 1px solid var(--app-divider);
+  background: var(--app-surface);
+  border-radius: 12px;
+  padding: 12px 12px 4px;
+  color: var(--app-text);
+}
+.card[data-selected='true'] {
+  border-color: var(--app-primary);
+}
+.card header,
+.card footer,
+.letter,
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card header {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.card strong,
+.card dt,
+.card dd,
+.letter > span {
+  overflow-wrap: anywhere;
+}
+.card strong {
+  font-size: 16px;
+  color: var(--app-heading);
+}
+.card header :global(.ant-tag) {
+  margin: 0;
+  flex: none;
+}
+.card dl {
+  margin: 12px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.card dt,
+.letter {
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+.card dd {
+  margin: 0;
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.wide {
+  display: grid;
+  grid-column: 1/-1;
+  grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+  gap: 6px;
+  align-items: baseline;
+}
+.letter {
+  border-block: 1px solid var(--app-divider);
+  justify-content: space-between;
+}
+.card footer {
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+.fileRow {
+  min-width: 0;
+  gap: 4px;
+}
+.fileRow :global(.ant-btn) {
+  padding-inline: 4px;
+}
+.fileAction {
+  flex: none;
+}
+.fileLink {
+  min-width: 0;
+}
+.fileLink > span,
+.fileLink bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fileName {
+  color: var(--app-primary);
+}
+.card .fileRow :global(.ant-btn),
+.card footer button {
+  min-height: 40px;
+}
+.letter > span {
+  max-width: 36%;
+}
+.letter .fileRow {
+  flex: 1;
+  justify-content: flex-end;
+}
+.letter .fileAction {
+  order: 1;
+  min-width: 40px;
+}
+.previewImage {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  margin: auto;
+  object-fit: contain;
+}
+.previewPdf {
+  width: 100%;
+  height: 70vh;
+  border: 0;
+}

@@ -1,11 +1,11 @@
+import SearchBar from '@shared/components/SearchBar'
 import MultiLangText from '@shared/components/MultiLangText'
 import useLanguage from '@shared/i18n/useLanguage'
-import SuppTypeSelect from './SuppTypeSelect'
 import DataList, { type ListColumn } from '@shared/components/DataList'
 import { servicePageAfterSave } from './serviceList'
 import { usePagedList } from '@/components/usePagedList'
-import { useRef, useState, type ReactNode } from 'react'
-import { Button, Empty, Input, Tag, Tooltip, message } from 'antd'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { Button, Empty, Tag, Tooltip, message } from 'antd'
 import { FileTextOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
 import { api } from '@/api'
 import { useCountries } from '@/components/CountrySelect'
@@ -18,11 +18,6 @@ import styles from './ResourcePage.module.css'
 
 export type ResourceRow = { id: number } & Record<string, unknown>
 
-const emptyHints: Partial<Record<string, string>> = {
-  'fee-items': '填写费用名称并选择费用单位',
-  'fee-units': '填写中文名称，可按需添加译文'
-}
-
 export type CardHeader = {
   name: string | string[]
   subtitle?: string
@@ -33,10 +28,10 @@ export type CardHeader = {
 const cardHeaders: Partial<Record<string, CardHeader>> = {
   'fee-items': { name: 'names', badge: 'isActived' },
   'fee-units': { name: 'names', badge: 'isActived' },
-  currencies: { name: 'name', suffix: 'symbol', badge: 'code' },
+  currencies: { name: 'names', suffix: 'symbol', badge: 'code' },
   companies: { name: 'cnName', subtitle: 'enName', badge: 'statusS' },
-  countries: { name: 'cnName', subtitle: 'enName' },
-  cities: { name: 'nameLc', subtitle: 'nameEn' }
+  countries: { name: 'names' },
+  cities: { name: 'names' }
 }
 
 export type ExtraColumn = {
@@ -46,17 +41,46 @@ export type ExtraColumn = {
 }
 
 export function ResourcePage({
-  resource,
+  resource: definition,
   extraColumn,
+  mobileCard,
+  desktopColumns,
+  mobileCardClass,
+  drawerEditor = false,
   onChanged
 }: {
   resource: ResourceDef
   extraColumn?: ExtraColumn
+  desktopColumns?: (columns: ListColumn<ResourceRow>[]) => ListColumn<ResourceRow>[]
+  mobileCardClass?: string | undefined
+  drawerEditor?: boolean
+  mobileCard?: (
+    row: ResourceRow,
+    buttons: ReactNode,
+    columns: ListColumn<ResourceRow>[]
+  ) => ReactNode
   onChanged?: () => void
 }) {
-  const suppliers = resource.key === 'suppliers'
-  const [typeDraft, setTypeDraft] = useState<string>()
-  const [suppType, setSuppType] = useState<string>()
+  const { ui, langCode, defaultCode, reference } = useLanguage()
+  const pageText = useMemo(() => reference.page(definition.path), [definition.path, reference])
+  const resource = useMemo(
+    () =>
+      pageText
+        ? {
+            ...definition,
+            title: pageText.title,
+            columns: definition.columns.map((column) => ({
+              ...column,
+              title: pageText.field(column.dataIndex, column.title)
+            })),
+            fields: definition.fields.map((field) => ({
+              ...field,
+              label: pageText.field(field.name, field.label)
+            }))
+          }
+        : definition,
+    [definition, pageText]
+  )
   const queryButtonRef = useRef<HTMLButtonElement>(null)
   const [draft, setDraft] = useState('')
   const {
@@ -74,15 +98,11 @@ export function ResourcePage({
     loading,
     error,
     refresh
-  } = usePagedList<ResourceRow>(
-    (resource.apiRoot ?? '/bzss/api') + resource.path,
-    suppliers && suppType ? new URLSearchParams({ suppType }).toString() : ''
-  )
+  } = usePagedList<ResourceRow>((resource.apiRoot ?? '/bzss/api') + resource.path)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editing, setEditing] = useState<ResourceRow | null | undefined>(undefined)
   const countryField = resource.fields.find((field) => field.control === 'country')
   const countries = useCountries(Boolean(countryField))
-  const { langCode, defaultCode } = useLanguage()
   const fees = resource.key === 'fee-items' || resource.key === 'fee-units'
   const header = cardHeaders[resource.key]
   const widths: Record<string, number> = {
@@ -94,7 +114,6 @@ export function ResourcePage({
     isReimb: 96,
     isBuy: 74,
     isSale: 74,
-    suppType: 108,
     code2: 88,
     code3: 88,
     currency: 88,
@@ -117,50 +136,63 @@ export function ResourcePage({
       await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}/${row.id}`, {
         method: 'DELETE'
       })
-      message.success('删除成功')
+      message.success(ui('Message.Deleted'))
       afterDelete()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '删除失败')
+      message.error(error instanceof Error ? error.message : ui('Message.DeleteFailed'))
     }
   }
 
   const fullWidthSearch = Boolean(header)
   const nameFields = header ? [header.name].flat() : []
-  const Editor = header ? CatalogEditor : ResourceDialog
-  const emptyHint = emptyHints[resource.key]
-  const emptyTitle = resource.title
+  const useDrawerEditor =
+    drawerEditor || Boolean(header) || (resource.key === 'consignees' && editing === null)
+  const Editor = useDrawerEditor ? CatalogEditor : ResourceDialog
+  const feePage = resource.key === 'fee-items' ? 'FeeItem' : 'FeeUnit'
   const empty =
-    emptyHint && !error && !keyword.trim() && !loading && !syncing && !total ? (
+    fees && !error && !keyword.trim() && !loading && !syncing && !total ? (
       <div className={emptyView.empty}>
         <FileTextOutlined className={emptyView.document} aria-hidden />
-        <h3>暂无{emptyTitle}</h3>
-        <p>{emptyHint}</p>
+        <h3>{reference.text(`${feePage}.Empty`)}</h3>
+        <p>{reference.text(`${feePage}.Hint`)}</p>
         <Button type="link" icon={<PlusOutlined />} onClick={() => setEditing(null)}>
-          添加第一条{emptyTitle}
+          {reference.text(`${feePage}.First`)}
         </Button>
       </div>
     ) : (
       <Empty
         image={<InboxOutlined className={styles.emptyImage} aria-hidden />}
-        description="暂无数据"
+        description={ui('Button.Empty')}
       />
     )
   function renderValue(field: string, value: unknown) {
     if (field === 'names')
       return <MultiLangText value={(value ?? {}) as Record<string, string>} mode="subtitle" />
     if (fees && field === 'isActived')
-      return <Tag color={value ? 'green' : undefined}>{value ? '已启用' : '已停用'}</Tag>
+      return (
+        <Tag color={value ? 'green' : undefined}>
+          {value ? ui('Form.Enabled') : ui('Form.Disabled')}
+        </Tag>
+      )
     const lookup = resource.fields.find((item) => item.name === field && item.control === 'lookup')
     if (lookup) {
-      if (!lookup.options) return '加载中…'
-      return lookup.options.find((option) => option.value === value)?.label ?? '单位不可用'
+      if (!lookup.options) return ui('Message.LoadingHint')
+      return (
+        lookup.options.find((option) => option.value === value)?.label ??
+        reference.text('FeeUnit.Unavailable')
+      )
     }
+    if (typeof value === 'boolean') return ui(value ? 'Form.Yes' : 'Form.No')
     if (field !== countryField?.name) return displayValue(resource, field, value)
     if (value == null) return '—'
-    if (countries.error) return '加载失败'
-    if (!countries.options) return '加载中…'
+    if (countries.error) return ui('Message.LoadFailed')
+    if (!countries.options) return ui('Message.LoadingHint')
     const country = countries.options.find((option) => option.value === value)
-    return country ? <Tooltip title={country.label}>{country.label}</Tooltip> : '国家不可用'
+    return country ? (
+      <Tooltip title={country.label}>{country.label}</Tooltip>
+    ) : (
+      reference.text('Country.Unavailable')
+    )
   }
   const details =
     header &&
@@ -176,12 +208,13 @@ export function ResourcePage({
         ].includes(dataIndex)
     )
 
-  const columns: ListColumn<ResourceRow>[] = resource.columns.map(({ title, dataIndex }) => ({
+  const basicColumns: ListColumn<ResourceRow>[] = resource.columns.map(({ title, dataIndex }) => ({
     key: dataIndex,
     title,
     width: widths[dataIndex] ?? 160,
     render: (row) => renderValue(dataIndex, row[dataIndex])
   }))
+  const columns = desktopColumns ? desktopColumns(basicColumns) : basicColumns
   if (extraColumn)
     columns.push({
       key: 'extra',
@@ -193,7 +226,12 @@ export function ResourcePage({
   function rowName(row: ResourceRow) {
     if (header?.name === 'names') {
       const names = row.names as Record<string, string> | undefined
-      return names?.[langCode] || names?.[defaultCode] || names?.zh || '未命名' + resource.title
+      return (
+        names?.[langCode] ||
+        names?.[defaultCode] ||
+        names?.zh ||
+        (pageText ? '#' + row.id : '未命名' + resource.title)
+      )
     }
     return (
       nameFields
@@ -211,7 +249,7 @@ export function ResourcePage({
           <>
             <div className={guide.identity}>
               <div>
-                {header.name === 'names' ? (
+                {header.name === 'names' && !header.suffix ? (
                   renderValue('names', row.names)
                 ) : (
                   <strong dir="auto">{name}</strong>
@@ -222,7 +260,9 @@ export function ResourcePage({
                 {Boolean(subtitle) && <small dir="auto">{String(subtitle)}</small>}
               </div>
               {header.badge === 'isActived' ? (
-                <Tag color={badge ? 'green' : undefined}>{badge ? '已启用' : '已停用'}</Tag>
+                <Tag color={badge ? 'green' : undefined}>
+                  {badge ? ui('Form.Enabled') : ui('Form.Disabled')}
+                </Tag>
               ) : (
                 Boolean(badge) && (
                   <Tag color="blue" className={styles.cardBadge}>
@@ -247,7 +287,11 @@ export function ResourcePage({
             ) : null}
             {Boolean(row.remark) && <p>{String(row.remark)}</p>}
             <footer>
-              {fees && <small>排序 {String(row.sortIndex ?? '—')}</small>}
+              {fees && (
+                <small>
+                  {reference.text(`${feePage}.sortIndex`)} {String(row.sortIndex ?? '—')}
+                </small>
+              )}
               {buttons}
             </footer>
           </>
@@ -262,11 +306,15 @@ export function ResourcePage({
       disabled={loading || syncing}
       onClick={() => setEditing(null)}
     >
-      新增
+      {ui('Button.Create')}
     </Button>
   )
   return (
-    <section className={styles.page} aria-label={`${resource.title}管理`}>
+    <section
+      className={styles.page}
+      data-page={resource.key}
+      aria-label={pageText?.manage ?? `${resource.title}管理`}
+    >
       <DataList<ResourceRow>
         loading={loading}
         interactionBlocked={loading || syncing}
@@ -281,54 +329,27 @@ export function ResourcePage({
           : {
               focusReturnRef: queryButtonRef,
               filters: (
-                <form
-                  className={styles.searchBar}
-                  data-suppliers={suppliers || undefined}
-                  onSubmit={(event) => {
-                    event.preventDefault()
+                <SearchBar
+                  singleRow={resource.key === 'consignees' || resource.key === 'customers'}
+                  value={draft}
+                  onChange={setDraft}
+                  queryRef={queryButtonRef}
+                  onSearch={() => {
                     setPage(1)
                     setKeyword(draft)
-                    setSuppType(typeDraft)
                   }}
-                >
-                  {suppliers && <SuppTypeSelect filter value={typeDraft} onChange={setTypeDraft} />}
-                  <Input
-                    className={styles.keywordInput}
-                    aria-label="关键字"
-                    allowClear
-                    placeholder="请输入关键字"
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                  />
-                  <div className={styles.searchActions}>
-                    <Button
-                      ref={queryButtonRef}
-                      type="primary"
-                      data-action="query"
-                      htmlType="submit"
-                    >
-                      查询
-                    </Button>
-                    <Button
-                      onClick={() => {
-                        setDraft('')
-                        setTypeDraft(undefined)
-                        setSuppType(undefined)
-                        setPage(1)
-                        setKeyword('')
-                      }}
-                    >
-                      重置
-                    </Button>
-                    {addButton}
-                  </div>
-                </form>
+                  onReset={() => {
+                    setPage(1)
+                    setKeyword('')
+                  }}
+                  actions={addButton}
+                />
               )
             })}
         toolbar={
           countries.error ? (
             <Button onClick={countries.retry} title={countries.error}>
-              重新加载国家
+              {ui('Message.ReloadCountry')}
             </Button>
           ) : undefined
         }
@@ -338,8 +359,8 @@ export function ResourcePage({
         onSelect={setSelectedId}
         empty={empty}
         resourceKey={resource.key}
-        cardClassName={guide.card}
-        cardContent={cardContent}
+        cardClassName={mobileCardClass ?? guide.card}
+        cardContent={mobileCard ? (row, buttons) => mobileCard(row, buttons, columns) : cardContent}
         onEdit={setEditing}
         onDelete={remove}
         actions={
@@ -368,9 +389,9 @@ export function ResourcePage({
         error={error}
         retry={refresh}
       />
-      {(!header || editing !== undefined) && (
+      {(!useDrawerEditor || editing !== undefined) && (
         <Editor
-          {...(header ? { mobileDrawer: true } : {})}
+          {...(useDrawerEditor ? { mobileDrawer: true } : {})}
           resource={resource}
           editing={editing}
           countries={countries}
@@ -378,9 +399,7 @@ export function ResourcePage({
           onSaved={(id, body, keepAdding) => {
             setEditing(keepAdding ? null : undefined)
             onChanged?.()
-            if (suppliers && suppType) {
-              syncPage()
-            } else if (fees || suppliers) {
+            if (fees) {
               syncPage(
                 servicePageAfterSave(
                   { items: rows, total },
@@ -401,7 +420,6 @@ export function ResourcePage({
 }
 
 function displayValue(resource: ResourceDef, name: string, value: unknown) {
-  if (typeof value === 'boolean') return value ? '是' : '否'
   const field = resource.fields.find((item) => item.name === name)
   if (field?.type === 'date' && typeof value === 'string') return value.slice(0, 10)
   return String(value ?? '')

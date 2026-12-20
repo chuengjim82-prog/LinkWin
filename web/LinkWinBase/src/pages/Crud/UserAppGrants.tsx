@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
 import { Button, Checkbox } from 'antd'
 import FormSection from '@shared/components/FormSection'
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default function UserAppGrants({ userId, disabled, value, onChange }: Props) {
+  const { ui } = useLanguage()
   const [apps, setApps] = useState<UserAppOption[]>()
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -46,7 +48,7 @@ export default function UserAppGrants({ userId, disabled, value, onChange }: Pro
           <div role="alert">
             应用列表加载失败
             <Button type="link" disabled={disabled} onClick={() => void load()}>
-              重试
+              {ui('Button.TryAgain')}
             </Button>
           </div>
         )}

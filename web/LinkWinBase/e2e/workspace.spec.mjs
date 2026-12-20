@@ -704,7 +704,10 @@ test('16 个资源页面及编辑表单在深浅主题下完整呈现', async ({
       await noPageOverflow(page)
       await page.getByRole('button', { name: /^(新增|新增顶级)$/ }).click()
       const dialog = page.getByRole('dialog', { name: `新增${title}`, exact: true })
-      await assertDialogFits(page, dialog)
+      if (path.startsWith('/base/')) {
+        await expect(dialog.locator('.ant-drawer-header')).toBeInViewport({ ratio: 1 })
+        await expect(dialog.locator('.ant-drawer-footer')).toBeInViewport({ ratio: 1 })
+      } else await assertDialogFits(page, dialog)
       await cancel(dialog)
     }
   }

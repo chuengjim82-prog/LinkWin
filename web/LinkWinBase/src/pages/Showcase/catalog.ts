@@ -89,6 +89,7 @@ return (
       formId: 'string · 关联表单并显示保存按钮',
       footerStart: 'ReactNode · 操作栏左侧内容',
       saving: 'boolean · 提交中',
+      showBack: 'boolean · 默认显示返回按钮，保存期间禁用',
       mobileDrawer: 'boolean · 手机上也使用抽屉'
     },
     `<EditorDrawer title="编辑名称" formId="name-form" onCancel={closeEditor}>
@@ -112,6 +113,24 @@ return (
     `<Form>
   <MultiLangInput name="title" label="名称" />
 </Form>`
+  ),
+  component(
+    'SearchBar',
+    '查询栏',
+    '数据展示',
+    '停止输入 300 毫秒后自动查询，也可按回车或点击查询，重置恢复全部示例。仅筛选本地数据。',
+    {
+      onSearch: '(keyword: string) => void · 页面处理查询并回到第一页',
+      onReset: '() => void · 显示重置按钮，清空关键字后由页面重置其他条件',
+      value: 'string · 受控关键字，和 onChange 配对使用',
+      onChange: '(value: string) => void · 更新输入草稿',
+      children: 'ReactNode · 关键字之前的附加条件，例如应用选择器',
+      actions: 'ReactNode · 追加业务操作',
+      onCreate: '() => void · 显示新增按钮',
+      compact: 'boolean · 紧凑模式使用图标查询，清空输入即查询',
+      loading: 'boolean · 加载期间禁用手动查询按钮'
+    },
+    `<SearchBar onSearch={search} onReset={() => search('')} />`
   ),
   component(
     'DataList',

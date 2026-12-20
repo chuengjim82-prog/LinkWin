@@ -1,0 +1,36 @@
+import { api } from '@/api'
+import { loadAll } from './loadAll'
+import { viewPath, type Choice } from './feeItemX'
+import type { FeeItemX } from '@/types/feeItemX'
+
+const path = '/bzss/api/base/serv4-item-cost'
+type Scope = { servKindId: number; servItemId: number }
+
+export async function availableCosts({ servKindId, servItemId }: Scope, signal: AbortSignal) {
+  const filter = { servItemId: String(servItemId) }
+  const [rows, linked] = await Promise.all([
+    loadAll<FeeItemX>(viewPath, { ...filter, servKindId: String(servKindId) }, signal),
+    loadAll<{ feeItemId: number }>(path, filter, signal)
+  ])
+  const used = new Set(linked.map((row) => row.feeItemId))
+  const result = new Map<number, Choice>()
+  for (const row of rows) {
+    if (row.servKindId !== servKindId || row.servItemId !== servItemId || used.has(row.feeItemId))
+      continue
+    result.set(row.feeItemId, {
+      id: row.feeItemId,
+      displayName: row.feeItemDisplayName,
+      names: row.feeItemNames,
+      feeUnitDisplayName: row.feeUnitDisplayName,
+      feeUnitNames: row.feeUnitNames,
+      isSale: row.isSale,
+      isBuy: row.isBuy,
+      isActived: !!row.feeItemIsActived
+    })
+  }
+  return [...result.values()]
+}
+
+export function addCosts(input: Scope & { feeItemIds: number[]; payType: number }) {
+  return api<number[]>(path + '/batch', { method: 'POST', body: JSON.stringify(input) })
+}

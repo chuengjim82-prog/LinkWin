@@ -1,0 +1,4 @@
+.card [data-field='code3'] dd,
+.card [data-field='currency'] dd {
+  font-weight: 500;
+}

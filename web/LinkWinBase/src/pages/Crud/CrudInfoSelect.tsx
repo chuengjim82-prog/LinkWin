@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useMemo, useState, type Ref } from 'react'
 import { Button, Spin, TreeSelect, type GetRef, type TreeSelectProps } from 'antd'
 import { crudInfoApi } from '@/api/entities'
@@ -17,6 +18,7 @@ type Props = Pick<
 }
 
 export default function CrudInfoSelect({ value, onChange, active, disabled, ...props }: Props) {
+  const { ui } = useLanguage()
   const [retry, setRetry] = useState(0)
   const request = useMemo(() => ({ active, retry }), [active, retry])
   const [result, setResult] = useState<{
@@ -69,7 +71,11 @@ export default function CrudInfoSelect({ value, onChange, active, disabled, ...p
     })
   }, [current])
   const missing = value != null && !options.some((option) => option.value === value)
-  const stateText = loading ? '正在加载' : current?.failed ? '加载失败' : '不存在或已删除'
+  const stateText = loading
+    ? ui('Message.LoadingShort')
+    : current?.failed
+      ? ui('Message.LoadFailed')
+      : '不存在或已删除'
   // 缺失或加载失败时保留原 ID，禁用的回显项不能成为新的候选。
   const treeData = missing
     ? [
@@ -111,7 +117,7 @@ export default function CrudInfoSelect({ value, onChange, active, disabled, ...p
             disabled={!active || disabled}
             onClick={() => setRetry((count) => count + 1)}
           >
-            重试
+            {ui('Button.TryAgain')}
           </Button>
         </div>
       ) : missing && !loading ? (

@@ -1,10 +1,9 @@
 using FreeSql.DataAnnotations;
-using LinkWin.Entity;
 
 namespace LinkWin.Ent.Base.Base;
 
 [Table(Name = "tb_Base_City")]
-public class City : AuditEntity<int>
+public class City : ReferenceRow
 {
     public string NameEn { get; set; } = "";
 

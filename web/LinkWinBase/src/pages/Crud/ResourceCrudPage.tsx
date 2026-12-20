@@ -1,6 +1,9 @@
+import useLanguage from '@shared/i18n/useLanguage'
+import MultiLangText from '@shared/components/MultiLangText'
+import SearchBar from '@shared/components/SearchBar'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Button, Empty, Input, Modal, Select, Space, Tooltip, message } from 'antd'
+import { Button, Empty, Modal, Select, Space, Tooltip, message } from 'antd'
 import { InboxOutlined, PlusOutlined } from '@ant-design/icons'
 import DataList, { ListActions } from '@shared/components/DataList'
 import dayjs from 'dayjs'
@@ -23,12 +26,24 @@ import ResourceEditForm from './ResourceEditForm'
 import { useResourceQuery } from './useResourceQuery'
 
 export default function ResourceCrudPage<E extends Entity, F extends object, C, U>({
-  resource,
+  resource: definition,
   size,
   onSizeChange
 }: {
   resource: ResourceDef<E, F, C, U>
 } & ResourcePageProps) {
+  const { ui, actionName, reference } = useLanguage()
+  const pageText = reference.page(definition.path, true)
+  const resource = pageText
+    ? {
+        ...definition,
+        title: pageText.title,
+        fields: definition.fields.map((field) => ({
+          ...field,
+          label: pageText.field(field.name, field.label)
+        }))
+      }
+    : definition
   const { refreshMenus, isCurrentSession } = useApp()
   const [searchKeyword, setSearchKeyword] = useState('')
   const [draftAppsId, setDraftAppsId] = useState<number>()
@@ -155,9 +170,17 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   }
 
   function renderField(field: FieldDef<E, F>, node: TreeRow<E>) {
-    if (node.kind === 'group') return field.name === resource.tree?.nameField ? '层级异常' : null
+    if (node.kind === 'group')
+      return field.name === resource.tree?.nameField ? ui('Table.TreeIssue') : null
     const row = node.record
     const value = field.read(row)
+    if (field.kind === 'multiLang') {
+      const names: Record<string, string> = {}
+      if (value && typeof value === 'object')
+        for (const [code, text] of Object.entries(value))
+          if (typeof text === 'string') names[code] = text
+      return <MultiLangText mode="subtitle" value={names} />
+    }
     if (field.formControl === 'language')
       return resource.relations?.languageName?.(row) || '跟随系统'
     if (field.name === resource.tree?.nameField)
@@ -187,7 +210,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     if (field.formControl === 'crudInfoId')
       return infoOptions.label(resource.relations?.crudInfoId?.(row))
     if (field.formControl === 'menuType') return crudMenuTypeLabel(value)
-    if (field.kind === 'bool') return value ? '是' : '否'
+    if (field.kind === 'bool') return value ? ui('Form.Yes') : ui('Form.No')
     if (field.kind === 'icon')
       return <IconGlyph name={value == null ? undefined : fieldText(value)} />
     if (field.kind === 'date' && value) return dayjs(fieldText(value)).format('YYYY-MM-DD HH:mm')
@@ -210,13 +233,13 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     const deleteBlocked = blocked || hasChildren
     const childAfterEdit = resource.path === '/auth/crud-menus'
     const addChild = resource.tree && (
-      <Tooltip title={node.treeIssue ? '请先修复层级异常' : '新增子级'}>
+      <Tooltip title={node.treeIssue ? ui('Message.FixTree') : ui('Button.AddChild')}>
         <Button
           type={childAfterEdit ? 'text' : 'primary'}
           data-action="create"
           size="small"
           icon={<PlusOutlined />}
-          aria-label="新增子级"
+          aria-label={ui('Button.AddChild')}
           disabled={interactionBlocked || Boolean(node.treeIssue)}
           onClick={() => openCreate(node.record)}
         />
@@ -228,11 +251,11 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         disabled={blocked}
         beforeEdit={!childAfterEdit && addChild}
         afterEdit={childAfterEdit && addChild}
-        editHint={reason ?? '编辑'}
+        editHint={reason ?? ui('Button.Edit')}
         deleteHint={
           deleteId === Number(node.id)
             ? null
-            : (reason ?? (hasChildren ? '存在子节点，请先移动或删除子节点' : '删除'))
+            : (reason ?? (hasChildren ? ui('Message.RemoveChildren') : ui('Button.Delete')))
         }
         confirm={{
           disabled: deleteBlocked,
@@ -305,7 +328,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       if (resource.path === '/auth/crud-menus') refreshMenus()
       if (!mountedRef.current) return
       if (resource.tree) pendingLocateRef.current = savedId
-      message.success('保存成功')
+      message.success(ui('Message.Saved'))
       if (keepAdding) {
         if (editingId !== null) setFormValues(resource.toForm())
         setEditingId(null)
@@ -336,7 +359,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       if (!isCurrentSession()) return
       if (resource.path === '/auth/crud-menus') refreshMenus()
       if (!mountedRef.current) return
-      message.success('删除成功')
+      message.success(ui('Message.Deleted'))
       setReloadVersion((current) => current + 1)
     } catch {
       // 请求拦截器已提示失败，确认框可关闭后重新发起删除。
@@ -357,31 +380,38 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       disabled={interactionBlocked}
       onClick={() => openCreate()}
     >
-      {resource.tree ? '新增顶级' : '新增'}
+      {resource.tree ? ui('Button.AddRoot') : ui('Button.Create')}
     </Button>
   )
   return (
-    <section className={styles.page ?? ''} aria-label={`${resource.title}管理`}>
+    <section className={styles.page ?? ''} aria-label={pageText?.manage ?? `${resource.title}管理`}>
       <DataList<TreeRow<E>>
         stickyHeader
         loading={loading}
         interactionBlocked={interactionBlocked}
         focusReturnRef={queryButtonRef}
         filters={
-          <form
-            className={styles.searchBar ?? ''}
-            onSubmit={(event) => {
-              event.preventDefault()
+          <SearchBar
+            value={searchKeyword}
+            onChange={setSearchKeyword}
+            queryRef={queryButtonRef}
+            inputId={keywordId}
+            onSearch={() => {
               setQuery({ page: 1, keyword: searchKeyword, appsId: draftAppsId ?? null })
               setReloadVersion((current) => current + 1)
             }}
+            onReset={() => {
+              setDraftAppsId(undefined)
+              setQuery({ page: 1, keyword: '', appsId: null })
+              setReloadVersion((current) => current + 1)
+            }}
+            actions={!resource.tree && createButton}
           >
             {resource.queryApps && (
               <Select
-                className={styles.filterSelect ?? ''}
                 allowClear
-                placeholder="全部应用"
-                aria-label="应用"
+                placeholder={ui('Form.AllApps')}
+                aria-label={ui('Form.App')}
                 value={draftAppsId}
                 options={apps.map((app) => ({ value: app.id, label: appLabel(app) }))}
                 onChange={(value) => {
@@ -393,39 +423,14 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
                 }}
               />
             )}
-            <Input
-              id={keywordId}
-              className={styles.keywordInput ?? ''}
-              aria-label="关键字"
-              allowClear
-              placeholder="请输入关键字"
-              value={searchKeyword}
-              onChange={(event) => setSearchKeyword(event.target.value)}
-            />
-            <div className={styles.searchActions ?? ''}>
-              <Button ref={queryButtonRef} type="primary" data-action="query" htmlType="submit">
-                查询
-              </Button>
-              <Button
-                onClick={() => {
-                  setSearchKeyword('')
-                  setDraftAppsId(undefined)
-                  setQuery({ page: 1, keyword: '', appsId: null })
-                  setReloadVersion((current) => current + 1)
-                }}
-              >
-                重置
-              </Button>
-              {!resource.tree && createButton}
-            </div>
-          </form>
+          </SearchBar>
         }
         toolbar={
           resource.tree ? (
             <Space wrap>
               {locatedId !== null && searching && !view?.visible.has(locatedId) && (
                 <span role="status">
-                  已保存记录不在当前搜索结果中
+                  {ui('Message.NotVisible')}
                   <Button
                     type="link"
                     onClick={() => {
@@ -434,7 +439,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
                       setQuery({ page: 1, keyword: '', appsId: null })
                     }}
                   >
-                    清空搜索查看
+                    {ui('Button.ClearSearch')}
                   </Button>
                 </span>
               )}
@@ -444,13 +449,13 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
                   (searching ? setSearchExpandedKeys : setExpandedKeys)(view?.expandable ?? [])
                 }
               >
-                全部展开
+                {ui('Button.ExpandAll')}
               </Button>
               <Button
                 disabled={interactionBlocked}
                 onClick={() => (searching ? setSearchExpandedKeys : setExpandedKeys)([])}
               >
-                全部收起
+                {ui('Button.CollapseAll')}
               </Button>
               {createButton}
             </Space>
@@ -469,22 +474,22 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
                 expanded: searching ? searchExpandedKeys : expandedKeys,
                 expand: searching ? setSearchExpandedKeys : setExpandedKeys,
                 children: (node) => node.children,
-                groupTitle: (node) => (node.kind === 'group' ? '层级异常' : undefined)
+                groupTitle: (node) => (node.kind === 'group' ? ui('Table.TreeIssue') : undefined)
               }
             : undefined
         }
         empty={
           <Empty
             image={<InboxOutlined className={styles.emptyImage} aria-hidden />}
-            description="暂无数据"
+            description={ui('Button.Empty')}
           />
         }
         summary={
           tree ? (
             <span role="status">
               {searching
-                ? '匹配 ' + (view?.matches.size ?? 0) + ' 项 / 共 ' + total + ' 项'
-                : '共 ' + total + ' 项'}
+                ? ui('Table.Matches', { matches: view?.matches.size ?? 0, count: total })
+                : ui('Table.Items', { count: total })}
             </span>
           ) : undefined
         }
@@ -502,7 +507,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
                 }
               }
         }
-        error={loadFailed ? '数据加载失败，请重试' : ''}
+        error={loadFailed ? ui('Message.LoadRetry') : ''}
         retry={() => setReloadVersion((current) => current + 1)}
       />
 
@@ -512,7 +517,9 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         centered
         className={styles.editDialog ?? ''}
         classNames={{ container: styles.dialogContainer ?? '', body: styles.dialogBody ?? '' }}
-        title={editingId ? `编辑${resource.title}` : `新增${resource.title}`}
+        title={actionName(ui(editingId ? 'Button.Edit' : 'Button.Create'), resource.title)}
+        okText={ui('Button.Confirm')}
+        cancelText={ui('Button.Cancel')}
         confirmLoading={saving}
         footer={(buttons) => (
           <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={saving}>

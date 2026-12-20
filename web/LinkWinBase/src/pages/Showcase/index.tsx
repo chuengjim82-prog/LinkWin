@@ -1,3 +1,4 @@
+import { usePageTitle } from '@/branding'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { Button, Empty, Input, Select, Tabs, Tag, message } from 'antd'
@@ -49,7 +50,7 @@ function Code({ value }: { value: string }) {
   )
 }
 export default function Showcase({ guide }: { guide: boolean }) {
-  const title = guide ? '组件手册' : '组件展示'
+  const title = usePageTitle(guide ? '组件手册' : '组件展示')
   const [params, setParams] = useSearchParams()
   const name = params.get('component')
   const setName = (component: string) => setParams({ component }, { replace: true })

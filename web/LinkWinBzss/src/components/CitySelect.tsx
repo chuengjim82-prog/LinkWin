@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useMemo } from 'react'
 import { Button, Form, Select } from 'antd'
 import { useLocationList } from './useLocationList'
@@ -16,9 +17,16 @@ export default function CitySelect({ value, ...props }: CitySelectProps) {
   const countryId = Form.useWatch<number | undefined>('countryId')
   const hasCountry = countryId != null
   const { rows, error, retry } = useLocationList('city', hasCountry, countryId)
+  const {
+    ui,
+    langCode,
+    defaultCode,
+    reference: { text }
+  } = useLanguage()
   const options = useMemo(() => {
     if (!rows || !hasCountry) return undefined
-    // 接口只保存本地名。同一国家的同名城市共用一个选项，保留所有英文名供搜索。
+    // 接口只保存本地名。同一国家的同名城市共用一个选项，保留所有译名供搜索。
+    const labels = new Map<string, string>()
     const names = new Map<string, Set<string>>()
     for (const city of rows) {
       if (city.countryId !== countryId) continue
@@ -26,6 +34,10 @@ export default function CitySelect({ value, ...props }: CitySelectProps) {
       const english = city.nameEn.trim()
       const aliases = names.get(local) ?? new Set<string>()
       if (english && english !== local) aliases.add(english)
+      for (const text of Object.values(city.names ?? {})) if (text) aliases.add(text)
+      const title = city.names?.[langCode] || city.names?.[defaultCode] || city.names?.zh || local
+      if (!labels.has(local))
+        labels.set(local, [title, title === local ? english : local].filter(Boolean).join(' '))
       names.set(local, aliases)
     }
     return Array.from(names, ([local, aliases]) => {
@@ -34,11 +46,13 @@ export default function CitySelect({ value, ...props }: CitySelectProps) {
       return {
         value: local,
         search,
-        label: disabled ? `（本地名超过 ${cityNameLimit} 个字符）${search}` : search,
+        label: disabled
+          ? text('Customer.LongCity', { limit: cityNameLimit, name: search })
+          : labels.get(local),
         disabled
       }
     })
-  }, [rows, countryId, hasCountry])
+  }, [rows, countryId, hasCountry, langCode, defaultCode, text])
 
   return (
     <>
@@ -49,17 +63,17 @@ export default function CitySelect({ value, ...props }: CitySelectProps) {
         options={options}
         loading={hasCountry && !rows && !error}
         disabled={!options}
-        placeholder={hasCountry ? '搜索城市本地名或英文名' : '请先选择国家'}
+        placeholder={text(hasCountry ? 'Customer.CitySearch' : 'Customer.ChooseCountry')}
         showSearch={{ optionFilterProp: 'search' }}
-        notFoundContent={options?.length ? '未找到匹配的城市' : '该国家暂无城市数据'}
+        notFoundContent={text(options?.length ? 'Customer.CityNoMatch' : 'Customer.CityEmpty')}
         // 历史手填名称只用于回显，不加入可选列表，也不因加载失败而清空。
         labelRender={({ label }) => label ?? value}
       />
       {error && (
         <div role="alert">
-          城市加载失败，{error}
+          {text('Customer.CityFailed', { error })}
           <Button type="link" onClick={retry}>
-            重试
+            {ui('Button.TryAgain')}
           </Button>
         </div>
       )}

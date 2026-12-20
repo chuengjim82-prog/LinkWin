@@ -1,7 +1,10 @@
+import useLanguage from '@shared/i18n/useLanguage'
+import BackButton from '@shared/components/BackButton'
 import type { FeeItem } from '@/components/useFeeName'
 import BjServiceFields, { type Serv2Type } from './BjServiceFields'
 import BjInfoDrawer from './BjInfoDrawer'
-import useBjItemEditor, { saveBjItem } from './useBjItemEditor'
+import { saveBjItems } from '@/api/bjItems'
+import useBjItemEditor from './useBjItemEditor'
 import BjEditor from './BjEditor'
 import { BjItemSheet, type ItemValues } from './BjItemFields'
 import BjCreatePage from './BjCreatePage'
@@ -15,7 +18,7 @@ import { api } from '@/api'
 import styles from './BjTemplatePage.module.css'
 
 type Kind = { id: number; code: string; displayName: string }
-type Currency = { code: string; name: string }
+type Currency = { code: string; displayName: string }
 type Serv3Name = Serv2Type & { isBuy: boolean }
 type Template = {
   id: number
@@ -114,6 +117,7 @@ function QuoteEditor({
 }: {
   onSaved: (row: { id: number; bjName: string; bjCode: string }) => void
 }) {
+  const { ui } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const idText = location.pathname.split('/')[2]
@@ -269,15 +273,15 @@ function QuoteEditor({
         setSaved({ ...values, servTypeId: values.servTypeId ?? 0, remark: body.remark ?? '' })
         itemEditor.close()
         onSaved({ ...body, id })
-        message.success('更新成功')
+        message.success(ui('Message.Updated'))
       } else {
         const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
         onSaved({ ...body, id: created })
-        message.success('添加成功')
+        message.success(ui('Message.Added'))
         navigate(`/cg-bj-quotes/${created}`, { replace: true })
       }
     } catch (error) {
-      fail(error, '保存失败')
+      fail(error, ui('Message.SaveFailed'))
     } finally {
       setSaving(false)
     }
@@ -311,7 +315,7 @@ function QuoteEditor({
       const updated = { ...values, statusi: 2, statuss: '待审核' }
       setSaved(updated)
       onSaved({ ...updated, id })
-      message.success('提交成功')
+      message.success(ui('Message.Submitted'))
     } catch (error) {
       fail(error, '提交审核失败')
     } finally {
@@ -319,25 +323,23 @@ function QuoteEditor({
     }
   }
 
-  async function saveItem(values: ItemValues, keepAdding: boolean) {
-    if (saving || !id || !values.servNameId || !values.feeItemId) return
-    const body = { ...values, cgBjInfoId: id, remark: values.remark?.trim() || null }
+  async function saveItem(values: ItemValues[], keepAdding: boolean) {
+    if (saving || !id || !values.length) return
+    const rows = values.map((line) => ({
+      ...line,
+      cgBjInfoId: id,
+      remark: line.remark?.trim() || undefined
+    }))
     setSaving(true)
     try {
-      const savedRow = await saveBjItem(itemApi, itemEditing?.id, body)
+      const savedRows = await saveBjItems<QuoteItem>(itemApi, itemEditing, rows)
+      setItems((current) =>
+        itemEditing
+          ? current.map((item) => (item.id === itemEditing.id ? savedRows[0] : item))
+          : [...savedRows, ...current]
+      )
       itemEditor.finish(keepAdding)
-      message.success('保存成功')
-      if (savedRow) {
-        const row = {
-          ...itemEditing,
-          ...savedRow,
-          servNameId: values.servNameId,
-          feeItemId: values.feeItemId
-        }
-        setItems((current) =>
-          itemEditing ? current.map((item) => (item.id === row.id ? row : item)) : [row, ...current]
-        )
-      } else await loadItems(id).catch((error) => fail(error, '明细已保存，刷新列表失败'))
+      message.success(ui('Message.Saved'))
     } catch (error) {
       fail(error, '保存明细失败')
     } finally {
@@ -349,7 +351,7 @@ function QuoteEditor({
     if (!id) return
     try {
       await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
-      message.success('删除成功')
+      message.success(ui('Message.Deleted'))
       await loadItems(id)
     } catch (error) {
       fail(error, '删除明细失败')
@@ -365,7 +367,9 @@ function QuoteEditor({
       return (
         <Empty description="报价资料加载失败">
           <Space>
-            <Button onClick={() => navigate(parentPath, { replace: true })}>返回报价单</Button>
+            <BackButton onClick={() => navigate(parentPath, { replace: true })}>
+              返回报价单
+            </BackButton>
             <Button
               type="primary"
               onClick={() => {
@@ -373,7 +377,7 @@ function QuoteEditor({
                 if (optionsFailed) setOptionsRetry((n) => n + 1)
               }}
             >
-              重新加载
+              {ui('Button.Reload')}
             </Button>
           </Space>
         </Empty>
@@ -382,7 +386,7 @@ function QuoteEditor({
     if (itemEditor.missing)
       return (
         <Empty description="该报价明细已不存在">
-          <Button onClick={itemEditor.close}>返回</Button>
+          <BackButton onClick={itemEditor.close}>{ui('Button.Back')}</BackButton>
         </Empty>
       )
   }
@@ -459,10 +463,13 @@ function QuoteEditor({
       >
         <Select
           placeholder="请选择结算币种"
-          options={currencies.map((item) => ({ value: item.code, label: item.code }))}
+          options={currencies.map((item) => ({
+            value: item.code,
+            label: item.displayName ? `${item.code} - ${item.displayName}` : item.code
+          }))}
         />
       </Form.Item>
-      <Form.Item label="状态" name="statuss">
+      <Form.Item label={ui('Form.Status')} name="statuss">
         <Input disabled />
       </Form.Item>
       <Form.Item name="statusi" hidden>
@@ -476,14 +483,14 @@ function QuoteEditor({
         <Input type="date" />
       </Form.Item>
       <Form.Item
-        label="开始日期"
+        label={ui('Form.StartDate')}
         name="begDate"
         rules={[{ required: true, message: '请选择开始日期' }]}
       >
         <Input type="date" />
       </Form.Item>
       <Form.Item
-        label="结束日期"
+        label={ui('Form.EndDate')}
         name="endDate"
         rules={[{ required: true, message: '请选择结束日期' }]}
       >
@@ -583,6 +590,9 @@ function QuoteEditor({
       ) : (
         itemEditor.active && (
           <BjItemSheet
+            purchase={true}
+            kindId={savedKindId ?? 0}
+            typeId={saved?.servTypeId ?? 0}
             key={itemEditing?.id ? 'edit-' + itemEditing.id : 'new-' + itemEditor.session}
             continuing={!itemEditing && itemEditor.session > 0}
             row={itemEditing}

@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import { Button, Flex, Select } from 'antd'
 import type { LanguageOption } from '@shared/sso'
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function LanguageSelect({ active, disabled, value, onChange }: Props) {
+  const { ui } = useLanguage()
   const [options, setOptions] = useState<LanguageOption[]>()
   const [failed, setFailed] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -48,7 +50,7 @@ export default function LanguageSelect({ active, disabled, value, onChange }: Pr
           ...(options ?? []).map((item) => ({ value: item.language, label: item.langName }))
         ]}
       />
-      {failed && <Button onClick={() => setRevision((n) => n + 1)}>重试</Button>}
+      {failed && <Button onClick={() => setRevision((n) => n + 1)}>{ui('Button.TryAgain')}</Button>}
     </Flex>
   )
 }

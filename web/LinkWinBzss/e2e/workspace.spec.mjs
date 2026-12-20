@@ -22,6 +22,286 @@ test.beforeEach(async ({ page }) => {
     })
   )
 })
+test('清关授权码错误重试、授权函和空列表', async ({ page }, testInfo) => {
+  let failed = true
+  const rows = [
+    {
+      id: 8,
+      authzNo: 'SA-2026-008',
+      consigneeName: '海湾贸易有限公司',
+      custPortName: '吉达港',
+      authzTypes: 'IMPORT',
+      authzExps: 'Multi Time',
+      isActived: true,
+      begDate: '2026-06-01',
+      endDate: '2027-05-31',
+      formFileId: 3,
+      fileNameO: '进口清关授权函.pdf'
+    },
+    {
+      id: 9,
+      authzNo: 'SA-2026-009',
+      consigneeName: '远航物流有限公司',
+      custPortName: '达曼港',
+      authzTypes: 'EXPORT',
+      authzExps: 'Single Time',
+      isActived: false,
+      begDate: '2026-10-01',
+      endDate: '2026-12-31'
+    }
+  ]
+  if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
+  await page.route('**/bzss/api/base/consignee-no**', (route) => {
+    if (failed) {
+      failed = false
+      return route.fulfill({ json: { code: 500, message: '模拟查询失败' } })
+    }
+    const items = new URL(route.request().url()).searchParams.has('keyword') ? [] : rows
+    return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
+  })
+  await page.goto('/consignee-nos')
+  await page.getByRole('alert').getByRole('button').click()
+  await expect(page.getByText('SA-2026-008')).toBeVisible()
+  await expect(page.getByRole('button', { name: '删除授权函' })).toBeAttached()
+  if (process.env.LW_SCREENSHOTS) {
+    await page.screenshot({
+      path: process.env.LW_SCREENSHOTS + '/' + testInfo.project.name + '.png'
+    })
+  }
+  await page.getByRole('button', { name: '上传授权函' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await page.locator('main form input').first().fill('no match')
+  await page.locator('[data-action="query"]').click()
+  await expect(page.locator('main .ant-empty')).toBeVisible()
+  await page.getByRole('button', { name: /重\s*置/ }).click()
+  await expect(page.getByText('SA-2026-009')).toBeVisible()
+})
+
+test('清关授权码跨屏切换保留筛选、分页和编辑草稿', async ({ page }, testInfo) => {
+  const reads = []
+  let row = {
+    id: 41,
+    authzNo: 'AUTH-41',
+    consigneeId: 2,
+    custPortId: 2,
+    consigneeName: 'Consignee'.repeat(9),
+    custPortName: 'Port',
+    authzTypei: 1,
+    authzExpi: 2,
+    authzTypes: 'IMPORT',
+    authzExps: 'Multi Time',
+    begDate: '2026-01-01',
+    endDate: '2027-01-01',
+    isActived: true
+  }
+  await page.emulateMedia({ colorScheme: testInfo.project.name === 'narrow' ? 'dark' : 'light' })
+  await page.route('**/bzss/api/base/**', (route) => {
+    const url = new URL(route.request().url())
+    if (route.request().method() === 'PUT') {
+      row = { ...row, ...route.request().postDataJSON() }
+      return route.fulfill({ json: { code: 0, data: 1 } })
+    }
+    if (!url.pathname.endsWith('/consignee-no'))
+      return route.fulfill({
+        json: { code: 0, data: { items: [{ id: 2, code: 'A', nameEn: 'test' }], total: 1 } }
+      })
+    reads.push(url.searchParams)
+    const second = url.searchParams.get('page') === '2'
+    const items = [second ? row : { ...row, id: 1, authzNo: 'AUTH-1' }]
+    return route.fulfill({ json: { code: 0, data: { items, total: 21 } } })
+  })
+  const mobile = { width: Math.min(767, page.viewportSize().width), height: 900 }
+  await page.setViewportSize({ width: 768, height: 900 })
+  await page.goto('/consignee-nos')
+  await expect(page.getByText('AUTH-1', { exact: true })).toBeVisible()
+  await expect(page.getByRole('columnheader').first()).toHaveText('ID')
+  await page.locator('main form input').first().fill('AUTH')
+  await page.locator('[data-action="query"]').click()
+  await expect.poll(() => reads.at(-1)?.get('keyword')).toBe('AUTH')
+  await page.locator('.ant-pagination-next').click()
+  await expect(page.getByText('AUTH-41', { exact: true })).toBeVisible()
+  const count = reads.length
+  await page.setViewportSize(mobile)
+  const card = page.getByRole('article', { name: 'AUTH-41' })
+  await expect(card).toBeVisible()
+  await expect(page.locator('main table')).toHaveCount(0)
+  await expect(card.getByRole('button', { name: '上传授权函' })).toBeVisible()
+  expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await card.getByRole('button', { name: /编辑/ }).click()
+  const drawer = page.getByRole('dialog')
+  await drawer.locator('#authzNo').fill('AUTH-42')
+  await page.setViewportSize({ width: 768, height: 900 })
+  await expect(drawer.locator('#authzNo')).toHaveValue('AUTH-42')
+  expect(reads).toHaveLength(count)
+  await drawer.getByRole('button', { name: /保\s*存/ }).click()
+  await expect(page.getByText('AUTH-42', { exact: true })).toBeVisible()
+  expect(reads.at(-1).get('page')).toBe('2')
+  expect(reads.at(-1).get('keyword')).toBe('AUTH')
+})
+
+test('清关授权码新增抽屉支持返回、校验和保存', async ({ page }) => {
+  const records = []
+  await page.route('**/bzss/api/base/**', (route) => {
+    const key = new URL(route.request().url()).pathname.split('/').at(-1)
+    if (key === 'consignee-no' && route.request().method() === 'POST') {
+      records.push({ ...route.request().postDataJSON(), id: 1 })
+      return route.fulfill({ json: { code: 0, data: 1 } })
+    }
+    const items = key === 'consignee-no' ? records : [{ id: 2, code: 'A', nameEn: key }]
+    return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
+  })
+  await page.goto('/consignee-nos')
+  const add = page.locator('main [data-action="create"]')
+  const drawer = page.locator('.ant-drawer').getByRole('dialog')
+  await add.click()
+  await drawer.getByRole('button', { name: '返回' }).click()
+  await expect(drawer).toBeHidden()
+  await add.click()
+  const save = drawer.getByRole('button', { name: /保\s*存/, exact: true }).last()
+  await save.click()
+  await expect(drawer.getByText('请填写授权码')).toBeVisible()
+  for (const index of [0, 1]) {
+    await drawer.locator('.ant-select').nth(index).click()
+    await page.locator('.ant-select-item-option:visible').first().click()
+  }
+  await drawer.locator('#authzNo').fill('AUTH-123')
+  await save.click()
+  await expect(drawer).toBeHidden()
+  await expect(page.getByText('AUTH-123', { exact: true })).toBeVisible()
+  expect(records).toHaveLength(1)
+})
+
+test('提单收件人新增抽屉取消后清空，保存后刷新列表', async ({ page }, testInfo) => {
+  if (testInfo.project.name === 'notebook') await page.setViewportSize({ width: 982, height: 1221 })
+  const items = []
+  const country = { id: 8, cnName: '沙特', enName: 'Saudi', code2: 'SA', code3: 'KSA' }
+  await page.route('**/api/base/country**', (route) =>
+    route.fulfill({ json: { code: 0, data: { items: [country], total: 1 } } })
+  )
+  await page.route('**/api/base/consignee**', (route) => {
+    if (route.request().method() === 'POST') {
+      items.push({ ...route.request().postDataJSON(), id: 1 })
+      return route.fulfill({ json: { code: 0, data: 1 } })
+    }
+    return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
+  })
+  await page.goto('/consignees')
+  const add = page.locator('main [data-action="create"]')
+  const drawer = page.locator('.ant-drawer').getByRole('dialog')
+  const keyword = page.locator('main form input').first()
+  await keyword.fill('C001')
+  await add.click()
+  await drawer.locator('.ant-drawer-header').getByRole('button', { name: '返回' }).click()
+  await expect(drawer).toBeHidden()
+  await expect(keyword).toHaveValue('C001')
+  expect(items).toHaveLength(0)
+  await add.click()
+  const viewport = page.viewportSize()
+  const width = viewport.width >= 768 ? 520 : viewport.width
+  const panel = page.locator('.ant-drawer-content-wrapper')
+  await expect(panel).toHaveCSS('width', width + 'px')
+  await expect
+    .poll(async () => Math.round((await panel.boundingBox())?.x))
+    .toBe(viewport.width - width)
+  await drawer.getByLabel('编码').fill('temp')
+  await drawer.getByRole('button', { name: /取\s*消/ }).click()
+  await expect(drawer).toBeHidden()
+  await add.click()
+  await expect(drawer.getByLabel('编码')).toHaveValue('')
+  await drawer.getByLabel('编码').fill('C001')
+  await drawer.getByLabel('英文名称').fill('Consignee One')
+  await drawer.getByLabel('本地名称').fill('收件人一')
+  const address = 'Riyadh\nBuilding 12'
+  await drawer.locator('textarea#address').fill(address)
+  await drawer.locator('.ant-select').click()
+  await page.locator('.ant-select-item-option').filter({ hasText: 'Saudi' }).click()
+  await drawer.getByRole('button', { name: /保\s*存/ }).click()
+  await expect(drawer).toBeHidden()
+  await expect(page.locator(listRow(page)).getByText('Consignee One')).toBeVisible()
+  expect(items).toHaveLength(1)
+  expect(items[0].address).toBe(address)
+  await page.locator(listRow(page)).getByRole('button', { name: /编辑/ }).click()
+  await expect(page.getByRole('dialog').locator('textarea#address')).toHaveValue(address)
+})
+
+test('提单收件人手机卡片合并同名字段并保留文件操作', async ({ page }) => {
+  if (page.viewportSize().width >= 768) await page.setViewportSize({ width: 686, height: 900 })
+  if (page.viewportSize().width === 320) await page.emulateMedia({ colorScheme: 'dark' })
+  const row = {
+    id: 1,
+    code: 'C001',
+    nameEn: '收件人一',
+    nameLc: '收件人一',
+    isActived: true,
+    custRegNo: 'CR1',
+    custVatNo: 'VAT1',
+    contact: 'Test Contact',
+    phone: '12345678',
+    address: 'Riyadh'.repeat(18),
+    files: [
+      { id: 1, attnType: 'ConsigneeCR' },
+      { id: 2, attnType: 'VATCertificate', formFileId: 3 }
+    ]
+  }
+  await page.route('**/api/base/country**', (route) =>
+    route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
+  )
+  await page.route('**/api/base/consignee**', (route) =>
+    route.fulfill({ json: { code: 0, data: { items: [row], total: 1 } } })
+  )
+  await page.goto('/consignees')
+  const card = page.locator('article[data-resource="consignees"]')
+  await expect(card.getByText('收件人一', { exact: true })).toHaveCount(1)
+  await expect(card).not.toContainText(/联系人|电话|地址|Test Contact|12345678|Riyadh/)
+  await expect(card).toContainText('CR1')
+  await expect(card).toContainText('VAT1')
+  await expect(card.getByText('1 / 2')).toBeVisible()
+  const files = card.getByRole('button', { name: /相关文件/ })
+  await expect(files).toHaveAttribute('aria-expanded', 'false')
+  await expect(card.getByText('商业登记证')).toBeHidden()
+  expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await files.click()
+  await expect(files).toHaveAttribute('aria-expanded', 'true')
+  await expect(card.getByRole('button', { name: '打开增值税登记证' })).toBeVisible()
+  await expect(card.getByRole('button', { name: '删除增值税登记证' })).toBeVisible()
+  await expect(card.getByText('商业登记证')).toBeVisible()
+  const firstFile = await card.getByText('商业登记证').boundingBox()
+  const secondFile = await card.getByText('增值税登记证').boundingBox()
+  expect(secondFile.y).toBeGreaterThanOrEqual(firstFile.y + firstFile.height)
+  expect(secondFile.x).toBeCloseTo(firstFile.x, 0)
+  expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const bounds = await card.boundingBox()
+  const search = await page
+    .locator('main form')
+    .filter({ has: page.locator('[data-action="query"]') })
+    .boundingBox()
+  expect(bounds.x).toBeCloseTo(search.x, 0)
+  expect(bounds.width).toBeCloseTo(search.width, 0)
+  expect(bounds.y - search.y - search.height).toBeLessThanOrEqual(16)
+  await card.getByText('商业登记证').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
+
+test('提单收件人查询框填满按钮左侧空间并保持单行', async ({ page }) => {
+  await page.route('**/api/base/{consignee,country}**', (route) =>
+    route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
+  )
+  await page.goto('/consignees')
+  const bar = page.locator('main form').filter({ has: page.locator('[data-action="query"]') })
+  await expect(bar.getByRole('button')).toHaveCount(3)
+  const input = await bar.locator('.ant-input-affix-wrapper').boundingBox()
+  const buttons = await bar.getByRole('button').all()
+  for (const button of buttons) {
+    const box = await button.boundingBox()
+    expect(box.y).toBeCloseTo(input.y, 0)
+  }
+  const query = await buttons[0].boundingBox()
+  expect(query.x - input.x - input.width).toBeLessThanOrEqual(9)
+  expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
 test('查询失败可重试，删除末页唯一行后回退', async ({ page }) => {
   let failed = true,
     deleted = false
@@ -389,7 +669,11 @@ for (const [title, routePath, parentKey] of [
     const edit = page.getByRole('button', { name: '编辑', exact: true })
     await expect(edit).toBeVisible()
     const draft = page.getByRole('textbox', { name: quote ? '报价名称' : '模板名称' })
+    const filtered = page.waitForResponse(
+      (res) => res.url().endsWith('/search') && res.request().postDataJSON()?.bjName === '筛选草稿'
+    )
     await draft.fill('筛选草稿')
+    await filtered
     const initial = reads.length
     const back = page.getByRole('button', { name: '返回列表' })
     await page.locator('[data-action="create"]').click()
@@ -407,7 +691,8 @@ for (const [title, routePath, parentKey] of [
     await expect(add).toBeEnabled()
     const loaded = reads.length
     await add.click()
-    await sheetEditor(page, '新增报价明细')
+    await page
+      .getByRole('dialog', { name: '选择费用项目' })
       .getByRole('button', { name: /取\s*消/ })
       .click()
     await expect(add).toBeEnabled()
@@ -483,7 +768,7 @@ for (const [title, routePath, parentKey] of [
     await expect(page).toHaveURL('/' + routePath + '/7')
     expect(writes).toMatchObject([{ servKindId: quote ? 1 : 2, servTypeId: quote ? 11 : 12 }])
   })
-  test(title + '编辑资料取消、刷新和保存', async ({ page }) => {
+  test(title + '编辑报价信息取消、刷新和保存', async ({ page }) => {
     const path = '/' + routePath + '/7'
     const record = {
       id: 7,
@@ -546,8 +831,10 @@ for (const [title, routePath, parentKey] of [
       return ok({ items: [], total: 0 })
     })
     await page.goto(path)
-    const edit = page.getByRole('button', { name: '编辑资料' })
+    const edit = page.getByRole('button', { name: '编辑报价信息' })
     await expect(edit).toBeEnabled()
+    await expect(edit).toBeInViewport({ ratio: 1 })
+    expect(await edit.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true)
     const initialReads = reads.length
     expect(initialReads).toBeGreaterThanOrEqual(2)
     await edit.click()
@@ -609,7 +896,42 @@ for (const [title, routePath, parentKey] of [
     let itemReads = 0
     const writes = []
     const kind = { servKindId: 1, isActived: true }
+    const baseFee = {
+      servKindId: 1,
+      servTypeId: 0,
+      servItemId: 51,
+      servItemDisplayName: '清关',
+      feeItemIsActived: true,
+      isBuy: purchase,
+      isSale: !purchase,
+      feeUnitDisplayName: '票',
+      feeItemId: 31,
+      feeItemDisplayName: '报关费'
+    }
     const lists = {
+      'fee-item-x-view': [
+        baseFee,
+        { ...baseFee, servTypeId: 11, servItemId: 52, servItemDisplayName: '派送' },
+        {
+          ...baseFee,
+          servTypeId: 11,
+          servItemId: 52,
+          servItemDisplayName: '派送',
+          feeItemId: 32,
+          feeItemDisplayName: '运输费',
+          feeUnitDisplayName: '车'
+        },
+        { ...baseFee, servTypeId: 12, feeItemId: 33, feeItemDisplayName: '其他子类' },
+        { ...baseFee, servKindId: 2, feeItemId: 34, feeItemDisplayName: '其他类别' },
+        {
+          ...baseFee,
+          isBuy: !purchase,
+          isSale: purchase,
+          feeItemId: 35,
+          feeItemDisplayName: '方向错误'
+        },
+        { ...baseFee, feeItemIsActived: false, feeItemId: 36, feeItemDisplayName: '停用费用' }
+      ],
       'serv1-kind': [{ id: 1, displayName: '海运', names: { zh: '海运' } }],
       'serv2-type': [
         { ...kind, id: 11, displayName: '集装箱', names: { zh: '集装箱' } },
@@ -652,7 +974,10 @@ for (const [title, routePath, parentKey] of [
           servKindId: 2
         }
       ],
-      'fee-item': [{ id: 31, displayName: '报关费', names: { zh: '报关费', en: 'Customs fee' } }],
+      'fee-item': [
+        { id: 32, displayName: '运输费', names: { zh: '运输费' } },
+        { id: 31, displayName: '报关费', names: { zh: '报关费', en: 'Customs fee' } }
+      ],
       [itemPath]: [],
       'bj-tpl-infos': [{ ...kind, id: 3, bjName: '海运模板' }]
     }
@@ -678,13 +1003,21 @@ for (const [title, routePath, parentKey] of [
             ? { [purchase ? 'cgBjTplId' : 'xsBjTplId']: 3, statusi: 1, statuss: '草稿' }
             : {})
         })
+      if (path === 'fee-item-x-view') {
+        expect(url.searchParams.get('servKindId')).toBe('1')
+        expect(url.searchParams.get('servTypeId')).toBe('11')
+        expect(url.searchParams.get('quoteSide')).toBe(purchase ? 'buy' : 'sale')
+      }
       if (route.request().method() !== 'GET') {
         const body = route.request().postDataJSON()
         writes.push({ method: route.request().method(), body })
-        expect(
-          url.pathname.endsWith('/' + itemPath + (route.request().method() === 'PUT' ? '/42' : ''))
-        ).toBe(true)
-        lists[itemPath] = [{ ...body, id: 42 }]
+        if (route.request().method() === 'POST') {
+          expect(url.pathname.endsWith('/' + itemPath + '/batch')).toBe(true)
+          lists[itemPath] = body.map((row, i) => ({ ...row, id: 42 + i }))
+          return ok(lists[itemPath])
+        }
+        expect(url.pathname.endsWith('/' + itemPath + '/42')).toBe(true)
+        lists[itemPath][0] = { ...body, id: 42 }
         return ok(42)
       }
       const items = lists[path] ?? []
@@ -697,6 +1030,23 @@ for (const [title, routePath, parentKey] of [
     await page.goto('/' + routePath + '/7')
     const add = page.getByRole('button', { name: '新增报价明细' })
     await add.click()
+    const picker = page.getByRole('dialog', { name: '选择费用项目' })
+    const next = picker.getByRole('button', { name: '下一步' })
+    await expect(picker.locator('.ant-drawer-footer')).toBeInViewport()
+    await expect(next).toBeDisabled()
+    await expect(picker.getByRole('checkbox')).toHaveCount(3)
+    const tabs = picker.getByRole('tab')
+    await expect(tabs).toHaveText(['全部', '清关', '派送'])
+    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+    await tabs.nth(1).click()
+    await expect(picker.getByText('运输费', { exact: true })).toHaveCount(0)
+    await picker.getByText('报关费', { exact: true }).click()
+    await tabs.nth(2).click()
+    await expect(picker.getByRole('checkbox', { name: /报关费/ })).toBeChecked()
+    await picker.getByLabel('筛选费用项目').fill('运输')
+    await picker.getByText('全选当前结果').click()
+    await expect(picker.getByText('已选 2 项')).toBeVisible()
+    await next.click()
     let dialog = sheetEditor(page, '新增报价明细')
     await expect(dialog).toBeVisible()
     if (page.viewportSize().width >= 768) {
@@ -709,7 +1059,7 @@ for (const [title, routePath, parentKey] of [
     const save = () => dialog.getByRole('button', { name: /^保\s*存$/ })
     await expect(save()).toBeInViewport()
     await save().click()
-    await expect(dialog.getByText('请输入单位')).toBeVisible()
+    await expect(dialog.getByText('请输入单价', { exact: true }).first()).toBeVisible()
     async function choose(label, value) {
       await dialog.getByRole('combobox', { name: label }).click()
       await expect(page.getByText(/整车|其他方向专用|陆运产品|已停用/)).toHaveCount(0)
@@ -720,14 +1070,23 @@ for (const [title, routePath, parentKey] of [
     }
     await expect(dialog.getByLabel('业务子类')).toHaveCount(0)
     await choose('产品服务', '清派')
-    await choose('费用项目', '报关费')
     const beforeAdd = itemReads
-    await dialog.getByLabel('单位').fill('票')
+    await expect(dialog.getByLabel('单位').first()).toHaveValue('票')
+    await expect(dialog.getByLabel('单位').last()).toHaveValue('车')
+    await dialog.getByLabel('单价').first().fill('15.25')
+    await dialog.getByLabel('单价').last().fill('60')
+    await dialog.getByText('重新选择').click()
+    await expect(picker.getByText('已选 2 项')).toBeVisible()
+    await picker.getByRole('button', { name: '确认选择' }).click()
     await save().click()
     await expect(page.getByText('报关费', { exact: true })).toBeVisible()
     expect(itemReads).toBe(beforeAdd)
     await expect(page.getByText('集装箱', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: '编辑明细' }).click()
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: '报关费' })
+      .getByRole('button', { name: '编辑明细' })
+      .click()
     dialog = sheetEditor(page, '编辑报价明细')
     await expect(dialog).toBeVisible()
     await page.reload()
@@ -738,8 +1097,10 @@ for (const [title, routePath, parentKey] of [
     await dialog.getByLabel('单位').fill('箱')
     await dialog.getByLabel('保存后继续新增').check()
     await save().click()
+    await picker.getByText('报关费', { exact: true }).click()
+    await next.click()
     dialog = sheetEditor(page, '新增报价明细')
-    await expect(dialog.getByLabel('单位')).toHaveValue('')
+    await expect(dialog.getByLabel('单价')).toHaveValue('')
     await expect(dialog.getByLabel('保存后继续新增')).toBeChecked()
     await dialog.getByRole('button', { name: /取\s*消/ }).click()
     await expect(page.getByText(/数量 .*箱/)).toBeVisible()
@@ -748,14 +1109,18 @@ for (const [title, routePath, parentKey] of [
     expect(writes).toMatchObject([
       {
         method: 'POST',
-        body: { [parentKey]: 7, unit: '票', servNameId: 21, feeItemId: 31 }
+        body: [
+          { [parentKey]: 7, unit: '票', servNameId: 21, feeItemId: 31, price: 15.25 },
+          { [parentKey]: 7, unit: '车', servNameId: 21, feeItemId: 32, price: 60 }
+        ]
       },
       { method: 'PUT', body: { [parentKey]: 7, unit: '箱', servNameId: 21, feeItemId: 31 } }
     ])
     await add.click()
-    dialog = sheetEditor(page, '新增报价明细')
-    await expect(dialog.getByLabel('单位')).toHaveValue('')
-    await expect(dialog.getByText('清派', { exact: true })).toHaveCount(0)
+    await picker.getByText('全选当前结果').click()
+    await expect(picker.getByText('已选 2 项')).toBeVisible()
+    await picker.getByRole('button', { name: /清\s*空/ }).click()
+    await expect(picker.getByText('已选 0 项')).toBeVisible()
   })
 }
 
@@ -957,9 +1322,40 @@ for (const [path, title] of [
   test(title + '新增及编辑保留列表且不重复查询', async ({ page }) => {
     if (title === '费用项目') await mockUnitLanguages(page)
     const reads = []
+    let created = []
+    const batches = []
+    if (title === '费用')
+      await page.route('**/base/api/basc/options/PayFeeType**', (route) =>
+        route.fulfill({
+          json: {
+            code: 0,
+            data: {
+              total: 2,
+              items: [
+                { id: 11, itemCode: '1', displayName: '测试缴费', names: { zh: '测试缴费' } },
+                { id: 12, itemCode: '2', displayName: '其他缴费', names: { zh: '其他缴费' } }
+              ]
+            }
+          }
+        })
+      )
     await page.route('**/bzss/api/**', (route) => {
       const req = route.request()
       const key = new URL(req.url()).pathname.split('/').at(-1)
+      if (key === 'batch') {
+        const body = req.postDataJSON()
+        batches.push(body)
+        created = body.feeItemIds.map((feeItemId, i) => ({
+          id: 22 + i,
+          feeItemId,
+          servItemId: 2,
+          feeItemDisplayName: feeItemId === 3 ? '清关费' : '报关费',
+          payType: body.payType,
+          sortIndex: 0,
+          isNecessary: false
+        }))
+        return route.fulfill({ json: { code: 0, data: [22, 23] } })
+      }
       if (req.method() !== 'GET') return route.fulfill({ json: { code: 0, data: 22 } })
       const items =
         {
@@ -967,12 +1363,43 @@ for (const [path, title] of [
             { id: 1, code: 'HY', displayName: '海运', names: { zh: '海运', en: 'Sea' } }
           ],
           'serv4-item': [
-            { id: 2, servKindId: 1, displayName: '清关', names: { zh: '清关' }, code: 'CG' }
+            { id: 2, servKindId: 1, displayName: '清关', names: { zh: '清关' }, code: 'CG' },
+            ...(title === '费用'
+              ? [{ id: 5, servKindId: 1, displayName: '派送', names: { zh: '派送' }, code: 'PS' }]
+              : [])
           ],
           'fee-unit': [{ id: 9, names: { zh: '票', en: 'Shipment', ar: 'شحنة' }, isActived: true }],
-          'fee-item':
+          'serv4-item-cost-view': created,
+          'serv4-item-cost': [{ feeItemId: 9 }],
+          'fee-item-x-view':
             title === '费用'
-              ? [{ id: 3, displayName: '清关费', names: { zh: '清关费', en: 'Fee' } }]
+              ? [
+                  [31, 1, 2, 3, '清关费', true],
+                  [37, 1, 2, 10, '报关费', true],
+                  [38, 1, 2, 9, '已添加', true],
+                  [32, 1, 2, 3, '清关费', true],
+                  [33, 1, 0, 4, '通用费', true],
+                  [34, 1, 5, 6, '派送费', true],
+                  [35, 2, 2, 7, '空运费', true],
+                  [36, 1, 0, 8, '停用费', false]
+                ].map(
+                  ([
+                    id,
+                    servKindId,
+                    servItemId,
+                    feeItemId,
+                    feeItemDisplayName,
+                    feeItemIsActived
+                  ]) => ({
+                    id,
+                    servKindId,
+                    servItemId,
+                    feeItemId,
+                    feeItemDisplayName,
+                    feeItemNames: { zh: feeItemDisplayName },
+                    feeItemIsActived
+                  })
+                )
               : []
         }[key] ?? []
       reads.push(key)
@@ -986,9 +1413,16 @@ for (const [path, title] of [
     const dialog = page.getByRole('dialog')
     const save = dialog.getByRole('button', { name: /^保\s*存$/ })
     if (title === '费用') {
-      await dialog.locator('.ant-select').last().click()
-      await page.locator('.ant-select-item-option').filter({ hasText: '清关费' }).click()
-      await dialog.getByLabel('缴费类型').fill('1')
+      await expect(
+        dialog.getByRole('group', { name: '可选费用项目' }).getByRole('checkbox')
+      ).toHaveCount(2)
+      await dialog.getByRole('checkbox', { name: /清关费/ }).check()
+      await expect(dialog.getByRole('button', { name: /确\s*认/ })).toBeDisabled()
+      await dialog.getByLabel('筛选费用项目').fill('报关')
+      await dialog.getByLabel('全选当前结果').check()
+      await expect(dialog.getByText('已选 2 项')).toBeVisible()
+      await dialog.getByRole('combobox', { name: '缴费类型' }).click()
+      await page.locator('.ant-select-item-option').filter({ hasText: '测试缴费' }).click()
     } else {
       if (title === '附件') {
         await expect(dialog.getByLabel('文件名称')).toHaveAttribute('maxlength', '100')
@@ -1012,9 +1446,28 @@ for (const [path, title] of [
       }
     }
     const before = reads.length
-    await save.click()
+    if (title === '费用') await dialog.getByRole('button', { name: /确\s*认/ }).click()
+    else await save.click()
     await expect(dialog).toBeHidden()
     await page.getByRole('button', { name: /^编辑/ }).first().click()
+    if (title === '费用') {
+      expect(batches).toEqual([{ servKindId: 1, servItemId: 2, feeItemIds: [3, 10], payType: 1 }])
+      await expect(dialog.locator('.ant-select').nth(1)).toContainText('清关费')
+      await expect(dialog.locator('.ant-select').last()).toContainText('测试缴费')
+      const service = dialog.locator('.ant-select').first()
+      const fee = dialog.locator('.ant-select').nth(1)
+      const dropdown = page.locator('.ant-select-dropdown:visible .ant-select-item-option')
+      await service.click()
+      await dropdown.filter({ hasText: '派送' }).click()
+      await expect(fee).not.toContainText('清关费')
+      await fee.click()
+      await expect(dropdown).toHaveText(['派送费'])
+      await dropdown.first().click()
+      await service.click()
+      await dropdown.filter({ hasText: '清关' }).click()
+      await fee.click()
+      await dropdown.filter({ hasText: '清关费' }).click()
+    }
     if (title === '费用项目') {
       const arabic = dialog.locator('input[lang=ar]')
       await expect(arabic).toHaveValue('رسوم التخليص')
@@ -1027,7 +1480,23 @@ for (const [path, title] of [
       await expect(dialog.getByLabel('文件名称')).toHaveValue('报关资料')
       await dialog.getByLabel('文件名称').fill('报关单')
     }
-    if (title !== '费用项目') {
+    if (title === '费用') {
+      await expect(dialog.getByRole('button', { name: /更多设置/ })).toHaveCount(0)
+      await expect(dialog.getByText('是否必缴')).toBeVisible()
+      const fields = dialog.locator('.ant-form-item-row')
+      await expect(fields).toHaveCount(6)
+      expect(
+        await fields.evaluateAll((rows) =>
+          rows.every((row) => {
+            const label = row.querySelector('.ant-form-item-label').getBoundingClientRect()
+            const control = row.querySelector('.ant-form-item-control').getBoundingClientRect()
+            return label.bottom <= control.top + 1
+          })
+        )
+      ).toBe(true)
+      await expect(dialog.locator('textarea')).toBeVisible()
+    }
+    if (title === '附件') {
       const more = dialog.getByRole('button', { name: /更多设置/ })
       await expect(dialog.locator('textarea')).toBeHidden()
       await more.click()
@@ -1041,17 +1510,19 @@ for (const [path, title] of [
       const sortText = page.viewportSize().width >= 768 ? '7' : '排序 7'
       await expect(page.locator(listRow(page)).getByText(sortText, { exact: true })).toBeVisible()
     }
-    if (title === '附件') await expect(page.locator(listRow(page)).getByText('报关单')).toBeVisible()
+    if (title === '附件')
+      await expect(page.locator(listRow(page)).getByText('报关单')).toBeVisible()
     if (title === '费用项目') await expect(page.getByText('رسوم النقل')).toHaveCount(1)
     await expect(page.getByText('已修改备注')).toHaveCount(1)
-    expect(reads).toHaveLength(before)
+    expect(reads).toHaveLength(before + (title === '费用' ? 1 : 0))
   })
 }
 
 test('通用列表新增修改不重复查询，筛选时静默核对当前页', async ({ page }) => {
   let reads = 0
   const delayed = Promise.withResolvers()
-  let row = { id: 1, code: 'AAA', name: '原币种', symbol: 'A' }
+  await mockUnitLanguages(page)
+  let row = { id: 1, code: 'AAA', names: { zh: '原币种' }, symbol: 'A' }
   await page.route('**/base/api/base/currency**', async (route) => {
     const req = route.request()
     if (req.method() !== 'GET') {
@@ -1059,7 +1530,7 @@ test('通用列表新增修改不重复查询，筛选时静默核对当前页',
       return route.fulfill({ json: { code: 0, data: 2 } })
     }
     reads++
-    if (row.name === '筛选后修改') await delayed.promise
+    if (row.names.zh === '筛选后修改') await delayed.promise
     return route.fulfill({ json: { code: 0, data: { items: [row], total: 1 } } })
   })
   await page.goto('/currencies')
@@ -1069,13 +1540,13 @@ test('通用列表新增修改不重复查询，筛选时静默核对当前页',
   const save = () => dialog.getByRole('button', { name: /^保\s*存$/ }).click()
   await page.locator('[data-action="create"]').click()
   await dialog.getByLabel('代码').fill('BBB')
-  await dialog.getByLabel('名称').fill('新增币种')
+  await dialog.locator('input[lang=zh]').fill('新增币种')
   await dialog.getByLabel('符号').fill('B')
   await save()
   await expect(page.getByText('新增币种')).toBeVisible()
   const edit = () => page.getByRole('button', { name: '编辑' }).first().click()
   await edit()
-  await dialog.getByLabel('名称').fill('修改币种')
+  await dialog.locator('input[lang=zh]').fill('修改币种')
   await save()
   await expect(page.getByText('修改币种')).toBeVisible()
   expect(reads).toBe(initial)
@@ -1083,7 +1554,7 @@ test('通用列表新增修改不重复查询，筛选时静默核对当前页',
   await page.locator('[data-action="query"]').click()
   await expect(page.getByText('原币种')).toHaveCount(0)
   await edit()
-  await dialog.getByLabel('名称').fill('筛选后修改')
+  await dialog.locator('input[lang=zh]').fill('筛选后修改')
   const synced = page.waitForRequest((r) => r.method() === 'GET' && r.url().includes('keyword=BBB'))
   await save()
   await synced
@@ -1099,10 +1570,12 @@ test('通用列表新增修改不重复查询，筛选时静默核对当前页',
 
 test('基础资料响应式列表适配深色主题，支持抽屉新增和编辑', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
+  await mockUnitLanguages(page)
   const records = {
-    currency: { id: 1, name: '人民币', code: 'CNY', symbol: '¥' },
+    currency: { id: 1, names: { zh: '人民币', en: 'Chinese Yuan' }, code: 'CNY', symbol: '¥' },
     country: {
       id: 8,
+      names: { zh: '中国', en: 'China', ar: 'الصين' },
       cnName: '中国',
       enName: 'China',
       code2: 'CN',
@@ -1110,7 +1583,13 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
       currency: 'CNY',
       timeZone: 0
     },
-    city: { id: 2, countryId: 8, nameLc: '广州', nameEn: 'Guangzhou' },
+    city: {
+      id: 2,
+      countryId: 8,
+      names: { zh: '广州', en: 'Guangzhou' },
+      nameLc: '广州市',
+      nameEn: 'Guangzhou'
+    },
     company: {
       id: 3,
       cnName: '示例公司',
@@ -1193,6 +1672,10 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
     await drawer.getByRole('button', { name: /取\s*消/ }).click()
     await expect(drawer).toBeHidden()
     await card.getByRole('button', { name: /^编辑/ }).click()
+    if (path !== 'companies') {
+      await expect(drawer.locator('input[lang=zh]')).toHaveValue(name)
+      await expect(drawer.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
+    }
     await drawer.locator('textarea').fill('更新备注')
     await drawer.getByRole('button', { name: /保\s*存/ }).click()
     await expect(drawer).toBeHidden()
@@ -1526,7 +2009,93 @@ test('费用单位连续新增默认勾选，失败保留，成功重置，取�
   await expect(check).toBeChecked()
 })
 
-test('公共列表按列生成客户卡片并保留编辑和删除入口', async ({ page }) => {
+test('客户信息跨屏保留查询、页码和草稿，切换国家清空城市', async ({ page }, testInfo) => {
+  const reads = []
+  const countries = [
+    { id: 8, cnName: '中国', enName: 'China', code2: 'CN', code3: 'CHN' },
+    { id: 9, cnName: '沙特', enName: 'Saudi', code2: 'SA', code3: 'SAU' }
+  ]
+  const cities = [
+    { id: 1, countryId: 8, nameLc: '深圳', nameEn: 'Shenzhen' },
+    { id: 2, countryId: 9, nameLc: '利雅得', nameEn: 'Riyadh' }
+  ]
+  const reply = (route, items, total = items.length) =>
+    route.fulfill({ json: { code: 0, data: { items, total } } })
+  await page.route('**/base/api/base/country**', (route) => reply(route, countries))
+  await page.route('**/base/api/base/city**', (route) =>
+    reply(
+      route,
+      cities.filter(
+        (item) =>
+          item.countryId === Number(new URL(route.request().url()).searchParams.get('countryId'))
+      )
+    )
+  )
+  let customer = {
+    id: 21,
+    code: 'C021',
+    nameEn: 'Ocean Trading',
+    nameCn: '远洋贸易有限公司',
+    countryId: 8,
+    cityName: '深圳',
+    contact: '林女士',
+    phone: '13800000000',
+    email: 'contact@example.com',
+    address: '深圳市南山区',
+    isActived: true
+  }
+  await page.route('**/bzss/api/base/customer**', (route) => {
+    if (route.request().method() === 'PUT') {
+      customer = { ...customer, ...route.request().postDataJSON() }
+      return route.fulfill({ json: { code: 0, data: 1 } })
+    }
+    const params = new URL(route.request().url()).searchParams
+    reads.push(params)
+    return reply(
+      route,
+      params.get('page') === '2' ? [customer] : [{ ...customer, id: 1, code: 'C001' }],
+      21
+    )
+  })
+  if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/customers')
+  await expect(page.getByText('C001')).toBeVisible()
+  await expect(page.getByText(/China/).first()).toBeVisible()
+  if (process.env.LW_CUSTOMER_SCREENSHOTS)
+    await page.screenshot({
+      path: process.env.LW_CUSTOMER_SCREENSHOTS + '/' + testInfo.project.name + '.png'
+    })
+  await page.setViewportSize({ width: 768, height: 900 })
+  await page.locator('main form input').fill('远洋')
+  await expect.poll(() => reads.at(-1)?.get('keyword')).toBe('远洋')
+  await page.locator('.ant-pagination-next').click()
+  await expect(page.getByText('C021')).toBeVisible()
+  const count = reads.length
+  await page.setViewportSize({ width: 767, height: 900 })
+  const card = page.getByRole('article')
+  await expect(card.getByText('C021')).toBeVisible()
+  await expect(page.locator('main table')).toHaveCount(0)
+  await card.getByRole('button', { name: /编辑/ }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('#contact').fill('新联系人')
+  await page.setViewportSize({ width: 768, height: 900 })
+  await expect(dialog.locator('#contact')).toHaveValue('新联系人')
+  expect(reads).toHaveLength(count)
+  await expect(dialog.getByText(/Shenzhen/).first()).toBeVisible()
+  await dialog.locator('.ant-select').first().click()
+  await page.locator('.ant-select-item-option').filter({ hasText: 'Saudi' }).click()
+  await expect(dialog.getByText(/Shenzhen/)).toHaveCount(0)
+  await dialog.locator('.ant-select').nth(1).click()
+  await page.locator('.ant-select-item-option').filter({ hasText: 'Riyadh' }).click()
+  await dialog.locator('.ant-drawer-footer .ant-btn-primary').click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('新联系人')).toBeVisible()
+  expect(customer).toMatchObject({ countryId: 9, cityName: '利雅得' })
+  expect(reads.at(-1).get('page')).toBe('2')
+  expect(reads.at(-1).get('keyword')).toBe('远洋')
+})
+
+test('客户信息表格和手机卡片保留编辑和删除入口', async ({ page }) => {
   const customer = { id: 1, code: 'C001', nameCn: '测试客户', address: 'A'.repeat(160) }
   let deleted = false
   await page.route('**/base/api/base/country**', (route) =>
@@ -1544,7 +2113,9 @@ test('公共列表按列生成客户卡片并保留编辑和删除入口', async
   const row = page.locator(listRow(page))
   await expect(row.getByText(customer.nameCn, { exact: true })).toBeVisible()
   if (page.viewportSize().width < 768) {
-    await expect(row.locator('strong')).toHaveText(customer.code)
+    await expect(row.getByText(customer.code, { exact: true })).toBeVisible()
+    await row.locator('summary').click()
+    await expect(row.getByText(customer.address)).toBeVisible()
     expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   } else {
     const header = page.getByRole('columnheader').first()
@@ -1559,7 +2130,8 @@ test('公共列表按列生成客户卡片并保留编辑和删除入口', async
     expect((await header.boundingBox()).x).toBeCloseTo(left, 0)
   }
   await row.getByRole('button', { name: '编辑' }).click()
-  const dialog = page.getByRole('dialog', { name: '编辑客户信息' })
+  const dialog = page.locator('.ant-drawer').getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: '编辑客户信息' })).toBeVisible()
   await expect(dialog).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
@@ -1567,6 +2139,76 @@ test('公共列表按列生成客户卡片并保留编辑和删除入口', async
   await page.locator('.ant-popconfirm .ant-btn-primary').click()
   await expect(page.getByText('暂无数据')).toBeVisible()
   expect(deleted).toBe(true)
+})
+
+test('供应商跨屏保留筛选、分页和编辑草稿', async ({ page }, testInfo) => {
+  const reads = []
+  const supplier = {
+    id: 1,
+    code: 'SUP-001',
+    nameCn: '远航物流有限公司',
+    nameEn: 'Voyage Logistics',
+    nameLc: 'Voyage Logistics',
+    countryId: 8,
+    suppType: 'TRUCK',
+    phone: '010-12345678',
+    contact: '林先生',
+    address: '深圳市南山区',
+    sortIndex: 0,
+    isActived: true
+  }
+  if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
+  await page.route('**/base/api/base/country**', (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        data: {
+          items: [{ id: 8, cnName: '中国', enName: 'China', code2: 'CN', code3: 'CHN' }],
+          total: 1
+        }
+      }
+    })
+  )
+  await page.route('**/bzss/api/base/supplier**', (route) => {
+    const params = new URL(route.request().url()).searchParams
+    reads.push(params)
+    const items =
+      params.get('page') === '2' ? [{ ...supplier, id: 21, code: 'SUP-021' }] : [supplier]
+    return route.fulfill({ json: { code: 0, data: { items, total: 21 } } })
+  })
+  await page.goto('/suppliers')
+  await expect(page.getByText('SUP-001')).toBeVisible()
+  await expect(page.getByText('运输公司').first()).toBeVisible()
+  if (process.env.LW_SUPPLIER_SCREENSHOTS)
+    await page.screenshot({
+      path: process.env.LW_SUPPLIER_SCREENSHOTS + '/' + testInfo.project.name + '.png'
+    })
+  const narrow = { width: Math.min(page.viewportSize().width, 767), height: 900 }
+  await page.setViewportSize({ width: 768, height: 900 })
+  await expect(page.getByRole('columnheader').first()).toHaveText('ID')
+  await page.getByLabel('关键字').fill('SUP')
+  await expect.poll(() => reads.at(-1)?.get('keyword')).toBe('SUP')
+  await page.locator('.ant-pagination-next').click()
+  await expect(page.getByText('SUP-021')).toBeVisible()
+  const count = reads.length
+  await page.setViewportSize(narrow)
+  const card = page.getByRole('article', { name: 'SUP-021' })
+  await expect(card).toBeVisible()
+  await expect(page.locator('main table')).toHaveCount(0)
+  await expect(card.getByText('Voyage Logistics')).toHaveCount(1)
+  await card.locator('summary').click()
+  await expect(card.getByText(supplier.address)).toBeVisible()
+  expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await card.getByRole('button', { name: /编辑/ }).click()
+  const drawer = page.getByRole('dialog')
+  const code = drawer.getByRole('textbox', { name: '编码' })
+  await code.fill('SUP-TEMP')
+  await page.setViewportSize({ width: 768, height: 900 })
+  await expect(code).toHaveValue('SUP-TEMP')
+  await drawer.getByRole('button', { name: '返回' }).click()
+  await expect(drawer).toBeHidden()
+  await expect(page.getByText('SUP-021')).toBeVisible()
+  expect(reads).toHaveLength(count)
 })
 
 test('供应商类别与关键字组合查询和重置', async ({ page }) => {
@@ -1582,12 +2224,18 @@ test('供应商类别与关键字组合查询和重置', async ({ page }) => {
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
   await page.goto('/suppliers')
-  const form = page.locator('form[data-suppliers]')
+  const form = page
+    .locator('form')
+    .filter({ has: page.getByRole('combobox', { name: '供应商类别' }) })
   const select = form.getByRole('combobox', { name: '供应商类别' })
   await select.click()
   await page.locator('.ant-select-item-option').filter({ hasText: '运输公司' }).click()
-  await form.getByLabel('关键字').fill('华南')
-  await form.getByRole('button', { name: /查\s*询/ }).click()
+  const input = form.getByLabel('关键字')
+  await input.fill('华南')
+  const field = await input.boundingBox()
+  const button = await form.locator('[data-action="query"]').boundingBox()
+  expect(Math.abs(field.y + field.height / 2 - button.y - button.height / 2)).toBeLessThan(3)
+  expect(field.width).toBeGreaterThan(30)
   await expect
     .poll(() => queries.at(-1))
     .toMatchObject({ suppType: 'TRUCK', keyword: '华南', page: '1' })
@@ -1634,7 +2282,7 @@ test('供应商排序新增、编辑和清空后局部重排', async ({ page }) 
     await page.locator('.ant-select-item-option').filter({ hasText: name }).click()
   }
   const sort = dialog.getByRole('spinbutton', { name: /排序/ })
-  const save = dialog.locator('.ant-modal-footer .ant-btn-primary')
+  const save = dialog.locator('.ant-drawer-footer .ant-btn-primary')
   await sort.fill('2')
   await dialog.getByLabel('保存后继续新增').check()
   await save.click()
@@ -1712,4 +2360,89 @@ test('费用项目编辑后继续新增，重置字段并切换为创建请求',
     ['PUT', 'Freight updated'],
     ['POST', 'Delivery']
   ])
+})
+
+test('产品服务状态按服务筛选、连续新增、修改及解除关联', async ({ page }) => {
+  let rows = []
+  let catalogs = 0
+  const states = ['到港', '放行', '停用状态', '管理状态', '其他类型'].map((displayName, i) => ({
+    id: i + 1,
+    displayName,
+    statuss: 'S' + i,
+    statusLevel: i === 3 ? 1 : 2,
+    isActived: i !== 2,
+    servKindId: i === 4 ? 2 : 1
+  }))
+  await page.route('**/bzss/api/**', (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    const path = url.pathname.split('/').at(-1)
+    const ok = (data) => route.fulfill({ json: { code: 0, data } })
+    if (req.method() === 'DELETE') {
+      rows = []
+      return ok(null)
+    }
+    if (req.method() !== 'GET') {
+      const input = req.postDataJSON()
+      rows = [
+        {
+          ...input,
+          id: 42,
+          defStatusDisplayName: states[input.defStatusId - 1].displayName,
+          isActived: true,
+          statuss: 'S0'
+        }
+      ]
+      return ok(42)
+    }
+    if (path === 'serv4-item') catalogs++
+    const linked = rows.filter((x) => x.servItemId === Number(url.searchParams.get('servItemId')))
+    const items =
+      {
+        'serv1-kind': [{ id: 1, displayName: '海运', code: 'HY' }],
+        'serv4-item': ['清关', '派送'].map((displayName, i) => ({
+          id: i + 10,
+          servKindId: 1,
+          displayName,
+          code: 'HY' + i,
+          isActived: true
+        })),
+        'def-status': states,
+        'serv4-item-status': linked,
+        'serv4-item-status-view': linked
+      }[path] ?? []
+    return ok({ items, total: items.length })
+  })
+  await page.goto('/serv4-item-statuses')
+  await expect(page.getByText('该基础服务暂无状态')).toBeVisible()
+  const initial = catalogs
+  await page.getByRole('button', { name: /新\s*增/ }).click()
+  const dialog = page.getByRole('dialog')
+  const select = dialog.locator('.ant-select').nth(1)
+  const options = page.locator('.ant-select-dropdown:visible .ant-select-item-option')
+  await expect(dialog.getByRole('combobox', { name: '业务状态' })).toBeEnabled()
+  await select.click()
+  await expect(options).toHaveCount(2)
+  await options.filter({ hasText: '到港' }).click()
+  await dialog.getByLabel('保存后继续新增').check()
+  const save = () => dialog.getByRole('button', { name: /保\s*存/ }).click()
+  await save()
+  await expect.poll(() => rows.length).toBe(1)
+  await select.click()
+  await expect(options).toHaveCount(1)
+  await expect(options).toContainText('放行')
+  await page.keyboard.press('Escape')
+  await dialog.getByRole('button', { name: /取\s*消/ }).click()
+  await page.getByRole('button', { name: /编辑.*到港/ }).click()
+  await dialog.getByText('更多设置').click()
+  await dialog.locator('textarea').fill('测试备注')
+  await save()
+  await expect(page.getByText('测试备注')).toBeVisible()
+  expect(catalogs).toBe(initial)
+  await page.getByRole('tab', { name: '派送' }).click()
+  await expect(page.getByText('该基础服务暂无状态')).toBeVisible()
+  await page.getByRole('tab', { name: '清关' }).click()
+  await page.getByRole('button', { name: /删除.*到港/ }).click()
+  await page.locator('.ant-popconfirm .ant-btn-primary').click()
+  await expect(page.getByText('该基础服务暂无状态')).toBeVisible()
 })

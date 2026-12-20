@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useState, type Key } from 'react'
 import { Button, Input, Select, Tree, Flex, Popconfirm, Tooltip } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
@@ -28,6 +29,7 @@ export default function AreaTree({
   filter,
   setFilter
 }: Props) {
+  const { ui } = useLanguage()
   const [search, setSearch] = useState('')
   const [collapsed, setCollapsed] = useState<Key[]>([])
   const term = search.trim().toLowerCase()
@@ -135,7 +137,7 @@ export default function AreaTree({
         <Select
           aria-label="筛选应用"
           allowClear
-          placeholder="全部应用"
+          placeholder={ui('Form.AllApps')}
           value={app}
           onChange={setApp}
           options={catalog.apps.map((a) => ({ value: a.id, label: a.name }))}
@@ -143,7 +145,7 @@ export default function AreaTree({
         <Select<LangAreaType | undefined>
           aria-label="筛选模块类型"
           allowClear
-          placeholder="全部类型"
+          placeholder={ui('Form.AllTypes')}
           value={filter}
           onChange={setFilter}
           options={areaTypes}
@@ -151,7 +153,7 @@ export default function AreaTree({
         <Input
           allowClear
           aria-label="搜索模块"
-          placeholder="搜索模块名称或编码"
+          placeholder={ui('Form.ModuleSearch')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />

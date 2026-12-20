@@ -1,0 +1,112 @@
+.name {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sort.sort {
+  width: 100%;
+}
+.panel {
+  composes: panel from '../ServiceItemPage.module.css';
+}
+.empty {
+  composes: empty from '../ServiceItemPage.module.css';
+}
+
+.add {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 240px;
+}
+.service:global(.ant-select) {
+  width: 100%;
+  flex: none;
+  min-height: 40px;
+  margin-bottom: 12px;
+}
+.service :global(.ant-select-prefix) {
+  color: var(--app-text-secondary);
+  margin-inline-end: 12px;
+}
+.picker {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.picker > :global(.ant-input-affix-wrapper) {
+  flex: none;
+  min-height: 40px;
+  margin-bottom: 12px;
+}
+.tools > label:global(.ant-checkbox-wrapper) {
+  border: none;
+  background: transparent;
+  padding: 8px 0;
+  margin-inline-end: 4px;
+}
+.note,
+.detail small,
+.none,
+.tools {
+  color: var(--app-text-secondary);
+}
+.picker {
+  width: 100%;
+  min-width: 0;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.tools > button:global(.ant-btn) {
+  min-width: 0;
+  flex: none;
+  padding-inline: 4px;
+}
+.choices {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-inline-end: 3px;
+}
+.choices > label:global(.ant-checkbox-wrapper) {
+  display: flex;
+  align-items: center;
+  padding: 9px 12px;
+  width: 100%;
+  margin: 0;
+}
+.choices > label + label:global(.ant-checkbox-wrapper) {
+  margin-top: 8px;
+}
+.choices > label:global(.ant-checkbox-wrapper-checked) {
+  background: var(--app-accent-bg);
+}
+.choices > label > span:last-child {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  padding-inline-end: 0;
+  flex-wrap: wrap;
+}
+.detail {
+  display: grid;
+  flex: 1;
+  min-width: 72px;
+  overflow-wrap: anywhere;
+}
+.detail strong {
+  font-weight: 500;
+}
+.none {
+  padding: 16px;
+  text-align: center;
+}

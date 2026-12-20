@@ -13,10 +13,12 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
 {
     private readonly IBjItemRepository _repo = repo;
 
-    private async Task ValidateServicesAsync(BjItem row)
+    private async Task ValidateServicesAsync(BjItem row, bool checkFee)
     {
         var quote = await quotes.GetAsync(row.CgBjInfoId)
             ?? throw new BusinessException("采购报价单不存在", ApiCodes.NotFound);
+        if (checkFee && !await _repo.AllowsFeeAsync(quote.ServKindId, quote.ServTypeId, row.FeeItemId))
+            throw new BusinessException("费用项目不适用于当前报价");
         var product = await products.GetAsync(row.ServNameId);
         if (product == null || !product.IsActived || !product.IsBuy || product.ServKindId != quote.ServKindId)
             throw new BusinessException("请选择报价单业务类型下已启用且可采购的产品服务");
@@ -38,11 +40,19 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
         };
     }
 
-    public async Task<int> CreateAsync(BjItemCreateDto dto)
+    public async Task<int> CreateAsync(BjItemCreateDto dto) =>
+        (await CreateBatchAsync([dto]))[0].Id;
+
+    public async Task<List<BjItemDto>> CreateBatchAsync(List<BjItemCreateDto> input)
     {
-        var row = dto.Adapt<BjItem>();
-        await ValidateServicesAsync(row);
-        return await _repo.InsertAsync(row);
+        if (input.Count == 0 || input.Any(x => x == null || x.FeeItemId <= 0 || x.ServNameId <= 0
+            || x.CgBjInfoId <= 0 || string.IsNullOrWhiteSpace(x.Unit) || x.Unit.Length > 50 || x.Remark?.Length > 255))
+            throw new BusinessException("请检查产品服务、费用项目、单位及备注");
+        if (input.Any(x => x.CgBjInfoId != input[0].CgBjInfoId || x.ServNameId != input[0].ServNameId)
+            || input.Select(x => x.FeeItemId).Distinct().Count() != input.Count)
+            throw new BusinessException("请选择同一报价、同一产品服务下不重复的费用项目");
+        var saved = await _repo.InsertBatchAsync(input.Adapt<List<BjItem>>());
+        return saved.Adapt<List<BjItemDto>>();
     }
 
     public async Task UpdateAsync(int id, BjItemUpdateDto dto)
@@ -50,9 +60,10 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.CgBjInfoId != e.CgBjInfoId) throw new BusinessException("不能更换明细所属的报价单");
         var before = AuditChanges.CaptureBefore(e);
+        var changedFee = dto.FeeItemId != e.FeeItemId;
         dto.Adapt(e);
         e.Id = id;
-        await ValidateServicesAsync(e);
+        await ValidateServicesAsync(e, changedFee);
         await _repo.UpdateAsync(e, before);
     }
 

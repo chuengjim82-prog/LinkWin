@@ -135,6 +135,7 @@ public sealed partial class SeaOrderService
             var found = await db.FindOrderAsync(data.Text("OrderNo"));
             if (found.Count > 0) return found[0].Number("Id");
             await PrepareHeader(data);
+            data["Statusi"] = 10;
             id = await db.Insert(Header, data);
             await TrackChange(cmd, id, null, action, new(), data, "Statusi");
             if (editor != null) await SaveDetails(editor, cmd, id, new(), new(), []);
@@ -150,7 +151,7 @@ public sealed partial class SeaOrderService
         Require(order.Text("RowVer") == cmd.RowVer, "订单已更新，请重新打开详情");
         var status = order.Number("Statusi");
         var stage = order.Number("Status1");
-        var editable = status is 0 or 40;
+        var editable = status is 10 or 40;
         var open = editable || (status == 30 && stage == 0);
         var bill = (await db.ReadBillAsync(id)).SingleOrDefault() ?? new();
         var boxes = await db.LockContainersAsync(id);
@@ -179,7 +180,7 @@ public sealed partial class SeaOrderService
                 }
                 else
                 {
-                    Require(cmd.Values.Count == 0, "已确认订单不可修改委托信息");
+                    Require(cmd.Values.Count == 0, "执行中的订单不可修改委托信息");
                     await TrackChange(cmd, id, null, action, order, new(), "Statusi");
                 }
                 await SaveDetails(editor, cmd, id, bill, invoice, boxes);
@@ -190,11 +191,14 @@ public sealed partial class SeaOrderService
                 await PrepareHeader(changes);
                 break;
             case "submit":
-                Require(editable);
+                Require(status == 40);
                 await Product(order);
                 changes["Statusi"] = 10; break;
-            case "confirm": Require(status == 10); changes["Statusi"] = 20; break;
-            case "approve": Require(status == 20 && await CanApprove(), "无审批权限或状态已改变"); changes["Statusi"] = 30; break;
+            case "confirm":
+                Require(status == 10);
+                await Product(order);
+                changes["Statusi"] = 20; break;
+            case "approve": Require(status == 20 && await CanApprove(), "无审核权限或状态已改变"); changes["Statusi"] = 30; break;
             case "reject":
                 Require((status == 10 || status == 20 && await CanApprove()) && reason != "", "请检查退回权限并填写原因");
                 changes["Statusi"] = 40; break;

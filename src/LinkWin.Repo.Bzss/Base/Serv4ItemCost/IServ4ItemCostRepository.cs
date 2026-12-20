@@ -5,6 +5,7 @@ namespace LinkWin.Repo.Bzss.Base;
 
 public partial interface IServ4ItemCostRepository : IRepository
 {
+    Task<List<Serv4ItemCost>> InsertBatchAsync(int kindId, int serviceId, int payType, int[] feeIds);
     Task<Serv4ItemCost?> GetAsync(int id, CancellationToken ct = default);
     Task<(long total, List<Serv4ItemCost> items)> PageAsync(int page, int size, string? keyword, int? servItemId, CancellationToken ct = default);
     Task<int> InsertAsync(Serv4ItemCost entity);

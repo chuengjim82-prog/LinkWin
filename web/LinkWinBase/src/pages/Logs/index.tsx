@@ -1,3 +1,7 @@
+import { useAutoSearch } from '@shared/hooks/useAutoSearch'
+import PageDrawer from '@shared/components/PageDrawer'
+import { usePageTitle } from '@/branding'
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -6,7 +10,6 @@ import {
   Card,
   DatePicker,
   Descriptions,
-  Drawer,
   Input,
   Select,
   Space,
@@ -169,6 +172,7 @@ function date(value: string) {
   )
 }
 function Detail({ data, kind }: { data: LogDetail; kind: LogKind }) {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   return (
@@ -191,7 +195,7 @@ function Detail({ data, kind }: { data: LogDetail; kind: LogKind }) {
                 void navigate('/logs/' + k + '?' + q.toString())
               }}
             >
-              {logTitles[k]}
+              {t('Common.Menu', `logs.${k}`, logTitles[k])}
             </Button>
           ))}
       </Space>
@@ -248,30 +252,50 @@ function List({
   params: URLSearchParams
   apply: (q: URLSearchParams) => void
 }) {
+  const { ui } = useLanguage()
+  const pageTitle = usePageTitle(logTitles[kind])
   const [draft, setDraft] = useState(() => Object.fromEntries(params))
   const [range, setRange] = useState<[Dayjs, Dayjs]>(() => [
     params.has('start') ? dayjs(params.get('start')) : dayjs().subtract(7, 'day'),
     params.has('end') ? dayjs(params.get('end')) : dayjs()
   ])
-  const [query, setQuery] = useState<LogQuery>(() => ({
-    ...(kind === 'login' && params.has('loginSlot')
-      ? { loginSlot: Number(params.get('loginSlot')) }
-      : {}),
-    ...(kind === 'login' && params.get('loginOnly') === 'true' ? { loginOnly: true } : {}),
-    page: 1,
-    size: 20,
-    start: range[0].toISOString(),
-    end: range[1].toISOString(),
-    ...Object.fromEntries(
-      ['appsCode', 'userName', 'traceId', 'keyword', 'requestMethod']
-        .filter((k) => params.get(k))
-        .map((k) => [k, params.get(k)])
-    ),
-    ...(params.get('isSuccess') ? { isSuccess: params.get('isSuccess') === 'true' } : {})
-  }))
+  function buildQuery(values: URLSearchParams): LogQuery {
+    return {
+      ...(kind === 'login' && values.has('loginSlot')
+        ? { loginSlot: Number(values.get('loginSlot')) }
+        : {}),
+      ...(kind === 'login' && values.get('loginOnly') === 'true' ? { loginOnly: true } : {}),
+      page: 1,
+      size: 20,
+      start: range[0].toISOString(),
+      end: range[1].toISOString(),
+      ...Object.fromEntries(
+        ['appsCode', 'userName', 'traceId', 'keyword', 'requestMethod']
+          .filter((k) => values.get(k))
+          .map((k) => [k, values.get(k)])
+      ),
+      ...(values.get('isSuccess') ? { isSuccess: values.get('isSuccess') === 'true' } : {})
+    }
+  }
+
+  const [query, setQuery] = useState<LogQuery>(() => buildQuery(params))
+  function searchParams() {
+    const q = new URLSearchParams()
+    for (const [k, v] of Object.entries(draft)) if (v.trim()) q.set(k, v.trim())
+    q.set('start', range[0].toISOString())
+    q.set('end', range[1].toISOString())
+    q.set('r', Date.now().toString())
+    return q
+  }
   const [page, setPage] = useState<{ items: LogRow[]; total: number }>({ items: [], total: 0 })
   const [busy, setBusy] = useState(true)
   const [failed, setFailed] = useState(false)
+  // 输入时原地更新，避免路由参数变化导致整个列表重挂载、输入框失焦。
+  const auto = useAutoSearch(() => {
+    setBusy(true)
+    setFailed(false)
+    setQuery({ ...buildQuery(searchParams()), size: query.size })
+  })
   const [detail, setDetail] = useState<LogDetail>()
   const serial = useRef(0)
   useEffect(() => {
@@ -302,7 +326,7 @@ function List({
   const [category, summary, source] = headings[kind]
   const columns: TableColumnsType<LogRow> = [
     { title: '时间', width: 195, render: (_, r) => date(r.createTime) },
-    { title: '应用', width: 110, render: (_, r) => r.appsName || r.appsCode || '—' },
+    { title: ui('Form.App'), width: 110, render: (_, r) => r.appsName || r.appsCode || '—' },
     {
       title: '用户',
       width: 125,
@@ -339,12 +363,12 @@ function List({
       )
     })
   columns.push({
-    title: '操作',
+    title: ui('Button.Actions'),
     width: 76,
     fixed: 'end',
     render: (_, r) => (
       <Button type="link" size="small" onClick={() => void show(r)}>
-        详情
+        {ui('Button.Details')}
       </Button>
     )
   })
@@ -365,17 +389,13 @@ function List({
     )
   }
   return (
-    <Card className={styles.page ?? ''} title={logTitles[kind]}>
+    <Card className={styles.page ?? ''} title={pageTitle}>
       <form
         className={styles.filters}
         onSubmit={(e) => {
           e.preventDefault()
-          const q = new URLSearchParams()
-          for (const [k, v] of Object.entries(draft)) if (v.trim()) q.set(k, v.trim())
-          q.set('start', range[0].toISOString())
-          q.set('end', range[1].toISOString())
-          q.set('r', Date.now().toString())
-          apply(q)
+          auto.cancel()
+          apply(searchParams())
         }}
       >
         <DatePicker.RangePicker
@@ -394,7 +414,7 @@ function List({
             {range[0].add(Number(draft.loginSlot), 'hour').format('ddd HH:00')}
           </Tag>
         )}
-        {select('appsCode', '全部应用', [
+        {select('appsCode', ui('Form.AllApps'), [
           ['BASE', '管理后台'],
           ['BZSS', '业务系统'],
           ['FINS', '财务系统']
@@ -407,29 +427,47 @@ function List({
             ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].map((x) => [x, x])
           )}
         {['access', 'login', 'operation'].includes(kind) &&
-          select('isSuccess', '全部结果', [
+          select('isSuccess', ui('Form.AllResults'), [
             ['true', '成功'],
             ['false', '失败']
           ])}
-        {Object.entries({ userName: '账号或昵称', keyword: '关键字', traceId: 'TraceId' }).map(
-          ([key, title]) => (
-            <Input
-              key={key}
-              aria-label={title}
-              allowClear
-              style={{ width: key === 'traceId' ? 225 : 150 }}
-              placeholder={title}
-              value={draft[key] ?? ''}
-              onChange={(e) => update(key, e.target.value)}
-            />
-          )
-        )}
-        <Button type="primary" data-action="query" htmlType="submit">
-          查询
-        </Button>
-        <Button onClick={() => apply(new URLSearchParams({ r: Date.now().toString() }))}>
-          重置
-        </Button>
+        {Object.entries({
+          userName: '账号或昵称',
+          traceId: 'TraceId'
+        }).map(([key, title]) => (
+          <Input
+            key={key}
+            aria-label={title}
+            allowClear
+            {...auto.composition}
+            className={styles.secondary}
+            placeholder={title}
+            value={draft[key] ?? ''}
+            onChange={(e) => {
+              update(key, e.target.value)
+              auto.schedule(e.target.value)
+            }}
+          />
+        ))}
+        <div className={styles.keywordRow}>
+          <Input
+            {...auto.composition}
+            allowClear
+            aria-label={ui('Button.Keyword')}
+            placeholder={ui('Button.Keyword')}
+            value={draft.keyword ?? ''}
+            onChange={(e) => {
+              update('keyword', e.target.value)
+              auto.schedule(e.target.value)
+            }}
+          />
+          <Button type="primary" data-action="query" htmlType="submit">
+            {ui('Button.Search')}
+          </Button>
+          <Button onClick={() => apply(new URLSearchParams({ r: Date.now().toString() }))}>
+            {ui('Button.Reset')}
+          </Button>
+        </div>
       </form>
       {failed ? (
         <Alert type="error" title="日志加载失败，请检查权限或重新查询" />
@@ -446,7 +484,7 @@ function List({
             pageSize: query.size,
             total: page.total,
             showSizeChanger: true,
-            showTotal: (n) => '共 ' + n + ' 条',
+            showTotal: (n) => ui('Table.Total', { count: n }),
             onChange: (p, size) => {
               setBusy(true)
               setFailed(false)
@@ -455,7 +493,7 @@ function List({
           }}
         />
       )}
-      <Drawer
+      <PageDrawer
         title={logTitles[kind] + '详情'}
         size="min(760px, 100vw)"
         open={!!detail}
@@ -465,7 +503,7 @@ function List({
         }}
       >
         {detail && <Detail data={detail} kind={kind} />}
-      </Drawer>
+      </PageDrawer>
     </Card>
   )
 }

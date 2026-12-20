@@ -1,0 +1,16 @@
+.name {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.hint {
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.panel {
+  composes: panel from '../ServiceItemPage.module.css';
+}
+.empty {
+  composes: empty from '../ServiceItemPage.module.css';
+}

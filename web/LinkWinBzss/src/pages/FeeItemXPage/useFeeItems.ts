@@ -1,0 +1,38 @@
+import useLanguage from '@shared/i18n/useLanguage'
+import { useState } from 'react'
+import { message } from 'antd'
+import { useNavigate } from 'react-router-dom'
+import { ApiError } from '@/api'
+import { deleteFeeItemX, viewPath } from '@/api/feeItemX'
+import { usePagedList } from '@/components/usePagedList'
+import type { FeeItemX } from '@/types/feeItemX'
+
+export function useFeeItems(id: number | undefined, kindId: number) {
+  const { ui } = useLanguage()
+  const filters = new URLSearchParams({ servKindId: String(kindId) })
+  if (id !== undefined) filters.set('servTypeId', String(id))
+  const list = usePagedList<FeeItemX>(viewPath, filters.toString())
+  const [editing, setEditing] = useState<FeeItemX | null>()
+  const navigate = useNavigate()
+  async function handleDelete(row: FeeItemX) {
+    try {
+      await deleteFeeItemX(row.id)
+      message.success('已移除费用项目')
+      list.syncPage()
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 401)
+        void navigate('/login', { replace: true })
+      else message.error(reason instanceof Error ? reason.message : ui('Message.DeleteRetry'))
+    }
+  }
+  const mismatch = list.rows.some(
+    (row) => (id !== undefined && row.servTypeId !== id) || row.servKindId !== kindId
+  )
+  return {
+    list,
+    editing,
+    setEditing,
+    handleDelete,
+    error: mismatch ? '费用所属业务子类不匹配，请重试' : list.error
+  }
+}

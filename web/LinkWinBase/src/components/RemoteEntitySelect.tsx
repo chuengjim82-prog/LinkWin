@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { Button, Select, Spin, type GetRef, type SelectProps } from 'antd'
 import type { EntityReader } from '@/api/crud'
@@ -66,6 +67,7 @@ export default function RemoteEntitySelect<T extends { id: number }>({
   ref,
   ...props
 }: RemoteEntitySelectProps<T>) {
+  const { ui } = useLanguage()
   const [open, setOpen] = useState(false)
   const [searchValue, setSearchValue] = useState('')
   const [query, setQuery] = useState<Query>({ keyword: '', page: 1, retry: 0 })
@@ -212,7 +214,7 @@ export default function RemoteEntitySelect<T extends { id: number }>({
   const detail = selection?.request === detailRequest ? selection : undefined
   const selectedItem = items.find((item) => item.id === value) ?? cachedItem ?? detail?.item
   const selectionStatus = selectedItem ? 'ready' : (detail?.status ?? 'loading')
-  const fallbackLabel = `${entityName} #${value}（${selectionStatus === 'missing' ? `${entityName}不存在或已删除` : selectionStatus === 'error' ? '名称加载失败' : '正在加载'}）`
+  const fallbackLabel = `${entityName} #${value}（${selectionStatus === 'missing' ? `${entityName}不存在或已删除` : selectionStatus === 'error' ? '名称加载失败' : ui('Message.LoadingShort')}）`
   const options = items.map((item) => ({ value: item.id, label: getLabel(item) }))
 
   return (
@@ -269,7 +271,10 @@ export default function RemoteEntitySelect<T extends { id: number }>({
                 `正在加载${entityName}…`
               ) : failed ? (
                 <>
-                  <span role="alert">{entityName}加载失败</span>
+                  <span role="alert">
+                    {entityName}
+                    {ui('Message.LoadFailed')}
+                  </span>
                   <Button
                     type="link"
                     size="small"
@@ -279,7 +284,7 @@ export default function RemoteEntitySelect<T extends { id: number }>({
                         setQuery((current) => ({ ...current, retry: current.retry + 1 }))
                     }}
                   >
-                    重试
+                    {ui('Button.TryAgain')}
                   </Button>
                 </>
               ) : loadedPage * PAGE_SIZE < total ? (

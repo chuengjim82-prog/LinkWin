@@ -242,6 +242,8 @@ public static class DevDataSeeder
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-attns", "产品服务附件", "PaperClipOutlined", "/serv4-item-attns", 20);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-items", "费用项目", "AccountBookOutlined", "/fee-items", 30);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-costs", "产品服务费用", "PayCircleOutlined", "/serv4-item-costs", 40);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-statuses", "产品服务状态", "CheckCircleOutlined", "/serv4-item-statuses", 50);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-item-x", "业务收支本项目", "AccountBookOutlined", "/fee-item-x", 60);
         await fsql.Update<CrudMenu>()
             .Set(x => x.ParentId, parentId)
             .Set(x => x.MenuName, "产品服务信息")

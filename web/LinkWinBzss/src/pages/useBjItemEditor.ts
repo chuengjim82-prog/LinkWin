@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { api } from '@/api'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 export default function useBjItemEditor<T extends { id: number }>(parent: string, items: T[]) {
@@ -35,18 +34,4 @@ export default function useBjItemEditor<T extends { id: number }>(parent: string
     add: () => open('new'),
     edit: (item: T) => open(item.id + '/edit')
   }
-}
-
-export async function saveBjItem<T extends { remark: string | null }>(
-  path: string,
-  editingId: number | undefined,
-  body: T
-) {
-  const result = await api<number>(editingId ? path + '/' + editingId : path, {
-    method: editingId ? 'PUT' : 'POST',
-    body: JSON.stringify(body)
-  })
-  const id = editingId ?? result
-  if (!Number.isSafeInteger(id) || id <= 0) return
-  return { ...body, id, remark: body.remark ?? '' }
 }

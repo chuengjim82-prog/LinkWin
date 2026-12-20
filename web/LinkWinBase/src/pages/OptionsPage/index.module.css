@@ -15,32 +15,212 @@
 .header {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 12px;
+  padding-inline: 8px 12px;
   border-bottom: 1px solid var(--app-divider);
-  min-height: 58px;
+  min-height: 48px;
   overflow-wrap: anywhere;
+}
+.appFilter {
+  width: 150px;
 }
 .header strong {
   flex: 1;
+  min-width: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--app-divider);
+  line-height: 1.45;
 }
 .card {
-  padding: 12px;
-  border-bottom: 1px solid var(--app-divider);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  margin: 10px 0;
+  border: 1px solid var(--app-divider);
+  border-radius: 10px;
   overflow-wrap: anywhere;
+  background: var(--app-surface);
 }
-.card[data-selected='true'] {
+.panel:first-child .card {
+  cursor: pointer;
+}
+.info {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.55;
+}
+.info strong {
+  font-size: 16px;
+  color: var(--app-text-strong);
+}
+.info small,
+.meta,
+.remark {
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 6px;
+}
+.meta bdi {
+  color: var(--app-text);
+  font-weight: 500;
+}
+.appName {
+  border-radius: 5px;
   background: var(--app-accent-bg);
+  color: var(--app-accent);
+  padding: 1px 7px;
+  font-size: 12px;
+}
+.remark {
+  margin-top: 6px;
+}
+.cardFooter,
+.viewItems {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cardFooter :global(button.ant-btn) {
+  background: transparent;
+}
+.viewItems {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--app-accent);
+  cursor: pointer;
+  gap: 4px;
+}
+.viewItems:dir(rtl) :global(.anticon) {
+  transform: rotate(180deg);
+}
+@media (max-width: 767px) {
+  .panel .appFilter {
+    flex: 0 0 clamp(104px, 24vw, 150px);
+    height: 44px;
+  }
+  .panel form button[data-action='query'] {
+    width: 44px;
+  }
+  .panel form :global(.ant-input-affix-wrapper) {
+    height: 44px;
+  }
+}
+@media (max-width: 560px) {
+  .card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 12px 6px;
+  }
+  .cardFooter {
+    justify-content: space-between;
+    border-top: 1px solid var(--app-divider);
+    padding-top: 4px;
+  }
+  .cardFooter button {
+    min-height: 40px;
+  }
+  .panel:first-child form,
+  .panel:first-child form > div {
+    gap: 4px;
+  }
+  .panel:first-child form button[data-action] {
+    width: 40px;
+    padding: 0;
+  }
+  .panel:first-child form button[data-action='create'] > span:not(:global(.ant-btn-icon)) {
+    display: none;
+  }
 }
 @media (min-width: 768px) {
   .page {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(272px, 38%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
 }
 
 .panel[hidden] {
   display: none;
+}
+
+@media (min-width: 768px) {
+  .panel {
+    container-type: inline-size;
+  }
+  .panel .appFilter {
+    flex: 0 0 clamp(104px, 32cqw, 150px);
+    height: 36px;
+  }
+  @container (max-width: 399px) {
+    .panel:first-child form,
+    .panel:first-child form > div {
+      gap: 5px;
+    }
+    .panel:first-child form button[data-action='create'] {
+      width: 36px;
+      padding: 0;
+    }
+    .panel:first-child form button[data-action='create'] > span:not(:global(.ant-btn-icon)) {
+      display: none;
+    }
+  }
+  .name,
+  .name > div,
+  .name > strong,
+  .name > small {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .name,
+  .name > strong {
+    line-height: 21px;
+    font-weight: 500;
+  }
+  .name > div,
+  .name > small,
+  .muted {
+    color: var(--app-text-secondary);
+    font-weight: 400;
+    line-height: 18px;
+    font-size: 12px;
+  }
+  .name > div small {
+    font-size: inherit;
+  }
+  .panel :global(.ant-table-tbody > tr[aria-selected='true'] > td:first-child) {
+    border-inline-start: 3px solid var(--app-primary);
+    padding-inline-start: 9px;
+  }
+  .panel :global(tr[aria-selected='true']) .name {
+    color: var(--app-accent);
+  }
+  .page .panel :global(.ant-table-tbody > tr.ant-table-row > td.ant-table-cell) {
+    height: 52px;
+  }
+  .panel :global(.ant-table-tbody > tr > td.ant-table-cell:last-child) {
+    padding-inline: 6px;
+  }
+  .panel :global(.ant-table-tbody button.ant-btn) {
+    background: transparent;
+  }
+  .panel form :global(.ant-input-affix-wrapper),
+  .panel form button[data-action] {
+    min-height: 36px;
+    height: 36px;
+  }
+  .panel form button[data-action='query'] {
+    width: 36px;
+  }
 }

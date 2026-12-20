@@ -31,7 +31,7 @@ export function ServiceTabs({
             ref={selected ? active : undefined}
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
-            title={kind.displayName + '（' + kind.code + '）'}
+            title={kind.code ? kind.displayName + '（' + kind.code + '）' : kind.displayName}
             onClick={() => select(kind.id)}
             onKeyDown={(event) => {
               let next: number

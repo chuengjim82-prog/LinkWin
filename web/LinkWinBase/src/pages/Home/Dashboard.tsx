@@ -1,4 +1,5 @@
 import { useEffect, useState, memo } from 'react'
+import useLanguage from '@shared/i18n/useLanguage'
 import { useNavigate } from 'react-router-dom'
 import { Alert, Button, DatePicker, Empty, Segmented, Select, Spin } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
@@ -93,6 +94,7 @@ const Report = memo(function Report({
 })
 
 export default function Dashboard() {
+  const { t } = useLanguage()
   const [days, setDays] = useState(7)
   const [custom, setCustom] = useState<[string, string]>()
   const [app, setApp] = useState('')
@@ -159,10 +161,10 @@ export default function Dashboard() {
     setRevision((v) => v + 1)
   }
   return (
-    <section className={styles.dashboard} aria-label="首页">
+    <section className={styles.dashboard} aria-label={t('Common.Menu', 'home', '首页')}>
       <header className={styles.toolbar}>
         <div>
-          <h1>日志概览</h1>
+          <h1>{t('Common.Menu', 'home.logs', '日志概览')}</h1>
           <small>{snapshot ? snapshot.updated + ' 更新 · ' : ''}每分钟刷新</small>
         </div>
         <Select

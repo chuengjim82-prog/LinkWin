@@ -1,0 +1,76 @@
+.card {
+  color: var(--app-text);
+  background: var(--app-surface);
+  border: 1px solid var(--app-divider);
+  border-radius: 12px;
+  margin-block: 10px;
+  padding: 12px 12px 4px;
+}
+.card[data-selected='true'] {
+  border-color: var(--app-primary);
+}
+.card header,
+.meta,
+.card footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card header {
+  justify-content: space-between;
+  align-items: flex-start;
+  font-size: 16px;
+  color: var(--app-heading);
+}
+.card header :global(.ant-tag) {
+  flex: none;
+  margin: 0;
+}
+.card header small {
+  font-size: 13px;
+}
+.meta {
+  margin-top: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--app-text-secondary);
+}
+.meta bdi {
+  background: var(--app-accent-bg);
+  color: var(--app-primary);
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+.card dl {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+.card dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 26%) minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.card dt {
+  font-size: 13px;
+  color: var(--app-text-secondary);
+}
+.card dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.card summary {
+  color: var(--app-primary);
+  cursor: pointer;
+  font-size: 13px;
+  padding-block: 9px;
+}
+.card footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--app-divider);
+  padding-top: 4px;
+}
+.card footer button {
+  min-height: 40px;
+}

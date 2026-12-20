@@ -33,7 +33,9 @@ export type FieldOptions<T> = FieldOptionsBase &
       ? { kind: 'bool'; formControl?: never }
       : NonNullable<T> extends Dayjs
         ? { kind: 'date'; formControl?: never }
-        : never)
+        : NonNullable<T> extends Record<string, string>
+          ? { kind: 'multiLang'; formControl?: never }
+          : never)
 
 interface IdFieldDef<E> extends FieldOptionsBase {
   name: 'id'

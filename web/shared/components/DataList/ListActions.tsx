@@ -27,7 +27,7 @@ export default function ListActions({
   beforeEdit,
   afterEdit
 }: Props) {
-  const { label: text } = useLanguage()
+  const { label: text, ui, actionName } = useLanguage()
   const [confirming, setConfirming] = useState(false)
   return (
     <div className={styles.actions}>
@@ -37,7 +37,7 @@ export default function ListActions({
           type="text"
           size="small"
           icon={<EditOutlined />}
-          aria-label={text('Edit') + label}
+          aria-label={actionName(text('Edit'), label)}
           disabled={disabled}
           onClick={edit}
         >
@@ -47,6 +47,8 @@ export default function ListActions({
       {afterEdit}
       <Popconfirm
         title={text('ConfirmDelete')}
+        okText={ui('Button.Confirm')}
+        cancelText={text('Cancel')}
         {...confirm}
         onOpenChange={(open) => {
           setConfirming(open)
@@ -69,7 +71,7 @@ export default function ListActions({
             size="small"
             danger
             icon={<DeleteOutlined />}
-            aria-label={text('Delete') + label}
+            aria-label={actionName(text('Delete'), label)}
             disabled={disabled || !!confirm.disabled}
           >
             {labels ? text('Delete') : null}

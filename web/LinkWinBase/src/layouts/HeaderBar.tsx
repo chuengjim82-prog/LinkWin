@@ -34,7 +34,7 @@ export default function HeaderBar({
   breadcrumb?: BreadcrumbProps['items']
 }) {
   const { user, logout } = useApp()
-  const { label, rtl } = useLanguage()
+  const { label, rtl, t } = useLanguage()
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const focusFrameRef = useRef<number | null>(null)
@@ -85,7 +85,7 @@ export default function HeaderBar({
             <div className={styles.brandBlock}>
               <Link className={styles.brand} to="/home">
                 <img src={appEmblem} alt="" />
-                <span>{appName}</span>
+                <span>{t('Common.Menu', 'AppTitle', appName)}</span>
               </Link>
               {breadcrumb && breadcrumb.length > 0 && (
                 <Breadcrumb className={styles.breadcrumb ?? ''} items={breadcrumb} />

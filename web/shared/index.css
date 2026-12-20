@@ -12,6 +12,11 @@
   padding: 0;
 }
 
+/* 树、树选择和级联选择各自生成复选框样式，统一覆盖主题圆角。 */
+:is(.ant-checkbox, .ant-tree-checkbox, .ant-select-tree-checkbox, .ant-cascader-checkbox) {
+  border-radius: 0 !important;
+}
+
 html,
 body {
   height: 100%;

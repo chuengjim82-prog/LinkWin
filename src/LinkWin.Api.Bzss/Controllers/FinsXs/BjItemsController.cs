@@ -20,6 +20,10 @@ public partial class BjItemsController : ControllerBase
     [HttpGet("{id:int}")]
     public Task<BjItemDto?> Get(int id) => _svc.GetAsync(id, HttpContext.RequestAborted);
 
+    [HttpPost("batch")]
+    public Task<List<BjItemDto>> CreateBatch([FromBody] List<BjItemCreateDto> input) =>
+        _svc.CreateBatchAsync(input);
+
     [HttpPost]
     public Task<int> Create([FromBody] BjItemCreateDto dto) => _svc.CreateAsync(dto);
 

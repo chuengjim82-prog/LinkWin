@@ -11,8 +11,8 @@ public sealed class CountryCreateDtoValidator : AbstractValidator<CountryCreateD
     {
         RuleFor(x => x.Code2).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Code3).NotEmpty().MaximumLength(50);
-        RuleFor(x => x.CnName).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.EnName).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.CnName).MaximumLength(100);
+        RuleFor(x => x.EnName).MaximumLength(200);
         RuleFor(x => x.Currency).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
@@ -24,8 +24,8 @@ public sealed class CountryUpdateDtoValidator : AbstractValidator<CountryUpdateD
     {
         RuleFor(x => x.Code2).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Code3).NotEmpty().MaximumLength(50);
-        RuleFor(x => x.CnName).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.EnName).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.CnName).MaximumLength(100);
+        RuleFor(x => x.EnName).MaximumLength(200);
         RuleFor(x => x.Currency).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Remark).MaximumLength(255);
     }

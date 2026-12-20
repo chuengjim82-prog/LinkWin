@@ -15,7 +15,7 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
     public async Task<object> Options(CancellationToken ct = default)
     {
         var rows = await db.OptionsAsync(ConfiguredApprover, ct);
-        await ResolveCatalogAsync(rows["types"].Concat(rows["products"]).ToList(), ct, ("NameLtId", "DisplayName"));
+        await ResolveCatalogAsync(rows["types"].Concat(rows["products"]).Concat(rows["statuses"]).ToList(), ct, ("NameLtId", "DisplayName"));
         var fees = rows["fees"];
         if (texts != null)
         {
@@ -34,6 +34,7 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
         return new
         {
             canApprove = rows["approval"].Count == 1,
+            statuses = rows["statuses"],
             requiredDocuments = config.GetSection("SeaOrders:RequiredDocuments").Get<string[]>() ?? [],
             customers = rows["customers"], suppliers = rows["suppliers"], ports = rows["ports"],
             consignees = rows["consignees"], types = rows["types"], products = rows["products"], fees = rows["fees"]
@@ -57,12 +58,12 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
         var tokens = (q.Numbers ?? "").Split([',', '，', '\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray();
         if (tokens.Length > 500) throw new BusinessException("每次最多查询 500 个编号");
         var rows = await db.SearchAsync(q, tokens, ct);
-        var byBox = q.Scope is "container" or "history";
+        var byBox = q.Scope == "container";
         if (!byBox) await ResolveCatalogAsync(rows["items"], ct, ("ServTypeNameLtId", "ServTypeName"), ("ServNameLtId", "ServName"));
         return new
         {
             primary = rows["primary"], stages = rows["stages"], counts = rows["counts"],
-            history = rows["history"].Single(), total = rows["total"].Single().Number("Qty"), items = rows["items"]
+            total = rows["total"].Single().Number("Qty"), items = rows["items"]
         };
     }
 

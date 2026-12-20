@@ -8,54 +8,6 @@
 .page div:has(> form[data-cards]) {
   background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
 }
-.searchBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 24px;
-  align-items: center;
-}
-.searchBar[data-suppliers] {
-  display: grid;
-  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr) max-content;
-  gap: 12px;
-}
-.searchBar[data-suppliers] > :global(.ant-select) {
-  min-width: 0;
-  width: 100%;
-}
-.searchBar[data-suppliers] .searchActions {
-  justify-self: end;
-}
-.searchBar[data-suppliers] .keywordInput {
-  max-width: 360px;
-}
-@media (max-width: 900px) {
-  .searchBar[data-suppliers] {
-    grid-template-columns: minmax(120px, 2fr) minmax(0, 3fr);
-    gap: 8px;
-  }
-  .searchBar[data-suppliers] .searchActions {
-    grid-column: 1/-1;
-  }
-  .searchBar[data-suppliers] > :is(:global(.ant-select), .keywordInput) {
-    height: 40px;
-  }
-}
-.keywordInput {
-  flex: 0 1 360px;
-  min-width: 0;
-  height: 32px;
-  padding-block: 0;
-}
-.searchActions {
-  display: flex;
-  gap: 8px;
-  margin-inline-start: auto;
-}
-.searchActions > [data-action='create'] {
-  margin-inline-start: 8px;
-}
-
 .editButton,
 .deleteButton {
   display: flex;
@@ -336,17 +288,6 @@
   .page form[data-cards] > button {
     height: 44px;
   }
-  .keywordInput {
-    flex: 1 1 100%;
-  }
-  .searchActions {
-    width: 100%;
-    margin: 0;
-  }
-  .searchActions :global(.ant-btn) {
-    flex: 1;
-    padding-inline: clamp(4px, 2vw, 15px);
-  }
   .editDialog:global(.ant-modal) {
     width: calc(100vw - 16px) !important;
     max-width: none;
@@ -475,6 +416,51 @@
   color: var(--app-text, #1f1f1f);
 }
 
+.page div:has(> article[data-resource='consignees']) {
+  display: grid;
+  gap: 12px;
+  padding: 4px 12px 12px;
+}
+.page article[data-resource='consignees'] {
+  border: 0;
+  padding: 0;
+}
+@media (max-width: 480px) {
+  .page div:has(> article[data-resource='consignees']) {
+    gap: 8px;
+    padding: 0 8px 8px;
+  }
+  .page[data-page='consignees'] div:has(> form) {
+    padding-inline: 8px;
+  }
+}
+article[data-resource='consignees'] .fileList {
+  gap: 6px;
+}
+article[data-resource='consignees'] .fileRow {
+  min-width: 0;
+  border-radius: 8px;
+  background: var(--app-nav-hover);
+}
+article[data-resource='consignees'] .fileRow :global(.ant-btn) {
+  height: auto;
+  min-height: 40px;
+  font-size: 13px;
+}
+article[data-resource='consignees'] .fileAction {
+  order: 1;
+  min-width: 40px;
+}
+article[data-resource='consignees'] :is(.fileName, .fileLink) {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  padding-inline-start: 10px;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .previewImage {
   display: block;
   max-width: 100%;
@@ -507,9 +493,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   overflow-wrap: anywhere;
-}
-.settings .settingOptions :global(.ant-checkbox) {
-  border-radius: 2px;
 }
 
 .page .cardBadge {
@@ -590,4 +573,39 @@
   .nameSuffix {
     margin-inline-start: 4px;
   }
+}
+
+.partnerName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.partnerName small {
+  display: block;
+  font-weight: 400;
+  color: var(--app-text-secondary);
+}
+.partnerName small bdi + bdi::before {
+  content: ' / ';
+}
+.partnerForm :global(.ant-form-item-row) {
+  flex-direction: column;
+  align-items: stretch;
+}
+.partnerForm :global(.ant-form-item-label) {
+  padding-bottom: 4px;
+  white-space: normal;
+}
+.partnerForm :global(.ant-form-item-label > label) {
+  height: auto;
+}
+
+.fileRow :is(.fileLink, .fileName):global(.ant-btn) {
+  min-width: 0;
+  height: auto;
+  min-height: 22px;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
 }

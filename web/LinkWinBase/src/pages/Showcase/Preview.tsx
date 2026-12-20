@@ -5,6 +5,7 @@ import EditorDrawer from '@shared/components/EditorDrawer'
 import FormSection from '@shared/components/FormSection'
 import DataList, { ListActions } from '@shared/components/DataList'
 import DataListLayout from '@shared/components/DataListLayout'
+import SearchBar from '@shared/components/SearchBar'
 import MultiLangInput from '@shared/components/MultiLangInput'
 import MultiLangText from '@shared/components/MultiLangText'
 import ThemeBoundary from '@shared/components/ThemeBoundary'
@@ -94,6 +95,13 @@ export default function Preview({ name }: { name: string }) {
               </form>
             </EditorDrawer>
           )}
+        </>
+      )
+    case 'SearchBar':
+      return (
+        <>
+          <SearchBar onSearch={setText} onReset={() => setText('')} />
+          <p role="status">{rows.map((row) => row.name).join('、') || '没有匹配的服务'}</p>
         </>
       )
     case 'DataList':

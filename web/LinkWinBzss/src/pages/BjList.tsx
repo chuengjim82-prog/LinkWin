@@ -1,3 +1,5 @@
+import { useAutoSearch } from '@shared/hooks/useAutoSearch'
+import useLanguage from '@shared/i18n/useLanguage'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
 import type { Serv2Type } from './BjServiceFields'
 import { usePartners, usePartnerSearch } from '@/components/usePartners'
@@ -37,7 +39,7 @@ import search from './CgBjQuotePage.module.css'
 
 type Page<T> = { items: T[]; total: number }
 type Kind = { id: number; code: string; displayName: string }
-type Currency = { code: string; name: string }
+type Currency = { code: string; displayName: string }
 type Template = { id: number; bjName: string; bjCode: string }
 type Row = Template & { supplierId: number; customerId: number }
 const settTypes = [
@@ -114,6 +116,8 @@ function parseCodes(value = '') {
 
 // 各下拉框独立加载，某一类资料请求失败时仍可使用其他条件。
 function useQuoteOptions<T>(path: string, label: string) {
+  const { ui } = useLanguage()
+  const loadFailed = useEffectEvent(() => ui('Message.LoadFailed'))
   const navigate = useNavigate()
   const login = useEffectEvent(() => navigate('/login', { replace: true }))
   const [rows, setRows] = useState<T[]>()
@@ -129,7 +133,7 @@ function useQuoteOptions<T>(path: string, label: string) {
       .catch((reason) => {
         if (signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401) login()
-        else setError(reason instanceof Error ? reason.message : '加载失败')
+        else setError(reason instanceof Error ? reason.message : loadFailed())
       })
     return () => controller.abort()
   }, [path, attempt])
@@ -143,13 +147,14 @@ function useQuoteOptions<T>(path: string, label: string) {
     rows: rows ?? [],
     props: {
       'aria-label': label,
-      placeholder: error ? `${label}加载失败` : label,
+      placeholder: error ? `${label} · ${ui('Message.LoadFailed')}` : label,
       loading: !rows && !error,
       allowClear: true,
       showSearch: searchByLabel,
       notFoundContent: error ? (
         <Button type="link" title={error} onClick={retry}>
-          重新加载{label}
+          {ui('Button.Reload')}
+          {label}
         </Button>
       ) : rows ? (
         '暂无匹配项'
@@ -192,7 +197,7 @@ function AdvancedQuoteFields({ purchase, expanded }: { purchase: boolean; expand
           {...currencies.props}
           options={currencies.rows.map((item) => ({
             value: item.code,
-            label: item.name ? `${item.code} - ${item.name}` : item.code
+            label: item.displayName ? `${item.code} - ${item.displayName}` : item.code
           }))}
         />
       </Form.Item>
@@ -252,6 +257,7 @@ function QuoteList({
   active,
   saved
 }: ListProps & { active: boolean; saved: Template | undefined }) {
+  const { ui } = useLanguage()
   const title = (purchase ? '采购' : '销售') + (template ? '报价模板' : '报价')
   const codeLabel = template ? '模板单号' : '报价单号'
   const nameLabel = template ? '模板名称' : '报价名称'
@@ -290,6 +296,7 @@ function QuoteList({
   )
   // 表单是未提交的草稿。查询和状态页签一起提交当前输入，翻页只改上次提交的分页参数。
   function submit(statusi?: number) {
+    auto.cancel()
     const { codes, keyword, bjName, quoteDates, validDates, ...fields } = form.getFieldsValue()
     const bjCodes = parseCodes(codes)
     if (bjCodes.length > maxCodes) {
@@ -382,10 +389,10 @@ function QuoteList({
   async function remove(row: Row) {
     try {
       await api(`${infoApi}/${row.id}`, { method: 'DELETE' })
-      message.success('删除成功')
+      message.success(ui('Message.Deleted'))
       setQuery((current) => ({ ...current }))
     } catch (error) {
-      fail(error, '删除失败')
+      fail(error, ui('Message.DeleteFailed'))
     }
   }
 
@@ -394,6 +401,12 @@ function QuoteList({
       ? undefined
       : Number(query.isActived)
     : query.statusi
+  const auto = useAutoSearch(() => form.submit())
+  const textSearch = {
+    ...auto.composition,
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      auto.schedule(event.target.value)
+  }
   return (
     <section
       style={active ? undefined : { display: 'none' }}
@@ -413,6 +426,7 @@ function QuoteList({
           >
             <Form.Item className={search.codes} name="codes">
               <Input.TextArea
+                {...textSearch}
                 aria-label={codeLabel}
                 allowClear
                 placeholder={'请输入' + codeLabel + '，多个单号用逗号、空格或换行分隔'}
@@ -421,11 +435,11 @@ function QuoteList({
               />
             </Form.Item>
             <Form.Item name="bjName">
-              <Input aria-label={nameLabel} placeholder={nameLabel} allowClear />
+              <Input {...textSearch} aria-label={nameLabel} placeholder={nameLabel} allowClear />
             </Form.Item>
             {template ? (
               <Form.Item name="creatorNic">
-                <Input aria-label="创建人" placeholder="创建人" allowClear />
+                <Input {...textSearch} aria-label="创建人" placeholder="创建人" allowClear />
               </Form.Item>
             ) : (
               <PartnerField purchase={purchase} />
@@ -436,9 +450,6 @@ function QuoteList({
                 <DatePicker.RangePicker {...rangeProps} prefix={dateLabel} />
               </Form.Item>
             </div>
-            <Form.Item name="keyword">
-              <Input aria-label="综合关键字" placeholder="综合关键字" allowClear />
-            </Form.Item>
             <Form.Item name="servKindId">
               <Select
                 {...kinds.props}
@@ -446,32 +457,43 @@ function QuoteList({
                 options={kinds.rows.map((item) => ({ value: item.id, label: item.displayName }))}
               />
             </Form.Item>
-            <div className={search.actions}>
-              <Button type="primary" data-action="query" htmlType="submit">
-                查询
-              </Button>
-              <Button
-                onClick={() => {
-                  form.resetFields()
-                  setQuery({ page: 1, size: query.size })
-                }}
-              >
-                重置
-              </Button>
-              <span aria-hidden="true" className={search.divider} />
-              <Button
-                type="primary"
-                data-action="create"
-                htmlType="button"
-                icon={<PlusOutlined />}
-                onClick={() => navigate(path + '/new', { state: { quoteParent: path } })}
-              >
-                新增
-              </Button>
-              <Button type="link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-                {expanded ? '收起' : advancedCount ? `展开 (${advancedCount})` : '展开'}
-                {expanded ? <UpOutlined /> : <DownOutlined />}
-              </Button>
+            <div className={search.keywordRow}>
+              <Form.Item className={search.keyword} name="keyword">
+                <Input
+                  {...textSearch}
+                  aria-label={ui('Form.KeywordAll')}
+                  placeholder={ui('Form.KeywordAll')}
+                  allowClear
+                />
+              </Form.Item>
+              <div className={search.actions}>
+                <Button type="primary" data-action="query" htmlType="submit">
+                  {ui('Button.Search')}
+                </Button>
+                <Button
+                  onClick={() => {
+                    auto.cancel()
+                    form.resetFields()
+                    setQuery({ page: 1, size: query.size })
+                  }}
+                >
+                  {ui('Button.Reset')}
+                </Button>
+                <span aria-hidden="true" className={search.divider} />
+                <Button
+                  type="primary"
+                  data-action="create"
+                  htmlType="button"
+                  icon={<PlusOutlined />}
+                  onClick={() => navigate(path + '/new', { state: { quoteParent: path } })}
+                >
+                  {ui('Button.Create')}
+                </Button>
+                <Button type="link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                  {expanded ? '收起' : advancedCount ? `展开 (${advancedCount})` : '展开'}
+                  {expanded ? <UpOutlined /> : <DownOutlined />}
+                </Button>
+              </div>
             </div>
             <Form.Item name="servTypeId" hidden={!expanded}>
               <Select
@@ -483,7 +505,7 @@ function QuoteList({
             </Form.Item>
             {template ? (
               <Form.Item name="remark" hidden={!expanded}>
-                <Input aria-label="备注" placeholder="备注" allowClear />
+                <Input {...textSearch} aria-label="备注" placeholder="备注" allowClear />
               </Form.Item>
             ) : (
               <AdvancedQuoteFields purchase={purchase} expanded={expanded} />
@@ -511,7 +533,7 @@ function QuoteList({
             locale={{
               emptyText: error ? (
                 <Empty description={error}>
-                  <Button onClick={() => setQuery({ ...query })}>重新加载</Button>
+                  <Button onClick={() => setQuery({ ...query })}>{ui('Button.Reload')}</Button>
                 </Empty>
               ) : (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={'暂无' + title} />
@@ -542,45 +564,45 @@ function QuoteList({
               ...(template
                 ? [
                     {
-                      title: '启用',
+                      title: ui('Button.Enable'),
                       dataIndex: 'isActived',
                       width: 80,
-                      render: (v: boolean) => (v ? '是' : '否')
+                      render: (v: boolean) => (v ? ui('Form.Yes') : ui('Form.No'))
                     }
                   ]
                 : [
                     { title: '结算类型', dataIndex: 'settType', width: 90, render: settName },
                     { title: '结算币种', dataIndex: 'currency', width: 90 },
                     { title: '报价日期', dataIndex: 'quoDate', width: 110, render: dateText },
-                    { title: '状态', dataIndex: 'statuss', width: 90 }
+                    { title: ui('Form.Status'), dataIndex: 'statuss', width: 90 }
                   ]),
               { title: '备注', dataIndex: 'remark', ellipsis: true },
               {
-                title: '操作',
+                title: ui('Button.Actions'),
                 width: 112,
                 align: 'center',
                 fixed: 'right',
                 render: (_, row) => (
                   <Space size={4}>
-                    <Tooltip title="编辑">
+                    <Tooltip title={ui('Button.Edit')}>
                       <Button
                         type="text"
                         size="small"
                         className={common.editButton}
                         icon={<EditOutlined />}
-                        aria-label="编辑"
+                        aria-label={ui('Button.Edit')}
                         onClick={() => navigate(path + '/' + row.id)}
                       />
                     </Tooltip>
-                    <Popconfirm title="确认删除？" onConfirm={() => remove(row)}>
-                      <Tooltip title="删除" placement="left">
+                    <Popconfirm title={ui('Button.ConfirmDelete')} onConfirm={() => remove(row)}>
+                      <Tooltip title={ui('Button.Delete')} placement="left">
                         <Button
                           type="text"
                           size="small"
                           danger
                           className={common.deleteButton}
                           icon={<DeleteOutlined />}
-                          aria-label="删除"
+                          aria-label={ui('Button.Delete')}
                         />
                       </Tooltip>
                     </Popconfirm>
@@ -599,7 +621,7 @@ function QuoteList({
               total={total}
               showSizeChanger
               disabled={loading}
-              showTotal={(count) => `总共 ${count} 条`}
+              showTotal={(count) => ui('Table.Records', { count })}
               onChange={(next, size) => {
                 setQuery({ ...query, size, page: size === query.size ? next : 1 })
               }}
@@ -610,7 +632,7 @@ function QuoteList({
           loading ? (
             <div className={common.loadingMask} role="status">
               <Spin size="large" />
-              <span>正在加载中</span>
+              <span>{ui('Message.Loading')}</span>
             </div>
           ) : null
         }

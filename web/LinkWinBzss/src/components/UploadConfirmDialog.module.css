@@ -57,7 +57,11 @@
   margin-top: 16px;
 }
 
+.file > div {
+  min-width: 0;
+}
 .chunk {
+  flex-wrap: wrap;
   display: flex;
   gap: 8px;
   align-items: center;

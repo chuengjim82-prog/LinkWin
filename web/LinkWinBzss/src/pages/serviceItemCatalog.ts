@@ -1,8 +1,11 @@
+import type { ServiceText } from '@/i18n/serviceLanguage'
 import { api } from '@/api'
 
 type Page<T> = { items: T[]; total: number }
-export type ServiceItem = {
+type Named = { names?: Record<string, string | null> }
+export type ServiceItem = Named & {
   servKindId: number
+  isActived?: boolean
   id: number
   code: string
   displayName: string
@@ -13,39 +16,44 @@ export type ServiceItem = {
   updaterNic?: string
   deleterNic?: string
 }
-type Kind = { id: number; code: string; displayName: string }
+type Kind = Named & { id: number; code: string; displayName: string; isActived?: boolean }
 type Item = Omit<ServiceItem, 'servKindDisplayName' | 'servKindCode'>
 
-async function loadCatalog<T extends { id: number }>(path: string, signal: AbortSignal) {
+async function loadCatalog<T extends { id: number }>(
+  path: string,
+  signal: AbortSignal,
+  text: ServiceText
+) {
   const rows: T[] = []
   for (let page = 1; ; page++) {
     const data = await api<Page<T>>(`/bzss/api/base/${path}?page=${page}&size=200`, { signal })
     if (!Number.isSafeInteger(data.total) || data.total < 0 || !Array.isArray(data.items)) {
-      throw new Error('服务目录格式不正确')
+      throw new Error(text('Serv3Name.InvalidList'))
     }
     rows.push(...data.items)
     if (rows.length >= data.total) {
       if (rows.length !== data.total || new Set(rows.map((row) => row.id)).size !== rows.length) {
-        throw new Error('服务目录已发生变化，请重新加载')
+        throw new Error(text('Serv3Name.ChangedList'))
       }
       return rows
     }
-    if (!data.items.length) throw new Error('服务目录不完整')
+    if (!data.items.length) throw new Error(text('Serv3Name.IncompleteList'))
   }
 }
 
-export async function loadServiceCatalog(signal: AbortSignal) {
+export async function loadServiceCatalog(signal: AbortSignal, text: ServiceText, subtypes = false) {
   const [items, kinds] = await Promise.all([
-    loadCatalog<Item>('serv4-item', signal),
-    loadCatalog<Kind>('serv1-kind', signal)
+    loadCatalog<Item>(subtypes ? 'serv2-type' : 'serv4-item', signal, text),
+    loadCatalog<Kind>('serv1-kind', signal, text)
   ])
   const byId = new Map(kinds.map((kind) => [kind.id, kind]))
   const types: ServiceItem[] = items.map((item) => {
     const kind = byId.get(item.servKindId)
     return {
       ...item,
+      ...(subtypes && (!kind || kind.isActived === false) ? { isActived: false } : {}),
       servKindCode: kind?.code ?? '',
-      servKindDisplayName: kind?.displayName || kind?.code || '未分类'
+      servKindDisplayName: kind?.displayName || kind?.code || text('Serv3Name.Unclassified')
     }
   })
   for (const item of types) {

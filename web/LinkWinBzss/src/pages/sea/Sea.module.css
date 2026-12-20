@@ -70,6 +70,15 @@
 .secondary {
   width: 100%;
 }
+@media (min-width: 1600px) {
+  .primary {
+    flex: 0 0 auto;
+    max-width: 48%;
+  }
+  .secondaryGroup {
+    flex: 1 1 0;
+  }
+}
 /* 分隔线位于两组之间的间隙，另一条随换行自动落在导航裁剪区外。 */
 .secondaryGroup::before,
 .secondaryGroup::after {
@@ -78,7 +87,7 @@
   background: var(--app-border);
 }
 .secondaryGroup::before {
-  left: -17px;
+  inset-inline-start: -17px;
   top: calc(50% - 10px);
   width: 1px;
   height: 20px;
@@ -170,7 +179,19 @@
   grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
 }
 .search {
-  grid-template-columns: minmax(260px, 2fr) repeat(4, minmax(115px, 1fr)) minmax(250px, 1.6fr);
+  grid-template-columns: minmax(340px, 2fr) repeat(4, minmax(115px, 1fr)) minmax(250px, 1.6fr);
+}
+.numberSearch {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+  align-items: flex-start;
+}
+.numberSearch > :global(.ant-form-item) {
+  flex: 1;
+}
+.numberSearch > button {
+  padding-inline: 8px;
 }
 .search :global(.ant-form-item),
 .form :global(.ant-form-item) {

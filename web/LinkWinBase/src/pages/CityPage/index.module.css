@@ -1,0 +1,3 @@
+.card [data-field='countryId'] dd {
+  font-variant-numeric: tabular-nums;
+}

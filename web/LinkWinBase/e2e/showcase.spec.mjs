@@ -87,6 +87,23 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
   }
   await main.getByRole('button', { name: /更多设置/ }).click()
   await main.getByPlaceholder('请输入备注').fill('test')
+  await search.fill('SearchBar')
+  const query = main.getByRole('textbox', { name: '关键字' })
+  await query.fill('清关')
+  await query.press('Enter')
+  await expect(main.getByRole('status')).toHaveText('清关')
+  await query.fill('派送')
+  await expect(main.getByRole('status')).toHaveText('派送')
+  await query.fill('清关')
+  await main.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(main.getByRole('status')).toHaveText('清关')
+  await main
+    .locator('form')
+    .getByRole('button', { name: /重\s*置/ })
+    .click()
+  await expect(query).toHaveValue('')
+  await expect(main.getByRole('status')).toHaveText('清关、派送')
+  await noPageOverflow(page)
   await search.fill('continueadding')
   const check = main.getByRole('checkbox')
   await check.check()
@@ -108,6 +125,7 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
     'MultiLangInput',
     'MultiLangText',
     'DataList',
+    'SearchBar',
     'DataListLayout',
     'ListActions',
     'ThemeBoundary',

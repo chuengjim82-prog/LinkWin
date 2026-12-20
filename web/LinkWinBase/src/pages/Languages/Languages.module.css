@@ -74,9 +74,11 @@
   gap: 12px;
 }
 .filters > :global(.ant-input-affix-wrapper) {
-  flex: 1 1 200px;
+  flex: 1;
+  min-width: 0;
 }
 .filters > :global(.ant-select) {
+  order: -1;
   min-width: 165px;
 }
 .empty {
@@ -88,6 +90,16 @@
   .tree {
     width: 100%;
     padding: 0;
+  }
+  .filters {
+    gap: 4px;
+  }
+  .filters > :global(.ant-tag) {
+    flex-basis: 100%;
+  }
+  .filters button {
+    padding-inline: 5px;
+    gap: 3px;
   }
   .filters > :global(.ant-select) {
     width: 100%;

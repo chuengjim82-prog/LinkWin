@@ -13,10 +13,12 @@ public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepos
 {
     private readonly IBjTplItemRepository _repo = repo;
 
-    private async Task ValidateServicesAsync(BjTplItem row)
+    private async Task ValidateServicesAsync(BjTplItem row, bool checkFee)
     {
         var template = await templates.GetAsync(row.CgBjTplId)
             ?? throw new BusinessException("采购报价模板不存在", ApiCodes.NotFound);
+        if (checkFee && !await _repo.AllowsFeeAsync(template.ServKindId, template.ServTypeId, row.FeeItemId))
+            throw new BusinessException("费用项目不适用于当前报价");
         var product = await products.GetAsync(row.ServNameId);
         if (product == null || !product.IsActived || !product.IsBuy || product.ServKindId != template.ServKindId)
             throw new BusinessException("请选择模板业务类型下已启用且可采购的产品服务");
@@ -38,11 +40,19 @@ public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepos
         };
     }
 
-    public async Task<int> CreateAsync(BjTplItemCreateDto dto)
+    public async Task<int> CreateAsync(BjTplItemCreateDto dto) =>
+        (await CreateBatchAsync([dto]))[0].Id;
+
+    public async Task<List<BjTplItemDto>> CreateBatchAsync(List<BjTplItemCreateDto> input)
     {
-        var row = dto.Adapt<BjTplItem>();
-        await ValidateServicesAsync(row);
-        return await _repo.InsertAsync(row);
+        if (input.Count == 0 || input.Any(x => x == null || x.FeeItemId <= 0 || x.ServNameId <= 0
+            || x.CgBjTplId <= 0 || string.IsNullOrWhiteSpace(x.Unit) || x.Unit.Length > 50 || x.Remark?.Length > 255))
+            throw new BusinessException("请检查产品服务、费用项目、单位及备注");
+        if (input.Any(x => x.CgBjTplId != input[0].CgBjTplId || x.ServNameId != input[0].ServNameId)
+            || input.Select(x => x.FeeItemId).Distinct().Count() != input.Count)
+            throw new BusinessException("请选择同一报价、同一产品服务下不重复的费用项目");
+        var saved = await _repo.InsertBatchAsync(input.Adapt<List<BjTplItem>>());
+        return saved.Adapt<List<BjTplItemDto>>();
     }
 
     public async Task UpdateAsync(int id, BjTplItemUpdateDto dto)
@@ -50,9 +60,10 @@ public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepos
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.CgBjTplId != e.CgBjTplId) throw new BusinessException("不能更换明细所属的报价模板");
         var before = AuditChanges.CaptureBefore(e);
+        var changedFee = dto.FeeItemId != e.FeeItemId;
         dto.Adapt(e);
         e.Id = id;
-        await ValidateServicesAsync(e);
+        await ValidateServicesAsync(e, changedFee);
         await _repo.UpdateAsync(e, before);
     }
 

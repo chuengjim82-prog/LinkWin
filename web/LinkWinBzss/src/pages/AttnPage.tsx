@@ -1,3 +1,5 @@
+import { useRelatedResource, useServiceText } from '@/i18n/serviceLanguage'
+import useLanguage from '@shared/i18n/useLanguage'
 import { Tag } from 'antd'
 import { resources } from '@/resources'
 import { ServiceItemPage } from './ServiceItemPage'
@@ -11,14 +13,17 @@ function requireAttachments() {
   return resource
 }
 
-const attachments = requireAttachments()
+const definition = requireAttachments()
 
 type Serv4ItemAttn = { id: number; servItemId: number; fileName: string } & Record<string, unknown>
 
 export function AttnPage() {
+  const text = useServiceText()
+  const attachments = useRelatedResource('Serv4ItemAttn', definition)
+  const { ui } = useLanguage()
   return (
     <ServiceItemPage<Serv4ItemAttn>
-      label="附件"
+      label={text('Serv4ItemAttn.Label')}
       moreFields={['neAudit', 'neExtract', 'remark']}
       resource={attachments}
       name={(row) => row.fileName}
@@ -27,7 +32,7 @@ export function AttnPage() {
           <div>
             <div className={guide.identity}>
               <PaperClipOutlined className={styles.clip} />
-              <strong>{row.fileName}</strong>
+              <strong dir="auto">{row.fileName}</strong>
             </div>
             <Tag color="blue" className={styles.format}>
               {String(row.fileType ?? '')}
@@ -42,8 +47,8 @@ export function AttnPage() {
                   <dd>
                     {typeof row[dataIndex] === 'boolean'
                       ? row[dataIndex]
-                        ? '是'
-                        : '否'
+                        ? ui('Form.Yes')
+                        : ui('Form.No')
                       : String(row[dataIndex] ?? '—')}
                   </dd>
                 </div>

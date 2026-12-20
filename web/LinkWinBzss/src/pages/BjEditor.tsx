@@ -1,14 +1,10 @@
+import useLanguage from '@shared/i18n/useLanguage'
+import BackButton from '@shared/components/BackButton'
 import useFeeName, { type FeeItem } from '@/components/useFeeName'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
 import type { ReactNode } from 'react'
 import { Button, Empty, Space, Popconfirm, Spin } from 'antd'
-import {
-  ArrowLeftOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-  FileTextOutlined
-} from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, PlusOutlined, FileTextOutlined } from '@ant-design/icons'
 import type { ItemValues } from './BjItemFields'
 import view from './CgBjTemplatePage.module.css'
 import styles from './BjTemplatePage.module.css'
@@ -71,6 +67,7 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
   editInfo,
   children
 }: Props<T>) {
+  const { ui } = useLanguage()
   const { feeName } = useFeeName()
   const desktop = useEditorDrawer()
   if (children && !desktop) return children
@@ -84,15 +81,18 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
     <section className={view.editor} aria-label={'编辑' + title}>
       <div className={banner}>
         <div className={view.head}>
-          <Button type="text" icon={<ArrowLeftOutlined />} onClick={back}>
-            返回列表
-          </Button>
+          <BackButton onClick={back}>返回列表</BackButton>
           <span className={view.caption}>{title}</span>
-          <Button icon={<EditOutlined />} disabled={blocked} onClick={editInfo}>
-            编辑资料
+          <Button
+            className={view.editInfo}
+            icon={<EditOutlined />}
+            disabled={blocked}
+            onClick={editInfo}
+          >
+            编辑报价信息
           </Button>
         </div>
-        <h1>{saved?.bjName || (loadFailed ? '加载失败' : '正在加载…')}</h1>
+        <h1>{saved?.bjName || (loadFailed ? ui('Message.LoadFailed') : ui('Button.Loading'))}</h1>
         {saved && (
           <>
             <div className={view.meta}>
@@ -101,7 +101,11 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
                   saved.isActived || saved.statuss === '待审核' ? view.active : view.inactive
                 }
               >
-                {template ? (saved.isActived ? '已启用' : '已停用') : saved.statuss}
+                {template
+                  ? saved.isActived
+                    ? ui('Form.Enabled')
+                    : ui('Form.Disabled')
+                  : saved.statuss}
               </span>
               <span>{kindName}</span>
               <span>
@@ -140,7 +144,7 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
         <Spin className={view.empty} />
       ) : loadFailed ? (
         <Empty className={view.empty} description="报价资料加载失败">
-          <Button onClick={retry}>重新加载</Button>
+          <Button onClick={retry}>{ui('Button.Reload')}</Button>
         </Empty>
       ) : !items.length ? (
         <div className={view.empty}>

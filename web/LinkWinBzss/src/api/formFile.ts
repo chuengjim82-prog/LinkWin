@@ -28,6 +28,20 @@ type Envelope<T> = {
   data?: T
 }
 
+const fallbackMessages = {
+  NoBucket: '没有可用的存储桶',
+  Expired: '登录已失效',
+  OpenFailed: '无法打开文件',
+  UploadFailed: '上传失败'
+}
+export class FileRequestError extends ApiError {
+  constructor(
+    readonly reason: keyof typeof fallbackMessages,
+    status: number
+  ) {
+    super(fallbackMessages[reason], status)
+  }
+}
 let bucketName: Promise<string> | undefined
 
 export function ensureBucketName() {
@@ -35,7 +49,7 @@ export function ensureBucketName() {
     '/file/api/file/buckets?page=1&size=20'
   ).then((page) => {
     const name = page.items?.find((item) => item.bucketName?.trim())?.bucketName?.trim()
-    if (!name) throw new ApiError('没有可用的存储桶', 400)
+    if (!name) throw new FileRequestError('NoBucket', 400)
     return name
   })
   return bucketName.catch((error: unknown) => {
@@ -62,16 +76,18 @@ export async function fetchFormFileContent(id: number) {
   const response = await fetch(resolveUrl(`/file/api/file/files/${id}/content`), { headers })
   if (response.status === 401) {
     clearSession()
-    throw new ApiError('登录已失效', 401)
+    throw new FileRequestError('Expired', 401)
   }
   const contentType = response.headers.get('content-type') || ''
   if (!response.ok || contentType.includes('application/json')) {
     const body = (await response.json().catch(() => ({}))) as Envelope<unknown>
     if (body.code === 401) {
       clearSession()
-      throw new ApiError(body.message || '登录已失效', 401)
+      throw body.message ? new ApiError(body.message, 401) : new FileRequestError('Expired', 401)
     }
-    throw new ApiError(body.message || '无法打开文件', response.status)
+    throw body.message
+      ? new ApiError(body.message, response.status)
+      : new FileRequestError('OpenFailed', response.status)
   }
   return { blob: await response.blob(), contentType }
 }
@@ -164,15 +180,18 @@ async function send<T>(
         reject(error)
       }
     }
-    xhr.onerror = () => reject(new ApiError('上传失败', 0))
+    xhr.onerror = () => reject(new FileRequestError('UploadFailed', 0))
     xhr.send(body)
   })
 }
 
 function readBody<T>(status: number, text: string) {
   const body = text ? (JSON.parse(text) as Envelope<T>) : {}
-  if (status === 401 || body.code === 401) throw new ApiError(body.message || '登录已失效', 401)
+  if (status === 401 || body.code === 401)
+    throw body.message ? new ApiError(body.message, 401) : new FileRequestError('Expired', 401)
   if (status < 200 || status >= 300 || body.code !== 0)
-    throw new ApiError(body.message || '上传失败', status)
+    throw body.message
+      ? new ApiError(body.message, status)
+      : new FileRequestError('UploadFailed', status)
   return body.data as T
 }

@@ -1,0 +1,32 @@
+export interface StatusInput {
+  servKindId: number | null
+  servTypeId: number | null
+  statusLevel: number
+  objectType: number
+  statusi: number
+  statuss: string
+  names: Record<string, string>
+  disColor: string | null
+  sortIndex: number
+  isVisibled: boolean
+  isFinished: boolean
+  isActived: boolean
+  remark: string | null
+}
+
+export interface OrderStatus extends StatusInput {
+  id: number
+  nameLtId: number
+  displayName: string
+}
+
+export interface StatusScope {
+  id: number
+  code: string
+  displayName: string
+  isActived: boolean
+}
+export interface StatusOptions {
+  kinds: StatusScope[]
+  types: (StatusScope & { servKindId: number })[]
+}

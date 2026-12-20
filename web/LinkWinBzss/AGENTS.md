@@ -1,6 +1,6 @@
 # LinkWinBzss 前端开发约定
 
-本项目遵循[前端统一开发规范](../AGENTS.md)。下文仅补充 LinkWinBzss 的开发约定。
+本项目遵循[LinkWin 前端开发规范](../AGENTS.md)。下文仅补充 LinkWinBzss 的开发约定。
 
 ## 开发与验证
 
@@ -22,5 +22,5 @@
 
 ## 样式与主题
 
-- 全局样式在 [styles.css](./src/styles.css)。Ant Design 的桌面端、移动端和明暗主题由 [ThemeBoundary](./src/components/ThemeBoundary.tsx) 统一应用，配色和组件配置集中在 `src/theme/`。
+- 共用全局样式在 [shared/index.css](../shared/index.css)。Ant Design 的桌面端、移动端和明暗主题由 [ThemeBoundary](./src/components/ThemeBoundary.tsx) 统一应用，配色和组件配置集中在 `src/theme/`。
 - 修改主题存储键或系统主题解析规则时，同步核对 [主题状态](./src/store/theme.ts) 和 [首屏脚本](./index.html)，确保刷新页面时首屏底色与应用主题一致。

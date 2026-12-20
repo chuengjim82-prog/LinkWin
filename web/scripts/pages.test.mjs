@@ -25,6 +25,9 @@ for (const app of ['LinkWinBase', 'LinkWinBzss']) {
     await assert.rejects(generate(root, 'OrderInfo'), /页面已存在/)
     await assert.rejects(generate(root, 'Other', page.path), /路由已存在/)
     await assert.rejects(generate(root, 'Other', '/home'), /路由已存在/)
+    await assert.rejects(generate(root, 'Other', '/other--page'), /不合法/)
+    assert.equal((await generate(root, 'APIKey')).path, '/api-key')
+    assert.equal(check(root), 2)
 
     const config = join(temp, 'tsconfig.json')
     writeFileSync(

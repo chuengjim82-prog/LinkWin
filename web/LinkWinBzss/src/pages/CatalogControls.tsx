@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import FormSection from '@shared/components/FormSection'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import editor from '@shared/components/EditorDrawer.module.css'
@@ -27,17 +28,18 @@ export function Actions({
   edit: () => void
   removed: () => void
 }) {
+  const { ui } = useLanguage()
   const navigate = useNavigate()
   async function remove() {
     try {
       await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}/${row.id}`, {
         method: 'DELETE'
       })
-      message.success('删除成功')
+      message.success(ui('Message.Deleted'))
       removed()
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
-      else message.error(error instanceof Error ? error.message : '删除失败')
+      else message.error(error instanceof Error ? error.message : ui('Message.DeleteFailed'))
     }
   }
 
@@ -46,7 +48,10 @@ export function Actions({
       edit={edit}
       labels={labels}
       label={resource.title + ' ' + name}
-      confirm={{ title: '确认删除' + resource.title + '「' + name + '」？', onConfirm: remove }}
+      confirm={{
+        title: ui('Message.DeleteNamed', { type: resource.title, name }),
+        onConfirm: remove
+      }}
     />
   )
 }
@@ -62,6 +67,7 @@ export function Pager({
   change: (query: Query) => void
   compact: boolean
 }) {
+  const { ui } = useLanguage()
   const narrow = useMediaQuery('(max-width: 767px)')
   if (total === 0) return null
   return (
@@ -73,7 +79,7 @@ export function Pager({
       simple={narrow ? { readOnly: true } : compact}
       showSizeChanger={!compact}
       showQuickJumper={!compact}
-      showTotal={(count) => `共 ${count} 条`}
+      showTotal={(count) => ui('Table.Total', { count })}
       onChange={(page, size) => change({ ...query, page: size === query.size ? page : 1, size })}
     />
   )
@@ -88,11 +94,12 @@ export function Overlay({
   error: string
   retry: () => void
 }) {
+  const { ui } = useLanguage()
   if (loading)
     return (
       <div className={common.loadingMask} role="status">
         <Spin />
-        正在加载
+        {ui('Message.LoadingShort')}
       </div>
     )
   if (!error) return null
@@ -100,7 +107,7 @@ export function Overlay({
     <div className={common.failureMask} role="alert">
       <span>{error}</span>
       <Button size="small" onClick={retry}>
-        重新加载
+        {ui('Button.Reload')}
       </Button>
     </div>
   )
@@ -114,6 +121,7 @@ export function CatalogEditor({
   mobileDrawer?: boolean
   moreFields?: string[]
 }) {
+  const { ui } = useLanguage()
   return (
     <ResourceDialog
       {...props}
@@ -122,7 +130,7 @@ export function CatalogEditor({
           ? {
               names: moreFields,
               render: (fields) => (
-                <FormSection title="更多设置">
+                <FormSection title={ui('Form.Settings')}>
                   <div className={editor.fields}>{fields}</div>
                 </FormSection>
               )
@@ -130,8 +138,20 @@ export function CatalogEditor({
           : props.fieldGroup
       }
       page={{
-        formClass: editor.fields,
-        fieldClass: (field) => (field.type === 'bool' ? editor.toggle : undefined),
+        formClass: [
+          'countries',
+          'cities',
+          'currencies',
+          'suppliers',
+          'customers',
+          'serv4-item-costs'
+        ].includes(props.resource.key ?? '')
+          ? `${editor.fields} ${editor.stacked}`
+          : editor.fields,
+        fieldClass: (field) =>
+          field.type === 'bool' && props.resource.key !== 'serv4-item-costs'
+            ? editor.toggle
+            : undefined,
         render: (form, title, saving, formId, error, continueAdding) => (
           <EditorDrawer
             mobileDrawer={mobileDrawer}

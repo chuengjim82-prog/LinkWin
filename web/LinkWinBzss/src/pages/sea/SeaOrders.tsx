@@ -1,8 +1,12 @@
+import { useAutoSearch } from '@shared/hooks/useAutoSearch'
+import BackButton from '@shared/components/BackButton'
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState, useMemo, useRef } from 'react'
 import OrderEditor from './OrderEditor'
 import type { Tab } from './editor'
 import { useNavigate, useLocation } from 'react-router-dom'
 import {
+  Alert,
   Button,
   Checkbox,
   DatePicker,
@@ -28,12 +32,13 @@ import { api } from '@/api'
 import {
   format,
   labels,
-  management,
+  statusTabs,
+  parentStatus,
+  displayStatus,
+  statusDef,
   option,
   post,
   root,
-  stages,
-  states,
   type Result,
   type Detail,
   type Options,
@@ -44,6 +49,7 @@ import DetailDrawer from './DetailDrawer'
 import styles from './Sea.module.css'
 
 const empty: Options = {
+  statuses: [],
   customers: [],
   types: [],
   suppliers: [],
@@ -74,6 +80,18 @@ function getColumns(kind: string) {
 export default function SeaOrders({ creating }: { creating: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
+  const state: unknown = location.state
+  const route = state && typeof state === 'object' ? state : {}
+  const line = 'line' in route && typeof route.line === 'number' ? route.line : undefined
+  const fromDetail = 'fromDetail' in route && route.fromDetail === true
+  const selectedTab = 'tab' in route ? route.tab : undefined
+  const initial =
+    selectedTab === 'bill' ||
+    selectedTab === 'invoice' ||
+    selectedTab === 'box' ||
+    selectedTab === 'goods'
+      ? selectedTab
+      : 'create'
   const editId = Number(new URLSearchParams(location.search).get('edit'))
   const editing = !creating && editId > 0
   const editor = creating || editing
@@ -92,11 +110,33 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
     return () => observer.disconnect()
   }, [])
   const [form] = Form.useForm()
+  const auto = useAutoSearch(() => form.submit())
   const [o, setOptions] = useState(empty)
+  const [optionsAttempt, retryOptions] = useState(0)
+  const [optionsIssue, setOptionsIssue] = useState<'request' | 'missing' | 'empty'>()
+  const [retrying, setRetrying] = useState(false)
   const [status, setStatus] = useState<number>()
   const [scope, setScope] = useState('all')
   const [code, setCode] = useState<number>()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters] = useState<{
+    servTypeId?: number
+    servNameId?: number
+    start?: string
+    end?: string
+  }>({})
+  const { ui, langCode, base, t } = useLanguage()
+  const tabs = statusTabs(o, filters)
+  const tr = (code: string, zh: string, en: string, ar: string) =>
+    t('Order.Sea', code, base === 'ar' ? ar : base === 'en' ? en : zh)
+  const all = tr('All', '全部', 'All', 'الكل')
+  const columnLabels: Record<string, string> = {
+    ...labels,
+    OrderStatus: tr('OrderStatus', '管理状态', 'Order status', 'حالة الطلب'),
+    OrderStage: tr('OrderStage', '业务阶段', 'Order stage', 'مرحلة الطلب'),
+    ContainerStatus: tr('ContainerStatus', '货柜状态', 'Container status', 'حالة الحاوية'),
+    PendingReturnCount: tr('PendingReturnCount', '待还柜', 'Pending returns', 'بانتظار الإعادة'),
+    SignedCount: tr('SignedCount', '已签收', 'Signed for', 'تم الاستلام')
+  }
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(20)
   const [result, setResult] = useState<Result>()
@@ -113,7 +153,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
     box: getColumns('box') || boxKeys
   }))
   const [now, setNow] = useState(() => Date.now())
-  const byBox = scope === 'container' || scope === 'history'
+  const byBox = scope === 'container'
   const kind = byBox ? 'box' : 'order'
   const keys = byBox ? boxKeys : orderKeys
   const first =
@@ -135,9 +175,36 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
   )
   if (!byBox) visible.unshift('OrderId')
   useEffect(() => {
-    api<Options>(root + '/options')
-      .then(setOptions)
-      .catch((e) => message.error(e.message))
+    let live = true
+    api<Options>(root + '/options', { cache: 'no-store' })
+      .then((value) => {
+        if (!live) return
+        const supplied = Array.isArray(value.statuses)
+        const options = supplied ? value : { ...value, statuses: [] }
+        const available = statusTabs(options, {})
+        setOptions(options)
+        setOptionsIssue(
+          !supplied
+            ? 'missing'
+            : available.some((s) => s.StatusLevel === 1) &&
+                available.some((s) => s.StatusLevel === 2)
+              ? undefined
+              : 'empty'
+        )
+      })
+      .catch((e: unknown) => {
+        if (!live) return
+        setOptionsIssue('request')
+        message.error(e instanceof Error ? e.message : String(e))
+      })
+      .finally(() => {
+        if (live) setRetrying(false)
+      })
+    return () => {
+      live = false
+    }
+  }, [langCode, optionsAttempt])
+  useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000)
     return () => clearInterval(timer)
   }, [])
@@ -163,10 +230,10 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
         }
         setResult(r)
       })
-      .catch((e) => {
+      .catch((e: unknown) => {
         if (live) {
           if (!background) setResult(undefined)
-          message.error(e.message)
+          message.error(e instanceof Error ? e.message : String(e))
         }
       })
       .finally(() => {
@@ -175,7 +242,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
     return () => {
       live = false
     }
-  }, [visited, query, revision])
+  }, [visited, query, revision, langCode])
   async function detail(id: number, cid?: number) {
     try {
       const data = await api<Detail>(root + '/' + id)
@@ -188,7 +255,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
   async function download() {
     setExporting(true)
     try {
-      const lines = [visible.map((k) => csv(labels[k])).join(',')]
+      const lines = [visible.map((k) => csv(columnLabels[k])).join(',')]
       for (let p = 1; ; p++) {
         const r = await post<Result>('search', {
           ...filters,
@@ -216,7 +283,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
     }
   }
   function choose(next: string, n?: number) {
-    if (byBox !== (next === 'container' || next === 'history')) {
+    if (byBox !== (next === 'container')) {
       setResult((previous) => previous && { ...previous, items: [], total: 0 })
     }
     setScope(next)
@@ -256,13 +323,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
       )
     if (['OrderStatus', 'ContainerStatus', 'OrderStage'].includes(k) && v !== '—')
       return (
-        <Tag
-          color={
-            ['异常', '已退港', '已退回'].includes(v) ? 'red' : v === '已完成' ? 'green' : 'blue'
-          }
-        >
-          {v}
-        </Tag>
+        <Tag color={statusDef(o, k, Number(displayStatus(r, k)), r.ServTypeId)?.DisColor}>{v}</Tag>
       )
     if (k === 'DeadlineAt' && r.OrderStage === 20 && r[k]) {
       const mins = Math.ceil((dayjs(String(r[k])).valueOf() - now) / 60000)
@@ -289,8 +350,8 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
       .then((data) => {
         if (active) setDetail(data)
       })
-      .catch((e) => {
-        if (active) setLoadError(e.message)
+      .catch((e: unknown) => {
+        if (active) setLoadError(e instanceof Error ? e.message : String(e))
       })
     return () => {
       active = false
@@ -302,7 +363,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
   }
   const allowed =
     !current ||
-    [0, 40].includes(Number(current.header.Statusi)) ||
+    [10, 40].includes(Number(current.header.Statusi)) ||
     (current.header.Statusi === 30 && current.header.Status1 === 0)
   return (
     <>
@@ -311,12 +372,12 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
           <OrderEditor
             key={creating ? 'new' : editId}
             d={current}
-            initialLine={location.state?.line}
-            fromDetail={location.state?.fromDetail}
-            initial={creating ? 'create' : (location.state?.tab ?? 'create')}
+            initialLine={line}
+            fromDetail={fromDetail}
+            initial={creating ? 'create' : initial}
             o={o}
             close={() => {
-              if (!location.state?.fromDetail) setDetail(undefined)
+              if (!fromDetail) setDetail(undefined)
               back()
             }}
             saved={(id) => {
@@ -328,40 +389,97 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
         ) : (
           <Space>
             {allowed ? loadError || '正在读取订单…' : '当前状态不可编辑'}
-            <Button
+            <BackButton
               onClick={() => {
                 setDetail(undefined)
                 back()
               }}
             >
               返回列表
-            </Button>
+            </BackButton>
           </Space>
         ))}
       <section style={editor ? { display: 'none' } : undefined} className={styles.page}>
-        {' '}
+        {optionsIssue && (
+          <Alert
+            type="warning"
+            showIcon
+            title={
+              optionsIssue === 'missing'
+                ? tr(
+                    'MissingStatuses',
+                    '接口未返回订单状态，请检查 Bzss 服务版本。',
+                    'Order statuses are missing. Check the Bzss service version.',
+                    'لم تُرجع الخدمة حالات الطلب. تحقق من إصدار Bzss.'
+                  )
+                : optionsIssue === 'empty'
+                  ? tr(
+                      'EmptyStatuses',
+                      '状态导航配置不完整，请检查订单状态和产品服务状态。',
+                      'Check the order status definitions and service links.',
+                      'تحقق من حالات الطلب وارتباطها بالخدمات.'
+                    )
+                  : tr(
+                      'OptionsFailed',
+                      '订单选项加载失败，请重试。',
+                      'Could not load order options. Please retry.',
+                      'تعذر تحميل خيارات الطلب. حاول مرة أخرى.'
+                    )
+            }
+            action={
+              <Button
+                size="small"
+                loading={retrying}
+                onClick={() => {
+                  setRetrying(true)
+                  retryOptions((n) => n + 1)
+                  refresh((n) => n + 1)
+                }}
+              >
+                {tr('ReloadStatuses', '重新加载', 'Reload', 'إعادة التحميل')}
+              </Button>
+            }
+          />
+        )}
         <div ref={navRef} className={styles.nav}>
-          <div className={styles.primary} role="group" aria-label="一级状态">
-            {tab('primary', '全部', count(result?.primary))}
-            {[10, 20, 30, 40, 90].map((n) =>
-              tab('primary', management[n], count(result?.primary, n), n)
-            )}
+          <div
+            className={styles.primary}
+            role="group"
+            aria-label={tr('Management', '一级状态', 'Order status', 'حالة الطلب')}
+          >
+            {tab('primary', all, count(result?.primary))}
+            {tabs
+              .filter((s) => s.StatusLevel === 1)
+              .map((s) =>
+                tab(
+                  'primary',
+                  s.DisplayName || s.Code || String(s.Statusi),
+                  count(result?.primary, s.Statusi),
+                  s.Statusi
+                )
+              )}
           </div>
           <div className={styles.secondaryGroup}>
             <div
               key={status ?? 'all'}
               className={styles.secondary}
               role="group"
-              aria-label="二级状态"
+              aria-label={tr('Tasks', '二级状态', 'Current tasks', 'المهام الحالية')}
             >
-              {tab('all', '全部', count(result?.primary, status))}
-              {[0, 10, 20, 30].map((n) => tab('order', stages[n], count(result?.stages, n), n))}
-              {[20, 30, 50, 60].map((n) =>
-                tab('container', states[n], count(result?.counts, n), n)
-              )}
-              {tab('history', '已签收', Number(result?.history.Signed || 0), 70)}
-              {tab('container', states[80], count(result?.counts, 80), 80)}
-              {tab('history', '已还柜', Number(result?.history.Returned || 0), 90)}
+              {tab('all', all, count(result?.primary, status))}
+              {tabs
+                .filter(
+                  (s) => s.StatusLevel === 2 && (status == null || parentStatus(s) === status)
+                )
+                .map((s) => {
+                  const box = s.ObjectType === 2
+                  return tab(
+                    box ? 'container' : 'order',
+                    s.DisplayName || s.Code || String(s.Statusi),
+                    count(box ? result?.counts : result?.stages, s.Statusi),
+                    s.Statusi
+                  )
+                })}
             </div>
           </div>
         </div>
@@ -369,7 +487,20 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
           <Form
             form={form}
             className={styles.search}
-            onFinish={({ range, ...rest }) => {
+            onFinish={({
+              range,
+              ...rest
+            }: {
+              range?: dayjs.Dayjs[]
+              servNameId?: number
+              servTypeId?: number
+              customerId?: number
+              customsPortId?: number
+              numbers?: string
+            }) => {
+              auto.cancel()
+              if (rest.servTypeId !== filters.servTypeId || rest.servNameId !== filters.servNameId)
+                choose('all')
               setFilters({
                 ...rest,
                 start: range?.[0]?.format('YYYY-MM-DD'),
@@ -378,13 +509,31 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
               setPage(1)
             }}
           >
-            <Form.Item name="numbers">
-              <Input.TextArea
-                allowClear
-                autoSize={{ minRows: 1, maxRows: 4 }}
-                placeholder="订单号 / 提单号 / 柜号，逗号或换行分隔"
-              />
-            </Form.Item>
+            <div className={styles.numberSearch}>
+              <Form.Item name="numbers">
+                <Input.TextArea
+                  {...auto.composition}
+                  onChange={(event) => auto.schedule(event.target.value)}
+                  allowClear
+                  autoSize={{ minRows: 1, maxRows: 4 }}
+                  placeholder="订单号 / 提单号 / 柜号，逗号或换行分隔"
+                />
+              </Form.Item>
+              <Button type="primary" data-action="query" onClick={() => form.submit()}>
+                {ui('Button.Search')}
+              </Button>
+              <Button
+                onClick={() => {
+                  auto.cancel()
+                  form.resetFields()
+                  choose('all')
+                  setFilters({})
+                  setPage(1)
+                }}
+              >
+                {ui('Button.Reset')}
+              </Button>
+            </div>
             {(
               [
                 ['customerId', '客户', o.customers],
@@ -408,25 +557,13 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
           </Form>
           <div className={styles.summary}>
             <Space wrap>
-              <Button type="primary" data-action="query" onClick={() => form.submit()}>
-                查询
-              </Button>
-              <Button
-                onClick={() => {
-                  form.resetFields()
-                  setFilters({})
-                  setPage(1)
-                }}
-              >
-                重置
-              </Button>
               <Popover
                 trigger="click"
                 title="显示列"
                 content={
                   <Checkbox.Group
                     className={styles.columns}
-                    options={keys.map((value) => ({ value, label: labels[value] }))}
+                    options={keys.map((value) => ({ value, label: columnLabels[value] }))}
                     value={columns[kind]}
                     onChange={(v) => {
                       if (!v.length) return
@@ -439,9 +576,13 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
                 <Button icon={<SettingOutlined />}>列设置</Button>
               </Popover>
               <Button icon={<DownloadOutlined />} onClick={download} loading={exporting}>
-                导出
+                {ui('Button.Export')}
               </Button>
-              <small>{byBox ? '按货柜显示 · 一柜一行' : '按订单显示 · 一单一行'}</small>
+              <small>
+                {byBox
+                  ? tr('Boxes', '按货柜显示 · 一柜一行', 'One row per container', 'صف لكل حاوية')
+                  : tr('Orders', '按订单显示 · 一单一行', 'One row per order', 'صف لكل طلب')}
+              </small>
             </Space>
             <Button
               type="primary"
@@ -465,25 +606,25 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
           columns={[
             ...visible.map((k) => ({
               key: k,
-              title: labels[k],
+              title: columnLabels[k],
               ...(k === 'OrderId' ? { fixed: 'start' as const, width: 76 } : {}),
               render: (_: unknown, r: Row) => cell(r, k)
             })),
             {
-              title: '操作',
+              title: ui('Button.Actions'),
               fixed: 'end',
               key: 'actions',
               render: (_, r) => (
                 <Space size={6}>
                   {!byBox &&
-                    (r.OrderStatus === 0 ||
+                    (r.OrderStatus === 10 ||
                       r.OrderStatus === 40 ||
                       (r.OrderStatus === 30 && r.OrderStage === 0)) && (
-                      <Tooltip title="编辑">
+                      <Tooltip title={ui('Button.Edit')}>
                         <Button
                           size="small"
                           type="link"
-                          aria-label="编辑"
+                          aria-label={ui('Button.Edit')}
                           icon={<EditOutlined />}
                           onClick={() => openEditor(Number(r.OrderId))}
                         />
@@ -500,11 +641,11 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
                       处理此柜
                     </Button>
                   ) : (
-                    <Tooltip title="详情">
+                    <Tooltip title={ui('Button.Details')}>
                       <Button
                         type="link"
                         size="small"
-                        aria-label="详情"
+                        aria-label={ui('Button.Details')}
                         icon={<EyeOutlined />}
                         onClick={() =>
                           detail(Number(r.OrderId), Number(r.ContainerId) || undefined)
@@ -521,7 +662,7 @@ export default function SeaOrders({ creating }: { creating: boolean }) {
             pageSize: size,
             total: result?.total,
             showSizeChanger: true,
-            showTotal: (n) => '共 ' + n + (byBox ? ' 柜' : ' 单'),
+            showTotal: (n) => ui(byBox ? 'Table.Containers' : 'Table.Orders', { count: n }),
             onChange: (p, s) => {
               setPage(s === size ? p : 1)
               setSize(s)

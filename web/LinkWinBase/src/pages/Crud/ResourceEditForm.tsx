@@ -1,3 +1,5 @@
+import useLanguage from '@shared/i18n/useLanguage'
+import MultiLangInput from '@shared/components/MultiLangInput'
 import { useEffect, useMemo, useState } from 'react'
 import { Form, TreeSelect } from 'antd'
 import AppSelect from './AppSelect'
@@ -11,6 +13,7 @@ import { renderControl } from './ResourceFieldRenderer'
 
 export default function ResourceEditForm<E extends Entity, F extends object, C, U>({
   formId,
+  layout = 'horizontal',
   resource,
   editingId,
   initialValues,
@@ -20,6 +23,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
   saving
 }: {
   formId: string
+  layout?: 'horizontal' | 'vertical'
   resource: ResourceDef<E, F, C, U>
   editingId: number | null
   initialValues: F
@@ -28,6 +32,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
   active: boolean
   saving: boolean
 }) {
+  const { ui, reference } = useLanguage()
   const [form] = Form.useForm<F>()
   const [manuallySelected, setManuallySelected] = useState<ReadonlySet<keyof F>>(new Set())
   const watchedApp = Form.useWatch((values: F) => resource.tree?.form.appId?.(values), {
@@ -57,13 +62,17 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
       form={form}
       initialValues={initialValues}
       clearOnDestroy
-      layout="horizontal"
+      layout={layout}
+      size={layout === 'horizontal' ? 'small' : 'middle'}
       colon={false}
       labelAlign="left"
-      labelCol={{ flex: '96px' }}
-      wrapperCol={{ flex: 'auto' }}
-      size="small"
-      className={styles.editForm ?? ''}
+      {...(layout === 'horizontal'
+        ? {
+            labelCol: { flex: '96px' },
+            wrapperCol: { flex: 'auto' },
+            className: styles.editForm ?? ''
+          }
+        : { disabled: saving })}
       onFinish={(values) => {
         // 提交函数内部处理失败并释放锁，表单回调只负责触发。
         void onSubmit(values)
@@ -108,6 +117,8 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
         .filter((field) => field.form !== false)
         .map((field) => {
           if (field.formName === undefined) return null
+          if (field.kind === 'multiLang')
+            return <MultiLangInput key={field.name} name={field.name} label={field.label} />
           const isParent = Boolean(treeModel && field.name === 'parentId')
           const lockedApp = Boolean(resource.tree?.appId && field.name === 'appsId' && hasChildren)
           const required =
@@ -173,7 +184,12 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                     ? [
                         {
                           required: true,
-                          message: `请${field.kind === 'icon' || field.formControl ? '选择' : '输入'}${field.label}`
+                          message: ui(
+                            field.kind === 'icon' || field.formControl
+                              ? 'Form.SelectNamed'
+                              : 'Form.Enter',
+                            { name: field.label }
+                          )
                         }
                       ]
                     : []),
@@ -187,7 +203,19 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                             field.numberKind,
                             isParent ? !field.nullable : Boolean(required)
                           )
-                          return error ? Promise.reject(new Error(error)) : Promise.resolve()
+                          if (!error) return Promise.resolve()
+                          const localized =
+                            resource.path === '/base/country' || resource.path === '/base/city'
+                          const message = !localized
+                            ? error
+                            : value == null
+                              ? ui('Form.Enter', { name: field.label })
+                              : reference.text(
+                                  resource.path === '/base/country'
+                                    ? 'Country.InvalidNumber'
+                                    : 'City.InvalidNumber'
+                                )
+                          return Promise.reject(new Error(message))
                         }
                       }
                     ]

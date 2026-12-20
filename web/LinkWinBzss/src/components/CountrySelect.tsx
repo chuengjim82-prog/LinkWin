@@ -1,16 +1,25 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useMemo } from 'react'
 import { Button, Select } from 'antd'
 import { useLocationList } from './useLocationList'
 
 export function useCountries(enabled: boolean) {
   const { rows, error, retry } = useLocationList('country', enabled)
+  const { langCode, defaultCode } = useLanguage()
   const options = useMemo(
     () =>
-      rows?.map(({ id, cnName, enName, code2, code3 }) => ({
-        value: id,
-        label: `${cnName} ${enName}（${code2} / ${code3}）`
-      })),
-    [rows]
+      rows?.map(({ id, cnName, enName, code2, code3, names }) => {
+        const title = names?.[langCode] || names?.[defaultCode] || names?.zh || cnName
+        const label =
+          [title, title === enName ? cnName : enName].filter(Boolean).join(' ') +
+          '（' +
+          code2 +
+          ' / ' +
+          code3 +
+          '）'
+        return { value: id, label, search: [label, ...Object.values(names ?? {})].join(' ') }
+      }),
+    [rows, langCode, defaultCode]
   )
 
   return { options, error, retry }
@@ -24,6 +33,7 @@ type CountrySelectProps = {
 }
 
 export default function CountrySelect({ countries, ...props }: CountrySelectProps) {
+  const { ui, reference } = useLanguage()
   const { options, error, retry } = countries
 
   return (
@@ -33,18 +43,23 @@ export default function CountrySelect({ countries, ...props }: CountrySelectProp
         options={options}
         loading={!options && !error}
         disabled={!options}
-        placeholder="搜索国家名称或代码"
-        showSearch={{ optionFilterProp: 'label' }}
-        notFoundContent={options?.length ? '未找到匹配的国家' : '暂无国家数据'}
+        placeholder={reference.text('Country.Search')}
+        showSearch={{ optionFilterProp: 'search' }}
+        notFoundContent={reference.text(options?.length ? 'Country.NoMatch' : 'Country.NoData')}
         labelRender={({ label }) =>
-          label ?? (options ? '国家不可用' : error ? '加载失败' : '加载中…')
+          label ??
+          (options
+            ? reference.text('Country.Unavailable')
+            : error
+              ? ui('Message.LoadFailed')
+              : ui('Message.LoadingHint'))
         }
       />
       {error && (
         <div role="alert">
-          国家加载失败，{error}
+          {reference.text('Country.LoadFailed', { error })}
           <Button type="link" onClick={retry}>
-            重试
+            {ui('Button.TryAgain')}
           </Button>
         </div>
       )}

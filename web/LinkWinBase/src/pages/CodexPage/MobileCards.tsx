@@ -1,14 +1,18 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import type { ReactNode } from 'react'
 import { Tag } from 'antd'
 import { datePartLabel, type CodexDto } from '@/resources/forms/codex'
 import styles from './index.module.css'
 
 export default function MobileCards({ row, actions }: { row: CodexDto; actions: ReactNode }) {
+  const { ui } = useLanguage()
   return (
     <>
       <header>
         <strong>{row.name}</strong>
-        <Tag color={row.isActived ? 'success' : 'default'}>{row.isActived ? '启用' : '停用'}</Tag>
+        <Tag color={row.isActived ? 'success' : 'default'}>
+          {row.isActived ? ui('Button.Enable') : ui('Button.Disable')}
+        </Tag>
       </header>
       <dl>
         <div>

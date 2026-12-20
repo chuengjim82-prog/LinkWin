@@ -17,7 +17,9 @@
     "check:types": "node scripts/check-types.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:login": "playwright test login.spec.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:pages": "node --test ../scripts/pages.test.mjs",
+    "lint:strict": "eslint . --max-warnings 0 --suppressions-location ../scripts/empty-suppressions.json"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.2",

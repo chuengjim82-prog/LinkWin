@@ -1,0 +1,107 @@
+.content {
+  container-type: inline-size;
+  padding: 14px 14px 6px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+}
+@media (max-width: 480px) {
+  .content {
+    padding: 12px 10px 4px;
+  }
+}
+.content.content footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 6px;
+  margin-top: 10px;
+  padding-top: 3px;
+  border-top: 1px solid var(--app-divider);
+}
+.content footer > div {
+  min-width: max-content;
+}
+.title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.content header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--app-text-secondary);
+}
+.content header strong {
+  color: var(--app-heading);
+}
+.code {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 7px;
+  font-size: 12px;
+  border-radius: 5px;
+  color: var(--app-primary);
+  background: var(--app-accent-bg);
+}
+.content dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 10px 0 0;
+}
+.content dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.content dt {
+  flex: none;
+  color: var(--app-text-secondary);
+  font-size: 12px;
+}
+.content dd {
+  margin: 0;
+  color: var(--app-text);
+  font-size: 14px;
+}
+@container (max-width: 350px) {
+  .content dl > div:not(.wide) {
+    display: block;
+  }
+}
+.files {
+  padding-block: 4px 6px;
+}
+.content footer .caption {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-end: auto;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  color: var(--app-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.caption bdi {
+  background: var(--app-accent-bg);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.arrow {
+  font-size: 10px;
+}
+.caption[aria-expanded='true'] .arrow {
+  transform: rotate(180deg);
+}

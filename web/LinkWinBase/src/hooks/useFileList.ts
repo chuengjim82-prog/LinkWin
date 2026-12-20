@@ -1,0 +1,45 @@
+import { useState, useCallback } from 'react'
+import { usePagedResult } from '@shared/hooks/usePagedResult'
+import type { Page } from '@/types/file'
+
+type Query = { page: number; size: number; keyword: string; bucketId?: number | undefined }
+
+export function useFileList<T>(load: (query: Query) => Promise<Page<T>>) {
+  const [query, setQuery] = useState<Query>({ page: 1, size: 20, keyword: '' })
+  const [selectedId, onSelect] = useState<number | null>(null)
+  const [draft, setDraft] = useState('')
+  const pageChange = useCallback(
+    (page: number) => setQuery((current) => ({ ...current, page })),
+    []
+  )
+  const { rows, total, loading, error, syncPage } = usePagedResult(query, load, pageChange)
+  const filters = {
+    value: draft,
+    onChange: setDraft,
+    loading,
+    onSearch: (value: string) => setQuery({ ...query, page: 1, keyword: value.trim() }),
+    onReset: () => setQuery({ page: 1, size: query.size, keyword: '' })
+  }
+  const list = {
+    dataSource: rows,
+    selectedId,
+    onSelect,
+    loading,
+    error,
+    retry: () => syncPage(),
+    page: {
+      current: query.page,
+      size: query.size,
+      total,
+      onChange: (page: number, size: number) => setQuery({ ...query, page, size })
+    }
+  }
+  return {
+    list,
+    filters,
+    refresh: () => syncPage(),
+    bucketId: query.bucketId,
+    filterBucket: (bucketId: number | undefined) =>
+      setQuery({ ...query, page: 1, keyword: draft.trim(), bucketId })
+  }
+}

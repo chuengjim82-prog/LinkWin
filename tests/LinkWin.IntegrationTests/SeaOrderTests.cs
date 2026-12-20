@@ -82,27 +82,42 @@ public class SeaOrderTests(TestDatabase db)
     }
 
     [SqlFact]
-    public async Task ContainerPaginationAndHistoryUseTheSameFilters()
+    public async Task ChildFiltersFollowManagementAndKeepContainerActions()
     {
         await using var repo = new SeaRepository(db.Config, db.User);
         var service = new SeaOrderService(repo, db.User, db.Config);
         var id = await service.SaveEditor(Draft("BL-HISTORY"));
+        async Task<JsonElement> Search(int status, string scope, int code) =>
+            JsonSerializer.SerializeToElement(await service.Search(
+                new SeaSearch(status, scope, code, "BL-HISTORY", null, null, null, null, null, null)));
+        async Task<long> Count(int status, string scope, int code) =>
+            (await Search(status, scope, code)).GetProperty("total").GetInt64();
+
+        Assert.Equal(1, await Count(10, "order", 0));
+        Assert.Equal(0, await Count(20, "order", 0));
+        await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Statusi=20 WHERE Id={id}");
+        Assert.Equal(1, await Count(20, "order", 10));
+        await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Statusi=99 WHERE Id={id}");
+        Assert.Equal(1, await Count(99, "order", 99));
         await db.Sql($"""
             UPDATE dbo.tb_Order_BaseInfo SET Statusi=30,Status1=50 WHERE Id={id};
-            UPDATE dbo.tb_OdrHy_Container SET Statusi=80,SignedTime=SYSUTCDATETIME(),
+            UPDATE dbo.tb_OdrHy_Container SET Statusi=CASE WHEN ContainerNo='C1' THEN 25 ELSE 50 END WHERE OrderId={id};
+            """);
+        var result = await Search(30, "container", 30);
+        Assert.Equal(1, result.GetProperty("total").GetInt64());
+        Assert.Equal(50, result.GetProperty("items")[0].GetProperty("ContainerStatus").GetInt32());
+        Assert.Equal(1, await Count(30, "container", 20));
+        await db.Sql($"""
+            UPDATE dbo.tb_Order_BaseInfo SET Statusi=90,Status1=90 WHERE Id={id};
+            UPDATE dbo.tb_OdrHy_Container SET Statusi=100,ClosedAt=SYSUTCDATETIME(),SignedTime=SYSUTCDATETIME(),
                 ReturnedTime=CASE WHEN ContainerNo='C1' THEN SYSUTCDATETIME() END WHERE OrderId={id};
             """);
-        async Task<JsonElement> Search(string scope, int code, int page = 1) =>
-            JsonSerializer.SerializeToElement(await service.Search(
-                new SeaSearch(30, scope, code, "BL-HISTORY", null, null, null, null, null, null, page, 1)));
-
-        var second = await Search("container", 80, 2);
-        Assert.Equal(2, second.GetProperty("total").GetInt64());
-        Assert.Equal("C2", second.GetProperty("items")[0].GetProperty("ContainerNo").GetString());
-        Assert.Equal(2, second.GetProperty("history").GetProperty("Signed").GetInt32());
-        Assert.Equal(1, second.GetProperty("history").GetProperty("Returned").GetInt32());
-        Assert.Equal(2, (await Search("history", 70)).GetProperty("total").GetInt64());
-        Assert.Equal(1, (await Search("history", 90)).GetProperty("total").GetInt64());
+        Assert.Equal(1, await Count(90, "order", 90));
+        Assert.Equal(1, await Count(90, "container", 70));
+        Assert.Equal(1, await Count(90, "container", 90));
+        Assert.Equal(0, await Count(30, "container", 90));
+        await Assert.ThrowsAsync<BusinessException>(() => Search(90, "history", 70));
+        Assert.Equal("HYCG", JsonSerializer.SerializeToElement(await service.Options()).GetProperty("statuses")[0].GetProperty("Parts").GetString());
     }
 
     [SqlFact]
@@ -116,16 +131,18 @@ public class SeaOrderTests(TestDatabase db)
         SeaCommand Command(string action, JsonElement header) =>
             new(Guid.NewGuid(), action, id, header.GetProperty("RowVer").GetString(), null, null, null, new());
 
-        var draft = await Header();
-        await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("approve", draft)));
-        await service.Execute(Command("submit", draft));
-        await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("confirm", draft)));
-        await service.Execute(Command("confirm", await Header()));
+        var pending = await Header();
+        Assert.Equal(10, pending.GetProperty("Statusi").GetInt32());
+        await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("approve", pending)));
+        await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("submit", pending)));
+        await service.Execute(Command("confirm", pending));
+        Assert.Equal(20, (await Header()).GetProperty("Statusi").GetInt32());
+        await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("approve", pending)));
         await service.Execute(Command("approve", await Header()));
         Assert.Equal(30, (await Header()).GetProperty("Statusi").GetInt32());
         await service.Execute(Command("sendDocs", await Header()));
         var results = JsonSerializer.SerializeToElement(await service.Search(
-            new SeaSearch(30, "order", 10, "BL-STATE", null, null, null, null, null, null)));
+            new SeaSearch(30, "all", null, "BL-STATE", null, null, null, null, null, null)));
         Assert.Equal(1, results.GetProperty("total").GetInt64());
         Assert.Equal(id, results.GetProperty("items")[0].GetProperty("OrderId").GetInt64());
     }

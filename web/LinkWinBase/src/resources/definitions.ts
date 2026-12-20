@@ -934,18 +934,7 @@ export const countryResource = {
       { kind: 'string', required: true, table: true },
       (row) => row.code3
     ),
-    countryFields.form(
-      'cnName',
-      '中文名',
-      { kind: 'string', required: true, table: true },
-      (row) => row.cnName
-    ),
-    countryFields.form(
-      'enName',
-      '英文名',
-      { kind: 'string', required: true, table: true },
-      (row) => row.enName
-    ),
+    countryFields.form('names', '名称', { kind: 'multiLang', table: true }, (row) => row.names),
     countryFields.form(
       'currency',
       '币种',
@@ -973,18 +962,8 @@ export const cityResource = {
   toUpdate: bzssForms.cityToUpdate,
   fields: [
     cityFields.id,
-    cityFields.form(
-      'nameEn',
-      '英文名',
-      { kind: 'string', required: true, table: true },
-      (row) => row.nameEn
-    ),
-    cityFields.form(
-      'nameLc',
-      '本地名',
-      { kind: 'string', required: true, table: true },
-      (row) => row.nameLc
-    ),
+    cityFields.form('names', '名称', { kind: 'multiLang', table: true }, (row) => row.names),
+    cityFields.form('nameLc', '本地名', { kind: 'string', table: true }, (row) => row.nameLc),
     cityFields.form(
       'countryId',
       '国家',
@@ -1013,12 +992,7 @@ export const currencyResource = {
       { kind: 'string', required: true, table: true },
       (row) => row.code
     ),
-    currencyFields.form(
-      'name',
-      '名称',
-      { kind: 'string', required: true, table: true },
-      (row) => row.name
-    ),
+    currencyFields.form('names', '名称', { kind: 'multiLang', table: true }, (row) => row.names),
     currencyFields.form(
       'symbol',
       '符号',

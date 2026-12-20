@@ -1,3 +1,4 @@
+using LinkWin.Core.Localization;
 using LinkWin.Repository;
 using LinkWin.Ent.Base.Base;
 using LinkWin.Repo.Base.Base;
@@ -10,16 +11,18 @@ namespace LinkWin.Serv.Base.Base;
 public partial class CurrencyService : ICurrencyService
 {
     private readonly ICurrencyRepository _repo;
+    private readonly ILangTextService _texts;
 
-    public CurrencyService(ICurrencyRepository repo)
+    public CurrencyService(ICurrencyRepository repo, ILangTextService texts)
     {
         _repo = repo;
+        _texts = texts;
     }
 
     public async Task<CurrencyDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);
-        return e == null ? null : e.Adapt<CurrencyDto>();
+        return e == null ? null : (await ReferenceNames.ResolveAsync<CurrencyDto>(_texts, [e.Adapt<CurrencyDto>()], ct))[0];
     }
 
     public async Task<PagedResult<CurrencyDto>> PageAsync(CurrencyQueryDto q, CancellationToken ct = default)
@@ -28,21 +31,23 @@ public partial class CurrencyService : ICurrencyService
         return new PagedResult<CurrencyDto>
         {
             Total = total,
-            Items = items.Adapt<List<CurrencyDto>>()
+            Items = await ReferenceNames.ResolveAsync(_texts, items.Adapt<List<CurrencyDto>>(), ct)
         };
     }
 
-    public Task<int> CreateAsync(CurrencyCreateDto dto)
-        => _repo.InsertAsync(dto.Adapt<Currency>());
+    public Task<int> CreateAsync(CurrencyCreateDto dto) => SaveAsync(null, dto);
+    public Task UpdateAsync(int id, CurrencyUpdateDto dto) => SaveAsync(id, dto);
+    public Task DeleteAsync(int id) => ReferenceNames.DeleteAsync(_repo, _texts, id);
 
-    public async Task UpdateAsync(int id, CurrencyUpdateDto dto)
+    private Task<int> SaveAsync(int? id, CurrencyCreateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
-        var before = AuditChanges.CaptureBefore(e);
-        dto.Adapt(e);
-        e.Id = id;
-        await _repo.UpdateAsync(e, before);
+        var names = dto.Names ?? new() { ["zh"] = dto.Name };
+        return ReferenceNames.SaveAsync(_repo, _texts, id, names, (row, zh) =>
+        {
+            row.Code = dto.Code;
+            row.Symbol = dto.Symbol;
+            row.Name = ReferenceNames.LegacyValue(zh, 100);
+            row.Remark = dto.Remark;
+        }, row => row.Code);
     }
-
-    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

@@ -15,7 +15,7 @@ erDiagram
     tb_Order_BaseInfo ||--o{ tb_Order_TrackingInfo : "轨迹 OrderId"
 ```
 
-所有子表的 OrderId 均必填，关联订单主表 Id。提单以 OrderId 为主键。商业发票以 Id 为主键，OrderId 单独唯一。草稿可暂缺提单和发票。
+所有子表的 OrderId 均必填，关联订单主表 Id。提单以 OrderId 为主键。商业发票以 Id 为主键，OrderId 单独唯一。待确认订单可暂缺提单和发票。
 
 ## 柜级与发票关联
 
@@ -53,7 +53,7 @@ erDiagram
 | XsBjInfoId | int | 是 | — | — |
 | SalesId | int | 是 | — | — |
 | OperatorId | int | 是 | — | — |
-| Statusi | int | 否 | — | `((0))` |
+| Statusi | int | 否 | — | `((10))` |
 | Status1 | int | 否 | — | `((0))` |
 | ClosedAt | datetime2(3) | 是 | — | — |
 | Remark | nvarchar(500) | 是 | — | — |

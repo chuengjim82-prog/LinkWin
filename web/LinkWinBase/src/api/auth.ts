@@ -1,7 +1,6 @@
 import type { LanguageOption } from '@shared/sso'
-import { appsCode } from '@/branding'
 import { apiGet, invalidApiResponse } from './request'
-import { sso } from '@/sso'
+import { appsCode, sso } from '@/sso'
 import { message } from 'antd'
 import type { MenuNode, UserAppOption } from '@/types/auth'
 
@@ -71,6 +70,7 @@ function isMenuNode(value: unknown): value is MenuNode {
     'parentId' in value &&
     typeof value.parentId === 'number' &&
     Number.isSafeInteger(value.parentId) &&
+    (!('menuCode' in value) || typeof value.menuCode === 'string') &&
     'menuName' in value &&
     typeof value.menuName === 'string' &&
     'menuUrl' in value &&

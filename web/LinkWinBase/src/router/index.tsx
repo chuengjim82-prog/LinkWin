@@ -10,9 +10,6 @@ const Login = lazy(() => import('@/pages/Login'))
 const Home = lazy(() => import('@/pages/Home'))
 const Showcase = lazy(() => import('@/pages/Showcase'))
 const CrudPage = lazy(() => import('@/pages/Crud'))
-const FileBucketsPage = lazy(() => import('@/pages/File/BucketsPage'))
-const FileAreasPage = lazy(() => import('@/pages/File/AreasPage'))
-const FileFilesPage = lazy(() => import('@/pages/File/FilesPage'))
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <Login /> },
@@ -29,9 +26,6 @@ export const routes: RouteObject[] = [
       { path: 'languages', element: <Languages /> },
       ...businessPages.map(({ path, Page }) => ({ path, element: <Page /> })),
       { path: 'lang-texts', element: <Languages maintenance /> },
-      { path: 'file/buckets', element: <FileBucketsPage /> },
-      { path: 'file/areas', element: <FileAreasPage /> },
-      { path: 'file/files', element: <FileFilesPage /> },
       { path: 'logs/login', element: <Logs kind="login" /> },
       { path: 'logs/access', element: <Logs kind="access" /> },
       { path: 'logs/operation', element: <Logs kind="operation" /> },

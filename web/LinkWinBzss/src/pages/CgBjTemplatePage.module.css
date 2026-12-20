@@ -7,13 +7,12 @@
   flex-shrink: 0;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: 0 0 14px 14px;
   overflow-wrap: anywhere;
 }
 .editor > .summary {
   padding: 16px var(--gutter) 20px;
   border-bottom: 1px solid color-mix(in srgb, var(--app-divider) 65%, transparent);
-  border-radius: 13px 13px 0 0;
 }
 .editor > .head {
   margin-inline: var(--gutter);
@@ -33,23 +32,31 @@
 .head > button:last-child {
   margin-inline-start: auto;
 }
-.summary .head button {
+.summary .head {
+  min-height: 48px;
+}
+.summary .head .caption {
   color: var(--ink);
+  font-weight: 600;
+  font-size: 15px;
 }
-.summary .head button:first-child {
-  margin-inline-start: -10px;
-  padding-inline: 9px;
+.summary .head .editInfo {
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: 500;
+  gap: 6px;
 }
-.summary .head button:last-child {
+.summary .head .editInfo:not(:disabled) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--tint) 12%, var(--app-surface));
+}
+.summary .head .editInfo:not(:disabled):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--tint) 20%, var(--app-surface));
   border-color: var(--edge);
-  background: var(--app-surface);
 }
-.summary .head button:not(:disabled):hover {
-  color: var(--ink);
-  background: var(--app-surface);
-  border-color: var(--tint);
+.summary .head .editInfo:not(:disabled):active {
+  background: var(--edge);
 }
-.caption,
 .meta,
 .note {
   font-size: 13px;
@@ -286,7 +293,7 @@
   .head h2 {
     font-size: 15px;
   }
-  .head > button {
+  .head > button:last-child {
     min-height: 38px;
     padding-inline: 9px;
   }

@@ -1,0 +1,35 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--app-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.back :global(.anticon) {
+  font-size: 13px;
+}
+.back:dir(rtl) :global(.anticon) {
+  transform: rotate(180deg);
+}
+.back:not(:disabled):is(:hover, :active) {
+  background: var(--app-accent-bg);
+}
+.back:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.back:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

@@ -30,3 +30,23 @@
     gap: 8px;
   }
 }
+
+.filters .secondary {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.keywordRow {
+  display: flex;
+  flex: 2 1 320px;
+  gap: 6px;
+  min-width: 0;
+}
+.keywordRow > :global(.ant-input-affix-wrapper) {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .keywordRow > button {
+    padding-inline: 8px;
+  }
+}

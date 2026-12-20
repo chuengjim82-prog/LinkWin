@@ -5,29 +5,6 @@
   min-height: min-content;
   min-width: 0;
 }
-.searchBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 24px;
-  align-items: center;
-}
-.keywordInput {
-  flex: 0 1 360px;
-  min-width: 0;
-  height: 32px;
-  padding-block: 0;
-}
-.filterSelect {
-  width: 200px;
-}
-.searchActions {
-  display: flex;
-  gap: 8px;
-  margin-inline-start: auto;
-}
-.searchActions > [data-action='create'] {
-  margin-inline-start: 8px;
-}
 .formPair {
   display: flex;
   align-items: flex-start;
@@ -263,9 +240,6 @@
   gap: 10px;
   overflow-wrap: anywhere;
 }
-.grants .grantOptions :global(.ant-checkbox) {
-  border-radius: 2px;
-}
 .editForm :global(.ant-form-item-row) {
   flex-wrap: nowrap;
 }
@@ -340,17 +314,6 @@
   border-bottom: 0;
 }
 @media (max-width: 767px) {
-  .keywordInput {
-    flex: 1 1 100%;
-  }
-  .searchActions {
-    width: 100%;
-    margin: 0;
-  }
-  .searchActions :global(.ant-btn) {
-    flex: 1;
-    padding-inline: clamp(4px, 2vw, 15px);
-  }
   .editDialog:global(.ant-modal) {
     width: calc(100vw - 16px) !important;
     max-width: none;

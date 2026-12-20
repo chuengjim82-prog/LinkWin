@@ -168,8 +168,8 @@
   background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
 }
 .heading {
-  margin-bottom: 10px;
-  min-height: 36px;
+  margin-bottom: 4px;
+  min-height: 48px;
 }
 .heading h2 {
   margin: 0;
@@ -178,26 +178,12 @@
   font-size: 16px;
   color: var(--app-heading);
 }
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--app-text-secondary);
-  font: inherit;
-  cursor: pointer;
-}
-.back:hover,
-.back:focus-visible {
-  color: var(--app-primary);
-}
 .heading > button[data-action='create'],
 .search > button:last-child:not(:only-of-type) {
   margin-left: auto;
 }
 .search > :global(.ant-input-affix-wrapper) {
+  flex: 1;
   min-width: 0;
   min-height: 40px;
 }
@@ -411,7 +397,7 @@
   }
 }
 .search > button,
-.heading > button,
+.heading > button[data-action='create'],
 .switcher button {
   height: 40px;
 }

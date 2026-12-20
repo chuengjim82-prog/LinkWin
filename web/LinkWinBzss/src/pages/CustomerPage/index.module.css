@@ -1,0 +1,7 @@
+.customer details summary {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.customer details[open] summary {
+  font-weight: 600;
+}

@@ -58,6 +58,21 @@ public sealed partial class SeaRepository
             ("ports", "select Id,Code,NameEn,NameCn from dbo.vw_Base_SuppCustPort where IsActived=1"),
             ("consignees", "select Id,Code,NameEn,Address,CustVatNo from dbo.tb_Base_Consignee where IsDeleted=0 and IsActived=1"),
             ("types", $"select Id,Code,NameLtId from dbo.tb_Base_Serv2Type where ServKindId in ({Kind}) and IsDeleted=0 and IsActived=1"),
+            ("statuses", $"""
+                select d.Id,d.StatusLevel,d.ObjectType,d.Statusi,d.Statuss Code,d.NameLtId,d.DisColor,
+                       d.ServTypeId,d.IsActived,d.IsVisibled,d.IsFinished,links.Parts
+                from dbo.tb_Order_DefStatus d
+                outer apply (
+                    select string_agg(v.ServItemCode,',') Parts
+                    from dbo.vw_Base_Serv4ItemStatus v
+                    join dbo.tb_Base_Serv4Item i on i.Id=v.ServItemId and i.IsDeleted=0
+                    where v.DefStatusId=d.Id and v.IsDeleted=0 and v.ServItemActived=1
+                      and v.ServKindId in ({Kind})
+                ) links
+                where d.IsDeleted=0 and (d.ServKindId is null or d.ServKindId in ({Kind}))
+                  and d.StatusLevel in (1,2) and d.ObjectType in (1,2) and d.Statusi is not null
+                order by d.StatusLevel,d.SortIndex,d.Id
+                """),
             ("products", $"""
                 select p.Id,p.Code,p.NameLtId,p.IsSale,p.IsActived,string_agg(i.Code,',') Parts
                 from dbo.tb_Base_Serv3Name p
@@ -99,19 +114,37 @@ public sealed partial class SeaRepository
             filter += prefix + $"exists(select 1 from dbo.tb_OdrHy_Container c where c.OrderId=o.Id and c.IsDeleted=0 and c.ContainerNo in ({numbers})))";
             boxFilter += prefix + $"c.ContainerNo in ({numbers}))";
         }
-        const string view = " from dbo.vw_Order_BaseInfoHy o";
+        // Group technical workflow states for navigation, retaining raw values for commands.
+        const string view = """
+             from dbo.vw_Order_BaseInfoHy o
+             cross apply (values (
+                case when o.Statusi=40 then 10 else o.Statusi end,
+                case when o.Statusi in (10,40) then 0 when o.Statusi=20 then 10
+                     when o.Statusi in (90,99) then o.Statusi
+                     when o.Statusi=30 and o.Status1 in (20,30) then o.Status1
+                     when o.Statusi=30 and o.Status1=40 then 30 end
+             )) nav(Management,Stage)
+            """;
         var orders = view + filter;
-        var primarySql = "select o.Statusi Code,count(*) Qty" + orders + " group by o.Statusi";
-        var selected = q.Status == null ? "" : " and o.Statusi=@status";
+        var primarySql = "select nav.Management Code,count(*) Qty" + orders + " group by nav.Management";
+        var selected = q.Status == null ? "" : " and nav.Management=@status";
         orders += selected;
-        var boxes = view + " join dbo.tb_OdrHy_Container c on c.OrderId=o.Id and c.IsDeleted=0" + boxFilter + selected + " and o.Statusi in (30,90) and c.Statusi<>0";
-        var byBox = q.Scope is "container" or "history";
+        const string boxJoin = """
+             join dbo.tb_OdrHy_Container c on c.OrderId=o.Id and c.IsDeleted=0
+             cross apply (values (case
+                when o.Statusi=90 and c.ReturnedTime is not null then 90
+                when o.Statusi=90 and c.SignedTime is not null then 70
+                when o.Statusi=30 and c.ClosedAt is null then
+                  case when c.Statusi in (20,25) then 20 when c.Statusi in (30,40,50) then 30
+                       when c.Statusi in (55,60) then c.Statusi end
+             end)) boxnav(Stage)
+            """;
+        var boxes = view + boxJoin + boxFilter + selected + " and boxnav.Stage is not null";
+        var byBox = q.Scope == "container";
         var source = q.Scope switch
         {
-            "container" => boxes + " and c.Statusi=@code",
-            "history" when q.Code == 70 => boxes + " and c.SignedTime is not null",
-            "history" when q.Code == 90 => boxes + " and c.ReturnedTime is not null",
-            "order" => orders + " and o.Statusi in (30,90) and o.Status1=@code",
+            "container" => boxes + " and boxnav.Stage=@code",
+            "order" => orders + " and nav.Stage=@code",
             null or "all" => orders,
             _ => throw new BusinessException("无效筛选")
         };
@@ -119,12 +152,12 @@ public sealed partial class SeaRepository
             c.Id,c.OrderId,c.Id ContainerId,c.ContainerNo,c.SizeType,c.Statusi ContainerStatus,c.UpdateTime,
             c.PickupDriver,c.PickupPlate,c.DeliveryDriver,c.DeliveryPlate,c.DeliveryAddress,
             c.LastReturnDay,c.SignedTime,c.ReturnedTime,c.CloseReason,
-            o.Statusi OrderStatus,o.Status1 OrderStage,o.OrderNo,o.CustomerName,o.WaybillNo,
+            o.ServTypeId,o.Statusi OrderStatus,o.Status1 OrderStage,o.OrderNo,o.CustomerName,o.WaybillNo,
             coalesce(c.DeliverySupplierId,c.PickupSupplierId) SupplierId
             """ : """
             o.Id,o.Id OrderId,o.OrderNo,o.CustomerName,o.ServTypeNameLtId,o.ServNameLtId,o.WaybillNo,o.InvoiceNo,
             o.Vessel,o.VoyageNo,o.ETA,o.ReleasedCount,o.ContainerCount,o.SignedCount,o.PendingReturnCount,
-            o.ReturnedPortCount,o.ClosedCount,o.Statusi OrderStatus,o.Status1 OrderStage,
+            o.ReturnedPortCount,o.ClosedCount,o.ServTypeId,o.Statusi OrderStatus,o.Status1 OrderStage,
             o.ConsigneeName,o.CustomsPortId,o.ArrivedAt,o.OrderDate,
             (select DeadlineAt from dbo.tb_Order_Waybill where OrderId=o.Id and IsDeleted=0) DeadlineAt,
             (select count(distinct DocType) from dbo.tb_Order_ServiceAttn where OrderId=o.Id and IsDeleted=0 and ContainerId is null and OssFileId is not null) DocumentCount
@@ -133,9 +166,8 @@ public sealed partial class SeaRepository
             " offset @skip rows fetch next @take rows only";
         return ReadBatchAsync(args, ct,
             ("primary", primarySql),
-            ("stages", "select o.Status1 Code,count(*) Qty" + orders + " and o.Statusi in (30,90) group by o.Status1"),
-            ("counts", "select c.Statusi Code,count(*) Qty" + boxes + " group by c.Statusi"),
-            ("history", "select count(c.SignedTime) Signed,count(c.ReturnedTime) Returned" + boxes),
+            ("stages", "select nav.Stage Code,count(*) Qty" + orders + " and nav.Stage is not null group by nav.Stage"),
+            ("counts", "select boxnav.Stage Code,count(*) Qty" + boxes + " group by boxnav.Stage"),
             ("total", "select count_big(*) Qty" + source),
             ("items", pageSql));
     }

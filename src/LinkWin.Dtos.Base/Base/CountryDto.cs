@@ -1,6 +1,6 @@
 namespace LinkWin.Dtos.Base.Base;
 
-public class CountryDto
+public class CountryDto : ReferenceNameDto
 {
     public int Id { get; set; }
     public string Code2 { get; set; } = "";

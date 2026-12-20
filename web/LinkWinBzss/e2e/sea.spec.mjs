@@ -1,4 +1,93 @@
 import { test, expect } from '@playwright/test'
+
+test('旧接口缺少状态时支持重试，待办跟随服务组成和子类', async ({ page }) => {
+  await page.route('**/base/api/auth/**', (r) =>
+    r.fulfill({
+      json: {
+        code: 0,
+        data: r.request().url().includes('menus')
+          ? []
+          : { userName: 'test', nickName: '测试', token: 'mock', expiresIn: 3600 }
+      }
+    })
+  )
+  let upgraded = false
+  const common = { IsActived: true, IsVisibled: true, StatusLevel: 2, ObjectType: 1, Statusi: 30 }
+  const statuses = [
+    { ...common, StatusLevel: 1, Statusi: 10, DisplayName: '待确认' },
+    { ...common, StatusLevel: 1, DisplayName: '执行中' },
+    { ...common, DisplayName: '清关中', Parts: 'HYCG' },
+    { ...common, DisplayName: '待提柜', ObjectType: 2, ServTypeId: 1, Parts: 'HYCG, HYPS' },
+    { ...common, DisplayName: '出派中', Statusi: 60, ObjectType: 2, ServTypeId: 1, Parts: 'HYPS' },
+    {
+      ...common,
+      DisplayName: '已还柜',
+      Statusi: 90,
+      ServTypeId: 1,
+      ObjectType: 2,
+      IsFinished: true,
+      Parts: 'HYPS'
+    }
+  ]
+  let query
+  await page.route('**/bzss/api/sea-orders/**', (r) => {
+    if (r.request().url().endsWith('/options')) {
+      const data = {
+        customers: [],
+        ports: [],
+        fees: [],
+        suppliers: [],
+        consignees: [],
+        types: [
+          { Id: 1, DisplayName: '集装箱' },
+          { Id: 2, DisplayName: '散装船' }
+        ],
+        products: [
+          { Id: 1, DisplayName: '仅清关', Parts: 'HYCG' },
+          { Id: 2, DisplayName: '清关派送', Parts: 'HYCG,HYPS' }
+        ]
+      }
+      if (upgraded) data.statuses = statuses
+      return r.fulfill({ json: { code: 0, data } })
+    }
+    query = r.request().postDataJSON()
+    return r.fulfill({
+      json: {
+        code: 0,
+        data: { primary: [{ Code: 10, Qty: 1 }], stages: [], counts: [], total: 0, items: [] }
+      }
+    })
+  })
+  await page.goto('/sea-orders')
+  await expect(page.getByText(/接口未返回订单状态/)).toBeVisible()
+  upgraded = true
+  await page.getByRole('button', { name: '重新加载' }).click()
+  const primary = page.getByRole('group', { name: '一级状态' })
+  const secondary = page.getByRole('group', { name: '二级状态' })
+  const tasks = secondary.getByRole('button')
+  await expect(primary.getByRole('button')).toHaveText(['全部1', '待确认1', '执行中'])
+  await expect(tasks).toHaveText(['全部1', '清关中', '待提柜', '出派中', '已还柜'])
+  await primary.getByText('待确认').click()
+  await expect(tasks).toHaveText(['全部1'])
+  await primary.getByText('全部').click()
+  await secondary.getByText('清关中').click()
+  await expect.poll(() => query).toMatchObject({ scope: 'order', code: 30 })
+  await secondary.getByText('待提柜').click()
+  await expect.poll(() => query).toMatchObject({ scope: 'container', code: 30 })
+  async function filter(key, name) {
+    await page.locator('main form .ant-select').nth(key).click()
+    await page.locator('.ant-select-item-option-content:visible').filter({ hasText: name }).click()
+    await page.locator('[data-action=query]').click()
+  }
+  await filter(3, '仅清关')
+  await expect(tasks).toHaveText(['全部1', '清关中', '待提柜'])
+  await expect.poll(() => query.scope).toBe('all')
+  await filter(3, '清关派送')
+  await expect(tasks).toHaveText(['全部1', '清关中', '待提柜', '出派中', '已还柜'])
+  await filter(2, '散装船')
+  await expect(tasks).toHaveText(['全部1', '清关中'])
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
 test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async ({ page }) => {
   await page.route('**/base/api/auth/**', (r) =>
     r.fulfill({
@@ -22,7 +111,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
     SignedCount: 2,
     PendingReturnCount: 1
   }
-  const boxes = [100, 25, 80].map((Statusi, i) => ({
+  const boxes = [100, 20, 60].map((Statusi, i) => ({
     Statusi,
     Id: i + 1,
     ContainerNo: 'BOX-' + (i + 1),
@@ -41,26 +130,54 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
         consignees: [],
         suppliers: [],
         fees: [],
+        statuses: [
+          ...['待确认', '待审核', '执行中', '已完成', '已取消'].map((DisplayName, i) => ({
+            DisplayName,
+            StatusLevel: 1,
+            ObjectType: 1,
+            Statusi: [10, 20, 30, 90, 99][i]
+          })),
+          ...[
+            '待确认',
+            '待审核',
+            '待申报',
+            '清关中',
+            '查验中',
+            '待提柜',
+            '暂存中',
+            '出派中',
+            '已完成',
+            '已签收',
+            '已还柜',
+            '已取消'
+          ].map((DisplayName, i) => ({
+            DisplayName,
+            StatusLevel: 2,
+            ObjectType: [4, 5, 6, 7, 9, 10].includes(i) ? 2 : 1,
+            Statusi: [0, 10, 20, 30, 20, 30, 55, 60, 90, 70, 90, 99][i],
+            Parts: [6, 7, 9, 10].includes(i) ? 'HYPS' : 'HYCG'
+          }))
+        ].map((s) => ({
+          ...s,
+          IsActived: true,
+          IsVisibled: true,
+          IsFinished: ['已完成', '已取消', '已签收', '已还柜'].includes(s.DisplayName)
+        })),
         canApprove: true
       }
     else if (path === 'search') {
       searches++
       query = r.request().postDataJSON()
       const items =
-        query.scope === 'container' || query.scope === 'history'
+        query.scope === 'container'
           ? boxes
-              .filter((b) =>
-                query.scope === 'history'
-                  ? query.code === 70 && b.Statusi !== 25
-                  : b.Statusi === query.code
-              )
+              .filter((b) => b.Statusi === query.code)
               .map((b) => ({ ...order, ...b, ContainerId: b.Id, ContainerStatus: b.Statusi }))
           : [order]
       data = {
         primary: [{ Code: 30, Qty: 1 }],
         stages: [{ Code: 50, Qty: 1 }],
         counts: boxes.map((b) => ({ Code: b.Statusi, Qty: 1 })),
-        history: { Signed: 2, Returned: 0 },
         items,
         total: items.length
       }
@@ -102,7 +219,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   await expect(page.getByText('2 / 3')).toBeVisible()
   expect(searches).toBe(initialSearches)
   await page.getByRole('button', { name: '新增海运订单' }).click()
-  const save = page.getByRole('button', { name: '保存草稿' })
+  const save = page.getByRole('button', { name: '保存订单' })
   await save.click()
   await expect(page.getByText('请填写客户', { exact: true })).toBeVisible()
   for (const [index, name] of ['测试客户', '集装箱', '清关产品'].entries()) {
@@ -121,10 +238,10 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   await expect(page.getByRole('group', { name: '一级状态' }).getByRole('button')).toHaveText([
     '全部1',
     '待确认',
-    '待审批',
-    '已确认1',
-    '已退回',
-    '已完成'
+    '待审核',
+    '执行中1',
+    '已完成',
+    '已取消'
   ])
   const secondary = page.getByRole('group', { name: '二级状态' })
   if (page.viewportSize().width >= 1200) {
@@ -156,43 +273,122 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   expect(lastTab.x + lastTab.width).toBeGreaterThanOrEqual(strip.x + strip.width - 1)
   await expect(secondary.getByRole('button')).toHaveText([
     '全部1',
-    '待预报',
-    '资料待审核',
+    '待确认',
+    '待审核',
     '待申报',
     '清关中',
-    '查验中',
-    '已放行',
-    '已预约',
-    '派送中',
-    '已签收2',
-    '待还柜1',
-    '已还柜'
+    '查验中1',
+    '待提柜',
+    '暂存中',
+    '出派中1',
+    '已完成',
+    '已签收',
+    '已还柜',
+    '已取消'
   ])
-  await secondary.getByText('已签收').click()
-  await expect(page.getByText('BOX-1')).toBeVisible()
-  await expect(page.getByText('BOX-3')).toBeVisible()
-  await expect(page.getByText('BOX-2')).toHaveCount(0)
-  await secondary.getByText('已还柜').click()
+  const management = page.getByRole('group', { name: '一级状态' })
+  for (const [name, children] of [
+    ['待确认', ['待确认']],
+    ['待审核', ['待审核']],
+    ['已完成', ['已完成', '已签收', '已还柜']],
+    ['已取消', ['已取消']]
+  ]) {
+    await management.getByText(name, { exact: true }).click()
+    await expect(tabs).toHaveText(['全部', ...children])
+  }
+  await management.getByText('全部').click()
+  await secondary.getByText('待确认', { exact: true }).click()
+  await expect.poll(() => query).toMatchObject({ scope: 'order', code: 0 })
+  await secondary.getByText('查验中').click()
+  await expect(page.getByText('BOX-2')).toBeVisible()
+  await expect(page.getByText('BOX-1')).toHaveCount(0)
   await expect(page.getByText('BOX-3')).toHaveCount(0)
-  expect(query).toMatchObject({ scope: 'history', code: 90 })
-  await page.getByRole('button', { name: /已确认/ }).click()
+  expect(query).toMatchObject({ scope: 'container', code: 20 })
+  await page.getByRole('button', { name: /执行中/ }).click()
   await expect(page.getByText('2 / 3')).toBeVisible()
   expect(query.scope).toBe('all')
-  await page.getByRole('button', { name: /^待还柜\s*1$/ }).click()
+  await page.getByRole('button', { name: /^出派中\s*1$/ }).click()
   await expect(page.getByText('BOX-3')).toBeVisible()
-  expect(query).toMatchObject({ scope: 'container', code: 80, status: 30 })
+  expect(query).toMatchObject({ scope: 'container', code: 60, status: 30 })
   await page.getByText('处理此柜').click()
-  await page.getByRole('button', { name: '还柜预约' }).click()
+  await page.getByRole('button', { name: '登记到达' }).click()
   await page.locator('.ant-modal input').first().fill('2026-12-20 15:00')
   await page.keyboard.press('Enter')
   await page.locator('.ant-modal .ant-btn-primary').click()
   await expect
     .poll(() => command)
     .toMatchObject({
-      action: 'returnBook',
+      action: 'arrive',
       orderId: 6,
       containerId: 3,
       rowVer: 'ver',
       containerVersion: 'box2'
     })
 })
+
+for (const [langCode, language, all, inProgress, inspection] of [
+  ['en', 2, 'All', 'In progress', 'Under inspection'],
+  ['ar', 3, 'الكل', 'قيد التنفيذ', 'قيد المعاينة']
+]) {
+  test('状态标签、当前柜和订单名称使用接口译文 ' + langCode, async ({ page }) => {
+    const session = {
+      userName: 'test',
+      nickName: 'test',
+      token: 'mock',
+      expiresIn: 3600,
+      langCode,
+      language,
+      langName: langCode,
+      isFromRtl: langCode === 'ar'
+    }
+    await page.route('**/base/api/auth/**', (r) =>
+      r.fulfill({ json: { code: 0, data: r.request().url().includes('menus') ? [] : session } })
+    )
+    const common = { IsActived: true, IsVisibled: true, IsFinished: false, Parts: 'HYCG' }
+    await page.route('**/bzss/api/sea-orders/**', (r) => {
+      const options = r.request().url().endsWith('/options')
+      const box = !options && r.request().postDataJSON().scope === 'container'
+      const data = options
+        ? {
+            types: [],
+            products: [],
+            customers: [],
+            suppliers: [],
+            consignees: [],
+            ports: [],
+            fees: [],
+            statuses: [
+              { ...common, StatusLevel: 1, ObjectType: 1, Statusi: 30, DisplayName: inProgress },
+              { ...common, StatusLevel: 2, ObjectType: 2, Statusi: 20, DisplayName: inspection },
+              {
+                ...common,
+                StatusLevel: 2,
+                ObjectType: 2,
+                Statusi: 80,
+                DisplayName: 'disabled',
+                IsActived: false
+              }
+            ]
+          }
+        : {
+            primary: [{ Code: 30, Qty: 1 }],
+            counts: [{ Code: 20, Qty: 1 }],
+            stages: [],
+            total: 1,
+            items: [
+              box
+                ? { OrderId: 7, ContainerId: 9, ContainerNo: 'AB1', ContainerStatus: 20 }
+                : { OrderId: 7, OrderNo: 'HY7', OrderStatus: 30 }
+            ]
+          }
+      return r.fulfill({ json: { code: 0, data } })
+    })
+    await page.goto('/sea-orders')
+    const groups = page.locator('main [role=group]')
+    await expect(groups.first().getByRole('button')).toHaveText([all + '1', inProgress + '1'])
+    await expect(page.locator('main td').getByText(inProgress, { exact: true })).toBeVisible()
+    await expect(groups.nth(1).getByRole('button')).toHaveText([all + '1', inspection + '1'])
+    await groups.nth(1).getByText(inspection).click()
+    await expect(page.locator('main td').getByText(inspection, { exact: true })).toBeVisible()
+  })
+}

@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import { Button, InputNumber, Modal, Progress, Radio, Space } from 'antd'
 import { FileOutlined, InboxOutlined } from '@ant-design/icons'
@@ -7,6 +8,7 @@ import styles from './UploadConfirmDialog.module.css'
 const sizeThreshold = 2 * 1024 * 1024
 
 type Props = {
+  title?: string
   open: boolean
   uploading: boolean
   progress: number
@@ -26,7 +28,18 @@ function formatSize(bytes: number) {
   return `${size.toFixed(size >= 10 ? 0 : 1)} ${units[unit]}`
 }
 
-export function UploadConfirmDialog({ open, uploading, progress, onConfirm, onCancel }: Props) {
+export function UploadConfirmDialog({
+  title,
+  open,
+  uploading,
+  progress,
+  onConfirm,
+  onCancel
+}: Props) {
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
   const [file, setFile] = useState<File | null>(null)
   const [useChunked, setUseChunked] = useState(false)
   const [chunkSizeKb, setChunkSizeKb] = useState(512)
@@ -47,7 +60,8 @@ export function UploadConfirmDialog({ open, uploading, progress, onConfirm, onCa
 
   return (
     <Modal
-      title="文件上传确认"
+      centered
+      title={title ?? text('Consignee.UploadTitle')}
       open={open}
       width={460}
       maskClosable={!uploading}
@@ -58,7 +72,7 @@ export function UploadConfirmDialog({ open, uploading, progress, onConfirm, onCa
       footer={
         <Space>
           <Button disabled={uploading} onClick={onCancel}>
-            取消
+            {ui('Button.Cancel')}
           </Button>
           <Button
             type="primary"
@@ -66,7 +80,7 @@ export function UploadConfirmDialog({ open, uploading, progress, onConfirm, onCa
             disabled={!file}
             onClick={() => file && onConfirm(file, { useChunked, chunkSizeKb })}
           >
-            开始上传
+            {text('Consignee.StartUpload')}
           </Button>
         </Space>
       }
@@ -75,11 +89,12 @@ export function UploadConfirmDialog({ open, uploading, progress, onConfirm, onCa
         <div className={styles.file}>
           <FileOutlined className={styles.fileIcon} />
           <div>
-            <div className={styles.fileName} title={file.name}>
+            <div dir="auto" className={styles.fileName} title={file.name}>
               {file.name}
             </div>
             <div className={styles.meta}>
-              大小 {formatSize(file.size)} · {file.name.split('.').pop()?.toUpperCase() || '文件'}
+              {text('Consignee.Size')} <bdi>{formatSize(file.size)}</bdi> ·{' '}
+              {file.name.split('.').pop()?.toUpperCase() || text('Consignee.File')}
             </div>
           </div>
         </div>
@@ -100,9 +115,12 @@ export function UploadConfirmDialog({ open, uploading, progress, onConfirm, onCa
           }}
         >
           <InboxOutlined className={styles.dropIcon} />
-          <span>拖拽文件到此处或点击选择文件</span>
+          <span>{text('Consignee.ChooseFile')}</span>
           <span className={styles.meta}>
-            支持 .pdf、.doc、.docx、.xls、.xlsx、.jpg、.jpeg、.png、.gif、.webp、.bmp
+            {text('Consignee.Formats')}{' '}
+            <bdi dir="ltr">
+              .pdf、.doc、.docx、.xls、.xlsx、.jpg、.jpeg、.png、.gif、.webp、.bmp
+            </bdi>
           </span>
           <input
             className={styles.input}
@@ -123,12 +141,12 @@ export function UploadConfirmDialog({ open, uploading, progress, onConfirm, onCa
             disabled={uploading}
             onChange={(event) => setUseChunked(event.target.value === 'chunked')}
           >
-            <Radio value="normal">普通上传（适合 2MB 以内）</Radio>
-            <Radio value="chunked">分片上传（适合较大文件）</Radio>
+            <Radio value="normal">{text('Consignee.Normal')}</Radio>
+            <Radio value="chunked">{text('Consignee.Chunked')}</Radio>
           </Radio.Group>
           {useChunked && (
             <div className={styles.chunk}>
-              <span>分片大小 (KB)</span>
+              <span>{text('Consignee.ChunkSize')}</span>
               <InputNumber
                 min={64}
                 max={8192}
@@ -138,7 +156,9 @@ export function UploadConfirmDialog({ open, uploading, progress, onConfirm, onCa
                 onChange={(value) => setChunkSizeKb(Number(value) || 512)}
               />
               <span className={styles.meta}>
-                约 {Math.ceil(file.size / (chunkSizeKb * 1024))} 片
+                {text('Consignee.ChunkCount', {
+                  count: Math.ceil(file.size / (chunkSizeKb * 1024))
+                })}
               </span>
             </div>
           )}

@@ -98,8 +98,7 @@ export function companyToUpdate(values: CompanyForm): CompanyUpdateDto {
 export interface CountryForm {
   code2: string
   code3: string
-  cnName: string
-  enName: string
+  names: Record<string, string>
   currency: string
   timeZone: IntegerInputValue
   remark: string
@@ -109,8 +108,7 @@ export function countryToForm(row?: CountryDto): CountryForm {
   return {
     code2: row?.code2 ?? '',
     code3: row?.code3 ?? '',
-    cnName: row?.cnName ?? '',
-    enName: row?.enName ?? '',
+    names: { ...row?.names },
     currency: row?.currency ?? '',
     timeZone: row?.timeZone ?? 0,
     remark: row?.remark ?? ''
@@ -121,8 +119,7 @@ export function countryToCreate(values: CountryForm): CountryCreateDto {
   return {
     code2: values.code2,
     code3: values.code3,
-    cnName: values.cnName,
-    enName: values.enName,
+    names: values.names,
     currency: values.currency,
     timeZone: requiredNumber(values.timeZone, '时区', 'int32'),
     remark: values.remark
@@ -133,8 +130,7 @@ export function countryToUpdate(values: CountryForm): CountryUpdateDto {
   return {
     code2: values.code2,
     code3: values.code3,
-    cnName: values.cnName,
-    enName: values.enName,
+    names: values.names,
     currency: values.currency,
     timeZone: requiredNumber(values.timeZone, '时区', 'int32'),
     remark: values.remark
@@ -142,7 +138,7 @@ export function countryToUpdate(values: CountryForm): CountryUpdateDto {
 }
 
 export interface CityForm {
-  nameEn: string
+  names: Record<string, string>
   nameLc: string
   countryId: IntegerInputValue
   remark: string
@@ -150,7 +146,7 @@ export interface CityForm {
 
 export function cityToForm(row?: CityDto): CityForm {
   return {
-    nameEn: row?.nameEn ?? '',
+    names: { ...row?.names },
     nameLc: row?.nameLc ?? '',
     countryId: row?.countryId ?? null,
     remark: row?.remark ?? ''
@@ -159,8 +155,8 @@ export function cityToForm(row?: CityDto): CityForm {
 
 function cityBody(values: CityForm) {
   return {
-    nameEn: values.nameEn,
-    nameLc: values.nameLc,
+    names: values.names,
+    nameLc: values.nameLc ?? '',
     countryId: requiredNumber(values.countryId, '国家'),
     remark: values.remark
   }
@@ -176,7 +172,7 @@ export function cityToUpdate(values: CityForm): CityUpdateDto {
 
 export interface CurrencyForm {
   code: string
-  name: string
+  names: Record<string, string>
   symbol: string
   remark: string
 }
@@ -184,7 +180,7 @@ export interface CurrencyForm {
 export function currencyToForm(row?: CurrencyDto): CurrencyForm {
   return {
     code: row?.code ?? '',
-    name: row?.name ?? '',
+    names: { ...row?.names },
     symbol: row?.symbol ?? '',
     remark: row?.remark ?? ''
   }
@@ -193,7 +189,7 @@ export function currencyToForm(row?: CurrencyDto): CurrencyForm {
 export function currencyToCreate(values: CurrencyForm): CurrencyCreateDto {
   return {
     code: values.code,
-    name: values.name,
+    names: values.names,
     symbol: values.symbol,
     remark: values.remark
   }
@@ -202,7 +198,7 @@ export function currencyToCreate(values: CurrencyForm): CurrencyCreateDto {
 export function currencyToUpdate(values: CurrencyForm): CurrencyUpdateDto {
   return {
     code: values.code,
-    name: values.name,
+    names: values.names,
     symbol: values.symbol,
     remark: values.remark
   }

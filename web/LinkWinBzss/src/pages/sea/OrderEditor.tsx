@@ -1,9 +1,11 @@
+import PageDrawer from '@shared/components/PageDrawer'
+import useLanguage from '@shared/i18n/useLanguage'
+import BackButton from '@shared/components/BackButton'
 import { useRef, useState } from 'react'
 import {
   Alert,
   Button,
   DatePicker,
-  Drawer,
   Form,
   Input,
   InputNumber,
@@ -19,7 +21,8 @@ import DataList from '@shared/components/DataList'
 import {
   fields,
   labels,
-  management,
+  statusName,
+  statusDef,
   newRequestId,
   option,
   post,
@@ -100,6 +103,7 @@ export default function OrderEditor({
   close,
   saved
 }: Props) {
+  const { ui } = useLanguage()
   const [draft, setDraft] = useState(() => {
     const data = init(d)
     return initialLine === -1 && (initial === 'box' || initial === 'goods')
@@ -178,7 +182,7 @@ export default function OrderEditor({
           {...props}
           allowClear
           showSearch={{ optionFilterProp: 'label' }}
-          placeholder={k === 'ContainerId' ? (bulk ? '无需分柜' : '待分柜') : '请选择'}
+          placeholder={k === 'ContainerId' ? (bulk ? '无需分柜' : '待分柜') : ui('Form.Select')}
           value={v ?? undefined}
           onChange={set}
           options={options.map((r) => ({
@@ -291,7 +295,8 @@ export default function OrderEditor({
               : '商品合计 ' + (summary.amount || '—')}
           </span>
           <Button type="primary" onClick={add}>
-            新增{name}
+            {ui('Button.Create')}
+            {name}
           </Button>
         </div>
         <DataList<Line>
@@ -315,7 +320,7 @@ export default function OrderEditor({
           actions={(r) => (
             <Space size={2}>
               <Button type="link" size="small" onClick={() => setDetail(r.id)}>
-                更多
+                {ui('Button.More')}
               </Button>
               <Popconfirm title={'移除此行' + name + '？'} onConfirm={() => remove(r)}>
                 <Button danger size="small" type="link">
@@ -325,7 +330,7 @@ export default function OrderEditor({
             </Space>
           )}
         />
-        <Drawer
+        <PageDrawer
           title={name + '明细 · 第 ' + (selected ? rows.indexOf(selected) + 1 : 0) + ' 行'}
           open={!!selected}
           onClose={() => setDetail(undefined)}
@@ -337,7 +342,7 @@ export default function OrderEditor({
           }
         >
           {selected && <div className={css.more}>{keys(t).map((k) => field(selected, k))}</div>}
-        </Drawer>
+        </PageDrawer>
       </div>
     )
   }
@@ -365,15 +370,17 @@ export default function OrderEditor({
       {holder}
       <div className={css.top}>
         <div className={css.bar}>
-          <Space wrap>
+          <BackButton disabled={busy} onClick={leave}>
+            {fromDetail ? '返回详情' : '返回列表'}
+          </BackButton>
+          <Space wrap className={css.orderSummary ?? ''}>
             <strong>{d?.header.OrderNo || '新增海运订单'}</strong>
-            <Tag color="blue">{management[Number(d?.header.Statusi ?? 0)]}</Tag>
+            <Tag color={statusDef(o, 'OrderStatus', Number(d?.header.Statusi ?? 10))?.DisColor}>
+              {statusName(o, 'OrderStatus', Number(d?.header.Statusi ?? 10))}
+            </Tag>
             <span>{customer || '未选择客户'}</span>
             <span>提单 {draft.bill.WaybillNo || '待录入'}</span>
           </Space>
-          <Button disabled={busy} onClick={leave}>
-            {fromDetail ? '返回详情' : '返回列表'}
-          </Button>
         </div>
         <div className={styles.nav}>
           <div className={styles.primary} role="group" aria-label="订单资料">
@@ -396,7 +403,10 @@ export default function OrderEditor({
         ) : (
           <>
             {tab === 'create' && locked && (
-              <Alert type="info" title="已确认订单的委托信息只读，可补充提单、发票、货柜和商品。" />
+              <Alert
+                type="info"
+                title="执行中的订单的委托信息只读，可补充提单、发票、货柜和商品。"
+              />
             )}
             {tab === 'create' && !locked && !o.customers.length && (
               <Alert type="warning" title="请先在客户管理中添加并启用客户" />
@@ -443,7 +453,7 @@ export default function OrderEditor({
               提交前检查
             </Button>
             <Button type="primary" loading={busy} onClick={save}>
-              {d && d.header.Statusi !== 0 ? '保存修改' : '保存草稿'}
+              {d ? '保存修改' : '保存订单'}
             </Button>
           </Space>
         </div>

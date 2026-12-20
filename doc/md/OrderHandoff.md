@@ -1,5 +1,7 @@
 # LinkWin 订单设计交接
 
+> 海运订单页面请优先阅读 [订单与状态表开发交接](SeaOrderStatusHandoff.md)，其中包含两级导航、服务关联、多语言和待办计数规则。
+
 订单表方案见同目录 OrderDesign.md。基础表名称已按用户提供的命名核对，2026-12-17 已在 LinkWinBzss 建表并部署视图。请先读 [海运订单 UI 与两条流程图](OrderHyUI.md)，再结合 [数据设计](OrderDesign.md)、[实际建表脚本](../sql/OrderSchema.sql) 和 [视图](../sql/vw_Order_BaseInfoHy.sql) 开发。无需重新建表。销售与采购均按产品服务报价。
 
 ## 当前模型
@@ -14,7 +16,7 @@
 
 海运一单一提单，tb_Order_Waybill 以 OrderId 为主键并保存当前申报信息。tb_Order_BaseInfo 存 Statusi、Status1，tb_OdrHy_Container 通过 OrderId 关联订单并独立维护 Statusi。查验、提柜、暂存、派送、签收和还柜全部合并到货柜。复查、改约、换车等变更前后值在同一事务追加到 tb_Order_TrackingInfo。
 
-订单商业发票 tb_Order_Invoice 与订单一对一，OrderId 唯一，允许草稿暂缺，海运商品 tb_OdrHy_GoodsInfo。附件 tb_Order_ServiceAttn、费用 tb_Order_ServiceCost 以订单为归属，可细分到柜。海运订单列表 vw_Order_BaseInfoHy 一单一行，分柜后从货柜表查待办。海运单页采用两级状态标签，订单级按单计数，柜级按柜计数。
+订单商业发票 tb_Order_Invoice 与订单一对一，OrderId 唯一，允许待确认订单暂缺，海运商品 tb_OdrHy_GoodsInfo。附件 tb_Order_ServiceAttn、费用 tb_Order_ServiceCost 以订单为归属，可细分到柜。海运订单列表 vw_Order_BaseInfoHy 一单一行，分柜后从货柜表查待办。海运单页采用两级状态标签，订单级按单计数，柜级按柜计数。
 
 ## 参考位置
 

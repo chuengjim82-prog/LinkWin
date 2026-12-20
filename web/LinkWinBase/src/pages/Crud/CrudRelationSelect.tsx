@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import type { Ref } from 'react'
 import { Button, Spin, TreeSelect, type GetRef, type TreeSelectProps } from 'antd'
 import { crudRelationNames, type CrudRelationKind } from './crudRelation'
@@ -23,6 +24,7 @@ export default function CrudRelationSelect({
   disabled,
   ...props
 }: Props) {
+  const { ui } = useLanguage()
   const { options, loading, failed, retry, label } = useCrudRelationOptions(kind, active)
   const name = crudRelationNames[kind]
   const missing = value != null && !options.some((option) => option.value === value)
@@ -58,7 +60,7 @@ export default function CrudRelationSelect({
         <div role="alert">
           {name}加载失败，已保留原值。
           <Button type="link" size="small" disabled={!active || disabled} onClick={retry}>
-            重试
+            {ui('Button.TryAgain')}
           </Button>
         </div>
       ) : missing && !loading ? (

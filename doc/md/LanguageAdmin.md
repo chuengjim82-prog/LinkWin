@@ -86,6 +86,10 @@ Base 和 Bzss 顶栏显示当前生效语言。选择具体语言保存用户偏
 
 ## 选项类别和选项项目
 
+选项管理、费用单位和费用项目共用 [OptionFeeUILanguage.sql](../sql/OptionFeeUILanguage.sql)。在 LinkWinBase 执行后，分别在 Page.Options、Page.FeeUnit、Page.FeeItem 中维护页面文案（AppsId=0，AreaType=1）。脚本只补缺失资源和译文，重复执行不会替换已有文案。前端回退文案见 `web/shared/i18n/optionFee.ts`。
+
+费用页的 Tab 用于页签，Title 用于编辑标题。FeeUnit 的 Disabled 请保留 `{name}`，用于显示已停用的单位名称。选项类别下拉框依次尝试当前语言、系统默认语言和中文原文，保存时仍使用类别 ID。
+
 使用 [MoveOptionsToBase.sql](../sql/MoveOptionsToBase.sql) 一次性将业务库的两张选项表移到 LinkWinBase。原表改名归档。迁移时暂停旧接口写入，同时更新 Base、Bzss 的前后端。旧的选项语言回填脚本不再适用。
 
 选项管理入口为管理后台「系统设置 → 选项管理」。BASE 管理员通过 /base/api/basc/option-kinds 和 /base/api/basc/option-items 管理。类别 AppsId 为 0 时公共，其他值对应应用主键。未删除的类别在所属应用内 KindCode 唯一。项目通过 KindId 继承归属。已有类别保留 BZSS 归属。两个列表按 SortIndex、Id 排序。
@@ -110,11 +114,62 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 ## 产品服务目录
 
+关联页面在 LinkWinBase 执行 [ServiceRelationsUILanguage.sql](../sql/ServiceRelationsUILanguage.sql)。产品组成沿用 Page.Serv3Name，附件和费用分别维护在 Page.Serv4ItemAttn、Page.Serv4ItemCost。三者均为公共前端模块（AppsId=0，AreaType=1）。脚本保留已有译文，维护时请保留 {name}、{count} 占位符。附件 FileName 继续保存英文，费用项目和基础服务使用已有名称译文。缴费类型与收集/存入仍按原始编码保存和显示。
+
+在 LinkWinBase 执行 [ServiceCatalogUILanguage.sql](../sql/ServiceCatalogUILanguage.sql) 初始化四个公共前端模块（AppsId=0，AreaType=1）。Page.Serv1Kind、Page.Serv2Type、Page.Serv3Name、Page.Serv4Item 分别维护业务类型、业务子类、产品服务、基础服务的界面文案。列表和表单按字段名共用资源，GuideTitle 的 {name} 表示分类标题，Guide1 等按配置说明中的显示顺序排列。重复执行脚本保留已有译文。业务记录名称仍由对应的 Base.* 数据模块维护。
+
 业务类型、业务子类、产品服务、基础服务分别使用 BZSS 数据模块 Base.Serv1Kind、Base.Serv2Type、Base.Serv3Name 和 Base.Serv4Item。四张业务表只保存非空 NameLtId，指向 LinkWinBase 的 tb_Basc_LangText。相同中文在不同模块有独立译文。业务编码、报价引用、订单引用和服务组成关系保持不变。附件的 FileNameCn、FileNameEn 不在本次迁移范围内。
 
 保存提交 names 字典，zh 必填。未提交的语言保留，显式传 null 清空译文。服务端在同一事务内写入语言文本、业务数据和产品组成。省略 servItemIds 保留组成，传空数组清空启用项，已有订单的产品仍受组成变更限制。查询按当前语言、系统默认语言、中文原文依次回退。视图提供文本编号，服务层批量解析名称。
 
 从旧版升级时暂停旧接口写入，备份四张表和五个视图。在 LinkWinBzss 为四表添加可空 int NameLtId 后执行 [ServiceCatalogLanguage.sql](../sql/ServiceCatalogLanguage.sql)。确认译文、关联和软删除记录均已处理，再执行 [ServiceCatalogFinalize.sql](../sql/ServiceCatalogFinalize.sql)。脚本在事务内重建五个视图、删除旧列并设置 NameLtId 非空。最后同步更新 Bzss 接口和前端。清理完成的库不再执行历史回填脚本。
+
+## 公共界面文案
+
+在 LinkWinBase 执行 `doc/sql/CommonUILanguage.sql`，为 Base、Bzss 初始化公共前端模块（`AppsId=0`、`AreaType=1`）。脚本可重复执行，保留已有文案和译文。
+
+| 模块 | 用途 |
+| --- | --- |
+| Common.Button | 查询、新增、编辑、保存等操作 |
+| Common.Form | 查询条件、输入提示、表单校验 |
+| Common.Table | 分页范围、总条数、列表状态 |
+| Common.Message | 操作确认、成功和失败提示 |
+
+组件通过 `useLanguage()` 返回的 `ui` 读取资源，例如 `ui('Table.Total', { count: total })`。优先使用接口返回的文案，资源不可用时使用 `web/shared/i18n/common.ts` 内置的中、英、阿文案。维护译文时保留 `{count}`、`{start}`、`{end}` 等占位符，可按语序调整位置。修改后等待服务端缓存过期（约 15 秒），刷新页面核对。
+
+## 导航菜单和页面标题
+
+在 LinkWinBase 执行 [MenuLanguage.sql](../sql/MenuLanguage.sql)，部署 Base 接口和两套前端。脚本只补齐缺少的资源，保留已有文本、译文和菜单配置。直接运行 SQL 后需刷新 Base 服务的语言缓存，开发环境可重启 Base。已打开的页面可刷新以重新拉取菜单树。
+
+菜单接口返回原始 menuName 和 menuCode。侧栏、移动导航、首页入口、面包屑和浏览器标题读取前端模块 Common.Menu（AreaType=1）。菜单文字以 MenuCode 为资源编码，保持大小写一致。新增菜单时在对应应用的同名模块补充中文原文和译文。相同编码的应用资源优先于公共资源，缺少资源时显示原菜单名或页面自带标题。权限过滤、路由匹配和展开状态不依赖译文。
+
+公共模块提供 home 和 Welcome。两个应用分别维护 AppTitle，管理首页的日志概览用 home.logs，新增海运订单用 bzss.sea-orders.new，报价详情沿用所属菜单的名称。菜单管理中的原始名称仍供管理员维护，修改中文名时同步更新资源的 DefaultVal。
+
+## 国家、城市和币种
+
+界面文案在 LinkWinBase 执行 [ReferenceUILanguage.sql](../sql/ReferenceUILanguage.sql) 初始化。Base 和 Bzss 共用 Page.Country、Page.City、Page.Currency（AppsId=0，AreaType=1）。列表列名与表单标签按字段名共用资源，例如 Page.Country 的 code2 对应二字码。Title 用于新增、编辑标题，Base 币种页沿用 ListTitle。国家选择框的 LoadFailed 译文须保留 `{error}`。脚本可重复执行，保留现有译文。前端回退文案见 `web/shared/i18n/reference.ts`。
+
+在 LinkWinBase 执行 [ReferenceLanguage.sql](../sql/ReferenceLanguage.sql)，再更新 Base 接口和两个前端。脚本为 tb_Base_Country、tb_Base_City、tb_Base_Currency 添加可空 int NameLtId，分别关联公共数据模块 Base.Country、Base.City、Base.Currency（AppsId=0，AreaType=3）。脚本仅回填未关联的有效记录，内置译文覆盖中国、沙特、深圳和人民币。其他库若有不同的存量记录，先核实城市本地名是否为中文并补全译文映射，缺译时脚本会整体回滚。
+
+列表和详情返回 nameLtId、displayName、names。写入 names 时 zh 必填，省略的语言保留，清空译文可传 null。兼容期保留旧列，业务接口同步写入国家中英文名、城市英文名和币种中文名。旧 varchar 列仍受 GBK 字节数限制。城市 nameLc 单独维护，新增留空时采用中文名，编辑留空时保留原值。客户和公司地址保存本地名，报价保存币种代码。
+
+## 客户、供应商和客户收货地址
+
+在 LinkWinBase 执行 [PartnerUILanguage.sql](../sql/PartnerUILanguage.sql)，初始化 Page.Customer、Page.Supplier 和 Page.CsReceiver（AppsId=0，AreaType=1）。脚本可重复执行，保留已有译文。Name 为列表合并名称列的标题，nameCn、nameEn、nameLc 分别用于编辑表单。城市选择器的提示使用 Page.Customer 资源，维护时保留 {limit}、{name}、{error} 等占位符。
+
+客户和供应商仍保存独立的登记名称。中文界面优先中文名，英文界面优先英文名。阿语界面优先显示含阿拉伯文字母的本地名，否则优先英文名。这是按文字判断的显示规则，无法准确识别语言。列表副行保留其他不重复的名称。供应商类别显示译名，提交选项编码。客户城市提交本地名，收货地址仍按客户 ID 关联。
+
+## 提单收件人与相关文件
+
+在 LinkWinBase 执行 [ConsigneeUILanguage.sql](../sql/ConsigneeUILanguage.sql) 补充 Page.Consignee（AppsId=0，AreaType=1）。重复执行保留已有译文。Name 为列表名称列，nameEn 和 nameLc 对应独立的登记名称。阿语界面在本地名称含阿拉伯文字母时优先显示本地名，其他情况优先英文名，重复名称仅显示一次。
+
+附件类型 ConsigneeCR、VATCertificate、NationalAddress、ConsigneeLOA 使用原始编码查找译文，未配置的类型保留编码。文件操作提示中的 {name} 为类型名称，ChunkCount 的 {count} 为分片数。FileNameO、FileNameN 和附件绑定 ID 不参与翻译。替换时先上传并绑定新文件，再清理原文件。文件上传确认框为共用组件，授权码页面也会使用该弹窗译文。
+
+## 清关授权码与授权函
+
+在 LinkWinBase 执行 [ConsigneeNoUILanguage.sql](../sql/ConsigneeNoUILanguage.sql) 补充 Page.ConsigneeNo（AppsId=0，AreaType=1）。重复执行保留已有译文。授权函复用 Page.Consignee 文件提示及公共按钮和消息。替换时先上传并绑定新文件，再清理旧文件。
+
+授权类型和有效次数保留原有英文选项及数值映射。列表沿用接口返回的提单收件人及清关口岸名称，下拉选项继续显示编码和英文名。
 
 ## 验证
 

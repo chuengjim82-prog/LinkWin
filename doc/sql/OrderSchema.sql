@@ -25,7 +25,7 @@ CREATE TABLE dbo.tb_Order_BaseInfo (
     [XsBjInfoId] int NULL REFERENCES dbo.tb_FinsXs_BjInfo(Id),
     [SalesId] int NULL,
     [OperatorId] int NULL,
-    [Statusi] int NOT NULL DEFAULT(0),
+    [Statusi] int NOT NULL DEFAULT(10),
     [Status1] int NOT NULL DEFAULT(0),
     [ClosedAt] datetime2(3) NULL,
     [Remark] nvarchar(500) NULL,

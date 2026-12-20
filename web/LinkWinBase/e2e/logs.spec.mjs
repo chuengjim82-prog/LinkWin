@@ -38,6 +38,8 @@ test('系统日志查询、详情、字段差异与追踪号关联', async ({ pa
     await page.getByRole('button', { name: /详\s*情/ }).click()
     const drawer = page.getByRole('dialog')
     await expect(drawer.getByText('trace-sample')).toBeVisible()
+    const back = drawer.getByRole('button', { name: '返回', exact: true })
+    await expect(back).toBeVisible()
     if (kind === 'data-change') {
       await expect(drawer.getByRole('cell', { name: '旧值', exact: true })).toBeVisible({
         timeout: 20000
@@ -46,7 +48,8 @@ test('系统日志查询、详情、字段差异与追踪号关联', async ({ pa
       await expect(page).toHaveURL(/logs\/access\?traceId=trace-sample/)
       await expect(page.getByLabel('TraceId')).toHaveValue('trace-sample')
     } else {
-      await page.keyboard.press('Escape')
+      if (kind === 'login') await back.click()
+      else await page.keyboard.press('Escape')
       await expect(drawer).toBeHidden()
     }
   }

@@ -5,27 +5,27 @@ import { pathToFileURL } from 'node:url'
 
 const legacy = {
   LinkWinBase: {
-    dirs: 'Crud File Home Languages Login Logs Services Showcase',
+    dirs: 'Crud Home Languages Login Logs Services Showcase',
     files: '',
     resources:
       'user appsInfo appsUser baseRole crudInfo crudItem crudMenu crudRole crudRoleCrud crudRoleUser company country city currency',
     reserved:
-      'login home languages lang-texts file/buckets file/areas file/files logs/login logs/access logs/operation logs/exception logs/data-change dev/components dev/component-guide'
+      'login home languages lang-texts logs/login logs/access logs/operation logs/exception logs/data-change dev/components dev/component-guide'
   },
   LinkWinBzss: {
     dirs: 'sea',
     files:
-      'AttnPage BjCreatePage BjEditor BjInfoDrawer BjItemFields BjList BjQuotePage BjServiceFields BjTemplatePage CatalogControls CgBjQuotePage CgBjTemplatePage ConsigneeFiles ConsigneeNoPage ConsigneePage CostPage FeeItemsPage FeesPage FeeUnitsPage HomePage LoginPage ResourceDialog ResourcePage ServiceItemPage ServicesPage ServiceTabs SuppTypeSelect',
+      'AttnPage BjCreatePage BjEditor BjInfoDrawer BjItemFields BjList BjQuotePage BjServiceFields BjTemplatePage CatalogControls CgBjQuotePage CgBjTemplatePage ConsigneeFiles ConsigneePage CostPage FeeItemsPage FeesPage FeeUnitsPage HomePage LoginPage ResourceDialog ResourcePage ServiceItemPage ServicesPage ServiceTabs SuppTypeSelect',
     resources:
-      'currencies companies countries cities serv4-item-attns fee-items serv4-item-costs customers customer-receivers consignees suppliers',
+      'currencies companies countries cities serv4-item-attns fee-items serv4-item-costs customer-receivers consignees',
     reserved:
-      'login home bj-templates cg-bj-templates cg-bj-quotes bj-quotes consignee-nos sea-orders sea-orders/new serv-kinds'
+      'login home bj-templates cg-bj-templates cg-bj-quotes bj-quotes sea-orders sea-orders/new serv-kinds'
   }
 }
 const required = ['index.tsx', 'DesktopTable.tsx', 'MobileCards.tsx', 'index.module.css']
 const read = (file) => readFileSync(file, 'utf8')
 const validName = /^[A-Z][a-zA-Z0-9]*Page$/
-const validPath = /^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/
+const validPath = /^\/[a-z0-9]+(?:[-/][a-z0-9]+)*$/
 function ensure(condition, message) {
   if (!condition) throw new Error(message)
 }
@@ -216,7 +216,12 @@ export async function generate(root, input, path, title) {
   )
   const stem = input.replace(/Page$/, '')
   const name = stem + 'Page'
-  path ??= '/' + stem.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+  path ??=
+    '/' +
+    stem
+      .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
+      .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+      .toLowerCase()
   title ??= stem
   const folder = join(p.dir, name)
   ensure(!existsSync(folder) && !existsSync(folder + '.tsx'), '页面已存在：' + name)

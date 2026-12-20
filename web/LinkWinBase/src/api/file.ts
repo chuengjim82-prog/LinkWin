@@ -1,81 +1,14 @@
+import type {
+  Bucket,
+  BucketSave,
+  FileArea,
+  FileAreaSave,
+  FileRow,
+  Page,
+  UploadMeta,
+  UploadSession
+} from '@/types/file'
 import { fileDelete, fileDownload, fileGet, filePost, filePut } from './request'
-
-export const bucketKindOptions = [
-  { value: 'Local', label: '本地' },
-  { value: 'Aliyun', label: '阿里云' },
-  { value: 'Tencent', label: '腾讯云' }
-] as const
-
-export type BucketKind = (typeof bucketKindOptions)[number]['value']
-
-export function bucketKindLabel(kind?: string) {
-  return bucketKindOptions.find((item) => item.value === kind)?.label ?? kind ?? ''
-}
-
-export interface BucketSave {
-  bucketKind: string
-  bucketName: string
-  bindDomain: string
-  sortIndex?: number | null
-  remark?: string
-  isActived: boolean
-}
-
-export interface Bucket {
-  id: number
-  bucketKind?: string
-  bucketName?: string
-  bindDomain?: string
-  sortIndex?: number | null
-  remark?: string
-  isActived?: boolean
-  creatorNic?: string
-  createTime?: string
-  updaterNic?: string
-  updateTime?: string
-  deleterNic?: string
-  deleteTime?: string
-}
-
-export function formatUtcLocal(value?: string) {
-  if (!value) return ''
-  const hasZone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value)
-  const date = new Date(hasZone ? value : `${value.replace(' ', 'T')}Z`)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('zh-CN')
-}
-
-export interface FileRow {
-  id: number
-  bucketName?: string
-  appName?: string
-  areaName?: string
-  ownerKey?: string
-  ownerId?: number
-  fileNameO?: string
-  fileSize?: number
-  fileType?: string
-  fileUrl?: string
-  createTime?: string
-}
-
-export interface Page<T> {
-  total: number
-  items: T[]
-}
-
-export interface UploadMeta {
-  bucketName: string
-  appName: string
-  areaName: string
-  ownerKey: string
-  ownerId: number
-}
-
-export interface UploadSession {
-  sessionKey: string
-  chunkSize: number
-  totalChunks: number
-}
 
 function query(params: Record<string, string | number | undefined>) {
   const search = new URLSearchParams()
@@ -108,30 +41,6 @@ export function deactivateBucket(id: number) {
 
 export function deleteBucket(id: number) {
   return fileDelete<unknown>(`/api/file/buckets/${id}`)
-}
-
-export interface FileAreaSave {
-  bucketId: number
-  appName: string
-  areaName: string
-  ownerKey: string
-  sortIndex?: number | null
-  remark?: string
-}
-
-export interface FileArea {
-  id: number
-  bucketId?: number
-  bucketName?: string
-  appName?: string
-  areaName?: string
-  ownerKey?: string
-  sortIndex?: number | null
-  remark?: string
-  creatorNic?: string
-  createTime?: string
-  updaterNic?: string
-  updateTime?: string
 }
 
 export function pageAreas(page: number, size: number, keyword: string) {

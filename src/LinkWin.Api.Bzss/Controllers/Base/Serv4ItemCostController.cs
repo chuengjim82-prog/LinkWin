@@ -11,6 +11,9 @@ namespace LinkWin.Api.Bzss.Controllers.Base;
 [Authorize]
 public partial class Serv4ItemCostController : ControllerBase
 {
+    [HttpPost("batch")]
+    public Task<int[]> CreateBatch([FromBody] Serv4ItemCostBatchCreateDto dto) => _svc.CreateBatchAsync(dto);
+
     private readonly IServ4ItemCostService _svc;
     public Serv4ItemCostController(IServ4ItemCostService svc) => _svc = svc;
 

@@ -1,0 +1,133 @@
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: min-content;
+}
+.page .level {
+  flex: 0 0 180px;
+  height: 40px;
+}
+.short {
+  display: none;
+}
+@media (max-width: 767px) {
+  .page :global(.ant-pagination.ant-pagination-simple) {
+    flex-wrap: nowrap;
+  }
+  .page :global(.ant-pagination.ant-pagination-simple .ant-pagination-total-text) {
+    flex: 0 0 auto;
+    margin-inline-end: auto;
+    padding-inline-end: 0;
+    white-space: nowrap;
+  }
+  .page form:has(> .level),
+  .page form:has(> .level) > div:last-child {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .page form:has(> .level) > div:last-child {
+    flex-shrink: 0;
+  }
+  .page [data-action='create'] {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .page .level {
+    flex-basis: 164px;
+    height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  .page .level {
+    flex-basis: 78px;
+    min-width: 0;
+  }
+  .full {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+}
+.name {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.card {
+  padding-block: 14px 8px;
+  border-bottom: 1px solid var(--app-divider);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.card header,
+.card footer,
+.title,
+.codes,
+.enabled,
+.scope,
+.flags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card header,
+.card footer {
+  justify-content: space-between;
+}
+.title,
+.codes,
+.card footer {
+  flex-wrap: wrap;
+}
+.title,
+.codes,
+.flags,
+.remark {
+  color: var(--app-text-secondary);
+}
+.title .name {
+  margin: 0;
+  padding: 2px 9px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.enabled,
+.flags {
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.codes {
+  margin-block: 6px;
+  gap: 2px 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.codes bdi {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+}
+.scope {
+  align-items: baseline;
+}
+.scope > :first-child {
+  color: var(--app-text-secondary);
+}
+.remark {
+  margin-block-start: 6px;
+  white-space: pre-line;
+}
+.card footer {
+  margin-block-start: 4px;
+  gap: 2px;
+}
+.card footer > :last-child {
+  margin-inline-start: auto;
+}
+.card footer button {
+  padding-inline: 6px;
+}

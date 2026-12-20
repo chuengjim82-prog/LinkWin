@@ -33,7 +33,14 @@
   font-size: 16px;
 }
 .top .bar {
-  margin-bottom: 10px;
+  min-height: 48px;
+  margin-bottom: 4px;
+}
+.orderSummary {
+  flex: 1;
+  min-width: 0;
+  border-inline-start: 1px solid var(--app-divider);
+  padding-inline-start: 12px;
 }
 .editor .top > div:last-child {
   padding-bottom: 0;

@@ -1,6 +1,6 @@
 # LinkWinBase 前端开发约定
 
-本项目遵循[前端统一开发规范](../AGENTS.md)。下文仅补充 LinkWinBase 的开发约定。
+本项目遵循[LinkWin 前端开发规范](../AGENTS.md)。下文仅补充 LinkWinBase 的开发约定。
 
 ## 本地开发
 
@@ -11,7 +11,7 @@
 
 - 项目使用 HashRouter。[路由表](./src/router/index.tsx) 从[业务页面清单](./src/businessPages.json)加载独立页面，通配路由按 `location.pathname` 精确查找已注册的 CRUD 资源。配置菜单时，`routePath` 填页面路径，例如 `/auth/users`；接口地址在 API 层单独维护。
 - 页面和组件调用已绑定具体类型的业务 API。`src/api/request.ts` 统一处理业务与文件请求的鉴权、响应包装和错误提示。修改登录或 401 处理时，保留请求发出时的会话校验，防止旧请求清除新的登录状态。
-- 全局样式集中在 `src/index.css`。格式化和自动修复仅针对本次修改的文件。
+- 共用全局样式集中在 [shared/index.css](../shared/index.css)。格式化和自动修复仅针对本次修改的文件。
 
 ## 组件展示
 

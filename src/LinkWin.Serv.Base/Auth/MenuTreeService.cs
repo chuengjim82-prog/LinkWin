@@ -31,6 +31,7 @@ public class MenuTreeService : IMenuTreeService
             {
                 Id = m.Id,
                 ParentId = m.ParentId,
+                MenuCode = m.MenuCode,
                 MenuName = m.MenuName ?? "",
                 MenuUrl = m.RoutePath ?? "",
                 MenuIcon = m.IconName ?? ""
