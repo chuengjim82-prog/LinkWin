@@ -1,0 +1,155 @@
+.id,
+.muted,
+.sub {
+  color: var(--app-text-secondary);
+}
+.id {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.number {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  color: var(--app-primary);
+  font-variant-numeric: tabular-nums;
+  outline-offset: -1px;
+}
+.number:hover,
+.number:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cell {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 46px;
+}
+.cell > div,
+.cell .number,
+.cell :global(.ant-tag) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.cell :global(.ant-tag),
+.card :global(.ant-tag) {
+  margin-inline-end: 0;
+  vertical-align: middle;
+  font-size: 13px;
+  line-height: 21px;
+  border-radius: 5px;
+}
+.sub {
+  font-size: 12px;
+  line-height: 18px;
+}
+.progress {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 5px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  display: block;
+  width: 72px;
+  height: 4px;
+  overflow: hidden;
+  background-color: var(--app-border);
+  border-radius: 2px;
+}
+.track span {
+  display: block;
+  height: 100%;
+  background-color: var(--app-primary);
+  border-radius: inherit;
+}
+.card {
+  padding-block: 12px 8px;
+  border-bottom: 1px solid var(--app-divider);
+  font-size: 13px;
+  color: var(--app-text);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 16px;
+}
+.cardStatus {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--app-text-secondary);
+}
+.card header .number {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.card :global(.ant-tag) {
+  max-width: 100%;
+  white-space: normal;
+}
+.customer {
+  margin-block: 2px 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.card dl {
+  margin: 0;
+}
+.card dl > div {
+  display: grid;
+  grid-template-columns: minmax(76px, 32%) 1fr;
+  column-gap: 8px;
+  padding-block: 2px;
+}
+.card dt {
+  color: var(--app-text-secondary);
+}
+.card dd {
+  margin: 0;
+}
+.card .progress {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.card footer {
+  position: relative;
+  margin-block-start: 4px;
+  min-height: 36px;
+}
+.card summary {
+  width: fit-content;
+  color: var(--app-text-secondary);
+  line-height: 36px;
+  cursor: pointer;
+}
+.rowActions {
+  position: absolute;
+  display: flex;
+  inset-inline-end: 0;
+  inset-block-start: 0;
+}
+.rowActions button {
+  padding-inline: 7px;
+  gap: 4px;
+}

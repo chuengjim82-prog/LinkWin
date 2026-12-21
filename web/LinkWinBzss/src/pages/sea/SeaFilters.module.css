@@ -1,0 +1,261 @@
+.panel {
+  container-type: inline-size;
+  margin-block-start: -6px;
+}
+.controls {
+  display: grid;
+  grid-template-areas:
+    'primary actions'
+    'secondary secondary'
+    'filters filters';
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+}
+.filters {
+  grid-area: filters;
+  display: grid;
+  grid-template-columns:
+    minmax(200px, 1.72fr) repeat(4, minmax(102px, 1fr)) minmax(244px, 1.85fr)
+    auto;
+  margin-block-start: 10px;
+  align-items: start;
+  gap: 8px;
+}
+.extra {
+  display: contents;
+}
+.filters > *,
+.extra > *,
+.filters .dates {
+  min-width: 0;
+}
+.filters :global(.ant-select),
+.filters .dates {
+  width: 100%;
+}
+.numbers {
+  resize: none;
+}
+.buttons,
+.actions,
+.columnTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.buttons button {
+  padding-inline: 11px;
+  height: 36px;
+  gap: 5px;
+}
+.buttons .more,
+.buttons .resetIcon,
+.actions .shortCreate {
+  display: none;
+}
+.issue {
+  grid-column: 1/-1;
+  color: var(--app-warning);
+}
+.actions {
+  grid-area: actions;
+  gap: 2px;
+}
+.actions button {
+  padding-inline: 10px;
+  gap: 6px;
+}
+.actions [data-action='create'] {
+  padding-inline: 14px;
+  margin-inline-start: 8px;
+}
+.total {
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  line-height: 16px;
+  padding-inline-end: 12px;
+  margin-inline-end: 4px;
+  border-inline-end: 1px solid var(--app-divider);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.columnTitle {
+  justify-content: space-between;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(324px, calc(100vw - 56px));
+  gap: 10px;
+  padding-block: 6px;
+  max-height: 58dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.columns label {
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 1110px) {
+  .actions button {
+    padding-inline: 8px;
+  }
+  .filters {
+    column-gap: 6px;
+    grid-template-columns:
+      minmax(184px, 1.7fr) repeat(4, minmax(100px, 1fr)) minmax(246px, 1.8fr)
+      auto;
+  }
+  .buttons button {
+    padding-inline: 8px;
+  }
+}
+@container (max-width: 1000px) {
+  .actions .toolCaption {
+    display: none;
+  }
+  .filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    gap: 8px;
+  }
+  .numbers {
+    grid-column: 1/4;
+  }
+  .filters .dates {
+    grid-area: 1 / 4 / 2 / 6;
+  }
+  .actions .fullCreate {
+    display: none;
+  }
+  .actions .shortCreate {
+    display: inline;
+  }
+}
+@container (max-width: 830px) {
+  .controls {
+    grid-template-areas: 'primary' 'secondary' 'filters' 'actions';
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .actions {
+    margin-block-start: 8px;
+    gap: 4px;
+  }
+  .actions .toolCaption,
+  .actions .fullCreate {
+    display: inline;
+  }
+  .actions .shortCreate {
+    display: none;
+  }
+  .total {
+    border: 0;
+    padding: 0;
+    margin-inline-end: auto;
+  }
+}
+@container (max-width: 650px) {
+  .buttons .caption {
+    display: none;
+  }
+  .buttons .resetIcon {
+    display: inline-flex;
+  }
+  .buttons button {
+    width: 36px;
+    padding-inline: 0;
+  }
+  .filters {
+    column-gap: 5px;
+  }
+  .numbers {
+    grid-column: 1/3;
+  }
+  .filters .dates {
+    grid-column: 3/6;
+  }
+}
+@media (max-width: 767px) {
+  .columns {
+    width: 100%;
+    gap: 0 8px;
+  }
+  .columns label {
+    min-height: 38px;
+    align-items: center;
+    padding-block: 4px;
+  }
+  .filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-block-start: 8px;
+    gap: 6px;
+  }
+  .numbers {
+    grid-column: 1;
+  }
+  .buttons {
+    grid-area: 1/2;
+    gap: 4px;
+  }
+  .buttons .caption {
+    display: none;
+  }
+  .buttons .resetIcon {
+    display: inline-flex;
+  }
+  .buttons button {
+    height: 42px;
+    padding-inline: 0;
+    width: 38px;
+  }
+  .buttons .more {
+    display: inline-flex;
+    width: auto;
+    min-width: 38px;
+    padding-inline: 7px;
+  }
+  .extra {
+    display: none;
+  }
+  .extra[data-expanded='true'],
+  .filters .dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-column: 1/-1;
+    grid-row: auto;
+    gap: 6px;
+  }
+  .actions {
+    margin-block-start: 6px;
+  }
+  .actions button {
+    min-height: 36px;
+  }
+}
+@container (max-width: 520px) {
+  .actions .toolCaption {
+    display: none;
+  }
+  .actions button {
+    padding-inline: 7px;
+  }
+  .actions [data-action='create'] {
+    margin-inline-start: 2px;
+    padding-inline: 10px;
+  }
+  .filters .dates :global(.ant-picker) {
+    padding-inline: 7px;
+    min-width: 0;
+  }
+}
+@container (max-width: 385px) {
+  .actions .fullCreate {
+    display: none;
+  }
+  .actions .shortCreate {
+    display: inline;
+  }
+  .filters .numbers {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+}

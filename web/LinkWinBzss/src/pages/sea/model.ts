@@ -1,64 +1,21 @@
-import { api } from '@/api'
-export type Value = string | number | boolean | null
-export type Row = Record<string, Value>
+import type { Detail, Options, Row, StatusDef, Value } from '@/types/seaOrder'
+
+export type { Detail, Options, Row, StatusDef, Value } from '@/types/seaOrder'
+export { post, root } from '@/api/seaOrder'
+
 export function needsAudit(row: Row) {
   return row.NeAudit === true || row.NeAudit === 1
 }
 
-export type Detail = {
-  header: Row
-  bill: Row | null
-  invoice: Row | null
-  boxes: Row[]
-  goods: Row[]
-  events: Row[]
-  files: Row[]
-  costs: Row[]
-  parts: Row[]
-  documents: Row[]
-  fees: Row[]
-}
-export type Options = {
-  statuses: StatusDef[]
-  customers: Row[]
-  products: Row[]
-  types: Row[]
-  ports: Row[]
-  consignees: Row[]
-  suppliers: Row[]
-  custAgents: Row[]
-  carriers: Row[]
-  fees: Row[]
-  canApprove: boolean
-  requiredDocuments?: string[]
-}
-export type Result = {
-  primary: Row[]
-  stages: Row[]
-  counts: Row[]
-  total: number
-  items: Row[]
-}
-export const root = '/bzss/api/sea-orders'
-export function post<T>(name: string, data: object) {
-  return api<T>(root + '/' + name, { method: 'POST', body: JSON.stringify(data) })
-}
-export type StatusDef = {
-  StatusLevel: number
-  ObjectType: number
-  Statusi: number
-  Code: string
-  DisplayName: string
-  DisColor: string
-  IsActived: boolean
-  IsVisibled: boolean
-  IsFinished: boolean
-  ServTypeId: number | null
-  Parts: string | null
+// 列表保留数据库的空 Status1，详情和命令按 0 读取。用原始管理状态判断编辑权限。
+export function canEditOrder(status: Value, stage: Value) {
+  return status === 10 || status === 40 || (status === 30 && (stage === 0 || stage === null))
 }
 
 export function statusField(s: StatusDef) {
-  return s.StatusLevel === 1 ? 'OrderStatus' : s.ObjectType === 2 ? 'ContainerStatus' : 'OrderStage'
+  if (s.StatusLevel === 1 && s.ObjectType === 1) return 'OrderStatus'
+  if (s.StatusLevel === 2 && s.ObjectType === 1) return 'OrderStage'
+  if (s.StatusLevel === 2 && s.ObjectType === 2) return 'ContainerStatus'
 }
 
 export function statusDef(o: Options, field: string, code: number, typeId?: Value) {
@@ -76,7 +33,7 @@ export function statusDef(o: Options, field: string, code: number, typeId?: Valu
 
 export function statusName(o: Options, field: string, code: number, typeId?: Value) {
   const def = statusDef(o, field, code, typeId)
-  return def?.DisplayName || def?.Code || '—'
+  return def?.DisplayName || def?.Code || (def ? String(def.Statusi) : '—')
 }
 
 export function parentStatus(s: StatusDef) {
@@ -110,14 +67,14 @@ export function statusTabs(o: Options, filters: { servTypeId?: number; servNameI
   for (const s of o.statuses ?? []) {
     if (!s.IsActived || !s.IsVisibled) continue
     if (filters.servTypeId && s.ServTypeId && filters.servTypeId !== s.ServTypeId) continue
-    if (s.StatusLevel === 1) {
-      if (s.ObjectType !== 1) continue
-    } else {
-      if (s.StatusLevel !== 2 || ![1, 2].includes(s.ObjectType)) continue
-      if (!partCodes(s.Parts).some((code) => !filters.servNameId || selected.has(code))) continue
-    }
-    // A filter identifies an object and business value, not a definition ID.
-    const key = statusField(s) + ':' + s.Statusi
+    const field = statusField(s)
+    if (!field) continue
+    if (
+      s.StatusLevel === 2 &&
+      !partCodes(s.Parts).some((code) => !filters.servNameId || selected.has(code))
+    )
+      continue
+    const key = field + ':' + s.Statusi
     if (
       !tabs.has(key) ||
       (filters.servTypeId ? s.ServTypeId === filters.servTypeId : !s.ServTypeId)
@@ -456,19 +413,18 @@ export const choices: Record<string, [Value, string][]> = {
 export function source(key: string, o: Options, d?: Detail) {
   if (key.endsWith('SupplierId') || ['BrokerId', 'YardId', 'ReturnYardId'].includes(key))
     return o.suppliers
-  return (
-    {
-      CustomerId: o.customers,
-      ServNameId: o.products,
-      CustAgentId: o.custAgents ?? [],
-      CarrierId: o.carriers ?? [],
-      ServTypeId: o.types,
-      ConsigneeId: o.consignees,
-      CustomsPortId: o.ports,
-      FeeItemId: o.fees,
-      ContainerId: d?.boxes
-    } as Record<string, Row[] | undefined>
-  )[key]
+  const sources: Record<string, Row[] | undefined> = {
+    CustomerId: o.customers,
+    ServNameId: o.products,
+    CustAgentId: o.custAgents ?? [],
+    CarrierId: o.carriers ?? [],
+    ServTypeId: o.types,
+    ConsigneeId: o.consignees,
+    CustomsPortId: o.ports,
+    FeeItemId: o.fees,
+    ContainerId: d?.boxes
+  }
+  return sources[key]
 }
 export function displayStatus(r: Row, k: string) {
   if (k === 'ContainerStatus') {
@@ -487,7 +443,10 @@ export function displayStatus(r: Row, k: string) {
 }
 export function format(r: Row, k: string, o: Options, d?: Detail): string {
   const v = displayStatus(r, k)
-  if (k === 'Progress') return r.ReleasedCount + ' / ' + r.ContainerCount
+  if (k === 'Progress') {
+    if (r.ReleasedCount == null || r.ContainerCount == null) return '—'
+    return r.ReleasedCount + ' / ' + r.ContainerCount
+  }
   if (v == null || v === '') return '—'
   if (['OrderStatus', 'OrderStage', 'ContainerStatus'].includes(k))
     return statusName(o, k, Number(v), r.ServTypeId ?? d?.header.ServTypeId)

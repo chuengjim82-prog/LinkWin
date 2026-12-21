@@ -39,9 +39,9 @@ import OrderAttachments from './OrderAttachments'
 import styles from './Sea.module.css'
 import css from './Editor.module.css'
 
-const { create, ...otherTabs } = tabs
-const editorTabs = { create, attachments: '订单附件', ...otherTabs }
+const editorTabs = { ...tabs, attachments: '订单附件' }
 type EditorTab = keyof typeof editorTabs
+const tabOrder: EditorTab[] = ['create', 'attachments', 'bill', 'invoice', 'box', 'goods']
 
 const groups = {
   create: [
@@ -84,6 +84,7 @@ type Props = {
   d?: Detail
   o: Options
   loadingOptions: boolean
+  optionsError?: string
   onReloadOptions: () => void
   onReloadOrder: () => Promise<Detail>
   onAttachmentSaved: (file: Row, rowVer: string) => void
@@ -110,6 +111,7 @@ export default function OrderEditor({
   d,
   o,
   loadingOptions,
+  optionsError,
   onReloadOptions,
   onReloadOrder,
   onAttachmentSaved,
@@ -173,7 +175,7 @@ export default function OrderEditor({
     if (tab === 'goods' || tab === 'box') {
       setDraft({
         ...draft,
-        [tab]: draft[tab].map((r) => (r.id === row.id ? (updated as Line) : r))
+        [tab]: draft[tab].map((r) => (r.id === row.id ? { ...updated, id: r.id } : r))
       })
     } else setDraft({ ...draft, [tab]: updated })
   }
@@ -407,13 +409,24 @@ export default function OrderEditor({
       saved(id, action)
       if (d && action === 'save') await reloadSavedOrder()
     } catch (e) {
-      setError((e as Error).message)
+      setError(e instanceof Error ? e.message : '保存失败，请重试')
     } finally {
       setPending(undefined)
     }
   }
   const form = (
     <Form component={false} layout="vertical" disabled={busy}>
+      {optionsError && (
+        <Alert
+          type="warning"
+          title={optionsError}
+          action={
+            <Button loading={loadingOptions} onClick={onReloadOptions}>
+              {ui('Button.Reload')}
+            </Button>
+          }
+        />
+      )}
       {tab === 'attachments' ? (
         d && (
           <OrderAttachments
@@ -434,9 +447,11 @@ export default function OrderEditor({
           {tab === 'create' && locked && (
             <Alert type="info" title="执行中的订单的委托信息只读，可补充提单、发票、货柜和商品。" />
           )}
-          {tab === 'create' && !locked && !o.customers.length && (
-            <Alert type="warning" title="请先在客户管理中添加并启用客户" />
-          )}
+          {tab === 'create' &&
+            !locked &&
+            !loadingOptions &&
+            !optionsError &&
+            !o.customers.length && <Alert type="warning" title="请先在客户管理中添加并启用客户" />}
           {groups[tab].map(([heading, spec]) => (
             <section key={heading} className={css.group}>
               <h3>{heading}</h3>
@@ -477,8 +492,12 @@ export default function OrderEditor({
           </BackButton>
           <Space wrap className={css.orderSummary ?? ''}>
             <strong>{d.header.OrderNo}</strong>
-            <Tag color={statusDef(o, 'OrderStatus', Number(d?.header.Statusi ?? 10))?.DisColor}>
-              {statusName(o, 'OrderStatus', Number(d?.header.Statusi ?? 10))}
+            <Tag
+              color={
+                statusDef(o, 'OrderStatus', Number(d.header.Statusi), d.header.ServTypeId)?.DisColor
+              }
+            >
+              {statusName(o, 'OrderStatus', Number(d.header.Statusi), d.header.ServTypeId)}
             </Tag>
             <span>{customer || '未选择客户'}</span>
             <span>提单 {draft.bill.WaybillNo || '待录入'}</span>
@@ -486,7 +505,7 @@ export default function OrderEditor({
         </div>
         <div className={styles.nav}>
           <div className={styles.primary} role="group" aria-label="订单资料">
-            {(Object.keys(editorTabs) as EditorTab[]).map((t) => (
+            {tabOrder.map((t) => (
               <button
                 key={t}
                 disabled={pending === 'attachment'}

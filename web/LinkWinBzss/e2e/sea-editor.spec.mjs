@@ -56,7 +56,7 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
     return route.fulfill({ json: { code: 0, data } })
   })
   const webp = await page.evaluate(
-    () => document.createElement('canvas').toDataURL('image/webp').split(',')[1]
+    () => globalThis.document.createElement('canvas').toDataURL('image/webp').split(',')[1]
   )
   await page.route('**/file/api/file/files/*/content', (route) => {
     const id = route.request().url().split('/').at(-2)

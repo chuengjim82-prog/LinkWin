@@ -1,17 +1,26 @@
 .page {
-  --page-gutter: 16px;
-  background: var(--app-surface);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: min-content;
   color: var(--app-text);
-  padding: 14px var(--page-gutter);
-  min-height: 100%;
 }
-.page:has(> .nav) {
-  padding-top: 10px;
+@media (max-width: 767px) {
+  .page :global(.ant-pagination.ant-pagination-simple) {
+    flex-wrap: nowrap;
+  }
+  .page :global(.ant-pagination.ant-pagination-simple .ant-pagination-total-text) {
+    flex: 0 1 auto;
+    padding-inline-end: 0;
+  }
+  .page :global(.ant-empty) {
+    margin-block-start: 56px;
+  }
 }
+
 .nav,
-.summary,
-.primary,
-.secondary {
+.summary {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -25,76 +34,24 @@
   padding-bottom: 12px;
   border-bottom: 1px solid var(--app-border);
 }
-.nav[data-inline] {
-  padding-bottom: 8px;
-}
-.queryPanel {
-  display: flow-root;
-  margin-inline: calc(-1 * var(--page-gutter));
-  padding-inline: var(--page-gutter);
-  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
-}
-@media (min-width: 768px) {
-  :global(:root[data-theme='light']) .queryPanel {
-    background: var(--app-surface);
-    border-bottom: 1px solid var(--app-divider);
-  }
-}
-.nav[data-inline] + .queryPanel .search {
-  margin-top: 12px;
-}
-.primary,
-.secondary {
+.primary {
   min-width: 0;
   max-width: 100%;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(max-content, 1fr);
   align-items: stretch;
-  gap: 0;
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--app-scroll-thumb) transparent;
-}
-.primary {
   flex: 1 1 min-content;
   gap: 12px;
-}
-.secondaryGroup {
-  position: relative;
-  flex: 1000 1 min-content;
-  min-width: 0;
-  max-width: 100%;
-  display: flex;
-}
-.secondary {
-  width: 100%;
 }
 @media (min-width: 1600px) {
   .primary {
     flex: 0 0 auto;
     max-width: 48%;
   }
-  .secondaryGroup {
-    flex: 1 1 0;
-  }
-}
-/* 分隔线位于两组之间的间隙，另一条随换行自动落在导航裁剪区外。 */
-.secondaryGroup::before,
-.secondaryGroup::after {
-  content: '';
-  position: absolute;
-  background: var(--app-border);
-}
-.secondaryGroup::before {
-  inset-inline-start: -17px;
-  top: calc(50% - 10px);
-  width: 1px;
-  height: 20px;
-}
-.secondaryGroup::after {
-  inset: calc(-1 * var(--tab-row-gap)) 0 auto;
-  height: 1px;
 }
 .nav button {
   background: transparent;
@@ -105,36 +62,6 @@
   padding: 7px 9px;
   font: inherit;
   white-space: nowrap;
-}
-.secondary button {
-  position: relative;
-  padding: 4px;
-  font-size: 15px;
-  color: var(--app-text-secondary);
-  text-align: center;
-  outline-offset: -2px;
-}
-.secondary button + button::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  top: calc(50% - 8px);
-  height: 16px;
-  border-inline-start: 1px solid var(--app-border);
-}
-.secondary button > span {
-  display: inline-block;
-  padding-inline: 8px;
-  line-height: 30px;
-  border-radius: 15px;
-}
-.secondary button:hover,
-.secondary button[aria-pressed='true'] {
-  color: var(--app-primary);
-}
-.secondary button[aria-pressed='true'] > span {
-  background: var(--app-accent-bg);
-  font-weight: 600;
 }
 .primary button {
   --underline-offset: 6px;
@@ -165,57 +92,27 @@
   border-radius: 3px;
 }
 .nav b {
-  margin-left: 5px;
+  margin-inline-start: 5px;
   font-size: 12px;
   opacity: 0.8;
   font-variant-numeric: tabular-nums;
 }
-.search,
-.form,
-.columns {
-  display: grid;
-  gap: 10px;
-  margin: 14px 0;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
-}
-.search {
-  grid-template-columns: minmax(340px, 2fr) repeat(4, minmax(115px, 1fr)) minmax(250px, 1.6fr);
-}
-.numberSearch {
-  display: flex;
-  min-width: 0;
-  gap: 6px;
-  align-items: flex-start;
-}
-.numberSearch > :global(.ant-form-item) {
-  flex: 1;
-}
-.numberSearch > button {
-  padding-inline: 8px;
-}
-.search :global(.ant-form-item),
-.form :global(.ant-form-item) {
-  margin-bottom: 0;
-  min-width: 0;
-}
-.search :global(.ant-picker) {
-  width: 100%;
-}
+
 .summary {
   justify-content: space-between;
   margin-bottom: 12px;
 }
-.summary small {
-  color: var(--app-text-secondary);
-  font-size: 13px;
-  margin-left: 6px;
+.detailBody[inert] {
+  opacity: 0.55;
 }
-.columns {
-  grid-template-columns: repeat(2, 135px);
-  max-height: 55vh;
-  overflow: auto;
+.form :global(.ant-form-item) {
+  margin-bottom: 0;
+  min-width: 0;
 }
 .form {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   max-height: 60vh;
   overflow: auto;
@@ -224,34 +121,12 @@
 .focus td {
   background: var(--app-accent-bg) !important;
 }
-.page :global(.ant-table) {
-  margin-inline: calc(-1 * var(--page-gutter));
-}
-.page :global(.ant-table),
-.page :global(.ant-table-container),
-.page :global(.ant-table-content),
-.page :global(.ant-table-header),
-.page :global(.ant-table table),
-.page :global(.ant-table-thead th) {
-  border-top-left-radius: 0 !important;
-  border-top-right-radius: 0 !important;
-}
 :global(.ant-drawer-body) :local(.summary) + :global(.ant-tabs .ant-tabs-tabpane) > * {
   margin-bottom: 12px;
 }
-@media (max-width: 1360px) {
-  .search {
-    grid-template-columns: 2fr 1fr 1fr;
-  }
-}
 @media (max-width: 800px) {
-  .search,
   .form {
     grid-template-columns: 1fr;
-  }
-  .page {
-    --page-gutter: 10px;
-    padding-block: 10px;
   }
 }
 @media (max-width: 480px) {
@@ -259,8 +134,7 @@
     gap: 10px;
     scrollbar-width: none;
   }
-  .primary button,
-  .secondary button {
+  .primary button {
     font-size: 14px;
   }
 }

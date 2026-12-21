@@ -1,0 +1,174 @@
+.primary,
+.secondary,
+.strip,
+.tabs,
+.tabs button,
+.arrow {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.primary {
+  grid-area: primary;
+}
+.secondary {
+  grid-area: secondary;
+  border-block-start: 1px solid var(--app-divider);
+  padding-block-start: 8px;
+}
+.label {
+  flex: none;
+  margin-inline-end: 16px;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+.strip {
+  flex: 1;
+}
+.track {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+}
+.track::-webkit-scrollbar {
+  display: none;
+}
+.tabs {
+  width: max-content;
+  gap: 14px;
+}
+.secondary .tabs {
+  gap: 3px;
+}
+.strip button {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  color: var(--app-text-secondary);
+  white-space: nowrap;
+  background: none;
+  outline-offset: -2px;
+  transition:
+    color 140ms,
+    background-color 140ms;
+}
+.tabs button {
+  justify-content: center;
+  gap: 5px;
+  position: relative;
+  font-size: 15px;
+  padding-inline: 6px;
+  height: 44px;
+}
+.tabs b {
+  min-width: 19px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--app-table-header);
+  color: var(--app-text-secondary);
+  font-size: 12px;
+  line-height: 19px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.tabs button[aria-pressed='true'],
+.strip button:not(:disabled):hover {
+  color: var(--app-primary);
+}
+.tabs button[aria-pressed='true'] {
+  font-weight: 600;
+}
+.primary .tabs button[aria-pressed='true']::after {
+  position: absolute;
+  content: '';
+  inset: auto 4px 0;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+}
+.primary .tabs button[aria-pressed='true'] b {
+  color: var(--app-primary);
+  background: var(--app-accent-bg);
+}
+.secondary .tabs button {
+  font-size: 13px;
+  height: 30px;
+  padding-inline: 8px;
+  border-radius: 6px;
+}
+.secondary .tabs button:hover {
+  background: var(--app-row-hover);
+}
+.secondary .tabs button[aria-pressed='true'] {
+  background: var(--app-accent-bg);
+}
+.secondary .tabs b {
+  background: none;
+  min-width: 0;
+  padding: 0;
+  color: inherit;
+}
+.secondary .tabs small {
+  font-size: 11px;
+  opacity: 0.85;
+  margin-inline-start: 1px;
+}
+.arrow {
+  justify-content: center;
+  width: 24px;
+  height: 32px;
+  flex: none;
+}
+.arrow:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+@container (max-width: 1220px) {
+  .secondary .tabs {
+    gap: 1px;
+  }
+  .secondary .tabs button {
+    padding-inline: 6px;
+  }
+}
+@container (max-width: 1150px) {
+  .tabs {
+    gap: 6px;
+  }
+  .tabs button {
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+  .secondary .tabs button {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .label {
+    margin-inline-end: 10px;
+  }
+}
+@container (max-width: 1098px) {
+  .label {
+    display: none;
+  }
+}
+@container (max-width: 720px) {
+  .secondary {
+    padding-block-start: 4px;
+  }
+  .tabs button {
+    height: 40px;
+  }
+  .secondary .tabs button {
+    height: 36px;
+    font-size: 14px;
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip button {
+    transition: none;
+  }
+}

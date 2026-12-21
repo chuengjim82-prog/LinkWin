@@ -1,10 +1,12 @@
 import PageDrawer from '@shared/components/PageDrawer'
-import useLanguage from '@shared/i18n/useLanguage'
+import useSeaText from './useSeaText'
 import { useState, type ReactNode } from 'react'
-import { Button, Descriptions, Empty, Space, Table, Tabs, Tag, message } from 'antd'
+import { Alert, Button, Descriptions, Empty, Space, Table, Tabs, Tag, message } from 'antd'
+import { isSeaRow } from '@/types/seaOrder'
 import OrderAttachments from './OrderAttachments'
 import {
   actions,
+  canEditOrder,
   needsAudit,
   boxActions,
   format,
@@ -56,8 +58,9 @@ function printReceipt(d: Detail, b: Row, o: Options) {
 
 function diff(r: Row) {
   try {
-    const before = JSON.parse(String(r.BeforeJson)) || {}
-    const after = JSON.parse(String(r.AfterJson)) || {}
+    const before: unknown = JSON.parse(String(r.BeforeJson))
+    const after: unknown = JSON.parse(String(r.AfterJson))
+    if (!isSeaRow(before) || !isSeaRow(after)) return '无变更快照'
     return (
       <div>
         {Object.keys(after)
@@ -79,6 +82,8 @@ export default function DetailDrawer({
   edit,
   close,
   hidden,
+  syncState,
+  onRetry,
   onRefresh,
   focus
 }: {
@@ -87,15 +92,17 @@ export default function DetailDrawer({
   edit: (v: Edit) => void
   close: () => void
   hidden: boolean
+  syncState?: 'loading' | 'failed'
+  onRetry: () => void
   onRefresh: () => Promise<void>
   focus?: number
 }) {
-  const { ui } = useLanguage()
+  const { ui, tr } = useSeaText()
   const [savingFile, setSavingFile] = useState(false)
   const h = d.header
   const stage = Number(h.Status1)
   const status = Number(h.Statusi)
-  const open = [10, 40].includes(status) || (status === 30 && stage === 0)
+  const open = canEditOrder(h.Statusi, h.Status1)
   const active = status === 30 && [30, 40, 50].includes(stage)
   const [tab, setTab] = useState(
     focus || active
@@ -270,8 +277,7 @@ export default function DetailDrawer({
           {table(
             boxRows,
             'ContainerNo ContainerStatus SizeType SealNo ReleasedAt SignedTime LastReturnDay ReturnedTime CloseReason',
-            (r) => {
-              const b = boxRows.find((x) => x.Id === r.Id)!
+            (b) => {
               const ops = boxActions(d, b)
               return (
                 <>
@@ -377,7 +383,7 @@ export default function DetailDrawer({
         d.events,
         'OccurredAt EventCode ContainerId CreatorNic FromStatus ToStatus Remark',
         undefined,
-        diff
+        d.events.some((event) => event.BeforeJson && event.AfterJson) ? diff : undefined
       )
     }
   ]
@@ -390,10 +396,13 @@ export default function DetailDrawer({
       title={
         <Space wrap>
           {h.OrderNo}
-          <Tag color={statusDef(o, 'OrderStatus', status)?.DisColor}>
-            {statusName(o, 'OrderStatus', status)}
-          </Tag>
-          {status === 30 && [20, 30, 40].includes(stage) && (
+          {syncState === 'loading' && <span role="status">{ui('Message.Loading')}</span>}
+          {!syncState && (
+            <Tag color={statusDef(o, 'OrderStatus', status, h.ServTypeId)?.DisColor}>
+              {statusName(o, 'OrderStatus', status, h.ServTypeId)}
+            </Tag>
+          )}
+          {!syncState && status === 30 && [20, 30, 40].includes(stage) && (
             <Tag color={statusDef(o, 'OrderStage', stage, h.ServTypeId)?.DisColor}>
               {statusName(o, 'OrderStage', stage, h.ServTypeId)}
             </Tag>
@@ -401,26 +410,50 @@ export default function DetailDrawer({
         </Space>
       }
     >
-      <div className={styles.summary}>
-        <Space wrap>
-          <strong>{h.CustomerName}</strong>
-          {h.ServTypeName && <>{h.ServTypeName} · </>}
-          {h.ServName} · {isDelivery(d) ? '清关派送' : '仅清关'} 提单{' '}
-          {d.bill?.WaybillNo || '待录入'}
-        </Space>
-        <Space wrap>
-          {orderActions(d, o.canApprove).map((a, i) =>
-            button(a, a === 'edit' ? h : undefined, undefined, undefined, i === 0)
+      {syncState === 'failed' && (
+        <Alert
+          type="warning"
+          showIcon
+          title={tr(
+            'DetailSyncFailed',
+            '操作已保存，订单详情刷新失败。请重新读取后再操作。',
+            'Saved. Reload the latest order details before continuing.',
+            'تم الحفظ. أعد تحميل تفاصيل الطلب لمتابعة العمل.'
           )}
-        </Space>
+          action={
+            <Button onClick={onRetry}>
+              {tr('ReloadDetail', '重新读取', 'Reload', 'إعادة التحميل')}
+            </Button>
+          }
+        />
+      )}
+      <div
+        hidden={syncState === 'failed'}
+        inert={syncState === 'loading'}
+        aria-hidden={syncState === 'loading'}
+        className={styles.detailBody}
+      >
+        <div className={styles.summary}>
+          <Space wrap>
+            <strong>{h.CustomerName}</strong>
+            {h.ServTypeName && <>{h.ServTypeName} · </>}
+            {h.ServName} · {isDelivery(d) ? '清关派送' : '仅清关'} 提单{' '}
+            {d.bill?.WaybillNo || '待录入'}
+          </Space>
+          <Space wrap>
+            {orderActions(d, o.canApprove).map((a, i) =>
+              button(a, a === 'edit' ? h : undefined, undefined, undefined, i === 0)
+            )}
+          </Space>
+        </div>
+        <Tabs
+          activeKey={tab}
+          onChange={(key) => {
+            if (!savingFile) setTab(key)
+          }}
+          items={sections}
+        />
       </div>
-      <Tabs
-        activeKey={tab}
-        onChange={(key) => {
-          if (!savingFile) setTab(key)
-        }}
-        items={sections}
-      />
     </PageDrawer>
   )
 }

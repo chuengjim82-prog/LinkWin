@@ -66,26 +66,29 @@ test('旧接口缺少状态时支持重试，待办跟随服务组成和子类',
   const secondary = page.getByRole('group', { name: '二级状态' })
   const tasks = secondary.getByRole('button')
   await expect(primary.getByRole('button')).toHaveText(['全部1', '待确认1', '执行中'])
-  await expect(tasks).toHaveText(['全部1', '清关中', '待提柜', '出派中', '已还柜'])
+  await expect(tasks).toHaveText(['全部1单', '清关中', '待提柜', '出派中', '已还柜'])
   await primary.getByText('待确认').click()
-  await expect(tasks).toHaveText(['全部1'])
+  await expect(tasks).toHaveText(['全部1单'])
   await primary.getByText('全部').click()
   await secondary.getByText('清关中').click()
   await expect.poll(() => query).toMatchObject({ scope: 'order', code: 30 })
   await secondary.getByText('待提柜').click()
   await expect.poll(() => query).toMatchObject({ scope: 'container', code: 30 })
+  if (page.viewportSize().width < 768) {
+    await page.getByRole('button', { name: '展开筛选' }).click()
+  }
   async function filter(key, name) {
     await page.locator('main form .ant-select').nth(key).click()
     await page.locator('.ant-select-item-option-content:visible').filter({ hasText: name }).click()
     await page.locator('[data-action=query]').click()
   }
   await filter(3, '仅清关')
-  await expect(tasks).toHaveText(['全部1', '清关中', '待提柜'])
+  await expect(tasks).toHaveText(['全部1单', '清关中', '待提柜'])
   await expect.poll(() => query.scope).toBe('all')
   await filter(3, '清关派送')
-  await expect(tasks).toHaveText(['全部1', '清关中', '待提柜', '出派中', '已还柜'])
+  await expect(tasks).toHaveText(['全部1单', '清关中', '待提柜', '出派中', '已还柜'])
   await filter(2, '散装船')
-  await expect(tasks).toHaveText(['全部1', '清关中'])
+  await expect(tasks).toHaveText(['全部1单', '清关中'])
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async ({ page }) => {
@@ -230,15 +233,26 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   })
   await page.goto('/sea-orders')
   await expect(page.getByText('2 / 3')).toBeVisible()
-  await expect(page.getByRole('columnheader').first()).toHaveText('ID')
-  await expect(page.locator('main tr[data-row-key="6"] td').first()).toHaveText('6')
-  const panel = await page.getByRole('region', { name: '海运订单查询' }).boundingBox()
-  const grid = await page.locator('main .ant-table-container').boundingBox()
-  expect(grid.x).toBeCloseTo(panel.x, 0)
-  expect(grid.width).toBeCloseTo(panel.width, 0)
-  const pagination = await page.locator('main .ant-table-pagination').boundingBox()
-  expect(pagination.x).toBeGreaterThan(grid.x)
-  expect(pagination.x + pagination.width).toBeLessThan(grid.x + grid.width)
+  const mobile = page.viewportSize().width < 768
+  const list = page.locator(mobile ? 'main article[data-row-key="6"]' : 'main .ant-table-container')
+  await expect(list).toBeVisible()
+  if (mobile) {
+    await expect(page.getByRole('table')).toHaveCount(0)
+    await expect(list.getByText('HY001')).toBeVisible()
+    await expect(list.getByText('测试客户')).toBeVisible()
+    await list.getByText('更多').click()
+    await expect(list.getByText('待还柜')).toBeVisible()
+  } else {
+    await expect(page.getByRole('columnheader').first()).toHaveText('ID')
+    await expect(page.locator('main tr[data-row-key="6"] td').first()).toHaveText('6')
+    const panel = await page.getByRole('region', { name: '海运订单查询' }).boundingBox()
+    const grid = await list.boundingBox()
+    expect(grid.x).toBeCloseTo(panel.x - 12, 0)
+    expect(grid.width).toBeCloseTo(panel.width + 24, 0)
+    const pagination = await page.locator('main .ant-pagination').boundingBox()
+    expect(pagination.x).toBeGreaterThan(grid.x)
+    expect(pagination.x + pagination.width).toBeLessThan(grid.x + grid.width)
+  }
   const initialSearches = searches
   await page.getByRole('button', { name: '新增海运订单' }).click()
   await expect(page).toHaveURL(/\/sea-orders\/new$/)
@@ -251,7 +265,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   )
   expect(new Set(rows).size).toBe(6)
   await expect(drawer.getByText('提单信息')).toHaveCount(0)
-  await expect(page.locator('main .ant-table-container').first()).toBeVisible()
+  await expect(list).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/\/sea-orders$/)
   await expect(page.getByText('2 / 3')).toBeVisible()
@@ -309,40 +323,36 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   if (page.viewportSize().width >= 1200) {
     const primary = page.getByRole('group', { name: '一级状态' })
     const search = page.locator('main form').first()
-    await page.setViewportSize({ width: 1271, height: 900 })
-    await expect(search).toHaveCSS('margin-top', '14px')
-    const upper = await primary.boundingBox()
-    const lower = await secondary.boundingBox()
-    expect(lower.y - upper.y - upper.height).toBeCloseTo(8, 0)
-    expect(lower.x).toBeCloseTo(upper.x, 0)
-    expect(lower.width).toBeCloseTo(upper.width, 0)
-    await page.setViewportSize({ width: 1920, height: 900 })
-    await expect(search).toHaveCSS('margin-top', '12px')
-    const left = await primary.boundingBox()
-    const right = await secondary.boundingBox()
-    expect((await search.boundingBox()).y - right.y - right.height).toBeCloseTo(8 + 1 + 12, 0)
-    expect(right.x).toBeGreaterThanOrEqual(left.x + left.width)
-    expect(right.y).toBeLessThan(left.y + left.height)
-    await page.setViewportSize({ width: 2560, height: 900 })
-    expect((await primary.boundingBox()).width).toBeCloseTo(left.width, -1)
-    expect((await secondary.boundingBox()).width).toBeGreaterThan(right.width + 630)
+    const beforeResize = searches
+    for (const width of [1271, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 900 })
+      const upper = await primary.boundingBox()
+      const lower = await secondary.boundingBox()
+      const fields = await search.boundingBox()
+      const add = await page.getByRole('button', { name: '新增海运订单' }).boundingBox()
+      expect(upper.y + upper.height).toBeLessThanOrEqual(lower.y)
+      expect(lower.y + lower.height).toBeLessThanOrEqual(fields.y)
+      expect(add.x).toBeGreaterThanOrEqual(upper.x + upper.width)
+      expect(add.y).toBeLessThan(upper.y + upper.height)
+      expect(fields.y + fields.height).toBeLessThan(210)
+    }
+    expect(searches).toBe(beforeResize)
   }
   const tabs = secondary.getByRole('button')
   const firstTab = await tabs.first().boundingBox()
   const lastTab = await tabs.last().boundingBox()
   expect(lastTab.y).toBeCloseTo(firstTab.y, 0)
-  const strip = await secondary.boundingBox()
-  expect(lastTab.x + lastTab.width).toBeGreaterThanOrEqual(strip.x + strip.width - 1)
+  if (!mobile) await expect(tabs.last()).toBeInViewport({ ratio: 1 })
   await expect(secondary.getByRole('button')).toHaveText([
-    '全部1',
+    '全部1单',
     '待确认',
     '待审核',
     '待申报',
     '清关中',
-    '查验中1',
+    '查验中1柜',
     '待提柜',
     '暂存中',
-    '出派中1',
+    '出派中1柜',
     '已完成',
     '已签收',
     '已还柜',
@@ -369,7 +379,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   await page.getByRole('button', { name: /执行中/ }).click()
   await expect(page.getByText('2 / 3')).toBeVisible()
   expect(query.scope).toBe('all')
-  await page.getByRole('button', { name: /^出派中\s*1$/ }).click()
+  await secondary.getByText('出派中').click()
   await expect(page.getByText('BOX-3')).toBeVisible()
   expect(query).toMatchObject({ scope: 'container', code: 60, status: 30 })
   await page.getByText('处理此柜').click()
@@ -448,9 +458,13 @@ for (const [langCode, language, all, inProgress, inspection] of [
     await page.goto('/sea-orders')
     const groups = page.locator('main [role=group]')
     await expect(groups.first().getByRole('button')).toHaveText([all + '1', inProgress + '1'])
-    await expect(page.locator('main td').getByText(inProgress, { exact: true })).toBeVisible()
+    await expect(
+      page.locator('main [data-row-key]').getByText(inProgress, { exact: true })
+    ).toBeVisible()
     await expect(groups.nth(1).getByRole('button')).toHaveText([all + '1', inspection + '1'])
     await groups.nth(1).getByText(inspection).click()
-    await expect(page.locator('main td').getByText(inspection, { exact: true })).toBeVisible()
+    await expect(
+      page.locator('main [data-row-key]').getByText(inspection, { exact: true })
+    ).toBeVisible()
   })
 }

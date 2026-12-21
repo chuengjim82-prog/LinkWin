@@ -104,7 +104,8 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
       .locator('input[type=file]')
       .setInputFiles({ name: 'proof.txt', mimeType: 'text/plain', buffer: Buffer.from('test') })
     await modal.getByRole('button', { name: '开始上传' }).click()
-    await expect(page.getByText('proof.txt', { exact: true })).toHaveCount(i + 1)
+    await expect(modal).toBeHidden()
+    await expect(page.getByRole('button', { name: 'proof.txt', exact: true })).toHaveCount(i + 1)
     await expect(page.getByRole('tab', { name: '资料 ' + (i + 1) + '/' + (i + 1) })).toBeVisible()
     expect(commands[i]).toMatchObject({
       action: 'file',
