@@ -7,11 +7,28 @@
 @media (min-width: 768px) {
   .layout {
     display: grid;
+    min-height: 0;
     grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
     grid-template-rows: minmax(0, 1fr);
   }
   .layout > .tree {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     border-inline-end: 1px solid var(--app-divider);
+  }
+  .treeFilters {
+    flex: none;
+  }
+  .treeNodes {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .layout > section {
+    min-height: 0;
+    overflow: auto;
   }
   .tree :global(.ant-tree .ant-tree-indent-unit) {
     width: 16px;
@@ -21,11 +38,20 @@
     padding-inline: 0;
   }
 }
+.moduleDrawerBody:global(.ant-drawer-body) {
+  padding: 0;
+}
 .tree {
   min-width: 0;
+  padding: 0 12px 12px;
   background: var(--app-surface);
+}
+.treeFilters {
+  margin-inline: -12px;
+  gap: 7px;
   padding: 12px;
-  overflow: auto;
+  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
+  border-bottom: 1px solid var(--app-divider);
 }
 .tree :global(.ant-tree) {
   margin-top: 12px;
@@ -89,7 +115,9 @@
 @media (max-width: 767px) {
   .tree {
     width: 100%;
-    padding: 0;
+  }
+  .treeFilters {
+    gap: 10px;
   }
   .filters {
     gap: 4px;

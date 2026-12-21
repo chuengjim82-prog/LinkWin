@@ -7,7 +7,8 @@ import useFeeName from '@/components/useFeeName'
 import local from './index.module.css'
 
 type Props = {
-  options: (Choice & { scopeLabel?: string })[] | undefined
+  compact?: boolean
+  options: (Choice & { scopeLabel?: string; serviceLabel?: string })[] | undefined
   confirmText?: string
   emptyText?: string
   baseId: number
@@ -26,6 +27,7 @@ type Props = {
 }
 
 export default function FeePicker({
+  compact = false,
   options,
   selected,
   onChange,
@@ -159,7 +161,11 @@ export default function FeePicker({
                   onChange={(e) => setKeyword(e.target.value)}
                   onPressEnter={(e) => e.preventDefault()}
                 />
-                <div role="group" aria-label="可选费用项目" className={local.choices}>
+                <div
+                  role="group"
+                  aria-label="可选费用项目"
+                  className={compact ? local.choices + ' ' + local.compact : local.choices}
+                >
                   {visible.map((fee) => {
                     const unit = feeName({
                       id: fee.id,
@@ -178,6 +184,7 @@ export default function FeePicker({
                             #{fee.id}
                             {unit && ' · ' + unit}
                             {fee.scopeLabel && ' · ' + fee.scopeLabel}
+                            {fee.serviceLabel && ' · 基础服务：' + fee.serviceLabel}
                           </small>
                         </span>
                         {fee.isSale && <Tag color="blue">销售</Tag>}

@@ -38,17 +38,22 @@ export default function BjFeePicker({ scope, products, saving, onConfirm, onCanc
           '#' + row.servItemId
         : '未指定'
     }))
-  const visible =
-    rows &&
-    uniqueQuoteFees(
-      service === 'all' ? rows : rows.filter((row) => String(row.servItemId) === service),
-      scope.typeId
-    )
+  const filtered =
+    service === 'all' ? rows : rows?.filter((row) => String(row.servItemId) === service)
+  const visible = filtered && uniqueQuoteFees(filtered, scope.typeId)
+  const labels = new Map(tabs.map((tab) => [tab.key, tab.label]))
+  const feeServices = new Map<number, Set<string>>()
+  for (const row of filtered ?? []) {
+    const names = feeServices.get(row.feeItemId) ?? new Set<string>()
+    names.add(labels.get(String(row.servItemId)) ?? '未指定')
+    feeServices.set(row.feeItemId, names)
+  }
   const checked = new Set(ids)
   const chosen = options.filter((item) => checked.has(item.value))
   const invalid = chosen.find((item) => !item.unit.trim() || item.unit.length > 50)
   return (
     <FeePicker
+      compact
       title="选择费用项目"
       baseId={scope.typeId}
       options={visible?.map((row) => ({
@@ -60,7 +65,8 @@ export default function BjFeePicker({ scope, products, saving, onConfirm, onCanc
         isActived: !!row.feeItemIsActived,
         isBuy: row.isBuy,
         isSale: row.isSale,
-        scopeLabel: row.servTypeId ? '当前子类' : '通用'
+        scopeLabel: row.servTypeId ? '当前子类' : '通用',
+        serviceLabel: [...(feeServices.get(row.feeItemId) ?? [])].join('、')
       }))}
       selected={ids}
       onChange={setIds}
