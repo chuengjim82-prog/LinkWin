@@ -1,5 +1,5 @@
 import type { IntegerInputValue } from '../formValues'
-import { CrudMenuType, isCrudMenuType } from '@/types/auth'
+import { AppsMenuType, isAppsMenuType } from '@/types/auth'
 import { FormValueError } from '../formValues'
 import { nullableNumber, requiredNumber } from '../formValues'
 import type {
@@ -18,9 +18,9 @@ import type {
   CrudItemDto,
   CrudItemCreateDto,
   CrudItemUpdateDto,
-  CrudMenuDto,
-  CrudMenuCreateDto,
-  CrudMenuUpdateDto,
+  AppsMenuDto,
+  AppsMenuCreateDto,
+  AppsMenuUpdateDto,
   CrudRoleDto,
   CrudRoleCreateDto,
   CrudRoleUpdateDto,
@@ -267,13 +267,13 @@ export function crudItemToUpdate(values: CrudItemForm): CrudItemUpdateDto {
   }
 }
 
-export interface CrudMenuForm {
+export interface AppsMenuForm {
   appsId: number | null
-  crudId: number | null
+  crudInfoId: number | null
   parentId: number | null | undefined
   menuCode: string
   menuName: string
-  menuType: CrudMenuType | undefined
+  menuType: AppsMenuType | undefined
   iconName: string
   routePath: string
   redirect: string
@@ -284,19 +284,19 @@ export interface CrudMenuForm {
   remark: string
 }
 
-export function crudMenuToForm(row?: CrudMenuDto): CrudMenuForm {
+export function appsMenuToForm(row?: AppsMenuDto): AppsMenuForm {
   return {
     appsId: row?.appsId ?? null,
-    crudId: row?.crudId ?? null,
+    crudInfoId: row?.crudInfoId ?? null,
     parentId: row?.parentId ?? 0,
     menuCode: row?.menuCode ?? '',
     menuName: row?.menuName ?? '',
     // 编辑非法历史值必须重选，不能按层级静默修复。
     menuType: row
-      ? isCrudMenuType(row.menuType)
+      ? isAppsMenuType(row.menuType)
         ? row.menuType
         : undefined
-      : CrudMenuType.Directory,
+      : AppsMenuType.Directory,
     iconName: row?.iconName ?? '',
     routePath: row?.routePath ?? '',
     redirect: row?.redirect ?? '',
@@ -308,23 +308,23 @@ export function crudMenuToForm(row?: CrudMenuDto): CrudMenuForm {
   }
 }
 
-export function crudMenuDefaultForParent(parentId: number): CrudMenuType {
-  return parentId === 0 ? CrudMenuType.Directory : CrudMenuType.Menu
+export function appsMenuDefaultForParent(parentId: number): AppsMenuType {
+  return parentId === 0 ? AppsMenuType.Directory : AppsMenuType.Menu
 }
 
-function requiredCrudMenuType(value: unknown): CrudMenuType {
-  if (!isCrudMenuType(value)) throw new FormValueError('请选择菜单类型')
+function requiredAppsMenuType(value: unknown): AppsMenuType {
+  if (!isAppsMenuType(value)) throw new FormValueError('请选择菜单类型')
   return value
 }
 
-export function crudMenuToCreate(values: CrudMenuForm): CrudMenuCreateDto {
+export function appsMenuToCreate(values: AppsMenuForm): AppsMenuCreateDto {
   return {
     appsId: nullableNumber(values.appsId, '应用'),
-    crudId: nullableNumber(values.crudId, '所属功能'),
+    crudInfoId: nullableNumber(values.crudInfoId, '所属功能'),
     parentId: requiredNumber(values.parentId, '上级'),
     menuCode: values.menuCode,
     menuName: values.menuName,
-    menuType: requiredCrudMenuType(values.menuType),
+    menuType: requiredAppsMenuType(values.menuType),
     iconName: values.iconName,
     routePath: values.routePath,
     redirect: values.redirect,
@@ -336,14 +336,14 @@ export function crudMenuToCreate(values: CrudMenuForm): CrudMenuCreateDto {
   }
 }
 
-export function crudMenuToUpdate(values: CrudMenuForm): CrudMenuUpdateDto {
+export function appsMenuToUpdate(values: AppsMenuForm): AppsMenuUpdateDto {
   return {
     appsId: nullableNumber(values.appsId, '应用'),
-    crudId: nullableNumber(values.crudId, '所属功能'),
+    crudInfoId: nullableNumber(values.crudInfoId, '所属功能'),
     parentId: requiredNumber(values.parentId, '上级'),
     menuCode: values.menuCode,
     menuName: values.menuName,
-    menuType: requiredCrudMenuType(values.menuType),
+    menuType: requiredAppsMenuType(values.menuType),
     iconName: values.iconName,
     routePath: values.routePath,
     redirect: values.redirect,

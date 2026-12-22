@@ -8,7 +8,7 @@ BEGIN TRY
     THROW 51000,N'参数表已有数据，请先确定原记录编码和所属应用',1;
  DECLARE @base int=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BASE' AND IsDeleted=0),
          @bz int=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BZSS' AND IsDeleted=0);
- DECLARE @parent int=(SELECT Id FROM dbo.tb_Auth_CrudMenu WHERE AppsId=@base AND MenuCode='settings' AND IsDeleted=0);
+ DECLARE @parent int=(SELECT Id FROM dbo.tb_Auth_AppsMenu WHERE AppsId=@base AND MenuCode='settings' AND IsDeleted=0);
  IF @parent IS NULL OR @bz IS NULL OR OBJECT_ID('dbo.tb_Basc_Parameter') IS NOT NULL
     THROW 51001,N'请核对应用、菜单和目标表',1;
  CREATE TABLE dbo.tb_Basc_Parameter(
@@ -25,13 +25,13 @@ BEGIN TRY
  );
  CREATE UNIQUE INDEX UX_Parameter_AppsCode ON dbo.tb_Basc_Parameter(AppsId,ParamCode) WHERE IsDeleted=0;
  CREATE INDEX IX_Parameter_List ON dbo.tb_Basc_Parameter(IsDeleted,SortIndex,Id);
- UPDATE dbo.tb_Auth_CrudMenu SET AppsId=@base,ParentId=@parent,MenuCode='settings.parameters',
+ UPDATE dbo.tb_Auth_AppsMenu SET AppsId=@base,ParentId=@parent,MenuCode='settings.parameters',
     RoutePath='/basc/parameters',SortIndex=30
  WHERE AppsId=@bz AND MenuCode='bzss.parameters' AND IsDeleted=0;
  IF @@ROWCOUNT<>1 THROW 51002,N'系统参数菜单异常',1;
- UPDATE m SET IsHided=1 FROM dbo.tb_Auth_CrudMenu m
+ UPDATE m SET IsHided=1 FROM dbo.tb_Auth_AppsMenu m
  WHERE m.AppsId=@bz AND m.MenuCode='bzss.settings' AND m.IsDeleted=0
-   AND NOT EXISTS(SELECT 1 FROM dbo.tb_Auth_CrudMenu c WHERE c.ParentId=m.Id AND c.IsDeleted=0);
+   AND NOT EXISTS(SELECT 1 FROM dbo.tb_Auth_AppsMenu c WHERE c.ParentId=m.Id AND c.IsDeleted=0);
  EXEC LinkWinBzss.sys.sp_rename 'dbo.tb_Basc_Parameter','archive_Basc_Parameter','OBJECT';
  COMMIT TRANSACTION;
 END TRY

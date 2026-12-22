@@ -5,19 +5,19 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Base.Auth;
 
-public partial class CrudMenuRepository : RepositoryBase<CrudMenu, int>, ICrudMenuRepository
+public partial class AppsMenuRepository : RepositoryBase<AppsMenu, int>, IAppsMenuRepository
 {
-    public CrudMenuRepository(
+    public AppsMenuRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<CrudMenu?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<int> InsertAsync(CrudMenu entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(CrudMenu entity, CrudMenu? before = null) => UpdateEntityAsync(entity, before);
+    public Task<AppsMenu?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<int> InsertAsync(AppsMenu entity) => InsertEntityAsync(entity);
+    public Task<int> UpdateAsync(AppsMenu entity, AppsMenu? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
-    public async Task<(long total, List<CrudMenu> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
+    public async Task<(long total, List<AppsMenu> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         var kw = KeywordQueryExtensions.Normalize(keyword);

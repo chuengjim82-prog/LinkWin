@@ -33,7 +33,7 @@
 | tb_Auth_BaseRole | Id | 0 | — | bigint | int | 4 | 0 |
 | tb_Auth_CrudInfo | Id | 0 | — | bigint | int | 4 | 3 |
 | tb_Auth_CrudItem | Id | 0 | — | bigint | int | 5 | 1 |
-| tb_Auth_CrudMenu | Id | 81 | 91 | bigint | int | 5 | 1 |
+| tb_Auth_AppsMenu | Id | 81 | 91 | bigint | int | 5 | 1 |
 | tb_Auth_CrudRole | Id | 0 | — | bigint | int | 5 | 3 |
 | tb_Auth_CrudRoleCrud | Id | 0 | — | bigint | int | 4 | 0 |
 | tb_Auth_CrudRoleUser | Id | 0 | — | bigint | int | 4 | 0 |

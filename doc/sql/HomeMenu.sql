@@ -12,21 +12,21 @@ SET @app=@base;
 WHILE @app IS NOT NULL
 BEGIN
     SET @code=CASE WHEN @app=@base THEN 'home' ELSE 'bzss.home' END;
-    IF NOT EXISTS (SELECT 1 FROM dbo.tb_Auth_CrudMenu WITH(UPDLOCK,HOLDLOCK)
+    IF NOT EXISTS (SELECT 1 FROM dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK)
         WHERE AppsId=@app AND IsDeleted=0 AND (RoutePath='/home' OR MenuCode=@code OR MenuName=N'首页'))
     BEGIN
         SET @gap=1;
-        WHILE EXISTS (SELECT 1 FROM dbo.tb_Auth_CrudMenu WITH(UPDLOCK,HOLDLOCK)
+        WHILE EXISTS (SELECT 1 FROM dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK)
             WHERE AppsId=@app AND ParentId=0 AND IsDeleted=0 AND SortIndex=@gap)
             SET @gap+=1;
-        UPDATE dbo.tb_Auth_CrudMenu SET SortIndex=SortIndex+1
+        UPDATE dbo.tb_Auth_AppsMenu SET SortIndex=SortIndex+1
         WHERE AppsId=@app AND ParentId=0 AND IsDeleted=0 AND SortIndex>=1 AND SortIndex<@gap;
-        INSERT dbo.tb_Auth_CrudMenu
+        INSERT dbo.tb_Auth_AppsMenu
             (AppsId,ParentId,MenuCode,MenuName,MenuType,IconName,RoutePath,SortIndex,
              OpenType,IsHided,AllowAny,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES (@app,0,@code,N'首页','menu','HomeOutlined','/home',1,0,0,1,0,0,'seed',SYSUTCDATETIME());
     END;
-    IF NOT EXISTS (SELECT 1 FROM dbo.tb_Auth_CrudMenu WHERE AppsId=@app AND IsDeleted=0
+    IF NOT EXISTS (SELECT 1 FROM dbo.tb_Auth_AppsMenu WHERE AppsId=@app AND IsDeleted=0
         AND ParentId=0 AND MenuType='menu' AND RoutePath='/home' AND MenuName=N'首页' AND SortIndex=1 AND IsHided=0)
         THROW 51002,'Conflicting home menu',1;
     SET @app=CASE WHEN @app=@base THEN @bzss END;

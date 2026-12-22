@@ -246,19 +246,19 @@ export interface CrudItemQueryDto extends PagedQuery {
 }
 
 /** 菜单类型的接口代码，界面标签由展示层维护。 */
-export enum CrudMenuType {
+export enum AppsMenuType {
   Directory = 'dir',
   Menu = 'menu'
 }
 
-export function isCrudMenuType(value: unknown): value is CrudMenuType {
-  return value === CrudMenuType.Directory || value === CrudMenuType.Menu
+export function isAppsMenuType(value: unknown): value is AppsMenuType {
+  return value === AppsMenuType.Directory || value === AppsMenuType.Menu
 }
 
-export interface CrudMenuDto {
+export interface AppsMenuDto {
   id: number
   appsId: number | null
-  crudId: number | null
+  crudInfoId: number | null
   parentId: number
   menuCode: string
   menuName: string | null
@@ -283,13 +283,13 @@ export interface CrudMenuDto {
   deleteTime: string | null
 }
 
-export interface CrudMenuCreateDto {
+export interface AppsMenuCreateDto {
   appsId: number | null
-  crudId: number | null
+  crudInfoId: number | null
   parentId: number
   menuCode: string
   menuName: string | null
-  menuType: CrudMenuType
+  menuType: AppsMenuType
   iconName: string
   routePath: string | null
   redirect: string | null
@@ -300,13 +300,13 @@ export interface CrudMenuCreateDto {
   remark: string | null
 }
 
-export interface CrudMenuUpdateDto {
+export interface AppsMenuUpdateDto {
   appsId: number | null
-  crudId: number | null
+  crudInfoId: number | null
   parentId: number
   menuCode: string
   menuName: string | null
-  menuType: CrudMenuType
+  menuType: AppsMenuType
   iconName: string
   routePath: string | null
   redirect: string | null
@@ -317,7 +317,7 @@ export interface CrudMenuUpdateDto {
   remark: string | null
 }
 
-export interface CrudMenuQueryDto extends PagedQuery {
+export interface AppsMenuQueryDto extends PagedQuery {
   all?: boolean
 }
 

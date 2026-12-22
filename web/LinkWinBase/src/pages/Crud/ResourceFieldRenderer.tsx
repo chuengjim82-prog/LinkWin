@@ -9,7 +9,7 @@ import type { FieldDef } from '@/resources/types'
 import styles from './Crud.module.css'
 import CrudInfoSelect from './CrudInfoSelect'
 import CrudRelationSelect from './CrudRelationSelect'
-import { crudMenuTypeOptions } from './menuType'
+import { appsMenuTypeOptions } from './menuType'
 import { dateParts } from '@/resources/forms/codex'
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
@@ -37,7 +37,7 @@ export function renderControl<E, F>(
   if (field.formControl === 'menuType') {
     return (
       <Select
-        options={crudMenuTypeOptions}
+        options={appsMenuTypeOptions}
         showSearch={false}
         allowClear={false}
         placeholder="请选择菜单类型"

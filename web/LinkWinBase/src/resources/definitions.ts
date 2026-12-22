@@ -21,9 +21,9 @@ import type {
   CrudItemDto,
   CrudItemCreateDto,
   CrudItemUpdateDto,
-  CrudMenuDto,
-  CrudMenuCreateDto,
-  CrudMenuUpdateDto,
+  AppsMenuDto,
+  AppsMenuCreateDto,
+  AppsMenuUpdateDto,
   CrudRoleDto,
   CrudRoleCreateDto,
   CrudRoleUpdateDto,
@@ -353,17 +353,17 @@ export const crudItemResource = {
   ]
 } satisfies ResourceDef<CrudItemDto, authForms.CrudItemForm, CrudItemCreateDto, CrudItemUpdateDto>
 
-const crudMenuFields = fieldsFor<CrudMenuDto, authForms.CrudMenuForm>()
-export const crudMenuResource = {
-  path: '/auth/crud-menus',
+const appsMenuFields = fieldsFor<AppsMenuDto, authForms.AppsMenuForm>()
+export const appsMenuResource = {
+  path: '/auth/apps-menus',
   title: '菜单',
-  api: api.crudMenuApi,
+  api: api.appsMenuApi,
   queryApps: true,
-  relations: { crudId: (row) => row.crudId, appsId: (row) => row.appsId },
-  load: () => api.crudMenuApi.all(),
-  toForm: authForms.crudMenuToForm,
-  toCreate: authForms.crudMenuToCreate,
-  toUpdate: authForms.crudMenuToUpdate,
+  relations: { crudId: (row) => row.crudInfoId, appsId: (row) => row.appsId },
+  load: () => api.appsMenuApi.all(),
+  toForm: authForms.appsMenuToForm,
+  toCreate: authForms.appsMenuToCreate,
+  toUpdate: authForms.appsMenuToUpdate,
   tree: {
     nameField: 'menuName',
     searchFields: [
@@ -389,14 +389,14 @@ export const crudMenuResource = {
         ...values,
         parentId: parent.id,
         appsId: parent.appsId,
-        menuType: authForms.crudMenuDefaultForParent(parent.id)
+        menuType: authForms.appsMenuDefaultForParent(parent.id)
       }),
-      defaultFromParent: { field: 'menuType', value: authForms.crudMenuDefaultForParent }
+      defaultFromParent: { field: 'menuType', value: authForms.appsMenuDefaultForParent }
     }
   },
   fields: [
-    crudMenuFields.id,
-    crudMenuFields.form(
+    appsMenuFields.id,
+    appsMenuFields.form(
       'appsId',
       '应用',
       {
@@ -408,8 +408,8 @@ export const crudMenuResource = {
       },
       (row) => row.appsId
     ),
-    crudMenuFields.form(
-      'crudId',
+    appsMenuFields.form(
+      'crudInfoId',
       '功能',
       {
         kind: 'number',
@@ -418,72 +418,72 @@ export const crudMenuResource = {
         nullable: true,
         formControl: 'crudInfo'
       },
-      (row) => row.crudId
+      (row) => row.crudInfoId
     ),
-    crudMenuFields.form(
+    appsMenuFields.form(
       'parentId',
       '上级',
       { kind: 'number', numberKind: 'safeInteger', table: true },
       (row) => row.parentId
     ),
-    crudMenuFields.form(
+    appsMenuFields.form(
       'menuCode',
       '菜单编码',
       { kind: 'string', required: true, table: true },
       (row) => row.menuCode
     ),
-    crudMenuFields.form(
+    appsMenuFields.form(
       'menuName',
       '菜单名称',
       { kind: 'string', table: true },
       (row) => row.menuName
     ),
-    crudMenuFields.form(
+    appsMenuFields.form(
       'menuType',
       '菜单类型',
       { kind: 'string', required: true, table: true, formControl: 'menuType' },
       (row) => row.menuType
     ),
-    crudMenuFields.form(
+    appsMenuFields.form(
       'iconName',
       '图标',
       { kind: 'icon', required: true, table: true },
       (row) => row.iconName
     ),
-    crudMenuFields.form(
+    appsMenuFields.form(
       'routePath',
       '路由',
       { kind: 'string', table: true },
       (row) => row.routePath
     ),
-    crudMenuFields.form(
+    appsMenuFields.form(
       'redirect',
       '重定向',
       { kind: 'string', table: true },
       (row) => row.redirect
     ),
-    crudMenuFields.form(
+    appsMenuFields.form(
       'openType',
       '打开方式',
       { kind: 'bool', table: true, nullable: true },
       (row) => row.openType
     ),
-    crudMenuFields.form(
+    appsMenuFields.form(
       'sortIndex',
       '排序',
       { kind: 'number', numberKind: 'int32', table: true },
       (row) => row.sortIndex
     ),
-    crudMenuFields.form('isHided', '隐藏', { kind: 'bool', table: true }, (row) => row.isHided),
-    crudMenuFields.form(
+    appsMenuFields.form('isHided', '隐藏', { kind: 'bool', table: true }, (row) => row.isHided),
+    appsMenuFields.form(
       'allowAny',
       '匿名访问',
       { kind: 'bool', table: true },
       (row) => row.allowAny
     ),
-    crudMenuFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+    appsMenuFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
   ]
-} satisfies ResourceDef<CrudMenuDto, authForms.CrudMenuForm, CrudMenuCreateDto, CrudMenuUpdateDto>
+} satisfies ResourceDef<AppsMenuDto, authForms.AppsMenuForm, AppsMenuCreateDto, AppsMenuUpdateDto>
 
 const crudRoleFields = fieldsFor<CrudRoleDto, authForms.CrudRoleForm>()
 export const crudRoleResource = {

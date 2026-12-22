@@ -1,15 +1,15 @@
-import { CrudMenuType, isCrudMenuType } from '@/types/auth'
+import { AppsMenuType, isAppsMenuType } from '@/types/auth'
 
-const labels: Record<CrudMenuType, string> = {
-  [CrudMenuType.Directory]: '目录',
-  [CrudMenuType.Menu]: '菜单'
+const labels: Record<AppsMenuType, string> = {
+  [AppsMenuType.Directory]: '目录',
+  [AppsMenuType.Menu]: '菜单'
 }
 
-export const crudMenuTypeOptions = Object.values(CrudMenuType).map((value) => ({
+export const appsMenuTypeOptions = Object.values(AppsMenuType).map((value) => ({
   value,
   label: labels[value]
 }))
 
-export function crudMenuTypeLabel(value: unknown): string {
-  return isCrudMenuType(value) ? labels[value] : '未识别类型'
+export function appsMenuTypeLabel(value: unknown): string {
+  return isAppsMenuType(value) ? labels[value] : '未识别类型'
 }

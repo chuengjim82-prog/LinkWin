@@ -27,12 +27,14 @@ export const resources: ResourceRegistration[] = [
   bindResource(definitions.baseRoleResource),
   bindResource(definitions.crudInfoResource),
   bindResource(definitions.crudItemResource),
-  bindResource(definitions.crudMenuResource),
+  bindResource(definitions.appsMenuResource),
   bindResource(definitions.crudRoleResource),
   bindResource(definitions.crudRoleCrudResource),
   bindResource(definitions.crudRoleUserResource)
 ]
 
 export function findResource(pathname: string) {
-  return resources.find((item) => item.path === pathname)
+  // 已发布的菜单记录仍使用旧路径。保持原地址以匹配导航和面包屑。
+  const path = pathname === '/auth/crud-menus' ? definitions.appsMenuResource.path : pathname
+  return resources.find((item) => item.path === path)
 }

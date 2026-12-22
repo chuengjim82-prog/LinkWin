@@ -5,5 +5,5 @@ public static class TreeResourceRules
 {
     public static bool IsTree(TableInfo table) => table.DatabaseName == "LwBase"
         && table.Module == "Auth"
-        && table.TableName is "tb_Auth_CrudMenu" or "tb_Auth_CrudInfo";
+        && table.TableName is "tb_Auth_AppsMenu" or "tb_Auth_CrudInfo";
 }

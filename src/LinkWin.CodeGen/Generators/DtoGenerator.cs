@@ -96,7 +96,7 @@ public class DtoGenerator
             if (sortColumn?.IsNullable == true)
                 sb.AppendLine("    /// SortIndex 为空时按 0 排序。");
             sb.AppendLine("    /// 保留现有响应包装及 data.total/items；items 为平面数组，取全时 total 等于返回记录数。");
-            if (t.TableName == "tb_Auth_CrudMenu")
+            if (t.TableName == "tb_Auth_AppsMenu")
                 sb.AppendLine("    /// 菜单管理查询包含隐藏菜单，沿用原接口的授权与可见范围。");
             sb.AppendLine("    /// </remarks>");
             sb.AppendLine("    public bool All { get; set; }");

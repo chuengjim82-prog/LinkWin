@@ -6,10 +6,10 @@ namespace LinkWin.Serv.Base.Auth;
 
 public class MenuTreeService : IMenuTreeService
 {
-    private readonly ICrudMenuRepository _menuRepo;
+    private readonly IAppsMenuRepository _menuRepo;
     private readonly IAppsInfoRepository _appsRepo;
 
-    public MenuTreeService(ICrudMenuRepository menuRepo, IAppsInfoRepository appsRepo)
+    public MenuTreeService(IAppsMenuRepository menuRepo, IAppsInfoRepository appsRepo)
     {
         _menuRepo = menuRepo;
         _appsRepo = appsRepo;

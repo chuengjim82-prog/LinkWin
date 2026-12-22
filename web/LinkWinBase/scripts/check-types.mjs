@@ -27,15 +27,15 @@ const cases = [
   },
   {
     name: '菜单新增不能提交任意字符串',
-    code: "crudMenuApi.create({ ...menuCreate, menuType: 'page' })"
+    code: "appsMenuApi.create({ ...menuCreate, menuType: 'page' })"
   },
   {
     name: '菜单编辑不能提交空类型',
-    code: 'crudMenuApi.update(1, { ...menuCreate, menuType: undefined })'
+    code: 'appsMenuApi.update(1, { ...menuCreate, menuType: undefined })'
   },
   {
     name: '菜单表单不能传入非枚举值',
-    code: "const invalid: CrudMenuForm = { ...menuForm, menuType: 'other' }; void invalid"
+    code: "const invalid: AppsMenuForm = { ...menuForm, menuType: 'other' }; void invalid"
   },
 
   {
@@ -91,7 +91,7 @@ const cases = [
     name: '查询变量不能反向扩大非树资源的查询契约',
     code: 'withAll(userApi, allQuery)'
   },
-  { name: '全量查询不能配置为 false', code: 'withAll(crudMenuApi, { all: false })' },
+  { name: '全量查询不能配置为 false', code: 'withAll(appsMenuApi, { all: false })' },
   {
     name: '响应可空属性不等于可省略',
     code: 'const { remark, ...withoutRemark } = userRecord; void remark; const incomplete: UserDto = withoutRemark; void incomplete'
@@ -102,17 +102,17 @@ const prelude = `
 import { fieldsFor } from './resources/fields'
 import type { FieldDef } from './resources/types'
 import { withAll } from './api/crud'
-import { userApi, appsInfoApi, companyApi, crudMenuApi } from './api/entities'
+import { userApi, appsInfoApi, companyApi, appsMenuApi } from './api/entities'
 import { companyToCreate } from './resources/forms/bzss'
-import { CrudMenuType } from './types/auth'
-import type { UserDto, UserCreateDto, AppsInfoUpdateDto, AppsUserDto, CrudMenuCreateDto } from './types/auth'
+import { AppsMenuType } from './types/auth'
+import type { UserDto, UserCreateDto, AppsInfoUpdateDto, AppsUserDto, AppsMenuCreateDto } from './types/auth'
 import type { CompanyDto } from './types/bzss'
-import type { UserForm, AppsUserForm, CrudMenuForm } from './resources/forms/auth'
+import type { UserForm, AppsUserForm, AppsMenuForm } from './resources/forms/auth'
 import type { CompanyForm } from './resources/forms/bzss'
-declare const menuCreate: CrudMenuCreateDto
-declare const menuForm: CrudMenuForm
-crudMenuApi.create({ ...menuCreate, menuType: CrudMenuType.Directory })
-crudMenuApi.update(1, { ...menuCreate, menuType: CrudMenuType.Menu })
+declare const menuCreate: AppsMenuCreateDto
+declare const menuForm: AppsMenuForm
+appsMenuApi.create({ ...menuCreate, menuType: AppsMenuType.Directory })
+appsMenuApi.update(1, { ...menuCreate, menuType: AppsMenuType.Menu })
 declare const userCreate: UserCreateDto
 declare const userForm: UserForm
 declare const userRecord: UserDto
@@ -128,9 +128,9 @@ field.form('remark', '备注', { kind: 'textarea' }, row => row.remark)
 fieldsFor<CompanyDto, CompanyForm>().form('regDate', '注册日期', { kind: 'date' }, row => row.regDate)
 appsUserField.form('userId', '用户', { kind: 'number', numberKind: 'safeInteger', formControl: 'user' }, row => row.userId)
 const allQuery = { all: true } as const
-withAll(crudMenuApi, allQuery).all()
+withAll(appsMenuApi, allQuery).all()
 userApi.update(1, { ...userCreate, password: null })
-crudMenuApi.all()
+appsMenuApi.all()
 companyApi.create(companyToCreate(companyForm))
 companyApi.create(companyToCreate({ ...companyForm, countryId: '9007199254740991', statusI: '-1' }))
 `

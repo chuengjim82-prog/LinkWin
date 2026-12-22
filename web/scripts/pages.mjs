@@ -8,7 +8,7 @@ const legacy = {
     dirs: 'Crud Home Languages Login Logs Services Showcase',
     files: '',
     resources:
-      'user appsInfo appsUser baseRole crudInfo crudItem crudMenu crudRole crudRoleCrud crudRoleUser company country city currency',
+      'user appsInfo appsUser baseRole crudInfo crudItem appsMenu crudRole crudRoleCrud crudRoleUser company country city currency',
     reserved:
       'login home languages lang-texts logs/login logs/access logs/operation logs/exception logs/data-change dev/components dev/component-guide'
   },

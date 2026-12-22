@@ -5,7 +5,7 @@ namespace LinkWin.CodeGen.Generators;
 
 /// <summary>
 /// 为 CodeGen CRUD 的 Create/Update DTO 生成 FluentValidation 桩。
-/// 输出至目标 API 项目的 Validators/Generated/模块名/实体名Validators.g.cs，跳过 User、CrudMenu 等手写校验器。
+/// 输出至目标 API 项目的 Validators/Generated/模块名/实体名Validators.g.cs，跳过 User、AppsMenu 等手写校验器。
 /// </summary>
 public class ValidatorGenerator
 {
@@ -15,7 +15,7 @@ public class ValidatorGenerator
     static readonly HashSet<string> ManualValidatorEntities = new(StringComparer.OrdinalIgnoreCase)
     {
         "User",
-        "CrudMenu"
+        "AppsMenu"
     };
 
     public void Generate(TableInfo t, ScaffoldPlan plan)

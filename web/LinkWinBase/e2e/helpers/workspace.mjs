@@ -6,7 +6,7 @@ export const resourcePages = [
   ['/auth/apps-users', '应用用户'],
   ['/auth/crud-infos', '功能'],
   ['/auth/crud-items', '功能接口'],
-  ['/auth/crud-menus', '菜单'],
+  ['/auth/apps-menus', '菜单'],
   ['/auth/crud-roles', '功能角色'],
   ['/auth/crud-role-cruds', '角色功能'],
   ['/auth/crud-role-users', '角色用户'],
@@ -20,7 +20,7 @@ export const resourcePages = [
   ['/unit/employees', '员工']
 ]
 
-const treePaths = new Set(['crud-infos', 'crud-items', 'crud-menus', 'crud-roles', 'data-roles'])
+const treePaths = new Set(['crud-infos', 'crud-items', 'apps-menus', 'crud-roles', 'data-roles'])
 const audit = {
   parentId: 0,
   sortIndex: 0,
@@ -62,11 +62,11 @@ function records() {
   result.set('/auth/crud-items', [
     { ...audit, id: 1, crudId: 1, apiPath: '/demo', httpMethod: 'GET' }
   ])
-  result.set('/auth/crud-menus', [
+  result.set('/auth/apps-menus', [
     {
       ...audit,
       id: 1,
-      crudId: null,
+      crudInfoId: null,
       menuCode: 'admin',
       menuName: '权限管理',
       menuType: 'dir',
@@ -81,7 +81,7 @@ function records() {
       ...audit,
       id: 2,
       parentId: 1,
-      crudId: null,
+      crudInfoId: null,
       menuCode: 'users',
       menuName: '用户维护',
       menuType: 'menu',
@@ -96,7 +96,7 @@ function records() {
       ...audit,
       id: 3,
       parentId: 999,
-      crudId: null,
+      crudInfoId: null,
       menuCode: 'orphan',
       menuName: '待整理菜单',
       menuType: 'menu',

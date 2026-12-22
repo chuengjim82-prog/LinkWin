@@ -20,7 +20,7 @@ import { useCrudInfoLabels } from './useCrudInfoLabels'
 import { fieldText } from './fieldText'
 import styles from './Crud.module.css'
 import { useCrudRelationOptions } from './useCrudRelationOptions'
-import { crudMenuTypeLabel } from './menuType'
+import { appsMenuTypeLabel } from './menuType'
 
 import ResourceEditForm from './ResourceEditForm'
 import { useResourceQuery } from './useResourceQuery'
@@ -209,7 +209,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       return dataRoleOptions.label(resource.relations?.dataRoleId?.(row))
     if (field.formControl === 'crudInfoId')
       return infoOptions.label(resource.relations?.crudInfoId?.(row))
-    if (field.formControl === 'menuType') return crudMenuTypeLabel(value)
+    if (field.formControl === 'menuType') return appsMenuTypeLabel(value)
     if (field.kind === 'bool') return value ? ui('Form.Yes') : ui('Form.No')
     if (field.kind === 'icon')
       return <IconGlyph name={value == null ? undefined : fieldText(value)} />
@@ -231,7 +231,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     const blocked = interactionBlocked || Boolean(reason)
     const hasChildren = Boolean(treeModel?.children.get(Number(node.id))?.length)
     const deleteBlocked = blocked || hasChildren
-    const childAfterEdit = resource.path === '/auth/crud-menus'
+    const childAfterEdit = resource.path === '/auth/apps-menus'
     const addChild = resource.tree && (
       <Tooltip title={node.treeIssue ? ui('Message.FixTree') : ui('Button.AddChild')}>
         <Button
@@ -325,7 +325,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       else savedId = await api.create(resource.toCreate(values))
       if (!isCurrentSession()) return
       // 全局刷新与本页生命周期分开；刷新请求失败不改变已成功的保存结果。
-      if (resource.path === '/auth/crud-menus') refreshMenus()
+      if (resource.path === '/auth/apps-menus') refreshMenus()
       if (!mountedRef.current) return
       if (resource.tree) pendingLocateRef.current = savedId
       message.success(ui('Message.Saved'))
@@ -357,7 +357,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     try {
       await api.remove(id)
       if (!isCurrentSession()) return
-      if (resource.path === '/auth/crud-menus') refreshMenus()
+      if (resource.path === '/auth/apps-menus') refreshMenus()
       if (!mountedRef.current) return
       message.success(ui('Message.Deleted'))
       setReloadVersion((current) => current + 1)

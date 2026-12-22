@@ -41,7 +41,7 @@ INSERT @plan VALUES
 ('LinkWinBase','tb_Auth_BaseRole','Id,AppsId,CreatorId,UpdaterId,DeleterId'),
 ('LinkWinBase','tb_Auth_CrudInfo','Id,ParentId,CreatorId,UpdaterId,DeleterId'),
 ('LinkWinBase','tb_Auth_CrudItem','Id,CrudId,ParentId,CreatorId,UpdaterId,DeleterId'),
-('LinkWinBase','tb_Auth_CrudMenu','Id,AppsId,ParentId,CreatorId,UpdaterId,DeleterId'),
+('LinkWinBase','tb_Auth_AppsMenu','Id,AppsId,ParentId,CrudInfoId,CreatorId,UpdaterId,DeleterId'),
 ('LinkWinBase','tb_Auth_CrudRole','Id,AppsId,ParentId,CreatorId,UpdaterId,DeleterId'),
 ('LinkWinBase','tb_Auth_CrudRoleCrud','Id,CrudRoleId,CrudInfoId,CreatorId,DeleterId'),
 ('LinkWinBase','tb_Auth_CrudRoleUser','Id,RoleId,UserId,CreatorId,DeleterId'),

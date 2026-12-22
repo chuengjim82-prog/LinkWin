@@ -22,10 +22,10 @@ import type {
   CrudItemCreateDto,
   CrudItemUpdateDto,
   CrudItemQueryDto,
-  CrudMenuDto,
-  CrudMenuCreateDto,
-  CrudMenuUpdateDto,
-  CrudMenuQueryDto,
+  AppsMenuDto,
+  AppsMenuCreateDto,
+  AppsMenuUpdateDto,
+  AppsMenuQueryDto,
   CrudRoleDto,
   CrudRoleCreateDto,
   CrudRoleUpdateDto,
@@ -110,9 +110,9 @@ export const crudItemApi = withAll(
   ),
   { all: true }
 )
-export const crudMenuApi = withAll(
-  createCrudApi<CrudMenuDto, CrudMenuCreateDto, CrudMenuUpdateDto, CrudMenuQueryDto>(
-    '/auth/crud-menus'
+export const appsMenuApi = withAll(
+  createCrudApi<AppsMenuDto, AppsMenuCreateDto, AppsMenuUpdateDto, AppsMenuQueryDto>(
+    '/auth/apps-menus'
   ),
   { all: true }
 )

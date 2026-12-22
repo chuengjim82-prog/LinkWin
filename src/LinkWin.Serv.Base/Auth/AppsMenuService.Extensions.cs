@@ -5,17 +5,17 @@ using LinkWin.Service;
 
 namespace LinkWin.Serv.Base.Auth;
 
-public partial class CrudMenuService
+public partial class AppsMenuService
 {
-    public Task<int> CreateAsync(CrudMenuCreateDto dto)
+    public Task<int> CreateAsync(AppsMenuCreateDto dto)
         => _repo.WithHierarchyAsync(async session =>
         {
             var nodes = session.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, x.AppsId));
             HierarchyRules.ValidateParent(nodes, 0, dto.ParentId, dto.AppsId, true);
-            return await session.InsertAsync(dto.Adapt<CrudMenu>());
+            return await session.InsertAsync(dto.Adapt<AppsMenu>());
         });
 
-    public Task UpdateAsync(int id, CrudMenuUpdateDto dto)
+    public Task UpdateAsync(int id, AppsMenuUpdateDto dto)
         => _repo.WithHierarchyAsync(async session =>
         {
             var current = session.Items.FirstOrDefault(x => x.Id == id)
