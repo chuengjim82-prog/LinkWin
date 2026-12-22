@@ -666,7 +666,8 @@ for (const [title, routePath, parentKey] of [
       })
     })
     await page.goto('/' + routePath)
-    const edit = page.getByRole('button', { name: '编辑', exact: true })
+    const inline = purchase && !quote && page.viewportSize().width >= 768
+    const edit = page.getByRole('button', { name: inline ? '查看明细' : '编辑', exact: true })
     await expect(edit).toBeVisible()
     const draft = page.getByRole('textbox', { name: quote ? '报价名称' : '模板名称' })
     const filtered = page.waitForResponse(
@@ -698,7 +699,13 @@ for (const [title, routePath, parentKey] of [
     await expect(add).toBeEnabled()
     const last = page.getByRole('button', { name: '编辑明细' }).last()
     await last.scrollIntoViewIfNeeded()
-    const scroll = () => page.locator('main').evaluate((el) => el.scrollTop)
+    const scroll = () =>
+      inline
+        ? page
+            .getByRole('region', { name: '编辑采购报价模板' })
+            .locator('.ant-table-wrapper')
+            .evaluate((el) => el.parentElement.scrollTop)
+        : page.locator('main').evaluate((el) => el.scrollTop)
     const top = await scroll()
     expect(top).toBeGreaterThan(0)
     await last.click()
@@ -1064,8 +1071,9 @@ for (const [title, routePath, parentKey] of [
     await expect(page.getByText('报关费', { exact: true })).toBeVisible()
     expect(itemReads).toBe(beforeAdd)
     await expect(page.getByText('集装箱', { exact: true })).toBeVisible()
+    const inline = purchase && !quote && page.viewportSize().width >= 768
     await page
-      .getByRole('listitem')
+      .getByRole(inline ? 'row' : 'listitem')
       .filter({ hasText: '报关费' })
       .getByRole('button', { name: '编辑明细' })
       .click()
@@ -1081,7 +1089,11 @@ for (const [title, routePath, parentKey] of [
     await dialog.getByRole('button', { name: /^保\s*存$/ }).click()
     await expect(picker.getByText('已选 0 项')).toBeVisible()
     await picker.getByRole('button', { name: /取\s*消/ }).click()
-    await expect(page.getByText(/数量 .*箱/)).toBeVisible()
+    if (inline)
+      await expect(
+        page.getByRole('row').filter({ hasText: '报关费' }).getByText('箱', { exact: true })
+      ).toBeVisible()
+    else await expect(page.getByText(/数量 .*箱/)).toBeVisible()
     expect(itemReads).toBe(beforeEdit)
     for (const write of writes) expect(write.body).not.toHaveProperty('servTypeId')
     expect(writes).toMatchObject([

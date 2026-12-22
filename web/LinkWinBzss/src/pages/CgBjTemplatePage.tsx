@@ -4,6 +4,21 @@ import type { FeeItem } from '@/components/useFeeName'
 import BjServiceFields, { type Serv2Type } from './BjServiceFields'
 import BjInfoDrawer from './BjInfoDrawer'
 import { saveBjItems } from '@/api/bjItems'
+import {
+  infoApi,
+  itemApi,
+  saveTemplateItemRow,
+  templateInput,
+  templateItemInput,
+  updateTemplate
+} from '@/api/cgBjTemplate'
+import type {
+  PurchaseTemplate as Template,
+  PurchaseTemplateItem as TemplateItem
+} from '@/types/cgBjTemplate'
+import ItemTable from '@/components/cgBjTemplate/ItemTable'
+import SaveGuard from '@/components/cgBjTemplate/SaveGuard'
+import useInlineEdit from '@/components/cgBjTemplate/useInlineEdit'
 import useBjItemEditor from './useBjItemEditor'
 import editor from '@shared/components/EditorDrawer.module.css'
 import BjEditor from './BjEditor'
@@ -11,7 +26,7 @@ import { BjItemSheet, type ItemValues } from './BjItemFields'
 import BjCreatePage from './BjCreatePage'
 import BjList from './BjList'
 import { loadAll } from '@/api/loadAll'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, Empty, Form, Input, Space, Spin, Switch, message } from 'antd'
 import { api } from '@/api'
@@ -20,30 +35,6 @@ import styles from './BjTemplatePage.module.css'
 
 type Kind = { id: number; displayName: string }
 type Serv3Name = Serv2Type & { isBuy: boolean }
-type Template = {
-  id: number
-  bjCode: string
-  bjName: string
-  servKindId: number
-  servTypeId: number
-  remark?: string
-  isActived: boolean
-}
-type TemplateItem = {
-  id: number
-  cgBjTplId: number
-  servNameId: number
-  feeItemId: number
-  isPayOn: boolean
-  begQty: number
-  endQty: number
-  price: number
-  currency: number
-  unit: string
-  withTax: boolean
-  taxRate: number
-  remark?: string
-}
 type InfoValues = {
   bjCode: string
   bjName: string
@@ -52,8 +43,6 @@ type InfoValues = {
   isActived: boolean
   remark?: string
 }
-const infoApi = '/bzss/api/finscg/bj-tpl-infos'
-const itemApi = '/bzss/api/finscg/bj-tpl-items'
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
 }
@@ -77,7 +66,8 @@ function TemplateEditor({
   const id = idText && idText !== 'new' ? Number(idText) : null
   const [saved, setSaved] = useState<InfoValues>()
   const templatePath = '/cg-bj-templates/' + id
-  const [optionsFailed, setOptionsFailed] = useState(false)
+  const [optionsState, setOptionsState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [optionsRetry, setOptionsRetry] = useState(0)
   const savedKindId = saved?.servKindId
   const editingInfo = location.pathname === templatePath + '/edit'
   const [loadFailed, setLoadFailed] = useState(false)
@@ -91,14 +81,16 @@ function TemplateEditor({
   const [items, setItems] = useState<TemplateItem[]>([])
   const itemEditor = useBjItemEditor(templatePath, items)
   const itemEditing = itemEditor.row
-
-  const loadItems = useCallback(async (templateId: number) => {
-    setItems(await loadAll<TemplateItem>(itemApi, { cgBjTplId: String(templateId) }))
-  }, [])
+  const inline = useInlineEdit<TemplateItem>(async (row) => {
+    if (!id) throw new Error('采购报价模板不存在')
+    const updated = await saveTemplateItemRow(id, row)
+    setItems((current) => current.map((item) => (item.id === row.id ? updated : item)))
+    return { updated }
+  })
 
   useEffect(() => {
     let cancelled = false
-    setOptionsFailed(false)
+    setOptionsState('loading')
     void Promise.all([
       loadAll<Kind>('/bzss/api/base/serv1-kind'),
       loadAll<Serv2Type>('/bzss/api/base/serv2-type'),
@@ -111,41 +103,42 @@ function TemplateEditor({
         setTypes(typeRows)
         setProducts(productRows)
         setFees(feeRows)
+        setOptionsState('ready')
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        setOptionsFailed(true)
+        setOptionsState('failed')
         fail(error, '基础资料加载失败')
       })
     return () => {
       cancelled = true
     }
-  }, [retry])
+  }, [retry, optionsRetry])
 
   useEffect(() => {
     if (!id) return
     setLoadFailed(false)
-    let cancelled = false
+    const controller = new AbortController()
+    const { signal } = controller
     setLoading(true)
-    void api<Template>(`${infoApi}/${id}`)
-      .then((row) => {
-        if (cancelled) return
-        setSaved(row)
-        return loadItems(id)
+    void api<Template>(`${infoApi}/${id}`, { signal })
+      .then(async (row) => {
+        if (signal.aborted) return
+        setSaved({ ...row, remark: row.remark ?? '' })
+        const lines = await loadAll<TemplateItem>(itemApi, { cgBjTplId: String(id) }, signal)
+        if (!signal.aborted) setItems(lines)
       })
       .catch((error: unknown) => {
-        if (!cancelled) {
+        if (!signal.aborted) {
           setLoadFailed(true)
           fail(error, '加载采购报价模板失败')
         }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!signal.aborted) setLoading(false)
       })
-    return () => {
-      cancelled = true
-    }
-  }, [id, loadItems, retry])
+    return () => controller.abort()
+  }, [id, retry])
 
   async function saveInfo(values: InfoValues) {
     if (!values.servKindId) {
@@ -154,9 +147,9 @@ function TemplateEditor({
     }
     setSaving(true)
     try {
-      const body = { ...values, remark: values.remark?.trim() || null }
+      const body = templateInput({ ...values, servKindId: values.servKindId })
       if (id) {
-        await api(`${infoApi}/${id}`, { method: 'PUT', body: JSON.stringify(body) })
+        await updateTemplate(id, body)
         setSaved({ ...values, servTypeId: values.servTypeId ?? 0, remark: body.remark ?? '' })
         itemEditor.close()
         onSaved({ ...body, id })
@@ -176,11 +169,7 @@ function TemplateEditor({
 
   async function saveItem(values: ItemValues[], keepAdding: boolean) {
     if (saving || !id || !values.length) return
-    const rows = values.map((line) => ({
-      ...line,
-      cgBjTplId: id,
-      remark: line.remark?.trim() || undefined
-    }))
+    const rows = values.map((line) => templateItemInput(id, line))
     setSaving(true)
     try {
       const savedRows = await saveBjItems<TemplateItem>(itemApi, itemEditing, rows)
@@ -200,13 +189,15 @@ function TemplateEditor({
 
   async function removeItem(row: TemplateItem) {
     if (!id) return
-    try {
-      await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
-      message.success(ui('Message.Deleted'))
-      await loadItems(id)
-    } catch (error) {
-      fail(error, '删除明细失败')
-    }
+    await inline.deleteRow(row.id, async () => {
+      try {
+        await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
+        setItems((current) => current.filter((item) => item.id !== row.id))
+        message.success(ui('Message.Deleted'))
+      } catch (error) {
+        fail(error, '删除明细失败')
+      }
+    })
   }
 
   const productOptions = products.filter(
@@ -251,7 +242,7 @@ function TemplateEditor({
     </>
   )
   if (id && (itemEditor.active || editingInfo)) {
-    if (loadFailed || optionsFailed)
+    if (loadFailed || optionsState === 'failed')
       return (
         <Empty className={view.empty} description="报价资料加载失败">
           <Space>
@@ -293,15 +284,29 @@ function TemplateEditor({
       template={true}
       saved={saved}
       kindName={kindName}
-
+      guard={<SaveGuard editor={inline} />}
+      itemTable={
+        <ItemTable
+          key={saved?.servTypeId ?? 0}
+          rows={items}
+          products={products}
+          available={productOptions}
+          optionsState={optionsState}
+          retryOptions={() => setOptionsRetry((n) => n + 1)}
+          scope={{ kindId: savedKindId ?? 0, typeId: saved?.servTypeId ?? 0, purchase: true, fees }}
+          editor={inline}
+          edit={itemEditor.edit}
+          remove={removeItem}
+        />
+      }
       items={items}
       products={products}
       types={types}
       fees={fees}
       loading={loading}
-      saving={saving}
+      saving={saving || inline.deletingId != null}
       loadFailed={loadFailed}
-      blocked={blocked || saving}
+      blocked={blocked || saving || inline.deletingId != null}
       retry={() => setRetry((n) => n + 1)}
       back={back}
       openNewItem={itemEditor.add}

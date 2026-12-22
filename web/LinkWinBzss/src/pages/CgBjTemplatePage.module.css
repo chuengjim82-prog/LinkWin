@@ -10,6 +10,13 @@
   border-radius: 0 0 14px 14px;
   overflow-wrap: anywhere;
 }
+.tableEditor {
+  composes: editor;
+  flex: 1;
+  min-height: min-content;
+  border: 0;
+  border-radius: 0;
+}
 .editor > .summary {
   padding: 16px var(--gutter) 20px;
   border-bottom: 1px solid color-mix(in srgb, var(--app-divider) 65%, transparent);

@@ -1,6 +1,7 @@
 import BjFeeFields from '@/components/BjFeeFields'
 import BjFeePicker from '@/components/BjFeePicker'
 import type { FeeScope } from '@/components/useQuoteFees'
+import type { ItemValues } from '@/types/cgBjTemplate'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import { useState } from 'react'
 import { Form, Input, InputNumber, Select, Switch } from 'antd'
@@ -8,19 +9,7 @@ import EditorDrawer from '@shared/components/EditorDrawer'
 import editor from '@shared/components/EditorDrawer.module.css'
 import view from './CgBjTemplatePage.module.css'
 
-export type ItemValues = {
-  servNameId: number
-  feeItemId: number
-  isPayOn: boolean
-  begQty: number
-  endQty: number
-  price: number
-  currency: number
-  unit: string
-  withTax: boolean
-  taxRate: number
-  remark?: string
-}
+export type { ItemValues }
 
 const emptyItem = {
   isPayOn: false,

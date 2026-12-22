@@ -25,6 +25,8 @@ type Props<T> = {
   saved?: Summary
   kindName?: string | number
   extra?: ReactNode
+  itemTable?: ReactNode
+  guard?: ReactNode
   review?: () => void
   items: T[]
   types: Option[]
@@ -50,6 +52,8 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
   saved,
   kindName,
   extra,
+  itemTable,
+  guard,
   review,
   items,
   types,
@@ -78,7 +82,11 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
     template ? '' : styles.quote
   ].join(' ')
   return (
-    <section className={view.editor} aria-label={'编辑' + title}>
+    <section
+      className={desktop && itemTable ? view.tableEditor : view.editor}
+      aria-label={'编辑' + title}
+    >
+      {guard}
       <div className={banner}>
         <div className={view.head}>
           <BackButton onClick={back}>返回列表</BackButton>
@@ -155,6 +163,8 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
             添加第一条明细
           </Button>
         </div>
+      ) : desktop && itemTable ? (
+        itemTable
       ) : (
         <ol className={view.list}>
           {items.map((row, index) => (
@@ -190,6 +200,7 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
                 <Button
                   type="text"
                   aria-label="编辑明细"
+                  disabled={!!itemTable && saving}
                   title="编辑明细"
                   icon={<EditOutlined />}
                   onClick={() => setItemEditing(row)}
@@ -198,6 +209,7 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
                   <Button
                     type="text"
                     danger
+                    disabled={!!itemTable && saving}
                     icon={<DeleteOutlined />}
                     aria-label="删除明细"
                     title="删除明细"

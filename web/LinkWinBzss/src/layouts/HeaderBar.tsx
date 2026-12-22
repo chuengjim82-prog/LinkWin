@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useContext, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Breadcrumb, Button, Dropdown, message } from 'antd'
 import { sso } from '@/sso'
@@ -15,6 +15,7 @@ import useLanguage from '@shared/i18n/useLanguage'
 import ThemeSwitch from '@/components/ThemeSwitch'
 import SystemSwitch from '@shared/components/SystemSwitch'
 import { readSession } from '@/session'
+import { BeforeLogoutContext } from './beforeLogout'
 import styles from '@shared/layouts/HeaderBar.module.css'
 
 export default function HeaderBar({
@@ -39,19 +40,30 @@ export default function HeaderBar({
   const { label, rtl } = useLanguage()
   const [open, setOpen] = useState(false)
   const name = session?.nickName || session?.userName || '用户'
+  const beforeLogoutRef = useContext(BeforeLogoutContext)
+  const loggingOut = useRef(false)
+
+  async function logout() {
+    setOpen(false)
+    if (loggingOut.current) return
+    loggingOut.current = true
+    try {
+      if (beforeLogoutRef?.current && !(await beforeLogoutRef.current())) return
+      await sso.logout()
+      await navigate('/login', { replace: true })
+    } catch {
+      message.error('退出失败，请检查网络后重试')
+    } finally {
+      loggingOut.current = false
+    }
+  }
 
   const userMenuItems: MenuProps['items'] = [
     {
       key: 'logout',
       icon: <LogoutOutlined />,
       label: label('Logout'),
-      onClick: () => {
-        setOpen(false)
-        void sso
-          .logout()
-          .then(() => navigate('/login', { replace: true }))
-          .catch(() => message.error('退出失败，请检查网络后重试'))
-      }
+      onClick: () => void logout()
     }
   ]
 
