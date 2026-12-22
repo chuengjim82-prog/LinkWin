@@ -325,19 +325,23 @@ function List({
   }
   const [category, summary, source] = headings[kind]
   const columns: TableColumnsType<LogRow> = [
-    { title: '时间', width: 195, render: (_, r) => date(r.createTime) },
-    { title: ui('Form.App'), width: 110, render: (_, r) => r.appsName || r.appsCode || '—' },
+    { title: '时间', width: 195, render: (_: unknown, r) => date(r.createTime) },
+    {
+      title: ui('Form.App'),
+      width: 110,
+      render: (_: unknown, r) => r.appsName || r.appsCode || '—'
+    },
     {
       title: '用户',
       width: 125,
       ellipsis: true,
-      render: (_, r) => r.userName || r.nickName || '匿名'
+      render: (_: unknown, r) => r.userName || r.nickName || '匿名'
     },
     {
       title: category,
       width: 145,
       ellipsis: true,
-      render: (_, r) => names[r.category] ?? r.category
+      render: (_: unknown, r) => names[r.category] ?? r.category
     },
     { title: summary, width: 230, ellipsis: true, dataIndex: 'summary' },
     { title: source, width: 165, ellipsis: true, dataIndex: 'source' },
@@ -349,7 +353,7 @@ function List({
       {
         title: '耗时',
         width: 100,
-        render: (_, r) => (
+        render: (_: unknown, r) => (
           <Tag color={(r.elapsedMs ?? 0) >= 1000 ? 'orange' : 'default'}>{r.elapsedMs} ms</Tag>
         )
       }
@@ -358,7 +362,7 @@ function List({
     columns.push({
       title: '结果',
       width: 80,
-      render: (_, r) => (
+      render: (_: unknown, r) => (
         <Tag color={r.isSuccess ? 'green' : 'red'}>{r.isSuccess ? '成功' : '失败'}</Tag>
       )
     })
@@ -366,7 +370,7 @@ function List({
     title: ui('Button.Actions'),
     width: 76,
     fixed: 'end',
-    render: (_, r) => (
+    render: (_: unknown, r) => (
       <Button type="link" size="small" onClick={() => void show(r)}>
         {ui('Button.Details')}
       </Button>

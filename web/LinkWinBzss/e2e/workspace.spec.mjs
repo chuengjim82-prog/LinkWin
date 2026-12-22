@@ -1038,9 +1038,9 @@ for (const [title, routePath, parentKey] of [
     const choices = picker.getByRole('group', { name: '可选费用项目' })
     const customs = choices.locator('label').filter({ hasText: '报关费' })
     await expect(customs).toContainText('基础服务：清关、派送')
-    const [first, second] = await choices.locator('label').evaluateAll((labels) =>
-      labels.map((label) => label.getBoundingClientRect().toJSON())
-    )
+    const [first, second] = await choices
+      .locator('label')
+      .evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().toJSON()))
     expect(second.top).toBeCloseTo(first.bottom)
     expect(first.height).toBeGreaterThanOrEqual(44)
     const tabs = picker.getByRole('tab')
