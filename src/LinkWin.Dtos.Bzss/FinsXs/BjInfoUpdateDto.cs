@@ -3,7 +3,6 @@ namespace LinkWin.Dtos.Bzss.FinsXs;
 public class BjInfoUpdateDto
 {
     public int Statusi { get; set; }
-    public string Statuss { get; set; } = "";
     public string BjCode { get; set; } = "";
     public string BjName { get; set; } = "";
     public int XsBjTplId { get; set; }

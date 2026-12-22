@@ -4,7 +4,7 @@ public class BjInfoDto
 {
     public int Id { get; set; }
     public int Statusi { get; set; }
-    public string Statuss { get; set; } = "";
+    public string Statuss => QuoteStatus.Label(Statusi);
     public string BjCode { get; set; } = "";
     public string BjName { get; set; } = "";
     public int CgBjTplId { get; set; }

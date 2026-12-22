@@ -47,7 +47,7 @@ public sealed class CgBjInfoCreateDtoValidator : AbstractValidator<BjInfoCreateD
 {
     public CgBjInfoCreateDtoValidator()
     {
-        RuleFor(x => x.Statuss).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.Statusi).GreaterThan(0);
         RuleFor(x => x.BjCode).NotEmpty().MaximumLength(50);
         RuleFor(x => x.BjName).NotEmpty().MaximumLength(250);
         RuleFor(x => x.SettType).NotEmpty().MaximumLength(50);
@@ -60,7 +60,7 @@ public sealed class CgBjInfoUpdateDtoValidator : AbstractValidator<BjInfoUpdateD
 {
     public CgBjInfoUpdateDtoValidator()
     {
-        RuleFor(x => x.Statuss).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.Statusi).GreaterThan(0);
         RuleFor(x => x.BjCode).NotEmpty().MaximumLength(50);
         RuleFor(x => x.BjName).NotEmpty().MaximumLength(250);
         RuleFor(x => x.SettType).NotEmpty().MaximumLength(50);

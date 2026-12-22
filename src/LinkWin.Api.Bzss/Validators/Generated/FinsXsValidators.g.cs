@@ -47,7 +47,7 @@ public sealed class BjInfoCreateDtoValidator : AbstractValidator<BjInfoCreateDto
 {
     public BjInfoCreateDtoValidator()
     {
-        RuleFor(x => x.Statuss).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.Statusi).GreaterThan(0);
         RuleFor(x => x.BjCode).NotEmpty().MaximumLength(50);
         RuleFor(x => x.BjName).NotEmpty().MaximumLength(250);
         RuleFor(x => x.SettType).NotEmpty().MaximumLength(50);
@@ -60,7 +60,7 @@ public sealed class BjInfoUpdateDtoValidator : AbstractValidator<BjInfoUpdateDto
 {
     public BjInfoUpdateDtoValidator()
     {
-        RuleFor(x => x.Statuss).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.Statusi).GreaterThan(0);
         RuleFor(x => x.BjCode).NotEmpty().MaximumLength(50);
         RuleFor(x => x.BjName).NotEmpty().MaximumLength(250);
         RuleFor(x => x.SettType).NotEmpty().MaximumLength(50);

@@ -1,3 +1,4 @@
+using LinkWin.Dtos.Bzss;
 using FreeSql;
 using LinkWin.Ent.Bzss.FinsCg;
 using LinkWin.Repository;
@@ -14,10 +15,11 @@ public partial class BjInfoRepository
         var kw = KeywordQueryExtensions.Normalize(filter.Keyword);
         if (kw != null)
         {
+            var statuses = QuoteStatus.MatchingCodes(kw);
             select = select.Where(x =>
                 (x.BjCode != null && x.BjCode.StartsWith(kw)) ||
                 (x.BjName != null && x.BjName.Contains(kw)) ||
-                (x.Statuss != null && x.Statuss.Contains(kw)) ||
+                statuses.Contains(x.Statusi) ||
                 (x.SettType != null && x.SettType.Contains(kw)) ||
                 (x.Currency != null && x.Currency.Contains(kw)) ||
                 (x.Remark != null && x.Remark.Contains(kw)));

@@ -241,7 +241,7 @@ function QuoteEditor({
     })
   }
 
-  function bodyFrom(values: InfoValues, nextStatus?: { statusi: number; statuss: string }) {
+  function bodyFrom(values: InfoValues, nextStatus?: number) {
     return {
       bjCode: values.bjCode,
       bjName: values.bjName,
@@ -251,8 +251,7 @@ function QuoteEditor({
       servTypeId: values.servTypeId,
       settType: values.settType,
       currency: values.currency,
-      statusi: nextStatus?.statusi ?? values.statusi,
-      statuss: nextStatus?.statuss ?? values.statuss,
+      statusi: nextStatus ?? values.statusi,
       quoDate: dateBody(values.quoDate),
       begDate: dateBody(values.begDate),
       endDate: dateBody(values.endDate),
@@ -268,15 +267,16 @@ function QuoteEditor({
     setSaving(true)
     try {
       const body = bodyFrom(values)
+      const listRow = { ...body, statuss: values.statuss }
       if (id) {
         await api(`${infoApi}/${id}`, { method: 'PUT', body: JSON.stringify(body) })
         setSaved({ ...values, servTypeId: values.servTypeId ?? 0, remark: body.remark ?? '' })
         itemEditor.close()
-        onSaved({ ...body, id })
+        onSaved({ ...listRow, id })
         message.success(ui('Message.Updated'))
       } else {
         const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
-        onSaved({ ...body, id: created })
+        onSaved({ ...listRow, id: created })
         message.success(ui('Message.Added'))
         navigate(`/bj-quotes/${created}`, { replace: true })
       }
@@ -310,7 +310,7 @@ function QuoteEditor({
     try {
       await api(`${infoApi}/${id}`, {
         method: 'PUT',
-        body: JSON.stringify(bodyFrom(values, { statusi: 2, statuss: '待审核' }))
+        body: JSON.stringify(bodyFrom(values, 2))
       })
       const updated = { ...values, statusi: 2, statuss: '待审核' }
       setSaved(updated)

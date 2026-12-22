@@ -8,8 +8,6 @@ public class BjInfo : CreateDeleteEntity<int>
 {
     public int Statusi { get; set; }
 
-    public string Statuss { get; set; } = "";
-
     public string BjCode { get; set; } = "";
 
     public string BjName { get; set; } = "";

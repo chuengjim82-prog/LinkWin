@@ -10,6 +10,9 @@ public class QuoteTests(TestDatabase db)
     public async Task QuoteIdsAreIntAndOrderIdsRemainBigint()
     {
         await db.Sql("""
+            IF COL_LENGTH('dbo.tb_FinsCg_BjInfo','Statuss') IS NOT NULL
+               OR COL_LENGTH('dbo.tb_FinsXs_BjInfo','Statuss') IS NOT NULL
+                THROW 51000, 'Quote status must be stored as Statusi only', 1;
             IF COL_LENGTH('dbo.tb_Order_BaseInfo','Id') <> 8
                OR COL_LENGTH('dbo.tb_Order_ServiceCost','Id') <> 8
                OR COL_LENGTH('dbo.tb_Order_BaseInfo','XsBjInfoId') <> 4
@@ -24,8 +27,10 @@ public class QuoteTests(TestDatabase db)
         var date = new DateTime(2026, 12, 19);
         int purchase = await purchases.InsertAsync(new()
         {
-            BjCode = "BUY", BjName = "采购报价", QuoDate = date, BegDate = date, EndDate = date.AddDays(1)
+            Statusi = 1, BjCode = "BUY", BjName = "采购报价", QuoDate = date, BegDate = date, EndDate = date.AddDays(1)
         });
+        Assert.Contains((await purchases.PageAsync(1, 20, "草稿")).items, x => x.Id == purchase);
+        Assert.Contains((await purchases.PageAsync(1, 20, "采购")).items, x => x.Id == purchase);
         int line = await lines.InsertAsync(new() { CgBjInfoId = purchase });
         Assert.Equal(purchase, (await lines.GetAsync(line))!.CgBjInfoId);
         Assert.Equal(line, Assert.Single((await lines.PageAsync(1, 20, null, purchase)).items).Id);
@@ -38,8 +43,9 @@ public class QuoteTests(TestDatabase db)
         var saleItems = new Xs.BjItemRepository(db.Orm, db.User);
         int sale = await sales.InsertAsync(new()
         {
-            BjCode = "SELL", BjName = "销售报价", QuoDate = date, BegDate = date, EndDate = date.AddDays(1)
+            Statusi = 2, BjCode = "SELL", BjName = "销售报价", QuoDate = date, BegDate = date, EndDate = date.AddDays(1)
         });
+        Assert.Contains((await sales.PageAsync(1, 20, "待审核")).items, x => x.Id == sale);
         int item = await saleItems.InsertAsync(new() { XsBjInfoId = sale });
         var row = Assert.Single((await saleItems.PageAsync(1, 20, null, sale)).items);
         Assert.Equal(item, row.Id);

@@ -1,3 +1,4 @@
+using LinkWin.Dtos.Bzss;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Bzss.FinsCg;
@@ -23,7 +24,8 @@ public partial class BjInfoRepository : RepositoryBase<BjInfo, int>, IBjInfoRepo
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.BjCode != null && x.BjCode.StartsWith(kw)) || (x.BjName != null && x.BjName.Contains(kw)) || (x.Statuss != null && x.Statuss.Contains(kw)) || (x.SettType != null && x.SettType.Contains(kw)) || (x.Currency != null && x.Currency.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
+            var statuses = QuoteStatus.MatchingCodes(kw);
+            select = select.Where(x => (x.BjCode != null && x.BjCode.StartsWith(kw)) || (x.BjName != null && x.BjName.Contains(kw)) || statuses.Contains(x.Statusi) || (x.SettType != null && x.SettType.Contains(kw)) || (x.Currency != null && x.Currency.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
         }
         var total = await select.CountAsync(ct);
         var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync(ct);
