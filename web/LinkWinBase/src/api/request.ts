@@ -32,7 +32,7 @@ function isRelativeApiBase(raw: string) {
 
 function resolveApiBaseURL() {
   const raw = apiOrigin()
-  if (isRelativeApiBase(raw)) return raw || '/api'
+  if (isRelativeApiBase(raw)) return raw || '/base/api'
   return `${raw}/base/api`
 }
 

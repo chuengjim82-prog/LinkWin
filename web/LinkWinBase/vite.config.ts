@@ -1,10 +1,10 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 
 const iconModule = /@ant-design[\\/](icons[\\/]es[\\/]icons|icons-svg[\\/]es[\\/]asn)[\\/]/
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   resolve: {
     dedupe: ['react', 'react-dom', 'antd', '@ant-design/icons'],
@@ -64,22 +64,10 @@ export default defineConfig({
     port: 6670,
     strictPort: true,
     proxy: {
-      '/bzss/api': {
-        target: 'http://localhost:6600',
-        changeOrigin: true
-      },
-      '/api': {
-        target: 'http://localhost:6602',
-        changeOrigin: true
-      },
-      '/base': {
-        target: 'http://localhost:6600',
-        changeOrigin: true
-      },
-      '/file': {
-        target: 'http://localhost:6600',
+      '^/(base|bzss|file)/api(?:/|[?]|$)': {
+        target: loadEnv(mode, import.meta.dirname).VITE_PROXY_TARGET || 'http://localhost:6600',
         changeOrigin: true
       }
     }
   }
-})
+}))
