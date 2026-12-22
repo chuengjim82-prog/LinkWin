@@ -293,6 +293,25 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     '业务系统'
   ),
   component(
+    'MenuTools',
+    '菜单搜索与布局',
+    '系统与外观',
+    '按菜单名称或上级目录搜索，点击结果或按回车打开页面。预览使用模拟菜单，布局和跳转只在示例内生效。',
+    {
+      items:
+        'MenuTarget[] · 每个入口提供唯一 key、路径 path、名称 label、上级目录 group 和可选的 icon',
+      density: "'compact' | 'comfortable' · 紧凑或宽松布局，默认传入 compact",
+      onDensityChange: '(density) => void · 切换侧栏行距，由布局层保存偏好',
+      onNavigate: '(item) => void · 按 item.key 定位菜单，按 item.path 打开页面'
+    },
+    `<MenuTools
+  items={[{ key: 'users', path: '/auth/users', label: '用户', group: '权限管理' }]}
+  density={density}
+  onDensityChange={setDensity}
+  onNavigate={item => openPage(item.path)}
+/>`
+  ),
+  component(
     'ThemeSwitch',
     '主题切换',
     '系统与外观',

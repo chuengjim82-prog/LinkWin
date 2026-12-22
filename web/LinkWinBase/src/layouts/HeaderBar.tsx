@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Breadcrumb, Button, Dropdown } from 'antd'
 import { sso } from '@/sso'
@@ -24,6 +24,7 @@ export default function HeaderBar({
   onOpenNavigation,
   collapsed = false,
   onToggleCollapsed,
+  menuTools,
   breadcrumb
 }: {
   mobile: boolean
@@ -31,6 +32,7 @@ export default function HeaderBar({
   onOpenNavigation: () => void
   collapsed?: boolean
   onToggleCollapsed?: () => void
+  menuTools: ReactNode
   breadcrumb?: BreadcrumbProps['items']
 }) {
   const { user, logout } = useApp()
@@ -101,6 +103,7 @@ export default function HeaderBar({
               className={styles.collapseButton ?? ''}
               aria-label={label(collapsed ? 'Expand' : 'Collapse')}
             />
+            {menuTools}
             {breadcrumb && breadcrumb.length > 0 && (
               <Breadcrumb className={styles.pageCrumb ?? ''} items={breadcrumb} />
             )}

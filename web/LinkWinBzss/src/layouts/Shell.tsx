@@ -1,9 +1,10 @@
 import useDocumentTitle from '@shared/i18n/useDocumentTitle'
 import { lazy, Suspense } from 'react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Drawer, Layout, Menu, message } from 'antd'
-import type { MenuProps } from 'antd'
+import { ConfigProvider, Drawer, Layout, Menu, message } from 'antd'
+import MenuTools from '@shared/components/MenuTools'
+import useSidebar, { type SidebarNode } from '@shared/layouts/useSidebar'
 import {
   AccountBookOutlined,
   AppstoreOutlined,
@@ -67,16 +68,6 @@ const ResourcePage = lazy(() =>
 const { Sider, Content } = Layout
 const appsCode = 'BZSS'
 
-type MenuNode = {
-  id: number
-  parentId: number
-  menuCode?: string
-  menuName: string
-  menuUrl: string
-  menuIcon: string
-  children: MenuNode[]
-}
-
 const menuIcons: Record<string, ReactNode> = {
   currencies: <DollarOutlined />,
   companies: <BankOutlined />,
@@ -122,7 +113,7 @@ const iconsByName: Record<string, ReactNode> = {
   TeamOutlined: <TeamOutlined />
 }
 
-function isMenuNode(value: unknown): value is MenuNode {
+function isSidebarNode(value: unknown): value is SidebarNode {
   return (
     !!value &&
     typeof value === 'object' &&
@@ -132,59 +123,22 @@ function isMenuNode(value: unknown): value is MenuNode {
     Number.isSafeInteger(value.id) &&
     value.id > 0 &&
     (!('menuCode' in value) || typeof value.menuCode === 'string') &&
+    (!('menuIcon' in value) || typeof value.menuIcon === 'string') &&
     'menuName' in value &&
     typeof value.menuName === 'string' &&
     'menuUrl' in value &&
     typeof value.menuUrl === 'string' &&
     'children' in value &&
     Array.isArray(value.children) &&
-    value.children.every(isMenuNode)
+    value.children.every(isSidebarNode)
   )
 }
 
-function iconFor(node: MenuNode) {
+function iconFor(node: SidebarNode) {
   const named = node.menuIcon ? iconsByName[node.menuIcon] : undefined
   if (named) return named
   const key = node.menuUrl.replace(/^\//, '')
   return menuIcons[key] ?? <AppstoreOutlined />
-}
-
-function directoryKeys(nodes: MenuNode[]): string[] {
-  return nodes.flatMap((node) =>
-    node.children.length ? [node.menuUrl || `dir-${node.id}`, ...directoryKeys(node.children)] : []
-  )
-}
-
-function findChain(nodes: MenuNode[], pathname: string, trail: MenuNode[] = []): MenuNode[] {
-  for (const node of nodes) {
-    const next = [...trail, node]
-    if (node.menuUrl === pathname) return next
-    if (node.children.length) {
-      const hit = findChain(node.children, pathname, next)
-      if (hit.length) return hit
-    }
-  }
-  return []
-}
-
-function toMenuItem(
-  node: MenuNode,
-  menuLabel: ReturnType<typeof useLanguage>['menuLabel']
-): NonNullable<MenuProps['items']>[number] {
-  const icon = iconFor(node)
-  if (node.children.length) {
-    return {
-      key: node.menuUrl || `dir-${node.id}`,
-      icon,
-      label: menuLabel(node),
-      children: node.children.map((child) => toMenuItem(child, menuLabel))
-    }
-  }
-  return {
-    key: node.menuUrl || `item-${node.id}`,
-    icon,
-    label: menuLabel(node)
-  }
 }
 
 export function Shell() {
@@ -209,30 +163,19 @@ export function Shell() {
   }, [pathname])
   const session = readSession()
   const token = session?.token
-  const [collapsed, setCollapsed] = useState(false)
-  const [navOpen, setNavOpen] = useState(false)
-  const [menus, setMenus] = useState<MenuNode[]>([])
-  const [openKeys, setOpenKeys] = useState<string[]>([])
-  const [popupOpenKeys, setPopupOpenKeys] = useState<string[]>([])
-  const [seededMenus, setSeededMenus] = useState<MenuNode[]>([])
-  const [expandedChain, setExpandedChain] = useState<MenuNode[]>([])
-  const collapsedNavigation = !isMobile && collapsed
+  const [menus, setMenus] = useState<SidebarNode[]>([])
   const creatingSeaOrder = location.pathname === '/sea-orders/new'
   const menuPath = creatingSeaOrder ? '/sea-orders' : location.pathname
   const activePath = menuPath.match(/^\/(?:cg-)?bj-(?:quotes|templates)(?=\/)/)?.[0] ?? menuPath
-  const chain = useMemo(() => findChain(menus, activePath), [menus, activePath])
-
-  // 菜单第一次到达时展开全部目录。之后只补当前页的父级，手动收起的目录保持收起。
-  if (seededMenus !== menus || expandedChain !== chain) {
-    const previous = new Set(directoryKeys(seededMenus))
-    const added = directoryKeys(menus).filter((key) => !previous.has(key))
-    const parentKeys = chain.slice(0, -1).map((node) => node.menuUrl || `dir-${node.id}`)
-    if (seededMenus !== menus) setSeededMenus(menus)
-    if (expandedChain !== chain) setExpandedChain(chain)
-    if (added.length || expandedChain !== chain) {
-      setOpenKeys((current) => [...new Set([...current, ...added, ...parentKeys])])
-    }
-  }
+  const { chain, headerProps, menuProps, menuRef, menuTheme, toolsProps, closeNavigation } =
+    useSidebar({
+      menus,
+      location,
+      activePath,
+      isMobile,
+      iconFor,
+      onNavigate: (path) => void navigate(path)
+    })
 
   useEffect(() => {
     if (!token) return
@@ -240,7 +183,7 @@ export function Shell() {
     api<unknown>(`/base/api/auth/menus?appsCode=${appsCode}`)
       .then((result) => {
         if (cancelled) return
-        if (!Array.isArray(result) || !result.every(isMenuNode)) {
+        if (!Array.isArray(result) || !result.every(isSidebarNode)) {
           message.error('菜单数据格式不正确')
           setMenus([])
           return
@@ -296,24 +239,17 @@ export function Shell() {
           : fallbackTitle
   useDocumentTitle(title, appTitle)
   if (!session) return <Navigate to="/login" replace />
+  const { collapsed, navigationOpen } = headerProps
+  const tools = <MenuTools {...toolsProps} />
   const navigation = (
-    <Menu
-      className={styles.menu}
-      mode="inline"
-      inlineIndent={12}
-      inlineCollapsed={collapsedNavigation}
-      selectedKeys={[activePath]}
-      openKeys={collapsedNavigation ? popupOpenKeys : openKeys}
-      onOpenChange={collapsedNavigation ? setPopupOpenKeys : setOpenKeys}
-      onClick={({ key: next }) => {
-        if (next.startsWith('/')) {
-          setPopupOpenKeys([])
-          void navigate(next)
-          setNavOpen(false)
-        }
-      }}
-      items={menus.map((node) => toMenuItem(node, menuLabel))}
-    />
+    <ConfigProvider theme={menuTheme}>
+      <Menu
+        key={menuProps.inlineCollapsed ? 'collapsed' : 'inline'}
+        ref={menuRef}
+        className={styles.menu}
+        {...menuProps}
+      />
+    </ConfigProvider>
   )
 
   return (
@@ -340,14 +276,8 @@ export function Shell() {
         )}
         <Layout className={styles.main}>
           <HeaderBar
-            mobile={isMobile}
-            navigationOpen={navOpen}
-            onOpenNavigation={() => setNavOpen(true)}
-            collapsed={collapsed}
-            onToggleCollapsed={() => {
-              setPopupOpenKeys([])
-              setCollapsed((value) => !value)
-            }}
+            {...headerProps}
+            menuTools={tools}
             breadcrumb={
               title
                 ? [...chain.slice(0, -1).map((node) => ({ title: menuLabel(node) })), { title }]
@@ -403,8 +333,9 @@ export function Shell() {
         title={appTitle}
         placement={rtl ? 'right' : 'left'}
         size="min(288px, calc(100vw - 32px))"
-        open={isMobile && navOpen}
-        onClose={() => setNavOpen(false)}
+        open={navigationOpen}
+        onClose={closeNavigation}
+        extra={isMobile && tools}
         classNames={{ body: styles.drawerBody }}
       >
         {isMobile && navigation}

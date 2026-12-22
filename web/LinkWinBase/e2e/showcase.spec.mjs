@@ -115,6 +115,15 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
   )
   await main.getByRole('tab', { name: '常用参数' }).click()
   await expect(main.getByText('checked', { exact: true })).toBeVisible()
+  await search.fill('MenuTools')
+  await main.getByRole('button', { name: /菜单布局/ }).click()
+  await page.getByRole('menuitem', { name: '宽松布局' }).click()
+  await main.getByRole('button', { name: '搜索菜单' }).click()
+  const menuSearch = page.getByRole('combobox', { name: '搜索菜单' })
+  await menuSearch.fill('权限')
+  await menuSearch.press('Enter')
+  await expect(main.getByRole('status')).toHaveText('宽松布局 · /auth/users')
+  await expect(page).toHaveURL(/#\/dev\/components/)
   await noPageOverflow(page)
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
@@ -128,6 +137,7 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
     'SearchBar',
     'DataListLayout',
     'ListActions',
+    'MenuTools',
     'ThemeBoundary',
     'ThemeSwitch',
     'LanguageSwitcher',

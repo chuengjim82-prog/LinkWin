@@ -641,11 +641,7 @@ test('长名称不会挤压顶栏与导航', async ({ page }, testInfo) => {
   const longName = 'LongUsername'.repeat(12)
   const longMenu = '用于验证长名称的组织与权限维护导航目录'
   backends.get(page).menus[0].menuName = longMenu
-  await page.route('**/api/auth/login', (route) =>
-    route.fulfill({
-      json: success({ userName: 'ui-review', nickName: longName, token: 'mock-ui-token' })
-    })
-  )
+  backends.get(page).user.nickName = longName
   await loginWorkspace(page)
   for (const width of [1440, 768, 767, 600, 480, 479, 320]) {
     await page.setViewportSize({ width, height: 720 })
@@ -676,7 +672,7 @@ test('长名称不会挤压顶栏与导航', async ({ page }, testInfo) => {
   for (const menuName of [longMenu, 'EnterpriseIdentityAndAccessManagementConfiguration']) {
     backends.get(page).menus[0].menuName = menuName
     await page.reload()
-    const breadcrumb = page.locator('main .ant-breadcrumb')
+    const breadcrumb = page.locator('header .ant-breadcrumb')
     await expect(breadcrumb).toContainText(menuName)
     for (const width of [1440, 1280, 768, 767, 390, 320]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })

@@ -8,6 +8,7 @@ import DataListLayout from '@shared/components/DataListLayout'
 import SearchBar from '@shared/components/SearchBar'
 import MultiLangInput from '@shared/components/MultiLangInput'
 import MultiLangText from '@shared/components/MultiLangText'
+import MenuTools, { type MenuDensity } from '@shared/components/MenuTools'
 import ThemeBoundary from '@shared/components/ThemeBoundary'
 import ThemeSwitch from '@shared/components/ThemeSwitch'
 import SystemSwitch from '@shared/components/SystemSwitch'
@@ -44,6 +45,7 @@ export default function Preview({ name }: { name: string }) {
   const [icon, setIcon] = useState('AppstoreOutlined')
   const [country, setCountry] = useState(0)
   const [language, setLanguage] = useState('zh')
+  const [density, setDensity] = useState<MenuDensity>('compact')
   const rows = services.filter((row) => row.name.includes(text))
   const select = { value: id, onChange: setId }
   const close = () => setOpen(false)
@@ -165,6 +167,24 @@ export default function Preview({ name }: { name: string }) {
       )
     case 'MultiLangText':
       return <MultiLangText mode="subtitle" value={translations} />
+    case 'MenuTools':
+      return (
+        <Space wrap>
+          <MenuTools
+            items={[
+              { key: 'users', path: '/auth/users', label: '用户', group: '权限管理' },
+              { key: 'country', path: '/base/country', label: '国家信息', group: '基础资料' }
+            ]}
+            density={density}
+            onDensityChange={setDensity}
+            onNavigate={(item) => setText(item.path)}
+          />
+          <span role="status">
+            {density === 'compact' ? '紧凑布局' : '宽松布局'}
+            {text && ' · ' + text}
+          </span>
+        </Space>
+      )
     case 'ThemeSwitch':
       return <ThemeSwitch />
     case 'ThemeBoundary':

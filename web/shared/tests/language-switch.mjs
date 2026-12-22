@@ -83,12 +83,28 @@ export function languageSwitchTest(test, expect, path) {
     await expect(crumb).toContainText('مجموعة')
     await expect(crumb).toContainText('الصفحة')
     await expect(page).toHaveTitle('الصفحة · النظام')
-    if (page.viewportSize().width >= 768)
-      await expect(page.getByRole('menuitem', { name: /الصفحة$/ })).toBeVisible()
+    const mobile = page.viewportSize().width < 768
+    if (mobile) await button('فتح قائمة التنقل').click()
+    await expect(page.getByRole('menuitem', { name: /الصفحة$/ })).toBeVisible()
+    await button('البحث في القوائم').click()
+    const menuSearch = page.getByRole('dialog', { name: 'البحث في القوائم' })
+    await expect(menuSearch.getByRole('combobox')).toBeFocused()
+    await menuSearch.getByRole('combobox').fill('مجموعة')
+    await expect(menuSearch.getByRole('option')).toContainText('الصفحة')
+    await page.keyboard.press('Escape')
+    await expect(menuSearch).toBeHidden()
+    if (mobile) {
+      // 弹窗关闭会先还原焦点，再卸载键盘监听。第二次 Esc 应由抽屉接收。
+      await expect(page.locator('.ant-modal-root')).toHaveCount(0)
+      const trigger = button('البحث في القوائم')
+      await expect(trigger).toBeFocused()
+      await trigger.press('Escape')
+      await expect(page.getByRole('dialog')).toBeHidden()
+    }
 
     expect(await html.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
     preference = 2
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.evaluate(() => globalThis.dispatchEvent(new Event('focus')))
     await expect(html).toHaveAttribute('lang', 'en')
     await expect(html).toHaveAttribute('dir', 'ltr')
     await expect(page).toHaveTitle('Test page · Console')

@@ -89,6 +89,11 @@
 .pageCrumb :global(li) {
   min-width: 0;
 }
+.pageCrumb :global(li:last-child:not(:only-child)),
+.breadcrumb :global(li:last-child:not(:only-child)) {
+  flex-shrink: 0;
+  max-width: 65%;
+}
 .pageCrumb :global(.ant-breadcrumb-link) {
   display: inline-block;
   max-width: 100%;
@@ -143,6 +148,25 @@
   text-overflow: ellipsis;
 }
 
+@media (min-width: 768px) {
+  .identity {
+    min-width: 196px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 959px) {
+  .header {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .actions {
+    gap: 4px;
+  }
+  .userMenu {
+    max-width: 120px;
+  }
+}
+
 @media (max-width: 767px) {
   .header {
     height: 56px;
@@ -162,16 +186,12 @@
     letter-spacing: 0;
   }
   .identity {
-    flex: 1;
-    flex-shrink: 1;
+    min-width: min(176px, 48vw);
   }
   .brandBlock {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
+    flex: 1;
   }
   .breadcrumb {
-    flex: 1;
     margin-inline-start: 0;
   }
   .brand img {
@@ -180,6 +200,14 @@
   }
   .actions {
     gap: 4px;
+  }
+  .userMenu {
+    max-width: 120px;
+  }
+  .brand span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
@@ -196,14 +224,6 @@
   .actions {
     gap: 0;
   }
-  .brand span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .brand {
-    flex-shrink: 1;
-  }
 }
 @media (max-width: 375px) {
   .header {
@@ -214,6 +234,13 @@
     min-width: 36px;
     width: 36px;
     padding-inline: 0;
+  }
+  .brand {
+    gap: 4px;
+  }
+  .brand img {
+    width: 32px;
+    height: 24px;
   }
 }
 

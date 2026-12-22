@@ -1,0 +1,75 @@
+.tools {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.tools > button {
+  font-size: 17px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.results {
+  min-height: min(142px, 34dvh);
+  max-height: min(342px, 48dvh);
+  margin-block-start: 12px;
+  scroll-padding-block: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scroll-thumb) transparent;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--app-radius);
+  cursor: pointer;
+}
+
+.result:hover {
+  background: var(--app-nav-hover);
+}
+
+.result[aria-selected='true'] {
+  background: var(--app-nav-selected);
+  color: var(--app-accent);
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 17px;
+  pointer-events: none;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.text small {
+  color: var(--app-text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+@media (max-width: 767px) {
+  .tools > button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

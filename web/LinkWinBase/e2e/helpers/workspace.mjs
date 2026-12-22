@@ -159,6 +159,7 @@ export const success = (data) => ({ code: 200, message: 'ok', data })
 
 export async function installWorkspace(context) {
   let signedIn = false
+  const user = { userName: 'ui-review', nickName: '界面验收' }
   const data = records()
   const calls = []
   const menus = [
@@ -189,6 +190,10 @@ export async function installWorkspace(context) {
       query: Object.fromEntries(url.searchParams),
       body: request.postDataJSON()
     })
+    if (method === 'POST' && path === '/auth/logout') {
+      signedIn = false
+      return route.fulfill({ json: { code: 0 } })
+    }
     if (method === 'POST' && (path === '/auth/login' || path === '/auth/refresh')) {
       if (path === '/auth/login') signedIn = true
       return route.fulfill({
@@ -196,8 +201,7 @@ export async function installWorkspace(context) {
           ? {
               code: 0,
               data: {
-                userName: 'ui-review',
-                nickName: '界面验收',
+                ...user,
                 token: 'mock-ui-token',
                 expiresIn: 3600
               }
@@ -259,7 +263,7 @@ export async function installWorkspace(context) {
       await route.fulfill({ json: success(null) })
     } else await route.fallback()
   })
-  return { data, calls, menus }
+  return { data, calls, menus, user }
 }
 
 export async function loginWorkspace(page) {

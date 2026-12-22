@@ -24,6 +24,17 @@ export const common = {
   'Button.Navigation': ['打开导航菜单', 'Open navigation', 'فتح قائمة التنقل'],
   'Button.Expand': ['展开菜单', 'Expand menu', 'توسيع القائمة'],
   'Button.Collapse': ['收起菜单', 'Collapse menu', 'طي القائمة'],
+  'Button.SearchMenu': ['搜索菜单', 'Search menus', 'البحث في القوائم'],
+  'Button.MenuDensity': ['菜单布局', 'Menu density', 'تباعد عناصر القائمة'],
+  'Button.CompactMenu': ['紧凑布局', 'Compact', 'متقارب'],
+  'Button.ComfortableMenu': ['宽松布局', 'Comfortable', 'متباعد'],
+  'Form.MenuSearch': ['输入菜单名称或上级目录', 'Menu or parent name', 'اسم القائمة أو القسم'],
+  'Message.NoMenuMatch': ['没有匹配的菜单', 'No matching menus', 'لا توجد قوائم مطابقة'],
+  'Message.MenuDensityUnsaved': [
+    '菜单布局已切换，浏览器未能保存此偏好。',
+    'Menu density changed, but the browser could not save this preference.',
+    'تم تغيير تباعد عناصر القائمة، لكن المتصفح لم يتمكن من حفظ هذا التفضيل.'
+  ],
   'Button.Theme': ['切换主题', 'Change theme', 'تغيير المظهر'],
   'Button.system': ['跟随系统', 'System', 'النظام'],
   'Button.light': ['浅色主题', 'Light', 'فاتح'],

@@ -1,0 +1,257 @@
+function menu(id, parentId, menuName, menuIcon, menuUrl, children = []) {
+  return { id, parentId, menuName, menuIcon, menuUrl, children }
+}
+
+export function menuNavigationTests(test, expect, { prefix, country, city, currency }) {
+  async function openWorkspace(page, extra = []) {
+    const menus = [
+      menu(1, 0, '首页', 'HomeOutlined', '/home'),
+      menu(2, 0, '财务资料', 'AccountBookOutlined', '', [
+        menu(3, 2, '币种列表', 'DollarOutlined', currency)
+      ]),
+      ...extra,
+      menu(4, 0, '基础资料', 'AppstoreOutlined', '', [
+        menu(5, 4, '地区设置', 'EnvironmentOutlined', '', [
+          menu(6, 5, '国家信息', 'GlobalOutlined', country),
+          menu(7, 5, '城市信息', 'CompassOutlined', city)
+        ])
+      ])
+    ]
+    await page.route(/^https?:\/\/[^/]+\/(base\/|bzss\/)?api\//, async (route) => {
+      const path = new URL(route.request().url()).pathname
+      let data = { items: [], total: 0 }
+      if (/\/auth\/(refresh|me)$/.test(path))
+        data = { token: 'fixture', userName: 'demo', nickName: '演示用户', expiresIn: 900 }
+      if (path.endsWith('/auth/menus')) data = menus
+      if (path.endsWith('/auth/languages')) data = []
+      await route.fulfill({ json: { code: 0, data } })
+    })
+    await page.goto(prefix + '/home')
+    await expect(page.getByRole('main').getByText('城市信息')).toBeVisible()
+    if (page.viewportSize().width < 768) await openDrawer(page)
+  }
+
+  const button = (page, name) => page.getByRole('button', { name })
+  const item = (page, name) => page.getByRole('menuitem', { name })
+  const openDrawer = (page) => button(page, '打开导航菜单').click()
+  const dialog = (page) => page.getByRole('dialog', { name: '搜索菜单' })
+  const search = (page) => dialog(page).getByRole('combobox')
+  const capture = (page, testInfo, name) =>
+    page.screenshot({ path: testInfo.outputPath(name + '.png') })
+
+  test('菜单默认紧凑，切换布局保留目录状态，刷新恢复偏好', async ({ page }, testInfo) => {
+    const mobile = page.viewportSize().width < 768
+    await openWorkspace(page)
+    await expect(item(page, '城市信息')).toHaveCSS('height', '29px')
+    await capture(page, testInfo, 'compact')
+    await item(page, '财务资料').click()
+    await button(page, /菜单布局.*紧凑布局/).click()
+    await expect(item(page, '宽松布局')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.ant-dropdown:visible')).toHaveCSS('opacity', '1')
+    await capture(page, testInfo, 'density')
+    await item(page, '宽松布局').click()
+    await expect(item(page, '财务资料')).toHaveAttribute('aria-expanded', 'false')
+    await expect(item(page, '地区设置')).toHaveCSS('height', '40px')
+    await expect(item(page, '国家信息')).toHaveCSS('height', '40px')
+    await page.reload()
+    await expect(page.getByRole('main').getByText('城市信息')).toBeVisible()
+    if (mobile) await openDrawer(page)
+    await expect(item(page, '城市信息')).toHaveCSS('height', '40px')
+    await capture(page, testInfo, 'comfortable')
+    await button(page, /菜单布局.*宽松布局/).click()
+    await item(page, '紧凑布局').click()
+    await expect(item(page, '城市信息')).toHaveCSS('height', '29px')
+  })
+
+  test('搜索只在弹窗匹配可跳转菜单，点击后展开父级并同步选中', async ({ page }, testInfo) => {
+    const mobile = page.viewportSize().width < 768
+    if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
+    await openWorkspace(page, [
+      menu(8, 0, '未配置', 'SettingOutlined', ''),
+      menu(9, 0, '外部链接', 'GlobalOutlined', '//example.invalid')
+    ])
+    await expect(search(page)).toHaveCount(0)
+    await item(page, '财务资料').click()
+    await item(page, '地区设置').click()
+    await item(page, '基础资料').click()
+    const trigger = button(page, '搜索菜单')
+    await expect(trigger).toHaveText('')
+    await trigger.click()
+    await expect(search(page)).toBeFocused()
+    await expect(dialog(page)).toBeInViewport({ ratio: 1 })
+    await expect(dialog(page).getByRole('option')).toHaveCount(4)
+    await search(page).fill('无匹配项')
+    await expect(dialog(page).getByText('没有匹配的菜单')).toBeVisible()
+    await expect(item(page, '基础资料')).toHaveAttribute('aria-expanded', 'false')
+    await search(page).press('Escape')
+    await expect(dialog(page)).toBeHidden()
+    await expect(trigger).toBeFocused()
+    await trigger.click()
+    await expect(search(page)).toBeFocused()
+    await expect(search(page)).toHaveValue('')
+    await search(page).fill('  地区  信息 ')
+    const results = dialog(page).getByRole('option')
+    await expect(results).toHaveCount(2)
+    await expect(results.first()).toContainText('基础资料 / 地区设置')
+    await search(page).dispatchEvent('keydown', { key: 'Enter', isComposing: true })
+    await expect(search(page)).toBeFocused()
+    await capture(page, testInfo, 'search')
+    await results.filter({ hasText: '城市信息' }).click()
+    await expect(page).toHaveURL((url) => url.href.endsWith(prefix + city))
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page.locator('header .ant-breadcrumb')).toContainText('城市信息')
+    if (mobile) await expect(button(page, '打开导航菜单')).toBeFocused()
+    if (mobile) await openDrawer(page)
+    await expect(item(page, '城市信息')).toHaveClass(/ant-menu-item-selected/)
+    await expect(item(page, '财务资料')).toHaveAttribute('aria-expanded', 'false')
+    await capture(page, testInfo, 'selected')
+
+    await item(page, '地区设置').click()
+    await trigger.click()
+    await search(page).fill('信息')
+    await search(page).press('ArrowDown')
+    await expect(dialog(page).getByRole('option', { selected: true })).toContainText('城市信息')
+    await search(page).press('Enter')
+    await expect(page.getByRole('dialog')).toBeHidden()
+    if (mobile) await openDrawer(page)
+    await expect(item(page, '城市信息')).toBeInViewport()
+    await expect(item(page, '城市信息')).toHaveClass(/ant-menu-item-selected/)
+  })
+
+  test('切换布局和取消搜索保留当前列表输入', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '桌面列表与侧栏同时显示')
+    await openWorkspace(page)
+    await item(page, '币种列表').click()
+    const keyword = page.getByRole('main').getByRole('textbox', { name: '关键字' })
+    await keyword.fill('USD')
+    await keyword.press('Enter')
+    await button(page, /菜单布局/).click()
+    await item(page, '宽松布局').click()
+    await expect(item(page, '币种列表')).toHaveCSS('height', '40px')
+    await button(page, '搜索菜单').click()
+    await search(page).fill('国家')
+    await expect(item(page, '城市信息')).toBeVisible()
+    await search(page).press('Escape')
+    await expect(keyword).toHaveValue('USD')
+    await expect(item(page, '币种列表')).toHaveClass(/ant-menu-item-selected/)
+  })
+
+  test('带参数的同名菜单按目录区分，重复选择不新增历史记录', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '桌面浏览器历史记录')
+    const filtered = country + '?region=asia'
+    await openWorkspace(page, [
+      menu(10, 0, '亚洲地区', 'GlobalOutlined', '', [
+        menu(11, 10, '国家信息', 'GlobalOutlined', filtered)
+      ])
+    ])
+    for (let i = 0; i < 2; i++) {
+      await item(page, '亚洲地区').click()
+      await button(page, '搜索菜单').click()
+      await search(page).fill('国家信息')
+      await expect(dialog(page).getByRole('option')).toHaveCount(2)
+      await dialog(page)
+        .getByRole('option', { name: /亚洲地区/ })
+        .click()
+      await expect(page).toHaveURL((url) => url.href.endsWith(prefix + filtered))
+      await expect(page.locator('header .ant-breadcrumb')).toContainText('亚洲地区')
+      await expect(item(page, '亚洲地区')).toHaveAttribute('aria-expanded', 'true')
+      await expect(page.locator('aside .ant-menu-item-selected')).toHaveCount(1)
+    }
+    await page.goBack()
+    await expect(item(page, '首页')).toHaveClass(/ant-menu-item-selected/)
+  })
+
+  test('不同目录指向同一页面时只激活选中的入口', async ({ page }) => {
+    const mobile = page.viewportSize().width < 768
+    await openWorkspace(page, [
+      menu(20, 0, '常用功能', 'AppstoreOutlined', '', [
+        menu(21, 20, '常用国家', 'GlobalOutlined', country)
+      ])
+    ])
+    await item(page, '基础资料').click()
+    for (const [label, group] of [
+      ['国家信息', '基础资料'],
+      ['常用国家', '常用功能']
+    ]) {
+      await button(page, '搜索菜单').click()
+      await search(page).fill('国家')
+      await dialog(page).getByRole('option', { name: label }).click()
+      await expect(page.getByRole('dialog')).toBeHidden()
+      await expect(page).toHaveURL((url) => url.href.endsWith(prefix + country))
+      if (mobile) await openDrawer(page)
+      await expect(item(page, label)).toHaveClass(/ant-menu-item-selected/)
+      await expect(page.locator('.ant-menu-item-selected:visible')).toHaveCount(1)
+      await expect(page.locator('header .ant-breadcrumb')).toContainText(group)
+    }
+    await item(page, '国家信息').click()
+    await expect(page.locator('header .ant-breadcrumb')).toContainText('基础资料')
+  })
+
+  test('菜单链接含中文查询参数时刷新仍然高亮对应入口', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '桌面刷新')
+    const filtered = country + '?region=亚洲'
+    await openWorkspace(page, [menu(22, 0, '亚洲国家', 'GlobalOutlined', filtered)])
+    await button(page, '搜索菜单').click()
+    await search(page).fill('亚洲国家')
+    await search(page).press('Enter')
+    await expect(page).toHaveURL((url) => decodeURI(url.href).endsWith(prefix + filtered))
+    await expect(item(page, '亚洲国家')).toHaveClass(/ant-menu-item-selected/)
+    await page.reload()
+    await expect(item(page, '亚洲国家')).toHaveClass(/ant-menu-item-selected/)
+  })
+
+  test('键盘关闭菜单布局选项后，焦点回到布局按钮', async ({ page }) => {
+    await openWorkspace(page)
+    const trigger = button(page, /菜单布局/)
+    await trigger.press('Enter')
+    await expect(item(page, '宽松布局')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(item(page, '宽松布局')).toBeHidden()
+    await expect(trigger).toBeFocused()
+    await trigger.press('Enter')
+    await item(page, '宽松布局').press('Enter')
+    await expect(item(page, '宽松布局')).toBeHidden()
+    await expect(trigger).toBeFocused()
+    await expect(item(page, '城市信息')).toHaveCSS('height', '40px')
+  })
+
+  test('从折叠侧栏搜索时定位长菜单，跨断点保留选中和布局', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '桌面与手机断点')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await openWorkspace(
+      page,
+      Array.from({ length: 25 }, (_, i) =>
+        menu(20 + i, 0, '业务项目 ' + i, 'AppstoreOutlined', '/project-' + i)
+      )
+    )
+    await page.setViewportSize({ width: 768, height: 720 })
+    await button(page, /菜单布局/).click()
+    await item(page, '宽松布局').click()
+    await button(page, '收起菜单').click()
+    await button(page, '搜索菜单').click()
+    await expect(search(page)).toBeFocused()
+    await search(page).fill('国家')
+    await search(page).press('Enter')
+    await expect(page).toHaveURL((url) => url.href.endsWith(prefix + country))
+    await expect(item(page, '国家信息')).toBeInViewport({ ratio: 1 })
+    await expect(item(page, '国家信息')).toHaveClass(/ant-menu-item-selected/)
+    await expect(page.locator('header .ant-breadcrumb')).toBeInViewport({ ratio: 1 })
+    await expect(dialog(page)).toBeHidden()
+    await expect(page.getByRole('main').getByRole('textbox', { name: '关键字' })).toBeEnabled()
+    await capture(page, testInfo, 'tablet')
+    await item(page, '基础资料').click()
+    await expect(item(page, '国家信息')).toBeHidden()
+    await button(page, '搜索菜单').click()
+    await expect(search(page)).toBeFocused()
+    await search(page).fill('城市')
+    await search(page).press('Enter')
+    await expect(item(page, '城市信息')).toBeInViewport({ ratio: 1 })
+    await page.setViewportSize({ width: 767, height: 720 })
+    await openDrawer(page)
+    await expect(item(page, '城市信息')).toBeInViewport({ ratio: 1 })
+    await expect(item(page, '城市信息')).toHaveCSS('height', '40px')
+    await page.setViewportSize({ width: 768, height: 720 })
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(item(page, '城市信息')).toHaveClass(/ant-menu-item-selected/)
+  })
+}
