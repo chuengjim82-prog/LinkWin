@@ -34,7 +34,5 @@ export const resources: ResourceRegistration[] = [
 ]
 
 export function findResource(pathname: string) {
-  // 已发布的菜单记录仍使用旧路径。保持原地址以匹配导航和面包屑。
-  const path = pathname === '/auth/crud-menus' ? definitions.appsMenuResource.path : pathname
-  return resources.find((item) => item.path === path)
+  return resources.find((item) => item.path === pathname)
 }

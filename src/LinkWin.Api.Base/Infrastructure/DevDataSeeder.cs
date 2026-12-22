@@ -73,7 +73,7 @@ public static class DevDataSeeder
             ("auth.base-roles", "基础角色", "Key", "/auth/base-roles"),
             ("auth.crud-infos", "功能", "List", "/auth/crud-infos"),
             ("auth.crud-items", "功能接口", "Tickets", "/auth/crud-items"),
-            ("auth.crud-menus", "菜单", "Menu", "/auth/apps-menus"),
+            ("auth.apps-menus", "菜单", "Menu", "/auth/apps-menus"),
             ("auth.crud-roles", "功能角色", "Key", "/auth/crud-roles"),
             ("auth.crud-role-cruds", "角色功能", "Share", "/auth/crud-role-cruds"),
             ("auth.crud-role-users", "角色用户", "UserFilled", "/auth/crud-role-users"),

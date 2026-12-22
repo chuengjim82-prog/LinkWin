@@ -387,11 +387,6 @@ test('新增校验、保存保护、编辑和删除保留原有行为', async ({
   await expect(row).toHaveCount(0)
 })
 
-test('旧菜单地址仍可加载应用菜单树', async ({ page }) => {
-  await openResource(page, '/auth/crud-menus', '菜单')
-  await expect(page.locator('article[data-row-key], tr[data-row-key]').first()).toBeVisible()
-})
-
 test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({ page }, testInfo) => {
   await openResource(page, '/auth/apps-menus', '菜单')
   if (page.viewportSize().width >= 768)

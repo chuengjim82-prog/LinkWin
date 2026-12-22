@@ -34,7 +34,7 @@ BEGIN TRY
     (@base,'auth.base-roles',N'基础角色',N'Base Roles',N'الأدوار الأساسية'),
     (@base,'auth.crud-infos',N'功能列表',N'Functions',N'الوظائف'),
     (@base,'auth.crud-items',N'功能接口',N'Function APIs',N'واجهات الوظائف'),
-    (@base,'auth.crud-menus',N'菜单管理',N'Menus',N'إدارة القوائم'),
+    (@base,'auth.apps-menus',N'菜单管理',N'Menus',N'إدارة القوائم'),
     (@base,'auth.crud-roles',N'功能角色',N'Function Roles',N'أدوار الوظائف'),
     (@base,'auth.crud-role-cruds',N'角色功能',N'Role Functions',N'وظائف الأدوار'),
     (@base,'auth.crud-role-users',N'角色用户',N'Role Members',N'أعضاء الأدوار'),

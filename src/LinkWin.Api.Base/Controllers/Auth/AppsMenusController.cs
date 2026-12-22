@@ -8,7 +8,6 @@ namespace LinkWin.Api.Base.Controllers.Auth;
 
 [ApiController]
 [Route("api/auth/apps-menus")]
-[Route("api/auth/crud-menus")] // 兼容旧版管理端。
 [Authorize]
 public partial class AppsMenusController : ControllerBase
 {
