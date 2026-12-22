@@ -138,6 +138,7 @@ export default function Editor({ item, items, row, onClose, onSaved }: Props) {
   if (!row)
     return (
       <FeePicker
+        compact
         baseId={baseId}
         services={services}
         onServiceChange={(id) => {

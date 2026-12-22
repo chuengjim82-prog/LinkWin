@@ -63,6 +63,7 @@ export default function Maintenance({
       {mobile ? (
         <PageDrawer
           title="语言模块"
+          classNames={{ body: styles.moduleDrawerBody ?? '' }}
           placement={rtl ? 'right' : 'left'}
           size="90%"
           open={open}

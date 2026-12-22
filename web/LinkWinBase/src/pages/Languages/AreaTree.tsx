@@ -133,7 +133,7 @@ export default function AreaTree({
     .flatMap((a) => node(a.id, 0, a.name))
   return (
     <aside className={styles.tree}>
-      <Flex vertical gap={10}>
+      <Flex vertical className={styles.treeFilters}>
         <Select
           aria-label="筛选应用"
           allowClear
@@ -158,18 +158,20 @@ export default function AreaTree({
           onChange={(e) => setSearch(e.target.value)}
         />
       </Flex>
-      <Tree
-        blockNode
-        showLine={{ showLeafIcon: false }}
-        treeData={tree}
-        selectedKeys={[selected]}
-        expandedKeys={keys.filter((k) => term || !collapsed.includes(k))}
-        onExpand={(expanded) => setCollapsed(keys.filter((k) => !expanded.includes(k)))}
-        onSelect={(_, info) => {
-          if (typeof info.node.key === 'number') select(info.node.key)
-        }}
-      />
-      {!tree.length && <span>未找到匹配模块</span>}
+      <div className={styles.treeNodes}>
+        <Tree
+          blockNode
+          showLine={{ showLeafIcon: false }}
+          treeData={tree}
+          selectedKeys={[selected]}
+          expandedKeys={keys.filter((k) => term || !collapsed.includes(k))}
+          onExpand={(expanded) => setCollapsed(keys.filter((k) => !expanded.includes(k)))}
+          onSelect={(_, info) => {
+            if (typeof info.node.key === 'number') select(info.node.key)
+          }}
+        />
+        {!tree.length && <span>未找到匹配模块</span>}
+      </div>
     </aside>
   )
 }
