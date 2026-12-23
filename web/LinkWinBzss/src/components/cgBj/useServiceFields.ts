@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react'
+import type { PurchaseTemplate } from '@/types/cgBjTemplate'
+import type { Field } from './fields'
+import type { InfoTableProps } from './InfoTable'
+
+type CheckItems = (id: number, signal: AbortSignal) => Promise<boolean>
+
+// 主表没有明细数量，仅在编辑当行时读取一条，未确认前不开放业务类型。
+function useKindLock(checkItems: CheckItems, id?: number) {
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState<{ id: number; locked?: boolean; error?: string }>()
+  if (result && result.id !== id) setResult(undefined)
+  useEffect(() => {
+    if (!id) return
+    const controller = new AbortController()
+    const { signal } = controller
+    void checkItems(id, signal).then(
+      (locked) => {
+        if (!signal.aborted) setResult({ id, locked })
+      },
+      () => {
+        if (!signal.aborted) setResult({ id, error: '检查报价明细失败' })
+      }
+    )
+    return () => controller.abort()
+  }, [checkItems, id, attempt])
+  return {
+    result: result?.id === id ? result : undefined,
+    retry: () => {
+      setResult(undefined)
+      setAttempt((n) => n + 1)
+    }
+  }
+}
+
+type ServiceRow = Pick<PurchaseTemplate, 'id' | 'servKindId' | 'servTypeId'>
+
+export default function useServiceFields<T extends ServiceRow>(
+  { editor, kinds, types }: InfoTableProps<T>,
+  checkItems: CheckItems
+) {
+  const active = editor.draft?.row
+  const lock = useKindLock(checkItems, active?.id)
+  const kindOptions = kinds.rows.map((item) => ({ label: item.displayName, value: item.id }))
+  const fields: Field<T>[] = [
+    {
+      key: 'servKindId',
+      title: '业务类型',
+      kind: 'select',
+      width: 146,
+      display: (row) =>
+        kinds.rows.find((k) => k.id === row.servKindId)?.displayName ?? String(row.servKindId),
+      options: lock.result?.locked === false ? kindOptions : [],
+      loading: !lock.result || kinds.props.loading,
+      locked: lock.result?.locked ? '已有报价明细，业务类型不可修改' : undefined,
+      loadError: lock.result?.error || kinds.error,
+      retry: lock.result?.error ? lock.retry : kinds.retry,
+      pick: (row, servKindId) => ({ ...row, servKindId, servTypeId: 0 })
+    },
+    {
+      key: 'servTypeId',
+      title: '业务子类',
+      kind: 'select',
+      width: 156,
+      optional: true,
+      display: (row) =>
+        types.rows.find((t) => t.id === row.servTypeId)?.displayName ||
+        (row.servTypeId ? String(row.servTypeId) : '—'),
+      options: types.rows
+        .filter((t) => t.isActived && t.servKindId === active?.servKindId)
+        .map((t) => ({ value: t.id, label: t.displayName })),
+      loading: types.props.loading,
+      loadError: types.error,
+      retry: types.retry
+    }
+  ]
+  return { fields, lock }
+}

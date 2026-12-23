@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Alert, Button, Select, Tabs } from 'antd'
 import { uniqueQuoteFees } from '@/api/feeItemX'
 import styles from './BjFeeFields.module.css'
@@ -8,12 +8,20 @@ import useQuoteFees, { type FeeChoice, type FeeScope } from './useQuoteFees'
 
 type Props = {
   scope: FeeScope
+  optionsNotice?: ReactNode
   products: { id: number; displayName: string }[]
   saving: boolean
   onConfirm: (items: FeeChoice[], servNameId: number) => void
   onCancel: () => void
 }
-export default function BjFeePicker({ scope, products, saving, onConfirm, onCancel }: Props) {
+export default function BjFeePicker({
+  scope,
+  products,
+  saving,
+  onConfirm,
+  onCancel,
+  optionsNotice
+}: Props) {
   const { rows, options, error, retry } = useQuoteFees(scope)
   const [ids, setIds] = useState<number[]>([])
   const [product, setProduct] = useState<number>()
@@ -86,6 +94,7 @@ export default function BjFeePicker({ scope, products, saving, onConfirm, onCanc
         error && <Alert type="error" title={error} action={<Button onClick={retry}>重试</Button>} />
       }
     >
+      {optionsNotice}
       <Select<number>
         aria-label="产品服务"
         aria-required

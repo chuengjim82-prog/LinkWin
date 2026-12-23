@@ -312,7 +312,7 @@ test.describe('采购报价模板行内编辑的外部交互', () => {
     expect(calls.reads).toHaveLength(1)
   })
 
-  test('外部菜单不会继承采购模板编辑行为或退出拦截', async ({ page }) => {
+  test('采购报价单使用自己的编辑字段，销售菜单不继承采购行内编辑或退出拦截', async ({ page }) => {
     const calls = await mockTemplates(page)
     calls.menus = [
       ['销售报价模板', '/bj-templates'],
@@ -335,6 +335,14 @@ test.describe('采购报价模板行内编辑的外部交互', () => {
     for (const { menuName, menuUrl } of calls.menus) {
       await page.getByRole('menuitem', { name: menuName }).click()
       await expect(page).toHaveURL(menuUrl)
+      if (menuUrl === '/cg-bj-quotes') {
+        await expect(button(row, '查看明细')).toBeVisible()
+        await expect(button(row, '编辑模板名称')).toHaveCount(0)
+        await button(row, '编辑报价名称').click()
+        await expect(field(row, '报价名称')).toBeFocused()
+        await field(row, '报价名称').press('Escape')
+        continue
+      }
       await expect(button(row, '编辑')).toBeVisible()
       await expect(button(row, '查看明细')).toHaveCount(0)
       await expect(button(row, '编辑模板名称')).toHaveCount(0)

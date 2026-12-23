@@ -1,33 +1,53 @@
-import { useContext, useEffect, useEffectEvent, useLayoutEffect, useSyncExternalStore } from 'react'
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore
+} from 'react'
 import { useBlocker, useLocation } from 'react-router-dom'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
 import { BeforeLogoutContext } from '@/layouts/beforeLogout'
 import { readSession } from '@/session'
 import { NarrowDraft } from './InlineCells'
 import type { Row } from './fields'
+import type { FormSave } from './useFormSave'
 import { noSubscription, type InlineEdit } from './useInlineEdit'
 
-export default function SaveGuard<T extends Row>({ editor }: { editor: InlineEdit<T> }) {
+export default function SaveGuard<T extends Row>({
+  editor,
+  form,
+  pending
+}: {
+  editor: InlineEdit<T>
+  form?: FormSave
+  pending?: Promise<boolean>
+}) {
   const desktop = useEditorDrawer()
   const { pathname } = useLocation()
-  const dirty = useSyncExternalStore(
+  const changed = useSyncExternalStore(
     editor.draft?.input.subscribe ?? noSubscription,
     editor.hasChanges
   )
-  const blocker = useBlocker(
-    ({ nextLocation }) =>
-      editor.hasChanges() && (nextLocation.pathname !== '/login' || !!readSession())
-  )
+  const dirty = changed || !!pending || !!form
+  const waiting = useRef<Promise<boolean> | undefined>(undefined)
+  const blocker = useBlocker(({ nextLocation }) => {
+    if (nextLocation.pathname === '/login' && !readSession()) return false
+    waiting.current = form?.waitForLeave() ?? pending
+    return !!waiting.current || editor.hasChanges()
+  })
   const beforeLogoutRef = useContext(BeforeLogoutContext)
   const { leave } = editor
   useLayoutEffect(() => {
     if (!beforeLogoutRef || !dirty) return
-    beforeLogoutRef.current = leave
+    const beforeLogout = () => form?.waitForLeave() ?? pending ?? leave()
+    beforeLogoutRef.current = beforeLogout
     return () => {
-      if (beforeLogoutRef.current === leave) beforeLogoutRef.current = null
+      if (beforeLogoutRef.current === beforeLogout) beforeLogoutRef.current = null
     }
-  }, [beforeLogoutRef, dirty, leave])
-  const finish = useEffectEvent(() => editor.leave())
+  }, [beforeLogoutRef, dirty, leave, pending, form])
+  const finish = useEffectEvent(() => waiting.current ?? leave())
   const closeIdleCell = useEffectEvent(() => {
     if (editor.draft && !editor.hasChanges()) editor.discard()
   })

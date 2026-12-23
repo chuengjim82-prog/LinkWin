@@ -3,38 +3,34 @@ import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import DataList from '@shared/components/DataList'
 import useFeeName from '@/components/useFeeName'
 import useQuoteFees, { type FeeScope } from '@/components/useQuoteFees'
-import type { PurchaseTemplateItem } from '@/types/cgBjTemplate'
+import type { ItemValues } from '@/types/bjItems'
 import type { Field } from './fields'
 import { inlineColumns, InlineActions } from './InlineCells'
 import type { InlineEdit } from './useInlineEdit'
 import styles from './InlineCells.module.css'
 
 type Product = { id: number; displayName: string }
-type Props = {
-  rows: PurchaseTemplateItem[]
+type Item = ItemValues & { id: number }
+type Props<T extends Item> = {
+  blocked?: boolean
+  rows: T[]
   products: Product[]
   available: Product[]
   optionsState: 'loading' | 'ready' | 'failed'
   retryOptions: () => void
   scope: FeeScope
-  editor: InlineEdit<PurchaseTemplateItem>
-  edit: (row: PurchaseTemplateItem) => void
-  remove: (row: PurchaseTemplateItem) => Promise<void>
+  editor: InlineEdit<T>
+  edit: (row: T) => void
+  remove: (row: T) => Promise<void>
 }
 
-const unit: Field<PurchaseTemplateItem> = {
-  key: 'unit',
-  title: '单位',
-  width: 74,
-  kind: 'text',
-  max: 50
-}
 const priceFormat = new Intl.NumberFormat('zh-CN', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 3
 })
 
-export default function ItemTable({
+export default function ItemTable<T extends Item>({
+  blocked,
   rows,
   products,
   available,
@@ -44,11 +40,19 @@ export default function ItemTable({
   editor,
   edit,
   remove
-}: Props) {
+}: Props<T>) {
+  const unit: Field<T> = {
+    key: 'unit',
+    title: '单位',
+    width: 74,
+    kind: 'text',
+    max: 50
+  }
   const { feeName } = useFeeName()
   const fees = useQuoteFees(scope)
   const productNames = new Map(products.map((p) => [p.id, p.displayName]))
   const names = new Map(scope.fees.map((f) => [f.id, feeName(f)]))
+  const actionsDisabled = blocked || editor.deletingId != null
   const current = editor.draft?.original
   const options = fees.options
   if (current && !options.some((o) => o.value === current.feeItemId)) {
@@ -60,7 +64,7 @@ export default function ItemTable({
       unit: current.unit
     })
   }
-  const fields: Field<PurchaseTemplateItem>[] = [
+  const fields: Field<T>[] = [
     {
       key: 'servNameId',
       title: '产品服务',
@@ -107,8 +111,10 @@ export default function ItemTable({
   ]
   return (
     <div className={styles.grid}>
-      <DataList<PurchaseTemplateItem>
+      <DataList<T>
         dataSource={rows}
+        // 送审等待明细失焦保存时，由编辑器锁定输入。此时整表 inert 会阻止失败后恢复焦点。
+        interactionBlocked={blocked && !editor.draft}
         columns={inlineColumns(rows, fields, editor)}
         stickyHeader
         selectedId={editor.draft?.row.id}
@@ -120,7 +126,7 @@ export default function ItemTable({
               size="small"
               aria-label="编辑明细"
               title="编辑明细"
-              disabled={editor.deletingId != null}
+              disabled={actionsDisabled}
               icon={<EditOutlined />}
               onClick={() => edit(row)}
             />
@@ -132,7 +138,7 @@ export default function ItemTable({
                 icon={<DeleteOutlined />}
                 aria-label="删除明细"
                 title="删除明细"
-                disabled={editor.deletingId != null}
+                disabled={actionsDisabled}
                 loading={editor.deletingId === row.id}
               />
             </Popconfirm>

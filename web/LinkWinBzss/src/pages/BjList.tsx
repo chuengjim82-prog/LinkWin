@@ -4,7 +4,7 @@ import useEditorDrawer from '@shared/components/useEditorDrawer'
 import type { Serv2Type } from './BjServiceFields'
 import { usePartners, usePartnerSearch } from '@/components/usePartners'
 import { loadAll } from '@/api/loadAll'
-import { type ComponentType, useEffectEvent, useEffect, useRef, useState } from 'react'
+import { type ComponentType, useCallback, useEffectEvent, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Button,
@@ -32,12 +32,13 @@ import {
   UpOutlined
 } from '@ant-design/icons'
 import { ApiError, api } from '@/api'
+import { uniqueRowIds } from '@/api/cgBj'
 import DataListLayout from '@/components/DataListLayout'
-import { saveTemplateRow } from '@/api/cgBjTemplate'
-import type { PurchaseTemplate } from '@/types/cgBjTemplate'
-import TemplateTable from '@/components/cgBjTemplate/TemplateTable'
-import SaveGuard from '@/components/cgBjTemplate/SaveGuard'
-import useInlineEdit from '@/components/cgBjTemplate/useInlineEdit'
+import type { PurchaseQuote } from '@/types/cgBjQuote'
+import type { InfoTableProps } from '@/components/cgBj/InfoTable'
+import { currencyOption, settTypes, templateLabel } from '@/components/cgBj/quoteOptions'
+import SaveGuard from '@/components/cgBj/SaveGuard'
+import useInlineEdit from '@/components/cgBj/useInlineEdit'
 import common from './ResourcePage.module.css'
 import styles from './BjTemplatePage.module.css'
 import search from './CgBjQuotePage.module.css'
@@ -46,12 +47,8 @@ type Page<T> = { items: T[]; total: number }
 type Kind = { id: number; code: string; displayName: string }
 type Currency = { code: string; displayName: string }
 type Template = { id: number; bjName: string; bjCode: string }
-type Row = PurchaseTemplate & { supplierId: number; customerId: number }
-const settTypes = [
-  { value: 'Ticket', label: '票结' },
-  { value: 'week', label: '周结' },
-  { value: 'Moon', label: '月结' }
-]
+type TemplateOption = Template & { servKindId: number; servTypeId: number }
+type ListRecord = Template & Partial<PurchaseQuote> & { isActived?: boolean; customerId?: number }
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
 }
@@ -94,24 +91,42 @@ type QuoteQuery = Omit<Filters, 'codes' | 'quoteDates' | 'validDates'> & {
 
 const maxCodes = 500
 
-function affectsSearch(query: QuoteQuery, before: PurchaseTemplate, row: PurchaseTemplate) {
+function affectsSearch(query: QuoteQuery, before: ListRecord, row: ListRecord) {
   return (
     ((query.bjCodes?.length || query.keyword) && before.bjCode !== row.bjCode) ||
     ((query.bjName || query.keyword) && before.bjName !== row.bjName) ||
     ((query.remark || query.keyword) && before.remark !== row.remark) ||
     (query.servKindId && before.servKindId !== row.servKindId) ||
     (query.servTypeId && before.servTypeId !== row.servTypeId) ||
-    (query.isActived != null && before.isActived !== row.isActived)
+    (query.isActived != null && before.isActived !== row.isActived) ||
+    ((query.statusi != null || query.keyword) && before.statusi !== row.statusi) ||
+    (query.supplierId && before.supplierId !== row.supplierId) ||
+    (query.cgBjTplId && before.cgBjTplId !== row.cgBjTplId) ||
+    ((query.settType || query.keyword) && before.settType !== row.settType) ||
+    ((query.currency || query.keyword) && before.currency !== row.currency) ||
+    ((query.quoDateFrom || query.quoDateTo) && before.quoDate !== row.quoDate) ||
+    ((query.validFrom || query.validTo) &&
+      (before.begDate !== row.begDate || before.endDate !== row.endDate))
   )
 }
 
-async function readPage(infoApi: string, query: QuoteQuery, title: string, signal?: AbortSignal) {
+async function readPage<Row extends ListRecord>(
+  infoApi: string,
+  query: QuoteQuery,
+  title: string,
+  signal?: AbortSignal
+) {
   const data = await api<Page<Row>>(`${infoApi}/search`, {
     method: 'POST',
     body: JSON.stringify(query),
     signal
   })
-  if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total) || data.total < 0) {
+  if (
+    !Array.isArray(data?.items) ||
+    !uniqueRowIds(data.items) ||
+    !Number.isSafeInteger(data.total) ||
+    data.total < data.items.length
+  ) {
     throw new Error(title + '列表格式不正确')
   }
   return { ...data, last: Math.max(1, Math.ceil(data.total / query.size)) }
@@ -144,15 +159,16 @@ function parseCodes(value = '') {
 }
 
 // 各下拉框独立加载，某一类资料请求失败时仍可使用其他条件。
-function useQuoteOptions<T>(path: string, label: string) {
+function useQuoteOptions<T>(path: string | undefined, label: string) {
   const { ui } = useLanguage()
   const loadFailed = useEffectEvent(() => ui('Message.LoadFailed'))
   const navigate = useNavigate()
-  const login = useEffectEvent(() => navigate('/login', { replace: true }))
+  const login = useEffectEvent(() => void navigate('/login', { replace: true }))
   const [rows, setRows] = useState<T[]>()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    if (!path) return
     const controller = new AbortController()
     const { signal } = controller
     loadAll<T>(path, undefined, signal)
@@ -198,7 +214,10 @@ function useQuoteOptions<T>(path: string, label: string) {
 
 function PartnerField({ purchase }: { purchase: boolean }) {
   const field = purchase ? 'supplierId' : 'customerId'
-  const partner = usePartnerSearch(purchase ? 'supplier' : 'customer', Form.useWatch(field))
+  const partner = usePartnerSearch(
+    purchase ? 'supplier' : 'customer',
+    Form.useWatch((values: Filters) => values[field])
+  )
   return (
     <Form.Item name={field}>
       <Select {...partner.props} allowClear />
@@ -206,12 +225,17 @@ function PartnerField({ purchase }: { purchase: boolean }) {
   )
 }
 
-function AdvancedQuoteFields({ purchase, expanded }: { purchase: boolean; expanded: boolean }) {
-  const currencies = useQuoteOptions<Currency>('/base/api/base/currency', '结算币种')
-  const templates = useQuoteOptions<Template>(
-    purchase ? '/bzss/api/finscg/bj-tpl-infos' : '/bzss/api/finsxs/bj-tpl-infos',
-    '报价模板'
-  )
+function AdvancedQuoteFields({
+  purchase,
+  expanded,
+  currencies,
+  templates
+}: {
+  purchase: boolean
+  expanded: boolean
+  currencies: ReturnType<typeof useQuoteOptions<Currency>>
+  templates: ReturnType<typeof useQuoteOptions<TemplateOption>>
+}) {
   return (
     <>
       <Form.Item name="settType" hidden={!expanded}>
@@ -224,13 +248,7 @@ function AdvancedQuoteFields({ purchase, expanded }: { purchase: boolean; expand
         />
       </Form.Item>
       <Form.Item name="currency" hidden={!expanded}>
-        <Select
-          {...currencies.props}
-          options={currencies.rows.map((item) => ({
-            value: item.code,
-            label: item.displayName ? `${item.code} - ${item.displayName}` : item.code
-          }))}
-        />
+        <Select {...currencies.props} options={currencies.rows.map(currencyOption)} />
       </Form.Item>
       <Form.Item
         name={purchase ? 'cgBjTplId' : 'xsBjTplId'}
@@ -241,7 +259,7 @@ function AdvancedQuoteFields({ purchase, expanded }: { purchase: boolean; expand
           {...templates.props}
           options={templates.rows.map((item) => ({
             value: item.id,
-            label: item.bjName ? `${item.bjCode} - ${item.bjName}` : item.bjCode
+            label: templateLabel(item)
           }))}
         />
       </Form.Item>
@@ -254,17 +272,25 @@ function AdvancedQuoteFields({ purchase, expanded }: { purchase: boolean; expand
   )
 }
 
-type ListProps = {
+type ListProps<Row extends ListRecord> = {
+  inline?: {
+    Table: ComponentType<InfoTableProps<Row>>
+    save: (row: Row, original: Row) => Promise<Row>
+  }
   purchase: boolean
   template: boolean
   infoApi: string
   path: string
 }
 
-export default function BjList({
+type DetailChange<Row> = { source: 'read'; row: Row } | { source: 'save'; row: Template }
+
+export default function BjList<Row extends ListRecord>({
   editor: Editor,
   ...props
-}: ListProps & { editor: ComponentType<{ onSaved: (row: Template) => void }> }) {
+}: ListProps<Row> & {
+  editor: ComponentType<{ onSaved: (row: Template) => void; onLoaded: (row: Row) => void }>
+}) {
   const { pathname } = useLocation()
   const active = pathname === props.path
   const desktop = useEditorDrawer()
@@ -272,24 +298,34 @@ export default function BjList({
   // 直接打开单据时不预加载列表，访问过列表后保留筛选、分页和表格滚动位置。
   const [visited, setVisited] = useState(showList)
   if (showList && !visited) setVisited(true)
-  const [saved, setSaved] = useState<Template>()
+  const [change, setChange] = useState<DetailChange<Row>>()
+  const onLoaded = useCallback((row: Row) => setChange({ source: 'read', row }), [])
   return (
     <>
-      {visited && <QuoteList {...props} active={showList} saved={saved} />}
-      {!active && <Editor key={pathname.split('/')[2]} onSaved={setSaved} />}
+      {visited && <QuoteList {...props} active={showList} change={change} />}
+      {!active && (
+        <Editor
+          key={pathname.split('/')[2]}
+          onLoaded={onLoaded}
+          onSaved={(row) => setChange({ source: 'save', row })}
+        />
+      )}
     </>
   )
 }
-function QuoteList({
+function QuoteList<Row extends ListRecord>({
+  inline: editing,
   purchase,
   template,
   infoApi,
   path,
   active,
-  saved
-}: ListProps & { active: boolean; saved: Template | undefined }) {
+  change
+}: ListProps<Row> & { active: boolean; change: DetailChange<Row> | undefined }) {
   const desktop = useEditorDrawer()
-  const inline = purchase && template
+  const inline = !!editing
+  const { pathname } = useLocation()
+  const InlineTable = editing?.Table
   const { ui } = useLanguage()
   const title = (purchase ? '采购' : '销售') + (template ? '报价模板' : '报价')
   const codeLabel = template ? '模板单号' : '报价单号'
@@ -298,7 +334,7 @@ function QuoteList({
   const partnerField = purchase ? 'supplierId' : 'customerId'
 
   const navigate = useNavigate()
-  const login = useEffectEvent(() => navigate('/login', { replace: true }))
+  const login = useEffectEvent(() => void navigate('/login', { replace: true }))
   const [form] = Form.useForm<Filters>()
   const [expanded, setExpanded] = useState(false)
   const advancedCount = Form.useWatch(
@@ -324,21 +360,34 @@ function QuoteList({
   const types = useQuoteOptions<Serv2Type>('/bzss/api/base/serv2-type', '业务子类')
   const kindId = Form.useWatch('servKindId', form)
   const kinds = useQuoteOptions<Kind>('/bzss/api/base/serv1-kind', '业务类型')
+  const currencies = useQuoteOptions<Currency>(
+    template ? undefined : '/base/api/base/currency',
+    '结算币种'
+  )
+  const templates = useQuoteOptions<TemplateOption>(
+    template
+      ? undefined
+      : purchase
+        ? '/bzss/api/finscg/bj-tpl-infos'
+        : '/bzss/api/finsxs/bj-tpl-infos',
+    '报价模板'
+  )
   const partners = usePartners(
     purchase ? 'supplier' : 'customer',
-    template ? [] : rows.map((row) => row[partnerField])
+    template ? [] : rows.map((row) => row[partnerField] ?? 0)
   )
   // 刚在筛选栏输入就进表格时，旧计时器不能代替用户提交正在输入的单元格。
   const auto = useAutoSearch(() => {
     if (active || !inline) form.submit()
   })
-  const editor = useInlineEdit<PurchaseTemplate>(async (row, original) => {
-    const updated = await saveTemplateRow(row)
+  const editor = useInlineEdit<Row>(async (row, original) => {
+    if (!editing) throw new Error('当前列表不支持行内编辑')
+    const updated = await editing.save(row, original)
     setRows((current) => current.map((r) => (r.id === row.id ? { ...r, ...updated } : r)))
     if (!affectsSearch(query, original, updated)) return { updated }
     // 当前行可能已被筛掉，先核对当前页再决定能否把焦点移到同一行的下一格。
     try {
-      const data = await readPage(infoApi, query, title)
+      const data = await readPage<Row>(infoApi, query, title)
       if (query.page > data.last) {
         setQuery({ ...query, page: data.last })
         return { updated, refreshed: [] }
@@ -383,36 +432,71 @@ function QuoteList({
   }
 
   const lastQuery = useRef<QuoteQuery | null>(null)
-  const patchInfo = useEffectEvent((record: Template) => {
-    if (!rows.some((row) => row.id === record.id)) return false
-    setRows((current) => current.map((row) => (row.id === record.id ? { ...row, ...record } : row)))
-    return true
+  const pageRequest = useRef<{ controller: AbortController; details: Map<number, Row> } | null>(
+    null
+  )
+  useEffect(
+    () => () => {
+      pageRequest.current?.controller.abort()
+      // 直接从详情首次返回时，重新挂载不能接续已经取消的列表请求。
+      pageRequest.current = null
+      lastQuery.current = null
+    },
+    []
+  )
+  const patchInfo = useEffectEvent((event: DetailChange<Row>) => {
+    const previous = rows.find((row) => row.id === event.row.id)
+    if (!previous) return event.source === 'read'
+    // 详情可能读到更晚的状态、供应商等。即使用户没打开抽屉，下一次整行 PUT 也必须用新值。
+    if (event.source === 'read') {
+      const fresh = event.row
+      setRows((current) => current.map((row) => (row.id === fresh.id ? fresh : row)))
+      return !affectsSearch(query, previous, fresh)
+    }
+    const filtered = Object.entries(query).some(
+      ([key, value]) => key !== 'page' && key !== 'size' && value != null && value !== ''
+    )
+    if (inline || !filtered)
+      setRows((current) =>
+        current.map((row) => (row.id === event.row.id ? { ...row, ...event.row } : row))
+      )
+    return !filtered
   })
   useEffect(() => {
-    const background = lastQuery.current === query && !!saved
+    const background = lastQuery.current === query && !!change
     lastQuery.current = query
-    let local = false
-    if (background && saved) {
-      const filtered = Object.entries(query).some(
-        ([key, value]) => key !== 'page' && key !== 'size' && value != null && value !== ''
-      )
-      // 详情抽屉的整行修改也要立即回填，带筛选时再核对是否仍在当前页。
-      if (inline || !filtered) local = patchInfo(saved) && !filtered
+    // 新增成功后，详情 GET 与列表同步可以并行。后到的列表不能覆盖先读到的详情。
+    if (background && change.source === 'read' && pageRequest.current) {
+      pageRequest.current.details.set(change.row.id, change.row)
+      return
     }
+    pageRequest.current?.controller.abort()
+    pageRequest.current = null
+    const local = background && patchInfo(change)
     setRequest(local ? undefined : background ? 'sync' : 'search')
     if (local) return
     const controller = new AbortController()
     const { signal } = controller
+    const details = new Map<number, Row>()
+    pageRequest.current = { controller, details }
     setError('')
-    readPage(infoApi, query, title, signal)
+    readPage<Row>(infoApi, query, title, signal)
       .then((data) => {
         if (signal.aborted) return
         if (query.page > data.last) {
           setQuery({ ...query, page: data.last })
           return
         }
-        setRows(data.items)
+        const items = details.size
+          ? data.items.map((row) => details.get(row.id) ?? row)
+          : data.items
+        setRows(items)
         setTotal(data.total)
+        if (
+          details.size &&
+          data.items.some((row, index) => affectsSearch(query, row, items[index]))
+        )
+          setQuery({ ...query })
         if (!background) viewport.current?.scrollTo(0, 0)
       })
       .catch((reason) => {
@@ -422,7 +506,8 @@ function QuoteList({
           return
         }
         if (background) {
-          fail(reason, '保存成功，列表同步失败')
+          if (details.size) setRows((rows) => rows.map((row) => details.get(row.id) ?? row))
+          fail(reason, '列表同步失败，请重新查询')
           return
         }
         setRows([])
@@ -430,10 +515,11 @@ function QuoteList({
         setError(reason instanceof Error ? reason.message : '加载' + title + '失败')
       })
       .finally(() => {
-        if (!signal.aborted) setRequest(undefined)
+        if (signal.aborted) return
+        pageRequest.current = null
+        setRequest(undefined)
       })
-    return () => controller.abort()
-  }, [query, infoApi, title, saved, inline])
+  }, [query, infoApi, title, change])
 
   const kindName = (id: number) =>
     kinds.rows.find((item) => item.id === id)?.displayName ?? String(id)
@@ -540,7 +626,7 @@ function QuoteList({
             data-action="create"
             htmlType="button"
             icon={<PlusOutlined />}
-            onClick={() => navigate(path + '/new', { state: { quoteParent: path } })}
+            onClick={() => void navigate(path + '/new', { state: { quoteParent: path } })}
           >
             {ui('Button.Create')}
           </Button>
@@ -563,7 +649,12 @@ function QuoteList({
           <Input {...textSearch} aria-label="备注" placeholder="备注" allowClear />
         </Form.Item>
       ) : (
-        <AdvancedQuoteFields purchase={purchase} expanded={expanded} />
+        <AdvancedQuoteFields
+          purchase={purchase}
+          expanded={expanded}
+          currencies={currencies}
+          templates={templates}
+        />
       )}
     </Form>
   )
@@ -583,9 +674,12 @@ function QuoteList({
       className={`${styles.page} ${search.list}`}
       aria-label={template ? title : title + '管理'}
     >
-      {inline && active && <SaveGuard editor={editor} />}
-      {inline && desktop ? (
-        <TemplateTable
+      {inline && pathname === path && <SaveGuard editor={editor} />}
+      {InlineTable && desktop ? (
+        <InlineTable
+          partnerName={partnerName}
+          templates={templates}
+          currencies={currencies}
           rows={rows}
           editor={editor}
           kinds={kinds}
@@ -682,7 +776,7 @@ function QuoteList({
                           className={common.editButton}
                           icon={<EditOutlined />}
                           aria-label={ui('Button.Edit')}
-                          onClick={() => navigate(path + '/' + row.id)}
+                          onClick={() => void navigate(path + '/' + row.id)}
                         />
                       </Tooltip>
                       <Popconfirm

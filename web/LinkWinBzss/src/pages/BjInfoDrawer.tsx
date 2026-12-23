@@ -23,12 +23,13 @@ export default function BjInfoDrawer<T extends object>({
   // 抽屉可能延后挂载。等表单接收本次 initialValues 后再重置共用实例，
   // 同一次编辑切换到手机布局时保留未提交的输入。
   const initialized = useRef(false)
+  const [localForm] = Form.useForm<T>()
   return (
     <EditorDrawer title={title} onCancel={onCancel} saving={saving} formId={id}>
       <Form<T>
         {...props}
         id={id}
-        form={form}
+        form={form ?? localForm}
         ref={(instance) => {
           if (instance && form && props.initialValues && !initialized.current) {
             initialized.current = true

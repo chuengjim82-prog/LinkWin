@@ -1,18 +1,34 @@
-export type Row = { id: number }
-export type Choice = { value: number; label: string; searchText?: string }
+import type { SelectProps } from 'antd'
+import type { ComponentType } from 'react'
+import type { ItemValues } from '@/types/bjItems'
+import type { PurchaseQuote } from '@/types/cgBjQuote'
+import type { PurchaseTemplate } from '@/types/cgBjTemplate'
 
+export type Row = { id: number }
+export type Choice = {
+  value: number | string
+  label: string
+  searchText?: string
+  disabled?: boolean
+}
+
+// 主键、明细所属单据和审核状态均不参与行内编辑。
+type EditableKey =
+  | keyof ItemValues
+  | Exclude<keyof PurchaseTemplate | keyof PurchaseQuote, 'id' | 'statusi' | 'statuss'>
 export type Field<T extends Row> = {
-  key: Exclude<keyof T & string, 'id'>
+  key: keyof T & EditableKey
   title: string
   width: number
   display?: (row: T) => string
 } & (
   | { kind: 'text' | 'remark'; max: number }
-  | { kind: 'integer' | 'decimal' }
+  | { kind: 'integer' | 'decimal' | 'date' }
   | { kind: 'switch' }
   | {
       kind: 'select'
       options: Choice[]
+      component?: ComponentType<SelectProps<number | string>>
       optional?: boolean
       loading?: boolean
       locked?: string
@@ -25,6 +41,7 @@ export type Field<T extends Row> = {
 
 export function fieldText<T extends Row>(row: T, field: Field<T>) {
   const value = row[field.key]
+  if (field.kind === 'date' && typeof value === 'string') return value.slice(0, 10)
   return typeof value === 'number' || typeof value === 'string' ? String(value) : ''
 }
 
@@ -41,6 +58,7 @@ export function readInput<T extends Row>(row: T, field: Field<T>, input: string)
   if (field.kind === 'switch' || field.kind === 'select') return row
   const text = input.trim()
   if (!text && field.kind !== 'remark') throw new Error('请填写' + field.title)
+  if (field.kind === 'date') return { ...row, [field.key]: text }
   if (field.kind === 'text' || field.kind === 'remark') {
     if (input.length > field.max) throw new Error(`${field.title}不能超过 ${field.max} 个字符`)
     return { ...row, [field.key]: field.kind === 'remark' ? text : input }

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
+import useLanguage from '@shared/i18n/useLanguage'
 import { fieldText, readInput, type Field, type Row } from './fields'
 
-type Activation = 'click' | 'tab' | 'shiftTab'
+type Activation = 'click' | 'tab' | 'shiftTab' | 'clear'
 type Target<T extends Row> = { row: T; field: Field<T>; via?: Activation }
 type SaveResult<T> = { updated: T; refreshed?: readonly T[] }
 type Draft<T extends Row> = Target<T> & {
@@ -10,6 +11,7 @@ type Draft<T extends Row> = Target<T> & {
   open?: boolean
   saving?: boolean
   error?: string
+  keepExternalFocus?: boolean
 }
 
 // 只有正在输入的单元格和离开保护订阅输入值，逐字录入时不重绘整张明细表。
@@ -38,6 +40,16 @@ function changed<T extends Row>(draft?: Draft<T>) {
   )
 }
 
+// 失焦、回车或切格的保存完成前，用户可能已在筛选栏或菜单搜索框继续输入。
+function hasExternalInputFocus() {
+  const input = document.activeElement
+  return (
+    input instanceof HTMLElement &&
+    (input.matches('input, textarea, select') || input.isContentEditable) &&
+    !input.closest('[data-inline-cell]')
+  )
+}
+
 function createDraft<T extends Row>({ row, field, via }: Target<T>): Draft<T> {
   return {
     original: row,
@@ -59,11 +71,12 @@ export default function useInlineEdit<T extends Row>(
   save: (row: T, original: T) => Promise<SaveResult<T>>,
   onActivate?: () => void
 ) {
+  const { ui } = useLanguage()
   const [draft, setDraft] = useState<Draft<T>>()
   // 失焦、点击、路由拦截可能发生在同一次渲染前，三者必须等待同一次提交。
   const active = useRef<Draft<T> | undefined>(undefined)
   const pending = useRef<Promise<boolean> | null>(null)
-  const deleting = useRef(false)
+  const deleting = useRef<{ id: number; cancelled: boolean } | undefined>(undefined)
   const [deletingId, setDeletingId] = useState<number>()
 
   function show(next?: Draft<T>) {
@@ -93,10 +106,16 @@ export default function useInlineEdit<T extends Row>(
     show(createDraft(target))
     if (via === 'click' && field.kind === 'switch') {
       choose(row, field, !row[field.key])
+    } else if (via === 'clear' && field.kind === 'select' && field.optional) {
+      choose(row, field, 0)
     }
   }
 
-  function resume(next: Target<T> | undefined, { updated, refreshed }: SaveResult<T>) {
+  function resume(
+    next: Target<T> | undefined,
+    { updated, refreshed }: SaveResult<T>,
+    keepExternalFocus: boolean
+  ) {
     if (!next) return show()
     // 筛选回读可能替换整页。目标行被移除时，包括开关在内的排队操作都应取消。
     const id = next.row.id
@@ -106,10 +125,12 @@ export default function useInlineEdit<T extends Row>(
         ? updated
         : next.row
     if (!row) return show()
-    // 等待期间开关已变成用户想要的值，保留焦点但不能再次反转它。
+    // 等待期间数据已经变化，不能再次反转开关或清除新带出的子类。
     const key = next.field.key
-    const alreadyToggled = next.field.kind === 'switch' && row[key] !== next.row[key]
-    enter({ ...next, row, via: alreadyToggled ? undefined : next.via })
+    const immediate = next.via === 'clear' || (next.via === 'click' && next.field.kind === 'switch')
+    const stale = immediate && row[key] !== next.row[key]
+    if ((!immediate || stale) && keepExternalFocus) return show()
+    enter({ ...next, row, via: stale ? undefined : next.via })
   }
 
   function commit(next?: Target<T>, retry = false): Promise<boolean> {
@@ -136,10 +157,16 @@ export default function useInlineEdit<T extends Row>(
       return Promise.resolve(true)
     }
     show({ ...edit, saving: true, error: undefined, open: false })
+    // 点“重试”时筛选框可能还保留着焦点。只尊重提交之后用户新选择的输入位置。
+    const previous = retry ? document.activeElement : null
+    const focusMoved = () => document.activeElement !== previous && hasExternalInputFocus()
     const result = save(updated, original).then(
       (saved) => {
         pending.current = null
-        resume(next, saved)
+        const removal = deleting.current
+        if (removal && saved.refreshed && !saved.refreshed.some((r) => r.id === removal.id))
+          removal.cancelled = true
+        resume(next, saved, focusMoved())
         // 点击的目标也可能是立即提交的开关，离开操作要等到该次保存结束。
         return pending.current ?? true
       },
@@ -148,7 +175,11 @@ export default function useInlineEdit<T extends Row>(
         show({
           ...edit,
           open: false,
-          error: error instanceof Error ? error.message : '保存失败'
+          keepExternalFocus: focusMoved(),
+          error:
+            error instanceof Error && !(error instanceof TypeError) && error.message.trim()
+              ? error.message
+              : ui('Message.SaveRetry')
         })
         return false
       }
@@ -168,7 +199,7 @@ export default function useInlineEdit<T extends Row>(
     void commit({ row, field, via })
   }
 
-  function choose(row: T, field: Field<T>, value: number | boolean) {
+  function choose(row: T, field: Field<T>, value: number | string | boolean) {
     if (pending.current) return
     const original = active.current?.original.id === row.id ? active.current.original : row
     if (value === original[field.key]) {
@@ -198,6 +229,7 @@ export default function useInlineEdit<T extends Row>(
 
   function saveHere(retry = false) {
     const edit = active.current
+    onActivate?.()
     if (edit) void commit({ row: edit.row, field: edit.field }, retry)
   }
 
@@ -207,14 +239,15 @@ export default function useInlineEdit<T extends Row>(
 
   async function deleteRow(id: number, remove: () => Promise<void>) {
     if (deleting.current) return
-    deleting.current = true
+    const removal = { id, cancelled: false }
+    deleting.current = removal
+    setDeletingId(id)
     try {
-      if (!(await leave())) return
+      if (!(await leave()) || removal.cancelled) return
       discard()
-      setDeletingId(id)
       await remove()
     } finally {
-      deleting.current = false
+      deleting.current = undefined
       setDeletingId(undefined)
     }
   }
@@ -237,6 +270,7 @@ export default function useInlineEdit<T extends Row>(
     draft,
     deletingId,
     deleteRow,
+    onActivate,
     start,
     change,
     dropdown,

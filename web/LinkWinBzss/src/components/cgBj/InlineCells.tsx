@@ -31,22 +31,29 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
   const locked = field.kind === 'select' ? field.locked : undefined
   const error = current && edit.error
   const via = edit?.via
+  const keepExternalFocus = error && edit.keepExternalFocus
   const skipLocked = useEffectEvent((back: boolean) => move(back))
   useLayoutEffect(() => {
-    if (!current || saving) return
+    if (!current || saving || keepExternalFocus) return
     // “有明细”的检查可能在 Tab 移动之后才返回，沿原方向跳过刚锁定的列。
     if (locked) {
       if (via === 'tab' || via === 'shiftTab') skipLocked(via === 'shiftTab')
+      else {
+        // 点击后才获知不可编辑，焦点仍留在这格，允许 Tab、Shift + Tab 和 Esc。
+        box.current?.focus({ preventScroll: true })
+        box.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
       return
     }
     const input = box.current?.querySelector<HTMLElement>('input, textarea, button')
     if (!input) return
     if (input !== document.activeElement) {
       input.focus({ preventScroll: true })
-      if (input instanceof HTMLInputElement && field.kind !== 'select') input.select()
+      if (input instanceof HTMLInputElement && field.kind !== 'select' && field.kind !== 'date')
+        input.select()
     }
     box.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [current, saving, locked, field.kind, row.id, error, via])
+  }, [current, saving, locked, field.kind, row.id, error, via, keepExternalFocus])
 
   function keyDown(event: KeyboardEvent) {
     if (!current || event.nativeEvent.isComposing || event.keyCode === 229) return
@@ -85,9 +92,13 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
         />
       )
     if (field.kind === 'select') {
-      const value = Number(row[field.key]) || undefined
+      const raw = row[field.key]
+      const value =
+        typeof raw === 'string' || typeof raw === 'number' ? raw || undefined : undefined
+      // 整行展示编辑控件，远程选择器只在实际进入该格时挂载。
+      const Picker = current && field.component ? field.component : Select<number | string>
       return (
-        <Select<number>
+        <Picker
           {...common}
           value={value}
           labelRender={({ label }) => label ?? field.display?.(row) ?? value}
@@ -134,9 +145,10 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
       <Input
         {...common}
         value={value}
+        type={field.kind === 'date' ? 'date' : 'text'}
         autoComplete="off"
         inputMode={
-          field.kind === 'text' ? 'text' : field.kind === 'integer' ? 'numeric' : 'decimal'
+          field.kind === 'integer' ? 'numeric' : field.kind === 'decimal' ? 'decimal' : undefined
         }
         maxLength={field.kind === 'text' ? field.max : undefined}
         onChange={(event) => current && editor.change(event.target.value)}
@@ -148,10 +160,15 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
     <div
       ref={box}
       className={styles.control}
+      data-inline-cell=""
+      tabIndex={current && locked ? -1 : undefined}
+      role={current && locked ? 'group' : undefined}
+      aria-label={current && locked ? locked : undefined}
       data-kind={field.kind}
       data-current={current}
       data-error={!!error}
       title={locked || error || undefined}
+      onFocus={editor.onActivate}
       onKeyDownCapture={keyDown}
       onMouseDownCapture={(event) => {
         // 保留原输入框的焦点，等点击事件拿到目标列后再保存和切换。
@@ -164,10 +181,20 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
         if (current) return
         event.preventDefault()
         event.stopPropagation()
-        editor.start(row, field)
+        const clear =
+          field.kind === 'select' &&
+          field.optional &&
+          event.target instanceof Element &&
+          event.target.closest('.ant-select-clear')
+        editor.start(row, field, clear ? 'clear' : 'click')
       }}
       onBlur={(event) => {
-        if (current && !saving && !locked && !event.currentTarget.contains(event.relatedTarget))
+        if (
+          current &&
+          !saving &&
+          (!locked || event.target === event.currentTarget) &&
+          !event.currentTarget.contains(event.relatedTarget)
+        )
           void editor.leave()
       }}
     >

@@ -658,7 +658,12 @@ for (const [title, routePath, parentKey] of [
       const info = path.endsWith('/' + infoPath + '/7')
       if (search || info || path.endsWith('/' + itemPath)) reads.push(path)
       if (path.endsWith('/' + itemPath)) {
-        const items = Array.from({ length: 20 }, (_, i) => ({ id: i + 1, unit: '票', price: i }))
+        const items = Array.from({ length: 20 }, (_, i) => ({
+          id: i + 1,
+          [parentKey]: 7,
+          unit: '票',
+          price: i
+        }))
         return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
       }
       return route.fulfill({
@@ -666,7 +671,7 @@ for (const [title, routePath, parentKey] of [
       })
     })
     await page.goto('/' + routePath)
-    const inline = purchase && !quote && page.viewportSize().width >= 768
+    const inline = purchase && page.viewportSize().width >= 768
     const edit = page.getByRole('button', { name: inline ? '查看明细' : '编辑', exact: true })
     await expect(edit).toBeVisible()
     const draft = page.getByRole('textbox', { name: quote ? '报价名称' : '模板名称' })
@@ -702,7 +707,7 @@ for (const [title, routePath, parentKey] of [
     const scroll = () =>
       inline
         ? page
-            .getByRole('region', { name: '编辑采购报价模板' })
+            .getByRole('region', { name: '编辑' + title })
             .locator('.ant-table-wrapper')
             .evaluate((el) => el.parentElement.scrollTop)
         : page.locator('main').evaluate((el) => el.scrollTop)
@@ -1071,7 +1076,7 @@ for (const [title, routePath, parentKey] of [
     await expect(page.getByText('报关费', { exact: true })).toBeVisible()
     expect(itemReads).toBe(beforeAdd)
     await expect(page.getByText('集装箱', { exact: true })).toBeVisible()
-    const inline = purchase && !quote && page.viewportSize().width >= 768
+    const inline = purchase && page.viewportSize().width >= 768
     await page
       .getByRole(inline ? 'row' : 'listitem')
       .filter({ hasText: '报关费' })

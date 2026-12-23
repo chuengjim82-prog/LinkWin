@@ -3,7 +3,30 @@ import BackButton from '@shared/components/BackButton'
 import type { FeeItem } from '@/components/useFeeName'
 import BjServiceFields, { type Serv2Type } from './BjServiceFields'
 import BjInfoDrawer from './BjInfoDrawer'
-import { saveBjItems } from '@/api/bjItems'
+import { loadPurchaseItems, savePurchaseItems } from '@/api/cgBj'
+import {
+  canUpdateQuote,
+  canUseTemplate,
+  infoApi,
+  itemApi,
+  quoteInput,
+  quoteItemInput,
+  saveQuoteItemRow,
+  saveQuoteRow,
+  updateQuote
+} from '@/api/cgBjQuote'
+import type {
+  PurchaseQuote as Quote,
+  PurchaseQuoteItem as QuoteItem,
+  QuoteInfoValues as InfoValues
+} from '@/types/cgBjQuote'
+import { currencyOption, settTypes } from '@/components/cgBj/quoteOptions'
+import QuoteTable from '@/components/cgBj/QuoteTable'
+import ItemTable from '@/components/cgBj/ItemTable'
+import OptionsRetry from '@/components/cgBj/OptionsRetry'
+import SaveGuard from '@/components/cgBj/SaveGuard'
+import useInlineEdit from '@/components/cgBj/useInlineEdit'
+import useFormSave from '@/components/cgBj/useFormSave'
 import useBjItemEditor from './useBjItemEditor'
 import BjEditor from './BjEditor'
 import { BjItemSheet, type ItemValues } from './BjItemFields'
@@ -11,7 +34,7 @@ import BjCreatePage from './BjCreatePage'
 import BjList from './BjList'
 import { usePartnerSearch } from '@/components/usePartners'
 import { loadAll } from '@/api/loadAll'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, Empty, Form, Input, Select, Space, Spin, message } from 'antd'
 import { api } from '@/api'
@@ -27,61 +50,6 @@ type Template = {
   servKindId: number
   servTypeId: number
 }
-type Quote = {
-  id: number
-  statusi: number
-  statuss: string
-  bjCode: string
-  bjName: string
-  cgBjTplId: number
-  supplierId: number
-  servKindId: number
-  servTypeId: number
-  settType: string
-  currency: string
-  quoDate: string
-  begDate: string
-  endDate: string
-  remark?: string
-}
-type QuoteItem = {
-  id: number
-  cgBjInfoId: number
-  servNameId: number
-  feeItemId: number
-  isPayOn: boolean
-  begQty: number
-  endQty: number
-  price: number
-  currency: number
-  unit: string
-  withTax: boolean
-  taxRate: number
-  remark?: string
-}
-type InfoValues = {
-  bjCode: string
-  bjName: string
-  supplierId?: number
-  cgBjTplId?: number
-  servKindId?: number
-  servTypeId?: number
-  settType: string
-  currency: string
-  quoDate: string
-  begDate: string
-  endDate: string
-  statusi: number
-  statuss: string
-  remark?: string
-}
-const infoApi = '/bzss/api/finscg/bj-infos'
-const itemApi = '/bzss/api/finscg/bj-items'
-const settTypes = [
-  { value: 'Ticket', label: '票结' },
-  { value: 'week', label: '周结' },
-  { value: 'Moon', label: '月结' }
-]
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
 }
@@ -101,20 +69,25 @@ function dateText(value?: string) {
   return value ? value.slice(0, 10) : ''
 }
 
-function dateBody(value: string) {
-  return `${value}T00:00:00`
-}
-
 export function CgBjQuotePage() {
   const path = '/cg-bj-quotes'
   return (
-    <BjList purchase={true} template={false} infoApi={infoApi} path={path} editor={QuoteEditor} />
+    <BjList<Quote>
+      inline={{ Table: QuoteTable, save: saveQuoteRow }}
+      purchase={true}
+      template={false}
+      infoApi={infoApi}
+      path={path}
+      editor={QuoteEditor}
+    />
   )
 }
 
 function QuoteEditor({
+  onLoaded,
   onSaved
 }: {
+  onLoaded: (row: Quote) => void
   onSaved: (row: { id: number; bjName: string; bjCode: string }) => void
 }) {
   const { ui } = useLanguage()
@@ -123,15 +96,17 @@ function QuoteEditor({
   const idText = location.pathname.split('/')[2]
   const id = idText && idText !== 'new' ? Number(idText) : null
   const parentPath = '/cg-bj-quotes/' + id
-  const [optionsFailed, setOptionsFailed] = useState(false)
+  const [optionsState, setOptionsState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const optionsFailed = optionsState === 'failed'
   const [parentFailed, setParentFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   const [optionsRetry, setOptionsRetry] = useState(0)
   const [form] = Form.useForm<InfoValues>()
   const [saved, setSaved] = useState<InfoValues>()
   const savedKindId = saved?.servKindId
-  const [loading, setLoading] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const [loading, setLoading] = useState(!!id)
+  const { saving, pending: formSave, submit } = useFormSave()
+  const [reviewTask, setReviewTask] = useState<Promise<boolean>>()
   const editingInfo = location.pathname === parentPath + '/edit'
   const [kinds, setKinds] = useState<Kind[]>([])
   const partners = usePartnerSearch(
@@ -146,14 +121,19 @@ function QuoteEditor({
   const [items, setItems] = useState<QuoteItem[]>([])
   const itemEditor = useBjItemEditor(parentPath, items)
   const itemEditing = itemEditor.row
+  const reportOptionsError = useEffectEvent((error: unknown) => {
+    if (id && !itemEditor.active && !editingInfo) fail(error, '基础资料加载失败')
+  })
 
-  const loadItems = useCallback(async (quoteId: number) => {
-    setItems(await loadAll<QuoteItem>(itemApi, { cgBjInfoId: String(quoteId) }))
-  }, [])
+  const inline = useInlineEdit<QuoteItem>(async (row, original) => {
+    if (!id) throw new Error('采购报价单不存在')
+    const updated = await saveQuoteItemRow(id, row, original)
+    setItems((current) => current.map((item) => (item.id === row.id ? updated : item)))
+    return { updated }
+  })
 
   useEffect(() => {
     let cancelled = false
-    setOptionsFailed(false)
     void Promise.all([
       loadAll<Kind>('/bzss/api/base/serv1-kind'),
       loadAll<Currency>('/base/api/base/currency'),
@@ -170,11 +150,12 @@ function QuoteEditor({
         setTypes(typeRows)
         setProducts(productRows)
         setFees(feeRows)
+        setOptionsState('ready')
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setOptionsFailed(true)
-          fail(error, '基础资料加载失败')
+          setOptionsState('failed')
+          reportOptionsError(error)
         }
       })
     return () => {
@@ -200,162 +181,139 @@ function QuoteEditor({
       })
       return
     }
-    let cancelled = false
-    setParentFailed(false)
-    setLoading(true)
-    void api<Quote>(`${infoApi}/${id}`)
-      .then((row) => {
-        if (cancelled) return
-        setSaved({
-          ...row,
-          quoDate: dateText(row.quoDate),
-          begDate: dateText(row.begDate),
-          endDate: dateText(row.endDate)
-        })
-        return loadItems(id)
+    const controller = new AbortController()
+    const { signal } = controller
+    void api<Quote>(`${infoApi}/${id}`, { signal })
+      .then(async (row) => {
+        if (signal.aborted) return
+        if (row?.id !== id) throw new Error('采购报价单不存在')
+        onLoaded(row)
+        setSaved({ ...row, remark: row.remark ?? '' })
+        const lines = await loadPurchaseItems(itemApi, 'cgBjInfoId', id, signal)
+        if (!signal.aborted) setItems(lines)
       })
       .catch((error: unknown) => {
-        if (!cancelled) {
+        if (!signal.aborted) {
           setParentFailed(true)
           fail(error, '加载采购报价单失败')
         }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!signal.aborted) setLoading(false)
       })
-    return () => {
-      cancelled = true
-    }
-  }, [form, id, loadItems, retry])
+    return () => controller.abort()
+  }, [form, id, retry, onLoaded])
+
+  function retryParent() {
+    setParentFailed(false)
+    setLoading(true)
+    setRetry((n) => n + 1)
+  }
+
+  function retryOptions() {
+    setOptionsState('loading')
+    setOptionsRetry((n) => n + 1)
+  }
 
   function refreshCode(supplierId?: number, servKindId?: number) {
     if (id) return
     const supplier = supplierId ? partners.items.get(supplierId) : undefined
     const kind = kinds.find((item) => item.id === servKindId)
     const next = quoteNo(supplier?.code, kind?.code)
-    const currentCode = form.getFieldValue('bjCode') as string
-    const currentName = form.getFieldValue('bjName') as string
+    const { bjCode: currentCode, bjName: currentName } = form.getFieldsValue()
     form.setFieldsValue({
       bjCode: currentCode?.includes('xxxx') || currentCode?.includes('pppp') ? next : currentCode,
       bjName: currentName?.includes('xxxx') || currentName?.includes('pppp') ? next : currentName
     })
   }
 
-  function bodyFrom(values: InfoValues, nextStatus?: number) {
-    return {
-      bjCode: values.bjCode,
-      bjName: values.bjName,
-      supplierId: values.supplierId,
-      cgBjTplId: values.cgBjTplId,
-      servKindId: values.servKindId,
-      servTypeId: values.servTypeId,
-      settType: values.settType,
-      currency: values.currency,
-      statusi: nextStatus ?? values.statusi,
-      quoDate: dateBody(values.quoDate),
-      begDate: dateBody(values.begDate),
-      endDate: dateBody(values.endDate),
-      remark: values.remark?.trim() || null
-    }
-  }
-
   async function saveInfo(values: InfoValues) {
+    if (saving) return
     if (!values.supplierId || !values.cgBjTplId || !values.servKindId) {
       message.error('请完整填写供应商、报价模板和业务类型')
       return
     }
-    setSaving(true)
-    try {
-      const body = bodyFrom(values)
-      const listRow = { ...body, statuss: values.statuss }
-      if (id) {
-        await api(`${infoApi}/${id}`, { method: 'PUT', body: JSON.stringify(body) })
-        setSaved({ ...values, servTypeId: values.servTypeId ?? 0, remark: body.remark ?? '' })
-        itemEditor.close()
-        onSaved({ ...listRow, id })
-        message.success(ui('Message.Updated'))
-      } else {
-        const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
-        onSaved({ ...listRow, id: created })
-        message.success(ui('Message.Added'))
-        navigate(`/cg-bj-quotes/${created}`, { replace: true })
-      }
-    } catch (error) {
-      fail(error, ui('Message.SaveFailed'))
-    } finally {
-      setSaving(false)
-    }
+    await submit(
+      async () => {
+        const body = quoteInput(values, saved)
+        const listRow = { ...body, servTypeId: body.servTypeId ?? 0, statuss: values.statuss }
+        if (id) {
+          await updateQuote(id, body)
+          setSaved({ ...listRow, remark: body.remark ?? '' })
+          onSaved({ ...listRow, id })
+          message.success(ui('Message.Updated'))
+          return itemEditor.close
+        } else {
+          const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
+          onSaved({ ...listRow, id: created })
+          message.success(ui('Message.Added'))
+          return () => void navigate(`/cg-bj-quotes/${created}`, { replace: true })
+        }
+      },
+      (error) => fail(error, ui('Message.SaveFailed'))
+    )
   }
 
-  async function submitReview() {
-    if (!id || !saved || saving || saved.statusi !== 1) return
+  function submitReview() {
+    if (!id || !saved || saving || reviewTask || inline.deletingId != null || saved.statusi !== 1)
+      return
     const values = saved
-    if (
-      !values.bjCode?.trim() ||
-      !values.bjName?.trim() ||
-      !values.supplierId ||
-      !values.cgBjTplId ||
-      !values.servKindId ||
-      !values.settType ||
-      !values.currency ||
-      !values.quoDate ||
-      !values.begDate ||
-      !values.endDate
-    ) {
+    if (!canUpdateQuote(values)) {
       message.warning('请先补全报价资料并保存，再提交审核')
-      navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })
+      void navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })
       return
     }
-    setSaving(true)
-    try {
-      await api(`${infoApi}/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(bodyFrom(values, 2))
+    // 失焦保存与送审按顺序执行。退回列表、跳转菜单和退出登录均等待整个操作。
+    const task = inline
+      .leave()
+      .then(async (ok) => {
+        if (!ok || inline.hasChanges()) return false
+        inline.discard()
+        const updated = { ...values, statusi: 2, statuss: '待审核' }
+        await updateQuote(id, quoteInput(updated, values))
+        setSaved(updated)
+        onSaved({ ...updated, id })
+        message.success(ui('Message.Submitted'))
+        return true
       })
-      const updated = { ...values, statusi: 2, statuss: '待审核' }
-      setSaved(updated)
-      onSaved({ ...updated, id })
-      message.success(ui('Message.Submitted'))
-    } catch (error) {
-      fail(error, '提交审核失败')
-    } finally {
-      setSaving(false)
-    }
+      .catch((error: unknown) => {
+        fail(error, '提交审核失败')
+        return false
+      })
+      .finally(() => setReviewTask(undefined))
+    setReviewTask(task)
   }
 
   async function saveItem(values: ItemValues[], keepAdding: boolean) {
     if (saving || !id || !values.length) return
-    const rows = values.map((line) => ({
-      ...line,
-      cgBjInfoId: id,
-      remark: line.remark?.trim() || undefined
-    }))
-    setSaving(true)
-    try {
-      const savedRows = await saveBjItems<QuoteItem>(itemApi, itemEditing, rows)
-      setItems((current) =>
-        itemEditing
-          ? current.map((item) => (item.id === itemEditing.id ? savedRows[0] : item))
-          : [...savedRows, ...current]
-      )
-      itemEditor.finish(keepAdding)
-      message.success(ui('Message.Saved'))
-    } catch (error) {
-      fail(error, '保存明细失败')
-    } finally {
-      setSaving(false)
-    }
+    const rows = values.map((line) => quoteItemInput(id, line, itemEditing))
+    await submit(
+      async () => {
+        const next = await savePurchaseItems(itemApi, 'cgBjInfoId', id, items, itemEditing, rows)
+        if (!next) {
+          setParentFailed(true)
+          message.warning('明细已提交，但同步失败，请重新加载单据')
+          return itemEditor.close
+        }
+        setItems(next)
+        message.success(ui('Message.Saved'))
+        return () => itemEditor.finish(keepAdding)
+      },
+      (error) => fail(error, '保存明细失败')
+    )
   }
 
   async function removeItem(row: QuoteItem) {
-    if (!id) return
-    try {
-      await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
-      message.success(ui('Message.Deleted'))
-      await loadItems(id)
-    } catch (error) {
-      fail(error, '删除明细失败')
-    }
+    if (!id || saving || reviewTask) return
+    await inline.deleteRow(row.id, async () => {
+      try {
+        await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
+        setItems((current) => current.filter((item) => item.id !== row.id))
+        message.success(ui('Message.Deleted'))
+      } catch (error) {
+        fail(error, '删除明细失败')
+      }
+    })
   }
 
   const productOptions = products.filter(
@@ -363,18 +321,18 @@ function QuoteEditor({
   )
   const blocked = loading || parentFailed || !savedKindId
   if (id && (itemEditor.active || editingInfo)) {
-    if (parentFailed || optionsFailed)
+    if (parentFailed)
       return (
         <Empty description="报价资料加载失败">
           <Space>
-            <BackButton onClick={() => navigate(parentPath, { replace: true })}>
+            <BackButton onClick={() => void navigate(parentPath, { replace: true })}>
               返回报价单
             </BackButton>
             <Button
               type="primary"
               onClick={() => {
-                if (parentFailed) setRetry((n) => n + 1)
-                if (optionsFailed) setOptionsRetry((n) => n + 1)
+                if (parentFailed) retryParent()
+                if (optionsFailed) retryOptions()
               }}
             >
               {ui('Button.Reload')}
@@ -390,8 +348,11 @@ function QuoteEditor({
         </Empty>
       )
   }
+  // 基础资料晚到或失败时，原表单继续挂载，只重新请求选项。
+  const optionsNotice = optionsFailed && <OptionsRetry onRetry={retryOptions} />
   const infoFields = (
     <>
+      {optionsNotice}
       <Form.Item
         label="报价单号"
         name="bjCode"
@@ -411,10 +372,10 @@ function QuoteEditor({
         name="supplierId"
         rules={[{ required: true, message: '请选择供应商' }]}
       >
-        <Select
+        <Select<number>
           {...partners.props}
           placeholder="请选择供应商"
-          onChange={(value) => refreshCode(value, form.getFieldValue('servKindId'))}
+          onChange={(value) => refreshCode(value, form.getFieldsValue().servKindId)}
         />
       </Form.Item>
       <Form.Item
@@ -434,7 +395,7 @@ function QuoteEditor({
           showSearch
           optionFilterProp="label"
           options={templates.map((item) => ({
-            disabled: items.length > 0 && item.servKindId !== savedKindId,
+            disabled: !canUseTemplate(item, items.length > 0 ? savedKindId : undefined),
             value: item.id,
             label: item.bjName || item.bjCode
           }))}
@@ -445,7 +406,7 @@ function QuoteEditor({
               servKindId: template.servKindId,
               servTypeId: template.servTypeId || undefined
             })
-            refreshCode(form.getFieldValue('supplierId'), template.servKindId)
+            refreshCode(form.getFieldsValue().supplierId, template.servKindId)
           }}
         />
       </Form.Item>
@@ -454,20 +415,14 @@ function QuoteEditor({
         types={types}
         loading={loading}
         locked={items.length > 0}
-        onKindChange={(value) => refreshCode(form.getFieldValue('supplierId'), value)}
+        onKindChange={(value) => refreshCode(form.getFieldsValue().supplierId, value)}
       />
       <Form.Item
         label="结算币种"
         name="currency"
         rules={[{ required: true, message: '请选择结算币种' }]}
       >
-        <Select
-          placeholder="请选择结算币种"
-          options={currencies.map((item) => ({
-            value: item.code,
-            label: item.displayName ? `${item.code} - ${item.displayName}` : item.code
-          }))}
-        />
+        <Select placeholder="请选择结算币种" options={currencies.map(currencyOption)} />
       </Form.Item>
       <Form.Item label={ui('Form.Status')} name="statuss">
         <Input disabled />
@@ -509,17 +464,20 @@ function QuoteEditor({
   )
   if (!id)
     return (
-      <BjCreatePage<InfoValues>
-        title="新增采购报价单"
-        path="/cg-bj-quotes"
-        id="cg-bj-quotes-info"
-        initialValues={saved}
-        form={form}
-        saving={saving}
-        onFinish={saveInfo}
-      >
-        {infoFields}
-      </BjCreatePage>
+      <>
+        <SaveGuard editor={inline} form={formSave} />
+        <BjCreatePage<InfoValues>
+          title="新增采购报价单"
+          path="/cg-bj-quotes"
+          id="cg-bj-quotes-info"
+          initialValues={saved}
+          form={form}
+          saving={saving}
+          onFinish={(values) => void saveInfo(values)}
+        >
+          {infoFields}
+        </BjCreatePage>
+      </>
     )
 
   const partner = saved?.supplierId ? partners.items.get(saved.supplierId) : undefined
@@ -540,12 +498,12 @@ function QuoteEditor({
         </b>
       </span>
       <span>
-        报价日期 <b>{saved.quoDate}</b>
+        报价日期 <b>{dateText(saved.quoDate)}</b>
       </span>
       <span>
         有效期{' '}
         <b>
-          {saved.begDate} 至 {saved.endDate}
+          {dateText(saved.begDate)} 至 {dateText(saved.endDate)}
         </b>
       </span>
     </>
@@ -560,20 +518,37 @@ function QuoteEditor({
       kindName={kinds.find((k) => k.id === savedKindId)?.displayName ?? savedKindId}
       extra={facts}
       review={saved?.statusi === 1 ? submitReview : undefined}
+      reviewing={!!reviewTask}
+      guard={<SaveGuard editor={inline} form={formSave} pending={reviewTask} />}
+      itemTable={
+        <ItemTable
+          key={saved?.servTypeId ?? 0}
+          blocked={blocked || saving || !!reviewTask}
+          rows={items}
+          products={products}
+          available={productOptions}
+          optionsState={optionsState}
+          retryOptions={retryOptions}
+          scope={{ kindId: savedKindId ?? 0, typeId: saved?.servTypeId ?? 0, purchase: true, fees }}
+          editor={inline}
+          edit={itemEditor.edit}
+          remove={removeItem}
+        />
+      }
       items={items}
       products={products}
       types={types}
       fees={fees}
       loading={loading}
-      saving={saving}
+      saving={saving || !!reviewTask || inline.deletingId != null}
       loadFailed={parentFailed}
-      blocked={blocked || saving}
-      retry={() => setRetry((n) => n + 1)}
-      back={() => navigate('/cg-bj-quotes')}
+      blocked={blocked || saving || !!reviewTask || inline.deletingId != null}
+      retry={retryParent}
+      back={() => void navigate('/cg-bj-quotes')}
       openNewItem={itemEditor.add}
       setItemEditing={itemEditor.edit}
       removeItem={removeItem}
-      editInfo={() => navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })}
+      editInfo={() => void navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })}
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
@@ -582,8 +557,15 @@ function QuoteEditor({
           saving={saving}
           id="cg-bj-quotes-info"
           form={form}
-          initialValues={saved}
-          onFinish={saveInfo}
+          initialValues={
+            saved && {
+              ...saved,
+              quoDate: dateText(saved.quoDate),
+              begDate: dateText(saved.begDate),
+              endDate: dateText(saved.endDate)
+            }
+          }
+          onFinish={(values) => void saveInfo(values)}
         >
           {infoFields}
         </BjInfoDrawer>
@@ -601,6 +583,7 @@ function QuoteEditor({
             name={saved?.bjName ?? ''}
             saving={saving}
             onFinish={saveItem}
+            optionsNotice={optionsNotice}
             productOptions={productOptions}
             fees={fees}
           />

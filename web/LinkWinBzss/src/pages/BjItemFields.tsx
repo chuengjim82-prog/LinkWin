@@ -1,9 +1,9 @@
 import BjFeeFields from '@/components/BjFeeFields'
 import BjFeePicker from '@/components/BjFeePicker'
 import type { FeeScope } from '@/components/useQuoteFees'
-import type { ItemValues } from '@/types/cgBjTemplate'
+import type { ItemValues } from '@/types/bjItems'
 import ContinueAdding from '@shared/components/ContinueAdding'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Form, Input, InputNumber, Select, Switch } from 'antd'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import editor from '@shared/components/EditorDrawer.module.css'
@@ -83,6 +83,7 @@ function BjItemFields({ productOptions, current, ...scope }: Options & { current
 
 type Props = Options & {
   row?: ItemValues
+  optionsNotice?: ReactNode
   back: () => void
   kindName?: string | number
   name: string
@@ -93,6 +94,7 @@ type Props = Options & {
 
 export function BjItemSheet({
   continuing,
+  optionsNotice,
   row,
   back,
   kindName,
@@ -102,10 +104,12 @@ export function BjItemSheet({
   ...options
 }: Props) {
   const [keepAdding, setKeepAdding] = useState(continuing)
+  const [form] = Form.useForm<ItemValues>()
   if (!row)
     return (
       <BjFeePicker
         scope={options}
+        optionsNotice={optionsNotice}
         products={options.productOptions}
         saving={saving}
         onCancel={back}
@@ -135,6 +139,7 @@ export function BjItemSheet({
     >
       <Form<ItemValues>
         id={formId}
+        form={form}
         className={editor.fields}
         layout="vertical"
         initialValues={row}
@@ -142,6 +147,7 @@ export function BjItemSheet({
         scrollToFirstError={{ focus: true, block: 'center' }}
         onFinish={(values) => void onFinish([values], keepAdding)}
       >
+        {optionsNotice}
         <div className={view.source}>
           <span>{kindName}</span>
           <strong>{name}</strong>

@@ -9,7 +9,24 @@ type Kind = 'customer' | 'supplier'
 type Page = { items: Partner[]; total: number }
 function pageOf(kind: Kind, params: URLSearchParams) {
   const path = '/bzss/api/base/' + kind + '?' + params
-  return optionsCache.get(path, 2, (signal) => api<Page>(path, { signal }))
+  return optionsCache.get(path, 2, async (signal) => {
+    const page = await api<Page>(path, { signal })
+    // 在写入缓存之前校验，失败后才能用同一关键词重新请求。
+    if (
+      !Array.isArray(page?.items) ||
+      !Number.isSafeInteger(page.total) ||
+      page.total < page.items.length ||
+      page.items.some(
+        (item) =>
+          !Number.isSafeInteger(item?.id) ||
+          item.id <= 0 ||
+          typeof item.code !== 'string' ||
+          typeof item.nameCn !== 'string'
+      )
+    )
+      throw new Error('客户或供应商数据异常，请重新加载')
+    return page
+  })
 }
 
 // 只查询当前页引用的名称。分批控制 URL 长度，编辑页也可回显不在首屏的选项。
@@ -94,6 +111,8 @@ export function usePartnerSearch(kind: Kind, value?: number) {
   const label = kind === 'supplier' ? '供应商' : '客户'
   return {
     items,
+    failed: !loading && !!result?.failed,
+    retry: () => setQuery({ keyword: query.keyword, page: 1 }),
     props: {
       loading,
       'aria-label': label,

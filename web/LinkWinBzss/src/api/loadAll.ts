@@ -11,7 +11,12 @@ async function fetchPages<T>(
   for (let page = 1; ; page++) {
     const params = new URLSearchParams({ page: String(page), size: '200', ...extra })
     const data = await api<{ items: T[]; total: number }>(path + '?' + params, { signal })
-    if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total) || data.total < 0)
+    if (
+      !Array.isArray(data?.items) ||
+      data.items.some((row) => row == null) ||
+      !Number.isSafeInteger(data.total) ||
+      data.total < 0
+    )
       throw new Error('分页数据格式不正确')
     total ??= data.total
     if (total !== data.total) throw new Error('数据已变化，请重试')

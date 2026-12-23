@@ -28,6 +28,7 @@ type Props<T> = {
   itemTable?: ReactNode
   guard?: ReactNode
   review?: () => void
+  reviewing?: boolean
   items: T[]
   types: Option[]
   products: Option[]
@@ -45,7 +46,22 @@ type Props<T> = {
   children: ReactNode
 }
 
-export default function BjEditor<T extends ItemValues & { id: number }>({
+type ItemRow = ItemValues & { id: number }
+
+export default function BjEditor<T extends ItemRow>({ guard, children, ...props }: Props<T>) {
+  const desktop = useEditorDrawer()
+  // 切换屏宽仅挂载或卸载背景详情，保留表单实例和正在等待的路由拦截。
+  return (
+    <>
+      {guard}
+      {(desktop || !children) && <BjDetail {...props} desktop={desktop} />}
+      {children}
+    </>
+  )
+}
+
+function BjDetail<T extends ItemRow>({
+  desktop,
   title,
   purchase,
   template,
@@ -53,7 +69,6 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
   kindName,
   extra,
   itemTable,
-  guard,
   review,
   items,
   types,
@@ -63,18 +78,16 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
   loadFailed,
   blocked,
   saving,
+  reviewing = saving,
   back,
   retry,
   openNewItem,
   setItemEditing,
   removeItem,
-  editInfo,
-  children
-}: Props<T>) {
+  editInfo
+}: Omit<Props<T>, 'children' | 'guard'> & { desktop: boolean }) {
   const { ui } = useLanguage()
   const { feeName } = useFeeName()
-  const desktop = useEditorDrawer()
-  if (children && !desktop) return children
   const banner = [
     view.summary,
     styles.banner,
@@ -86,7 +99,6 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
       className={desktop && itemTable ? view.tableEditor : view.editor}
       aria-label={'编辑' + title}
     >
-      {guard}
       <div className={banner}>
         <div className={view.head}>
           <BackButton onClick={back}>返回列表</BackButton>
@@ -127,7 +139,7 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
             {saved.remark && <p className={view.note}>{saved.remark}</p>}
             {review && (
               <div className={view.review}>
-                <Button type="primary" disabled={blocked} loading={saving} onClick={review}>
+                <Button type="primary" disabled={blocked} loading={reviewing} onClick={review}>
                   提交审核
                 </Button>
               </div>
@@ -221,8 +233,6 @@ export default function BjEditor<T extends ItemValues & { id: number }>({
           ))}
         </ol>
       )}
-
-      {children}
     </section>
   )
 }
