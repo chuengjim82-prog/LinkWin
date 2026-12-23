@@ -26,11 +26,7 @@ export function canEditOrder(status: Value, stage: Value) {
 }
 
 export function statusField(s: StatusDef) {
-  if (
-    s.StatusLevel === 1 &&
-    (s.ObjectType === 1 || s.NxStatusiY != null || s.ParentStatus !== undefined)
-  )
-    return 'OrderStatus'
+  if (s.StatusLevel === 1) return 'OrderStatus'
   if (s.StatusLevel === 2 && s.ObjectType === 1) return 'OrderStage'
   if (s.StatusLevel === 2 && s.ObjectType === 2) return 'ContainerStatus'
 }
@@ -49,6 +45,12 @@ export function statusDef(o: Options, field: string, code: number, typeId?: Valu
   if (field === 'ContainerStatus' && code === 25) code = 20
   if (field === 'ContainerStatus' && [40, 50].includes(code)) code = 30
   const matches = o.statuses?.filter((s) => statusField(s) === field && s.Statusi === code) ?? []
+  if (field === 'OrderStatus' && matches.some((s) => s.ObjectType === 1)) {
+    return (
+      matches.find((s) => s.ObjectType === 1 && s.ServTypeId === typeId) ??
+      matches.find((s) => s.ObjectType === 1 && !s.ServTypeId)
+    )
+  }
   return (
     matches.find((s) => s.ServTypeId === typeId) ??
     matches.find((s) => !s.ServTypeId) ??
@@ -99,6 +101,20 @@ export function statusTabs(o: Options, filters: { servTypeId?: number; servNameI
       s.StatusLevel === 2 &&
       (!s.ParentStatus || !!s.Parts) &&
       !partCodes(s.Parts).some((code) => !filters.servNameId || selected.has(code))
+    )
+      continue
+    if (
+      s.StatusLevel === 1 &&
+      s.ObjectType === 2 &&
+      o.statuses.some(
+        (other) =>
+          other.StatusLevel === 1 &&
+          other.ObjectType === 1 &&
+          other.Statusi === s.Statusi &&
+          other.ServTypeId === s.ServTypeId &&
+          other.IsActived &&
+          other.IsVisibled
+      )
     )
       continue
     const key = field + ':' + s.Statusi

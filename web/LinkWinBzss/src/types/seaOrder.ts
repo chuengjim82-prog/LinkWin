@@ -44,6 +44,8 @@ export type Options = {
   canApprove: boolean
 }
 export type StatusDef = {
+  Id?: number
+  ParentId?: number
   ParentStatus?: number | null
   NxStatusiY?: number
   NxStatusiN?: number

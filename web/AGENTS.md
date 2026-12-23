@@ -39,7 +39,7 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
 
 - 所有前端的后台页面（含非列表页）复用 [BasicLayout](./shared/layouts/BasicLayout.module.css) 和 [HeaderBar](./shared/layouts/HeaderBar.module.css)。浅色桌面端（宽度 ≥ 768px）使用浅灰蓝侧栏、白色工作区和中性浅灰表头。内容区四周 0px，页面直接铺到顶栏、侧栏与窗口边缘，无需添加列表标记。
 - 页面的最外层不加留白、圆角、灰底或阴影。并排面板紧贴，用 1px 的 `var(--app-divider)` 分隔，改为上下排列时使用横向分隔线。保留控件和文字需要的内部间距，查询区内边距 12px，表格贴边。内部预览框、按钮和输入框可保留圆角。
-- 现有首页仪表盘由布局层用 `data-dashboard` 保留留白。深色主题和手机端沿用各自布局。
+- LinkWinBase 首页沿用工作区布局，LinkWinBzss 首页通过 `data-dashboard` 保留留白。深色主题和手机端沿用各自布局。
 
 ## 新增业务列表
 

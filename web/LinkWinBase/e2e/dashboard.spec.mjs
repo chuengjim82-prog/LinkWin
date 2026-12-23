@@ -35,6 +35,38 @@ test('首页只发一次初始统计请求，切换日期取消旧请求且不�
   const count = page.locator('button').filter({ hasText: '访问次数' }).locator('strong')
   await expect(count).toHaveText('1', { timeout: 20000 })
   expect(requests).toBe(1)
+  const dashboard = page.getByRole('region', { name: '首页' })
+  await expect(dashboard.locator('article')).toHaveCount(6)
+  const viewport = page.viewportSize()
+  const widths = viewport.width >= 768 ? [viewport.width, 1398, 793] : [viewport.width]
+  for (const width of widths) {
+    await page.setViewportSize({ ...viewport, width })
+    if (width >= 768) await expect(page.locator('main')).toHaveCSS('padding', '0px')
+    await expect
+      .poll(() =>
+        dashboard.evaluate((el) => {
+          const cards = [...el.querySelectorAll('button strong')].map((node) =>
+            node.parentElement.getBoundingClientRect()
+          )
+          const panels = [...el.querySelectorAll('article')]
+          return (
+            el.scrollWidth <= el.clientWidth + 1 &&
+            cards.length === 5 &&
+            (el.clientWidth <= 850 ||
+              panels.every(
+                (panel, i) => i % 2 === 1 || panel.getBoundingClientRect().right === cards[2].right
+              )) &&
+            cards.every(
+              (card, i) =>
+                cards[i + 1]?.top === card.top ||
+                Math.abs(card.right - el.getBoundingClientRect().right) < 1
+            )
+          )
+        })
+      )
+      .toBe(true)
+  }
+  await page.setViewportSize(viewport)
   try {
     await page.getByText('今日', { exact: true }).click()
     await expect.poll(() => requests).toBe(2)

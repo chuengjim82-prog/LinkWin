@@ -1,8 +1,7 @@
 .dashboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  padding-bottom: 12px;
+  background: var(--app-surface);
   color: var(--app-text);
   container-type: inline-size;
 }
@@ -10,21 +9,36 @@
 .panel,
 .cards button {
   background: var(--app-surface);
-  border-radius: 12px;
   min-width: 0;
 }
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
-  padding: 14px 18px;
+  padding: 12px;
+  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
+  border-bottom: 1px solid var(--app-divider);
 }
 .toolbar > div:first-child {
-  margin-right: auto;
+  margin-inline-end: auto;
+}
+.presets,
+.dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.presets > :global(.ant-select) {
+  width: 142px;
+}
+.dates > :global(.ant-picker) {
+  width: 245px;
+  min-width: 0;
 }
 .toolbar h1 {
-  font-size: 19px;
+  font-size: 16px;
   color: var(--app-heading);
   font-weight: 600;
   margin: 0 0 2px;
@@ -38,28 +52,30 @@
 .cards,
 .grid {
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--app-divider);
   min-width: 0;
 }
 .cards {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-bottom: 1px solid var(--app-divider);
 }
 .cards button {
   overflow: hidden;
-  text-align: left;
+  text-align: start;
   color: inherit;
   border: 0;
   font: inherit;
   cursor: pointer;
-  padding: 16px 0 0;
+  padding: 12px 0 0;
 }
 .cards button:hover {
-  box-shadow: inset 0 0 0 1px var(--app-accent);
+  background: var(--app-accent-bg);
 }
 .cards span,
 .cards strong {
   display: block;
-  margin: 0 16px;
+  margin: 0 12px;
 }
 .cards span {
   color: var(--app-text-secondary);
@@ -70,7 +86,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  margin-right: 8px;
+  margin-inline-end: 6px;
 }
 .cards strong {
   font-size: clamp(20px, 2.2vw, 28px);
@@ -87,11 +103,16 @@
   height: 32px;
   margin-top: 5px;
 }
-.grid {
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+@container (width > 850px) {
+  .grid > :nth-child(odd) {
+    grid-column: span 3;
+  }
+  .grid > :nth-child(even) {
+    grid-column: span 2;
+  }
 }
 .panel {
-  padding: 16px 18px;
+  padding: 12px;
 }
 .panel h2 {
   display: flex;
@@ -134,7 +155,7 @@
   gap: 10px;
   width: 100%;
   height: 43px;
-  text-align: left;
+  text-align: start;
   color: var(--app-text);
   border-bottom: 1px solid var(--app-border) !important;
 }
@@ -158,25 +179,55 @@
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .toolbar > div:first-child {
     width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
   }
 }
-@container (max-width:520px) {
+@container (max-width: 680px) {
+  .presets,
+  .dates {
+    width: 100%;
+  }
+  .presets > :global(.ant-select),
+  .dates > :global(.ant-picker) {
+    flex: 1;
+    min-width: 0;
+  }
+  .cards span,
+  .cards strong {
+    margin-inline: 8px;
+  }
+}
+@container (max-width: 500px) {
   .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .panel,
-  .toolbar {
-    padding: 12px;
-  }
-  .cards button:last-child {
+  .cards button {
     grid-column: span 2;
+  }
+  .cards button:nth-last-child(-n + 2) {
+    grid-column: span 3;
   }
   .row small {
     max-width: 58px;
+  }
+}
+@container (max-width: 350px) {
+  .presets {
+    flex-wrap: wrap;
+  }
+  .presets > :global(.ant-select) {
+    flex-basis: 100%;
+  }
+  .presets > :global(.ant-segmented) {
+    width: 100%;
+  }
+  .presets :global(.ant-segmented-item) {
+    flex: 1;
   }
 }

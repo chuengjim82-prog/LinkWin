@@ -1,6 +1,9 @@
-import { api } from '@/api'
+import { api, ApiError } from '@/api'
 import { isSeaRow } from '@/types/seaOrder'
-import type { Detail, Options, SeaSearch, SeaSearchResult } from '@/types/seaOrder'
+import type { Detail, Options, SeaSearch, SeaSearchResult, StatusDef } from '@/types/seaOrder'
+import type { OrderStatus } from '@/types/orderStatus'
+import { loadAll } from './loadAll'
+import { statusPath } from './orderStatus'
 
 export const root = '/bzss/api/sea-orders'
 
@@ -10,6 +13,37 @@ export function post<T>(name: string, data: object, signal?: AbortSignal) {
 
 function validId(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+}
+
+// 发布期间旧版 options 可能只有状态 ID。用同一批海运状态的主键还原父级，保留服务限制和译文。
+async function resolveParents(rows: StatusDef[], signal: AbortSignal) {
+  const parents = new Map<number, number>()
+  for (const row of rows) {
+    if (row.StatusLevel === 1 && row.Id) parents.set(row.Id, row.Statusi)
+  }
+  if (!parents.size) return rows
+  const missing = rows.some(
+    (s) => s.StatusLevel === 2 && s.Id && !s.ParentStatus && s.ParentId == null && !s.Parts
+  )
+  const definitions = new Map<number, OrderStatus>()
+  if (missing) {
+    try {
+      for (const item of await loadAll<OrderStatus>(statusPath, {}, signal)) {
+        definitions.set(item.id, item)
+      }
+    } catch (error) {
+      if (signal.aborted || (error instanceof ApiError && error.status === 401)) throw error
+      // 无状态管理权限时仍可使用海运接口返回的选项。
+    }
+  }
+  return rows.map((s) => {
+    if (s.StatusLevel !== 2 || s.ParentStatus || !s.Id) return s
+    const item = definitions.get(s.Id)
+    const parentId =
+      s.ParentId ?? (item?.statusLevel === 2 && item.statusi === s.Statusi ? item.parentId : 0)
+    const parent = parentId && parents.get(parentId)
+    return parent ? { ...s, ParentStatus: parent } : s
+  })
 }
 
 export async function loadSeaOptions(signal: AbortSignal) {
@@ -48,6 +82,7 @@ export async function loadSeaOptions(signal: AbortSignal) {
       ))
   )
     throw new Error('海运订单选项数据格式不正确')
+  if (Array.isArray(data.statuses)) data.statuses = await resolveParents(data.statuses, signal)
   return data
 }
 

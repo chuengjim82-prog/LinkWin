@@ -178,54 +178,56 @@ export default function Dashboard() {
           <h1>{t('Common.Menu', 'home.logs', '日志概览')}</h1>
           <small>{snapshot ? snapshot.updated + ' 更新 · ' : ''}每分钟刷新</small>
         </div>
-        <Select
-          aria-label="筛选应用"
-          style={{ width: 142 }}
-          value={app}
-          options={[
-            { label: '全部应用', value: '' },
-            ...[...apps].map(([value, label]) => ({ value, label }))
-          ]}
-          onChange={(v) => {
-            setApp(v)
-            reset()
-          }}
-        />
-        <Segmented
-          value={custom ? 0 : days}
-          options={[
-            { label: '今日', value: 1 },
-            { label: '近 7 天', value: 7 },
-            { label: '近 30 天', value: 30 }
-          ]}
-          onChange={(v) => {
-            setDays(v)
-            setCustom(undefined)
-            reset()
-          }}
-        />
-        <DatePicker.RangePicker
-          aria-label="自定义日期"
-          style={{ width: 245, maxWidth: '100%' }}
-          placeholder={['开始日期', '结束日期']}
-          value={custom ? [dayjs(custom[0]), dayjs(custom[1])] : null}
-          disabledDate={(d, { from }) =>
-            d.isAfter(dayjs(), 'day') ||
-            (!!from && Math.abs(d.startOf('day').diff(from.startOf('day'), 'day')) > 30)
-          }
-          onChange={(v) => {
-            setCustom(
-              v?.[0] && v[1] ? [v[0].format('YYYY-MM-DD'), v[1].format('YYYY-MM-DD')] : undefined
-            )
-            reset()
-          }}
-        />
-        <Button
-          aria-label="刷新统计"
-          icon={<ReloadOutlined />}
-          loading={loading}
-          onClick={() => setRevision((v) => v + 1)}
-        />
+        <div className={styles.presets}>
+          <Select
+            aria-label="筛选应用"
+            value={app}
+            options={[
+              { label: '全部应用', value: '' },
+              ...[...apps].map(([value, label]) => ({ value, label }))
+            ]}
+            onChange={(v) => {
+              setApp(v)
+              reset()
+            }}
+          />
+          <Segmented
+            value={custom ? 0 : days}
+            options={[
+              { label: '今日', value: 1 },
+              { label: '近 7 天', value: 7 },
+              { label: '近 30 天', value: 30 }
+            ]}
+            onChange={(v) => {
+              setDays(v)
+              setCustom(undefined)
+              reset()
+            }}
+          />
+        </div>
+        <div className={styles.dates}>
+          <DatePicker.RangePicker
+            aria-label="自定义日期"
+            placeholder={['开始日期', '结束日期']}
+            value={custom ? [dayjs(custom[0]), dayjs(custom[1])] : null}
+            disabledDate={(d, { from }) =>
+              d.isAfter(dayjs(), 'day') ||
+              (!!from && Math.abs(d.startOf('day').diff(from.startOf('day'), 'day')) > 30)
+            }
+            onChange={(v) => {
+              setCustom(
+                v?.[0] && v[1] ? [v[0].format('YYYY-MM-DD'), v[1].format('YYYY-MM-DD')] : undefined
+              )
+              reset()
+            }}
+          />
+          <Button
+            aria-label="刷新统计"
+            icon={<ReloadOutlined />}
+            loading={loading}
+            onClick={() => setRevision((v) => v + 1)}
+          />
+        </div>
       </header>
       {error && (
         <Alert

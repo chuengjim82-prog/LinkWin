@@ -90,6 +90,53 @@ async function openList(page, intercept) {
   return requests
 }
 
+test('发布后旧选项缺少父级和服务关联时从状态定义恢复导航', async ({ page }) => {
+  const requests = await openList(page)
+  const statuses = [
+    [4, 1, 4, '执行中'],
+    [5, 1, 8, '已完成'],
+    [10, 2, 40, '清关中'],
+    [16, 2, 80, '已还柜']
+  ].map(([Id, StatusLevel, Statusi, DisplayName]) => ({
+    Id,
+    StatusLevel,
+    Statusi,
+    DisplayName,
+    IsActived: true,
+    IsVisibled: true,
+    Parts: null,
+    ObjectType: 2
+  }))
+  await page.route('**/bzss/api/sea-orders/options', (r) =>
+    r.fulfill({ json: { code: 0, data: { statuses } } })
+  )
+  await page.route('**/bzss/api/order/def-status**', (r) =>
+    r.fulfill({
+      json: {
+        code: 0,
+        data: {
+          total: 2,
+          items: [
+            { id: 10, parentId: 4, statusLevel: 2, statusi: 40 },
+            { id: 16, parentId: 5, statusLevel: 2, statusi: 80 }
+          ]
+        }
+      }
+    })
+  )
+  await page.reload()
+  const primary = page.getByRole('group', { name: '一级状态' })
+  const secondary = page.getByRole('group', { name: '二级状态' })
+  await expect(secondary.getByText('清关中')).toBeVisible()
+  await expect(page.getByText(/状态导航配置不完整/)).toHaveCount(0)
+  await primary.getByText('已完成').click()
+  await expect(secondary.getByText('清关中')).toHaveCount(0)
+  await secondary.getByText('已还柜').click()
+  await expect
+    .poll(() => requests.at(-1))
+    .toMatchObject({ status: 8, code: 80, scope: 'container' })
+})
+
 test('配置父级与货柜清关，未关联服务也可按柜筛选', async ({ page }) => {
   const requests = await openList(page)
   const common = { IsActived: true, IsVisibled: true, Parts: null, ServTypeId: 0 }
