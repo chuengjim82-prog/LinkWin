@@ -37,9 +37,13 @@ export default function MobileCards({
       <div className={styles.scope}>
         <ApartmentOutlined aria-hidden />
         <span>
-          {cell('objectType')} · {row.servKindId == null ? '全部业务' : cell('servKindId')} ·{' '}
-          {row.servTypeId == null ? '全部子类' : cell('servTypeId')}
+          {cell('objectType')} · {!row.servKindId ? '全部业务' : cell('servKindId')} ·{' '}
+          {!row.servTypeId ? '全部子类' : cell('servTypeId')}
         </span>
+      </div>
+      <div>
+        上级 {cell('parentId')} · Y {cell('nxStatusiY')} · N {cell('nxStatusiN')} ·{' '}
+        {row.canCancel ? '可取消' : '不可取消'}
       </div>
       {row.remark && <div className={styles.remark}>备注 {row.remark}</div>}
       <footer>

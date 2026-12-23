@@ -48,7 +48,7 @@ export default function Editor({ item, items, types, row, onClose, onSaved }: Pr
               (row?.defStatusId === status.id && row.servItemId === service.id) ||
               (status.statusLevel === 2 &&
                 status.isActived &&
-                (status.servKindId == null || status.servKindId === service.servKindId) &&
+                (!status.servKindId || status.servKindId === service.servKindId) &&
                 !used.has(status.id))
           )
         )

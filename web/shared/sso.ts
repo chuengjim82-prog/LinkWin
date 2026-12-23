@@ -91,11 +91,18 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     return result.data
   }
 
+  function restartSession() {
+    // 业务系统使用 History 路由，静态站点可能无法直接响应业务路径。
+    // 从入口重新启动，让应用恢复会话或跳转登录页。
+    if (app === 'BZSS') location.replace('/')
+    else location.reload()
+  }
+
   function accept(data: Login, revision: number) {
     if (revision !== generation) throw new Error('会话已变化')
     if (!data?.token || !data.userName || !(data.expiresIn > 0)) throw new Error('登录响应无效')
     if (current && current.userName !== data.userName) {
-      location.reload()
+      restartSession()
       throw new Error('账号已切换')
     }
     renewAt = Date.now() + (data.expiresIn - 90) * 1000
@@ -148,7 +155,7 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     } catch (e) {
       if (revision === generation && denied(e)) {
         reset()
-        location.reload()
+        restartSession()
       }
     } finally {
       busy = false
@@ -241,12 +248,13 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     async token() {
       if (!current) return undefined
       if (Date.now() >= renewAt) {
+        const revision = generation
         try {
           await refresh()
         } catch (e) {
-          if (denied(e)) {
+          if (revision === generation && denied(e)) {
             reset()
-            location.reload()
+            restartSession()
           }
           throw e
         }

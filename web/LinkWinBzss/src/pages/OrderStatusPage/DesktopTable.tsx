@@ -5,7 +5,7 @@ import type { OrderStatus, StatusOptions, StatusScope } from '@/types/orderStatu
 import { levels, objects } from './options'
 import styles from './index.module.css'
 function scopeName(items: StatusScope[], id: number | null) {
-  if (id == null) return '全部'
+  if (!id) return '全部'
   const item = items.find((x) => x.id === id)
   return item?.displayName || item?.code || '#' + id
 }
@@ -45,6 +45,15 @@ export function statusColumns(options?: StatusOptions): ListColumn<OrderStatus>[
       title: '业务子类',
       render: (r) => scopeName(options?.types ?? [], r.servTypeId)
     },
+    {
+      key: 'parentId',
+      title: '上级状态',
+      render: (r) =>
+        options?.statuses.find((s) => s.id === r.parentId)?.displayName || r.parentId || '—'
+    },
+    { key: 'nxStatusiY', title: '下一状态 Y', render: (r) => r.nxStatusiY || '—' },
+    { key: 'nxStatusiN', title: '下一状态 N', render: (r) => r.nxStatusiN || '—' },
+    { key: 'canCancel', title: '可否取消', render: (r) => (r.canCancel ? '是' : '否') },
     { key: 'sortIndex', title: '排序', width: 72, render: (r) => r.sortIndex },
     { key: 'isVisibled', title: '显示', width: 72, render: (r) => (r.isVisibled ? '是' : '否') },
     {

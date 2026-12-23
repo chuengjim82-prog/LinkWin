@@ -44,7 +44,7 @@ public class Serv4ItemStatusService(IServ4ItemStatusRepository repo,
             {
                 if (!item.IsActived || !status.IsActived)
                     throw new BusinessException("请选择已启用的基础服务和业务状态");
-                if (status.StatusLevel != 2 || (status.ServKindId.HasValue && status.ServKindId != item.ServKindId))
+                if (status.StatusLevel != 2 || (status.ServKindId > 0 && status.ServKindId != item.ServKindId))
                     throw new BusinessException("请选择当前业务类型适用的二级业务状态");
             }
             row.ServItemId = item.Id;

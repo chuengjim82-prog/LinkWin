@@ -194,6 +194,7 @@ export const resources: ResourceDef[] = [
       { dataIndex: 'attnName', title: '文件名称' },
       { dataIndex: 'fileType', title: '文件类型' },
       { dataIndex: 'sortIndex', title: '排序' },
+      { dataIndex: 'isNeedful', title: '是否必须' },
       { dataIndex: 'neAudit', title: '需要审核' },
       { dataIndex: 'neExtract', title: '提取内容' },
       { dataIndex: 'remark', title: '备注' }
@@ -216,6 +217,7 @@ export const resources: ResourceDef[] = [
         options: ['File', 'Invoice'].map((value) => ({ value, label: value }))
       },
       { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
+      { name: 'isNeedful', label: '是否必须', type: 'bool', defaultValue: true },
       { name: 'neAudit', label: '需要审核', type: 'bool', defaultValue: false },
       { name: 'neExtract', label: '提取内容', type: 'bool', defaultValue: false },
       { name: 'remark', label: '备注', type: 'textarea', maxLength: 255 }

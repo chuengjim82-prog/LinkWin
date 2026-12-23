@@ -90,6 +90,53 @@ async function openList(page, intercept) {
   return requests
 }
 
+test('配置父级与货柜清关，未关联服务也可按柜筛选', async ({ page }) => {
+  const requests = await openList(page)
+  const common = { IsActived: true, IsVisibled: true, Parts: null, ServTypeId: 0 }
+  const statuses = [
+    {
+      ...common,
+      StatusLevel: 1,
+      Statusi: 4,
+      ParentStatus: null,
+      ObjectType: 2,
+      DisplayName: '执行中',
+      NxStatusiY: 8
+    },
+    {
+      ...common,
+      StatusLevel: 2,
+      Statusi: 40,
+      ParentStatus: 4,
+      ObjectType: 2,
+      DisplayName: '清关中',
+      NxStatusiY: 41
+    },
+    {
+      ...common,
+      StatusLevel: 2,
+      Statusi: 30,
+      ParentStatus: 3,
+      ObjectType: 1,
+      DisplayName: '待申报',
+      NxStatusiY: 40
+    }
+  ]
+  await page.route('**/bzss/api/sea-orders/options', (r) =>
+    r.fulfill({ json: { code: 0, data: { statuses } } })
+  )
+  await page.reload()
+  const primary = page.getByRole('group', { name: '一级状态' })
+  const secondary = page.getByRole('group', { name: '二级状态' })
+  await expect(secondary.getByText('待申报')).toBeVisible()
+  await primary.getByText('执行中').click()
+  await expect(secondary.getByText('待申报')).toHaveCount(0)
+  await secondary.getByText('清关中').click()
+  await expect
+    .poll(() => requests.at(-1))
+    .toMatchObject({ status: 4, code: 40, scope: 'container' })
+})
+
 test('组合条件与两级状态同时生效，切换屏宽不丢条件、页码或重复查询', async ({ page }) => {
   const requests = await openList(page)
   const mobile = page.viewportSize().width < 768

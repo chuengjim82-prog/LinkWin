@@ -74,7 +74,8 @@ public sealed partial class SeaRepository
             ("consignees", "select Id,Code,NameEn,Address,CustVatNo from dbo.tb_Base_Consignee where IsDeleted=0 and IsActived=1"),
             ("types", $"select Id,Code,NameLtId from dbo.tb_Base_Serv2Type where ServKindId in ({Kind}) and IsDeleted=0 and IsActived=1"),
             ("statuses", $"""
-                select d.Id,d.StatusLevel,d.ObjectType,d.Statusi,d.Statuss Code,d.NameLtId,d.DisColor,
+                select d.Id,d.ParentId,(select p.Statusi from dbo.tb_Order_DefStatus p where p.Id=d.ParentId and p.IsDeleted=0) ParentStatus,
+                       d.NxStatusiY,d.NxStatusiN,d.CanCancel,d.StatusLevel,d.ObjectType,d.Statusi,d.Statuss Code,d.NameLtId,d.DisColor,
                        d.ServTypeId,d.IsActived,d.IsVisibled,d.IsFinished,links.Parts
                 from dbo.tb_Order_DefStatus d
                 outer apply (
@@ -84,7 +85,7 @@ public sealed partial class SeaRepository
                     where v.DefStatusId=d.Id and v.IsDeleted=0 and v.ServItemActived=1
                       and v.ServKindId in ({Kind})
                 ) links
-                where d.IsDeleted=0 and (d.ServKindId is null or d.ServKindId in ({Kind}))
+                where d.IsDeleted=0 and (d.ServKindId=0 or d.ServKindId in ({Kind}))
                   and d.StatusLevel in (1,2) and d.ObjectType in (1,2) and d.Statusi is not null
                 order by d.StatusLevel,d.SortIndex,d.Id
                 """),
@@ -134,7 +135,8 @@ public sealed partial class SeaRepository
              from dbo.vw_Order_BaseInfoHy o
              cross apply (values (
                 case when o.Statusi=40 then 99 else o.Statusi end,
-                case when o.Statusi=10 then 0 when o.Statusi=20 then 10
+                case when o.Statusi in (1,2,3,4,8,9) then o.Status1
+                     when o.Statusi=10 then 0 when o.Statusi=20 then 10
                      when o.Statusi=40 then 99
                      when o.Statusi in (90,99) then o.Statusi
                      when o.Statusi=30 and o.Status1 in (20,30) then o.Status1
@@ -148,6 +150,7 @@ public sealed partial class SeaRepository
         const string boxJoin = """
              join dbo.tb_OdrHy_Container c on c.OrderId=o.Id and c.IsDeleted=0
              cross apply (values (case
+                when o.Statusi in (4,8) and c.Statusi>0 then c.Statusi
                 when o.Statusi=90 and c.ReturnedTime is not null then 90
                 when o.Statusi=90 and c.SignedTime is not null then 70
                 when o.Statusi=30 and c.ClosedAt is null then
@@ -211,7 +214,7 @@ public sealed partial class SeaRepository
             ("boxes", $"select {BoxColumns} from dbo.{Box} where OrderId=@id and IsDeleted=0 order by Id"),
             ("goods", $"select {GoodsColumns} from dbo.{Goods} where OrderId=@id and IsDeleted=0 order by [LineNo],Id"),
             ("files", $"""
-                select a.Id,a.OrderId,scope.ContainerId,a.ServItemAttnId,a.AttnName,a.NeAudit,a.NeExtract,
+                select a.Id,a.OrderId,scope.ContainerId,a.ServItemAttnId,a.AttnName,a.IsNeedful,a.NeAudit,a.NeExtract,
                     a.IsExtract,a.IsAudit,a.IsQuoted,a.FormFileId,a.FileNameO,a.FileNameN,a.IsUpload,a.UploadTime,
                     a.AuditResult,a.AuditerId,a.AuditTime,a.AuditMemo,a.Remark,a.CreatorNic,a.CreateTime
                 from {AttachmentSource} where a.OrderId=@id and isnull(a.IsDeleted,0)=0 order by a.Id

@@ -18,6 +18,7 @@ public interface ISeaRepository : IRepository, IAsyncDisposable
     Task<bool> IsCarrierAsync(int id);
     Task<bool> IsConsigneeAsync(int id);
     Task<long?> FindCreatedOrderAsync(Guid requestId);
+    Task<List<Row>> ReadFlowAsync(long kind, long type, long product);
     Task<Row> LockOrderAsync(long id);
     Task<List<Row>> ReadPriorActionsAsync(long id, string request);
     Task<List<Row>> ReadBillAsync(long id);
@@ -30,6 +31,7 @@ public interface ISeaRepository : IRepository, IAsyncDisposable
     Task<Row> RequireAttachmentAsync(long id, long file);
     Task SyncAttachmentsAsync(long id, long product);
     Task<Row> ReadAttachmentAsync(long id, long attachmentId);
+    Task<string[]> MissingRequiredDocumentsAsync(long id);
     Task ReviewDocumentsAsync(long id, int result, string reason);
     Task LinkInvoiceAsync(long id, long invoice);
     Task<bool> HasProofAsync(long id, long box, string doc);

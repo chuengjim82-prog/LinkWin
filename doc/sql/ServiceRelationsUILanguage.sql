@@ -53,6 +53,7 @@ BEGIN TRY
     ('Page.Serv4ItemAttn','remark',N'备注',N'Remarks',N'ملاحظات'),
     ('Page.Serv4ItemAttn','fileName',N'文件名称',N'File name',N'اسم الملف'),
     ('Page.Serv4ItemAttn','fileType',N'文件类型',N'File type',N'نوع الملف'),
+    ('Page.Serv4ItemAttn','isNeedful',N'是否必须',N'Required',N'إلزامي'),
     ('Page.Serv4ItemAttn','neAudit',N'需要审核',N'Review required',N'يتطلب مراجعة'),
     ('Page.Serv4ItemAttn','neExtract',N'提取内容',N'Extract content',N'استخراج المحتوى'),
     ('Page.Serv4ItemAttn','NoMatch',N'未找到匹配的附件',N'No matching attachments',N'لا توجد مرفقات مطابقة'),

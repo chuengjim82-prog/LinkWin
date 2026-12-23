@@ -259,6 +259,7 @@ CREATE TABLE dbo.tb_Order_ServiceAttn (
     [OrderId] bigint NOT NULL,
     [ServItemAttnId] int NOT NULL,
     [AttnName] varchar(50) NOT NULL,
+    [IsNeedful] bit NOT NULL,
     [NeAudit] bit NOT NULL,
     [NeExtract] bit NOT NULL,
     [IsExtract] bit NOT NULL,

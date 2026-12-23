@@ -1,6 +1,10 @@
 export interface StatusInput {
   servKindId: number | null
   servTypeId: number | null
+  parentId: number
+  nxStatusiY: number
+  nxStatusiN: number
+  canCancel: boolean
   statusLevel: number
   objectType: number
   statusi: number
@@ -28,6 +32,7 @@ export interface StatusScope {
   isActived: boolean
 }
 export interface StatusOptions {
+  statuses: OrderStatus[]
   kinds: StatusScope[]
   types: (StatusScope & { servKindId: number })[]
 }

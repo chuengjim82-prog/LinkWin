@@ -29,7 +29,7 @@ public class Serv4ItemStatusViewDto
     public int? ServTypeId { get; set; }
     public byte? StatusLevel { get; set; }
     public int? ObjectType { get; set; }
-    public byte? Statusi { get; set; }
+    public int? Statusi { get; set; }
     public string? Statuss { get; set; }
     public int? DefStatusNameLtId { get; set; }
     public string? DisColor { get; set; }

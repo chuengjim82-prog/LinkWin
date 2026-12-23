@@ -40,19 +40,24 @@ public class DefStatusRepository : RepositoryBase<DefStatus, int>, IDefStatusRep
 
     public async Task ValidateAsync(DefStatus row, DbTransaction tx)
     {
-        if (row.ServKindId is int kind && !await Fsql.Select<Serv1Kind>().WithTransaction(tx)
-            .AnyAsync(x => x.Id == kind && !x.IsDeleted && (!row.IsActived || x.IsActived)))
+        if (row.ServKindId > 0 && !await Fsql.Select<Serv1Kind>().WithTransaction(tx)
+            .AnyAsync(x => x.Id == row.ServKindId && !x.IsDeleted && (!row.IsActived || x.IsActived)))
             throw new BusinessException("业务类型不存在或已停用");
-        if (row.ServTypeId is int type && !await Fsql.Select<Serv2Type>().WithTransaction(tx)
-            .AnyAsync(x => x.Id == type && x.ServKindId == row.ServKindId && !x.IsDeleted && (!row.IsActived || x.IsActived)))
+        if (row.ServTypeId > 0 && !await Fsql.Select<Serv2Type>().WithTransaction(tx)
+            .AnyAsync(x => x.Id == row.ServTypeId && x.ServKindId == row.ServKindId && !x.IsDeleted && (!row.IsActived || x.IsActived)))
             throw new BusinessException("请选择当前业务类型下的有效业务子类");
-        var others = Fsql.Select<DefStatus>().WithTransaction(tx).Where(x => !x.IsDeleted && x.Id != row.Id);
-        if (await others.AnyAsync(x => x.Statuss == row.Statuss))
-            throw new BusinessException("状态码已存在，请更换状态码");
-        if (await Fsql.Select<DefStatus>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.Id != row.Id
-            && x.ServKindId == row.ServKindId && x.ServTypeId == row.ServTypeId && x.StatusLevel == row.StatusLevel
-            && x.ObjectType == row.ObjectType && x.Statusi == row.Statusi))
-            throw new BusinessException("同一业务范围、状态层级和操作对象下的状态值不能重复");
+        var scope = await Fsql.Select<DefStatus>().WithTransaction(tx)
+            .Where(x => !x.IsDeleted && x.Id != row.Id && x.ServKindId == row.ServKindId
+                && (x.ServTypeId == row.ServTypeId || x.ServTypeId == 0)).ToListAsync();
+        if (row.StatusLevel == 2 && !scope.Any(x => x.Id == row.ParentId && x.StatusLevel == 1 && (!row.IsActived || x.IsActived)))
+            throw new BusinessException("请选择同一业务范围的一级状态");
+        var peers = scope.Where(x => x.StatusLevel == row.StatusLevel);
+        if (peers.Any(x => x.ServTypeId == row.ServTypeId && (x.Statusi == row.Statusi ||
+            string.Equals(x.Statuss, row.Statuss, StringComparison.OrdinalIgnoreCase))))
+            throw new BusinessException("同一业务范围和层级下的状态值或状态码重复");
+        foreach (var next in new[] { row.NxStatusiY, row.NxStatusiN })
+            if (next != 0 && (row.IsFinished || next == row.Statusi || !peers.Any(x => x.Statusi == next && (!row.IsActived || x.IsActived))))
+                throw new BusinessException("下一状态须为同层级的其他有效状态，结束状态请填 0");
     }
 
     public async Task EnsureEmptyAsync(DefStatus row, DbTransaction tx)
@@ -63,12 +68,15 @@ public class DefStatusRepository : RepositoryBase<DefStatus, int>, IDefStatusRep
         cmd.CommandText = """
             SELECT 1 FROM dbo.tb_Order_DefStatus d
             WHERE d.Id=@id AND (
-                EXISTS (SELECT 1 FROM dbo.tb_Base_Serv4ItemStatus s WITH(UPDLOCK,HOLDLOCK)
+                EXISTS (SELECT 1 FROM dbo.tb_Order_DefStatus n WHERE n.IsDeleted=0 AND (n.ParentId=d.Id
+                    OR (n.StatusLevel=d.StatusLevel AND n.ServKindId=d.ServKindId AND (d.ServTypeId=0 OR n.ServTypeId=d.ServTypeId)
+                    AND d.Statusi IN (n.NxStatusiY,n.NxStatusiN))))
+                OR EXISTS (SELECT 1 FROM dbo.tb_Base_Serv4ItemStatus s WITH(UPDLOCK,HOLDLOCK)
                         WHERE s.DefStatusId=d.Id AND s.IsDeleted=0)
                 OR EXISTS (SELECT 1 FROM dbo.tb_Order_BaseInfo o
-                    WHERE ISNULL(o.IsDeleted,0)=0 AND (d.ServKindId IS NULL OR o.ServKindId=d.ServKindId)
-                      AND (d.ServTypeId IS NULL OR o.ServTypeId=d.ServTypeId)
-                      AND ((d.ObjectType=1 AND d.Statusi=CASE WHEN d.StatusLevel=1 THEN o.Statusi ELSE o.Status1 END)
+                    WHERE ISNULL(o.IsDeleted,0)=0 AND (d.ServKindId=0 OR o.ServKindId=d.ServKindId)
+                      AND (d.ServTypeId=0 OR o.ServTypeId=d.ServTypeId)
+                      AND ((d.Statusi=CASE WHEN d.StatusLevel=1 THEN o.Statusi ELSE o.Status1 END)
                         OR (d.ObjectType=2 AND EXISTS (SELECT 1 FROM dbo.tb_OdrHy_Container c
                             WHERE c.OrderId=o.Id AND c.IsDeleted=0 AND c.Statusi=d.Statusi)))))
             """;

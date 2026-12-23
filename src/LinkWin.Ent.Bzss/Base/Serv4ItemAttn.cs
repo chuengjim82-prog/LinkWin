@@ -14,6 +14,8 @@ public class Serv4ItemAttn : NullableTimeAuditEntity<long>
 
     public int SortIndex { get; set; }
 
+    public bool IsNeedful { get; set; } = true;
+
     public bool NeAudit { get; set; }
 
     public bool NeExtract { get; set; }

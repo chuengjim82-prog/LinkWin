@@ -42,9 +42,12 @@ export type Options = {
   carriers: Row[]
   fees: Row[]
   canApprove: boolean
-  requiredDocuments?: string[]
 }
 export type StatusDef = {
+  ParentStatus?: number | null
+  NxStatusiY?: number
+  NxStatusiN?: number
+  CanCancel?: boolean
   StatusLevel: number
   ObjectType: number
   Statusi: number

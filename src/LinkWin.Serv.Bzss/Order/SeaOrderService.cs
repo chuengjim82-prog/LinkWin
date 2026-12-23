@@ -37,7 +37,6 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
         {
             canApprove = rows["approval"].Count == 1,
             statuses = rows["statuses"],
-            requiredDocuments = config.GetSection("SeaOrders:RequiredDocuments").Get<string[]>() ?? [],
             customers = rows["customers"], suppliers = rows["suppliers"], custAgents = rows["custAgents"],
             carriers = rows["carriers"], ports = rows["ports"],
             consignees = rows["consignees"], types = rows["types"], products = rows["products"], fees = rows["fees"]
@@ -81,7 +80,7 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
             boxes = rows["boxes"], goods = rows["goods"], files = rows["files"], costs = rows["costs"],
             events = rows["events"], documents = rows["files"].DistinctBy(x => x.Number("ServItemAttnId"))
                 .Select(x => new { Id = x["Id"], ServItemAttnId = x["ServItemAttnId"], AttnName = x["AttnName"],
-                    FileName = x["AttnName"], NeAudit = x["NeAudit"], NeExtract = x["NeExtract"] }), fees = rows["fees"]
+                    FileName = x["AttnName"], IsNeedful = x["IsNeedful"], NeAudit = x["NeAudit"], NeExtract = x["NeExtract"] }), fees = rows["fees"]
         };
     }, ct);
 }

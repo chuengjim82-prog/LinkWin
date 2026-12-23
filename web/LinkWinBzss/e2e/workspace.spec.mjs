@@ -1343,6 +1343,7 @@ for (const [path, title] of [
         expect(body).not.toHaveProperty('fileName')
         expect(body).not.toHaveProperty('attnType')
         expect(body.fileType).toBe(req.method() === 'POST' ? 'File' : 'Invoice')
+        expect(body.isNeedful).toBe(req.method() === 'PUT')
         expect(body).not.toHaveProperty('dirtType')
       }
       if (key === 'batch') {
@@ -1431,6 +1432,9 @@ for (const [path, title] of [
         await expect(dialog.getByRole('button', { name: /更多设置/ })).toHaveCount(0)
         await expect(dialog.getByLabel('备注')).toBeVisible()
         await expect(dialog.getByLabel('文件名称')).toHaveAttribute('maxlength', '100')
+        const needful = dialog.getByRole('switch', { name: '是否必须' })
+        await expect(needful).toBeChecked()
+        await needful.click()
         await dialog.getByLabel('文件名称').fill('报关资料')
         await expect(dialog.getByLabel('附件类型')).toHaveCount(0)
         await dialog.getByRole('combobox', { name: '文件类型' }).click()
@@ -1489,6 +1493,9 @@ for (const [path, title] of [
       await expect(dialog.locator('.ant-select').last()).toContainText('File')
       await dialog.getByRole('combobox', { name: '文件类型' }).click()
       await page.locator('.ant-select-item-option').filter({ hasText: 'Invoice' }).click()
+      const needful = dialog.getByRole('switch', { name: '是否必须' })
+      await expect(needful).not.toBeChecked()
+      await needful.click()
       await dialog.getByLabel('文件名称').fill('报关单')
     }
     if (title === '费用') {

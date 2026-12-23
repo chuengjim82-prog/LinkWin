@@ -1,0 +1,32 @@
+# 海运订单状态提交
+
+本次导入使用《订单状态管理表.xlsx》Sheet1 的 17 条记录。仅适用于空状态库的脚本为 [SeedSeaOrderStatuses.sql](../sql/SeedSeaOrderStatuses.sql)。开发库已导入，原订单及基础服务关联未迁移。
+
+## 配置
+
+- 一级状态存入 `tb_Order_BaseInfo.Statusi`，二级待办存入 `Status1`，逐柜状态存入 `tb_OdrHy_Container.Statusi`。提单进度随订单头更新。
+- `ParentId` 指向一级定义的主键。Y/N 填同层级的状态值，0 表示无此分支。状态码和状态值按业务类型、子类、层级区分。业务子类 0 表示通用。
+- 定义表支持 int。订单头两个状态列仍为 tinyint，实际流转值限定为 1 至 255。请先建目标状态再配置下一状态。
+- 未绑定基础服务的二级定义按通用待办处理。已绑定的定义按产品所含基础服务匹配。停用的状态不能流转。
+
+## 调用
+
+沿用 `POST /bzss/api/sea-orders/command`。订单确认、资料审核通过和申报分别使用 `confirm`、`passDocs`、`declare`，通过各自业务校验后调用 `SeaOrderService.Advance`。编辑页的 `submit-review` 复用确认逻辑。取消走 `cancel`，受可否取消标志限制。N 分支需要填写原因。
+
+货柜提交示例，版本号和 ID 从当前详情获取，同一操作重试沿用 requestId。
+
+```json
+{
+  "action": "advanceY",
+  "requestId": "49e0b586-dfcc-4da9-bb60-0722f28e7af8",
+  "orderId": 101,
+  "rowVer": "<订单 RowVer>",
+  "containerId": 201,
+  "containerVersion": "<货柜 RowVer>",
+  "values": {}
+}
+```
+
+查验中选择 N 时使用 `advanceN`，在 `values.Reason` 中填写原因。查验中的 N 是显式配置的分支，即使一级执行中未配置 N 也可用。
+
+申报成功进入清关中时初始化全部有效柜。其后只更新指定货柜。A 柜已到 42、B 柜还在 40 时提单保持 40。B 柜进入 41 后提单进入 41。全部还柜后更新到 8 / 80。分支不一致且无共同后续进度时，提单停留在最后共同状态，不自动整单取消或完成。

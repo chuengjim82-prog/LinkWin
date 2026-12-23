@@ -45,8 +45,7 @@ export async function loadSeaOptions(signal: AbortSignal) {
           Number.isInteger(row.Statusi) &&
           Number.isInteger(row.StatusLevel) &&
           Number.isInteger(row.ObjectType)
-      )) ||
-    (data.requiredDocuments != null && !Array.isArray(data.requiredDocuments))
+      ))
   )
     throw new Error('海运订单选项数据格式不正确')
   return data

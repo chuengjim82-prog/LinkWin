@@ -29,9 +29,12 @@ function toInput(values: Values): StatusInput {
   return {
     ...values,
     statuss: values.statuss.trim(),
-    servKindId: values.servKindId ?? null,
-    servTypeId: values.servKindId ? (values.servTypeId ?? null) : null,
-    disColor: values.disColor?.trim() || null,
+    servKindId: values.servKindId ?? 0,
+    servTypeId: values.servTypeId ?? 0,
+    parentId: values.statusLevel === 2 ? values.parentId : 0,
+    nxStatusiY: values.isFinished ? 0 : values.nxStatusiY || 0,
+    nxStatusiN: values.isFinished ? 0 : values.nxStatusiN || 0,
+    disColor: values.disColor?.trim() || 'default',
     remark: values.remark?.trim() || null
   }
 }
@@ -46,6 +49,31 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
   const { ui } = useLanguage()
   const [form] = Form.useForm<Values>()
   const kind = Form.useWatch('servKindId', form)
+  const level = Form.useWatch('statusLevel', form)
+  const subtype = Form.useWatch('servTypeId', form)
+  const finished = Form.useWatch('isFinished', form)
+  const scope = options.statuses.filter(
+    (s) =>
+      s.id !== row?.id &&
+      (s.servKindId || 0) === (kind || 0) &&
+      (!s.servTypeId || s.servTypeId === subtype)
+  )
+  const choices = (targetLevel: number) =>
+    scope
+      .filter((s) => s.statusLevel === targetLevel)
+      .sort((a, b) => Number(!!b.servTypeId) - Number(!!a.servTypeId))
+      .map((s) => ({
+        label: s.statusi + ' · ' + s.displayName,
+        value: s.statusi,
+        id: s.id,
+        disabled: !s.isActived
+      }))
+  const peers = choices(level).filter(
+    (s, i, all) => all.findIndex((x) => x.value === s.value) === i
+  )
+  function resetLinks() {
+    form.setFieldsValue({ parentId: undefined, nxStatusiY: undefined, nxStatusiN: undefined })
+  }
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [again, setAgain] = useState(false)
@@ -88,22 +116,31 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
         wrapperCol={{ flex: 'auto' }}
         disabled={saving}
         initialValues={
-          row ?? {
-            statusLevel: 1,
-            objectType: 1,
-            isVisibled: true,
-            isFinished: false,
-            isActived: true,
-            sortIndex: 0,
-            disColor: 'default'
-          }
+          row
+            ? {
+                ...row,
+                servKindId: row.servKindId || undefined,
+                servTypeId: row.servTypeId || undefined,
+                nxStatusiY: row.nxStatusiY || undefined,
+                nxStatusiN: row.nxStatusiN || undefined
+              }
+            : {
+                canCancel: false,
+                statusLevel: 1,
+                objectType: 1,
+                isVisibled: true,
+                isFinished: false,
+                isActived: true,
+                sortIndex: 0,
+                disColor: 'default'
+              }
         }
         onFinish={(values) => void handleSave(values)}
         scrollToFirstError={{ focus: true }}
       >
         <div className={styles.fields}>
           <Form.Item name="statusLevel" label="状态层级" rules={required}>
-            <Select options={levels} />
+            <Select options={levels} onChange={resetLinks} />
           </Form.Item>
           <Form.Item name="objectType" label="操作对象" rules={required}>
             <Select options={objects} />
@@ -115,7 +152,10 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
               optionFilterProp="label"
               placeholder="全部业务类型"
               options={options.kinds.map(option)}
-              onChange={() => form.setFieldValue('servTypeId', undefined)}
+              onChange={() => {
+                resetLinks()
+                form.setFieldValue('servTypeId', undefined)
+              }}
             />
           </Form.Item>
           <Form.Item name="servTypeId" label="业务子类">
@@ -125,6 +165,7 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
               optionFilterProp="label"
               placeholder={kind ? '全部业务子类' : '请先选择业务类型'}
               disabled={!kind || saving}
+              onChange={resetLinks}
               options={options.types.filter((t) => t.servKindId === kind).map(option)}
             />
           </Form.Item>
@@ -133,10 +174,10 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
             label="状态值"
             rules={[
               ...required,
-              { type: 'integer', min: 0, max: 255, message: '请输入 0 到 255 之间的整数' }
+              { type: 'integer', min: 1, max: 2147483647, message: '请输入正整数' }
             ]}
           >
-            <InputNumber min={0} max={255} precision={0} placeholder="0–255 的整数" />
+            <InputNumber min={1} max={2147483647} precision={0} placeholder="正整数" />
           </Form.Item>
           <Form.Item
             name="statuss"
@@ -150,6 +191,20 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
             ]}
           >
             <Input maxLength={50} placeholder="例如 Sea.Review" />
+          </Form.Item>
+          {level === 2 && (
+            <Form.Item name="parentId" label="上级状态" rules={required}>
+              <Select options={choices(1).map((s) => ({ ...s, value: s.id }))} />
+            </Form.Item>
+          )}
+          <Form.Item name="nxStatusiY" label="下一状态 Y">
+            <Select disabled={finished} allowClear placeholder="不流转" options={peers} />
+          </Form.Item>
+          <Form.Item name="nxStatusiN" label="下一状态 N">
+            <Select disabled={finished} allowClear placeholder="不流转" options={peers} />
+          </Form.Item>
+          <Form.Item name="canCancel" label="可否取消" valuePropName="checked">
+            <Switch />
           </Form.Item>
           <MultiLangInput name="names" label="状态名" />
         </div>

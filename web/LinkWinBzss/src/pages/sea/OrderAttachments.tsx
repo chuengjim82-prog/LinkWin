@@ -10,7 +10,7 @@ import {
 import { UploadConfirmDialog } from '@/components/UploadConfirmDialog'
 import { api } from '@/api'
 import { readSession } from '@/session'
-import { needsAudit, newRequestId, post, root, type Detail, type Row } from './model'
+import { isNeedful, needsAudit, newRequestId, post, root, type Detail, type Row } from './model'
 import { downloadAttachment } from './downloadAttachment'
 import css from './Editor.module.css'
 
@@ -114,7 +114,7 @@ export default function OrderAttachments(props: Props) {
   const { order, busy, onBusy } = props
   const productChanged = props.mode !== 'detail' && props.productChanged
   const supplement = props.mode === 'detail' && !props.editable
-  const readOnly = order.header.Statusi === 99
+  const readOnly = [8, 9, 99].includes(Number(order.header.Statusi))
   const replaceLabel = supplement ? '补传' : '重新上传'
   const [selected, setSelected] = useState<Row>()
   const [preview, setPreview] = useState<{ id: number; name: string }>()
@@ -233,6 +233,9 @@ export default function OrderAttachments(props: Props) {
             <div>
               <Space wrap>
                 <strong>{row.AttnName}</strong>
+                <Tag color={isNeedful(row) ? 'red' : 'default'}>
+                  {isNeedful(row) ? '必传' : '选传'}
+                </Tag>
                 <Tag color={exists ? 'success' : 'default'}>{exists ? '已上传' : '待上传'}</Tag>
                 {props.mode === 'detail' && exists && !proof && (
                   <Tag color={!reviewed ? 'warning' : passed ? 'success' : 'error'}>

@@ -144,6 +144,7 @@ async function handleApiResponse(response: AxiosResponse<unknown, unknown, objec
 }
 
 async function handleApiError(error: unknown) {
+  if (axios.isCancel(error)) return Promise.reject(error)
   if (error instanceof StaleSessionError) return Promise.reject(error)
   const axiosError = axios.isAxiosError<unknown, unknown, unknown>(error) ? error : undefined
   assertResponseSession(axiosError?.config)
@@ -171,11 +172,15 @@ async function handleApiError(error: unknown) {
 // 响应、请求体和查询分别传入泛型，阻断 Axios 默认 any 进入自有接口。
 type Response<T, D, Q> = AxiosResponse<ApiResponse<T>, D, object, Q>
 
-export async function apiGet<T, Q = undefined>(url: string, params?: Q): Promise<T> {
-  const res = await request.get<ApiResponse<T>, Response<T, never, Q>, never, Q>(
-    url,
-    params === undefined ? {} : { params }
-  )
+export async function apiGet<T, Q = undefined>(
+  url: string,
+  params?: Q,
+  signal?: AbortSignal
+): Promise<T> {
+  const res = await request.get<ApiResponse<T>, Response<T, never, Q>, never, Q>(url, {
+    ...(params === undefined ? {} : { params }),
+    ...(signal && { signal })
+  })
   return res.data.data
 }
 

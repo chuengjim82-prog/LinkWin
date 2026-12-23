@@ -104,7 +104,10 @@ export default function OrderStatusPage() {
           row={editing}
           options={options}
           onClose={() => setEditing(undefined)}
-          onSaved={() => list.syncPage()}
+          onSaved={() => {
+            list.syncPage()
+            setAttempt((n) => n + 1)
+          }}
         />
       )}
     </section>

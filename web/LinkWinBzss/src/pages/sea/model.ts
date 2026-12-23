@@ -7,18 +7,43 @@ export function needsAudit(row: Row) {
   return row.NeAudit === true || row.NeAudit === 1
 }
 
+export function isNeedful(row: Row) {
+  return row.IsNeedful === true || row.IsNeedful === 1
+}
+
+export function requiredAttachments(files: Row[]) {
+  return files.filter((row) => needsAudit(row) && isNeedful(row) && row.ContainerId == null)
+}
+
 // 列表保留数据库的空 Status1，详情和命令按 0 读取。用原始管理状态判断编辑权限。
 export function canEditOrder(status: Value, stage: Value) {
-  return status === 10 || status === 40 || (status === 30 && (stage === 0 || stage === null))
+  return (
+    status === 1 ||
+    status === 10 ||
+    status === 40 ||
+    (status === 30 && (stage === 0 || stage === null))
+  )
 }
 
 export function statusField(s: StatusDef) {
-  if (s.StatusLevel === 1 && s.ObjectType === 1) return 'OrderStatus'
+  if (
+    s.StatusLevel === 1 &&
+    (s.ObjectType === 1 || s.NxStatusiY != null || s.ParentStatus !== undefined)
+  )
+    return 'OrderStatus'
   if (s.StatusLevel === 2 && s.ObjectType === 1) return 'OrderStage'
   if (s.StatusLevel === 2 && s.ObjectType === 2) return 'ContainerStatus'
 }
 
 export function statusDef(o: Options, field: string, code: number, typeId?: Value) {
+  if (o.statuses?.some((s) => s.ParentStatus)) {
+    const rows = o.statuses.filter(
+      (s) =>
+        s.Statusi === code &&
+        (field === 'OrderStage' ? s.StatusLevel === 2 : statusField(s) === field)
+    )
+    return rows.find((s) => s.ServTypeId === typeId) ?? rows.find((s) => !s.ServTypeId)
+  }
   if (field === 'OrderStatus' && code === 40) code = 99
   if (field === 'OrderStage' && code === 40) code = 30
   if (field === 'ContainerStatus' && code === 25) code = 20
@@ -37,6 +62,7 @@ export function statusName(o: Options, field: string, code: number, typeId?: Val
 }
 
 export function parentStatus(s: StatusDef) {
+  if (s.ParentStatus) return s.ParentStatus
   if (s.ObjectType === 2) return [70, 90].includes(s.Statusi) ? 90 : 30
   switch (s.Statusi) {
     case 0:
@@ -71,6 +97,7 @@ export function statusTabs(o: Options, filters: { servTypeId?: number; servNameI
     if (!field) continue
     if (
       s.StatusLevel === 2 &&
+      (!s.ParentStatus || !!s.Parts) &&
       !partCodes(s.Parts).some((code) => !filters.servNameId || selected.has(code))
     )
       continue
@@ -85,6 +112,8 @@ export function statusTabs(o: Options, filters: { servTypeId?: number; servNameI
 }
 
 export const actions: Record<string, string> = {
+  advanceY: '提交下一状态',
+  advanceN: '按 N 分支提交',
   create: '新增海运订单',
   edit: '编辑订单',
   saveOrder: '保存订单',
@@ -255,6 +284,7 @@ export const labels: Record<string, string> = {
   FileNameO: '文件原名',
   IsUpload: '已上传',
   UploadTime: '上传时间',
+  IsNeedful: '是否必须',
   NeAudit: '需要审核',
   IsAudit: '已审核',
   AuditTime: '审核时间',
@@ -293,6 +323,7 @@ export const fields: Record<string, string> = {
   file: 'AttachmentId* ContainerId Remark',
   auditFile: 'AuditResult* AuditMemo',
   fee: 'Direction* FeeItemId* SupplierId ContainerId Quantity* Unit UnitPrice* TaxRate Currency* Amount* Remark',
+  advanceN: 'Reason*',
   reject: 'Reason*',
   cancel: 'Reason*',
   rejectDocs: 'Reason*',
@@ -323,7 +354,12 @@ export function isDelivery(d?: Detail) {
     ? d.header.NeedDelivery
     : !!d?.parts.some((x) => x.Code === 'HYPS')
 }
-export function boxActions(d: Detail, b: Row) {
+export function boxActions(d: Detail, b: Row, o?: Options) {
+  if (o && d.header.Statusi === 4) {
+    const s = statusDef(o, 'ContainerStatus', Number(b.Statusi), d.header.ServTypeId)
+    if (!s?.IsActived || s.IsFinished) return []
+    return [...(s.NxStatusiY ? ['advanceY'] : []), ...(s.NxStatusiN ? ['advanceN'] : [])]
+  }
   if (d.header.Statusi !== 30 || ![30, 40, 50].includes(Number(d.header.Status1))) return []
   switch (b.Statusi) {
     case 0:
@@ -349,7 +385,28 @@ export function boxActions(d: Detail, b: Row) {
       return []
   }
 }
-export function orderActions(d: Detail, approve: boolean) {
+export function orderActions(d: Detail, approve: boolean, o: Options) {
+  const s = statusDef(o, 'OrderStage', Number(d.header.Status1), d.header.ServTypeId)
+  if (s?.ParentStatus === d.header.Statusi && s?.ParentStatus) {
+    if (!s.IsActived || s.IsFinished || s.ObjectType === 2 || (d.header.Statusi === 2 && !approve))
+      return []
+    const ops =
+      d.header.Statusi === 1
+        ? ['edit']
+        : d.header.Statusi === 2
+          ? ['passDocs']
+          : d.bill?.MasarSeenAt
+            ? ['declare', 'masar']
+            : ['masar']
+    if (s.NxStatusiN)
+      ops.push(
+        s.CanCancel &&
+          statusDef(o, 'OrderStage', s.NxStatusiN, d.header.ServTypeId)?.Code === 'Canceled'
+          ? 'cancel'
+          : 'advanceN'
+      )
+    return ops
+  }
   switch (d.header.Statusi) {
     case 40:
       return ['submit', 'edit', 'cancel']
@@ -433,6 +490,7 @@ export function displayStatus(r: Row, k: string) {
     return r.ContainerStatus ?? r.Statusi
   }
   if (k === 'OrderStage') {
+    if ([1, 2, 3, 4, 8, 9].includes(Number(r.OrderStatus))) return r.OrderStage
     if (r.OrderStatus === 10) return 0
     if (r.OrderStatus === 40) return 99
     if (r.OrderStatus === 20) return 10

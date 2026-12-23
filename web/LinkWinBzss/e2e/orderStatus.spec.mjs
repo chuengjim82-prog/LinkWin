@@ -54,8 +54,12 @@ test('订单状态新增、编辑和删除保留当前查询', async ({ page }, 
   await page.route('**/bzss/api/order/def-status**', (route) => {
     const req = route.request()
     if (req.method() === 'GET') {
-      levels.push(new URL(req.url()).searchParams.get('statusLevel'))
-      queries.push(new URL(req.url()).searchParams.get('keyword'))
+      const params = new URL(req.url()).searchParams
+      // 编辑器加载上级和下一状态的完整选项，列表独立保留筛选条件。
+      if (params.get('size') !== '200') {
+        levels.push(params.get('statusLevel'))
+        queries.push(params.get('keyword'))
+      }
       return route.fulfill({ json: { code: 0, data: { total: rows.length, items: rows } } })
     }
     if (rejectSave && req.method() === 'POST') {
@@ -102,7 +106,7 @@ test('订单状态新增、编辑和删除保留当前查询', async ({ page }, 
   await expect.poll(() => queries.at(-1)).toBe('Test')
   await page.getByRole('button', { name: '新增订单状态' }).click()
   const form = page.locator('#status-editor')
-  await form.getByLabel('状态值').fill('0')
+  await form.getByLabel('状态值').fill('256')
   await form.getByLabel('状态码').fill('Test.Duplicate')
   await form.getByLabel(/状态名.*中文/).fill('测试草稿')
   const save = page.getByRole('button', { name: /^保\s*存$/ })
@@ -119,7 +123,7 @@ test('订单状态新增、编辑和删除保留当前查询', async ({ page }, 
   if (testInfo.project.name !== 'desktop') {
     const card = page.locator('article[data-resource="order-statuses"]')
     await expect(card.getByText(code)).toBeVisible()
-    await expect(card.getByText('状态值 0')).toBeVisible()
+    await expect(card.getByText('状态值 256')).toBeVisible()
     await expect(card.getByText(/全部业务 · 全部子类/)).toBeVisible()
     await expect(card.locator('footer button')).toHaveCount(2)
     expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
@@ -134,9 +138,13 @@ test('订单状态新增、编辑和删除保留当前查询', async ({ page }, 
     expect(queries).toHaveLength(reads)
   }
   expect(rows[0]).toMatchObject({
-    statusi: 0,
-    servKindId: null,
-    servTypeId: null,
+    statusi: 256,
+    parentId: 0,
+    nxStatusiY: 0,
+    nxStatusiN: 0,
+    canCancel: false,
+    servKindId: 0,
+    servTypeId: 0,
     isFinished: false
   })
   await page.getByRole('button', { name: '编辑' }).click()

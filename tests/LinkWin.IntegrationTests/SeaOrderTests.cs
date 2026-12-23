@@ -13,21 +13,104 @@ namespace LinkWin.IntegrationTests;
 [Collection(nameof(TestDatabase))]
 public class SeaOrderTests(TestDatabase db)
 {
+    [SqlFact]
+    public async Task ConfiguredFlowWaitsForEveryContainer()
+    {
+        await using var repo = new SeaRepository(db.Config, db.User);
+        var service = new SeaOrderService(repo, db.User, db.Config, new CodexRepository(db.Orm, db.User));
+        await db.Sql("""
+            INSERT dbo.tb_Order_DefStatus VALUES
+                (101,1,0,1,1,1,'Pending',1,'blue',1,1,0,1,0,0,2,9,1),
+                (110,1,0,2,1,10,'Pending',1,'blue',1,1,0,1,0,101,20,90,1),
+                (102,1,0,1,1,2,'PendingDocs',1,'blue',1,1,0,2,0,0,3,9,1),
+                (120,1,0,2,1,20,'PendingDocs',1,'blue',1,1,0,2,0,102,30,90,1),
+                (103,1,0,1,1,3,'PendingDecl',1,'blue',1,1,0,3,0,0,4,9,1),
+                (130,1,0,2,1,30,'PendingDecl',1,'blue',1,1,0,3,0,103,40,90,1),
+                (104,1,0,1,2,4,'Executing',1,'blue',1,1,0,4,0,0,8,0,0),
+                (140,1,0,2,2,40,'Clearing',1,'blue',1,1,0,4,0,104,41,0,0),
+                (141,1,0,2,2,41,'Inspect',1,'blue',1,1,0,5,0,104,42,90,0),
+                (142,1,0,2,2,42,'PendingPick',1,'blue',1,1,0,6,0,104,43,0,0),
+                (143,1,0,2,2,43,'Storage',1,'blue',1,1,0,7,0,104,44,0,0),
+                (144,1,0,2,2,44,'Delivery',1,'blue',1,1,0,8,0,104,45,0,0),
+                (145,1,0,2,2,45,'Signed',1,'blue',1,1,0,9,0,104,80,0,0),
+                (108,1,0,1,2,8,'Completed',1,'blue',1,1,1,5,0,0,0,0,0),
+                (180,1,0,2,2,80,'Returned',1,'blue',1,1,1,10,0,108,0,0,0),
+                (109,1,0,1,1,9,'Canceled',1,'blue',1,1,1,6,0,0,0,0,0),
+                (190,1,0,2,1,90,'Canceled',1,'blue',1,1,1,11,0,109,0,0,0)
+            """);
+        try
+        {
+            var id = await service.SaveEditor(Draft("BL-FLOW"));
+            async Task<JsonElement> Read() => JsonSerializer.SerializeToElement(await service.Detail(id));
+            async Task<SeaCommand> Command(string action, int? index = null)
+            {
+                var d = await Read();
+                var h = d.GetProperty("header");
+                JsonElement? box = index is int i ? d.GetProperty("boxes")[i] : null;
+                return new SeaCommand(Guid.NewGuid(), action, id, h.GetProperty("RowVer").GetString(),
+                    box?.GetProperty("Id").GetInt64(), box?.GetProperty("RowVer").GetString(), null, Values(new { Reason = "test" }));
+            }
+            async Task Check(int primary, int stage)
+            {
+                var h = (await Read()).GetProperty("header");
+                Assert.Equal(primary, h.GetProperty("Statusi").GetInt32());
+                Assert.Equal(stage, h.GetProperty("Status1").GetInt32());
+            }
+            await Check(1,10);
+            await service.Execute(await Command("confirm"));
+            await Check(2,20);
+            await service.Execute(await Command("advanceN"));
+            await Check(9,90);
+            id = await service.SaveEditor(Draft("BL-FLOW-Y"));
+            await service.Execute(await Command("confirm"));
+            var review = (await Command("passDocs")) with { Values = Values(new { ClearanceMode = 1 }) };
+            var missing = await Assert.ThrowsAsync<BusinessException>(() => service.Execute(review));
+            Assert.Contains("Bill", missing.Message);
+            await Check(2,20);
+            await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET IsNeedful=0 WHERE OrderId={id}");
+            await service.Execute(review);
+            await Check(3,30);
+            await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Statusi=4,Status1=40 WHERE Id={id}; UPDATE dbo.tb_OdrHy_Container SET Statusi=40 WHERE OrderId={id}");
+            var invalid = await Command("advanceN",0);
+            await Assert.ThrowsAsync<BusinessException>(() => service.Execute(invalid));
+            var first = await Command("advanceY",0);
+            await service.Execute(first);
+            await service.Execute(first);
+            await Check(4,40);
+            await service.Execute(await Command("advanceY",0));
+            await Check(4,40);
+            await service.Execute(await Command("advanceY",1));
+            await Check(4,41);
+            var filtered = JsonSerializer.SerializeToElement(await service.Search(
+                new SeaSearch(4, "container", 42, "BL-FLOW-Y", null, null, null, null, null, null)));
+            Assert.Equal(1, filtered.GetProperty("total").GetInt64());
+            await service.Execute(await Command("advanceY",1));
+            await Check(4,42);
+            foreach (var next in new[]{43,44,45,80})
+            {
+                await service.Execute(await Command("advanceY",0));
+                await Check(4,next==80?45:next-1);
+                await service.Execute(await Command("advanceY",1));
+                await Check(next==80?8:4,next);
+            }
+        }
+        finally { await db.Sql("DELETE FROM dbo.tb_Order_DefStatus WHERE Id BETWEEN 101 AND 190"); }
+    }
+
     [Theory]
-    [InlineData(0)]
+    [InlineData(256)]
     [InlineData(255)]
-    public void StatusValueAcceptsTinyIntBoundaries(int value)
+    public void StatusValueAcceptsInt32(int value)
     {
         var json = JsonSerializer.Serialize(new { Statusi = value });
-        Assert.Equal((byte)value, JsonSerializer.Deserialize<DefStatusCreateDto>(json)!.Statusi);
-        Assert.Equal((byte)value, JsonSerializer.Deserialize<DefStatusUpdateDto>(json)!.Statusi);
+        Assert.Equal(value, JsonSerializer.Deserialize<DefStatusCreateDto>(json)!.Statusi);
+        Assert.Equal(value, JsonSerializer.Deserialize<DefStatusUpdateDto>(json)!.Statusi);
     }
 
     [Theory]
     [InlineData("{}")]
     [InlineData("{\"Statusi\":null}")]
-    [InlineData("{\"Statusi\":-1}")]
-    [InlineData("{\"Statusi\":256}")]
+    [InlineData("{\"Statusi\":2147483648}")]
     [InlineData("{\"Statusi\":1.5}")]
     public void StatusValueRejectsInvalidInput(string json)
     {
@@ -100,6 +183,8 @@ public class SeaOrderTests(TestDatabase db)
         var bill = Assert.Single(detail.GetProperty("files").EnumerateArray());
         Assert.Equal(11, bill.GetProperty("ServItemAttnId").GetInt32());
         Assert.Equal("Bill", bill.GetProperty("AttnName").GetString());
+        Assert.True(bill.GetProperty("IsNeedful").GetBoolean());
+        Assert.True(detail.GetProperty("documents")[0].GetProperty("IsNeedful").GetBoolean());
         Assert.True(bill.GetProperty("NeExtract").GetBoolean());
         Assert.False(bill.GetProperty("IsUpload").GetBoolean());
         Assert.Equal(0, bill.GetProperty("FormFileId").GetInt64());
@@ -119,6 +204,7 @@ public class SeaOrderTests(TestDatabase db)
         Assert.Single(detail.GetProperty("files").EnumerateArray());
         await Change(2);
         var proof = detail.GetProperty("files")[1];
+        Assert.False(proof.GetProperty("IsNeedful").GetBoolean());
         Assert.Equal(21, proof.GetProperty("ServItemAttnId").GetInt32());
         Assert.False(proof.TryGetProperty("DirtType", out _));
         var box = detail.GetProperty("boxes")[0].GetProperty("Id").GetInt64();
@@ -557,6 +643,15 @@ public class SeaOrderTests(TestDatabase db)
         await service.Execute(Command("approve", await Header()));
         Assert.Equal(30, (await Header()).GetProperty("Statusi").GetInt32());
         await service.Execute(Command("sendDocs", await Header()));
+        var pass = Command("passDocs", await Header()) with { Values = Values(new { ClearanceMode = 1 }) };
+        var missing = await Assert.ThrowsAsync<BusinessException>(() => service.Execute(pass));
+        Assert.Contains("Bill", missing.Message);
+        Assert.Equal(10, (await Header()).GetProperty("Status1").GetInt32());
+        await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET NeAudit=0 WHERE OrderId={id}");
+        Assert.Empty(await repo.MissingRequiredDocumentsAsync(id));
+        await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET NeAudit=1,IsNeedful=0 WHERE OrderId={id}");
+        await service.Execute(pass);
+        Assert.Equal(20, (await Header()).GetProperty("Status1").GetInt32());
         var results = JsonSerializer.SerializeToElement(await service.Search(
             new SeaSearch(30, "all", null, "BL-STATE", null, null, null, null, null, null)));
         Assert.Equal(1, results.GetProperty("total").GetInt64());

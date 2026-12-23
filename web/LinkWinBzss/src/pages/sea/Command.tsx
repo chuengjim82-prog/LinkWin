@@ -16,6 +16,7 @@ import dayjs from 'dayjs'
 import { ensureBucketName, uploadFormFile } from '@/api/formFile'
 import {
   actions,
+  requiredAttachments,
   newRequestId,
   boxActions,
   choices,
@@ -81,6 +82,22 @@ export default function Command({
           ' DeliveryStartTime*' +
           (box?.Statusi === 55 ? ' StorageOutTime*' : '')
         : fields[a] || ''
+  const required = a === 'passDocs' && d ? requiredAttachments(d.files) : []
+  const available = new Set(
+    required
+      .filter(
+        (row) =>
+          row.IsUpload && Number(row.FormFileId) > 0 && (!row.IsAudit || row.AuditResult === 1)
+      )
+      .map((row) => row.ServItemAttnId ?? row.Id)
+  )
+  const missing = [
+    ...new Set(
+      required
+        .filter((row) => !available.has(row.ServItemAttnId ?? row.Id))
+        .map((row) => String(row.AttnName))
+    )
+  ]
   const entries = spec.split(' ').filter(Boolean)
   const split = box?.Statusi === 0 && ['inspect', 'release', 'sign'].includes(a)
   const defaults: Record<string, unknown> = {
@@ -278,7 +295,14 @@ export default function Command({
         <Alert type="info" title="仅登记已在 Fasha 提交的申报，请先上传整票报关单。" />
       )}
       {a === 'passDocs' && (
-        <Alert type="warning" title="请核对提单、箱单、发票、SCOC、Fasha 授权及产品资料要求。" />
+        <Alert
+          type="warning"
+          title={
+            missing.length
+              ? '请补齐必需资料：' + missing.join('、')
+              : '请核对本单资料后再通过审核。'
+          }
+        />
       )}
       {a === 'masar' && <p>暂按 MASAR 获取时间后 24 小时提醒。</p>}
       {['sign', 'return'].includes(a) && (
@@ -389,6 +413,7 @@ export default function Command({
       onCancel={close}
       onOk={submit}
       confirmLoading={busy}
+      okButtonProps={{ disabled: missing.length > 0 }}
       width={entries.length > 5 ? 800 : 540}
       mask={{ closable: false }}
       cancelButtonProps={{ disabled: busy }}

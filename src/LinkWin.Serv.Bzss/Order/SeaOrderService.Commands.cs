@@ -1,6 +1,5 @@
 using static LinkWin.Repo.Bzss.Order.SeaTables;
 using System.Globalization;
-using Microsoft.Extensions.Configuration;
 using System.Text.Json;
 using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Bzss.Order;
@@ -143,7 +142,7 @@ public sealed partial class SeaOrderService
         Require(input.RequestId != Guid.Empty && input.FormFileId is null or > 0, "附件请求无效");
         var order = await db.LockOrderAsync(id);
         Require(order.Text("RowVer") == input.RowVer, "订单已更新，请重新打开订单");
-        Require(order.Number("Statusi") is 10 or 40 ||
+        Require(order.Number("Statusi") is 1 or 10 or 40 ||
             order.Number("Statusi") == 30 && order.Number("Status1") == 0);
         var original = await db.ReadAttachmentAsync(id, input.AttachmentId);
         Require(original.Number("NeAudit") == 1 && original["ContainerId"] == null &&
@@ -189,8 +188,7 @@ public sealed partial class SeaOrderService
             var orderNo = await codex.GenerateAsync("OrderNoHY");
             Require(!string.IsNullOrWhiteSpace(orderNo), "海运订单号生成失败，请检查 OrderNoHY 编号规则");
             data["OrderNo"] = orderNo;
-            data["Statusi"] = 10;
-            data["Status1"] = 0;
+            await StartFlow(data);
             data["IsDeleted"] = false;
             id = await db.Insert(Header, data);
             await db.SyncAttachmentsAsync(id, data.Number("ServNameId"));
@@ -208,7 +206,8 @@ public sealed partial class SeaOrderService
         Require(order.Text("RowVer") == cmd.RowVer, "订单已更新，请重新打开详情");
         var status = order.Number("Statusi");
         var stage = order.Number("Status1");
-        var editable = status is 10 or 40;
+        var configured = status is 1 or 2 or 3 or 4 or 8 or 9;
+        var editable = status is 1 or 10 or 40;
         var open = editable || (status == 30 && stage == 0);
         var bill = (await db.ReadBillAsync(id)).SingleOrDefault() ?? new();
         var boxes = await db.LockContainersAsync(id);
@@ -228,13 +227,19 @@ public sealed partial class SeaOrderService
         }
         switch (action)
         {
+            case "advanceY" or "advanceN" or "cancel" when configured:
+                Require(action != "advanceY" || box != null, "请使用对应的提交审核、资料审核或申报操作");
+                Require(action == "advanceY" || reason != "", "请填写原因");
+                Require(status != 2 || await CanApprove(), "无审核权限");
+                await Advance(cmd, order, boxes, box, changes, action == "advanceY");
+                break;
             case "saveOrder" or "confirm" when editor != null:
-                Require(action == "confirm" ? status == 10 : open);
+                Require(action == "confirm" ? status is 1 or 10 : open);
                 if (editable)
                 {
                     changes = Fields(cmd, HeaderFields);
                     await PrepareHeader(changes);
-                    if (action == "confirm") changes["Statusi"] = 20;
+                    if (action == "confirm" && !configured) changes["Statusi"] = 20;
                 }
                 else
                 {
@@ -253,9 +258,9 @@ public sealed partial class SeaOrderService
                 await Product(order);
                 changes["Statusi"] = 10; break;
             case "confirm":
-                Require(status == 10);
+                Require(status is 1 or 10);
                 await Product(order);
-                changes["Statusi"] = 20; break;
+                if (!configured) changes["Statusi"] = 20; break;
             case "approve": Require(status == 20 && await CanApprove(), "无审核权限或状态已改变"); changes["Statusi"] = 30; break;
             case "reject":
                 Require((status == 10 || status == 20 && await CanApprove()) && reason != "", "请检查退回权限并填写原因");
@@ -263,7 +268,7 @@ public sealed partial class SeaOrderService
             case "cancel": Require(editable && reason != "", "请填写取消原因"); changes["Statusi"] = 99; break;
             case "bill":
                 {
-                    Require(open);
+                    Require(open || status == 2 && bill.Count == 0);
                     var data = await PrepareBill(cmd);
                     await SaveRow(cmd, id, Bill, bill, data); break;
                 }
@@ -302,7 +307,7 @@ public sealed partial class SeaOrderService
                 }
             case "fee":
                 {
-                    Require(status is 30 or 90);
+                    Require(status is 3 or 4 or 8 or 30 or 90);
                     var data = Fields(cmd, "Direction* FeeItemId* SupplierId Quantity* Unit UnitPrice* Currency* TaxRate Amount* Remark");
                     var direction = data.Number("Direction");
                     Require(direction == 1 || direction == 2 && data.Number("SupplierId") > 0, "应付费用请选择供应商");
@@ -312,7 +317,7 @@ public sealed partial class SeaOrderService
                 }
             case "auditFile":
                 {
-                    Require((status == 20 || status == 30 && stage == 10) && await CanApprove(), "无审核权限或状态已改变");
+                    Require((status is 2 or 20 || status == 30 && stage == 10) && await CanApprove(), "无审核权限或状态已改变");
                     Require(cmd.ItemId > 0 && cmd.ContainerId == null, "请选择订单附件");
                     var original = await db.ReadAttachmentAsync(id, cmd.ItemId.GetValueOrDefault());
                     Require(original.Number("NeAudit") == 1 && original["ContainerId"] == null, "该附件无需订单审核");
@@ -332,7 +337,7 @@ public sealed partial class SeaOrderService
                 }
             case "file":
                 {
-                    Require(status != 99);
+                    Require(status is not (9 or 99));
                     var data = Fields(cmd, "AttachmentId* FormFileId* Remark");
                     var attachmentId = data.Number("AttachmentId");
                     data.Remove("AttachmentId");
@@ -352,7 +357,7 @@ public sealed partial class SeaOrderService
                     if (original.Number("IsUpload") != 0 || original.Number("FormFileId") != 0 || original.Number("IsQuoted") != 0)
                     {
                         // 多柜或补传时沿用订单创建时的模板快照，保留之前的文件。
-                        foreach (var key in new[] { "ServItemAttnId", "AttnName", "NeAudit", "NeExtract" })
+                        foreach (var key in new[] { "ServItemAttnId", "AttnName", "IsNeedful", "NeAudit", "NeExtract" })
                             data[key] = original[key];
                         await SaveRow(cmd, id, Attachment, new(), data, cmd.ContainerId);
                     }
@@ -365,17 +370,19 @@ public sealed partial class SeaOrderService
             case "passDocs":
             case "rejectDocs":
                 {
-                    Require(status == 30 && stage == 10);
+                    Require(status == 30 && stage == 10 || status == 2 && action == "passDocs" && await CanApprove());
+                    if (configured) Require(bill.Text("WaybillNo") != "", "请先录入提单");
                     var pass = action == "passDocs";
                     if (pass)
                     {
-                        foreach (var doc in config.GetSection("SeaOrders:RequiredDocuments").Get<string[]>() ?? [])
-                            await Proof(id, null, doc);
+                        var missing = await db.MissingRequiredDocumentsAsync(id);
+                        Require(missing.Length == 0, "请补齐必需资料：" + string.Join("、", missing));
                         var data = Fields(cmd, "ClearanceMode* BrokerId");
                         var mode = data.Number("ClearanceMode");
                         Require(mode == 1 || (mode == 2 || mode == 3 && delivery) && data.Number("BrokerId") > 0, "外包需选择供应商，整段外包仅限清派");
                         await WriteBill(data);
-                        changes["Status1"] = mode == 1 ? 20 : 40;
+                        if (configured) await Advance(cmd, order, boxes, box, changes, true);
+                        else changes["Status1"] = mode == 1 ? 20 : 40;
                     }
                     else { Require(reason != "", "请填写补件原因"); changes["Status1"] = 0; }
                     await db.ReviewDocumentsAsync(id, pass ? 1 : 2, reason);
@@ -383,18 +390,20 @@ public sealed partial class SeaOrderService
                 }
             case "masar":
                 {
-                    Require(status == 30 && stage == 20);
+                    Require(status == 3 || status == 30 && stage == 20);
                     var data = Fields(cmd, "MasarSeenAt*");
                     data["DeadlineAt"] = ((DateTime)data["MasarSeenAt"]!).AddHours(24);
                     await WriteBill(data); break;
                 }
             case "declare":
-                Require(status == 30 && stage == 20 && bill.GetValueOrDefault("MasarSeenAt") != null, "请先登记 MASAR 时间");
+                Require((status == 3 || status == 30 && stage == 20) && bill.GetValueOrDefault("MasarSeenAt") != null, "请先登记 MASAR 时间");
                 await Proof(id, null, "报关单");
                 var declaration = Fields(cmd, "DeclarationNo* SubmittedAt* ExternalRefNo");
                 await WriteBill(declaration);
                 changes["DeclarationNo"] = declaration["DeclarationNo"];
-                changes["Status1"] = 30; break;
+                if (configured) await Advance(cmd, order, boxes, box, changes, true);
+                else changes["Status1"] = 30;
+                break;
             case "bulkClose":
                 Require(order.Text("TypeCode") == "XZC" && boxes.Count == 0 && status == 30 && stage is 30 or 40 && reason != "", "请核对散装船完结依据");
                 changes["Statusi"] = 90; changes["Status1"] = 90; changes["ClosedAt"] = DateTime.Now; break;
@@ -414,6 +423,7 @@ public sealed partial class SeaOrderService
         }
         if (action == "confirm")
         {
+            if (configured) await Advance(cmd, order, boxes, box, changes, true);
             // 编辑器仅提交变更行，按本次增删后的有效明细校验。
             var details = await db.ReadReviewDetailsAsync(id);
             Require(details.Number("HasBox") == 1, "提交审核前请至少添加一条货柜明细");
@@ -422,7 +432,8 @@ public sealed partial class SeaOrderService
         if (changes.ContainsKey("ServNameId") && changes.Number("ServNameId") != product)
             await db.SyncAttachmentsAsync(id, changes.Number("ServNameId"));
         await db.Update(Header, id, id, changes);
-        if (changes.Count > 0) await TrackChange(cmd, id, null, action, order, changes, changes.ContainsKey("Statusi") ? "Statusi" : "Status1");
+        if (changes.Count > 0) await TrackChange(cmd, id, null, action, order, changes,
+            configured && changes.ContainsKey("Status1") ? "Status1" : changes.ContainsKey("Statusi") ? "Statusi" : "Status1");
         return id;
     });
 

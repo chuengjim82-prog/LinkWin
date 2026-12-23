@@ -134,7 +134,7 @@ export default function OrderEditor({
   const [pending, setPending] = useState<SaveAction | 'reload' | 'attachment'>()
   const [needsReload, setNeedsReload] = useState(false)
   const busy = pending !== undefined || needsReload
-  const canSubmit = d?.header.Statusi === 10
+  const canSubmit = d?.header.Statusi === 1 || d?.header.Statusi === 10
   const [requestId, setRequestId] = useState(newRequestId)
   const [error, setError] = useState('')
   const next = useRef(initialLine === -1 ? -2 : -1)

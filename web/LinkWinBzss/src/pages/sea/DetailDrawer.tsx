@@ -8,6 +8,7 @@ import {
   actions,
   canEditOrder,
   needsAudit,
+  requiredAttachments,
   boxActions,
   format,
   fields,
@@ -103,16 +104,25 @@ export default function DetailDrawer({
   const stage = Number(h.Status1)
   const status = Number(h.Statusi)
   const open = canEditOrder(h.Statusi, h.Status1)
-  const active = status === 30 && [30, 40, 50].includes(stage)
+  const active = status === 4 || (status === 30 && [30, 40, 50].includes(stage))
   const [tab, setTab] = useState(
     focus || active
       ? 'boxes'
-      : status === 30 && stage === 10
+      : status === 2 || (status === 30 && stage === 10)
         ? 'files'
-        : status === 30 && stage === 20
+        : status === 3 || (status === 30 && stage === 20)
           ? 'bill'
           : 'header'
   )
+  function branchLabel(action: string, value: Row[string]) {
+    const current = statusDef(o, 'OrderStage', Number(value), h.ServTypeId)
+    const target = action === 'advanceY' ? current?.NxStatusiY : current?.NxStatusiN
+    return (
+      (action === 'advanceY' ? 'Y' : 'N') +
+      ' → ' +
+      statusName(o, 'OrderStage', Number(target), h.ServTypeId)
+    )
+  }
   function button(
     action: string,
     row?: Row,
@@ -128,6 +138,7 @@ export default function DetailDrawer({
         type={primary ? 'primary' : 'default'}
         size="small"
         danger={[
+          'advanceN',
           'cancel',
           'reject',
           'rejectDocs',
@@ -205,8 +216,7 @@ export default function DetailDrawer({
   const boxRows = d.boxes
   const uploaded = (r: Row) => !!r.IsUpload && Number(r.FormFileId) > 0
   const files = d.files.filter(needsAudit)
-  const templates = [...new Set(files.map((row) => String(row.AttnName)))]
-  const required = o.requiredDocuments?.filter((name) => templates.includes(name))
+  const required = [...new Set(requiredAttachments(files).map((row) => String(row.AttnName)))]
   const sections = [
     {
       key: 'header',
@@ -221,9 +231,9 @@ export default function DetailDrawer({
       label: '提单与申报',
       children: (
         <>
-          {open && button('bill', d.bill || undefined, undefined, d.bill ? '编辑提单' : '录入提单')}
-          {status === 30 &&
-            stage === 20 &&
+          {(open || (status === 2 && !d.bill)) &&
+            button('bill', d.bill || undefined, undefined, d.bill ? '编辑提单' : '录入提单')}
+          {(status === 3 || (status === 30 && stage === 20)) &&
             button('file', undefined, undefined, '上传报关单', false, '报关单')}
           {info(d.bill)}
         </>
@@ -272,13 +282,16 @@ export default function DetailDrawer({
       label: '货柜 ' + boxRows.length,
       children: (
         <>
-          {(open || (active && stage !== 50)) && button('box', undefined, undefined, '新增货柜')}
-          {active && stage !== 50 && <p>请核对柜清单，再按通知逐柜操作。首次操作后锁定清单。</p>}
+          {(open || (status === 30 && active && stage !== 50)) &&
+            button('box', undefined, undefined, '新增货柜')}
+          {status === 30 && active && stage !== 50 && (
+            <p>请核对柜清单，再按通知逐柜操作。首次操作后锁定清单。</p>
+          )}
           {table(
             boxRows,
             'ContainerNo ContainerStatus SizeType SealNo ReleasedAt SignedTime LastReturnDay ReturnedTime CloseReason',
             (b) => {
-              const ops = boxActions(d, b)
+              const ops = boxActions(d, b, o)
               return (
                 <>
                   {open && (
@@ -292,11 +305,13 @@ export default function DetailDrawer({
                       a,
                       undefined,
                       b,
-                      a === 'book' && b.Statusi === 50
-                        ? '改约 / 换车'
-                        : a === 'dispatch' && b.Statusi === 55
-                          ? '出场派送'
-                          : undefined,
+                      a === 'advanceY' || a === 'advanceN'
+                        ? branchLabel(a, b.Statusi)
+                        : a === 'book' && b.Statusi === 50
+                          ? '改约 / 换车'
+                          : a === 'dispatch' && b.Statusi === 55
+                            ? '出场派送'
+                            : undefined,
                       i === 0
                     )
                   )}
@@ -309,7 +324,7 @@ export default function DetailDrawer({
                     button('file', undefined, b, '上传签收凭证', false, '签收凭证')}
                   {ops.includes('return') &&
                     button('file', undefined, b, '上传还柜凭证', false, '还柜凭证')}
-                  {[30, 90].includes(status) && button('fee', undefined, b, '录费')}
+                  {[3, 4, 8, 30, 90].includes(status) && button('fee', undefined, b, '录费')}
                 </>
               )
             },
@@ -323,7 +338,7 @@ export default function DetailDrawer({
       label: '资料 ' + files.filter(uploaded).length + '/' + files.length,
       children: (
         <>
-          {!!required?.length && <span>审核必需资料 {required.join('、')}</span>}
+          {!!required.length && <span>审核必需资料 {required.join('、')}</span>}
           <OrderAttachments
             mode="detail"
             order={d}
@@ -331,7 +346,7 @@ export default function DetailDrawer({
             onBusy={setSavingFile}
             editable={open}
             onAudit={
-              o.canApprove && (status === 20 || (status === 30 && stage === 10))
+              o.canApprove && (status === 2 || status === 20 || (status === 30 && stage === 10))
                 ? (row) => edit({ action: 'auditFile', row })
                 : undefined
             }
@@ -359,7 +374,7 @@ export default function DetailDrawer({
       children: (
         <>
           <Space wrap>
-            {[30, 90].includes(status) && button('fee')}
+            {[3, 4, 8, 30, 90].includes(status) && button('fee')}
             {Object.entries(totals).map(([key, value]) => (
               <Tag key={key}>
                 {key} {Number(value.toFixed(4))}
@@ -441,8 +456,14 @@ export default function DetailDrawer({
             {d.bill?.WaybillNo || '待录入'}
           </Space>
           <Space wrap>
-            {orderActions(d, o.canApprove).map((a, i) =>
-              button(a, a === 'edit' ? h : undefined, undefined, undefined, i === 0)
+            {orderActions(d, o.canApprove, o).map((a, i) =>
+              button(
+                a,
+                a === 'edit' ? h : undefined,
+                undefined,
+                a === 'advanceN' ? branchLabel(a, stage) : undefined,
+                i === 0
+              )
             )}
           </Space>
         </div>

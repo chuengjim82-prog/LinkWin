@@ -57,10 +57,10 @@ public class DefStatusService(IDefStatusRepository repo, ILangTextService texts)
                 await repo.EnsureEmptyAsync(row, tx);
             dto.Adapt(row);
             row.Statuss = code;
-            row.DisColor = dto.DisColor?.Trim();
+            row.DisColor = dto.DisColor?.Trim() ?? "default";
             await repo.ValidateAsync(row, tx);
             var area = await repo.NameAreaAsync(tx, row);
-            var change = new TextChange(area, code, code, name.Chinese, name.Translations, row.SortIndex);
+            var change = new TextChange(area, $"{row.ServKindId}.{row.ServTypeId}.{row.StatusLevel}.{code}", code, name.Chinese, name.Translations, row.SortIndex);
             if (row.NameLtId == 0) row.NameLtId = await session.CreateAsync(change);
             else await session.UpdateAsync(row.NameLtId, change);
             if (id.HasValue) await repo.SaveAsync(row, tx);

@@ -15,6 +15,7 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
     Id: 77,
     ServItemAttnId: 11,
     AttnName: '测试单据',
+    IsNeedful: true,
     NeAudit: true,
     NeExtract: false
   }
@@ -36,7 +37,6 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
         fees: [],
         consignees: [],
         suppliers: [],
-        requiredDocuments: ['测试单据', '免审资料'],
         statuses: []
       })
     if (path === 'search')
@@ -96,6 +96,12 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   await expect(page.getByRole('button', { name: '下载' })).toHaveCount(0)
   const audit = page.getByRole('button', { name: '审核', exact: true })
   await expect(audit).toBeDisabled()
+  await expect(page.getByText('必传', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '资料审核通过' }).click()
+  const passDialog = page.locator('.ant-modal')
+  await expect(passDialog).toContainText('请补齐必需资料：测试单据')
+  await expect(passDialog.locator('.ant-btn-primary')).toBeDisabled()
+  await passDialog.locator('.ant-modal-close').click()
   for (let i = 0; i < 2; i++) {
     await page.getByRole('button', { name: i ? '补传' : '上传', exact: true }).click()
     const modal = page.locator('.ant-modal')

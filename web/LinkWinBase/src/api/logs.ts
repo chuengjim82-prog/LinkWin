@@ -31,8 +31,8 @@ export interface LogBucket {
 }
 export type DashboardData = { buckets: LogBucket[]; recent: LogRow[] }
 export type DashboardFilter = { start: string; end: string; appsCode?: string }
-export function loadDashboard(filter: DashboardFilter) {
-  return apiGet<DashboardData, DashboardFilter>('/logs/dashboard', filter)
+export function loadDashboard(filter: DashboardFilter, signal?: AbortSignal) {
+  return apiGet<DashboardData, DashboardFilter>('/logs/dashboard', filter, signal)
 }
 export function logApplications() {
   return apiGet<{ appsCode: string; appsName: string }[]>('/auth/apps')

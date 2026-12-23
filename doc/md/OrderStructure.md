@@ -306,6 +306,7 @@ erDiagram
 | OrderId | bigint | 否 | — | — |
 | ServItemAttnId | int | 否 | — | — |
 | AttnName | varchar(50) | 否 | — | — |
+| IsNeedful | bit | 否 | 是否必须 | — |
 | NeAudit | bit | 否 | — | — |
 | NeExtract | bit | 否 | — | — |
 | IsExtract | bit | 否 | — | — |

@@ -40,6 +40,21 @@ public sealed partial class SeaRepository
         return rows.SingleOrDefault()?.Number("OrderId");
     }
 
+    public Task<List<Row>> ReadFlowAsync(long kind, long type, long product) =>
+        Query("""
+            select d.Id,d.ParentId,d.StatusLevel,d.Statusi,d.Statuss,d.ObjectType,d.NxStatusiY,d.NxStatusiN,
+                d.IsFinished,d.CanCancel,d.ServTypeId,d.IsActived,
+                case when not exists(select 1 from dbo.vw_Base_Serv4ItemStatus v
+                    where v.DefStatusId=d.Id and v.IsDeleted=0 and v.ServItemActived=1)
+                  or exists(select 1 from dbo.vw_Base_Serv4ItemStatus v join dbo.tb_Base_Services s
+                    on s.ServItemId=v.ServItemId and s.ServNameId=@product and s.IsDeleted=0 and s.IsActived=1
+                    where v.DefStatusId=d.Id and v.IsDeleted=0 and v.ServItemActived=1)
+                  then 1 else 0 end Applicable
+            from dbo.tb_Order_DefStatus d with(holdlock)
+            where d.ServKindId in (0,@kind) and d.ServTypeId in (0,@type) and d.IsDeleted=0
+            order by d.ServKindId desc,d.ServTypeId desc
+            """, new { kind, type, product });
+
     public Task<Row> LockOrderAsync(long id) =>
         One($"""
             select {HeaderColumns},t.Code TypeCode from dbo.tb_Order_BaseInfo b with(updlock,holdlock)
@@ -88,14 +103,14 @@ public sealed partial class SeaRepository
     {
         var result = await One("""
             declare @templates table (Id bigint primary key, AttnName varchar(100),
-                NeAudit bit, NeExtract bit, SortIndex int, ServiceIndex int);
+                IsNeedful bit, NeAudit bit, NeExtract bit, SortIndex int, ServiceIndex int);
             insert @templates
-            select t.Id,t.AttnName,t.NeAudit,t.NeExtract,t.SortIndex,min(s.SortIndex)
+            select t.Id,t.AttnName,t.IsNeedful,t.NeAudit,t.NeExtract,t.SortIndex,min(s.SortIndex)
             from dbo.tb_Base_Services s
             join dbo.tb_Base_Serv4Item i on i.Id=s.ServItemId and i.IsDeleted=0 and i.IsActived=1
             join dbo.tb_Base_Serv4ItemAttn t on t.ServItemId=i.Id and isnull(t.IsDeleted,0)=0
             where s.ServNameId=@product and s.IsDeleted=0 and s.IsActived=1
-            group by t.Id,t.AttnName,t.NeAudit,t.NeExtract,t.SortIndex;
+            group by t.Id,t.AttnName,t.IsNeedful,t.NeAudit,t.NeExtract,t.SortIndex;
             if exists(select 1 from @templates where Id>2147483647 or datalength(AttnName)>50)
             begin
                 select 0 Valid;
@@ -107,9 +122,9 @@ public sealed partial class SeaRepository
               and not exists(select 1 from @templates t where t.Id=a.ServItemAttnId);
 
             insert dbo.tb_Order_ServiceAttn
-                (OrderId,ServItemAttnId,AttnName,NeAudit,NeExtract,IsExtract,IsAudit,IsQuoted,
+                (OrderId,ServItemAttnId,AttnName,IsNeedful,NeAudit,NeExtract,IsExtract,IsAudit,IsQuoted,
                  FormFileId,IsUpload,IsDeleted,CreatorId,CreatorNic,CreateTime)
-            select @id,t.Id,t.AttnName,t.NeAudit,t.NeExtract,0,0,0,0,0,0,@uid,@nick,sysutcdatetime()
+            select @id,t.Id,t.AttnName,t.IsNeedful,t.NeAudit,t.NeExtract,0,0,0,0,0,0,@uid,@nick,sysutcdatetime()
             from @templates t
             where not exists(select 1 from dbo.tb_Order_ServiceAttn a
                 where a.OrderId=@id and a.ServItemAttnId=t.Id and isnull(a.IsDeleted,0)=0)
@@ -122,12 +137,39 @@ public sealed partial class SeaRepository
 
     public Task<Row> ReadAttachmentAsync(long id, long attachmentId) =>
         One($"""
-            select a.Id,a.OrderId,scope.ContainerId,a.ServItemAttnId,a.AttnName,a.NeAudit,a.NeExtract,
+            select a.Id,a.OrderId,scope.ContainerId,a.ServItemAttnId,a.AttnName,a.IsNeedful,a.NeAudit,a.NeExtract,
                 a.IsExtract,a.IsAudit,a.IsQuoted,a.FormFileId,a.FileNameO,a.FileNameN,a.IsUpload,a.UploadTime,
                 a.AuditResult,a.AuditerId,a.AuditTime,a.AuditMemo,a.Remark,a.CreatorNic,a.CreateTime
             from {AttachmentSource}
             where a.OrderId=@id and a.Id=@attachmentId and isnull(a.IsDeleted,0)=0
             """, new { id, attachmentId });
+
+    public async Task<string[]> MissingRequiredDocumentsAsync(long id)
+    {
+        // 同一模板可有多次补传。按模板 ID 核对，不能用同名的其他资料代替。
+        var required = await Query($"""
+            select a.ServItemAttnId,a.AttnName,
+                case when a.IsUpload=1 and a.FormFileId>0 and (a.IsAudit=0 or a.AuditResult=1)
+                     then a.FormFileId end FileId
+            from {AttachmentSource}
+            where a.OrderId=@id and isnull(a.IsDeleted,0)=0 and a.NeAudit=1 and a.IsNeedful=1
+              and scope.ContainerId is null
+            order by a.Id
+            """, new { id });
+        var valid = new HashSet<long>();
+        if (required.Any(row => row.Number("FileId") > 0))
+        {
+            var files = await Query("""
+                select Id from LinkWinFile.dbo.vw_File_FormFile
+                where OwnerId=@id and OwnerKey='sea-order' and AppName='LinkWin'
+                  and AreaName='bzss' and isnull(IsDeleted,0)=0
+                """, new { id });
+            valid.UnionWith(files.Select(row => row.Number("Id")));
+        }
+        return required.GroupBy(row => row.Number("ServItemAttnId"))
+            .Where(group => !group.Any(row => valid.Contains(row.Number("FileId"))))
+            .Select(group => group.First().Text("AttnName")).ToArray();
+    }
 
     public Task ReviewDocumentsAsync(long id, int result, string reason) =>
         Query($"""

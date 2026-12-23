@@ -1,4 +1,4 @@
-import { useEffect, useState, memo } from 'react'
+import { lazy, Suspense, useEffect, useState, memo } from 'react'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useNavigate } from 'react-router-dom'
 import { Alert, Button, DatePicker, Empty, Segmented, Select, Spin } from 'antd'
@@ -12,8 +12,10 @@ import {
   type LogKind
 } from '@/api/logs'
 import { period, summarize, logPath } from './stats'
-import Charts from './Charts'
 import styles from './Dashboard.module.css'
+
+const loadCharts = () => import('./Charts')
+const Charts = lazy(loadCharts)
 
 type Snapshot = { filter: DashboardFilter; data: DashboardData; updated: string }
 function Spark({ values, color }: { values: number[]; color: string }) {
@@ -62,7 +64,9 @@ const Report = memo(function Report({
         ))}
       </div>
       <div className={styles.grid}>
-        <Charts stats={stats} apps={apps} open={open} />
+        <Suspense fallback={<Spin />}>
+          <Charts stats={stats} apps={apps} open={open} />
+        </Suspense>
         <article className={styles.panel}>
           <h2>
             最近异常<button onClick={() => open('exception')}>全部异常 →</button>
@@ -105,51 +109,58 @@ export default function Dashboard() {
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     let active = true
-    logApplications()
-      .then((rows) => {
-        if (active)
-          setApps(
-            new Map(
-              rows.filter((a) => a.appsCode).map((a) => [a.appsCode, a.appsName || a.appsCode])
+    // 等待当前挂载完成，避免开发模式重复挂载时发送两次请求。
+    queueMicrotask(() => {
+      if (!active) return
+      // 图表依赖和统计请求并行加载，预加载失败时由 lazy 在渲染时重试。
+      void loadCharts().catch(() => undefined)
+      void logApplications()
+        .then((rows) => {
+          if (active)
+            setApps(
+              new Map(
+                rows.filter((a) => a.appsCode).map((a) => [a.appsCode, a.appsName || a.appsCode])
+              )
             )
-          )
-      })
-      .catch(() => {
-        /* API notification */
-      })
+        })
+        .catch(() => {
+          /* API notification */
+        })
+    })
     return () => {
       active = false
     }
   }, [])
   useEffect(() => {
-    let active = true,
-      pending = false
+    const controller = new AbortController()
+    const { signal } = controller
+    let pending = false
     async function refresh() {
-      if (pending) return
+      if (pending || signal.aborted) return
       pending = true
       setLoading(true)
       const filter = { ...period(days, custom), ...(app ? { appsCode: app } : {}) }
       try {
-        const data = await loadDashboard(filter)
-        if (active) {
+        const data = await loadDashboard(filter, signal)
+        if (!signal.aborted) {
           setSnapshot({ filter, data, updated: dayjs().format('HH:mm:ss') })
           setError(false)
         }
       } catch {
-        if (active) setError(true)
+        if (!signal.aborted) setError(true)
       } finally {
         pending = false
-        if (active) setLoading(false)
+        if (!signal.aborted) setLoading(false)
       }
     }
-    void refresh()
+    queueMicrotask(() => void refresh())
     function tick() {
       if (!document.hidden) void refresh()
     }
     const timer = window.setInterval(tick, 60000)
     document.addEventListener('visibilitychange', tick)
     return () => {
-      active = false
+      controller.abort()
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', tick)
     }

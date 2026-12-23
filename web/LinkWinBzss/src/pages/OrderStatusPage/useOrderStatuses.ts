@@ -33,6 +33,7 @@ export default function useOrderStatuses() {
       await deleteStatus(row.id)
       message.success(ui('Message.Deleted'))
       list.syncPage()
+      setAttempt((n) => n + 1)
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) void navigate('/login', { replace: true })
       else message.error(e instanceof Error ? e.message : ui('Message.DeleteRetry'))
