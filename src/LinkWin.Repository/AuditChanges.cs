@@ -16,9 +16,11 @@ public static class AuditChanges
     {
         if (row == null) return null;
         var result = new Dictionary<string,object?>();
+        var employee = row.GetType().GetCustomAttribute<TableAttribute>()?.Name == "tb_Auth_Employee";
         foreach (var prop in row.GetType().GetProperties(BindingFlags.Instance|BindingFlags.Public))
         {
             var name = prop.Name;
+            if (employee && name is "EmpName" or "NameEn" or "Phone" or "Email") continue;
             var type = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
             if (!prop.CanRead || prop.GetIndexParameters().Length!=0 || 
                 prop.GetCustomAttribute<ColumnAttribute>()?.IsIgnore==true) continue;

@@ -72,12 +72,14 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
   await page.goto('/#/auth/departments')
   await expect(page.getByText('测试员工', { exact: true }).first()).toBeVisible()
   await noPageOverflow(page)
+  await page.screenshot({ path: test.info().outputPath('departments.png') })
   await page.getByText('含下级').click()
   await expect(page.getByText('测试员工', { exact: true })).toHaveCount(0)
   await page.locator('.ant-tree').getByText('销售部').click()
   await page.getByText('编辑任职', { exact: true }).first().click()
   await page.getByRole('textbox', { name: '员工姓名' }).fill('更新姓名')
   const save = page.locator('button[form="org-editor"]')
+  await page.screenshot({ path: test.info().outputPath('employee.png') })
   await save.click()
   await expect(page.getByRole('textbox', { name: '员工姓名' })).toHaveValue('更新姓名')
   await expect.poll(() => writes.length).toBe(1)
@@ -89,5 +91,34 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
   })
   await page.goto('/#/auth/employees')
   await expect(page.getByText('更新姓名', { exact: true }).first()).toBeVisible()
+  await noPageOverflow(page)
+})
+
+test('空组织新增多语言根部门', async ({ context, page }) => {
+  await installWorkspace(context)
+  const departments = []
+  await context.route('**/api/auth/organization**', async (route) => {
+    const request = route.request()
+    if (request.method() === 'GET')
+      return route.fulfill({
+        json: { code: 0, data: { departments, employees: [], users: [], companies: [] } }
+      })
+    const body = request.postDataJSON()
+    departments.push({ ...body, id: 4, version: '5', displayName: body.names.zh })
+    return route.fulfill({ json: { code: 0, data: 4 } })
+  })
+  await loginWorkspace(page)
+  await page.goto('/#/auth/departments')
+  await page.getByText('新增根节点').click()
+  await page.getByRole('textbox', { name: '部门编码' }).fill('HQ')
+  await page.locator('#org-editor input[lang="zh"]').fill('测试总部')
+  await page.locator('button[form="org-editor"]').click()
+  await expect(page.getByRole('heading', { name: /测试总部/ })).toBeVisible()
+  expect(departments[0]).toMatchObject({
+    deptCode: 'HQ',
+    parentId: 0,
+    companyId: null,
+    names: { zh: '测试总部' }
+  })
   await noPageOverflow(page)
 })

@@ -51,7 +51,7 @@ public sealed class OrganizationService(IOrganizationRepository repo, ILangTextS
             Departments = rows.Departments.Select(d => new
             {
                 d.Id, d.ParentId, d.DeptCode, d.CompanyId, d.DirectorId, d.DeptType, d.SortIndex, d.IsActived,
-                d.Remark, Version = Version(d), Names = names.GetValueOrDefault(d.NameLtId)?.Values,
+                d.Remark, Version = Version(d), Names = names.GetValueOrDefault(d.NameLtId)?.Values ?? new Dictionary<string,string>(),
                 DisplayName = names.GetValueOrDefault(d.NameLtId)?.DisplayName ?? d.DeptCode
             }),
             Employees = rows.Employees.Select(e => new
@@ -94,6 +94,8 @@ public sealed class OrganizationService(IOrganizationRepository repo, ILangTextS
             var before = id == 0 ? null : AuditChanges.Copy(row);
             var area = await DataNameStore.Public.RequireAreaAsync(session.Transaction, "Auth.Department",
                 id == 0 ? null : row.NameLtId);
+            Check(id > 0 && rows.Departments.Any(d => d.Id != id && d.NameLtId == row.NameLtId),
+                "多个部门关联了同一名称，请先修复名称关联");
             if (input == null)
             {
                 Check(rows.Departments.Any(d => d.ParentId == id) || rows.Assignments.Any(a => a.DeptId == id),
@@ -148,6 +150,9 @@ public sealed class OrganizationService(IOrganizationRepository repo, ILangTextS
             employee.LeaveDate = employee.LeaveDate?.Date;
             Check(employee.LeaveDate < employee.EntryDate, "离职日期不能早于入职日期");
             CheckAssignments(items, rows.Departments);
+            var inactive = rows.Departments.Where(x => !x.IsActived).Select(x => x.Id).ToHashSet();
+            Check(items.Any(a => inactive.Contains(a.DeptId) && a.IsActived &&
+                (!old.TryGetValue(a.Id, out var prior) || !prior.IsActived)), "停用部门不能新增或启用任职");
         }
         var today = DateTime.Today;
         Check(id > 0 && rows.Departments.Any(d => d.DirectorId == id &&
