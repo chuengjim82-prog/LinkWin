@@ -26,6 +26,7 @@ export function templateInput(
     bjName,
     servKindId,
     servTypeId,
+    servNameId,
     remark,
     isActived
   }: Omit<PurchaseTemplate, 'id' | 'servTypeId'> & { servTypeId?: number },
@@ -35,6 +36,7 @@ export function templateInput(
     bjCode,
     bjName,
     servKindId,
+    servNameId,
     servTypeId: servTypeId || null,
     remark: remarkInput(remark, previous?.remark),
     isActived
@@ -47,6 +49,7 @@ export function updateTemplate(id: number, input: ReturnType<typeof templateInpu
 
 // 单元格只修改一个值，但服务端接收完整 DTO。缺失的数值或开关会被绑定为 0 或 false。
 export async function saveTemplateRow(row: PurchaseTemplate, original: PurchaseTemplate) {
+  if (!validId(row.servNameId)) throw new Error('请选择产品服务')
   if (
     !validId(row.id) ||
     !hasText(row.bjCode) ||

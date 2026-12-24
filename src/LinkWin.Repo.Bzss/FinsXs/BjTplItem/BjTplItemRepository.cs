@@ -18,18 +18,18 @@ public partial class BjTplItemRepository : RepositoryBase<BjTplItem, int>, IBjTp
     public Task<BjTplItem?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<bool> HasItemsAsync(int templateId) =>
         Repo.Select.AnyAsync(x => !x.IsDeleted && x.XsBjTplId == templateId);
-    public Task<bool> AllowsFeeAsync(int kindId, int typeId, int feeId) =>
-        Fsql.Select<FeeItemXView>().ForQuote(kindId, typeId, false).AnyAsync(x => x.FeeItemId == feeId);
+    public Task<bool> AllowsFeeAsync(int kindId, int typeId, int productId, int feeId) =>
+        Fsql.Select<FeeItemXView>().ForQuote(Fsql, kindId, typeId, productId, false).AnyAsync(x => x.FeeItemId == feeId);
 
     public Task<List<BjTplItem>> InsertBatchAsync(List<BjTplItem> rows) =>
-        BjItemBatch.InsertAsync(Fsql, Current, rows, rows[0].ServNameId,
+        BjItemBatch.InsertAsync(Fsql, Current, rows,
             rows.Select(x => x.FeeItemId).ToArray(), false, async tx =>
             {
                 var id = rows[0].XsBjTplId;
                 var header = await Fsql.Select<BjTplInfo>().WithTransaction(tx)
                     .Where(x => x.Id == id && !x.IsDeleted).ForUpdate().FirstAsync()
                     ?? throw new BusinessException("报价主表不存在", ApiCodes.NotFound);
-                return (header.ServKindId, header.ServTypeId);
+                return (header.ServKindId, header.ServTypeId, header.ServNameId);
             });
 
     public Task<int> InsertAsync(BjTplItem entity) => InsertEntityAsync(entity);

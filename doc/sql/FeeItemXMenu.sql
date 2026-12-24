@@ -1,24 +1,10 @@
+-- 菜单初始化依赖 MenuSeed.sql。保留已维护的名称、译文和权限。
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
-IF DB_NAME() <> N'LinkWinBase' THROW 51000, 'Expected LinkWinBase', 1;
-BEGIN TRANSACTION;
-DECLARE @app int = (SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BZSS' AND IsDeleted=0);
-DECLARE @parent int = (SELECT Id FROM dbo.tb_Auth_AppsMenu WHERE AppsId=@app AND MenuCode='bzss.serv'
-    AND ParentId=0 AND MenuType='dir' AND IsDeleted=0);
-DECLARE @creator int, @nick nvarchar(128);
-SELECT TOP (1) @creator=Id,@nick=NickName FROM dbo.tb_Auth_User
-WHERE IsAdmin=1 AND IsDeleted=0 AND IsActived=1 ORDER BY Id;
-IF @parent IS NULL OR @creator IS NULL THROW 51001, 'Missing BZSS service directory or administrator', 1;
-IF NOT EXISTS (SELECT 1 FROM dbo.tb_Auth_AppsMenu WITH (UPDLOCK,HOLDLOCK)
-    WHERE AppsId=@app AND IsDeleted=0 AND (MenuCode='bzss.fee-item-x' OR
-    RoutePath='/fee-item-x' OR (MenuName=N'业务收支本项目' AND ParentId=@parent)))
-INSERT dbo.tb_Auth_AppsMenu
-    (AppsId,ParentId,MenuCode,MenuName,MenuType,IconName,RoutePath,SortIndex,IsHided,AllowAny,IsDeleted,CreatorId,CreatorNic,CreateTime)
-VALUES (@app,@parent,'bzss.fee-item-x',N'业务收支本项目','menu','AccountBookOutlined',
-        '/fee-item-x',60,0,0,0,@creator,@nick,SYSUTCDATETIME());
-IF NOT EXISTS (SELECT 1 FROM dbo.tb_Auth_AppsMenu WHERE AppsId=@app AND ParentId=@parent AND IsDeleted=0
-    AND MenuCode='bzss.fee-item-x' AND MenuName=N'业务收支本项目' AND RoutePath='/fee-item-x')
-    THROW 51002, 'Conflicting fee item X menu', 1;
+IF DB_NAME()<>N'LinkWinBase' THROW 51000,'Expected LinkWinBase',1;
+BEGIN TRAN;
+IF OBJECT_ID('dbo.usp_LinkWinSeedMenu','P') IS NULL THROW 51110,'Install MenuSeed.sql first',1;
+EXEC dbo.usp_LinkWinSeedMenu 'BZSS','bzss.serv','bzss.fee-item-x',
+    N'业务收支项目',N'Business Income and Expense Items',N'بنود الإيرادات والمصروفات التشغيلية',
+    'AccountBookOutlined','/fee-item-x',60,0;
 COMMIT;
-SELECT Id, ParentId, MenuName, RoutePath, SortIndex FROM dbo.tb_Auth_AppsMenu
-WHERE AppsId=@app AND ParentId=@parent AND IsDeleted=0 ORDER BY SortIndex;

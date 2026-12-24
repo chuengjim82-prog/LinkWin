@@ -6,7 +6,8 @@ namespace LinkWin.Api.Base.Infrastructure;
 
 public record AppGrant(string AppsCode, string AppsName,
     [property: System.Text.Json.Serialization.JsonIgnore] bool IsAdmin, int Id, string? WebUrl,
-    [property: System.Text.Json.Serialization.JsonIgnore] int? Preference = null);
+    [property: System.Text.Json.Serialization.JsonIgnore] int? Preference = null,
+    [property: System.Text.Json.Serialization.JsonIgnore] int NameLtId = 0);
 public record RefreshCookie(Guid Id, byte[] Hash);
 
 public sealed class SsoSessions(IConfiguration config)
@@ -32,7 +33,7 @@ public sealed class SsoSessions(IConfiguration config)
         await db.OpenAsync();
         using var cmd = db.CreateCommand();
         cmd.CommandText = """
-            SELECT COALESCE(a.AppsCode,''),COALESCE(a.AppsName,a.AppsCode,''),u.IsAdmin,a.Id,a.WebUrl,u.[Language]
+            SELECT COALESCE(a.AppsCode,''),COALESCE(a.AppsCode,''),u.IsAdmin,a.Id,a.WebUrl,u.[Language],a.NameLtId
             FROM dbo.tb_Auth_AppsInfo a CROSS JOIN dbo.tb_Auth_User u
             WHERE a.IsDeleted=0 AND (@includeLinkedApps=1 OR a.AppsCode IN ('BASE','BZSS'))
             AND u.Id=@uid AND u.IsDeleted=0 AND u.IsActived=1
@@ -50,7 +51,7 @@ public sealed class SsoSessions(IConfiguration config)
         while (await reader.ReadAsync())
             list.Add(new(reader.GetString(0).ToUpperInvariant(), reader.GetString(1),
                 reader.GetBoolean(2), Convert.ToInt32(reader[3]), reader.IsDBNull(4) ? null : reader.GetString(4),
-                reader.IsDBNull(5) ? null : Convert.ToInt32(reader[5])));
+                reader.IsDBNull(5) ? null : Convert.ToInt32(reader[5]), reader.GetInt32(6)));
         return list;
     }
 

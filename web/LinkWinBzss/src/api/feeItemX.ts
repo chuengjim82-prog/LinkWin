@@ -40,20 +40,24 @@ export function deleteFeeItemX(id: number) {
 export async function loadQuoteFees(
   kind: number,
   type: number,
+  productId: number,
   purchase: boolean,
   signal: AbortSignal
 ) {
+  if (!productId) return []
   const rows = await loadAll<FeeItemX>(
     viewPath,
     {
       servKindId: String(kind),
       servTypeId: String(type),
+      servNameId: String(productId),
       quoteSide: purchase ? 'buy' : 'sale'
     },
     signal
   )
   return rows.filter(
     (row) =>
+      row.servItemId > 0 &&
       row.servKindId === kind &&
       (row.servTypeId === 0 || row.servTypeId === type) &&
       row.feeItemIsActived &&

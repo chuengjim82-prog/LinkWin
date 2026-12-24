@@ -517,6 +517,9 @@ export function displayStatus(r: Row, k: string) {
 }
 export function format(r: Row, k: string, o: Options, d?: Detail): string {
   const v = displayStatus(r, k)
+  if (k === 'CustomerName' && r.CustomerCode) {
+    return [r.CustomerCode, v].filter(Boolean).join(' · ')
+  }
   if (k === 'Progress') {
     if (r.ReleasedCount == null || r.ContainerCount == null) return '—'
     return r.ReleasedCount + ' / ' + r.ContainerCount

@@ -54,7 +54,15 @@ function records() {
     }))
   )
   result.set('/auth/apps-infos', [
-    { ...audit, id: 1, appsCode: 'demo', appsName: '演示应用', appKey: 'demo', appSecret: '' }
+    {
+      ...audit,
+      id: 1,
+      appsCode: 'demo',
+      appsName: '演示应用',
+      names: { zh: '演示应用', en: 'Demo', ar: 'تجريبي' },
+      appKey: 'demo',
+      appSecret: ''
+    }
   ])
   result.set('/auth/crud-infos', [
     { ...audit, id: 1, appsId: 1, crudCode: 'demo', crudName: '演示功能' }
@@ -69,6 +77,7 @@ function records() {
       crudInfoId: null,
       menuCode: 'admin',
       menuName: '权限管理',
+      names: { zh: '权限管理', en: 'Access Control', ar: 'إدارة الصلاحيات' },
       menuType: 'dir',
       iconName: 'SettingOutlined',
       routePath: '',
@@ -84,6 +93,7 @@ function records() {
       crudInfoId: null,
       menuCode: 'users',
       menuName: '用户维护',
+      names: { zh: '用户维护', en: 'User Management', ar: 'إدارة المستخدمين' },
       menuType: 'menu',
       iconName: 'UserOutlined',
       routePath: '/auth/users',
@@ -99,6 +109,7 @@ function records() {
       crudInfoId: null,
       menuCode: 'orphan',
       menuName: '待整理菜单',
+      names: { zh: '待整理菜单', en: 'Unsorted', ar: 'غير مصنف' },
       menuType: 'menu',
       iconName: 'FolderOutlined',
       routePath: '',
@@ -202,6 +213,10 @@ export async function installWorkspace(context) {
               code: 0,
               data: {
                 ...user,
+                language: 1,
+                langCode: 'zh',
+                langName: '中文',
+                isFromRtl: false,
                 token: 'mock-ui-token',
                 expiresIn: 3600
               }
@@ -211,10 +226,37 @@ export async function installWorkspace(context) {
     }
     if (path === '/auth/me' && method === 'GET')
       return route.fulfill({
-        json: signedIn ? { code: 0, data: { userName: 'ui-review' } } : { code: 401 }
+        json: signedIn
+          ? {
+              code: 0,
+              data: {
+                userName: 'ui-review',
+                language: 1,
+                langCode: 'zh',
+                langName: '中文',
+                isFromRtl: false
+              }
+            }
+          : { code: 401 }
       })
+    if (path === '/auth/language-resources') return route.fulfill({ json: { code: 0, data: {} } })
     if (path === '/auth/languages' && method === 'GET')
-      return route.fulfill({ json: success([{ language: 1, langName: '中文' }]) })
+      return route.fulfill({
+        json: {
+          code: 0,
+          data: [
+            { language: 1, langCode: 'zh', langName: '中文', isFromRtl: false, isDefault: true },
+            {
+              language: 2,
+              langCode: 'en',
+              langName: 'English',
+              isFromRtl: false,
+              isDefault: false
+            },
+            { language: 3, langCode: 'ar', langName: 'العربية', isFromRtl: true, isDefault: false }
+          ]
+        }
+      })
     if (path === '/auth/users/app-options') return route.fulfill({ json: success([]) })
     if (path === '/auth/menus' && method === 'GET') {
       await route.fulfill({ json: success(menus) })
@@ -254,6 +296,7 @@ export async function installWorkspace(context) {
     } else if (method === 'PUT' && id !== null) {
       const index = rows.findIndex((row) => row.id === id)
       rows[index] = { ...rows[index], ...request.postDataJSON() }
+      if (base === '/auth/apps-menus') rows[index].menuName = rows[index].names.zh
       await route.fulfill({ json: success(null) })
     } else if (method === 'DELETE' && id !== null) {
       data.set(

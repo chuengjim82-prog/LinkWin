@@ -4,7 +4,7 @@ import type { FeeScope } from '@/components/useQuoteFees'
 import type { ItemValues } from '@/types/bjItems'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import { useState, type ReactNode } from 'react'
-import { Form, Input, InputNumber, Select, Switch } from 'antd'
+import { Form, Input, InputNumber, Switch } from 'antd'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import editor from '@shared/components/EditorDrawer.module.css'
 import view from './CgBjTemplatePage.module.css'
@@ -22,23 +22,9 @@ const emptyItem = {
   remark: ''
 }
 
-type Option = { id: number; displayName: string }
-type Options = FeeScope & { productOptions: Option[] }
-function BjItemFields({ productOptions, current, ...scope }: Options & { current: number }) {
+function BjItemFields({ current, ...scope }: FeeScope & { current: number }) {
   return (
     <>
-      <Form.Item
-        label="产品服务"
-        name="servNameId"
-        rules={[{ required: true, message: '请选择产品服务' }]}
-      >
-        <Select
-          placeholder="请选择产品服务"
-          options={productOptions.map((item) => ({ value: item.id, label: item.displayName }))}
-          showSearch
-          optionFilterProp="label"
-        />
-      </Form.Item>
       <BjFeeFields {...scope} current={current} />
       <Form.Item className={editor.toggle} label="代缴" name="isPayOn" valuePropName="checked">
         <Switch checkedChildren="是" unCheckedChildren="否" />
@@ -81,7 +67,7 @@ function BjItemFields({ productOptions, current, ...scope }: Options & { current
   )
 }
 
-type Props = Options & {
+type Props = FeeScope & {
   row?: ItemValues
   optionsNotice?: ReactNode
   back: () => void
@@ -108,16 +94,15 @@ export function BjItemSheet({
   if (!row)
     return (
       <BjFeePicker
+        key={[options.kindId, options.typeId, options.productId].join(':')}
         scope={options}
         optionsNotice={optionsNotice}
-        products={options.productOptions}
         saving={saving}
         onCancel={back}
-        onConfirm={(items, servNameId) => {
+        onConfirm={(items) => {
           void onFinish(
             items.map(({ value: feeItemId, unit }) => ({
               ...emptyItem,
-              servNameId,
               feeItemId,
               unit
             })),

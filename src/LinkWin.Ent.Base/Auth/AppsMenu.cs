@@ -13,7 +13,7 @@ public class AppsMenu : AuditEntity<int>
 
     public string MenuCode { get; set; } = "";
 
-    public string? MenuName { get; set; }
+    public int NameLtId { get; set; }
 
     public string MenuType { get; set; } = "";
 

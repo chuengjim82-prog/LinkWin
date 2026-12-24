@@ -51,6 +51,7 @@ async function openList(page, intercept) {
       OrderStatus: 30,
       OrderStage: box ? 50 : 30,
       CustomerName: '华南商贸',
+      CustomerCode: 'HNSM',
       ContainerCount: 2,
       ReleasedCount: 0,
       ServName: '海运清派',
@@ -186,6 +187,7 @@ test('配置父级与货柜清关，未关联服务也可按柜筛选', async ({
 
 test('组合条件与两级状态同时生效，切换屏宽不丢条件、页码或重复查询', async ({ page }) => {
   const requests = await openList(page)
+  await expect(page.getByText('HNSM · 华南商贸', { exact: true })).toBeVisible()
   const mobile = page.viewportSize().width < 768
   const panel = page.getByRole('region', { name: '海运订单查询' })
   const primary = panel.getByRole('group', { name: '一级状态' })
@@ -229,6 +231,7 @@ test('组合条件与两级状态同时生效，切换屏宽不丢条件、页�
   await expect.poll(() => requests.at(-1)).toEqual({ ...filters, scope: 'order', code: 30 })
   await secondary.getByText('待提柜').click()
   await expect(page.getByText('BOX-2', { exact: true })).toBeVisible()
+  await expect(page.getByText('HNSM · 华南商贸', { exact: true })).toHaveCount(2)
   await expect(page.locator('main [data-row-key]')).toHaveCount(2)
   expect(requests.at(-1)).toEqual({ ...filters, scope: 'container', code: 30 })
   await secondary.getByText('出派中').click()

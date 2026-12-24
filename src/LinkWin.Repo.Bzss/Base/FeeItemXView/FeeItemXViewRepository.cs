@@ -22,11 +22,11 @@ public partial class FeeItemXViewRepository : RepositoryBase<FeeItemXView, int>,
 
     public Task<FeeItemXView?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 
-    public async Task<(long total, List<FeeItemXView> items)> PageAsync(int page, int size, string? keyword, int? servKindId, int? servTypeId, long? servItemId = null, CancellationToken ct = default, string? quoteSide = null)
+    public async Task<(long total, List<FeeItemXView> items)> PageAsync(int page, int size, string? keyword, int? servKindId, int? servTypeId, long? servItemId = null, CancellationToken ct = default, string? quoteSide = null, int? servNameId = null)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (quoteSide != null)
-            select = select.ForQuote(servKindId.GetValueOrDefault(), servTypeId.GetValueOrDefault(), quoteSide == "buy");
+            select = select.ForQuote(Fsql, servKindId.GetValueOrDefault(), servTypeId.GetValueOrDefault(), servNameId.GetValueOrDefault(), quoteSide == "buy");
         else
         {
             if (servKindId is int kindId)

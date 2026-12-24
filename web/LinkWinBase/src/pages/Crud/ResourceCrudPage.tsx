@@ -174,7 +174,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       return field.name === resource.tree?.nameField ? ui('Table.TreeIssue') : null
     const row = node.record
     const value = field.read(row)
-    if (field.kind === 'multiLang') {
+    if (field.kind === 'multiLang' && field.name !== resource.tree?.nameField) {
       const names: Record<string, string> = {}
       if (value && typeof value === 'object')
         for (const [code, text] of Object.entries(value))
@@ -537,6 +537,9 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         destroyOnHidden
       >
         <ResourceEditForm
+          layout={
+            resource.fields.some((field) => field.kind === 'multiLang') ? 'vertical' : 'horizontal'
+          }
           key={formSession}
           formId={editFormId}
           resource={resource}

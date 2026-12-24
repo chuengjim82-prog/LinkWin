@@ -288,7 +288,7 @@ test.describe('采购报价模板行内编辑的外部交互', () => {
     expect(calls.writes).toHaveLength(0)
   })
 
-  test('产品服务加载失败能直接重试，不丢已保存的单价', async ({ page }) => {
+  test('产品服务加载失败能直接重试，不丢已保存的模板名称', async ({ page }) => {
     const calls = await mockTemplates(page)
     let attempts = 0
     await page.route('**/base/serv3-name?*', (r) => {
@@ -296,19 +296,17 @@ test.describe('采购报价模板行内编辑的外部交互', () => {
       if (attempts === 1) return r.fulfill({ json: { code: 500, message: '产品信息读取失败' } })
       return r.fallback()
     })
-    await page.goto(path + '/1')
+    await page.goto(path)
     const row = rowAt(page)
-    await expect(page.getByText('产品信息读取失败')).toBeVisible()
-    await page.getByText('知道了').click()
-    await button(row, '编辑单价').click()
-    await field(row, '单价').fill('68.8')
-    await field(row, '单价').press('Enter')
+    await button(row, '编辑模板名称').click()
+    await field(row, '模板名称').fill('修改后模板')
+    await field(row, '模板名称').press('Enter')
     await expect.poll(() => calls.writes.length).toBe(1)
     await row.getByRole('combobox', { name: '产品服务' }).click()
     await button(page, '加载失败，重试').click()
     await page.locator('.ant-select-dropdown:visible').getByText('海运派送').click()
     await expect.poll(() => calls.writes.length).toBe(2)
-    expect(calls.writes[1].body).toMatchObject({ price: 68.8, servNameId: 22 })
+    expect(calls.writes[1].body).toMatchObject({ bjName: '修改后模板', servNameId: 22 })
     expect(calls.reads).toHaveLength(1)
   })
 

@@ -202,14 +202,28 @@ export default function useInlineEdit<T extends Row>(
   function choose(row: T, field: Field<T>, value: number | string | boolean) {
     if (pending.current) return
     const original = active.current?.original.id === row.id ? active.current.original : row
-    if (value === original[field.key]) {
+    const linked =
+      field.key === 'servNameId' &&
+      active.current?.row.id === row.id &&
+      !active.current.row[field.key]
+    if (!linked && value === original[field.key]) {
       show(createDraft({ row: original, field }))
       return
     }
     const updated =
       field.kind === 'select' && field.pick && typeof value === 'number'
         ? field.pick(original, value)
-        : { ...original, [field.key]: value }
+        : { ...(linked ? (active.current?.row ?? original) : original), [field.key]: value }
+    const product = field.kind === 'select' && field.requiredProduct
+    if (product && !updated[product.key]) {
+      show({
+        ...createDraft({ row: updated, field: product }),
+        original,
+        open: true,
+        error: '请选择产品服务后保存'
+      })
+      return
+    }
     const unit = field.kind === 'select' && field.requiredUnit
     if (
       unit &&

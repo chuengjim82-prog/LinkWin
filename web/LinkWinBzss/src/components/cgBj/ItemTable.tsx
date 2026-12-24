@@ -9,15 +9,10 @@ import { inlineColumns, InlineActions } from './InlineCells'
 import type { InlineEdit } from './useInlineEdit'
 import styles from './InlineCells.module.css'
 
-type Product = { id: number; displayName: string }
 type Item = ItemValues & { id: number }
 type Props<T extends Item> = {
   blocked?: boolean
   rows: T[]
-  products: Product[]
-  available: Product[]
-  optionsState: 'loading' | 'ready' | 'failed'
-  retryOptions: () => void
   scope: FeeScope
   editor: InlineEdit<T>
   edit: (row: T) => void
@@ -32,10 +27,6 @@ const priceFormat = new Intl.NumberFormat('zh-CN', {
 export default function ItemTable<T extends Item>({
   blocked,
   rows,
-  products,
-  available,
-  optionsState,
-  retryOptions,
   scope,
   editor,
   edit,
@@ -50,7 +41,6 @@ export default function ItemTable<T extends Item>({
   }
   const { feeName } = useFeeName()
   const fees = useQuoteFees(scope)
-  const productNames = new Map(products.map((p) => [p.id, p.displayName]))
   const names = new Map(scope.fees.map((f) => [f.id, feeName(f)]))
   const actionsDisabled = blocked || editor.deletingId != null
   const current = editor.draft?.original
@@ -65,17 +55,6 @@ export default function ItemTable<T extends Item>({
     })
   }
   const fields: Field<T>[] = [
-    {
-      key: 'servNameId',
-      title: '产品服务',
-      kind: 'select',
-      width: 134,
-      loading: optionsState === 'loading',
-      loadError: optionsState === 'failed' ? '产品服务加载失败' : undefined,
-      retry: retryOptions,
-      display: (row) => productNames.get(row.servNameId) || String(row.servNameId),
-      options: available.map((p) => ({ value: p.id, label: p.displayName }))
-    },
     {
       key: 'feeItemId',
       title: '费用项目',

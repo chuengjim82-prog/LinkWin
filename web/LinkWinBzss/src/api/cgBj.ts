@@ -88,7 +88,6 @@ export function checkItem(parentId: number, ownerId: number, row: ItemValues & {
     !validId(row.id) ||
     !validId(parentId) ||
     ownerId !== parentId ||
-    !validId(row.servNameId) ||
     !validId(row.feeItemId) ||
     !hasText(row.unit) ||
     row.unit.length > 50 ||
@@ -110,7 +109,6 @@ export function remarkInput(value?: string | null, previous?: string | null) {
 
 export function itemInput(line: ItemValues, previous?: ItemValues) {
   return {
-    servNameId: line.servNameId,
     feeItemId: line.feeItemId,
     unit: line.unit,
     begQty: line.begQty,

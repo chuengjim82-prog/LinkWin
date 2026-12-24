@@ -1,3 +1,4 @@
+using LinkWin.Core.Localization;
 using LinkWin.Core.Dtos;
 using LinkWin.Repo.Base.Auth;
 using LinkWin.Dtos.Base.Auth;
@@ -6,11 +7,13 @@ namespace LinkWin.Serv.Base.Auth;
 
 public class MenuTreeService : IMenuTreeService
 {
+    private readonly ILangTextService _texts;
     private readonly IAppsMenuRepository _menuRepo;
     private readonly IAppsInfoRepository _appsRepo;
 
-    public MenuTreeService(IAppsMenuRepository menuRepo, IAppsInfoRepository appsRepo)
+    public MenuTreeService(IAppsMenuRepository menuRepo, IAppsInfoRepository appsRepo, ILangTextService texts)
     {
+        _texts = texts;
         _menuRepo = menuRepo;
         _appsRepo = appsRepo;
     }
@@ -24,6 +27,7 @@ public class MenuTreeService : IMenuTreeService
         if (app == null) throw new BusinessException("应用不存在", ApiCodes.NotFound);
 
         var all = await _menuRepo.ListByAppAsync(app.Id, ct);
+        var names = await _texts.GetListAsync(all.Select(m => m.NameLtId), ct);
         var nodes = all
             .Where(m => m.IsDeleted == false && !m.IsHided)
             .OrderBy(m => m.SortIndex)
@@ -32,7 +36,9 @@ public class MenuTreeService : IMenuTreeService
                 Id = m.Id,
                 ParentId = m.ParentId,
                 MenuCode = m.MenuCode,
-                MenuName = m.MenuName ?? "",
+                NameLtId = m.NameLtId,
+                Names = names.GetValueOrDefault(m.NameLtId)?.Values ?? new Dictionary<string, string>(),
+                MenuName = names.GetValueOrDefault(m.NameLtId)?.DisplayName ?? m.MenuCode,
                 MenuUrl = m.RoutePath ?? "",
                 MenuIcon = m.IconName ?? ""
             })

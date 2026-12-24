@@ -1,3 +1,4 @@
+using LinkWin.Core.Localization;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Base.Basc;
 using LinkWin.Dtos.Base.Basc;
@@ -6,12 +7,14 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Basc;
 
-public partial class LangAreaService(ILangAreaRepository repo, ILangTextRepository texts) : ILangAreaService
+public partial class LangAreaService(ILangAreaRepository repo, ILangTextRepository texts, ILangTextService languages) : ILangAreaService
 {
     public async Task<List<LanguageApp>> AppsAsync(CancellationToken ct)
     {
-        var apps = (await repo.AppsAsync(ct))
-            .Select(x => new LanguageApp(x.Id, x.AppsName ?? x.AppsCode ?? x.Id.ToString())).ToList();
+        var rows = await repo.AppsAsync(ct);
+        var names = await languages.GetDisplayTextsAsync(rows.Select(x => x.NameLtId), ct);
+        var apps = rows
+            .Select(x => new LanguageApp(x.Id, names.GetValueOrDefault(x.NameLtId) ?? x.AppsCode ?? x.Id.ToString())).ToList();
         apps.Insert(0, new LanguageApp(0, "公共模块"));
         return apps;
     }

@@ -118,7 +118,14 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
         .map((field) => {
           if (field.formName === undefined) return null
           if (field.kind === 'multiLang')
-            return <MultiLangInput key={field.name} name={field.name} label={field.label} />
+            return (
+              <MultiLangInput
+                {...(field.maxLength ? { maxLength: field.maxLength } : {})}
+                key={field.name}
+                name={field.name}
+                label={field.label}
+              />
+            )
           const isParent = Boolean(treeModel && field.name === 'parentId')
           const lockedApp = Boolean(resource.tree?.appId && field.name === 'appsId' && hasChildren)
           const required =

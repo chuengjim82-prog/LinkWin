@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { Alert, Button, Select, Tabs } from 'antd'
+import { Alert, Button, Tabs } from 'antd'
 import { uniqueQuoteFees } from '@/api/feeItemX'
-import styles from './BjFeeFields.module.css'
 import useFeeName from './useFeeName'
 import FeePicker from '@/pages/FeeItemXPage/FeePicker'
 import useQuoteFees, { type FeeChoice, type FeeScope } from './useQuoteFees'
@@ -9,23 +8,13 @@ import useQuoteFees, { type FeeChoice, type FeeScope } from './useQuoteFees'
 type Props = {
   scope: FeeScope
   optionsNotice?: ReactNode
-  products: { id: number; displayName: string }[]
   saving: boolean
-  onConfirm: (items: FeeChoice[], servNameId: number) => void
+  onConfirm: (items: FeeChoice[]) => void
   onCancel: () => void
 }
-export default function BjFeePicker({
-  scope,
-  products,
-  saving,
-  onConfirm,
-  onCancel,
-  optionsNotice
-}: Props) {
+export default function BjFeePicker({ scope, saving, onConfirm, onCancel, optionsNotice }: Props) {
   const { rows, options, error, retry } = useQuoteFees(scope)
   const [ids, setIds] = useState<number[]>([])
-  const [product, setProduct] = useState<number>()
-  const productId = products.length === 1 ? products[0].id : product
   const [service, setService] = useState('all')
   const { feeName } = useFeeName()
   const services = new Map((rows ?? []).map((row) => [row.servItemId, row]))
@@ -79,34 +68,22 @@ export default function BjFeePicker({
       selected={ids}
       onChange={setIds}
       onClose={onCancel}
-      confirmDisabled={!productId || !!invalid || !chosen.length || chosen.length !== ids.length}
-      onConfirm={() => productId && onConfirm(chosen, productId)}
+      confirmDisabled={
+        !scope.productId || !!invalid || !chosen.length || chosen.length !== ids.length
+      }
+      onConfirm={() => onConfirm(chosen)}
       saving={saving}
       error={invalid ? '请先为「' + invalid.label + '」配置有效单位，再添加该费用。' : ''}
       emptyText={
-        '暂无适用的费用项目。请在「业务收支项目」中配置' +
-        (scope.typeId ? '通用或当前子类的' : '通用') +
-        '费用，并确认已启用且可' +
-        (scope.purchase ? '采购' : '销售') +
-        '。'
+        scope.productId
+          ? '暂无适用的费用项目，请检查产品服务组成及业务收支项目配置。'
+          : '请先编辑报价信息，补选产品服务。'
       }
       loadError={
         error && <Alert type="error" title={error} action={<Button onClick={retry}>重试</Button>} />
       }
     >
       {optionsNotice}
-      <Select<number>
-        aria-label="产品服务"
-        aria-required
-        prefix="产品服务"
-        placeholder={products.length ? '请选择共用产品服务' : '暂无可用产品服务'}
-        disabled={saving || !products.length}
-        className={styles.product}
-        showSearch={{ optionFilterProp: 'label' }}
-        options={products.map(({ id, displayName }) => ({ value: id, label: displayName }))}
-        value={productId}
-        onChange={setProduct}
-      />
       {!!tabs.length && (
         <Tabs
           aria-label="基础服务"

@@ -19,7 +19,7 @@ import {
 
 test.beforeEach(prepareQuoteTable)
 
-test('字典中包含空记录时可以原地重新加载产品，不丢明细', async ({ page }) => {
+test('字典中包含空记录时可以原地重新加载产品，不丢报价', async ({ page }) => {
   const calls = await mockQuotes(page)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -28,9 +28,7 @@ test('字典中包含空记录时可以原地重新加载产品，不丢明细',
     (r) => r.fulfill({ json: { code: 0, data: { items: [null], total: 1 } } }),
     { times: 1 }
   )
-  await page.goto(details)
-  await expect(page.getByText('知道了')).toBeVisible()
-  await page.getByText('知道了').click()
+  await page.goto(quotePath)
   const row = rowAt(page)
   await button(row, '编辑产品服务').click()
   await button(page, '加载失败，重试').click()
@@ -74,8 +72,7 @@ test('新增明细返回错误归属时核对本单明细，不给错误行操�
   await page.goto(details)
   await page.getByRole('button', { name: '新增报价明细' }).click()
   const drawer = page.getByRole('dialog', { name: '选择费用项目' })
-  await combo(drawer, '产品服务').click()
-  await choice(page, '海运派送').click()
+  await expect(combo(drawer, '产品服务')).toHaveCount(0)
   await drawer.getByText('报关费', { exact: true }).click()
   await drawer.getByRole('button', { name: /^确\s*认$/ }).click()
   await expect(drawer).toBeHidden()
@@ -164,8 +161,7 @@ test('批量新增已提交但回读失败，重新加载只读本单且不重�
     { times: 1 }
   )
   const drawer = page.getByRole('dialog', { name: '选择费用项目' })
-  await combo(drawer, '产品服务').click()
-  await choice(page, '海运派送').click()
+  await expect(combo(drawer, '产品服务')).toHaveCount(0)
   await drawer.getByText('报关费', { exact: true }).click()
   await drawer.getByRole('button', { name: /^确\s*认$/ }).click()
   await expect(page.getByText(/明细已提交/)).toBeVisible()
@@ -176,11 +172,11 @@ test('批量新增已提交但回读失败，重新加载只读本单且不重�
   expect(batches).toBe(1)
 })
 
-test('明细抽屉的产品资料延迟失败时保留输入并原地重试', async ({ page }, info) => {
+test('明细抽屉的费用资料延迟失败时保留输入并原地重试', async ({ page }, info) => {
   await mockQuotes(page)
   const waiting = Promise.withResolvers()
   await page.route(
-    '**/base/serv3-name?*',
+    '**/base/fee-item?*',
     async (r) => {
       await waiting.promise
       return r.fulfill({ json: { code: 400, message: '模拟服务不可用' } })
@@ -197,7 +193,7 @@ test('明细抽屉的产品资料延迟失败时保留输入并原地重试', as
   await expect(value).toHaveValue('改后的单位')
   await shot(page, 'options-retry-' + info.project.name)
   await button(dialog, '重新加载').click()
-  await expect(dialog.getByTitle('进口清关')).toBeVisible()
+  await expect(dialog.getByText(/基础资料加载失败/)).toHaveCount(0)
   await expect(value).toHaveValue('改后的单位')
 })
 test('直接点击有明细的业务类型，按 Tab 应进入本行业务子类', async ({ page }) => {

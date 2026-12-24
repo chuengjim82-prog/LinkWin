@@ -6,6 +6,7 @@ export type PurchaseTemplate = {
   bjName: string
   servKindId: number
   servTypeId: number
+  servNameId?: number | null
   remark?: string | null
   isActived: boolean
 }

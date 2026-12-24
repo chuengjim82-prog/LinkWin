@@ -7,6 +7,7 @@ public class BjTplInfoDto
     public string BjName { get; set; } = "";
     public int ServKindId { get; set; }
     public int ServTypeId { get; set; }
+    public int? ServNameId { get; set; }
     public string? Remark { get; set; }
     public bool IsActived { get; set; }
     public bool IsDeleted { get; set; }

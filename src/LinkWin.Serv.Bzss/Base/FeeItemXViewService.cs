@@ -77,9 +77,9 @@ public partial class FeeItemXViewService(IFeeItemXViewRepository repo, ILangText
     public async Task<PagedResult<FeeItemXViewDto>> PageAsync(FeeItemXQueryDto q, CancellationToken ct = default)
     {
         if (q.QuoteSide != null && (q.QuoteSide is not ("buy" or "sale")
-            || q.ServKindId is not > 0 || q.ServTypeId is not >= 0))
-            throw new BusinessException("请选择有效的报价方向、业务类型和业务子类");
-        var (total, items) = await repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServKindId, q.ServTypeId, q.ServItemId, ct, q.QuoteSide);
+            || q.ServKindId is not > 0 || q.ServTypeId is not >= 0 || q.ServNameId is not > 0))
+            throw new BusinessException("请选择有效的报价方向、业务类型、业务子类和产品服务");
+        var (total, items) = await repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServKindId, q.ServTypeId, q.ServItemId, ct, q.QuoteSide, q.ServNameId);
         return new PagedResult<FeeItemXViewDto>
         {
             Total = total,

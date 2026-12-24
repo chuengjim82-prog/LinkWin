@@ -1,3 +1,6 @@
+using System.Data.Common;
+using LinkWin.Core.Dtos;
+using LinkWin.Repository.Localization;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Base.Auth;
@@ -18,9 +21,45 @@ public partial class AppsInfoRepository : RepositoryBase<AppsInfo, int>, IAppsIn
         AppsInfo? app = await Repo.Select.Where(x => !x.IsDeleted && x.AppsCode == appsCode).FirstAsync(ct);
         return app;
     }
-    public Task<int> InsertAsync(AppsInfo entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(AppsInfo entity, AppsInfo? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
+    public async Task<AppsInfo> LockAsync(int id, DbTransaction tx) =>
+        await Fsql.Select<AppsInfo>().WithTransaction(tx).Where(x => x.Id == id && !x.IsDeleted)
+            .ForUpdate().FirstAsync() ?? throw new BusinessException("应用不存在或已删除，请刷新后重试", ApiCodes.NotFound);
+
+    public async Task<int> NameAreaAsync(DbTransaction tx, AppsInfo row)
+    {
+        var area = await DataNameStore.Public.RequireAreaAsync(tx, "Auth.AppsInfo", row.Id == 0 ? null : row.NameLtId);
+        if (row.Id != 0 && await Fsql.Select<AppsInfo>().WithTransaction(tx)
+            .AnyAsync(x => x.Id != row.Id && !x.IsDeleted && x.NameLtId == row.NameLtId))
+            throw new BusinessException("多个应用关联同一名称，请先修复关联");
+        return area;
+    }
+
+    public async Task InsertAsync(AppsInfo row, DbTransaction tx)
+    {
+        row.CreatorId = Current.UserId;
+        row.CreatorNic = Current.UserNic;
+        row.CreateTime = DateTime.UtcNow;
+        row.Id = checked((int)await Fsql.Insert(row).WithTransaction(tx).ExecuteIdentityAsync());
+    }
+
+    public async Task SaveAsync(AppsInfo row, DbTransaction tx, bool created = false)
+    {
+        if (row.IsDeleted)
+        {
+            row.DeleterId = Current.UserId;
+            row.DeleterNic = Current.UserNic;
+            row.DeleteTime = DateTime.UtcNow;
+        }
+        else if (!created)
+        {
+            row.UpdaterId = Current.UserId;
+            row.UpdaterNic = Current.UserNic;
+            row.UpdateTime = DateTime.UtcNow;
+        }
+        if (await Fsql.Update<AppsInfo>().WithTransaction(tx).SetSource(row)
+            .Where(x => !x.IsDeleted).ExecuteAffrowsAsync() != 1)
+            throw new BusinessException("应用已变更，请刷新后重试");
+    }
 
     public async Task<(long total, List<AppsInfo> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
     {
@@ -28,8 +67,8 @@ public partial class AppsInfoRepository : RepositoryBase<AppsInfo, int>, IAppsIn
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.AppsCode != null && x.AppsCode.StartsWith(kw)) || (x.AppsName != null && x.AppsName.Contains(kw)) ||
-                (x.WebUrl != null && x.WebUrl.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
+            select = select.Where("(CHARINDEX(@kw,AppsCode)=1 OR CHARINDEX(@kw,WebUrl)>0 OR CHARINDEX(@kw,Remark)>0 OR "
+                + DataNameStore.Public.Matches() + ")", new { kw });
         }
         if (all)
         {

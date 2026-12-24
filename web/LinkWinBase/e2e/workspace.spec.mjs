@@ -396,6 +396,12 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
     .locator('article[data-row-key], tr[data-row-key]')
     .filter({ has: page.getByText('权限管理', { exact: true }) })
   await expect(parent.getByRole('button', { name: '删除', exact: true })).toBeDisabled()
+  for (const keyword of ['User Management', 'إدارة المستخدمين']) {
+    await page.getByRole('textbox', { name: '关键字' }).fill(keyword)
+    await page.getByRole('button', { name: '查询', exact: true }).click()
+    await expect(page.getByText('用户维护', { exact: true })).toBeVisible()
+    await expect(page.getByText('待整理菜单', { exact: true })).toBeHidden()
+  }
   await page.getByRole('textbox', { name: '关键字' }).fill('用户维护')
   await page.getByRole('button', { name: '查询', exact: true }).click()
   await expect(page.locator('mark').filter({ hasText: '用户维护' })).toBeVisible()
@@ -424,9 +430,18 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
     .first()
     .click()
   await expect(inner).toBeHidden()
-  await outer.getByRole('textbox', { name: '菜单名称', exact: true }).fill('更新后的菜单')
+  await expect(outer.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
+  const saving = page.waitForRequest(
+    (r) => r.method() === 'PUT' && r.url().includes('/auth/apps-menus/')
+  )
+  await outer.getByRole('textbox', { name: '菜单名称 · 中文', exact: true }).fill('更新后的菜单')
   await outer.getByRole('button', { name: /确\s*定/ }).click()
   await expect(outer).toBeHidden()
+  expect((await saving).postDataJSON().names).toEqual({
+    zh: '更新后的菜单',
+    en: 'Access Control',
+    ar: 'إدارة الصلاحيات'
+  })
   await expect(page.getByText('更新后的菜单', { exact: true })).toBeVisible()
 })
 
@@ -778,4 +793,22 @@ test('用户连续新增清空身份与密码', async ({ page }) => {
   await expect(dialog.locator('input[type=password]')).toHaveValue('')
   await expect(dialog.getByLabel('保存后继续新增')).toBeChecked()
   await cancel(dialog)
+})
+
+test('应用名称编辑保留中文和阿文并提交多语言值', async ({ page }) => {
+  await openResource(page, '/auth/apps-infos', '应用')
+  await page.getByRole('button', { name: '编辑', exact: true }).first().click()
+  const modal = page.getByRole('dialog', { name: '编辑应用' })
+  await expect(modal.locator('input[lang=zh]')).toHaveValue('演示应用')
+  await expect(modal.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
+  await modal.locator('input[lang=en]').fill('Demo app')
+  await modal.locator('input[type=password]').fill('test-only')
+  const saving = page.waitForRequest(
+    (r) => r.method() === 'PUT' && r.url().includes('/auth/apps-infos/')
+  )
+  await modal.locator('.ant-btn-primary').click()
+  const body = (await saving).postDataJSON()
+  expect(body.names).toEqual({ zh: '演示应用', en: 'Demo app', ar: 'تجريبي' })
+  expect(body).not.toHaveProperty('appsName')
+  await expect(modal).toBeHidden()
 })

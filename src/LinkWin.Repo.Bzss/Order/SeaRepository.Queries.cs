@@ -182,7 +182,9 @@ public sealed partial class SeaRepository
             (select count(distinct a.AttnName) from {AttachmentSource} where a.OrderId=o.Id and isnull(a.IsDeleted,0)=0
                 and scope.ContainerId is null and a.IsUpload=1 and a.FormFileId>0) DocumentCount
             """;
-        var pageSql = "select " + projection + source + " order by o.Id desc" + (byBox ? ",c.Id" : "") +
+        // 与视图中的客户名称一致，历史订单也保留已停用或软删除客户的编码。
+        var pageSql = "select (select cust.Code from dbo.tb_Base_Customer cust where cust.Id=o.CustomerId) CustomerCode," +
+            projection + source + " order by o.Id desc" + (byBox ? ",c.Id" : "") +
             " offset @skip rows fetch next @take rows only";
         return ReadBatchAsync(args, ct,
             ("primary", primarySql),

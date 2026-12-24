@@ -17,6 +17,8 @@ export interface MenuNode {
   parentId: number
   menuCode?: string
   menuName: string
+  names?: Record<string, string>
+  nameLtId?: number
   menuUrl: string
   menuIcon: string
   children: MenuNode[]
@@ -87,6 +89,9 @@ export interface UserAppOption {
 export interface AppsInfoDto {
   id: number
   appsCode: string | null
+  nameLtId: number
+  displayName: string
+  names: Record<string, string>
   appsName: string | null
   appKey: string
   appSecret: string
@@ -107,7 +112,7 @@ export interface AppsInfoDto {
 
 export interface AppsInfoCreateDto {
   appsCode: string | null
-  appsName: string | null
+  names: Record<string, string>
   appKey: string
   appSecret: string
   webUrl: string | null
@@ -117,7 +122,7 @@ export interface AppsInfoCreateDto {
 
 export interface AppsInfoUpdateDto {
   appsCode: string | null
-  appsName: string | null
+  names: Record<string, string>
   appKey: string
   appSecret: string
   webUrl: string | null
@@ -256,12 +261,14 @@ export function isAppsMenuType(value: unknown): value is AppsMenuType {
 }
 
 export interface AppsMenuDto {
+  nameLtId: number
+  menuName: string
   id: number
   appsId: number | null
   crudInfoId: number | null
   parentId: number
   menuCode: string
-  menuName: string | null
+  names: Record<string, string>
   menuType: string
   iconName: string
   routePath: string | null
@@ -288,7 +295,7 @@ export interface AppsMenuCreateDto {
   crudInfoId: number | null
   parentId: number
   menuCode: string
-  menuName: string | null
+  names: Record<string, string>
   menuType: AppsMenuType
   iconName: string
   routePath: string | null
@@ -305,7 +312,7 @@ export interface AppsMenuUpdateDto {
   crudInfoId: number | null
   parentId: number
   menuCode: string
-  menuName: string | null
+  names: Record<string, string>
   menuType: AppsMenuType
   iconName: string
   routePath: string | null

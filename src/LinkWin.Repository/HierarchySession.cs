@@ -24,15 +24,28 @@ public sealed class HierarchySession<TEntity> where TEntity : class, IAuditEntit
         using var unit = orm.CreateUnitOfWork();
         unit.IsolationLevel = IsolationLevel.Serializable;
         var transaction = unit.GetOrBeginTransaction();
+        var session = await OpenAsync(orm, transaction, current);
+        var result = await action(session);
+        unit.Commit();
+        session.FlushAudit();
+        return result;
+    }
+
+    // 菜单在语言写事务中调用，事务提交后才发送审计。
+    public static async Task<HierarchySession<TEntity>> OpenAsync(IFreeSql orm, DbTransaction transaction, ICurrentUser current)
+    {
         // Serializable 的范围锁覆盖空结果和新插入；更新锁避免两个写请求同时持有共享快照。
         var items = await orm.Select<TEntity>().WithTransaction(transaction)
             .Where(x => !x.IsDeleted).OrderBy(x => x.Id).ForUpdate().ToListAsync();
         var session = new HierarchySession<TEntity>(orm,transaction,current,items);
         session._before = items.ToDictionary(e=>e.Id,e=>AuditChanges.Copy(e));
-        var result = await action(session);
-        unit.Commit();
-        foreach (var emit in session._committed) emit();
-        return result;
+        return session;
+    }
+
+    public void FlushAudit()
+    {
+        foreach (var emit in _committed) emit();
+        _committed.Clear();
     }
 
     public async Task<int> InsertAsync(TEntity entity)

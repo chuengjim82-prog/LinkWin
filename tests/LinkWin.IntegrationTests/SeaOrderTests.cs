@@ -84,6 +84,7 @@ public class SeaOrderTests(TestDatabase db)
             var filtered = JsonSerializer.SerializeToElement(await service.Search(
                 new SeaSearch(4, "container", 42, "BL-FLOW-Y", null, null, null, null, null, null)));
             Assert.Equal(1, filtered.GetProperty("total").GetInt64());
+            Assert.Equal("CUSTOMER", filtered.GetProperty("items")[0].GetProperty("CustomerCode").GetString());
             await service.Execute(await Command("advanceY",1));
             await Check(4,42);
             foreach (var next in new[]{43,44,45,80})
@@ -656,5 +657,6 @@ public class SeaOrderTests(TestDatabase db)
             new SeaSearch(30, "all", null, "BL-STATE", null, null, null, null, null, null)));
         Assert.Equal(1, results.GetProperty("total").GetInt64());
         Assert.Equal(id, results.GetProperty("items")[0].GetProperty("OrderId").GetInt64());
+        Assert.Equal("CUSTOMER", results.GetProperty("items")[0].GetProperty("CustomerCode").GetString());
     }
 }

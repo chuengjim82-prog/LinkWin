@@ -19,6 +19,7 @@ public class BjInfo : CreateDeleteEntity<int>
     public int ServKindId { get; set; }
 
     public int ServTypeId { get; set; }
+    public int? ServNameId { get; set; }
 
     public string SettType { get; set; } = "";
 

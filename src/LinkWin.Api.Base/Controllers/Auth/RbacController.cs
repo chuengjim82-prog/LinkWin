@@ -25,7 +25,9 @@ public class RbacController : ControllerBase
 
     private static void RemoveLogs(List<MenuTreeDto> nodes)
     {
-        nodes.RemoveAll(x=>x.MenuName=="系统日志" || x.MenuUrl.StartsWith("/logs/", StringComparison.OrdinalIgnoreCase));
+        nodes.RemoveAll(x => x.MenuCode is "organization" or "organization.departments" or "organization.employees"
+            || string.Equals(x.MenuCode, "logs", StringComparison.OrdinalIgnoreCase)
+            || x.MenuUrl.StartsWith("/logs/", StringComparison.OrdinalIgnoreCase));
         foreach (var node in nodes) RemoveLogs(node.Children);
     }
 }

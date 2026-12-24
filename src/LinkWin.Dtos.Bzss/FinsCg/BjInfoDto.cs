@@ -11,6 +11,7 @@ public class BjInfoDto
     public int SupplierId { get; set; }
     public int ServKindId { get; set; }
     public int ServTypeId { get; set; }
+    public int? ServNameId { get; set; }
     public string SettType { get; set; } = "";
     public string Currency { get; set; } = "";
     public DateTime QuoDate { get; set; }

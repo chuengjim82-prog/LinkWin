@@ -843,7 +843,7 @@ function TypePanel({
           editing={editing}
           defaults={{ servKindId }}
           moreFields={
-            productCatalog ? ['isSale', 'isBuy', 'isActived', 'remark'] : ['isActived', 'remark']
+            productCatalog ? ['isSale', 'isBuy', 'isActived', 'remark'] : undefined
           }
           extraField={
             resource.area === 'Serv3Name'

@@ -20,12 +20,13 @@ export type Choices<T> = {
 export type InfoTableProps<T extends Row> = {
   partnerName: (id: number) => string
   templates: Choices<
-    Pick<PurchaseTemplate, 'id' | 'bjCode' | 'bjName' | 'servKindId' | 'servTypeId'>
+    Pick<PurchaseTemplate, 'id' | 'bjCode' | 'bjName' | 'servKindId' | 'servTypeId' | 'servNameId'>
   >
   currencies: Choices<{ code: string; displayName: string }>
   rows: T[]
   editor: InlineEdit<T>
   kinds: Choices<Named>
+  products: Choices<Named & { servKindId: number; isActived: boolean; isBuy: boolean }>
   types: Choices<Named & { servKindId: number; isActived: boolean }>
   filters: ReactNode
   toolbar: ReactNode

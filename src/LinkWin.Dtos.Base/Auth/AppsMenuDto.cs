@@ -7,7 +7,9 @@ public class AppsMenuDto
     public int ParentId { get; set; }
     public int? CrudInfoId { get; set; }
     public string MenuCode { get; set; } = "";
-    public string? MenuName { get; set; }
+    public int NameLtId { get; set; }
+    public IReadOnlyDictionary<string, string> Names { get; set; } = new Dictionary<string, string>();
+    public string MenuName { get; set; } = "";
     public string MenuType { get; set; } = "";
     public string IconName { get; set; } = "";
     public string? RoutePath { get; set; }

@@ -10,11 +10,11 @@ namespace LinkWin.Repo.Base.Auth;
 
 public partial class UserRepository
 {
-    public async Task<List<(int Id, string? Code, string? Name, bool Granted)>> AppOptionsAsync(int? userId, CancellationToken ct = default)
+    public async Task<List<(int Id, string? Code, int NameLtId, bool Granted)>> AppOptionsAsync(int? userId, CancellationToken ct = default)
     {
         var apps = await Fsql.Select<AppsInfo>().Where(a => !a.IsDeleted)
             .OrderBy(a => a.SortIndex ?? 0).OrderBy(a => a.Id)
-            .ToListAsync(a => new { a.Id, a.AppsCode, a.AppsName }, ct);
+            .ToListAsync(a => new { a.Id, a.AppsCode, a.NameLtId }, ct);
         var granted = new HashSet<int?>();
         if (userId.HasValue)
         {
@@ -22,7 +22,7 @@ public partial class UserRepository
             granted.UnionWith(await Fsql.Select<AppsUser>()
                 .Where(x => x.UserId == id && !x.IsDeleted).ToListAsync(x => x.AppsId, ct));
         }
-        return apps.Select(a => (a.Id, a.AppsCode, a.AppsName, granted.Contains(a.Id))).ToList();
+        return apps.Select(a => (a.Id, a.AppsCode, a.NameLtId, granted.Contains(a.Id))).ToList();
     }
 
     public async Task<int> SaveWithAppsAsync(User entity, User? before, int[]? appIds, bool setLanguage = true)

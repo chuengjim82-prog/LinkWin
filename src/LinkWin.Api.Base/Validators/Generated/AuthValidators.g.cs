@@ -10,7 +10,9 @@ public sealed class AppsInfoCreateDtoValidator : AbstractValidator<AppsInfoCreat
     public AppsInfoCreateDtoValidator()
     {
         RuleFor(x => x.AppsCode).MaximumLength(50);
-        RuleFor(x => x.AppsName).MaximumLength(200);
+        RuleFor(x => x.Names).NotNull();
+        RuleForEach(x => x.Names).Must(pair => pair.Value is null || pair.Value.Length <= 200)
+            .WithMessage("应用名称不能超过200个字符");
         RuleFor(x => x.AppKey).NotEmpty().MaximumLength(200);
         RuleFor(x => x.AppSecret).NotEmpty().MaximumLength(200);
         RuleFor(x => x.WebUrl).MaximumLength(250);
@@ -23,7 +25,9 @@ public sealed class AppsInfoUpdateDtoValidator : AbstractValidator<AppsInfoUpdat
     public AppsInfoUpdateDtoValidator()
     {
         RuleFor(x => x.AppsCode).MaximumLength(50);
-        RuleFor(x => x.AppsName).MaximumLength(200);
+        RuleFor(x => x.Names).NotNull();
+        RuleForEach(x => x.Names).Must(pair => pair.Value is null || pair.Value.Length <= 200)
+            .WithMessage("应用名称不能超过200个字符");
         RuleFor(x => x.AppKey).NotEmpty().MaximumLength(200);
         RuleFor(x => x.AppSecret).NotEmpty().MaximumLength(200);
         RuleFor(x => x.WebUrl).MaximumLength(250);

@@ -62,6 +62,7 @@ test.describe('采购报价模板行内编辑', () => {
           bjName: '海运进口标准模板',
           servKindId: 1,
           servTypeId: 11,
+          servNameId: 21,
           isActived: true,
           remark: '整箱到港'
         }
@@ -90,8 +91,13 @@ test.describe('采购报价模板行内编辑', () => {
     await capture(page, testInfo.project.name + '-templates')
     await button(rowAt(page, 1), '编辑业务类型').click()
     await choice(page, '陆运').click()
+    await choice(page, '陆运服务').click()
     await expect.poll(() => calls.writes.length).toBe(4)
-    expect(calls.writes.at(-1).body).toMatchObject({ servKindId: 2, servTypeId: null })
+    expect(calls.writes.at(-1).body).toMatchObject({
+      servKindId: 2,
+      servTypeId: null,
+      servNameId: 24
+    })
     await rowAt(page, 1).getByRole('combobox', { name: '业务子类' }).click()
     await choice(page, '整车').click()
     await expect.poll(() => calls.writes.at(-1).body.servTypeId).toBe(13)
@@ -125,7 +131,6 @@ test.describe('采购报价模板行内编辑', () => {
       target: itemApi + '/51',
       body: {
         cgBjTplId: 1,
-        servNameId: 21,
         feeItemId: 31,
         unit: '票',
         begQty: 0,
@@ -174,10 +179,7 @@ test.describe('采购报价模板行内编辑', () => {
     await expect(unit).toBeFocused()
     await expect.poll(() => calls.writes.length).toBe(2)
     expect(calls.writes.at(-1).body).toMatchObject({ feeItemId: 33, unit: '箱' })
-    await row.getByRole('combobox', { name: '产品服务' }).click()
-    await expect(choice(page, '销售专用')).toHaveCount(0)
-    await choice(page, '海运派送').click()
-    await expect.poll(() => calls.writes.at(-1).body.servNameId).toBe(22)
+    expect(calls.writes.at(-1).body).not.toHaveProperty('servNameId')
   })
   test('筛选结果及时同步，查询前先处理错误', async ({ page }) => {
     const calls = await mockTemplates(page)
@@ -477,6 +479,7 @@ test.describe('采购报价模板行内编辑', () => {
     await expect(choice(page, '陆运')).toHaveCount(0)
     await retry.click()
     await choice(page, '陆运').click()
+    await choice(page, '陆运服务').click()
     await expect.poll(() => calls.writes.length).toBe(1)
     await field(row, '备注').click()
     await field(row, '备注').fill('   ')

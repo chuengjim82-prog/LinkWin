@@ -468,6 +468,12 @@ test('按业务类型独立切换产品、子类型和基础服务', async ({ pa
   await switchCatalog('业务子类')
   await expect(page.locator(listRow(page)).getByText('serv2-type-1')).toBeVisible()
   await checkGuide('业务子类', '如何新增业务子类')
+  await page.getByRole('button', { name: '新增业务子类' }).click()
+  const subtype = sheetEditor(page, '新增业务子类')
+  await expect(subtype.getByRole('button', { name: /更多设置/ })).toHaveCount(0)
+  await expect(subtype.getByRole('switch')).toBeVisible()
+  await expect(subtype.locator('textarea')).toBeVisible()
+  await subtype.getByRole('button', { name: /^取\s*消$/ }).click()
   await expect(picker).toHaveAttribute('aria-selected', 'true')
   const road = page.getByRole('tab', { name: '陆运' })
   await road.click()
@@ -477,7 +483,11 @@ test('按业务类型独立切换产品、子类型和基础服务', async ({ pa
   await expect(page.locator(listRow(page)).getByText('serv4-item-2')).toBeVisible()
   await checkGuide('基础服务', '如何添加并复用基础服务')
   await page.getByRole('button', { name: '新增基础服务' }).click()
-  await expect(sheetEditor(page, '新增基础服务').getByText(/陆运/)).toBeVisible()
+  const service = sheetEditor(page, '新增基础服务')
+  await expect(service.getByText(/陆运/)).toBeVisible()
+  await expect(service.getByRole('button', { name: /更多设置/ })).toHaveCount(0)
+  await expect(service.getByRole('switch')).toBeVisible()
+  await expect(service.locator('textarea')).toBeVisible()
 })
 
 test('产品组成一次追加多项基础服务并保留已有组成', async ({ page }) => {
@@ -648,6 +658,7 @@ for (const [title, routePath, parentKey] of [
       bjCode: 'T7',
       servKindId: 1,
       servTypeId: 11,
+      servNameId: 21,
       isActived: true,
       statusi: 1
     }
@@ -737,7 +748,27 @@ for (const [title, routePath, parentKey] of [
         { id: 11, servKindId: 1, displayName: '集装箱', names: { zh: '集装箱' }, isActived: true },
         { id: 12, servKindId: 2, displayName: '整车', names: { zh: '整车' }, isActived: true }
       ],
-      'bj-tpl-infos': [{ id: 3, bjName: '海运模板', servKindId: 1, servTypeId: 11 }],
+      'serv3-name': [
+        {
+          id: 21,
+          displayName: '清派',
+          servKindId: 1,
+          isActived: true,
+          isSale: !purchase,
+          isBuy: purchase
+        },
+        {
+          id: 22,
+          displayName: '快运',
+          servKindId: 2,
+          isActived: true,
+          isSale: !purchase,
+          isBuy: purchase
+        }
+      ],
+      'bj-tpl-infos': [
+        { id: 3, bjName: '海运模板', servKindId: 1, servTypeId: 11, servNameId: 21 }
+      ],
       [purchase ? 'supplier' : 'customer']: [{ id: 2, nameCn: '测试公司', code: 'TEST' }]
     }
     await page.route('**/{bzss,base}/api/**', (route) => {
@@ -769,16 +800,21 @@ for (const [title, routePath, parentKey] of [
       await form.getByLabel('模板名称').fill('模板测试')
       await choose('业务类型', '海运')
       await choose('业务子类', '集装箱')
+      await choose('产品服务', '清派')
     }
     await expect(form.getByTitle('集装箱')).toBeVisible()
     if (!quote) {
       await choose('业务类型', '陆运')
       await expect(form.getByTitle('集装箱')).toHaveCount(0)
       await choose('业务子类', '整车')
+      await expect(form.getByTitle('清派')).toHaveCount(0)
+      await choose('产品服务', '快运')
     }
     await form.getByRole('button', { name: /^保\s*存$/ }).click()
     await expect(page).toHaveURL('/' + routePath + '/7')
-    expect(writes).toMatchObject([{ servKindId: quote ? 1 : 2, servTypeId: quote ? 11 : 12 }])
+    expect(writes).toMatchObject([
+      { servKindId: quote ? 1 : 2, servTypeId: quote ? 11 : 12, servNameId: quote ? 21 : 22 }
+    ])
   })
   test(title + '编辑报价信息取消、刷新和保存', async ({ page }) => {
     const path = '/' + routePath + '/7'
@@ -818,6 +854,20 @@ for (const [title, routePath, parentKey] of [
         }
         return ok(record)
       }
+      if (url.pathname.endsWith('/serv3-name'))
+        return ok({
+          items: [
+            {
+              id: 21,
+              displayName: '清派',
+              servKindId: 1,
+              isActived: true,
+              isSale: !purchase,
+              isBuy: purchase
+            }
+          ],
+          total: 1
+        })
       if (url.pathname.endsWith('/serv2-type'))
         return ok({
           items: [
@@ -885,12 +935,14 @@ for (const [title, routePath, parentKey] of [
     const options = page.locator('.ant-select-dropdown:visible .ant-select-item-option-content')
     await expect(options).toHaveText(['集装箱', '散装船'])
     await options.filter({ hasText: '散装船' }).click()
+    await sheet.getByRole('combobox', { name: '产品服务' }).click()
+    await options.filter({ hasText: '清派' }).click()
     await name.fill('已修改')
     await save.click()
     await expect(page).toHaveURL(path)
     await expect(page.getByRole('heading', { name: '已修改' })).toBeVisible()
     expect(writes).toMatchObject([
-      { bjName: '已修改', bjCode: 'T7', servKindId: 1, servTypeId: 12 }
+      { bjName: '已修改', bjCode: 'T7', servKindId: 1, servTypeId: 12, servNameId: 21 }
     ])
     await edit.click()
     await expect(name).toHaveValue('已修改')
@@ -904,7 +956,7 @@ for (const [title, routePath, parentKey] of [
     await edit.click()
     await expect(sheet.getByText('请选择业务子类（可选）')).toBeVisible()
   })
-  test(title + '业务子类仅在主表，明细只选择产品和费用', async ({ page }) => {
+  test(title + '产品服务仅在主表，明细按产品选择费用', async ({ page }) => {
     let itemReads = 0
     const writes = []
     const kind = { servKindId: 1, isActived: true }
@@ -1009,6 +1061,7 @@ for (const [title, routePath, parentKey] of [
           ...kind,
           id: 7,
           servTypeId: 11,
+          servNameId: 21,
           bjCode: 'T7',
           bjName: title,
           ...(quote
@@ -1018,6 +1071,7 @@ for (const [title, routePath, parentKey] of [
       if (path === 'fee-item-x-view') {
         expect(url.searchParams.get('servKindId')).toBe('1')
         expect(url.searchParams.get('servTypeId')).toBe('11')
+        expect(url.searchParams.get('servNameId')).toBe('21')
         expect(url.searchParams.get('quoteSide')).toBe(purchase ? 'buy' : 'sale')
       }
       if (route.request().method() !== 'GET') {
@@ -1069,7 +1123,7 @@ for (const [title, routePath, parentKey] of [
     await picker.getByLabel('筛选费用项目').fill('运输')
     await picker.getByText('全选当前结果').click()
     await expect(picker.getByText('已选 2 项')).toBeVisible()
-    await expect(picker.getByText('清派', { exact: true })).toBeVisible()
+    await expect(picker.getByLabel('产品服务')).toHaveCount(0)
     const beforeAdd = itemReads
     await confirmFees.click()
     await expect(picker).toBeHidden()
@@ -1086,7 +1140,7 @@ for (const [title, routePath, parentKey] of [
     await expect(dialog).toBeVisible()
     await page.reload()
     await expect(dialog.getByLabel('单位')).toHaveValue('票')
-    await expect(dialog.getByText('清派', { exact: true })).toBeVisible()
+    await expect(dialog.getByLabel('产品服务')).toHaveCount(0)
     await expect(dialog.getByLabel('业务子类')).toHaveCount(0)
     const beforeEdit = itemReads
     await dialog.getByLabel('单位').fill('箱')
@@ -1100,16 +1154,19 @@ for (const [title, routePath, parentKey] of [
       ).toBeVisible()
     else await expect(page.getByText(/数量 .*箱/)).toBeVisible()
     expect(itemReads).toBe(beforeEdit)
-    for (const write of writes) expect(write.body).not.toHaveProperty('servTypeId')
+    for (const line of writes.flatMap((w) => w.body)) {
+      expect(line).not.toHaveProperty('servNameId')
+      expect(line).not.toHaveProperty('servTypeId')
+    }
     expect(writes).toMatchObject([
       {
         method: 'POST',
         body: [
-          { [parentKey]: 7, unit: '票', servNameId: 21, feeItemId: 31, price: 0 },
-          { [parentKey]: 7, unit: '车', servNameId: 21, feeItemId: 32, price: 0 }
+          { [parentKey]: 7, unit: '票', feeItemId: 31, price: 0 },
+          { [parentKey]: 7, unit: '车', feeItemId: 32, price: 0 }
         ]
       },
-      { method: 'PUT', body: { [parentKey]: 7, unit: '箱', servNameId: 21, feeItemId: 31 } }
+      { method: 'PUT', body: { [parentKey]: 7, unit: '箱', feeItemId: 31 } }
     ])
     await add.click()
     await picker.getByText('全选当前结果').click()

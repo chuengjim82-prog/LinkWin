@@ -47,7 +47,11 @@ type Page<T> = { items: T[]; total: number }
 type Kind = { id: number; code: string; displayName: string }
 type Currency = { code: string; displayName: string }
 type Template = { id: number; bjName: string; bjCode: string }
-type TemplateOption = Template & { servKindId: number; servTypeId: number }
+type TemplateOption = Template & {
+  servNameId?: number | null
+  servKindId: number
+  servTypeId: number
+}
 type ListRecord = Template & Partial<PurchaseQuote> & { isActived?: boolean; customerId?: number }
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
@@ -357,6 +361,10 @@ function QuoteList<Row extends ListRecord>({
   const [rows, setRows] = useState<Row[]>([])
   const [total, setTotal] = useState(0)
   const viewport = useRef<HTMLDivElement>(null)
+  const products = useQuoteOptions<Serv2Type & { isBuy: boolean; isSale: boolean }>(
+    '/bzss/api/base/serv3-name',
+    '产品服务'
+  )
   const types = useQuoteOptions<Serv2Type>('/bzss/api/base/serv2-type', '业务子类')
   const kindId = Form.useWatch('servKindId', form)
   const kinds = useQuoteOptions<Kind>('/bzss/api/base/serv1-kind', '业务类型')
@@ -684,6 +692,7 @@ function QuoteList<Row extends ListRecord>({
           editor={editor}
           kinds={kinds}
           types={types}
+          products={products}
           filters={filters}
           toolbar={toolbar}
           viewport={viewport}
@@ -745,6 +754,13 @@ function QuoteList<Row extends ListRecord>({
                   width: 130,
                   render: (id: number) =>
                     types.rows.find((t) => t.id === id)?.displayName || id || '—'
+                },
+                {
+                  title: '产品服务',
+                  dataIndex: 'servNameId',
+                  width: 150,
+                  render: (id: number) =>
+                    products.rows.find((p) => p.id === id)?.displayName || id || '待补选'
                 },
                 ...(template
                   ? [

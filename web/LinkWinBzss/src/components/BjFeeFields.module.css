@@ -1,9 +1,0 @@
-.product:global(.ant-select) {
-  width: 100%;
-  min-height: 40px;
-  flex: none;
-}
-.product :global(.ant-select-prefix) {
-  margin-inline-end: 12px;
-  color: var(--app-text-secondary);
-}

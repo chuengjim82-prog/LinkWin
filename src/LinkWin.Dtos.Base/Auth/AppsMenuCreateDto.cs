@@ -6,7 +6,7 @@ public class AppsMenuCreateDto
     public int ParentId { get; set; }
     public int? CrudInfoId { get; set; }
     public string MenuCode { get; set; } = "";
-    public string? MenuName { get; set; }
+    public Dictionary<string, string?> Names { get; set; } = new();
     public string MenuType { get; set; } = "";
     public string IconName { get; set; } = "";
     public string? RoutePath { get; set; }

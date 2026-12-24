@@ -13,7 +13,8 @@ export async function mockQuotes(page, count = 3) {
     bjCode: 'CG-003',
     bjName: '陆运整车模板',
     servKindId: 2,
-    servTypeId: 13
+    servTypeId: 13,
+    servNameId: 24
   })
   calls.templates[1].servTypeId = 12
   for (const line of calls.lines) {
@@ -33,6 +34,7 @@ export async function mockQuotes(page, count = 3) {
     cgBjTplId: 1,
     servKindId: 1,
     servTypeId: 11,
+    servNameId: 21,
     settType: 'Ticket',
     currency: 'CNY',
     quoDate: '2026-12-01T10:30:00',
@@ -93,7 +95,8 @@ export async function mockQuotes(page, count = 3) {
             'currency',
             'settType',
             'servKindId',
-            'servTypeId'
+            'servTypeId',
+            'servNameId'
           ].every((key) => query[key] == null || query[key] === row[key]) &&
           (!query.bjName || row.bjName.includes(query.bjName)) &&
           (!query.bjCodes || query.bjCodes.includes(row.bjCode)) &&

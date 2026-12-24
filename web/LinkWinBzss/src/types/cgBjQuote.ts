@@ -8,6 +8,7 @@ export type PurchaseQuote = {
   cgBjTplId: number
   servKindId: number
   servTypeId: number
+  servNameId?: number | null
   settType: string
   currency: string
   quoDate: string

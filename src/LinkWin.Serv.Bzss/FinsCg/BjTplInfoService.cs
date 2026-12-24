@@ -14,12 +14,15 @@ public partial class BjTplInfoService : IBjTplInfoService
 
     private readonly IBjTplItemRepository _items;
     private readonly IServ2TypeRepository _types;
+    private readonly IServ3NameRepository _products;
 
-    public BjTplInfoService(IBjTplInfoRepository repo, IBjTplItemRepository items, IServ2TypeRepository types)
+    public BjTplInfoService(IBjTplInfoRepository repo, IBjTplItemRepository items, IServ2TypeRepository types,
+        IServ3NameRepository products)
     {
         _repo = repo;
         _items = items;
         _types = types;
+        _products = products;
     }
 
     public async Task<BjTplInfoDto?> GetAsync(int id, CancellationToken ct = default)
@@ -44,6 +47,7 @@ public partial class BjTplInfoService : IBjTplInfoService
 
     public async Task<int> CreateAsync(BjTplInfoCreateDto dto)
     {
+        await BjServiceType.ValidateProductAsync(_products, dto.ServKindId, dto.ServNameId, true);
         dto.ServTypeId = await BjServiceType.NormalizeAsync(_types, dto.ServKindId, dto.ServTypeId);
         return await _repo.InsertAsync(dto.Adapt<BjTplInfo>());
     }
@@ -53,6 +57,7 @@ public partial class BjTplInfoService : IBjTplInfoService
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.ServKindId != e.ServKindId && await _items.HasItemsAsync(id))
             throw new BusinessException("模板已有报价明细，不能更换业务类型");
+        await BjServiceType.ValidateProductAsync(_products, dto.ServKindId, dto.ServNameId, true);
         dto.ServTypeId = await BjServiceType.NormalizeAsync(_types, dto.ServKindId, dto.ServTypeId);
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);

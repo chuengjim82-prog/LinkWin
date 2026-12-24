@@ -14,6 +14,7 @@ type Summary = {
   bjName: string
   bjCode: string
   servTypeId?: number
+  servNameId?: number | null
   remark?: string
   isActived?: boolean
   statuss?: string
@@ -133,6 +134,11 @@ function BjDetail<T extends ItemRow>({
                   saved.servTypeId ||
                   '未设置业务子类'}
               </span>
+              <span>
+                {products.find((p) => p.id === saved.servNameId)?.displayName ||
+                  saved.servNameId ||
+                  '请编辑报价信息补选产品服务'}
+              </span>
               <span className={view.code}>{saved.bjCode}</span>
             </div>
             {extra && <div className={view.facts}>{extra}</div>}
@@ -155,7 +161,7 @@ function BjDetail<T extends ItemRow>({
           data-action="create"
           icon={<PlusOutlined />}
           disabled={blocked}
-          onClick={openNewItem}
+          onClick={saved?.servNameId ? openNewItem : editInfo}
         >
           新增报价明细
         </Button>
@@ -170,8 +176,13 @@ function BjDetail<T extends ItemRow>({
         <div className={view.empty}>
           <FileTextOutlined className={view.document} />
           <h3>暂无报价明细</h3>
-          <p>添加产品服务、费用项目和对应的计价区间</p>
-          <Button type="link" icon={<PlusOutlined />} disabled={blocked} onClick={openNewItem}>
+          <p>添加费用项目和对应的计价区间</p>
+          <Button
+            type="link"
+            icon={<PlusOutlined />}
+            disabled={blocked}
+            onClick={saved?.servNameId ? openNewItem : editInfo}
+          >
             添加第一条明细
           </Button>
         </div>
@@ -184,9 +195,8 @@ function BjDetail<T extends ItemRow>({
               <span className={view.index}>{String(index + 1).padStart(2, '0')}</span>
               <div className={view.service}>
                 <strong>
-                  {products.find((p) => p.id === row.servNameId)?.displayName ?? row.servNameId}
+                  {feeName(fees.find((f) => f.id === row.feeItemId)) || row.feeItemId}
                 </strong>
-                <small>{feeName(fees.find((f) => f.id === row.feeItemId)) || row.feeItemId}</small>
               </div>
               <div className={view.qty}>
                 <span>

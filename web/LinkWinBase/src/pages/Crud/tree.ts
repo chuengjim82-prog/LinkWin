@@ -159,6 +159,7 @@ export function treeView<E extends Entity>(
   for (const row of model.sorted) {
     const textMatched =
       !needle ||
+      model.config.searchNames?.(row).some((name) => name.toLowerCase().includes(needle)) ||
       model.config.searchFields.some((field) =>
         fieldText(row[field] ?? '')
           .toLowerCase()

@@ -1,3 +1,4 @@
+-- 菜单初始化依赖 MenuSeed.sql。保留已维护的名称、译文和权限。
 -- LinkWinBase 第一批。只补充缺失的初始语言和菜单，保留已维护的配置。
 SET XACT_ABORT ON;
 IF DB_NAME() <> N'LinkWinBase' THROW 51000,'Expected LinkWinBase',1;
@@ -19,14 +20,25 @@ IF (SELECT COUNT(*) FROM dbo.tb_Basc_Language WHERE IsDeleted=0 AND IsDefault=1)
     OR EXISTS(SELECT 1 FROM dbo.tb_Basc_Language WHERE IsDeleted=0 AND IsDefault=1 AND IsActived=0)
     THROW 51003,'Check default language',1;
 
-IF NOT EXISTS(SELECT 1 FROM dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK) WHERE AppsId=@app AND MenuCode='i18n' AND IsDeleted=0)
-INSERT dbo.tb_Auth_AppsMenu(AppsId,ParentId,MenuCode,MenuName,MenuType,IconName,SortIndex,IsHided,AllowAny,IsDeleted,CreatorId,CreatorNic,CreateTime)
-VALUES(@app,0,'i18n',N'多语言管理','dir','GlobalOutlined',40,0,0,0,@creator,@nick,SYSUTCDATETIME());
-DECLARE @root int=(SELECT Id FROM dbo.tb_Auth_AppsMenu WHERE AppsId=@app AND MenuCode='i18n' AND IsDeleted=0 AND ParentId=0 AND MenuType='dir');
-IF @root IS NULL THROW 51004,'Invalid language menu parent',1;
-INSERT dbo.tb_Auth_AppsMenu(AppsId,ParentId,MenuCode,MenuName,MenuType,IconName,RoutePath,SortIndex,IsHided,AllowAny,IsDeleted,CreatorId,CreatorNic,CreateTime)
-SELECT @app,@root,v.code,v.title,'menu',v.icon,v.route,v.idx,0,0,0,@creator,@nick,SYSUTCDATETIME()
-FROM (VALUES ('i18n.languages',N'语言配置','GlobalOutlined','/languages',10),
-             ('i18n.texts',N'语言维护','FormOutlined','/lang-texts',20)) v(code,title,icon,route,idx)
-WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK) WHERE AppsId=@app AND (MenuCode=v.code OR RoutePath=v.route) AND IsDeleted=0);
+-- 旧库只初始化语言，完成 NameLtId 迁移后再执行本脚本补齐菜单。
+IF COL_LENGTH('dbo.tb_Auth_AppsMenu','NameLtId') IS NULL
+BEGIN
+    COMMIT;
+    RETURN;
+END;
+IF OBJECT_ID('dbo.usp_LinkWinSeedMenu','P') IS NULL THROW 51110,'Install MenuSeed.sql first',1;
+-- 全新库可能已有 NameLtId，但尚未初始化公共数据模块。
+IF NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangArea WHERE AppsId=0 AND AreaCode='Auth.AppsMenu' AND IsDeleted=0)
+    INSERT dbo.tb_Basc_LangArea(AppsId,ParentId,AreaType,AreaCode,AreaName,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    VALUES(0,0,3,'Auth.AppsMenu',N'菜单名称',0,0,@creator,@nick,SYSUTCDATETIME());
+
+EXEC dbo.usp_LinkWinSeedMenu 'BASE',NULL,'i18n',
+    N'语言管理',N'Languages',N'إدارة اللغات',
+    'GlobalOutlined',NULL,40,0;
+EXEC dbo.usp_LinkWinSeedMenu 'BASE','i18n','i18n.languages',
+    N'语言配置',N'Language Settings',N'إعدادات اللغة',
+    'GlobalOutlined','/languages',10,0;
+EXEC dbo.usp_LinkWinSeedMenu 'BASE','i18n','i18n.texts',
+    N'语言维护',N'Translations',N'الترجمات',
+    'FormOutlined','/lang-texts',20,0;
 COMMIT;

@@ -1,3 +1,4 @@
+using LinkWin.Repository.Localization;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Base.Auth;
@@ -13,9 +14,6 @@ public partial class AppsMenuRepository : RepositoryBase<AppsMenu, int>, IAppsMe
         : base(fsql, currentUser) { }
 
     public Task<AppsMenu?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<int> InsertAsync(AppsMenu entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(AppsMenu entity, AppsMenu? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<AppsMenu> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
     {
@@ -23,7 +21,9 @@ public partial class AppsMenuRepository : RepositoryBase<AppsMenu, int>, IAppsMe
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.MenuCode != null && x.MenuCode.StartsWith(kw)) || (x.MenuName != null && x.MenuName.Contains(kw)) || (x.MenuType != null && x.MenuType.Contains(kw)) || (x.IconName != null && x.IconName.Contains(kw)) || (x.RoutePath != null && x.RoutePath.Contains(kw)) || (x.Redirect != null && x.Redirect.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
+            select = select.Where("(CHARINDEX(@kw,MenuCode)=1 OR CHARINDEX(@kw,MenuType)>0 OR "
+                + "CHARINDEX(@kw,IconName)>0 OR CHARINDEX(@kw,RoutePath)>0 OR CHARINDEX(@kw,Redirect)>0 OR "
+                + "CHARINDEX(@kw,Remark)>0 OR " + DataNameStore.Public.Matches() + ")", new { kw });
         }
         if (all)
         {

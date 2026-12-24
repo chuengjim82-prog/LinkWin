@@ -13,6 +13,7 @@ public class BjTplInfo : AuditEntity<int>
     public int ServKindId { get; set; }
 
     public int ServTypeId { get; set; }
+    public int? ServNameId { get; set; }
 
     public string? Remark { get; set; }
 

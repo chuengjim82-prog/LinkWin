@@ -96,6 +96,10 @@ BEGIN TRY
     (@bzss,'bzss.sea-orders.new',N'新增海运订单',N'New Sea Freight Order',N'طلب شحن بحري جديد'),
     (@bzss,'bzss.serv-statuses',N'产品服务状态',N'Service Statuses',N'حالات الخدمات');
 
+    -- 完成迁移后菜单从 Auth.AppsMenu 读取。仅保留公用入口、应用标题及独立界面文案。
+    IF COL_LENGTH('dbo.tb_Auth_AppsMenu','MenuName') IS NULL
+        DELETE FROM @seed WHERE Code NOT IN ('home','Welcome','AppTitle','home.logs','bzss.sea-orders.new');
+
     DECLARE @added int,@translated int;
     INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT a.AreaId,s.Code,s.Zh,s.Zh,0,0,@creator,@nick,@now FROM @seed s JOIN @areas a ON s.AppsId=a.AppsId

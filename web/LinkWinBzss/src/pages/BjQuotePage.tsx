@@ -26,6 +26,7 @@ type Template = {
   bjName: string
   servKindId: number
   servTypeId: number
+  servNameId?: number | null
 }
 type Quote = {
   id: number
@@ -37,6 +38,7 @@ type Quote = {
   customerId: number
   servKindId: number
   servTypeId: number
+  servNameId?: number | null
   settType: string
   currency: string
   quoDate: string
@@ -47,7 +49,6 @@ type Quote = {
 type QuoteItem = {
   id: number
   xsBjInfoId: number
-  servNameId: number
   feeItemId: number
   isPayOn: boolean
   begQty: number
@@ -66,6 +67,7 @@ type InfoValues = {
   xsBjTplId?: number
   servKindId?: number
   servTypeId?: number
+  servNameId?: number | null
   settType: string
   currency: string
   quoDate: string
@@ -249,6 +251,7 @@ function QuoteEditor({
       xsBjTplId: values.xsBjTplId,
       servKindId: values.servKindId,
       servTypeId: values.servTypeId,
+      servNameId: values.servNameId,
       settType: values.settType,
       currency: values.currency,
       statusi: nextStatus ?? values.statusi,
@@ -296,6 +299,7 @@ function QuoteEditor({
       !values.customerId ||
       !values.xsBjTplId ||
       !values.servKindId ||
+      !values.servNameId ||
       !values.settType ||
       !values.currency ||
       !values.quoDate ||
@@ -358,9 +362,6 @@ function QuoteEditor({
     }
   }
 
-  const productOptions = products.filter(
-    (item) => item.isActived && item.isSale && item.servKindId === savedKindId
-  )
   const blocked = loading || parentFailed || !savedKindId
   if (id && (itemEditor.active || editingInfo)) {
     if (parentFailed || optionsFailed)
@@ -443,13 +444,15 @@ function QuoteEditor({
             if (!template) return
             form.setFieldsValue({
               servKindId: template.servKindId,
-              servTypeId: template.servTypeId || undefined
+              servTypeId: template.servTypeId || undefined,
+              servNameId: template.servNameId || null
             })
             refreshCode(form.getFieldValue('customerId'), template.servKindId)
           }}
         />
       </Form.Item>
       <BjServiceFields
+        products={products.filter((p) => p.isSale)}
         kinds={kinds}
         types={types}
         loading={loading}
@@ -601,7 +604,7 @@ function QuoteEditor({
             name={saved?.bjName ?? ''}
             saving={saving}
             onFinish={saveItem}
-            productOptions={productOptions}
+            productId={saved?.servNameId ?? 0}
             fees={fees}
           />
         )

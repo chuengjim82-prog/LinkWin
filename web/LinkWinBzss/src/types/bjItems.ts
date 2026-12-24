@@ -1,5 +1,4 @@
 export type ItemValues = {
-  servNameId: number
   feeItemId: number
   isPayOn: boolean
   begQty: number

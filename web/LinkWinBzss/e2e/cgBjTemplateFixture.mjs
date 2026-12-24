@@ -21,6 +21,7 @@ async function mockTemplates(page, count = 2) {
     bjName: '海运进口标准模板',
     servKindId: 1,
     servTypeId: 11,
+    servNameId: 21,
     remark: '整箱到港',
     isActived: true,
     creatorId: 100
@@ -35,7 +36,6 @@ async function mockTemplates(page, count = 2) {
   const base = {
     id: 51,
     cgBjTplId: 1,
-    servNameId: 21,
     feeItemId: 31,
     unit: '票',
     begQty: 0,
@@ -60,12 +60,15 @@ async function mockTemplates(page, count = 2) {
     'serv3-name': [
       { ...named(21, '进口清关'), servKindId: 1, isBuy: true },
       { ...named(22, '海运派送'), servKindId: 1, isBuy: true },
+      { ...named(24, '陆运服务'), servKindId: 2, isBuy: true },
       { ...named(23, '销售专用'), servKindId: 1, isBuy: false }
     ],
     'fee-item': fees,
     'fee-item-x-view': fees.map(({ id, displayName, names }, i) => ({
       id,
       feeItemId: id,
+      servItemId: 51,
+      servItemDisplayName: '清关',
       feeItemDisplayName: displayName,
       feeItemNames: names,
       servKindId: 1,

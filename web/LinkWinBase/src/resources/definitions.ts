@@ -146,10 +146,10 @@ export const appsInfoResource = {
       (row) => row.appsCode
     ),
     appsInfoFields.form(
-      'appsName',
+      'names',
       '应用名称',
-      { kind: 'string', table: true },
-      (row) => row.appsName
+      { kind: 'multiLang', table: true, maxLength: 200 },
+      (row) => row.names
     ),
     appsInfoFields.form(
       'appKey',
@@ -365,7 +365,9 @@ export const appsMenuResource = {
   toCreate: authForms.appsMenuToCreate,
   toUpdate: authForms.appsMenuToUpdate,
   tree: {
-    nameField: 'menuName',
+    nameField: 'names',
+    labelFields: ['menuName'],
+    searchNames: (row) => Object.values(row.names ?? {}),
     searchFields: [
       'menuCode',
       'menuName',
@@ -433,10 +435,10 @@ export const appsMenuResource = {
       (row) => row.menuCode
     ),
     appsMenuFields.form(
-      'menuName',
+      'names',
       '菜单名称',
-      { kind: 'string', table: true },
-      (row) => row.menuName
+      { kind: 'multiLang', table: true, maxLength: 200 },
+      (row) => row.names
     ),
     appsMenuFields.form(
       'menuType',

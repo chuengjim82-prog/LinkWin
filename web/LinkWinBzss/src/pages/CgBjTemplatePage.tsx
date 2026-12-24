@@ -44,6 +44,7 @@ type InfoValues = {
   bjName: string
   servKindId?: number
   servTypeId?: number
+  servNameId?: number | null
   isActived: boolean
   remark?: string
 }
@@ -216,9 +217,6 @@ function TemplateEditor({
     })
   }
 
-  const productOptions = products.filter(
-    (item) => item.isActived && item.isBuy && item.servKindId === savedKindId
-  )
   const back = () => navigate('/cg-bj-templates')
   const kindName = kinds.find((k) => k.id === savedKindId)?.displayName ?? savedKindId
   const blocked = loading || loadFailed || !savedKindId
@@ -243,7 +241,13 @@ function TemplateEditor({
       >
         <Input maxLength={250} allowClear placeholder="请输入模板名称" />
       </Form.Item>
-      <BjServiceFields kinds={kinds} types={types} loading={loading} locked={items.length > 0} />
+      <BjServiceFields
+        products={products.filter((p) => p.isBuy)}
+        kinds={kinds}
+        types={types}
+        loading={loading}
+        locked={items.length > 0}
+      />
       <Form.Item
         className={editor.toggle}
         label={ui('Button.Enable')}
@@ -311,13 +315,15 @@ function TemplateEditor({
       guard={<SaveGuard editor={inline} form={formSave} />}
       itemTable={
         <ItemTable
-          key={saved?.servTypeId ?? 0}
+          key={[saved?.servTypeId, saved?.servNameId].join('-')}
           rows={items}
-          products={products}
-          available={productOptions}
-          optionsState={optionsState}
-          retryOptions={retryOptions}
-          scope={{ kindId: savedKindId ?? 0, typeId: saved?.servTypeId ?? 0, purchase: true, fees }}
+          scope={{
+            productId: saved?.servNameId ?? 0,
+            kindId: savedKindId ?? 0,
+            typeId: saved?.servTypeId ?? 0,
+            purchase: true,
+            fees
+          }}
           editor={inline}
           edit={itemEditor.edit}
           remove={removeItem}
@@ -364,7 +370,7 @@ function TemplateEditor({
             saving={saving}
             onFinish={saveItem}
             optionsNotice={optionsNotice}
-            productOptions={productOptions}
+            productId={saved?.servNameId ?? 0}
             fees={fees}
           />
         )

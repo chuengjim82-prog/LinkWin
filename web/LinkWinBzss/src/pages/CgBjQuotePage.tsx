@@ -49,6 +49,7 @@ type Template = {
   bjName: string
   servKindId: number
   servTypeId: number
+  servNameId?: number | null
 }
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
@@ -316,9 +317,6 @@ function QuoteEditor({
     })
   }
 
-  const productOptions = products.filter(
-    (item) => item.isActived && item.isBuy && item.servKindId === savedKindId
-  )
   const blocked = loading || parentFailed || !savedKindId
   if (id && (itemEditor.active || editingInfo)) {
     if (parentFailed)
@@ -404,13 +402,15 @@ function QuoteEditor({
             if (!template) return
             form.setFieldsValue({
               servKindId: template.servKindId,
-              servTypeId: template.servTypeId || undefined
+              servTypeId: template.servTypeId || undefined,
+              servNameId: template.servNameId || null
             })
             refreshCode(form.getFieldsValue().supplierId, template.servKindId)
           }}
         />
       </Form.Item>
       <BjServiceFields
+        products={products.filter((p) => p.isBuy)}
         kinds={kinds}
         types={types}
         loading={loading}
@@ -522,14 +522,16 @@ function QuoteEditor({
       guard={<SaveGuard editor={inline} form={formSave} pending={reviewTask} />}
       itemTable={
         <ItemTable
-          key={saved?.servTypeId ?? 0}
+          key={[saved?.servTypeId, saved?.servNameId].join('-')}
           blocked={blocked || saving || !!reviewTask}
           rows={items}
-          products={products}
-          available={productOptions}
-          optionsState={optionsState}
-          retryOptions={retryOptions}
-          scope={{ kindId: savedKindId ?? 0, typeId: saved?.servTypeId ?? 0, purchase: true, fees }}
+          scope={{
+            productId: saved?.servNameId ?? 0,
+            kindId: savedKindId ?? 0,
+            typeId: saved?.servTypeId ?? 0,
+            purchase: true,
+            fees
+          }}
           editor={inline}
           edit={itemEditor.edit}
           remove={removeItem}
@@ -584,7 +586,7 @@ function QuoteEditor({
             saving={saving}
             onFinish={saveItem}
             optionsNotice={optionsNotice}
-            productOptions={productOptions}
+            productId={saved?.servNameId ?? 0}
             fees={fees}
           />
         )

@@ -4,6 +4,9 @@ public class AppsInfoDto
 {
     public int Id { get; set; }
     public string? AppsCode { get; set; }
+    public int NameLtId { get; set; }
+    public string DisplayName { get; set; } = "";
+    public IReadOnlyDictionary<string, string> Names { get; set; } = new Dictionary<string, string>();
     public string? AppsName { get; set; }
     public string AppKey { get; set; } = "";
     public string AppSecret { get; set; } = "";

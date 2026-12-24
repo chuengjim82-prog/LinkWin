@@ -35,6 +35,7 @@ export type Field<T extends Row> = {
       loadError?: string
       retry?: () => void
       pick?: (row: T, value: number) => T
+      requiredProduct?: Field<T>
       requiredUnit?: Field<T>
     }
 )

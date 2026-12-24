@@ -27,6 +27,8 @@ var targets = cfg.GetSection("Targets").GetChildren().Select(section => new Area
 }).Where(t => t.Area.Length > 0).ToList();
 
 var preview = args.Contains("--preview", StringComparer.OrdinalIgnoreCase);
+var only = args.Where(a => a.StartsWith("--table=")).Select(a => a[8..]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+args = args.Where(a => !a.StartsWith("--table=")).ToArray();
 args = args.Where(a => !a.Equals("--preview", StringComparison.OrdinalIgnoreCase)).ToArray();
 if (preview) Console.WriteLine("预览模式，不写入文件");
 if (args.Length > 0)
@@ -43,12 +45,12 @@ if (targets.Count == 0)
 
 var reader = new SchemaReader();
 foreach (var target in targets)
-    GenerateArea(slnRoot, reader, target, preview);
+    GenerateArea(slnRoot, reader, target, preview, only);
 
 Console.WriteLine("Done.");
 return 0;
 
-static void GenerateArea(string slnRoot, SchemaReader reader, AreaTarget target, bool preview)
+static void GenerateArea(string slnRoot, SchemaReader reader, AreaTarget target, bool preview, HashSet<string> only)
 {
     Console.WriteLine($"Area {target.Area} -> {target.DatabaseName}");
     var entityGen = new EntityGenerator { EntityProjectPath = Path.Combine(slnRoot, target.EntityProject), Target = target };
@@ -59,6 +61,7 @@ static void GenerateArea(string slnRoot, SchemaReader reader, AreaTarget target,
     var apiPath = string.IsNullOrWhiteSpace(target.ApiProject) ? null : Path.Combine(slnRoot, target.ApiProject);
     foreach (var table in reader.Read(target.DatabaseName, target.ConnectionString))
     {
+        if (only.Count > 0 && !only.Contains(table.TableName)) continue;
         if (table.Module == "Order" || table.TableName is "tb_Basc_Language" or "tb_Basc_LangArea"
             or "tb_Basc_LangText" or "tb_Basc_LangTextItem" or "tb_Base_ConsigneeCr" or "tb_Auth_UserSession"
             || EntityGenerator.BaseClass(table) == null)
@@ -69,6 +72,12 @@ static void GenerateArea(string slnRoot, SchemaReader reader, AreaTarget target,
 
         var plan = new ScaffoldPlan();
         entityGen.Generate(table, plan);
+        // 组织架构使用专用事务和管理员接口，禁止生成绕过任职校验的通用 CRUD。
+        if (table.TableName is "tb_Auth_Department" or "tb_Auth_Employee" or "tb_Auth_DeptEmpl")
+        {
+            plan.Apply(table.TableName, preview);
+            continue;
+        }
         repoGen.Generate(table, plan);
         dtoGen.Generate(table, plan);
         svcGen.Generate(table, plan);

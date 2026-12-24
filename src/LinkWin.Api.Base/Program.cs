@@ -33,12 +33,13 @@ builder.Services.AddMapster();
 
 builder.Services.AddValidatorsFromAssemblyContaining<LoginDtoValidator>();
 
-builder.Services.AddLinkWinControllers();
+builder.Services.AddLinkWinControllers()
+    .AddJsonOptions(o => LinkWin.Dtos.Base.Auth.AuthWriteDefaults.Configure(o.JsonSerializerOptions));
 builder.Services.AddLinkWinLoginRateLimiter();
 builder.Services.AddLinkWinAuthentication(config, SsoGuard.Validate);
 builder.Services.AddAuthorization(options =>
 {
-    foreach (var policyName in new[] { "LanguageAdmin", "OptionAdmin", "ParameterAdmin" })
+    foreach (var policyName in new[] { "LanguageAdmin", "OptionAdmin", "ParameterAdmin", "OrganizationAdmin" })
         options.AddPolicy(policyName, policy => policy.RequireAuthenticatedUser().RequireClaim("app", "BASE")
         .RequireAssertion(ctx => ctx.Resource is HttpContext http && http.Items["grants"] is List<AppGrant> grants
             && grants.Any(x => x.AppsCode == "BASE" && x.IsAdmin)));

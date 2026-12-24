@@ -3,7 +3,6 @@ namespace LinkWin.Dtos.Bzss.FinsCg;
 public class BjTplItemCreateDto
 {
     public int CgBjTplId { get; set; }
-    public int ServNameId { get; set; }
     public int FeeItemId { get; set; }
     public bool IsPayOn { get; set; }
     public int BegQty { get; set; }

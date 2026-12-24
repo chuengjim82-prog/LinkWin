@@ -25,13 +25,13 @@ type Template = {
   bjName: string
   servKindId: number
   servTypeId: number
+  servNameId?: number | null
   remark?: string
   isActived: boolean
 }
 type TemplateItem = {
   id: number
   xsBjTplId: number
-  servNameId: number
   feeItemId: number
   isPayOn: boolean
   begQty: number
@@ -48,6 +48,7 @@ type InfoValues = {
   bjName: string
   servKindId?: number
   servTypeId?: number
+  servNameId?: number | null
   isActived: boolean
   remark?: string
 }
@@ -220,9 +221,6 @@ function TemplateEditor({
     }
   }
 
-  const productOptions = products.filter(
-    (item) => item.isActived && item.isSale && item.servKindId === savedKindId
-  )
   const blocked = loading || parentFailed || !savedKindId
   if (id && (itemEditor.active || editingInfo)) {
     if (parentFailed || optionsFailed)
@@ -268,7 +266,13 @@ function TemplateEditor({
       >
         <Input maxLength={250} allowClear placeholder="请输入模板名称" />
       </Form.Item>
-      <BjServiceFields kinds={kinds} types={types} loading={loading} locked={items.length > 0} />
+      <BjServiceFields
+        products={products.filter((p) => p.isSale)}
+        kinds={kinds}
+        types={types}
+        loading={loading}
+        locked={items.length > 0}
+      />
       <Form.Item
         className={editor.toggle}
         label={ui('Button.Enable')}
@@ -352,7 +356,7 @@ function TemplateEditor({
             name={saved?.bjName ?? ''}
             saving={saving}
             onFinish={saveItem}
-            productOptions={productOptions}
+            productId={saved?.servNameId ?? 0}
             fees={fees}
           />
         )

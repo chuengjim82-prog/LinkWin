@@ -15,26 +15,37 @@ public class QuoteFeeBatchTests(TestDatabase db)
         await db.Sql("""
             ALTER TABLE dbo.tb_Base_Serv3Name ADD IsBuy bit NOT NULL DEFAULT 1;
             CREATE TABLE dbo.vw_Finis_FeeItemX (
-                FeeItemId int,ServKindId int,ServTypeId int,FeeItemIsActived bit,IsBuy bit,IsSale bit,IsDeleted bit);
+                ServItemId bigint, FeeItemId int,ServKindId int,ServTypeId int,FeeItemIsActived bit,IsBuy bit,IsSale bit,IsDeleted bit);
             INSERT dbo.vw_Finis_FeeItemX VALUES
-              (31,1,0,1,1,0,0),(32,1,11,1,1,1,0),(33,1,12,1,1,1,0),
-              (34,2,11,1,1,1,0),(35,1,11,0,1,1,0),(36,1,11,1,0,1,0),(37,1,0,1,1,1,1);
+              (1,31,1,0,1,1,0,0),(1,32,1,11,1,1,1,0),(1,33,1,12,1,1,1,0),
+              (1,34,2,11,1,1,1,0),(1,35,1,11,0,1,1,0),(1,36,1,11,1,0,1,0),(1,37,1,0,1,1,1,1),
+              (0,38,1,0,1,1,1,0),(2,39,1,0,1,1,1,0);
             ALTER TABLE dbo.tb_FinsCg_BjTplItem ADD CONSTRAINT CK_BatchPrice CHECK (Price <> 12345);
             """);
 
         var templates = new BjTplInfoRepository(db.Orm, db.User);
         var items = new BjTplItemRepository(db.Orm, db.User);
         var sales = new LinkWin.Repo.Bzss.FinsXs.BjItemRepository(db.Orm, db.User);
-        var service = new BjTplItemService(items, templates, new Serv3NameRepository(db.Orm, db.User));
-        int id = await templates.InsertAsync(new() { BjCode = "BATCH", BjName = "批量", ServKindId = 1, ServTypeId = 11 });
+        var products = new Serv3NameRepository(db.Orm, db.User);
+        var service = new BjTplItemService(items, templates, products);
+        var headers = new BjTplInfoService(templates, items, new Serv2TypeRepository(db.Orm, db.User), products);
+        await Assert.ThrowsAsync<BusinessException>(() => headers.CreateAsync(new()
+            { BjCode = "EMPTY", BjName = "未选产品", ServKindId = 1 }));
+        int legacy = await templates.InsertAsync(new() { BjCode = "OLD", BjName = "历史模板", ServKindId = 1 });
+        Assert.Null((await headers.GetAsync(legacy))!.ServNameId);
+        await Assert.ThrowsAsync<BusinessException>(() => service.CreateAsync(new()
+            { CgBjTplId = legacy, FeeItemId = 31, Unit = "票" }));
+        int id = await templates.InsertAsync(new() { BjCode = "BATCH", BjName = "批量", ServKindId = 1, ServTypeId = 11, ServNameId = 1 });
         BjTplItemCreateDto Line(int fee, decimal price = 12) => new()
-            { CgBjTplId = id, ServNameId = 1, FeeItemId = fee, Price = price, Unit = "票" };
+            { CgBjTplId = id, FeeItemId = fee, Price = price, Unit = "票" };
 
-        Assert.True(await items.AllowsFeeAsync(1, 0, 31));
-        Assert.False(await items.AllowsFeeAsync(1, 0, 32));
-        Assert.True(await sales.AllowsFeeAsync(1, 11, 36));
-        Assert.False(await sales.AllowsFeeAsync(1, 11, 31));
-        foreach (int invalid in new[] { 31, 33, 34, 35, 36, 37 })
+        Assert.True(await items.AllowsFeeAsync(1, 0, 1, 31));
+        Assert.False(await items.AllowsFeeAsync(1, 0, 1, 39));
+        Assert.True(await items.AllowsFeeAsync(1, 0, 2, 39));
+        Assert.False(await items.AllowsFeeAsync(1, 0, 1, 32));
+        Assert.True(await sales.AllowsFeeAsync(1, 11, 1, 36));
+        Assert.False(await sales.AllowsFeeAsync(1, 11, 1, 31));
+        foreach (int invalid in new[] { 31, 33, 34, 35, 36, 37, 38, 39 })
             await Assert.ThrowsAsync<BusinessException>(() => service.CreateBatchAsync([Line(31), Line(invalid)]));
 
         var error = await Record.ExceptionAsync(() => service.CreateBatchAsync([Line(31), Line(32, 12345)]));

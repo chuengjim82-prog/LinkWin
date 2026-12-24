@@ -42,7 +42,7 @@ function SupplierSelect({ value, onOpenChange, ...props }: SelectProps<number | 
 export default function QuoteTable(props: InfoTableProps<PurchaseQuote>) {
   const { ui } = useLanguage()
   const { templates, currencies, partnerName, editor } = props
-  const { fields: serviceFields, lock } = useServiceFields(props, hasQuoteItems)
+  const { fields: serviceFields, lock, productField } = useServiceFields(props, hasQuoteItems)
   const active = editor.draft?.row
   const byId = new Map(templates.rows.map((t) => [t.id, t]))
   const fields: Field<PurchaseQuote>[] = [
@@ -78,6 +78,7 @@ export default function QuoteTable(props: InfoTableProps<PurchaseQuote>) {
       loading: !lock.result || templates.props.loading,
       loadError: lock.result?.error || templates.error,
       retry: lock.result?.error ? lock.retry : templates.retry,
+      requiredProduct: productField,
       pick: (row, cgBjTplId) => {
         const template = byId.get(cgBjTplId)
         if (!template) return row
@@ -85,7 +86,8 @@ export default function QuoteTable(props: InfoTableProps<PurchaseQuote>) {
           ...row,
           cgBjTplId,
           servKindId: template.servKindId,
-          servTypeId: template.servTypeId || 0
+          servTypeId: template.servTypeId || 0,
+          servNameId: template.servNameId || null
         }
       }
     },

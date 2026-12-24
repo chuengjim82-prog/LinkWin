@@ -105,7 +105,7 @@ export function userToUpdate(values: UserForm): UserUpdateDto {
 
 export interface AppsInfoForm {
   appsCode: string
-  appsName: string
+  names: Record<string, string>
   appKey: string
   appSecret: string
   webUrl: string
@@ -116,7 +116,7 @@ export interface AppsInfoForm {
 export function appsInfoToForm(row?: AppsInfoDto): AppsInfoForm {
   return {
     appsCode: row?.appsCode ?? '',
-    appsName: row?.appsName ?? '',
+    names: { ...row?.names },
     appKey: row?.appKey ?? '',
     appSecret: row?.appSecret ?? '',
     webUrl: row?.webUrl ?? '',
@@ -128,7 +128,7 @@ export function appsInfoToForm(row?: AppsInfoDto): AppsInfoForm {
 export function appsInfoToCreate(values: AppsInfoForm): AppsInfoCreateDto {
   return {
     appsCode: values.appsCode,
-    appsName: values.appsName,
+    names: values.names,
     appKey: values.appKey,
     appSecret: values.appSecret,
     webUrl: values.webUrl.trim() || null,
@@ -140,7 +140,7 @@ export function appsInfoToCreate(values: AppsInfoForm): AppsInfoCreateDto {
 export function appsInfoToUpdate(values: AppsInfoForm): AppsInfoUpdateDto {
   return {
     appsCode: values.appsCode,
-    appsName: values.appsName,
+    names: values.names,
     appKey: values.appKey,
     appSecret: values.appSecret,
     webUrl: values.webUrl.trim() || null,
@@ -272,7 +272,7 @@ export interface AppsMenuForm {
   crudInfoId: number | null
   parentId: number | null | undefined
   menuCode: string
-  menuName: string
+  names: Record<string, string>
   menuType: AppsMenuType | undefined
   iconName: string
   routePath: string
@@ -290,7 +290,7 @@ export function appsMenuToForm(row?: AppsMenuDto): AppsMenuForm {
     crudInfoId: row?.crudInfoId ?? null,
     parentId: row?.parentId ?? 0,
     menuCode: row?.menuCode ?? '',
-    menuName: row?.menuName ?? '',
+    names: { ...row?.names },
     // 编辑非法历史值必须重选，不能按层级静默修复。
     menuType: row
       ? isAppsMenuType(row.menuType)
@@ -323,7 +323,7 @@ export function appsMenuToCreate(values: AppsMenuForm): AppsMenuCreateDto {
     crudInfoId: nullableNumber(values.crudInfoId, '所属功能'),
     parentId: requiredNumber(values.parentId, '上级'),
     menuCode: values.menuCode,
-    menuName: values.menuName,
+    names: values.names,
     menuType: requiredAppsMenuType(values.menuType),
     iconName: values.iconName,
     routePath: values.routePath,
@@ -342,7 +342,7 @@ export function appsMenuToUpdate(values: AppsMenuForm): AppsMenuUpdateDto {
     crudInfoId: nullableNumber(values.crudInfoId, '所属功能'),
     parentId: requiredNumber(values.parentId, '上级'),
     menuCode: values.menuCode,
-    menuName: values.menuName,
+    names: values.names,
     menuType: requiredAppsMenuType(values.menuType),
     iconName: values.iconName,
     routePath: values.routePath,

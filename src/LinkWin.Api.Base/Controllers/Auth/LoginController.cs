@@ -83,7 +83,10 @@ public class LoginController : ControllerBase
     private async Task<LoginResultDto> IssueAsync(LinkWin.Ent.Base.Auth.User user, Guid session, AppGrant grant)
     {
         var option = await _languages.GetUserLanguageAsync(grant.Preference, HttpContext.RequestAborted);
-        var result = _svc.Issue(user, session, grant.AppsCode, grant.Id, grant.AppsName);
+        HttpContext.RequestServices.GetRequiredService<LanguageContext>().Current = option;
+        var name = await _languages.GetDisplayTextAsync(grant.NameLtId, HttpContext.RequestAborted) ?? grant.AppsCode;
+        HttpContext.Items["log.appName"] = name;
+        var result = _svc.Issue(user, session, grant.AppsCode, grant.Id, name);
         result.LanguagePreference = grant.Preference;
         result.Language = option.Language;
         result.LangCode = option.LangCode;
@@ -124,14 +127,29 @@ public class LoginController : ControllerBase
     }
 
     [HttpGet("language-resources"), Authorize]
-    public Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> Resources(CancellationToken ct)
+    public async Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> Resources([FromServices] IAppsMenuRepository menus, CancellationToken ct)
     {
         var app = SsoSessions.Require((List<AppGrant>)HttpContext.Items["grants"]!, User.FindFirst("app")!.Value);
-        return _languages.GetResourcesAsync(app.Id, ct);
+        var resources = await _languages.GetResourcesAsync(app.Id, ct);
+        var rows = await menus.ListByAppAsync(app.Id, ct);
+        var labels = await _languages.GetDisplayTextsAsync(rows.Select(x => x.NameLtId).Append(app.NameLtId), ct);
+        // 克隆后覆盖系统标题，避免修改缓存中的公共菜单资源。
+        var menu = resources.TryGetValue("Common.Menu", out var items)
+            ? new Dictionary<string, string>(items) : new Dictionary<string, string>();
+        foreach (var row in rows)
+            if (!string.IsNullOrWhiteSpace(row.MenuCode) && labels.TryGetValue(row.NameLtId, out var label))
+                menu[row.MenuCode] = label;
+        if (labels.TryGetValue(app.NameLtId, out var title)) menu["AppTitle"] = title;
+        return new Dictionary<string, IReadOnlyDictionary<string, string>>(resources) { ["Common.Menu"] = menu };
     }
 
     [HttpGet("apps"), Authorize]
-    public List<AppGrant> Apps() => (List<AppGrant>)HttpContext.Items["grants"]!;
+    public async Task<List<AppGrant>> Apps(CancellationToken ct)
+    {
+        var grants = (List<AppGrant>)HttpContext.Items["grants"]!;
+        var names = await _languages.GetDisplayTextsAsync(grants.Select(x => x.NameLtId), ct);
+        return grants.Select(x => x with { AppsName = names.GetValueOrDefault(x.NameLtId) ?? x.AppsCode }).ToList();
+    }
 
     [HttpPost("change-password"), Authorize]
     public async Task ChangePassword([FromBody] ChangePasswordDto dto)

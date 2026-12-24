@@ -53,6 +53,7 @@ export function quoteInput(
     supplierId: values.supplierId,
     cgBjTplId: values.cgBjTplId,
     servKindId: values.servKindId,
+    servNameId: values.servNameId,
     servTypeId: values.servTypeId || null,
     settType: values.settType,
     currency: values.currency,
@@ -73,6 +74,7 @@ export function canUpdateQuote(row: PurchaseQuote | QuoteInfoValues) {
     validId(row.supplierId) &&
     validId(row.cgBjTplId) &&
     validId(row.servKindId) &&
+    validId(row.servNameId) &&
     validServiceType(row.servTypeId) &&
     Number.isInteger(row.statusi) &&
     hasText(row.bjCode) &&

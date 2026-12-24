@@ -17,7 +17,7 @@ public partial class LangAreaRepository(
 
     public Task<List<AppsInfo>> AppsAsync(CancellationToken ct) =>
         Fsql.Select<AppsInfo>().Where(x => !x.IsDeleted)
-            .ToListAsync(x => new AppsInfo { Id = x.Id, AppsName = x.AppsName, AppsCode = x.AppsCode }, ct);
+            .ToListAsync(x => new AppsInfo { Id = x.Id, NameLtId = x.NameLtId, AppsCode = x.AppsCode }, ct);
 
     public Task<bool> AppExistsAsync(int appsId, DbTransaction tx, CancellationToken ct) =>
         Fsql.Select<AppsInfo>().WithTransaction(tx).AnyAsync(x => x.Id == appsId && !x.IsDeleted, ct);

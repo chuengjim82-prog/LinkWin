@@ -38,8 +38,14 @@ function snapshot(login: Login | null, resources: LanguageResources, languages: 
     ui,
     actionName,
     reference: referenceTexts(t, index),
-    menuLabel: (node: { menuCode?: string; menuName: string }) =>
-      node.menuCode ? t('Common.Menu', node.menuCode, node.menuName) : node.menuName,
+    menuLabel: (node: { menuCode?: string; menuName: string; names?: Record<string, string> }) => {
+      const names = node.names
+      if (names?.zh) {
+        const fallback = languages.find((l) => l.isDefault)?.langCode ?? 'zh'
+        return names[langCode] || names[fallback] || names.zh
+      }
+      return node.menuCode ? t('Common.Menu', node.menuCode, node.menuName) : node.menuName
+    },
     label: (code: string) => t('Common.Button', code)
   }
 }

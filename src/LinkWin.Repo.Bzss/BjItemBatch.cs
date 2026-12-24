@@ -11,22 +11,23 @@ namespace LinkWin.Repo.Bzss;
 internal static class BjItemBatch
 {
     internal static async Task<List<T>> InsertAsync<T>(IFreeSql db, ICurrentUser user,
-        List<T> rows, int productId, int[] fees, bool purchase,
-        Func<DbTransaction, Task<(int Kind, int Type)>> lockHeader)
+        List<T> rows, int[] fees, bool purchase,
+        Func<DbTransaction, Task<(int Kind, int Type, int? Product)>> lockHeader)
         where T : class, IAuditEntity<int>, new()
     {
         using var unit = db.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();
-        var (kind, type) = await lockHeader(tx);
+        var (kind, type, productId) = await lockHeader(tx);
+        if (productId is not > 0) throw new BusinessException("请先在报价主表选择产品服务");
         var product = await db.Select<Serv3Name>().WithTransaction(tx)
             .Where(x => x.Id == productId && !x.IsDeleted && x.IsActived && x.ServKindId == kind)
             .ForUpdate().FirstAsync(x => new { x.IsBuy, x.IsSale });
         if (product == null || !(purchase ? product.IsBuy : product.IsSale))
             throw new BusinessException("产品服务不可用，请重新选择");
-        var eligible = await db.Select<FeeItemXView>().WithTransaction(tx).ForQuote(kind, type, purchase)
+        var eligible = await db.Select<FeeItemXView>().WithTransaction(tx).ForQuote(db, kind, type, productId.Value, purchase)
             .Where(x => fees.Contains(x.FeeItemId)).ToListAsync(x => x.FeeItemId);
         if (fees.Except(eligible).Any())
-            throw new BusinessException("费用项目已停用或不适用于当前业务和报价方向，请重新选择");
+            throw new BusinessException("费用项目已停用或不适用于当前产品服务或报价方向，请重新选择");
 
         foreach (var row in rows)
         {

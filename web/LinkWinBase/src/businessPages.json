@@ -1,4 +1,6 @@
 [
+  { "name": "DepartmentPage", "path": "/auth/departments", "title": "组织部门" },
+  { "name": "EmployeePage", "path": "/auth/employees", "title": "员工管理" },
   { "name": "BucketsPage", "path": "/file/buckets", "title": "存储桶" },
   { "name": "AreasPage", "path": "/file/areas", "title": "文件夹" },
   { "name": "FilesPage", "path": "/file/files", "title": "文件列表" },

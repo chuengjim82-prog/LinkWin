@@ -11,7 +11,8 @@ public partial class UserService
     public async Task<List<UserAppOptionDto>> AppOptionsAsync(int? userId, CancellationToken ct = default)
     {
         var options = await _repo.AppOptionsAsync(userId, ct);
-        return options.Select(x => new UserAppOptionDto(x.Id, x.Code, x.Name, x.Granted)).ToList();
+        var names = await _languages.GetDisplayTextsAsync(options.Select(x => x.NameLtId), ct);
+        return options.Select(x => new UserAppOptionDto(x.Id, x.Code, names.GetValueOrDefault(x.NameLtId) ?? x.Code, x.Granted)).ToList();
     }
 
     public async Task<int> CreateAsync(UserCreateDto dto)

@@ -105,9 +105,15 @@ test.describe('采购报价单行内编辑', () => {
     await button(next, '编辑报价模板').click()
     await choice(page, 'CG-003 - 陆运整车模板').click()
     await expect.poll(() => calls.writes.length).toBe(2)
-    expect(calls.writes[1].body).toMatchObject({ cgBjTplId: 3, servKindId: 2, servTypeId: 13 })
+    expect(calls.writes[1].body).toMatchObject({
+      cgBjTplId: 3,
+      servKindId: 2,
+      servTypeId: 13,
+      servNameId: 24
+    })
     await combo(next, '业务类型').click()
     await choice(page, '海运').click()
+    await choice(page, '进口清关').click()
     await expect.poll(() => calls.writes.length).toBe(3)
     expect(calls.writes[2].body).toMatchObject({ servKindId: 1, servTypeId: null })
     await combo(next, '业务子类').click()
@@ -197,7 +203,6 @@ test.describe('采购报价明细行内编辑', () => {
       target: itemApi + '/51',
       body: {
         cgBjInfoId: 1,
-        servNameId: 21,
         feeItemId: 31,
         unit: '票',
         begQty: 0,
@@ -210,25 +215,21 @@ test.describe('采购报价明细行内编辑', () => {
         remark: '按实际计费'
       }
     })
-    await combo(row, '产品服务').click()
-    await expect(choice(page, '销售专用')).toHaveCount(0)
-    await choice(page, '海运派送').click()
     await combo(row, '费用项目').click()
     await choice(page, '运输费').click()
     await expect(field(row, '单位')).toHaveValue('车')
-    await expect.poll(() => calls.writes.length).toBe(5)
+    await expect.poll(() => calls.writes.length).toBe(4)
     await combo(row, '费用项目').click()
     await choice(page, '装卸费').click()
     await expect(row.getByRole('alert')).toContainText('补填单位')
     await expect(field(row, '单位')).toBeFocused()
-    expect(calls.writes).toHaveLength(5)
+    expect(calls.writes).toHaveLength(4)
     await capture(page, 'quote-unit-' + testInfo.project.name)
     await field(row, '单位').fill('箱')
     await field(row, '单位').press('Enter')
-    await expect.poll(() => calls.writes.length).toBe(6)
+    await expect.poll(() => calls.writes.length).toBe(5)
     expect(calls.writes.at(-1).body).toMatchObject({
       cgBjInfoId: 1,
-      servNameId: 22,
       feeItemId: 33,
       unit: '箱',
       price: 129.355,

@@ -1,0 +1,126 @@
+.page,
+.panel {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--app-surface);
+}
+.panel,
+.tree {
+  flex-direction: column;
+}
+.tree {
+  display: flex;
+  width: clamp(225px, 23%, 340px);
+  padding: 14px 12px;
+  gap: 12px;
+  border-inline-end: 1px solid var(--app-divider);
+  overflow: auto;
+}
+.header,
+.tools,
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.heading {
+  justify-content: space-between;
+  font-weight: 600;
+}
+.header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--app-divider);
+  justify-content: space-between;
+}
+.header h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--ant-color-text-secondary, #788598);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+.link {
+  padding: 14px;
+  border: 1px solid var(--app-divider);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.link .heading {
+  margin-bottom: 10px;
+}
+.full {
+  width: 100%;
+}
+.label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.label small {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.68;
+}
+@media (max-width: 850px) {
+  .page {
+    flex-direction: column;
+  }
+  .tree {
+    width: 100%;
+    max-height: 28vh;
+    border-inline-end: none;
+    border-bottom: 1px solid var(--app-divider);
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .header {
+    padding: 8px 12px;
+  }
+  .info {
+    gap: 6px;
+  }
+  .tools {
+    gap: 4px;
+  }
+}
+@media (max-width: 500px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card {
+  display: grid;
+  gap: 8px;
+  margin-block: 10px;
+  padding: 12px;
+  border: 1px solid var(--app-divider);
+  border-radius: 10px;
+  background: var(--app-surface);
+  overflow-wrap: anywhere;
+}
+.card header,
+.card footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.card small {
+  opacity: 0.75;
+}

@@ -8,7 +8,7 @@ public class AppsInfo : AuditEntity<int>
 {
     public string? AppsCode { get; set; }
 
-    public string? AppsName { get; set; }
+    public int NameLtId { get; set; }
 
     public string AppKey { get; set; } = "";
 

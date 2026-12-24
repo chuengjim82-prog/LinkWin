@@ -1,0 +1,313 @@
+import { useEffect, useState, useRef } from 'react'
+import { Button, Checkbox, Input, Modal, Popconfirm, Select, Tag, Tree } from 'antd'
+import { PlusOutlined, ApartmentOutlined } from '@ant-design/icons'
+import useLanguage from '@shared/i18n/useLanguage'
+import DataList, { type ListColumn } from '@shared/components/DataList'
+import { loadDirectory, removeRecord } from '@/api/organization'
+import { usePageTitle } from '@/branding'
+import type { Department, Directory, Employee } from '@/types/organization'
+import { descendants, levels, type Target } from './model'
+import Editor from './Editor'
+import styles from './index.module.css'
+
+const empty: Directory = { employees: [], departments: [], users: [], companies: [] }
+type Node = { key: number; title: React.ReactNode; children: Node[] }
+function departmentTree(data: Directory, query: string) {
+  const counts = new Map<number, number>()
+  for (const emp of data.employees)
+    for (const a of emp.assignments)
+      if (a.effective) counts.set(a.deptId, (counts.get(a.deptId) ?? 0) + 1)
+  const byParent = new Map<number, Department[]>()
+  for (const d of data.departments)
+    byParent.set(d.parentId, [...(byParent.get(d.parentId) ?? []), d])
+  function branch(parent: number): Node[] {
+    return (byParent.get(parent) ?? []).flatMap((d) => {
+      const children = branch(d.id)
+      if (
+        !children.length &&
+        !(d.deptCode + ' ' + d.displayName).toLowerCase().includes(query.trim().toLowerCase())
+      )
+        return []
+      return [
+        {
+          key: d.id,
+          children,
+          title: (
+            <span className={styles.label}>
+              {d.displayName}
+              {!d.isActived && '（停用）'}
+              <small>{counts.get(d.id) ?? 0}</small>
+            </span>
+          )
+        }
+      ]
+    })
+  }
+  return branch(0)
+}
+function companyOf(row: Department, data: Directory) {
+  let current: Department | undefined = row
+  const seen = new Set<number>()
+  while (current && !seen.has(current.id)) {
+    if (current.companyId) return data.companies.find((c) => c.value === current?.companyId)?.label
+    seen.add(current.id)
+    const parent: number = current.parentId
+    current = data.departments.find((d) => d.id === parent)
+  }
+  return undefined
+}
+export default function Organization({
+  departments,
+  columns,
+  card,
+  cardClass
+}: {
+  departments: boolean
+  columns: (data: Directory, scope: Set<number> | null) => ListColumn<Employee>[]
+  card: (
+    e: Employee,
+    actions: React.ReactNode,
+    data: Directory,
+    scope: Set<number> | null
+  ) => React.ReactNode
+  cardClass: string
+}) {
+  usePageTitle(departments ? '组织部门' : '员工管理')
+  const { langCode, ui } = useLanguage()
+  const [data, setData] = useState(empty)
+  const [busy, setBusy] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [selected, setSelected] = useState(0)
+  const [sub, setSub] = useState(true)
+  const [query, setQuery] = useState('')
+  const [keyword, setKeyword] = useState('')
+  const [page, setPage] = useState(1)
+  const [size, setSize] = useState(20)
+  const [target, setTarget] = useState<Target>()
+  const [adding, setAdding] = useState(false)
+  const pending = useRef(false)
+  const refresh = () => {
+    setBusy(true)
+    setFailed(false)
+    setRevision((n) => n + 1)
+  }
+  useEffect(() => {
+    const controller = new AbortController()
+    loadDirectory(controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setData(result)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBusy(false)
+      })
+    return () => controller.abort()
+  }, [revision, langCode])
+  const dept = departments
+    ? (data.departments.find((d) => d.id === selected) ?? data.departments[0])
+    : undefined
+  const scope = dept ? (sub ? descendants(data.departments, dept.id) : new Set([dept.id])) : null
+  const current = data.employees.filter(
+    (e) => !departments || e.assignments.some((a) => a.effective && scope?.has(a.deptId))
+  )
+  const filtered = current.filter((e) =>
+    [e.empCode, e.empName, e.nameEn, e.phone, e.email].some((s) =>
+      s.toLowerCase().includes(keyword.toLowerCase().trim())
+    )
+  )
+  const actual = Math.min(page, Math.max(1, Math.ceil(filtered.length / size)))
+  const unavailable = busy || failed
+  function newDepartment(parent: number) {
+    setTarget({ kind: 'department', parent })
+  }
+  function edit(row: Employee) {
+    setTarget({ kind: 'employee', row, addTo: 0 })
+  }
+  async function remove(row: Employee | Department) {
+    if (pending.current) return
+    pending.current = true
+    setBusy(true)
+    try {
+      await removeRecord('empCode' in row ? 'employees' : 'departments', row.id, row.version)
+      if ('deptCode' in row) setSelected(row.parentId)
+      refresh()
+    } catch {
+      setBusy(false)
+    } finally {
+      pending.current = false
+    }
+  }
+  function saved(id: number, keep: boolean) {
+    if (target?.kind === 'department' && !keep) {
+      setSelected(id)
+      setPage(1)
+    }
+    if (!keep) setTarget(undefined)
+    refresh()
+  }
+  const director = data.employees.find(
+    (e) =>
+      e.id === dept?.directorId && e.assignments.some((a) => a.effective && a.deptId === dept?.id)
+  )
+  return (
+    <div className={styles.page}>
+      {departments && (
+        <aside className={styles.tree}>
+          <div className={styles.heading}>
+            <span>
+              <ApartmentOutlined /> 组织部门
+            </span>
+            <Button
+              size="small"
+              icon={<PlusOutlined />}
+              disabled={unavailable}
+              onClick={() => newDepartment(0)}
+            >
+              新增根节点
+            </Button>
+          </div>
+          <Input.Search
+            placeholder="搜索部门名称或编码"
+            value={query}
+            allowClear
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <Tree
+            key={query || data.departments.length}
+            blockNode
+            defaultExpandAll
+            treeData={departmentTree(data, query)}
+            selectedKeys={dept ? [dept.id] : []}
+            onSelect={(keys) => {
+              if (typeof keys[0] === 'number') {
+                setSelected(keys[0])
+                setPage(1)
+              }
+            }}
+          />
+        </aside>
+      )}
+      <section className={styles.panel}>
+        {dept && (
+          <div className={styles.header}>
+            <div>
+              <h3>
+                {dept.displayName} <Tag>{levels[dept.deptType - 1]}</Tag>
+              </h3>
+              <div className={styles.info}>
+                <span>{dept.deptCode}</span>
+                <span>负责人 {director?.empName ?? '未指定'}</span>
+                <span>{companyOf(dept, data) ?? '未关联公司'}</span>
+                <span>{current.length} 人</span>
+              </div>
+            </div>
+            <div className={styles.tools}>
+              <Checkbox
+                checked={sub}
+                onChange={(e) => {
+                  setSub(e.target.checked)
+                  setPage(1)
+                }}
+              >
+                含下级
+              </Checkbox>
+              <Button
+                size="small"
+                disabled={unavailable}
+                onClick={() => setTarget({ kind: 'department', row: dept, parent: dept.parentId })}
+              >
+                编辑部门
+              </Button>
+              <Button size="small" disabled={unavailable} onClick={() => newDepartment(dept.id)}>
+                新增下级
+              </Button>
+              <Popconfirm title="确认删除此部门？" onConfirm={() => void remove(dept)}>
+                <Button size="small" disabled={unavailable} danger>
+                  {ui('Button.Delete')}
+                </Button>
+              </Popconfirm>
+              <Button
+                size="small"
+                type="primary"
+                disabled={unavailable || !dept.isActived}
+                onClick={() => setAdding(true)}
+              >
+                添加已有员工
+              </Button>
+            </div>
+          </div>
+        )}
+        <DataList<Employee>
+          resourceKey={departments ? '/auth/departments' : '/auth/employees'}
+          loading={busy}
+          error={failed ? '加载组织架构失败，请重试' : null}
+          retry={refresh}
+          onSearch={(value) => {
+            setKeyword(value)
+            setPage(1)
+          }}
+          searchLabel="员工编号、姓名或电话"
+          onCreate={() => setTarget({ kind: 'employee', addTo: dept?.id ?? 0 })}
+          createDisabled={unavailable || (departments && !dept?.isActived)}
+          onEdit={edit}
+          onDelete={(row) => remove(row)}
+          actions={
+            departments
+              ? (row) => (
+                  <Button type="link" size="small" disabled={unavailable} onClick={() => edit(row)}>
+                    编辑任职
+                  </Button>
+                )
+              : undefined
+          }
+          columns={columns(data, scope)}
+          cardContent={(e, actions) => card(e, actions, data, scope)}
+          cardClassName={cardClass}
+          cardLabel={(e) => e.empName}
+          dataSource={filtered.slice((actual - 1) * size, actual * size)}
+          page={{
+            current: actual,
+            size,
+            total: filtered.length,
+            onChange: (p, s) => {
+              setPage(p)
+              setSize(s)
+            }
+          }}
+          empty={departments && !dept ? '请先新增根节点' : undefined}
+        />
+      </section>
+      {adding && dept && (
+        <Modal
+          open
+          centered
+          title={'添加已有员工 · ' + dept.displayName}
+          footer={null}
+          onCancel={() => setAdding(false)}
+        >
+          <Select<number>
+            className={styles.full ?? ''}
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder="选择员工后设置任职信息"
+            options={data.employees
+              .filter((e) => !e.assignments.some((a) => a.deptId === dept.id && a.effective))
+              .map((e) => ({ label: e.empName + ' · ' + e.empCode, value: e.id }))}
+            onChange={(id) => {
+              const row = data.employees.find((e) => e.id === id)
+              if (row) {
+                setAdding(false)
+                setTarget({ kind: 'employee', row, addTo: dept.id })
+              }
+            }}
+          />
+        </Modal>
+      )}
+      {target && (
+        <Editor target={target} data={data} onClose={() => setTarget(undefined)} onSaved={saved} />
+      )}
+    </div>
+  )
+}

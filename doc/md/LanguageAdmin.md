@@ -2,9 +2,9 @@
 
 ## 环境和入口
 
-使用 LinkWinBase 已有的 tb_Basc_Language、tb_Basc_LangArea、tb_Basc_LangText、tb_Basc_LangTextItem 四表。在已建好四张表的环境执行 [LanguageSetup.sql](../sql/LanguageSetup.sql)，补齐 zh、en、ar 和 Base 菜单。脚本保留已有语言设置，初始化需要有效的 BASE 应用和管理员。旧的 BascLangText.sql 三表草案已停用。
+使用 LinkWinBase 已有的 tb_Basc_Language、tb_Basc_LangArea、tb_Basc_LangText、tb_Basc_LangTextItem 四表。按下文「导航菜单和页面标题」中的部署顺序执行 [LanguageSetup.sql](../sql/LanguageSetup.sql)，补齐 zh、en、ar 和 Base 菜单。脚本保留已有语言设置，初始化需要有效的 BASE 应用和管理员。旧的 BascLangText.sql 三表草案已停用。
 
-同步更新 LinkWin.Api.Base 和 web/LinkWinBase 后，使用 Base 管理员访问「多语言管理」。语言配置对应 /#/languages，语言维护对应 /#/lang-texts。菜单未配置为匿名可用。语言维护写入影响所有应用，因此读写接口均要求 BASE 管理员。
+同步更新 LinkWin.Api.Base 和 web/LinkWinBase 后，使用 Base 管理员访问「语言管理」。语言配置对应 /#/languages，语言维护对应 /#/lang-texts。菜单未配置为匿名可用。语言维护写入影响所有应用，因此读写接口均要求 BASE 管理员。
 
 ## 日常操作
 
@@ -139,11 +139,33 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 ## 导航菜单和页面标题
 
-在 LinkWinBase 执行 [MenuLanguage.sql](../sql/MenuLanguage.sql)，部署 Base 接口和两套前端。脚本只补齐缺少的资源，保留已有文本、译文和菜单配置。直接运行 SQL 后需刷新 Base 服务的语言缓存，开发环境可重启 Base。已打开的页面可刷新以重新拉取菜单树。
+### 部署顺序
 
-菜单接口返回原始 menuName 和 menuCode。侧栏、移动导航、首页入口、面包屑和浏览器标题读取前端模块 Common.Menu（AreaType=1）。菜单文字以 MenuCode 为资源编码，保持大小写一致。新增菜单时在对应应用的同名模块补充中文原文和译文。相同编码的应用资源优先于公共资源，缺少资源时显示原菜单名或页面自带标题。权限过滤、路由匹配和展开状态不依赖译文。
+- 已迁移或新建的 LinkWinBase（菜单表已有 NameLtId）先执行 [MenuSeed.sql](../sql/MenuSeed.sql)，再执行 [LanguageSetup.sql](../sql/LanguageSetup.sql)、[MenuLanguage.sql](../sql/MenuLanguage.sql) 和所需菜单脚本。安装过程使用支持 GO 分批的客户端。应用日常运行不调用该过程。
+- 旧库只有 MenuName 时先暂停菜单维护。执行 LanguageSetup.sql 初始化语言，此时跳过菜单。执行 MenuLanguage.sql 补齐旧版资源，再运行 [AppsMenuLanguage.sql](../sql/AppsMenuLanguage.sql) 迁移名称。按应用、菜单编码和中文原文匹配旧资源，缺少有效菜单的英阿译文时回滚。核对原文与译文后重试。
+- 旧库迁移后部署新版 Base 和两套前端，确认旧版 Base 已下线，核验菜单树后执行 [AppsMenuLanguageFinalize.sql](../sql/AppsMenuLanguageFinalize.sql)。再按已迁移库的顺序安装过程和初始化菜单。应用表也需完成下文的应用名称迁移。
 
-公共模块提供 home 和 Welcome。两个应用分别维护 AppTitle，管理首页的日志概览用 home.logs，新增海运订单用 bzss.sea-orders.new，报价详情沿用所属菜单的名称。菜单管理中的原始名称仍供管理员维护，修改中文名时同步更新资源的 DefaultVal。
+### 菜单初始化
+
+公共过程 dbo.usp_LinkWinSeedMenu 在调用方事务中按应用编码和菜单编码定位菜单。Auth.AppsMenu 为公共数据模块（AppsId=0，AreaType=3），名称编码为 Name.菜单ID。仅为新菜单写入中文原文。已有菜单在中文一致时补齐缺失的英阿译文，保留人工维护的文字、授权、图标和排序。遇到目录缺失、路由冲突或名称关联异常时停止，请核对对应应用及菜单编码。每个文件单独执行。
+
+| 脚本 | 内容 |
+|---|---|
+| [LanguageSetup.sql](../sql/LanguageSetup.sql) | 初始语言、语言管理目录及两个页面 |
+| [HomeMenu.sql](../sql/HomeMenu.sql) | 两套系统的首页，新增时仅顺移连续占用的排序号 |
+| [CodexMenu.sql](../sql/CodexMenu.sql) | 管理后台系统设置和单据编码 |
+| [DeveloperMenus.sql](../sql/DeveloperMenus.sql) | 开发管理、组件展示和组件手册 |
+| [LogsMenu.sql](../sql/LogsMenu.sql) | 系统日志及五个日志页面 |
+| [SeaOrdersMenu.sql](../sql/SeaOrdersMenu.sql) | 订单管理、海运订单，旧版一级海运订单移入目录并保留 ID |
+| [OrderStatusMenu.sql](../sql/OrderStatusMenu.sql) | 订单状态，依赖 bzss.settings |
+| [ServiceStatusMenu.sql](../sql/ServiceStatusMenu.sql) | 产品服务状态，依赖 bzss.serv |
+| [FeeItemXMenu.sql](../sql/FeeItemXMenu.sql) | 业务收支项目，依赖 bzss.serv |
+
+### 资源核对
+
+[MenuResourceAudit.sql](../sql/MenuResourceAudit.sql) 只读对比 Common.Menu 和菜单数据。matched 表示中文及现有译文一致，different 需要人工核对，missing-link 表示名称关联缺失。shared 标识公共首页，independent 表示无对应菜单节点，包含欢迎语、应用标题、日志概览和新增海运订单。保留旧资源作为兼容回退。删除 MenuName 后，MenuLanguage.sql 仅初始化共享和独立文案。日常在菜单管理中维护 names，中文必填，菜单与名称在同一事务中写入。
+
+菜单接口返回 menuCode、nameLtId、names 和当前语言的 menuName。侧栏、首页和面包屑优先使用 names。Base 在返回 Common.Menu 时按当前应用的菜单编码覆盖对应标题，保留旧资源及 Welcome、home.logs 等非菜单文案。AppTitle 取应用名称。修改菜单后刷新已打开的页面可重新读取标题。系统日志目录使用 logs 编码过滤，子页面按 /logs/ 路径过滤。
 
 ## 国家、城市和币种
 
@@ -170,6 +192,12 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 在 LinkWinBase 执行 [ConsigneeNoUILanguage.sql](../sql/ConsigneeNoUILanguage.sql) 补充 Page.ConsigneeNo（AppsId=0，AreaType=1）。重复执行保留已有译文。授权函复用 Page.Consignee 文件提示及公共按钮和消息。替换时先上传并绑定新文件，再清理旧文件。
 
 授权类型和有效次数保留原有英文选项及数值映射。列表沿用接口返回的提单收件人及清关口岸名称，下拉选项继续显示编码和英文名。
+
+## 应用名称
+
+1. 在 LinkWinBase 执行 [AppsInfoLanguage.sql](../sql/AppsInfoLanguage.sql)，初始化公共数据模块 Auth.AppsInfo（AppsId=0，AreaType=3）。脚本仅为未关联的应用创建名称，遇到未知应用或原文变化时回滚。切换期间暂停应用维护。
+2. 部署新版 Base 和管理前端，核对各语言的应用列表、授权选项、系统标题及系统切换。名称按 NameLtId 关联，中文保存在 DefaultVal。新增和修改提交 names，中文必填。读取接口保留 appsName 作为当前语言的显示名称。登录后 Common.Menu.AppTitle 优先使用应用名称，历史日志保持原值。
+3. 所有旧版 Base 实例下线且核验通过后，执行 [AppsInfoLanguageFinalize.sql](../sql/AppsInfoLanguageFinalize.sql)，将 NameLtId 改为非空并移除 AppsName。此后旧版服务无法直接运行。
 
 ## 验证
 

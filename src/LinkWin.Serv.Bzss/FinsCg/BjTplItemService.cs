@@ -17,11 +17,10 @@ public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepos
     {
         var template = await templates.GetAsync(row.CgBjTplId)
             ?? throw new BusinessException("采购报价模板不存在", ApiCodes.NotFound);
-        if (checkFee && !await _repo.AllowsFeeAsync(template.ServKindId, template.ServTypeId, row.FeeItemId))
-            throw new BusinessException("费用项目不适用于当前报价");
-        var product = await products.GetAsync(row.ServNameId);
-        if (product == null || !product.IsActived || !product.IsBuy || product.ServKindId != template.ServKindId)
-            throw new BusinessException("请选择模板业务类型下已启用且可采购的产品服务");
+        await BjServiceType.ValidateProductAsync(products, template.ServKindId, template.ServNameId, true);
+        if (checkFee && !await _repo.AllowsFeeAsync(template.ServKindId, template.ServTypeId,
+            template.ServNameId.GetValueOrDefault(), row.FeeItemId))
+            throw new BusinessException("费用项目不适用于当前报价的产品服务");
     }
 
     public async Task<BjTplItemDto?> GetAsync(int id, CancellationToken ct = default)
@@ -45,12 +44,12 @@ public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepos
 
     public async Task<List<BjTplItemDto>> CreateBatchAsync(List<BjTplItemCreateDto> input)
     {
-        if (input.Count == 0 || input.Any(x => x == null || x.FeeItemId <= 0 || x.ServNameId <= 0
+        if (input.Count == 0 || input.Any(x => x == null || x.FeeItemId <= 0
             || x.CgBjTplId <= 0 || string.IsNullOrWhiteSpace(x.Unit) || x.Unit.Length > 50 || x.Remark?.Length > 255))
             throw new BusinessException("请检查产品服务、费用项目、单位及备注");
-        if (input.Any(x => x.CgBjTplId != input[0].CgBjTplId || x.ServNameId != input[0].ServNameId)
+        if (input.Any(x => x.CgBjTplId != input[0].CgBjTplId)
             || input.Select(x => x.FeeItemId).Distinct().Count() != input.Count)
-            throw new BusinessException("请选择同一报价、同一产品服务下不重复的费用项目");
+            throw new BusinessException("请选择同一报价下不重复的费用项目");
         var saved = await _repo.InsertBatchAsync(input.Adapt<List<BjTplItem>>());
         return saved.Adapt<List<BjTplItemDto>>();
     }

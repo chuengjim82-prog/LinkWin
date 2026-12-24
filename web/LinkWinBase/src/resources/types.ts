@@ -34,7 +34,7 @@ export type FieldOptions<T> = FieldOptionsBase &
       : NonNullable<T> extends Dayjs
         ? { kind: 'date'; formControl?: never }
         : NonNullable<T> extends Record<string, string>
-          ? { kind: 'multiLang'; formControl?: never }
+          ? { kind: 'multiLang'; maxLength?: number; formControl?: never }
           : never)
 
 interface IdFieldDef<E> extends FieldOptionsBase {
@@ -70,6 +70,7 @@ export type FieldDef<E, F> =
 
 export interface TreeConfig<E> {
   nameField: Extract<keyof E, string>
+  searchNames?: (row: E) => string[]
   searchFields: Extract<keyof E, string>[]
   labelFields?: Extract<keyof E, string>[]
   parentSearchFields?: Extract<keyof E, string>[]
