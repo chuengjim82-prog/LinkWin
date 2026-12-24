@@ -109,7 +109,7 @@ test('空组织新增多语言根部门', async ({ context, page }) => {
   })
   await loginWorkspace(page)
   await page.goto('/#/auth/departments')
-  await page.getByText('新增根节点').click()
+  await page.getByRole('button', { name: /新增根节点/ }).click()
   await page.getByRole('textbox', { name: '部门编码' }).fill('HQ')
   await page.locator('#org-editor input[lang="zh"]').fill('测试总部')
   await page.locator('button[form="org-editor"]').click()
