@@ -228,7 +228,7 @@ export default function PermissionDrawer({
       .then((result) => {
         if (!request.signal.aborted) setData(result)
       })
-      .catch((e) => {
+      .catch((e: unknown) => {
         if (!request.signal.aborted) setError(e instanceof Error ? e.message : '查询失败')
       })
     return () => request.abort()

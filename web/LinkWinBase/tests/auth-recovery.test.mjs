@@ -10,7 +10,10 @@ const server = await createServer({
   configFile: false,
   optimizeDeps: { noDiscovery: true, include: [] },
   server: { middlewareMode: true, hmr: false, ws: false },
-  resolve: { alias: { '@': path.resolve('src') } }
+  resolve: {
+    alias: { '@': path.resolve('src'), '@shared': path.resolve('../shared') },
+    dedupe: ['react']
+  }
 })
 const recovery = await server.ssrLoadModule('/src/auth/recovery.ts')
 const sessions = await server.ssrLoadModule('/src/auth/session.ts')
@@ -62,6 +65,8 @@ const { sso } = await server.ssrLoadModule('/src/sso.ts')
 sso.token = async () => sessions.captureRequestSession().record?.token
 axios.defaults.adapter = originalAdapter
 const redirects = await server.ssrLoadModule('/src/auth/loginRedirect.ts')
+const { prepareLoginDestination } = await server.ssrLoadModule('/src/pages/Login/redirect.ts')
+const { businessPages } = await server.ssrLoadModule('/src/businessPages.ts')
 
 const auth = await server.ssrLoadModule('/src/api/auth.ts')
 await sessions.initializeSession()
@@ -79,10 +84,39 @@ after(async () => {
   await server.close()
 })
 
-const exists = (pathname) => ['/auth/users', '/unit/employees'].includes(pathname)
+const exists = (pathname) => businessPages.some((page) => page.path === pathname)
 const destination = (record, userName = 'alice') =>
   recovery.resolveLoginDestination({ kind: 'record', record }, userName, exists)
 const home = { target: '/home', unavailable: false }
+
+test('所有独立业务页面在直接访问和同账号重新登录后均可恢复完整地址', async (t) => {
+  t.after(() => recovery.loginRecovery.clear())
+  assert.ok(businessPages.some((page) => page.path === '/auth/users'))
+  for (const page of businessPages) {
+    const target = `${page.path}?keyword=a%20b&page=3#row-7`
+    for (const record of [
+      { reason: 'direct', target },
+      { reason: 'expired', target, userName: 'alice' }
+    ]) {
+      recovery.loginRecovery.save(record)
+      assert.deepEqual(await prepareLoginDestination('alice', () => true), {
+        target,
+        unavailable: false
+      })
+    }
+  }
+})
+
+test('独立页面的恢复地址仍需校验原账号和站内路径', async (t) => {
+  t.after(() => recovery.loginRecovery.clear())
+  recovery.loginRecovery.save({ reason: 'expired', target: '/auth/users', userName: 'alice' })
+  assert.deepEqual(await prepareLoginDestination('bob', () => true), home)
+  recovery.loginRecovery.save({ reason: 'direct', target: '//example.com/auth/users' })
+  assert.deepEqual(await prepareLoginDestination('alice', () => true), {
+    ...home,
+    unavailable: true
+  })
+})
 
 test('恢复完整站内地址；根路径映射首页且保留参数及锚点', () => {
   const target = '/auth/users?keyword=a%20b&page=3#row-7'

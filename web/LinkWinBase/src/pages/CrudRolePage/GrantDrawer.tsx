@@ -27,7 +27,7 @@ export default function GrantDrawer({ role, onClose }: { role: CrudRoleDto; onCl
         setChecked(new Set(result.selected))
         setMembers(result.members)
       })
-      .catch((e) => {
+      .catch((e: unknown) => {
         if (!controller.signal.aborted) setError(e instanceof Error ? e.message : '加载失败')
       })
     return () => controller.abort()

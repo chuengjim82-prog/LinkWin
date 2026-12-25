@@ -90,7 +90,7 @@ export default function GrantDrawer({ role, onClose }: { role: DataRoleDto; onCl
       .then((result) => {
         if (!controller.signal.aborted) setData(result)
       })
-      .catch((e) => {
+      .catch((e: unknown) => {
         if (!controller.signal.aborted) setError(errorText(e))
       })
     return () => controller.abort()

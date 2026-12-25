@@ -41,21 +41,17 @@ async function seedRemembered(page, value = rememberedAccount) {
 }
 
 async function mockSuccessfulLogin(page, userName = 'login-review') {
+  const data = { expiresIn: 900, userName, nickName: '界面验收', token: `mock-token-${userName}` }
   await page.route('**/api/auth/logout', (route) =>
     route.fulfill({ json: { code: 0, data: null } })
   )
   await page.route('**/api/auth/login', (route) =>
-    route.fulfill({
-      json: {
-        code: 0,
-        message: 'ok',
-        data: { expiresIn: 900, userName, nickName: '界面验收', token: `mock-token-${userName}` }
-      }
-    })
+    route.fulfill({ json: { code: 0, message: 'ok', data } })
   )
   await page.route('**/api/auth/menus*', (route) =>
     route.fulfill({ json: { code: 0, message: 'ok', data: [] } })
   )
+  return data
 }
 
 async function logout(page) {
@@ -384,20 +380,32 @@ test('会话过期保留账号密码，手动重登恢复业务页面的查询�
     route.fulfill({ json: { code: 0, message: 'ok', data: { total: 0, items: [] } } })
   )
   await seedRemembered(page)
-  await mockSuccessfulLogin(page)
+  const session = await mockSuccessfulLogin(page, rememberedAccount.userName)
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page).toHaveURL(/#\/home$/)
   await page.goto(`/#${target}`)
   await expect(page.getByRole('region', { name: '用户管理', exact: true })).toBeVisible()
+  // 刷新时先恢复同一账号，确保接下来的菜单 401 触发会话过期分支。
+  await page.route(
+    '**/api/auth/refresh',
+    (route) => route.fulfill({ json: { code: 0, data: session } }),
+    { times: 1 }
+  )
   await page.route('**/api/auth/menus*', (route) =>
     route.fulfill({ status: 401, json: { code: 401, message: '模拟：会话已过期', data: null } })
   )
-  await page.reload()
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.status() === 401 && new URL(response.url()).pathname.endsWith('/api/auth/menus')
+    ),
+    page.reload()
+  ])
   await expect(page).toHaveURL(/#\/login$/)
   await expect(page.getByLabel('用户名', { exact: true })).toHaveValue(rememberedAccount.userName)
   await expect(page.getByLabel('密码', { exact: true })).toHaveValue(rememberedAccount.password)
   await expect(page.getByRole('checkbox', { name: '记住密码', exact: true })).toBeChecked()
-  await mockSuccessfulLogin(page)
+  await mockSuccessfulLogin(page, rememberedAccount.userName)
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect.poll(() => new URL(page.url()).hash).toBe(`#${target}`)
   await expect(page.getByRole('region', { name: '用户管理', exact: true })).toBeVisible()
@@ -557,4 +565,28 @@ test('其他标签页先完成登录，旧登录响应不能覆盖新账号的�
   await expect(page.getByLabel('用户名', { exact: true })).toHaveValue('new-user')
   await expect(page.getByLabel('密码', { exact: true })).toHaveValue('Mock-new-password-only!')
   await other.close()
+})
+
+test('未登录直接访问旧版 CRUD 页面，登录后恢复查询参数和锚点', async ({ page }) => {
+  const target = '/auth/apps-infos?keyword=a%20b&page=2#row-3'
+  await mockSuccessfulLogin(page)
+  await page.route('**/api/auth/apps-infos?*', (route) =>
+    route.fulfill({ json: { code: 0, data: { total: 0, items: [] } } })
+  )
+  await page.goto(`/#${target}`)
+  await expect(page).toHaveURL(/#\/login$/)
+  await fillLogin(page)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect.poll(() => new URL(page.url()).hash).toBe(`#${target}`)
+  await expect(page.getByRole('region', { name: '应用管理', exact: true })).toBeVisible()
+})
+
+test('未注册的业务子路径不能借用独立页面的回跳地址', async ({ page }) => {
+  await mockSuccessfulLogin(page)
+  await page.goto('/#/auth/users/missing?next=/auth/users')
+  await expect(page).toHaveURL(/#\/login$/)
+  await fillLogin(page)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page).toHaveURL(/#\/home$/)
+  await expect(page.getByText('原页面不可用，已返回首页', { exact: true })).toBeVisible()
 })

@@ -117,7 +117,7 @@ test('品牌、主题、首页及导航在深浅模式和窄屏下保持一致',
     await page.getByRole('button', { name: '展开菜单' }).click()
     await page.getByRole('menuitem', { name: '用户', exact: true }).click()
   }
-  await expect(page).toHaveTitle('用户 · 管理工作台')
+  await expect(page).toHaveTitle('用户管理 · 管理工作台')
   await page.goto('/#/missing-page')
   await expect(page.getByText('未找到页面', { exact: true })).toBeVisible()
   await expect(page).toHaveTitle('未找到页面 · 管理工作台')
