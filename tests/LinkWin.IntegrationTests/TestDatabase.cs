@@ -33,7 +33,10 @@ public sealed class TestUser : ICurrentUser, ICurrentOperator
 public sealed class TestDatabase : IAsyncLifetime
 {
     // Never load an API configuration or accept a database name from the environment.
-    private const string Local = "Server=.;Integrated Security=true;TrustServerCertificate=true;Pooling=false;Connect Timeout=5;";
+    private static readonly string Local =
+        (Environment.GetEnvironmentVariable("LINKWIN_TEST_LOCALDB") == "1"
+            ? @"Server=(localdb)\MSSQLLocalDB;"
+            : "Server=.;") + "Integrated Security=true;TrustServerCertificate=true;Pooling=false;Connect Timeout=15;";
     private readonly string name = "LinkWinTests_" + Guid.NewGuid().ToString("N");
     private bool created;
     private string Connection => Local + "Database=" + name;

@@ -8,7 +8,7 @@ namespace LinkWin.Api.Base.Controllers.Auth;
 
 [ApiController]
 [Route("api/auth/users")]
-[Authorize]
+[Authorize(Policy = "AccountAdmin")]
 public partial class UsersController : ControllerBase
 {
     private readonly IUserService _svc;

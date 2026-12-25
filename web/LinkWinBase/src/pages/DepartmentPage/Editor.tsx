@@ -1,3 +1,5 @@
+import useLanguage from '@shared/i18n/useLanguage'
+import { Link } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import {
   Button,
@@ -40,6 +42,9 @@ import styles from './index.module.css'
 const required = [{ required: true }]
 const search = { optionFilterProp: 'label' }
 function DepartmentFields({ data, row }: { data: Directory; row: Department | undefined }) {
+  const {
+    reference: { text }
+  } = useLanguage()
   const excluded = descendants(data.departments, row?.id ?? -1)
   const parents = data.departments
     .filter((d) => !excluded.has(d.id))
@@ -49,40 +54,35 @@ function DepartmentFields({ data, row }: { data: Directory; row: Department | un
   )
   return (
     <>
-      <Form.Item name="parentId" label="上级部门">
-        <Select showSearch={search} options={[{ value: 0, label: '顶级节点' }, ...parents]} />
-      </Form.Item>
-      <div className={styles.grid}>
-        <Form.Item name="deptCode" label="部门编码" rules={required}>
-          <Input maxLength={50} />
-        </Form.Item>
-        <Form.Item name="deptType" label="部门类型" rules={required}>
-          <Select options={options(levels)} />
-        </Form.Item>
-      </div>
-      <MultiLangInput name="names" label="部门名称" maxLength={200} />
-      <Form.Item name="companyId" label="法人公司">
+      <Form.Item name="parentId" label={text('Department.Parent')}>
         <Select
           showSearch={search}
-          allowClear
-          placeholder="沿用上级法人公司"
-          options={data.companies}
+          options={[{ value: 0, label: text('Department.Root') }, ...parents]}
         />
       </Form.Item>
-      <Form.Item name="directorId" label="部门负责人">
+      <div className={styles.grid}>
+        <Form.Item name="deptCode" label={text('Department.Code')} rules={required}>
+          <Input maxLength={50} />
+        </Form.Item>
+        <Form.Item name="deptType" label={text('Department.Type')} rules={required}>
+          <Select options={options(levels(text))} />
+        </Form.Item>
+      </div>
+      <MultiLangInput name="names" label={text('Department.Name')} maxLength={200} />
+      <Form.Item name="directorId" label={text('Department.Director')}>
         <Select
           showSearch={search}
           options={[
-            { value: 0, label: '暂未指定' },
+            { value: 0, label: text('Department.NoDirector') },
             ...directors.map((e) => ({ value: e.id, label: e.empName + ' · ' + e.empCode }))
           ]}
         />
       </Form.Item>
       <div className={styles.grid}>
-        <Form.Item name="sortIndex" label="排序">
+        <Form.Item name="sortIndex" label={text('Department.Sort')}>
           <InputNumber precision={0} />
         </Form.Item>
-        <Form.Item name="isActived" label="启用" valuePropName="checked">
+        <Form.Item name="isActived" label={text('Department.Enabled')} valuePropName="checked">
           <Switch />
         </Form.Item>
       </div>
@@ -91,6 +91,12 @@ function DepartmentFields({ data, row }: { data: Directory; row: Department | un
 }
 
 function EmployeeFields({ data, row }: { data: Directory; row: Employee | undefined }) {
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
+  const status = Form.useWatch<number>('empStatus')
+  const account = Form.useWatch<number>('authUserId')
   const bound = new Set(data.employees.filter((e) => e.id !== row?.id).map((e) => e.authUserId))
   const depts = data.departments.map((d) => ({
     value: d.id,
@@ -99,66 +105,90 @@ function EmployeeFields({ data, row }: { data: Directory; row: Employee | undefi
   }))
   return (
     <>
-      <FormSection title="基本信息" defaultOpen>
+      <FormSection title={text('Employee.Basic')} defaultOpen>
+        <Form.Item name="companyId" label={text('Employee.Company')}>
+          <Select
+            showSearch={search}
+            options={[{ value: 0, label: text('Employee.NoCompany') }, ...data.companies]}
+          />
+        </Form.Item>
         <div className={styles.grid}>
-          <Form.Item name="empCode" label="员工编号" rules={required}>
+          <Form.Item name="empCode" label={text('Employee.Code')} rules={required}>
             <Input maxLength={50} />
           </Form.Item>
-          <Form.Item name="empName" label="员工姓名" rules={required}>
+          <Form.Item name="empName" label={text('Employee.Name')} rules={required}>
             <Input maxLength={100} />
           </Form.Item>
-          <Form.Item name="nameEn" label="英文姓名">
+          <Form.Item name="nameEn" label={text('Employee.EnglishName')}>
             <Input maxLength={100} />
           </Form.Item>
-          <Form.Item name="empStatus" label="员工状态" rules={required}>
-            <Select options={options(statuses)} />
+          <Form.Item name="empStatus" label={text('Employee.Status')} rules={required}>
+            <Select options={options(statuses(text))} />
           </Form.Item>
-          <Form.Item name="phone" label="联系电话">
+          <Form.Item name="phone" label={text('Employee.Contact')}>
             <Input maxLength={100} />
           </Form.Item>
-          <Form.Item name="email" label="电子邮箱" rules={[{ type: 'email' }]}>
+          <Form.Item
+            name="email"
+            label={text('Employee.Email')}
+            rules={[{ type: 'email', message: text('Employee.InvalidEmail') }]}
+          >
             <Input maxLength={100} />
           </Form.Item>
-          <Form.Item name="entryDate" label="入职日期">
+          <Form.Item name="entryDate" label={text('Employee.Start')}>
             <Input type="date" />
           </Form.Item>
-          <Form.Item name="leaveDate" label="离职日期">
+          <Form.Item name="leaveDate" label={text('Employee.End')}>
             <Input type="date" />
           </Form.Item>
         </div>
       </FormSection>
-      <FormSection title="系统账号" defaultOpen>
-        <Form.Item name="authUserId" label="关联用户">
+      <FormSection title={text('Employee.Account')} defaultOpen>
+        <Form.Item name="authUserId" label={text('Employee.User')}>
           <Select
             showSearch={search}
             options={[
-              { value: 0, label: '未关联' },
+              { value: 0, label: text('Employee.Unlinked') },
               ...data.users.filter((u) => !bound.has(u.value))
             ]}
           />
         </Form.Item>
+        {row && !row.authUserId && (
+          <Link to={'/auth/users?employee=' + row.id}>{text('Employee.CreateUser')}</Link>
+        )}
+        {row?.authUserId && status === 3 && account === row.authUserId ? (
+          <Form.Item name="disableAccount" valuePropName="checked" preserve={false}>
+            <Checkbox>{text('Employee.DisableUser')}</Checkbox>
+          </Form.Item>
+        ) : null}
       </FormSection>
-      <FormSection title="任职信息" defaultOpen>
+      <FormSection title={text('Employee.Assignments')} defaultOpen>
         <Form.List name="assignments">
           {(fields, { add, remove }) => (
             <>
               {fields.map(({ key, name }) => (
                 <section className={styles.link} key={key}>
                   <div className={styles.heading}>
-                    任职 {name + 1}
+                    {text('Employee.Assignment', { number: name + 1 })}
                     <Popconfirm
-                      title="移除此任职？调岗时建议保留原记录并填写结束日期。"
+                      okText={ui('Button.Confirm')}
+                      cancelText={ui('Button.Cancel')}
+                      title={text('Employee.RemoveConfirm')}
                       onConfirm={() => remove(name)}
                     >
                       <Button size="small" danger type="text">
-                        移出
+                        {text('Employee.Remove')}
                       </Button>
                     </Popconfirm>
                   </div>
                   <Form.Item hidden name={[name, 'id']}>
                     <InputNumber />
                   </Form.Item>
-                  <Form.Item name={[name, 'deptId']} label="所属部门" rules={required}>
+                  <Form.Item
+                    name={[name, 'deptId']}
+                    label={text('Employee.Department')}
+                    rules={required}
+                  >
                     <Select
                       showSearch={search}
                       disabled={!!row?.assignments[key]?.id}
@@ -166,26 +196,30 @@ function EmployeeFields({ data, row }: { data: Directory; row: Employee | undefi
                     />
                   </Form.Item>
                   <div className={styles.grid}>
-                    <Form.Item name={[name, 'empType']} label="任职类型" rules={required}>
-                      <Select options={options(empTypes)} />
+                    <Form.Item
+                      name={[name, 'empType']}
+                      label={text('Employee.Type')}
+                      rules={required}
+                    >
+                      <Select options={options(empTypes(text))} />
                     </Form.Item>
-                    <Form.Item name={[name, 'sortIndex']} label="排序">
+                    <Form.Item name={[name, 'sortIndex']} label={text('Department.Sort')}>
                       <InputNumber precision={0} />
                     </Form.Item>
-                    <Form.Item name={[name, 'begDate']} label="开始日期">
+                    <Form.Item name={[name, 'begDate']} label={ui('Form.StartDate')}>
                       <Input type="date" />
                     </Form.Item>
-                    <Form.Item name={[name, 'endDate']} label="结束日期">
+                    <Form.Item name={[name, 'endDate']} label={ui('Form.EndDate')}>
                       <Input type="date" />
                     </Form.Item>
                     <Form.Item name={[name, 'isPrimary']} valuePropName="checked">
-                      <Checkbox>主部门</Checkbox>
+                      <Checkbox>{text('Employee.Primary')}</Checkbox>
                     </Form.Item>
                     <Form.Item name={[name, 'isActived']} valuePropName="checked">
-                      <Checkbox>启用任职</Checkbox>
+                      <Checkbox>{text('Employee.Enable')}</Checkbox>
                     </Form.Item>
                   </div>
-                  <Form.Item name={[name, 'remark']} label="任职备注">
+                  <Form.Item name={[name, 'remark']} label={text('Employee.Note')}>
                     <Input maxLength={255} />
                   </Form.Item>
                 </section>
@@ -195,7 +229,7 @@ function EmployeeFields({ data, row }: { data: Directory; row: Employee | undefi
                 block
                 onClick={() => add({ ...assignment(0, fields.length === 0), deptId: undefined })}
               >
-                ＋ 添加任职
+                {text('Employee.Add')}
               </Button>
             </>
           )}
@@ -212,6 +246,10 @@ type Props = {
   onSaved: (id: number, keep: boolean) => void
 }
 export default function Editor({ target, data, onClose, onSaved }: Props) {
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
   const [saving, setSaving] = useState(false)
   const [keep, setKeep] = useState(false)
   const [form] = Form.useForm<DepartmentInput | EmployeeInput>()
@@ -226,11 +264,19 @@ export default function Editor({ target, data, onClose, onSaved }: Props) {
         directorId: 0
       })
     : employeeForm(target.row, target.addTo)
-  const title = (target.row ? '编辑' : '新增') + (dept ? '部门' : '员工')
+  const title = dept
+    ? text(target.row ? 'Department.Edit' : 'Department.Create')
+    : text(target.row ? 'Employee.Edit' : 'Employee.Create')
   const cancel = () => {
     if (lock.current) return
     if (!form.isFieldsTouched()) return onClose()
-    Modal.confirm({ centered: true, title: '放弃未保存的修改？', onOk: onClose })
+    Modal.confirm({
+      okText: ui('Button.Confirm'),
+      cancelText: ui('Button.Cancel'),
+      centered: true,
+      title: text('Department.Discard'),
+      onOk: onClose
+    })
   }
   async function save(values: DepartmentInput | EmployeeInput) {
     if (lock.current) return
@@ -242,7 +288,7 @@ export default function Editor({ target, data, onClose, onSaved }: Props) {
           ? departmentPayload(values, dept ? target.row : undefined)
           : employeePayload(values, dept ? undefined : target.row)
       const id = await saveRecord(target.row?.id ?? 0, payload)
-      message.success('已保存')
+      message.success(ui('Message.SavedShort'))
       if (keep) form.resetFields()
       onSaved(id, keep)
     } catch {
@@ -267,6 +313,7 @@ export default function Editor({ target, data, onClose, onSaved }: Props) {
       <Form
         form={form}
         layout="vertical"
+        validateMessages={{ required: ui('Form.Fill', { name: '${label}' }) }}
         id="org-editor"
         initialValues={initial}
         onFinish={(values) => void save(values)}
@@ -278,7 +325,7 @@ export default function Editor({ target, data, onClose, onSaved }: Props) {
         ) : (
           <EmployeeFields data={data} row={target.row} />
         )}
-        <Form.Item name="remark" label="备注">
+        <Form.Item name="remark" label={text('Department.Remark')}>
           <Input.TextArea maxLength={255} rows={2} />
         </Form.Item>
       </Form>

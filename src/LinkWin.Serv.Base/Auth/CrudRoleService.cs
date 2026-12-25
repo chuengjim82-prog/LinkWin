@@ -1,48 +1,27 @@
-using LinkWin.Repository;
+using LinkWin.Service.Localization;
 using LinkWin.Ent.Base.Auth;
 using LinkWin.Repo.Base.Auth;
 using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Base.Auth;
+using LinkWin.Core.Localization;
 using Mapster;
 
 namespace LinkWin.Serv.Base.Auth;
 
-public partial class CrudRoleService : ICrudRoleService
+public partial class CrudRoleService(ICrudRoleRepository repo, ILangTextService texts) : ICrudRoleService
 {
-    private readonly ICrudRoleRepository _repo;
-
-    public CrudRoleService(ICrudRoleRepository repo)
-    {
-        _repo = repo;
-    }
+    private Task<List<CrudRoleDto>> ResolveAsync(List<CrudRole> rows, CancellationToken ct)
+        => DataNames.ResolveAsync(texts, rows.Adapt<List<CrudRoleDto>>(), ct, item => item.RoleCode);
 
     public async Task<CrudRoleDto?> GetAsync(int id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id, ct);
-        return e == null ? null : e.Adapt<CrudRoleDto>();
+        var row = await repo.GetAsync(id, ct);
+        return row == null ? null : (await ResolveAsync([row], ct))[0];
     }
 
     public async Task<PagedResult<CrudRoleDto>> PageAsync(CrudRoleQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.All, ct);
-        return new PagedResult<CrudRoleDto>
-        {
-            Total = total,
-            Items = items.Adapt<List<CrudRoleDto>>()
-        };
+        var (total, rows) = await repo.PageAsync(q.Page, q.Size, q.Keyword, q.All, ct);
+        return new() { Total = total, Items = await ResolveAsync(rows, ct) };
     }
-
-    public Task<int> CreateAsync(CrudRoleCreateDto dto)
-        => _repo.InsertAsync(dto.Adapt<CrudRole>());
-
-    public async Task UpdateAsync(int id, CrudRoleUpdateDto dto)
-    {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
-        var before = AuditChanges.CaptureBefore(e);
-        dto.Adapt(e);
-        e.Id = id;
-        await _repo.UpdateAsync(e, before);
-    }
-
-    public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);
 }

@@ -23,6 +23,9 @@
 .toolbar > div:first-child {
   margin-inline-end: auto;
 }
+.presets {
+  flex-wrap: wrap;
+}
 .presets,
 .dates {
   display: flex;
@@ -78,6 +81,7 @@
   margin: 0 12px;
 }
 .cards span {
+  overflow-wrap: anywhere;
   color: var(--app-text-secondary);
   font-size: 13px;
 }

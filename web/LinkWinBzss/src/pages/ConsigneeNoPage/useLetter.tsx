@@ -2,6 +2,7 @@ import useFileError from '@/i18n/useFileError'
 import { useState } from 'react'
 import { Button, Modal, Popconfirm, message } from 'antd'
 import { DeleteOutlined, UploadOutlined } from '@ant-design/icons'
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import { api, ApiError } from '@/api'
 import { readSession } from '@/session'
@@ -38,6 +39,7 @@ function downloadBlob(blob: Blob, name: string) {
 }
 
 export function useLetter(syncPage: () => void) {
+  const canEdit = useFunctionAccess()('edit')
   const {
     ui,
     reference: { text }
@@ -147,7 +149,7 @@ export function useLetter(syncPage: () => void) {
     const stored = row.formFileId != null && row.formFileId > 0
     return (
       <div className={styles.fileRow} onClick={(event) => event.stopPropagation()}>
-        {stored && (
+        {stored && canEdit && (
           <Popconfirm
             title={text('ConsigneeNo.ConfirmDeleteLetter')}
             onConfirm={() => void removeLetter(row)}
@@ -165,15 +167,17 @@ export function useLetter(syncPage: () => void) {
             />
           </Popconfirm>
         )}
-        <Button
-          type="link"
-          size="small"
-          className={styles.fileAction}
-          icon={<UploadOutlined />}
-          title={text(stored ? 'ConsigneeNo.ReplaceLetter' : 'ConsigneeNo.UploadLetter')}
-          aria-label={text(stored ? 'ConsigneeNo.ReplaceLetter' : 'ConsigneeNo.UploadLetter')}
-          onClick={() => setLetter(row)}
-        />
+        {canEdit && (
+          <Button
+            type="link"
+            size="small"
+            className={styles.fileAction}
+            icon={<UploadOutlined />}
+            title={text(stored ? 'ConsigneeNo.ReplaceLetter' : 'ConsigneeNo.UploadLetter')}
+            aria-label={text(stored ? 'ConsigneeNo.ReplaceLetter' : 'ConsigneeNo.UploadLetter')}
+            onClick={() => setLetter(row)}
+          />
+        )}
         {stored ? (
           <Button
             type="link"
@@ -186,14 +190,16 @@ export function useLetter(syncPage: () => void) {
             <bdi>{row.fileNameO || text('ConsigneeNo.Letter')}</bdi>
           </Button>
         ) : (
-          <Button
-            type="link"
-            size="small"
-            className={styles.fileName}
-            onClick={() => setLetter(row)}
-          >
-            {ui('Button.Upload')}
-          </Button>
+          canEdit && (
+            <Button
+              type="link"
+              size="small"
+              className={styles.fileName}
+              onClick={() => setLetter(row)}
+            >
+              {ui('Button.Upload')}
+            </Button>
+          )
         )}
       </div>
     )

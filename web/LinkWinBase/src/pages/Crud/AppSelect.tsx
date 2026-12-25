@@ -1,14 +1,17 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { appsInfoApi } from '@/api/entities'
 import RemoteEntitySelect, { type EntitySelectProps } from '@/components/RemoteEntitySelect'
 import { appLabel, type AppOption } from '@/components/appsUser'
 
 export default function AppSelect(props: EntitySelectProps) {
+  const { reference } = useLanguage()
   return (
     <RemoteEntitySelect<AppOption>
       {...props}
       api={appsInfoApi}
-      entityName="应用"
-      placeholder="请选择应用，可搜索名称或编号"
+      application
+      entityName={reference.text('AppsMenu.appsId')}
+      placeholder={reference.text('AppsMenu.SelectApp')}
       getLabel={appLabel}
     />
   )

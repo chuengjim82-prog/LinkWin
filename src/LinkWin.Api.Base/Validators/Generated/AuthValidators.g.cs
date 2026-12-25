@@ -75,8 +75,11 @@ public sealed class CrudInfoCreateDtoValidator : AbstractValidator<CrudInfoCreat
 {
     public CrudInfoCreateDtoValidator()
     {
-        RuleFor(x => x.CrudName).MaximumLength(50);
-        RuleFor(x => x.CrudCode).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.AppsId).GreaterThan(0);
+        RuleFor(x => x.Names).NotNull();
+        RuleForEach(x => x.Names).Must(pair => pair.Value is null || pair.Value.Length <= 200)
+            .WithMessage("功能名称不能超过200个字符");
+        RuleFor(x => x.CrudCode).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
@@ -85,8 +88,11 @@ public sealed class CrudInfoUpdateDtoValidator : AbstractValidator<CrudInfoUpdat
 {
     public CrudInfoUpdateDtoValidator()
     {
-        RuleFor(x => x.CrudName).MaximumLength(50);
-        RuleFor(x => x.CrudCode).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.AppsId).GreaterThan(0);
+        RuleFor(x => x.Names).NotNull();
+        RuleForEach(x => x.Names).Must(pair => pair.Value is null || pair.Value.Length <= 200)
+            .WithMessage("功能名称不能超过200个字符");
+        RuleFor(x => x.CrudCode).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
@@ -96,7 +102,9 @@ public sealed class CrudItemCreateDtoValidator : AbstractValidator<CrudItemCreat
     public CrudItemCreateDtoValidator()
     {
         RuleFor(x => x.Method).NotEmpty().MaximumLength(50);
-        RuleFor(x => x.ApiPath).MaximumLength(50);
+        RuleFor(x => x.CrudInfoId).GreaterThan(0);
+        RuleFor(x => x.Action).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.ApiPath).NotEmpty().MaximumLength(255);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
@@ -106,7 +114,9 @@ public sealed class CrudItemUpdateDtoValidator : AbstractValidator<CrudItemUpdat
     public CrudItemUpdateDtoValidator()
     {
         RuleFor(x => x.Method).NotEmpty().MaximumLength(50);
-        RuleFor(x => x.ApiPath).MaximumLength(50);
+        RuleFor(x => x.CrudInfoId).GreaterThan(0);
+        RuleFor(x => x.Action).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.ApiPath).NotEmpty().MaximumLength(255);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
@@ -115,8 +125,9 @@ public sealed class CrudRoleCreateDtoValidator : AbstractValidator<CrudRoleCreat
 {
     public CrudRoleCreateDtoValidator()
     {
-        RuleFor(x => x.RoleCode).MaximumLength(50);
-        RuleFor(x => x.RoleName).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.RoleCode).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.Names).NotNull();
+        RuleFor(x => x.AppsId).GreaterThan(0);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
@@ -125,8 +136,9 @@ public sealed class CrudRoleUpdateDtoValidator : AbstractValidator<CrudRoleUpdat
 {
     public CrudRoleUpdateDtoValidator()
     {
-        RuleFor(x => x.RoleCode).MaximumLength(50);
-        RuleFor(x => x.RoleName).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.RoleCode).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.Names).NotNull();
+        RuleFor(x => x.AppsId).GreaterThan(0);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }

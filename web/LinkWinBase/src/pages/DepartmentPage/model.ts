@@ -1,3 +1,4 @@
+import type { referenceTexts } from '@shared/i18n/reference'
 import type {
   Department,
   Assignment,
@@ -8,9 +9,29 @@ import type {
 export type Target =
   | { kind: 'department'; row?: Department; parent: number }
   | { kind: 'employee'; row?: Employee; addTo: number }
-export const levels = ['集团', '区域', '公司', '分公司', '办事处', '事业部', '部门', '小组']
-export const statuses = ['在职', '停职', '离职', '待入职']
-export const empTypes = ['正式任职', '兼职', '临时借调']
+export type OrgText = ReturnType<typeof referenceTexts>['text']
+// 数组顺序与数据库从 1 开始的枚举值一致。
+export const levels = (text: OrgText) => [
+  text('Department.Group'),
+  text('Department.Region'),
+  text('Department.Company'),
+  text('Department.Branch'),
+  text('Department.Office'),
+  text('Department.Division'),
+  text('Department.Unit'),
+  text('Department.Team')
+]
+export const statuses = (text: OrgText) => [
+  text('Employee.Active'),
+  text('Employee.Suspended'),
+  text('Employee.Left'),
+  text('Employee.Pending')
+]
+export const empTypes = (text: OrgText) => [
+  text('Employee.Regular'),
+  text('Employee.PartTime'),
+  text('Employee.Secondment')
+]
 export const options = (values: string[]) => values.map((label, i) => ({ label, value: i + 1 }))
 export function descendants(rows: Department[], id: number) {
   const found = new Set([id])
@@ -63,6 +84,7 @@ export function employeeForm(row: Employee | undefined, addTo: number): Employee
     phone: row?.phone ?? '',
     email: row?.email ?? '',
     authUserId: row?.authUserId ?? 0,
+    companyId: row?.companyId ?? 0,
     empStatus: row?.empStatus ?? 1,
     entryDate: date(row?.entryDate ?? null),
     leaveDate: date(row?.leaveDate ?? null),
@@ -75,6 +97,7 @@ export function employeePayload(value: EmployeeInput, row?: Employee): EmployeeI
     ...value,
     ...(row ? { version: row.version } : {}),
     authUserId: value.authUserId ?? 0,
+    companyId: value.companyId ?? 0,
     entryDate: date(value.entryDate),
     leaveDate: date(value.leaveDate),
     assignments: value.assignments.map((a) => ({
@@ -89,7 +112,6 @@ export function departmentPayload(value: DepartmentInput, row?: Department): Dep
     ...value,
     ...(row ? { version: row.version } : {}),
     parentId: value.parentId ?? 0,
-    companyId: value.companyId || null,
     directorId: value.directorId ?? 0,
     names: { ...row?.names, ...value.names }
   }

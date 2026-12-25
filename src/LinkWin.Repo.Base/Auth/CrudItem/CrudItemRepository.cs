@@ -13,9 +13,9 @@ public partial class CrudItemRepository : RepositoryBase<CrudItem, int>, ICrudIt
         : base(fsql, currentUser) { }
 
     public Task<CrudItem?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<int> InsertAsync(CrudItem entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(CrudItem entity, CrudItem? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
+    public Task<int> InsertAsync(CrudItem entity) => FunctionWrites.Save(Fsql, Current, entity);
+    public Task<int> UpdateAsync(CrudItem entity, CrudItem? before = null) => FunctionWrites.Save(Fsql, Current, entity);
+    public Task<int> SoftDeleteAsync(int id) => FunctionWrites.Save(Fsql, Current, new CrudItem { Id = id }, true);
 
     public async Task<(long total, List<CrudItem> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
     {

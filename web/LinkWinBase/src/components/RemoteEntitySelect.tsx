@@ -17,6 +17,7 @@ export type EntitySelectProps = Pick<
 
 type RemoteEntitySelectProps<T> = EntitySelectProps & {
   api: EntityReader<T>
+  application?: boolean
   entityName: string
   placeholder: string
   getLabel: (item: T) => string
@@ -57,6 +58,7 @@ const PAGE_SIZE = 20
 // 部门与用户等远程选择器共用分页、搜索和失效绑定处理，各自提供接口及展示文案。
 export default function RemoteEntitySelect<T extends { id: number }>({
   api,
+  application,
   entityName,
   placeholder,
   getLabel,
@@ -67,7 +69,7 @@ export default function RemoteEntitySelect<T extends { id: number }>({
   ref,
   ...props
 }: RemoteEntitySelectProps<T>) {
-  const { ui } = useLanguage()
+  const { ui, reference } = useLanguage()
   const [open, setOpen] = useState(false)
   const [searchValue, setSearchValue] = useState('')
   const [query, setQuery] = useState<Query>({ keyword: '', page: 1, retry: 0 })
@@ -214,7 +216,7 @@ export default function RemoteEntitySelect<T extends { id: number }>({
   const detail = selection?.request === detailRequest ? selection : undefined
   const selectedItem = items.find((item) => item.id === value) ?? cachedItem ?? detail?.item
   const selectionStatus = selectedItem ? 'ready' : (detail?.status ?? 'loading')
-  const fallbackLabel = `${entityName} #${value}（${selectionStatus === 'missing' ? `${entityName}不存在或已删除` : selectionStatus === 'error' ? '名称加载失败' : ui('Message.LoadingShort')}）`
+  const fallbackLabel = `${entityName} #${value}（${selectionStatus === 'missing' ? (application ? reference.text('AppsMenu.Missing') : `${entityName}不存在或已删除`) : selectionStatus === 'error' ? (application ? reference.text('AppsMenu.NameFailed') : '名称加载失败') : ui('Message.LoadingShort')}）`
   const options = items.map((item) => ({ value: item.id, label: getLabel(item) }))
 
   return (
@@ -238,7 +240,13 @@ export default function RemoteEntitySelect<T extends { id: number }>({
           loading ? (
             <Spin size="small" />
           ) : failed ? (
-            `${entityName}加载失败`
+            application ? (
+              reference.text('AppsMenu.AppFailed')
+            ) : (
+              `${entityName}加载失败`
+            )
+          ) : application ? (
+            reference.text('AppsMenu.AppEmpty')
           ) : (
             `未找到匹配的${entityName}`
           )
@@ -268,12 +276,17 @@ export default function RemoteEntitySelect<T extends { id: number }>({
               onMouseDown={(event) => event.preventDefault()}
             >
               {loading ? (
-                `正在加载${entityName}…`
+                application ? (
+                  reference.text('AppsMenu.AppLoading')
+                ) : (
+                  `正在加载${entityName}…`
+                )
               ) : failed ? (
                 <>
                   <span role="alert">
-                    {entityName}
-                    {ui('Message.LoadFailed')}
+                    {application
+                      ? reference.text('AppsMenu.AppFailed')
+                      : entityName + ui('Message.LoadFailed')}
                   </span>
                   <Button
                     type="link"
@@ -289,10 +302,16 @@ export default function RemoteEntitySelect<T extends { id: number }>({
                 </>
               ) : loadedPage * PAGE_SIZE < total ? (
                 <Button type="link" size="small" disabled={!active || disabled} onClick={loadMore}>
-                  加载更多{entityName}
+                  {application ? reference.text('AppsMenu.AppMore') : `加载更多${entityName}`}
                 </Button>
               ) : items.length ? (
-                `已加载全部 ${total} 个${entityName}`
+                application ? (
+                  reference.text('AppsMenu.AppCount', { count: total })
+                ) : (
+                  `已加载全部 ${total} 个${entityName}`
+                )
+              ) : application ? (
+                reference.text('AppsMenu.AppEmpty')
               ) : (
                 '无匹配结果'
               )}
@@ -302,7 +321,9 @@ export default function RemoteEntitySelect<T extends { id: number }>({
       />
       {value != null && selectionStatus === 'error' ? (
         <div className={styles.feedback} role="alert">
-          当前{entityName}名称加载失败，已保留原值。
+          {application
+            ? reference.text('AppsMenu.AppRetained')
+            : `当前${entityName}名称加载失败，已保留原值。`}
           <Button
             type="link"
             size="small"
@@ -311,12 +332,14 @@ export default function RemoteEntitySelect<T extends { id: number }>({
               if (enabled.current) setDetailRetry((current) => current + 1)
             }}
           >
-            重试名称加载
+            {application ? reference.text('AppsMenu.RetryName') : `重试名称加载`}
           </Button>
         </div>
       ) : value != null && selectionStatus === 'missing' ? (
         <div className={styles.feedback} role="status">
-          {entityName}不存在或已删除，已保留原值；可清空或重新选择。
+          {application
+            ? reference.text('AppsMenu.AppMissing')
+            : `${entityName}不存在或已删除，已保留原值；可清空或重新选择。`}
         </div>
       ) : null}
     </div>

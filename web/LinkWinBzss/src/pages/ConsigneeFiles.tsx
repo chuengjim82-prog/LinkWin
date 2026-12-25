@@ -1,4 +1,5 @@
 import useFileError from '@/i18n/useFileError'
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
 import { Button, Modal, Popconfirm, Tooltip, message } from 'antd'
@@ -60,6 +61,7 @@ export function ConsigneeFiles({
     ui,
     reference: { text }
   } = useLanguage()
+  const canEdit = useFunctionAccess()('edit')
   const fileError = useFileError()
   function fileLabel(code?: string | null) {
     const key = fileKinds.find((item) => item === code)
@@ -184,7 +186,7 @@ export function ConsigneeFiles({
           const stored = file.formFileId != null && file.formFileId > 0
           return (
             <div key={file.id} className={styles.fileRow}>
-              {stored && (
+              {canEdit && stored && (
                 <Tooltip title={replace}>
                   <Button
                     type="link"
@@ -196,32 +198,34 @@ export function ConsigneeFiles({
                   />
                 </Tooltip>
               )}
-              {stored ? (
-                <Popconfirm
-                  title={text('Consignee.ConfirmDeleteFile', { name })}
-                  onConfirm={() => remove(file)}
-                >
+              {canEdit &&
+                (stored ? (
+                  <Popconfirm
+                    title={text('Consignee.ConfirmDeleteFile', { name })}
+                    onConfirm={() => remove(file)}
+                  >
+                    <Button
+                      title={removeLabel}
+                      type="link"
+                      size="small"
+                      danger
+                      className={styles.fileAction}
+                      icon={<DeleteOutlined />}
+                      aria-label={removeLabel}
+                    />
+                  </Popconfirm>
+                ) : (
                   <Button
-                    title={removeLabel}
                     type="link"
                     size="small"
-                    danger
                     className={styles.fileAction}
-                    icon={<DeleteOutlined />}
-                    aria-label={removeLabel}
+                    icon={<UploadOutlined />}
+                    aria-label={upload}
+                    onClick={() => setTarget(file)}
                   />
-                </Popconfirm>
-              ) : (
-                <Button
-                  type="link"
-                  size="small"
-                  className={styles.fileAction}
-                  icon={<UploadOutlined />}
-                  aria-label={upload}
-                  onClick={() => setTarget(file)}
-                />
-              )}
+                ))}
               <Button
+                disabled={!stored && !canEdit}
                 type="link"
                 size="small"
                 className={stored ? styles.fileLink : styles.fileName}

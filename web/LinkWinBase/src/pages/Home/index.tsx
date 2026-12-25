@@ -2,7 +2,7 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { lazy, Suspense } from 'react'
 import { useApp } from '@/store/AppContext'
 import { useNavigate } from 'react-router-dom'
-import { appEmblem, appName, usePageTitle } from '@/branding'
+import { appEmblem, usePageTitle } from '@/branding'
 import type { MenuNode } from '@/types/auth'
 import styles from './index.module.css'
 
@@ -14,27 +14,28 @@ function links(menu: MenuNode): MenuNode[] {
 }
 
 export default function Home() {
-  const { menuLabel, t } = useLanguage()
+  const {
+    menuLabel,
+    rtl,
+    reference: { text }
+  } = useLanguage()
   const { user, menus } = useApp()
   const navigate = useNavigate()
-  usePageTitle('首页')
+  usePageTitle(text('Home.Title'))
   if (menus.flatMap(links).some((item) => item.menuUrl.startsWith('/logs/'))) {
     return (
-      <Suspense fallback={<span role="status">正在加载日志概览…</span>}>
+      <Suspense fallback={<span role="status">{text('Home.Loading')}</span>}>
         <Dashboard />
       </Suspense>
     )
   }
   return (
-    <section aria-label={t('Common.Menu', 'home', '首页')} className={styles.page}>
+    <section aria-label={text('Home.Title')} className={styles.page}>
       <header className={styles.banner}>
         <img width="48" height="48" src={appEmblem} alt="" />
         <div>
-          <p>{t('Common.Menu', 'AppTitle', appName)}</p>
-          <h1>
-            {t('Common.Menu', 'Welcome', '欢迎，')}
-            {user?.nickName || user?.userName || ''}
-          </h1>
+          <p>{text('Home.App')}</p>
+          <h1>{text('Home.Welcome', { name: user?.nickName || user?.userName || '' })}</h1>
         </div>
       </header>
       <div className={styles.groups}>
@@ -47,7 +48,7 @@ export default function Home() {
               {items.map((item) => (
                 <button type="button" key={item.id} onClick={() => void navigate(item.menuUrl)}>
                   {menuLabel(item)}
-                  <span aria-hidden="true">→</span>
+                  <span aria-hidden="true">{rtl ? '←' : '→'}</span>
                 </button>
               ))}
             </section>

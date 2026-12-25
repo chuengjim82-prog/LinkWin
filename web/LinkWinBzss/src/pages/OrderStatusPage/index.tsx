@@ -1,18 +1,17 @@
+import { useStatusLanguage } from './options'
 import { useRef, useState } from 'react'
 import { Select } from 'antd'
 import SearchBar from '@shared/components/SearchBar'
-import { levels } from './options'
-import useLanguage from '@shared/i18n/useLanguage'
 import DataList from '@shared/components/DataList'
 import type { OrderStatus } from '@/types/orderStatus'
 import Editor from './Editor'
 import MobileCards from './MobileCards'
-import { statusColumns } from './DesktopTable'
+import { useStatusColumns } from './DesktopTable'
 import useOrderStatuses from './useOrderStatuses'
 import styles from './index.module.css'
 
 export default function OrderStatusPage() {
-  const { ui } = useLanguage()
+  const { ui, text, levels } = useStatusLanguage()
   const queryRef = useRef<HTMLButtonElement>(null)
   const [draft, setDraft] = useState('')
   const {
@@ -32,7 +31,7 @@ export default function OrderStatusPage() {
     list.setPage(1)
     list.setKeyword(keyword.trim())
   }
-  const columns = statusColumns(options)
+  const columns = useStatusColumns(options)
   return (
     <section className={styles.page} aria-label={ui('Form.OrderStatus')}>
       <DataList<OrderStatus>
@@ -67,18 +66,22 @@ export default function OrderStatusPage() {
             createDisabled={loading || !options || list.syncing || !!list.error}
           >
             <Select
-              aria-label="状态层级"
+              aria-label={text('OrderStatus.Level')}
               className={styles.level}
               popupMatchSelectWidth={180}
               labelRender={({ label, value }) => (
                 <>
                   <span className={styles.full}>{label}</span>
                   <span className={styles.short}>
-                    {value === 0 ? '层级' : value === 1 ? '一级' : '二级'}
+                    {value === 0
+                      ? text('OrderStatus.Short')
+                      : value === 1
+                        ? text('OrderStatus.One')
+                        : text('OrderStatus.Two')}
                   </span>
                 </>
               )}
-              options={[{ value: 0, label: '全部状态层级' }, ...levels]}
+              options={[{ value: 0, label: text('OrderStatus.AllLevels') }, ...levels]}
               value={level}
               onChange={(value) => {
                 setLevel(value)

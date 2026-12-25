@@ -26,6 +26,7 @@ export interface OrderStatus extends Omit<StatusInput, 'statusi'> {
 }
 
 export interface StatusScope {
+  names?: Record<string, string | null>
   id: number
   code: string
   displayName: string

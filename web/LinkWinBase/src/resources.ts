@@ -21,14 +21,11 @@ function bindResource<E extends Entity, F extends object, C, U>(
 }
 
 export const resources: ResourceRegistration[] = [
-  bindResource(definitions.userResource),
   bindResource(definitions.appsInfoResource),
-  bindResource(definitions.appsUserResource),
   bindResource(definitions.baseRoleResource),
   bindResource(definitions.crudInfoResource),
   bindResource(definitions.crudItemResource),
   bindResource(definitions.appsMenuResource),
-  bindResource(definitions.crudRoleResource),
   bindResource(definitions.crudRoleCrudResource),
   bindResource(definitions.crudRoleUserResource)
 ]

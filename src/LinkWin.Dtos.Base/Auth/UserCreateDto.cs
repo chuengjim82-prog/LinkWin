@@ -2,6 +2,8 @@ namespace LinkWin.Dtos.Base.Auth;
 
 public class UserCreateDto
 {
+    public int? EmployeeId { get; set; }
+    public UserAccessDto[]? Grants { get; set; }
     public int[]? AppIds { get; set; }
     public int? Language { get; set; }
     public string UserName { get; set; } = "";

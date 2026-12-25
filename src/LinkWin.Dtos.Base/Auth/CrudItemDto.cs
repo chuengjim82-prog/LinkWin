@@ -3,10 +3,11 @@ namespace LinkWin.Dtos.Base.Auth;
 public class CrudItemDto
 {
     public int Id { get; set; }
-    public int? CrudId { get; set; }
+    public int CrudInfoId { get; set; }
     public int ParentId { get; set; }
     public string Method { get; set; } = "";
-    public string? ApiPath { get; set; }
+    public string Action { get; set; } = "";
+    public string ApiPath { get; set; } = "";
     public string? Remark { get; set; }
     public bool IsDeleted { get; set; }
     public int CreatorId { get; set; }

@@ -10,6 +10,7 @@ public class Employee : AuditEntity<int>
     public string EmpName { get; set; } = "";
     public string NameEn { get; set; } = "";
     public int AuthUserId { get; set; }
+    public int CompanyId { get; set; }
     public string Phone { get; set; } = "";
     public string Email { get; set; } = "";
     public DateTime? EntryDate { get; set; }

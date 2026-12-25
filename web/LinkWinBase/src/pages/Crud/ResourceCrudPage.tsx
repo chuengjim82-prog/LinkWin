@@ -1,3 +1,5 @@
+import { featureTypes, resourceTypes } from './permissionTypes'
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import MultiLangText from '@shared/components/MultiLangText'
 import SearchBar from '@shared/components/SearchBar'
@@ -5,7 +7,7 @@ import ContinueAdding from '@shared/components/ContinueAdding'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button, Empty, Modal, Select, Space, Tooltip, message } from 'antd'
 import { InboxOutlined, PlusOutlined } from '@ant-design/icons'
-import DataList, { ListActions } from '@shared/components/DataList'
+import DataList, { ListActions, type ListColumn } from '@shared/components/DataList'
 import dayjs from 'dayjs'
 import { appLabel, type AppOption } from '@/components/appsUser'
 import { appsInfoApi } from '@/api/entities'
@@ -20,19 +22,31 @@ import { useCrudInfoLabels } from './useCrudInfoLabels'
 import { fieldText } from './fieldText'
 import styles from './Crud.module.css'
 import { useCrudRelationOptions } from './useCrudRelationOptions'
-import { appsMenuTypeLabel } from './menuType'
+import { hierarchyIssue, localizedMenuType } from './menuType'
 
 import ResourceEditForm from './ResourceEditForm'
 import { useResourceQuery } from './useResourceQuery'
 
 export default function ResourceCrudPage<E extends Entity, F extends object, C, U>({
   resource: definition,
+  extraColumns,
+  mobileCard,
+  initialCreate,
   size,
   onSizeChange
 }: {
   resource: ResourceDef<E, F, C, U>
+  extraColumns?: {
+    key: string
+    title: string
+    width: number
+    render: (row: E) => React.ReactNode
+  }[]
+  mobileCard?: (row: E, actions: React.ReactNode) => React.ReactNode
+  initialCreate?: F | undefined
 } & ResourcePageProps) {
-  const { ui, actionName, reference } = useLanguage()
+  const { ui, actionName, reference, base } = useLanguage()
+  const can = useFunctionAccess()
   const pageText = reference.page(definition.path, true)
   const resource = pageText
     ? {
@@ -56,7 +70,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     )
   const columnWidth = (field: FieldDef<E, F>) =>
     field.name === resource.tree?.nameField ? 300 : field.name === 'id' ? 90 : 160
-  const actionWidth = resource.tree ? 150 : 112
+  const actionWidth = resource.tree || resource.path === '/auth/apps-infos' ? 150 : 112
   const {
     query,
     setQuery,
@@ -97,17 +111,22 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     Boolean(resource.relations?.dataRoleId),
     items
   )
+  const dataInfoOptions = useCrudRelationOptions(
+    'dataInfoId',
+    Boolean(resource.relations?.dataInfoId),
+    items
+  )
   const infoOptions = useCrudRelationOptions(
     'crudInfoId',
     Boolean(resource.relations?.crudInfoId),
     items
   )
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!initialCreate)
   const [saving, setSaving] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [keepAdding, setKeepAdding] = useState(false)
   const [formSession, setFormSession] = useState(0)
-  const [formValues, setFormValues] = useState<F>(() => resource.toForm())
+  const [formValues, setFormValues] = useState<F>(() => initialCreate ?? resource.toForm())
   const [deleteConfirmation, setDeleteConfirmation] = useState<{
     request: object
     id: number
@@ -182,34 +201,46 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       return <MultiLangText mode="subtitle" value={names} />
     }
     if (field.formControl === 'language')
-      return resource.relations?.languageName?.(row) || '跟随系统'
-    if (field.name === resource.tree?.nameField)
+      return resource.relations?.languageName?.(row) || reference.text('User.System')
+    if (field.name === resource.tree?.nameField) {
+      const issue =
+        node.treeIssue && pageText ? hierarchyIssue(node.treeIssue, reference.text) : node.treeIssue
       return (
         <span className={styles.treeName ?? ''}>
           <span className={styles.treeNameText ?? ''} title={treeLabel(row, resource.tree)}>
             {highlight(treeLabel(row, resource.tree))}
           </span>
-          {Boolean(node.treeIssue) && (
-            <Tooltip title={String(node.treeIssue)}>
-              <span className={styles.treeIssue ?? ''}>{String(node.treeIssue)}</span>
+          {issue && (
+            <Tooltip title={issue}>
+              <span className={styles.treeIssue ?? ''}>{issue}</span>
             </Tooltip>
           )}
         </span>
       )
+    }
     if (treeModel && field.name === 'parentId') {
       if (value === null || value === undefined || value === '' || Number(value) === 0) return ''
       // 从完整树查找上级，搜索后的展示范围不影响名称解析；缺失上级不能伪装成顶级。
       const parent = treeModel.byId.get(Number(value))
-      const label = `${parent ? treeLabel(parent, treeModel.config) : '上级不存在'}（${fieldText(value)}）`
+      const label = `${parent ? treeLabel(parent, treeModel.config) : reference.text('AppsMenu.ParentMissing')}（${fieldText(value)}）`
       return <span title={label}>{highlight(label)}</span>
     }
     if (field.formControl === 'crudRole')
       return roleOptions.label(resource.relations?.crudRoleId?.(row))
     if (field.formControl === 'dataRole')
       return dataRoleOptions.label(resource.relations?.dataRoleId?.(row))
+    if (field.formControl === 'dataInfoId')
+      return dataInfoOptions.label(resource.relations?.dataInfoId?.(row))
+    if (field.formControl === 'crudType')
+      return (
+        featureTypes(reference.text).find((option) => option.value === value)?.label ??
+        fieldText(value)
+      )
     if (field.formControl === 'crudInfoId')
       return infoOptions.label(resource.relations?.crudInfoId?.(row))
-    if (field.formControl === 'menuType') return appsMenuTypeLabel(value)
+    if (field.formControl === 'dataType')
+      return resourceTypes(reference.text).find((option) => option.value === value)?.label ?? '—'
+    if (field.formControl === 'menuType') return localizedMenuType(value, reference.text)
     if (field.kind === 'bool') return value ? ui('Form.Yes') : ui('Form.No')
     if (field.kind === 'icon')
       return <IconGlyph name={value == null ? undefined : fieldText(value)} />
@@ -232,24 +263,32 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     const hasChildren = Boolean(treeModel?.children.get(Number(node.id))?.length)
     const deleteBlocked = blocked || hasChildren
     const childAfterEdit = resource.path === '/auth/apps-menus'
-    const addChild = resource.tree && (
-      <Tooltip title={node.treeIssue ? ui('Message.FixTree') : ui('Button.AddChild')}>
-        <Button
-          type={childAfterEdit ? 'text' : 'primary'}
-          data-action="create"
-          size="small"
-          icon={<PlusOutlined />}
-          aria-label={ui('Button.AddChild')}
-          disabled={interactionBlocked || Boolean(node.treeIssue)}
-          onClick={() => openCreate(node.record)}
-        />
-      </Tooltip>
-    )
+    const addChild = can('create') &&
+      resource.tree &&
+      (resource.tree.canParent?.(node.record) ?? true) && (
+        <Tooltip title={node.treeIssue ? ui('Message.FixTree') : ui('Button.AddChild')}>
+          <Button
+            type={childAfterEdit ? 'text' : 'primary'}
+            data-action="create"
+            size="small"
+            icon={<PlusOutlined />}
+            aria-label={ui('Button.AddChild')}
+            disabled={interactionBlocked || Boolean(node.treeIssue)}
+            onClick={() => openCreate(node.record)}
+          />
+        </Tooltip>
+      )
     return (
       <ListActions
         edit={() => openEdit(node.record)}
         disabled={blocked}
-        beforeEdit={!childAfterEdit && addChild}
+        beforeEdit={
+          resource.path === '/auth/apps-infos' ? (
+            <a href={'#/auth/apps-users?app=' + node.id}>{reference.text('AppsInfo.Authorize')}</a>
+          ) : (
+            !childAfterEdit && addChild
+          )
+        }
         afterEdit={childAfterEdit && addChild}
         editHint={reason ?? ui('Button.Edit')}
         deleteHint={
@@ -279,13 +318,22 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   }
   const rows: TreeRow<E>[] =
     view?.roots ?? items.map((record) => ({ kind: 'record', id: record.id, record }))
-  const columns = tableFields.map((field) => ({
+  const columns: ListColumn<TreeRow<E>>[] = tableFields.map((field) => ({
     key: field.name,
     title: field.label,
     width: columnWidth(field),
     render: (node: TreeRow<E>) => renderField(field, node)
   }))
 
+  if (extraColumns)
+    columns.splice(
+      3,
+      0,
+      ...extraColumns.map((col) => ({
+        ...col,
+        render: (node: TreeRow<E>) => (node.kind === 'record' ? col.render(node.record) : null)
+      }))
+    )
   function openCreate(parent?: E) {
     if (actionStateRef.current.blocked || !isCurrentSession()) return
     setEditingId(null)
@@ -372,7 +420,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     }
   }
 
-  const createButton = (
+  const createButton = can('create') && (
     <Button
       type="primary"
       data-action="create"
@@ -464,6 +512,11 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         tableViewportRef={viewportRef}
         dataSource={rows}
         columns={columns}
+        cardContent={
+          mobileCard
+            ? (node, buttons) => (node.kind === 'record' ? mobileCard(node.record, buttons) : null)
+            : undefined
+        }
         actions={actions}
         actionWidth={actionWidth}
         selectedId={selectedId}
@@ -538,7 +591,10 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       >
         <ResourceEditForm
           layout={
-            resource.fields.some((field) => field.kind === 'multiLang') ? 'vertical' : 'horizontal'
+            resource.fields.some((field) => field.kind === 'multiLang') ||
+            (resource.path === '/auth/users' && base !== 'zh')
+              ? 'vertical'
+              : 'horizontal'
           }
           key={formSession}
           formId={editFormId}

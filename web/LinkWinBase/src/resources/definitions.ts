@@ -15,6 +15,9 @@ import type {
   AppsUserDto,
   AppsUserCreateDto,
   AppsUserUpdateDto,
+  DataInfoDto,
+  DataInfoCreateDto,
+  DataInfoUpdateDto,
   CrudInfoDto,
   CrudInfoCreateDto,
   CrudInfoUpdateDto,
@@ -224,18 +227,106 @@ export const appsUserResource = {
   ]
 } satisfies ResourceDef<AppsUserDto, authForms.AppsUserForm, AppsUserCreateDto, AppsUserUpdateDto>
 
+const dataInfoFields = fieldsFor<DataInfoDto, authForms.DataInfoForm>()
+export const dataInfoResource = {
+  path: '/auth/data-infos',
+  title: '数据资源',
+  api: api.dataInfoApi,
+  readOnlyReason: (row) => (row.isSystem ? '系统预设资源只读' : undefined),
+  relations: { appsId: (row) => row.appsId },
+  load: () => api.dataInfoApi.all(),
+  toForm: authForms.dataInfoToForm,
+  toCreate: authForms.dataInfoToCreate,
+  toUpdate: authForms.dataInfoToUpdate,
+  tree: {
+    canParent: (row) => row.dataType === 1,
+    nameField: 'names',
+    labelFields: ['displayName'],
+    searchNames: (row) => Object.values(row.names ?? {}),
+    searchFields: ['displayName', 'dataCode', 'remark', 'creatorNic', 'updaterNic', 'deleterNic'],
+    parentId: (row) => row.parentId,
+    sortIndex: (row) => row.sortIndex,
+    appId: (row) => row.appsId,
+    form: {
+      parentField: 'parentId',
+      parentId: (values) => values.parentId,
+      appField: 'appsId',
+      appId: (values) => values.appsId,
+      child: (values, parent) => ({
+        ...values,
+        dataType: 2,
+        parentId: parent.id,
+        appsId: parent.appsId
+      })
+    }
+  },
+  fields: [
+    dataInfoFields.id,
+    dataInfoFields.form(
+      'appsId',
+      '应用',
+      {
+        kind: 'number',
+        numberKind: 'safeInteger',
+        table: true,
+        required: true,
+        formControl: 'app'
+      },
+      (row) => row.appsId
+    ),
+    dataInfoFields.form(
+      'parentId',
+      '上级',
+      { kind: 'number', numberKind: 'safeInteger', table: true },
+      (row) => row.parentId
+    ),
+    dataInfoFields.form(
+      'names',
+      '资源名称',
+      { kind: 'multiLang', table: true, maxLength: 200 },
+      (row) => row.names
+    ),
+    dataInfoFields.form(
+      'dataCode',
+      '资源编码',
+      { kind: 'string', required: true, table: true, maxLength: 50 },
+      (row) => row.dataCode
+    ),
+    dataInfoFields.form(
+      'dataType',
+      '资源类型',
+      { kind: 'number', required: true, formControl: 'dataType', numberKind: 'int32', table: true },
+      (row) => row.dataType
+    ),
+    dataInfoFields.form(
+      'sortIndex',
+      '排序',
+      { kind: 'number', numberKind: 'int32', table: true },
+      (row) => row.sortIndex
+    ),
+    dataInfoFields.form(
+      'remark',
+      '备注',
+      { kind: 'textarea', table: true, maxLength: 255 },
+      (row) => row.remark
+    )
+  ]
+} satisfies ResourceDef<DataInfoDto, authForms.DataInfoForm, DataInfoCreateDto, DataInfoUpdateDto>
+
 const crudInfoFields = fieldsFor<CrudInfoDto, authForms.CrudInfoForm>()
 export const crudInfoResource = {
   path: '/auth/crud-infos',
   title: '功能',
   api: api.crudInfoApi,
-  relations: { appsId: (row) => row.appsId },
+  relations: { dataInfoId: (row) => row.dataInfoId || null, appsId: (row) => row.appsId },
   load: () => api.crudInfoApi.all(),
   toForm: authForms.crudInfoToForm,
   toCreate: authForms.crudInfoToCreate,
   toUpdate: authForms.crudInfoToUpdate,
   tree: {
-    nameField: 'crudName',
+    nameField: 'names',
+    labelFields: ['crudName'],
+    searchNames: (row) => Object.values(row.names ?? {}),
     searchFields: ['crudName', 'crudCode', 'remark', 'creatorNic', 'updaterNic', 'deleterNic'],
     parentId: (row) => row.parentId,
     sortIndex: (row) => row.sortIndex,
@@ -251,13 +342,25 @@ export const crudInfoResource = {
   fields: [
     crudInfoFields.id,
     crudInfoFields.form(
+      'dataInfoId',
+      '数据资源',
+      {
+        kind: 'number',
+        numberKind: 'int32',
+        nullable: true,
+        formControl: 'dataInfoId',
+        table: true
+      },
+      (row) => row.dataInfoId
+    ),
+    crudInfoFields.form(
       'appsId',
       '应用',
       {
         kind: 'number',
         numberKind: 'safeInteger',
         table: true,
-        nullable: true,
+        required: true,
         formControl: 'app'
       },
       (row) => row.appsId
@@ -269,21 +372,21 @@ export const crudInfoResource = {
       (row) => row.parentId
     ),
     crudInfoFields.form(
-      'crudName',
+      'names',
       '功能名称',
-      { kind: 'string', table: true },
-      (row) => row.crudName
+      { kind: 'multiLang', table: true, maxLength: 200 },
+      (row) => row.names
     ),
     crudInfoFields.form(
       'crudCode',
       '功能编码',
-      { kind: 'string', required: true, table: true },
+      { kind: 'string', required: true, table: true, maxLength: 50 },
       (row) => row.crudCode
     ),
     crudInfoFields.form(
       'crudType',
       '功能类型',
-      { kind: 'number', numberKind: 'int32', table: true },
+      { kind: 'number', formControl: 'crudType', numberKind: 'int32', table: true },
       (row) => row.crudType
     ),
     crudInfoFields.form(
@@ -301,6 +404,7 @@ export const crudItemResource = {
   path: '/auth/crud-items',
   title: '功能接口',
   api: api.crudItemApi,
+  relations: { crudId: (row) => row.crudInfoId },
   load: () => api.crudItemApi.all(),
   toForm: authForms.crudItemToForm,
   toCreate: authForms.crudItemToCreate,
@@ -308,7 +412,15 @@ export const crudItemResource = {
   tree: {
     nameField: 'apiPath',
     labelFields: ['method', 'apiPath'],
-    searchFields: ['method', 'apiPath', 'remark', 'creatorNic', 'updaterNic', 'deleterNic'],
+    searchFields: [
+      'method',
+      'action',
+      'apiPath',
+      'remark',
+      'creatorNic',
+      'updaterNic',
+      'deleterNic'
+    ],
     parentSearchFields: ['method', 'apiPath', 'id'],
     parentId: (row) => row.parentId,
     form: {
@@ -320,16 +432,16 @@ export const crudItemResource = {
   fields: [
     crudItemFields.id,
     crudItemFields.form(
-      'crudId',
+      'crudInfoId',
       '功能',
       {
         kind: 'number',
         numberKind: 'safeInteger',
         table: true,
-        nullable: true,
+        required: true,
         formControl: 'crudInfo'
       },
-      (row) => row.crudId
+      (row) => row.crudInfoId
     ),
     crudItemFields.form(
       'parentId',
@@ -344,9 +456,15 @@ export const crudItemResource = {
       (row) => row.method
     ),
     crudItemFields.form(
+      'action',
+      '业务动作',
+      { kind: 'string', required: true, table: true, maxLength: 50 },
+      (row) => row.action
+    ),
+    crudItemFields.form(
       'apiPath',
       '接口路径',
-      { kind: 'string', table: true },
+      { kind: 'string', table: true, required: true, maxLength: 255 },
       (row) => row.apiPath
     ),
     crudItemFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
@@ -498,19 +616,25 @@ export const crudRoleResource = {
   toCreate: authForms.crudRoleToCreate,
   toUpdate: authForms.crudRoleToUpdate,
   tree: {
-    nameField: 'roleName',
+    nameField: 'names',
+    labelFields: ['roleName'],
+    searchNames: (row) => Object.values(row.names ?? {}),
+    appId: (row) => row.appsId,
     searchFields: ['roleCode', 'roleName', 'remark', 'creatorNic', 'updaterNic', 'deleterNic'],
     parentSearchFields: ['roleName', 'roleCode', 'id'],
     parentId: (row) => row.parentId,
     sortIndex: (row) => row.sortIndex,
     form: {
       parentField: 'parentId',
+      appField: 'appsId',
+      appId: (values) => values.appsId,
       parentId: (values) => values.parentId,
-      child: (values, parent) => ({ ...values, parentId: parent.id })
+      child: (values, parent) => ({ ...values, appsId: parent.appsId, parentId: parent.id })
     }
   },
   fields: [
     crudRoleFields.id,
+    crudRoleFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
     crudRoleFields.form(
       'appsId',
       '应用',
@@ -518,7 +642,7 @@ export const crudRoleResource = {
         kind: 'number',
         numberKind: 'safeInteger',
         table: true,
-        nullable: true,
+        required: true,
         formControl: 'app'
       },
       (row) => row.appsId
@@ -532,19 +656,19 @@ export const crudRoleResource = {
     crudRoleFields.form(
       'roleCode',
       '角色编码',
-      { kind: 'string', table: true },
+      { kind: 'string', required: true, table: true },
       (row) => row.roleCode
     ),
     crudRoleFields.form(
-      'roleName',
+      'names',
       '角色名称',
-      { kind: 'string', required: true, table: true },
-      (row) => row.roleName
+      { kind: 'multiLang', table: true, maxLength: 200 },
+      (row) => row.names
     ),
     crudRoleFields.form(
       'sortIndex',
       '排序',
-      { kind: 'number', numberKind: 'int32', table: true, nullable: true },
+      { kind: 'number', numberKind: 'int32', table: true },
       (row) => row.sortIndex
     ),
     crudRoleFields.form(
@@ -622,6 +746,18 @@ export const crudRoleUserResource = {
   fields: [
     crudRoleUserFields.id,
     crudRoleUserFields.form(
+      'begDate',
+      '开始日期',
+      { kind: 'string', formControl: 'dateOnly', table: true },
+      (row) => row.begDate?.slice(0, 10)
+    ),
+    crudRoleUserFields.form(
+      'endDate',
+      '结束日期',
+      { kind: 'string', formControl: 'dateOnly', table: true },
+      (row) => row.endDate?.slice(0, 10)
+    ),
+    crudRoleUserFields.form(
       'roleId',
       '角色',
       {
@@ -664,19 +800,25 @@ export const dataRoleResource = {
   toCreate: authForms.dataRoleToCreate,
   toUpdate: authForms.dataRoleToUpdate,
   tree: {
-    nameField: 'roleName',
+    nameField: 'names',
+    labelFields: ['roleName'],
+    searchNames: (row) => Object.values(row.names ?? {}),
+    appId: (row) => row.appsId,
     searchFields: ['roleCode', 'roleName', 'remark', 'creatorNic', 'updaterNic', 'deleterNic'],
     parentSearchFields: ['roleName', 'roleCode', 'id'],
     parentId: (row) => row.parentId,
     sortIndex: (row) => row.sortIndex,
     form: {
       parentField: 'parentId',
+      appField: 'appsId',
+      appId: (values) => values.appsId,
       parentId: (values) => values.parentId,
-      child: (values, parent) => ({ ...values, parentId: parent.id })
+      child: (values, parent) => ({ ...values, appsId: parent.appsId, parentId: parent.id })
     }
   },
   fields: [
     dataRoleFields.id,
+    dataRoleFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
     dataRoleFields.form(
       'appsId',
       '应用',
@@ -684,7 +826,7 @@ export const dataRoleResource = {
         kind: 'number',
         numberKind: 'safeInteger',
         table: true,
-        nullable: true,
+        required: true,
         formControl: 'app'
       },
       (row) => row.appsId
@@ -698,19 +840,19 @@ export const dataRoleResource = {
     dataRoleFields.form(
       'roleCode',
       '角色编码',
-      { kind: 'string', table: true },
+      { kind: 'string', required: true, table: true },
       (row) => row.roleCode
     ),
     dataRoleFields.form(
-      'roleName',
+      'names',
       '角色名称',
-      { kind: 'string', required: true, table: true },
-      (row) => row.roleName
+      { kind: 'multiLang', table: true, maxLength: 200 },
+      (row) => row.names
     ),
     dataRoleFields.form(
       'sortIndex',
       '排序',
-      { kind: 'number', numberKind: 'int32', table: true, nullable: true },
+      { kind: 'number', numberKind: 'int32', table: true },
       (row) => row.sortIndex
     ),
     dataRoleFields.form(

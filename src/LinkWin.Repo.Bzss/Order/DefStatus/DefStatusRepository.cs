@@ -9,34 +9,16 @@ using LinkWin.Repository.Localization;
 
 namespace LinkWin.Repo.Bzss.Order;
 
-public class DefStatusRepository : RepositoryBase<DefStatus, int>, IDefStatusRepository
+public class DefStatusRepository : DataNameRepository<DefStatus>, IDefStatusRepository
 {
     public DefStatusRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
-        : base(fsql, currentUser) { }
+        : base(fsql, currentUser, DataNameStore.Bzss, "Order.DefStatus", "订单状态") { }
 
     public Task<DefStatus?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public async Task<DefStatus> LockAsync(int id, DbTransaction tx) =>
-        await Fsql.Select<DefStatus>().WithTransaction(tx).Where(x => x.Id == id && !x.IsDeleted)
-            .ForUpdate().FirstAsync() ?? throw new BusinessException("订单状态不存在或已删除，请刷新后重试", ApiCodes.NotFound);
-
-    public async Task<int> NameAreaAsync(DbTransaction tx, DefStatus row)
-    {
-        var area = await DataNameStore.Bzss.RequireAreaAsync(tx, "Order.DefStatus", row.NameLtId == 0 ? null : row.NameLtId);
-        if (row.NameLtId != 0 && await Fsql.Select<DefStatus>().WithTransaction(tx)
-            .AnyAsync(x => x.Id != row.Id && !x.IsDeleted && x.NameLtId == row.NameLtId))
-            throw new BusinessException("多个订单状态关联同一名称，请先修复关联");
-        return area;
-    }
-
-    public async Task InsertAsync(DefStatus row, DbTransaction tx)
-    {
-        row.CreatorId = Current.UserId;
-        row.CreatorNic = Current.UserNic;
-        row.CreateTime = DateTime.UtcNow;
-        row.Id = checked((int)await Fsql.Insert(row).WithTransaction(tx).ExecuteIdentityAsync());
-    }
+    protected override bool AllowMissingName => true;
+    protected override Task ValidateDeleteAsync(DefStatus row, DbTransaction tx) => EnsureEmptyAsync(row, tx);
 
     public async Task ValidateAsync(DefStatus row, DbTransaction tx)
     {
@@ -86,25 +68,6 @@ public class DefStatusRepository : RepositoryBase<DefStatus, int>, IDefStatusRep
         cmd.Parameters.Add(id);
         if (await cmd.ExecuteScalarAsync() != null)
             throw new BusinessException("该状态已被服务或订单使用，不能删除或修改状态标识");
-    }
-
-    public async Task SaveAsync(DefStatus row, DbTransaction tx)
-    {
-        if (row.IsDeleted)
-        {
-            row.DeleterId = Current.UserId;
-            row.DeleterNic = Current.UserNic;
-            row.DeleteTime = DateTime.UtcNow;
-        }
-        else
-        {
-            row.UpdaterId = Current.UserId;
-            row.UpdaterNic = Current.UserNic;
-            row.UpdateTime = DateTime.UtcNow;
-        }
-        if (await Fsql.Update<DefStatus>().WithTransaction(tx).SetSource(row)
-            .Where(x => !x.IsDeleted).ExecuteAffrowsAsync() != 1)
-            throw new BusinessException("订单状态已变更，请刷新后重试");
     }
 
     public async Task<(long total, List<DefStatus> items)> PageAsync(int page, int size, string? keyword, byte? statusLevel, CancellationToken ct = default)

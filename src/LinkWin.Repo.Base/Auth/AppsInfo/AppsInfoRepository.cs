@@ -1,4 +1,3 @@
-using System.Data.Common;
 using LinkWin.Core.Dtos;
 using LinkWin.Repository.Localization;
 using FreeSql;
@@ -8,57 +7,18 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Base.Auth;
 
-public partial class AppsInfoRepository : RepositoryBase<AppsInfo, int>, IAppsInfoRepository
+public partial class AppsInfoRepository : DataNameRepository<AppsInfo>, IAppsInfoRepository
 {
     public AppsInfoRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
         ICurrentUser currentUser)
-        : base(fsql, currentUser) { }
+        : base(fsql, currentUser, DataNameStore.Public, "Auth.AppsInfo", "应用") { }
 
     public Task<AppsInfo?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public async Task<AppsInfo?> GetByCodeAsync(string appsCode, CancellationToken ct = default)
     {
         AppsInfo? app = await Repo.Select.Where(x => !x.IsDeleted && x.AppsCode == appsCode).FirstAsync(ct);
         return app;
-    }
-    public async Task<AppsInfo> LockAsync(int id, DbTransaction tx) =>
-        await Fsql.Select<AppsInfo>().WithTransaction(tx).Where(x => x.Id == id && !x.IsDeleted)
-            .ForUpdate().FirstAsync() ?? throw new BusinessException("应用不存在或已删除，请刷新后重试", ApiCodes.NotFound);
-
-    public async Task<int> NameAreaAsync(DbTransaction tx, AppsInfo row)
-    {
-        var area = await DataNameStore.Public.RequireAreaAsync(tx, "Auth.AppsInfo", row.Id == 0 ? null : row.NameLtId);
-        if (row.Id != 0 && await Fsql.Select<AppsInfo>().WithTransaction(tx)
-            .AnyAsync(x => x.Id != row.Id && !x.IsDeleted && x.NameLtId == row.NameLtId))
-            throw new BusinessException("多个应用关联同一名称，请先修复关联");
-        return area;
-    }
-
-    public async Task InsertAsync(AppsInfo row, DbTransaction tx)
-    {
-        row.CreatorId = Current.UserId;
-        row.CreatorNic = Current.UserNic;
-        row.CreateTime = DateTime.UtcNow;
-        row.Id = checked((int)await Fsql.Insert(row).WithTransaction(tx).ExecuteIdentityAsync());
-    }
-
-    public async Task SaveAsync(AppsInfo row, DbTransaction tx, bool created = false)
-    {
-        if (row.IsDeleted)
-        {
-            row.DeleterId = Current.UserId;
-            row.DeleterNic = Current.UserNic;
-            row.DeleteTime = DateTime.UtcNow;
-        }
-        else if (!created)
-        {
-            row.UpdaterId = Current.UserId;
-            row.UpdaterNic = Current.UserNic;
-            row.UpdateTime = DateTime.UtcNow;
-        }
-        if (await Fsql.Update<AppsInfo>().WithTransaction(tx).SetSource(row)
-            .Where(x => !x.IsDeleted).ExecuteAffrowsAsync() != 1)
-            throw new BusinessException("应用已变更，请刷新后重试");
     }
 
     public async Task<(long total, List<AppsInfo> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)

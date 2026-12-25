@@ -1,10 +1,11 @@
+using LinkWin.Core.Localization;
 using FreeSql.DataAnnotations;
 using LinkWin.Entity;
 
 namespace LinkWin.Ent.Base.Basc;
 
 [Table(Name = "tb_Basc_OptionItem")]
-public class OptionItem : NullableTimeAuditEntity<int>
+public class OptionItem : NullableTimeAuditEntity<int>, IDataNameRow
 {
     public int KindId { get; set; }
 

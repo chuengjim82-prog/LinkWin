@@ -12,7 +12,10 @@ interface Props {
 }
 
 export default function LanguageSelect({ active, disabled, value, onChange }: Props) {
-  const { ui } = useLanguage()
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
   const [options, setOptions] = useState<LanguageOption[]>()
   const [failed, setFailed] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -38,15 +41,15 @@ export default function LanguageSelect({ active, disabled, value, onChange }: Pr
   return (
     <Flex gap={8}>
       <Select<number>
-        aria-label="默认语言"
+        aria-label={text('User.language')}
         style={{ width: '100%' }}
         value={value ?? 0}
         onChange={(id) => onChange?.(id || null)}
         loading={!options && !failed}
         disabled={disabled || !options || failed}
         options={[
-          { value: 0, label: '跟随系统默认语言' },
-          ...(unavailable ? [{ value, label: '已停用（跟随系统）', disabled: true }] : []),
+          { value: 0, label: text('User.DefaultLanguage') },
+          ...(unavailable ? [{ value, label: text('User.InactiveLanguage'), disabled: true }] : []),
           ...(options ?? []).map((item) => ({ value: item.language, label: item.langName }))
         ]}
       />

@@ -15,26 +15,37 @@ import {
   type ParameterRow,
   type ParameterForm
 } from '@/api/parameters'
-import { desktopColumns } from './DesktopTable'
+import { useDesktopColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
 import searchStyles from '../SingleLineSearch.module.css'
 import styles from './index.module.css'
 
 const initial: ParameterQuery = { page: 1, size: 20, keyword: '' }
-const required = [{ required: true, whitespace: true }]
+
 export default function ParametersPage() {
-  const { ui } = useLanguage()
+  const {
+    ui,
+    langCode,
+    reference: { text }
+  } = useLanguage()
+  const required = (name: string) => [
+    { required: true, whitespace: true, message: ui('Form.Enter', { name }) }
+  ]
   const mobile = useMediaQuery('(max-width: 767px)')
   const narrow = useMediaQuery('(max-width: 420px)')
-  usePageTitle('系统参数')
+  usePageTitle(text('Parameter.Title'))
   const [query, search] = useState(initial)
   const [keyword, setKeyword] = useState('')
-  const [apps, setApps] = useState<{ value: number; label: string }[]>([])
+  const [catalog, setCatalog] = useState<{ id: number; name: string }[]>([])
+  const apps = catalog.map((a) => ({
+    value: a.id,
+    label: a.id ? a.name : text('Parameter.Shared')
+  }))
   const [result, setResult] = useState<{
     query: ParameterQuery
     items: ParameterRow[]
     total: number
-    error: string
+    failed: boolean
   }>()
   const [editor, open] = useState<ParameterRow | null>()
   const [version, reset] = useState(0)
@@ -44,18 +55,19 @@ export default function ParametersPage() {
   const loading = result?.query !== query
   const builtin = !!editor?.isSysParam
   const appName = (id: number) => apps.find((a) => a.value === id)?.label ?? String(id)
+  const columns = useDesktopColumns(appName)
   useEffect(() => {
     let active = true
     languageApi
       .catalog()
       .then((c) => {
-        if (active) setApps(c.apps.map((a) => ({ label: a.id ? a.name : '公共', value: a.id })))
+        if (active) setCatalog(c.apps)
       })
       .catch(() => undefined)
     return () => {
       active = false
     }
-  }, [])
+  }, [langCode])
   useEffect(() => {
     let active = true
     parameters
@@ -64,10 +76,10 @@ export default function ParametersPage() {
         if (!active) return
         const last = Math.max(1, Math.ceil(total / query.size))
         if (query.page > last) search({ ...query, page: last })
-        else setResult({ query, items, total, error: '' })
+        else setResult({ query, items, total, failed: false })
       })
       .catch(() => {
-        if (active) setResult({ query, items: [], total: 0, error: '参数加载失败' })
+        if (active) setResult({ query, items: [], total: 0, failed: true })
       })
     return () => {
       active = false
@@ -98,24 +110,24 @@ export default function ParametersPage() {
     }
   }
   return (
-    <section className={styles.page} aria-label="系统参数">
+    <section className={styles.page} aria-label={text('Parameter.Title')}>
       <DataList<ParameterRow>
         stickyHeader
         loading={loading}
         interactionBlocked={loading || saving}
         dataSource={result?.items ?? []}
-        columns={desktopColumns(appName)}
+        columns={columns}
         cardClassName={styles.card}
         cardContent={(row, actions) => (
           <MobileCards row={row} app={appName(row.appsId)} actions={actions} />
         )}
-        error={result?.error}
+        error={result?.failed ? text('Parameter.LoadFailed') : ''}
         retry={() => search({ ...query })}
         empty={
           !query.keyword ? (
-            <Empty description="暂无系统参数">
+            <Empty description={text('Parameter.Empty')}>
               <Button disabled={!apps.length} type="primary" onClick={create}>
-                添加第一条系统参数
+                {text('Parameter.First')}
               </Button>
             </Empty>
           ) : undefined
@@ -151,9 +163,9 @@ export default function ParametersPage() {
         actions={(row, mobile) => (
           <ListActions
             labels={mobile}
-            label="参数"
+            label={text('Parameter.Item')}
             edit={() => open(row)}
-            deleteHint={row.isSysParam ? '内置参数不允许删除' : undefined}
+            deleteHint={row.isSysParam ? text('Parameter.Protected') : undefined}
             confirm={{ disabled: row.isSysParam, onConfirm: () => void write(row.id) }}
           />
         )}
@@ -168,7 +180,7 @@ export default function ParametersPage() {
         <EditorDrawer
           mobileDrawer
           formId="parameter-editor"
-          title={editor ? '编辑参数' : '新增参数'}
+          title={editor ? text('Parameter.Edit') : text('Parameter.Create')}
           onCancel={() => {
             if (!locked.current) open(undefined)
           }}
@@ -185,33 +197,53 @@ export default function ParametersPage() {
             initialValues={editor ?? { appsId: 0, isSysParam: false, sortIndex: 0 }}
             onFinish={(data) => void write(data)}
           >
-            <Form.Item label="所属应用" name="appsId" rules={[{ required: true }]}>
+            <Form.Item
+              label={text('Parameter.App')}
+              name="appsId"
+              rules={[
+                { required: true, message: ui('Form.SelectNamed', { name: text('Parameter.App') }) }
+              ]}
+            >
               <Select disabled={builtin || saving} options={apps} />
             </Form.Item>
-            <Form.Item label="参数编码" name="paramCode" rules={required}>
-              <Input disabled={builtin || saving} maxLength={100} />
+            <Form.Item
+              label={text('Parameter.Code')}
+              name="paramCode"
+              rules={required(text('Parameter.Code'))}
+            >
+              <Input dir="ltr" disabled={builtin || saving} maxLength={100} />
             </Form.Item>
-            <Form.Item label="参数名称" name="paramName" rules={required}>
+            <Form.Item
+              label={text('Parameter.Name')}
+              name="paramName"
+              rules={required(text('Parameter.Name'))}
+            >
               <Input maxLength={250} />
             </Form.Item>
-            <Form.Item label="参数值" name="paramValue">
+            <Form.Item label={text('Parameter.Value')} name="paramValue">
               <Input maxLength={250} />
             </Form.Item>
-            <Form.Item label="参数类型" name="paramType">
+            <Form.Item label={text('Parameter.Type')} name="paramType">
               <Input maxLength={50} />
             </Form.Item>
-            <Form.Item label="排序" name="sortIndex" rules={[{ required: true }]}>
+            <Form.Item
+              label={text('Parameter.Sort')}
+              name="sortIndex"
+              rules={[
+                { required: true, message: ui('Form.Enter', { name: text('Parameter.Sort') }) }
+              ]}
+            >
               <InputNumber precision={0} style={{ width: '100%' }} />
             </Form.Item>
             <Form.Item
-              label="系统内置"
+              label={text('Parameter.BuiltIn')}
               name="isSysParam"
               valuePropName="checked"
-              extra="设为内置后，不能删除、取消内置或更改所属应用和编码。"
+              extra={text('Parameter.Hint')}
             >
               <Switch disabled={builtin || saving} />
             </Form.Item>
-            <Form.Item label="备注" name="remark">
+            <Form.Item label={text('Parameter.Remark')} name="remark">
               <Input.TextArea maxLength={255} />
             </Form.Item>
           </Form>

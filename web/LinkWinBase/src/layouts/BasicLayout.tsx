@@ -1,3 +1,4 @@
+import { DeniedActions } from '@shared/useFunctionAccess'
 import { Suspense, useEffect } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ConfigProvider, Drawer, Layout, Menu, Spin } from 'antd'
@@ -126,7 +127,9 @@ function SessionLayout() {
                 fallback={<Spin size="large" style={{ display: 'block', margin: '100px auto' }} />}
               >
                 <MenuCodeContext.Provider value={chain.at(-1)?.menuCode}>
-                  <Outlet />
+                  <DeniedActions.Provider value={chain.at(-1)?.deniedActions}>
+                    <Outlet />
+                  </DeniedActions.Provider>
                 </MenuCodeContext.Provider>
               </Suspense>
             </PageErrorBoundary>

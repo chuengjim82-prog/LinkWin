@@ -1,3 +1,4 @@
+import { getLanguage } from '../../../shared/i18n/languageStore'
 import type { LanguageOption } from '@shared/sso'
 import { apiGet, invalidApiResponse } from './request'
 import { appsCode, sso } from '@/sso'
@@ -43,7 +44,9 @@ export async function fetchUserAppOptions(userId: number | null) {
 
 export async function login(userName: string, password: string) {
   const result = await sso.login({ userName, password }).catch((error: unknown) => {
-    message.error(error instanceof Error ? error.message : '登录失败')
+    message.error(
+      error instanceof Error ? error.message : getLanguage().reference.text('Login.Failed')
+    )
     throw error
   })
   if (

@@ -13,18 +13,9 @@ public partial class AppsInfoService(IAppsInfoRepository repo, ILangTextService 
 {
     private async Task<List<AppsInfoDto>> ResolveAsync(List<AppsInfo> rows, CancellationToken ct)
     {
-        var names = await texts.GetListAsync(rows.Select(x => x.NameLtId), ct);
-        var items = rows.Adapt<List<AppsInfoDto>>();
-        foreach (var item in items)
-        {
-            if (names.TryGetValue(item.NameLtId, out var name))
-            {
-                item.Names = name.Values;
-                item.DisplayName = name.DisplayName;
-            }
-            else item.DisplayName = item.AppsCode ?? item.Id.ToString();
-            item.AppsName = item.DisplayName;
-        }
+        var items = await DataNames.ResolveAsync(texts, rows.Adapt<List<AppsInfoDto>>(), ct,
+            item => item.AppsCode ?? item.Id.ToString());
+        foreach (var item in items) item.AppsName = item.DisplayName;
         return items;
     }
 
@@ -54,14 +45,9 @@ public partial class AppsInfoService(IAppsInfoRepository repo, ILangTextService 
             dto.Adapt(row);
             var code = row.AppsCode?.Trim() ?? "";
             var area = await repo.NameAreaAsync(tx, row);
-            if (!id.HasValue)
-            {
-                row.NameLtId = await session.CreateAsync(new TextChange(area, $"Pending.{Guid.NewGuid():N}",
-                    code, name.Chinese, new Dictionary<int, string?>(), row.SortIndex ?? 0));
-                await repo.InsertAsync(row, tx);
-            }
-            row.NameLtId = await name.SaveAsync(session, area, row.Id, row.NameLtId, code, row.SortIndex ?? 0);
-            await repo.SaveAsync(row, tx, !id.HasValue);
+            await name.SaveRowAsync(session, area, row, code, row.SortIndex ?? 0,
+                () => repo.InsertAsync(row, tx));
+            if (id.HasValue) await repo.SaveAsync(row, tx);
             return (before, row);
         });
         AuditChanges.Record(result.before, result.row);
@@ -70,17 +56,7 @@ public partial class AppsInfoService(IAppsInfoRepository repo, ILangTextService 
 
     public async Task DeleteAsync(int id)
     {
-        var result = await texts.InTransactionAsync(async session =>
-        {
-            var tx = session.Transaction;
-            var row = await repo.LockAsync(id, tx);
-            var before = AuditChanges.CaptureBefore(row);
-            await repo.NameAreaAsync(tx, row);
-            await session.DeleteAsync(row.NameLtId);
-            row.IsDeleted = true;
-            await repo.SaveAsync(row, tx);
-            return (before, row);
-        });
-        AuditChanges.Record(result.before, result.row);
+        var audit = await texts.InTransactionAsync(session => repo.DeleteNamedAsync(id, session));
+        audit();
     }
 }

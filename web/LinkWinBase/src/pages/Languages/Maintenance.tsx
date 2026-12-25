@@ -4,12 +4,11 @@ import { useEffect, useState } from 'react'
 import { Button, Flex, Input, Select, Tag, Empty } from 'antd'
 import { PlusOutlined, ApartmentOutlined } from '@ant-design/icons'
 import MultiLangText from '@shared/components/MultiLangText'
-import useLanguage from '@shared/i18n/useLanguage'
+import useLanguageAdmin from './useLanguageAdmin'
 import DataList from '@shared/components/DataList'
 import useMediaQuery from '@shared/components/useMediaQuery'
 import { languageApi } from '@/api/language'
 import {
-  areaTypes,
   type LangAreaType,
   type LangArea,
   type LanguageCatalog,
@@ -28,7 +27,7 @@ export default function Maintenance({
   catalog: LanguageCatalog
   reload: () => void
 }) {
-  const { ui, rtl } = useLanguage()
+  const { ui, rtl, text, areaTypes } = useLanguageAdmin()
   const mobile = useMediaQuery('(max-width: 767px)')
   const [open, setOpen] = useState(false)
   const [selected, setSelected] = useState(0)
@@ -62,7 +61,7 @@ export default function Maintenance({
     <div className={styles.layout} data-full-bleed>
       {mobile ? (
         <PageDrawer
-          title="语言模块"
+          title={text('LangArea.Title')}
           classNames={{ body: styles.moduleDrawerBody ?? '' }}
           placement={rtl ? 'right' : 'left'}
           size="90%"
@@ -74,14 +73,14 @@ export default function Maintenance({
       ) : (
         tree
       )}
-      <section className={crud.page} aria-label="语言维护">
+      <section className={crud.page} aria-label={text('LangText.Title')}>
         <div className={styles.heading}>
           {mobile && (
             <Button icon={<ApartmentOutlined aria-hidden />} onClick={() => setOpen(true)}>
               {ui('Form.Module')}
             </Button>
           )}
-          <strong>{area?.areaName ?? '语言维护'}</strong>
+          <strong>{area?.areaName ?? text('LangText.Title')}</strong>
           {area && (
             <Tag color="blue">{areaTypes.find((t) => t.value === area.areaType)?.label}</Tag>
           )}
@@ -100,7 +99,7 @@ export default function Maintenance({
                 })
               }
             >
-              新增同级
+              {text('LangArea.AddSibling')}
             </Button>
           )}
         </div>
@@ -108,7 +107,7 @@ export default function Maintenance({
           <TextList key={area.id} area={area} catalog={catalog} reload={reload} />
         ) : (
           <div className={styles.empty}>
-            <Empty description="暂无语言模块，请在应用下新增模块">
+            <Empty description={text('LangArea.Empty')}>
               <Button
                 type="primary"
                 onClick={() =>
@@ -123,7 +122,7 @@ export default function Maintenance({
                   })
                 }
               >
-                {app ? '新增顶级模块' : '新增公共模块'}
+                {app ? text('LangArea.AddRoot') : text('LangArea.AddShared')}
               </Button>
             </Empty>
           </div>
@@ -165,7 +164,7 @@ function TextList({
   catalog: LanguageCatalog
   reload: () => void
 }) {
-  const { ui } = useLanguage()
+  const { ui, text, languageName } = useLanguageAdmin()
   const areaId = area.id
   const dataArea = area.areaType === 3
   const [editing, setEditing] = useState<LangText>()
@@ -206,9 +205,10 @@ function TextList({
   return (
     <>
       <DataList<LangText>
+        actionWidth={dataArea ? 165 : 112}
         stickyHeader
         loading={loading}
-        error={!loading && failed ? '文本加载失败' : null}
+        error={!loading && failed ? text('LangText.LoadFailed') : null}
         retry={refresh}
         filters={
           <form
@@ -221,7 +221,7 @@ function TextList({
           >
             <Input
               allowClear
-              aria-label="搜索文本"
+              aria-label={text('LangText.Search')}
               placeholder={ui('Form.TextSearch')}
               value={keyword}
               {...auto.composition}
@@ -232,10 +232,13 @@ function TextList({
             />
             <Select
               allowClear
-              aria-label="未翻译语言"
-              placeholder="筛选未翻译语言"
+              aria-label={text('LangText.MissingLanguage')}
+              placeholder={text('LangText.FilterMissing')}
               value={missing}
-              options={languages.map((l) => ({ value: l.id, label: l.lngNameCn + '未翻译' }))}
+              options={languages.map((l) => ({
+                value: l.id,
+                label: text('LangText.MissingFor', { name: languageName(l) })
+              }))}
               onChange={setMissing}
             />
             <Flex gap={4} align="center">
@@ -268,32 +271,37 @@ function TextList({
                     })
                   }
                 >
-                  新增文本
+                  {text('LangText.Create')}
                 </Button>
               )}
             </Flex>
-            {dataArea && <Tag>数据文本由所属业务创建和删除</Tag>}
+            {dataArea && <Tag>{text('LangText.DataHint')}</Tag>}
           </form>
         }
         cardTitle="textName"
         columns={[
-          { key: 'textCode', title: '文本编码', width: 170, render: (t) => t.textCode },
-          { key: 'textName', title: '文本名称', width: 170, render: (t) => t.textName },
-          { key: 'defaultVal', title: '中文原文', width: 190, render: (t) => t.defaultVal },
+          { key: 'textCode', title: text('LangText.Code'), width: 170, render: (t) => t.textCode },
+          { key: 'textName', title: text('LangText.Name'), width: 170, render: (t) => t.textName },
+          {
+            key: 'defaultVal',
+            title: text('LangText.Original'),
+            width: 190,
+            render: (t) => <bdi dir="ltr">{t.defaultVal}</bdi>
+          },
           ...languages.map((l) => ({
             key: 'lang' + l.id,
-            title: l.lngNameCn,
+            title: languageName(l),
             width: 200,
             render: (t: LangText) => (
               <MultiLangText
                 value={{ [l.langCode]: t.translations[l.id] }}
                 language={l.langCode}
                 rtl={l.isFromRtl}
-                empty={<Tag color="orange">未翻译</Tag>}
+                empty={<Tag color="orange">{text('LangText.Untranslated')}</Tag>}
               />
             )
           })),
-          { key: 'sortIndex', title: '排序', width: 80, render: (t) => t.sortIndex }
+          { key: 'sortIndex', title: text('Language.Sort'), width: 80, render: (t) => t.sortIndex }
         ]}
         dataSource={data.items}
         page={{
@@ -306,7 +314,7 @@ function TextList({
           dataArea
             ? (row) => (
                 <Button type="link" size="small" onClick={() => setEditing(row)}>
-                  编辑译文
+                  {text('LangText.EditTranslation')}
                 </Button>
               )
             : undefined

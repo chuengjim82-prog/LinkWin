@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import { appsInfoApi, userApi } from '@/api/entities'
 import { appLabel, userLabel } from '@/components/appsUser'
@@ -11,6 +12,10 @@ export function useAppsUserLabels<E>(
   getAppsId: ((row: E) => number | null) | undefined,
   getUserId: ((row: E) => number | null) | undefined
 ) {
+  const { reference } = useLanguage()
+  const app = reference.text('AppsMenu.appsId'),
+    missing = reference.text('AppsMenu.Missing'),
+    failed = reference.text('AppsMenu.NameFailed')
   const [result, setResult] = useState<{ rows: E[]; labels: Map<string, string> }>()
 
   useEffect(() => {
@@ -35,14 +40,17 @@ export function useAppsUserLabels<E>(
         try {
           if (field === 'appsId') {
             const app = await appsInfoApi.detail(id)
-            label = app ? appLabel(app) : `应用（${id}，不存在或已删除）`
+            label = app ? appLabel(app) : `${app}（${id}，${missing}）`
           } else {
             const user = await userApi.detail(id)
             label = user ? userLabel(user) : `用户（${id}，不存在或已删除）`
           }
         } catch {
           // 请求封装负责错误提示，名称失败不影响列表和原关联值。
-          label = `${entityNames[field]}（${id}，名称加载失败）`
+          label =
+            field === 'appsId'
+              ? `${app}（${id}，${failed}）`
+              : `${entityNames[field]}（${id}，名称加载失败）`
         }
         if (cancelled) return
         labels.set(`${field}:${id}`, label)
@@ -54,12 +62,17 @@ export function useAppsUserLabels<E>(
     return () => {
       cancelled = true
     }
-  }, [rows, getAppsId, getUserId])
+  }, [rows, getAppsId, getUserId, app, missing, failed])
 
   return (field: Relation, value: number | null | undefined) => {
     if (value == null) return ''
     const label =
       result?.rows === rows ? result.labels.get(`${field}:${fieldText(value)}`) : undefined
-    return label ?? `${entityNames[field]}（${fieldText(value)}，正在加载）`
+    return (
+      label ??
+      (field === 'appsId'
+        ? `${app}（${fieldText(value)}，${reference.text('AppsMenu.Loading')}）`
+        : `${entityNames[field]}（${fieldText(value)}，正在加载）`)
+    )
   }
 }

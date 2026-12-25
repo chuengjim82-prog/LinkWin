@@ -50,13 +50,13 @@ public sealed class OrganizationService(IOrganizationRepository repo, ILangTextS
             rows.Companies, rows.Users,
             Departments = rows.Departments.Select(d => new
             {
-                d.Id, d.ParentId, d.DeptCode, d.CompanyId, d.DirectorId, d.DeptType, d.SortIndex, d.IsActived,
+                d.Id, d.ParentId, d.DeptCode, d.DirectorId, d.DeptType, d.SortIndex, d.IsActived,
                 d.Remark, Version = Version(d), Names = names.GetValueOrDefault(d.NameLtId)?.Values ?? new Dictionary<string,string>(),
                 DisplayName = names.GetValueOrDefault(d.NameLtId)?.DisplayName ?? d.DeptCode
             }),
             Employees = rows.Employees.Select(e => new
             {
-                e.Id, e.EmpCode, e.EmpName, e.NameEn, e.AuthUserId, e.Phone, e.Email, e.EntryDate, e.LeaveDate,
+                e.Id, e.EmpCode, e.EmpName, e.NameEn, e.AuthUserId, e.CompanyId, e.Phone, e.Email, e.EntryDate, e.LeaveDate,
                 e.EmpStatus, e.Remark, Version = Version(e),
                 Assignments = links[e.Id].Select(a => new
                 {
@@ -108,7 +108,6 @@ public sealed class OrganizationService(IOrganizationRepository repo, ILangTextS
                 CheckParent(rows.Departments, id, input.ParentId);
                 input.DeptCode = input.DeptCode.Trim();
                 Check(rows.Departments.Any(d => d.Id != id && string.Equals(d.DeptCode, input.DeptCode, StringComparison.OrdinalIgnoreCase)), "部门编码已存在");
-                Check(input.CompanyId is not null and not 0 && !rows.Companies.Any(c => c.Value == input.CompanyId), "公司不存在");
                 var today = DateTime.Today;
                 Check(input.DirectorId != 0 && !(rows.Employees.Any(e => e.Id == input.DirectorId && Working(e, today)) &&
                     rows.Assignments.Any(a => a.DeptId == id && a.EmpId == input.DirectorId && a.IsActived && Includes(a.BegDate,a.EndDate,today))),
@@ -116,8 +115,7 @@ public sealed class OrganizationService(IOrganizationRepository repo, ILangTextS
                 input.Adapt(row);
                 if (id == 0)
                 {
-                    row.NameLtId = await session.CreateAsync(new TextChange(area, $"Pending.{Guid.NewGuid():N}",
-                        row.DeptCode, name!.Chinese, new Dictionary<int,string?>()));
+                    row.NameLtId = await name!.ReserveAsync(session, area, row.DeptCode);
                     await repo.Write(row, session.Transaction);
                 }
                 await name!.SaveAsync(session, area, row.Id, row.NameLtId, row.DeptCode, row.SortIndex);
@@ -142,9 +140,19 @@ public sealed class OrganizationService(IOrganizationRepository repo, ILangTextS
         {
             Check(input.Assignments == null, "请提交任职信息");
             input.EmpCode = input.EmpCode.Trim();
+            Check(input.CompanyId != 0 && !rows.Companies.Any(c => c.Value == input.CompanyId), "公司不存在或已删除");
             Check(rows.Employees.Any(x => x.Id != id && string.Equals(x.EmpCode, input.EmpCode, StringComparison.OrdinalIgnoreCase)), "员工编号已存在");
             Check(input.AuthUserId != 0 && !rows.Users.Any(x => x.Value == input.AuthUserId), "关联账号不存在");
             Check(input.AuthUserId != 0 && rows.Employees.Any(x => x.Id != id && x.AuthUserId == input.AuthUserId), "此账号已关联其他员工");
+            if (input.DisableAccount)
+            {
+                Check(input.EmpStatus != 3 || id == 0 || employee.AuthUserId == 0 || employee.AuthUserId != input.AuthUserId,
+                    "仅可在离职时停用原关联账号");
+                var account = await repo.Account(employee.AuthUserId,session.Transaction);
+                var previous = AuditChanges.Copy(account);
+                account.IsActived = false;
+                await Save(account,previous,session);
+            }
             input.Adapt(employee);
             employee.EntryDate = employee.EntryDate?.Date;
             employee.LeaveDate = employee.LeaveDate?.Date;

@@ -12,7 +12,7 @@ public partial class UserService
     {
         var options = await _repo.AppOptionsAsync(userId, ct);
         var names = await _languages.GetDisplayTextsAsync(options.Select(x => x.NameLtId), ct);
-        return options.Select(x => new UserAppOptionDto(x.Id, x.Code, names.GetValueOrDefault(x.NameLtId) ?? x.Code, x.Granted)).ToList();
+        return options.Select(x => new UserAppOptionDto(x.Id, x.Code, names.GetValueOrDefault(x.NameLtId) ?? x.Code, x.Grant != null, x.Grant?.IsAdmin ?? false, x.Grant?.BegDate, x.Grant?.EndDate)).ToList();
     }
 
     public async Task<int> CreateAsync(UserCreateDto dto)
@@ -28,7 +28,7 @@ public partial class UserService
         var (hash, salt) = PasswordHelper.Hash(dto.Password);
         entity.Password = hash;
         entity.PwdSalt = salt;
-        return await _repo.SaveWithAppsAsync(entity, null, dto.AppIds);
+        return await _repo.SaveWithAppsAsync(entity, null, dto.AppIds, true, dto.EmployeeId, MapGrants(dto.Grants));
     }
 
     public async Task UpdateAsync(int id, UserUpdateDto dto)
@@ -59,8 +59,12 @@ public partial class UserService
             entity.PwdSalt = savedPwdSalt;
         }
 
-        await _repo.SaveWithAppsAsync(entity, before, dto.AppIds, dto.HasLanguage);
+        await _repo.SaveWithAppsAsync(entity, before, dto.AppIds, dto.HasLanguage, dto.EmployeeId, MapGrants(dto.Grants));
     }
+
+    private static AppAccess[]? MapGrants(UserAccessDto[]? grants) =>
+        grants?.Select(g => g == null ? throw new BusinessException("授权内容不能为空")
+            : new AppAccess(g.AppsId, g.IsAdmin, g.BegDate, g.EndDate)).ToArray();
 
     async Task EnsureEmailAvailableAsync(string email, int? excludeUserId = null)
     {

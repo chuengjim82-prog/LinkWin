@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { Tag } from 'antd'
 import type { ReactNode } from 'react'
 import type { ParameterRow } from '@/api/parameters'
@@ -11,17 +12,21 @@ export default function MobileCards({
   app: string
   actions: ReactNode
 }) {
+  const {
+    reference: { text }
+  } = useLanguage()
   return (
     <>
-      <strong>{row.paramName}</strong> {row.isSysParam && <Tag color="blue">系统内置</Tag>}
+      <strong>{row.paramName}</strong>{' '}
+      {row.isSysParam && <Tag color="blue">{text('Parameter.BuiltIn')}</Tag>}
       <div>
-        {app} · {row.paramCode}
+        {app} · <bdi>{row.paramCode}</bdi>
       </div>
       <div className={styles.value}>{row.paramValue || '—'}</div>
       {row.remark && <div>{row.remark}</div>}
       <div className={styles.footer}>
         <span>
-          {row.paramType || '—'} · 排序 {row.sortIndex}
+          {row.paramType || '—'} · {text('Parameter.Sort')} {row.sortIndex}
         </span>
         {actions}
       </div>

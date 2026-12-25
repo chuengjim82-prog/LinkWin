@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Result, Spin, message } from 'antd'
@@ -13,6 +14,10 @@ export default function LoginRedirect({
   userName: string
   destination: LoginDestination | null
 }) {
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
   const navigate = useNavigate()
   const { isCurrentSession } = useApp()
   const resolution = useRef<Promise<LoginDestination> | null>(null)
@@ -35,7 +40,7 @@ export default function LoginRedirect({
           if (result.unavailable) {
             message.warning({
               key: 'login-recovery-unavailable',
-              content: '原页面不可用，已返回首页'
+              content: text('Login.Unavailable')
             })
           }
         }
@@ -47,13 +52,13 @@ export default function LoginRedirect({
     return () => {
       cancelled = true
     }
-  }, [destination, userName, navigate, attempt, isCurrentSession])
+  }, [destination, userName, navigate, attempt, isCurrentSession, text])
 
   if (failed) {
     return (
       <Result
         status="error"
-        title="页面信息加载失败"
+        title={text('Login.Load')}
         extra={
           <Button
             onClick={() => {
@@ -62,7 +67,7 @@ export default function LoginRedirect({
               setAttempt((value) => value + 1)
             }}
           >
-            重试
+            {ui('Button.TryAgain')}
           </Button>
         }
       />
@@ -70,7 +75,7 @@ export default function LoginRedirect({
   }
   return (
     <div role="status" style={{ padding: 48, textAlign: 'center' }}>
-      <Spin /> 正在返回页面
+      <Spin /> {text('Login.Returning')}
     </div>
   )
 }

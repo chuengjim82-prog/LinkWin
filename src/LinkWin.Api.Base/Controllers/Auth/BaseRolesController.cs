@@ -8,7 +8,7 @@ namespace LinkWin.Api.Base.Controllers.Auth;
 
 [ApiController]
 [Route("api/auth/base-roles")]
-[Authorize]
+[Authorize(Policy = "AccountAdmin")]
 public partial class BaseRolesController : ControllerBase
 {
     private readonly IBaseRoleService _svc;

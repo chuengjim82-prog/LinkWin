@@ -1,3 +1,5 @@
+import { statusTexts } from '@/i18n/statusTexts'
+import { DeniedActions } from '@shared/useFunctionAccess'
 import useDocumentTitle from '@shared/i18n/useDocumentTitle'
 import { lazy, Suspense } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -142,7 +144,7 @@ function iconFor(node: SidebarNode) {
 }
 
 export function Shell() {
-  const { rtl, t, menuLabel } = useLanguage()
+  const { rtl, t, menuLabel, ui, base } = useLanguage()
   const appTitle = t('Common.Menu', 'AppTitle', '业务系统')
   const navigate = useNavigate()
   const location = useLocation()
@@ -235,8 +237,18 @@ export function Shell() {
       : key === 'home'
         ? t('Common.Menu', 'home', '首页')
         : key === 'serv4-item-statuses'
-          ? t('Common.Menu', 'bzss.serv-statuses', fallbackTitle)
-          : fallbackTitle
+          ? t(
+              'Common.Menu',
+              'bzss.serv-statuses',
+              t(
+                'Page.ServiceStatus',
+                'Title',
+                statusTexts['ServiceStatus.Title'][base === 'ar' ? 2 : base === 'en' ? 1 : 0]
+              )
+            )
+          : key === 'order-statuses'
+            ? ui('Form.OrderStatus')
+            : fallbackTitle
   useDocumentTitle(title, appTitle)
   if (!session) return <Navigate to="/login" replace />
   const { collapsed, navigationOpen } = headerProps
@@ -290,42 +302,44 @@ export function Shell() {
             data-dashboard={key === 'home' || undefined}
             onScroll={(event) => offsets.current.set(pathname, event.currentTarget.scrollTop)}
           >
-            <Suspense fallback={<span role="status">正在加载…</span>}>
-              {key === 'home' ? (
-                <HomePage
-                  name={session.nickName || session.userName}
-                  mark={mark}
-                  menus={menus}
-                  onOpen={navigate}
-                />
-              ) : cgQuotePage ? (
-                <CgBjQuotePage />
-              ) : cgTemplatePage ? (
-                <CgBjTemplatePage />
-              ) : quotePage ? (
-                <BjQuotePage />
-              ) : templatePage ? (
-                <BjTemplatePage />
-              ) : consigneePage ? (
-                <ConsigneePage />
-              ) : key === 'sea-orders' ? (
-                <SeaOrders creating={creatingSeaOrder} />
-              ) : key === 'fee-items' && resource ? (
-                <FeesPage resource={resource} />
-              ) : key === 'serv-kinds' ? (
-                <ServicesPage />
-              ) : key === 'serv4-item-attns' ? (
-                <AttnPage />
-              ) : key === 'serv4-item-costs' ? (
-                <CostPage />
-              ) : BusinessPage ? (
-                <BusinessPage />
-              ) : resource ? (
-                <ResourcePage key={resource.key} resource={resource} />
-              ) : (
-                <Navigate to="/home" replace />
-              )}
-            </Suspense>
+            <DeniedActions.Provider value={current?.deniedActions}>
+              <Suspense fallback={<span role="status">正在加载…</span>}>
+                {key === 'home' ? (
+                  <HomePage
+                    name={session.nickName || session.userName}
+                    mark={mark}
+                    menus={menus}
+                    onOpen={navigate}
+                  />
+                ) : cgQuotePage ? (
+                  <CgBjQuotePage />
+                ) : cgTemplatePage ? (
+                  <CgBjTemplatePage />
+                ) : quotePage ? (
+                  <BjQuotePage />
+                ) : templatePage ? (
+                  <BjTemplatePage />
+                ) : consigneePage ? (
+                  <ConsigneePage />
+                ) : key === 'sea-orders' ? (
+                  <SeaOrders creating={creatingSeaOrder} />
+                ) : key === 'fee-items' && resource ? (
+                  <FeesPage resource={resource} />
+                ) : key === 'serv-kinds' ? (
+                  <ServicesPage />
+                ) : key === 'serv4-item-attns' ? (
+                  <AttnPage />
+                ) : key === 'serv4-item-costs' ? (
+                  <CostPage />
+                ) : BusinessPage ? (
+                  <BusinessPage />
+                ) : resource ? (
+                  <ResourcePage key={resource.key} resource={resource} />
+                ) : (
+                  <Navigate to="/home" replace />
+                )}
+              </Suspense>
+            </DeniedActions.Provider>
           </Content>
         </Layout>
       </Layout>

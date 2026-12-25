@@ -1,4 +1,4 @@
-import useLanguage from '@shared/i18n/useLanguage'
+import useLanguageAdmin from './useLanguageAdmin'
 import { usePageTitle } from '@/branding'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Spin, Tag } from 'antd'
@@ -10,8 +10,8 @@ import Maintenance from './Maintenance'
 import styles from '../Crud/Crud.module.css'
 
 export default function Languages({ maintenance = false }: { maintenance?: boolean }) {
-  const { ui } = useLanguage()
-  usePageTitle(maintenance ? '语言维护' : '语言配置')
+  const { ui, text } = useLanguageAdmin()
+  usePageTitle(maintenance ? text('LangText.Title') : text('Language.Title'))
   const [catalog, setCatalog] = useState<LanguageCatalog>()
   const [revision, setRevision] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -37,7 +37,7 @@ export default function Languages({ maintenance = false }: { maintenance?: boole
     return (
       <Alert
         type="error"
-        title="语言配置加载失败"
+        title={text('Language.LoadFailed')}
         action={<Button onClick={reload}>{ui('Button.TryAgain')}</Button>}
       />
     )
@@ -50,7 +50,7 @@ export default function Languages({ maintenance = false }: { maintenance?: boole
 }
 
 function Configuration({ catalog, reload }: { catalog: LanguageCatalog; reload: () => void }) {
-  const { ui } = useLanguage()
+  const { ui, text } = useLanguageAdmin()
   const [editing, setEditing] = useState<Language>()
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
@@ -60,7 +60,7 @@ function Configuration({ catalog, reload }: { catalog: LanguageCatalog; reload: 
   )
   const current = Math.min(page, Math.ceil(rows.length / size) || 1)
   return (
-    <section className={styles.page} aria-label="语言配置">
+    <section className={styles.page} aria-label={text('Language.Title')}>
       <DataList<Language>
         dataSource={rows.slice((current - 1) * size, current * size)}
         stickyHeader
@@ -88,24 +88,24 @@ function Configuration({ catalog, reload }: { catalog: LanguageCatalog; reload: 
         }}
         cardTitle="lngNameCn"
         columns={[
-          { key: 'lngNameCn', title: '中文名称', render: (l) => l.lngNameCn },
-          { key: 'langCode', title: '语言编码', width: 120, render: (l) => l.langCode },
+          { key: 'lngNameCn', title: text('Language.ChineseName'), render: (l) => l.lngNameCn },
+          { key: 'langCode', title: text('Language.Code'), width: 145, render: (l) => l.langCode },
           {
             key: 'lngNameNl',
-            title: '语言本名',
+            title: text('Language.Native'),
             render: (l) => <bdi dir={l.isFromRtl ? 'rtl' : 'ltr'}>{l.lngNameNl}</bdi>
           },
           {
             key: 'isDefault',
-            title: '系统默认',
-            width: 110,
-            render: (l) => (l.isDefault ? <Tag color="blue">默认</Tag> : '—')
+            title: text('Language.SystemDefault'),
+            width: 160,
+            render: (l) => (l.isDefault ? <Tag color="blue">{text('Language.Default')}</Tag> : '—')
           },
           {
             key: 'isFromRtl',
-            title: '文字方向',
-            width: 120,
-            render: (l) => (l.isFromRtl ? '从右向左' : '从左向右')
+            title: text('Language.Direction'),
+            width: 145,
+            render: (l) => (l.isFromRtl ? text('Language.Rtl') : text('Language.Ltr'))
           },
           {
             key: 'isActived',
@@ -117,7 +117,7 @@ function Configuration({ catalog, reload }: { catalog: LanguageCatalog; reload: 
               </Tag>
             )
           },
-          { key: 'sortIndex', title: '排序', width: 80, render: (l) => l.sortIndex }
+          { key: 'sortIndex', title: text('Language.Sort'), width: 80, render: (l) => l.sortIndex }
         ]}
         page={{
           current,

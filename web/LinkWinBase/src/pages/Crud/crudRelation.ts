@@ -1,10 +1,17 @@
-import { crudInfoApi, crudRoleApi, dataRoleApi } from '@/api/entities'
+import type { referenceTexts } from '@shared/i18n/reference'
+import { dataInfoApi, crudInfoApi, crudRoleApi, dataRoleApi } from '@/api/entities'
 import { buildTree, validateTreeResult } from './tree'
 
-export type CrudRelationKind = 'crudRole' | 'dataRole' | 'crudInfoId'
-export const crudRelationNames = { crudRole: '功能角色', dataRole: '数据角色', crudInfoId: '功能' }
+export type CrudRelationKind = 'crudRole' | 'dataRole' | 'crudInfoId' | 'dataInfoId'
+export const crudRelationNames = {
+  dataInfoId: '数据资源',
+  crudRole: '功能角色',
+  dataRole: '数据角色',
+  crudInfoId: '功能'
+}
 
 interface RelationNode {
+  disabled?: boolean
   id: number
   parentId: number
   name: string | null
@@ -12,9 +19,20 @@ interface RelationNode {
   appsId: number | null
 }
 
-export async function loadCrudRelationOptions(kind: CrudRelationKind) {
+export async function loadCrudRelationOptions(
+  kind: CrudRelationKind,
+  text?: ReturnType<typeof referenceTexts>['text']
+) {
   let nodes: RelationNode[]
-  if (kind === 'crudRole' || kind === 'dataRole') {
+  if (kind === 'dataInfoId') {
+    const data = await dataInfoApi.all()
+    validateTreeResult(data)
+    nodes = data.items.map((row) => ({
+      ...row,
+      name: row.displayName,
+      disabled: row.dataType !== 2
+    }))
+  } else if (kind === 'crudRole' || kind === 'dataRole') {
     const data = await (kind === 'crudRole' ? crudRoleApi : dataRoleApi).all()
     validateTreeResult(data)
     nodes = data.items.map((row) => ({ ...row, name: row.roleName }))
@@ -28,15 +46,23 @@ export async function loadCrudRelationOptions(kind: CrudRelationKind) {
     searchFields: ['name', 'id'],
     parentId: (row) => row.parentId,
     sortIndex: (row) => row.sortIndex,
-    // 角色允许跨应用父子关系；仅功能树沿用同应用约束。
-    ...(kind === 'crudInfoId' ? { appId: (row: RelationNode) => row.appsId } : {})
+    ...(kind === 'crudInfoId' || kind === 'dataInfoId'
+      ? { appId: (row: RelationNode) => row.appsId }
+      : {})
   })
   return model.sorted.map((row) => ({
+    ...(row.disabled ? { disabled: true } : {}),
     id: row.id,
     // 异常父链提升到根节点，避免历史关联无法展示或选择。
     pId: model.issues.get(row.id) ? 0 : row.parentId,
     value: row.id,
-    title: `${row.name || `未命名${crudRelationNames[kind]}`}（编号：${row.id}）`,
+    title:
+      kind === 'dataInfoId' && text
+        ? text('CrudInfo.ResourceLabel', {
+            name: row.name || text('CrudInfo.ResourceUnnamed'),
+            id: row.id
+          })
+        : `${row.name || `未命名${crudRelationNames[kind]}`}（编号：${row.id}）`,
     searchText: `${row.name ?? ''} ${row.id}`
   }))
 }

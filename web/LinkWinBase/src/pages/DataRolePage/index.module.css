@@ -1,0 +1,64 @@
+.editor {
+  margin-block: 16px;
+  padding: 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 16px;
+  border-bottom: 1px solid #eee;
+  overflow-wrap: anywhere;
+}
+
+.grant {
+  padding-inline: 4px;
+}
+.tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 10px;
+}
+.tree,
+.review {
+  max-height: 35vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.tree,
+.tree ul {
+  margin: 0;
+  list-style: none;
+  padding: 0;
+}
+.tree ul {
+  margin-inline-start: 8px;
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid var(--ant-color-border, #dfe4ea);
+}
+.tree summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.tree li {
+  padding-block: 5px;
+}
+.review > div {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--ant-color-border-secondary, #e7eaf0);
+}
+@media (max-width: 520px) {
+  .editor {
+    padding: 10px;
+  }
+  .tree ul {
+    padding-inline-start: 9px;
+  }
+}

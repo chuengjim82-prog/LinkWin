@@ -5,7 +5,6 @@ namespace LinkWin.Dtos.Base.Auth;
 public class DepartmentCreateDto
 {
     public int ParentId { get; set; }
-    public int? CompanyId { get; set; }
     [Required, MaxLength(50)] public string DeptCode { get; set; } = "";
     public Dictionary<string, string?> Names { get; set; } = new();
     [Range(1,8)] public byte DeptType { get; set; }
@@ -23,7 +22,9 @@ public class EmployeeCreateDto
     [MaxLength(100)] public string NameEn { get; set; } = "";
     [MaxLength(100)] public string Phone { get; set; } = "";
     [MaxLength(100)] public string Email { get; set; } = "";
+    public bool DisableAccount { get; set; }
     public int AuthUserId { get; set; }
+    public int CompanyId { get; set; }
     public DateTime? EntryDate { get; set; }
     public DateTime? LeaveDate { get; set; }
     [Range(1,4)] public byte EmpStatus { get; set; }

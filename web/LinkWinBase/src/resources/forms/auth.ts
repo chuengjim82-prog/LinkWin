@@ -4,6 +4,7 @@ import { FormValueError } from '../formValues'
 import { nullableNumber, requiredNumber } from '../formValues'
 import type {
   UserDto,
+  UserGrant,
   UserCreateDto,
   UserUpdateDto,
   AppsInfoDto,
@@ -12,6 +13,9 @@ import type {
   AppsUserDto,
   AppsUserCreateDto,
   AppsUserUpdateDto,
+  DataInfoDto,
+  DataInfoCreateDto,
+  DataInfoUpdateDto,
   CrudInfoDto,
   CrudInfoCreateDto,
   CrudInfoUpdateDto,
@@ -45,6 +49,8 @@ import type {
 export interface UserForm {
   language: number | null
   appIds?: number[]
+  grants?: UserGrant[]
+  employeeId?: number
   userName: string
   nickName: string
   password: string
@@ -58,6 +64,7 @@ export interface UserForm {
 
 export function userToForm(row?: UserDto): UserForm {
   return {
+    ...(row?.employeeId !== undefined ? { employeeId: row.employeeId } : {}),
     language: row?.language ?? null,
     userName: row?.userName ?? '',
     nickName: row?.nickName ?? '',
@@ -73,6 +80,8 @@ export function userToForm(row?: UserDto): UserForm {
 
 export function userToCreate(values: UserForm): UserCreateDto {
   return {
+    ...(values.employeeId !== undefined ? { employeeId: values.employeeId } : {}),
+    ...(values.grants !== undefined ? { grants: values.grants } : {}),
     ...(values.appIds !== undefined ? { appIds: values.appIds } : {}),
     language: nullableNumber(values.language, '默认语言'),
     userName: values.userName,
@@ -89,6 +98,8 @@ export function userToCreate(values: UserForm): UserCreateDto {
 
 export function userToUpdate(values: UserForm): UserUpdateDto {
   return {
+    ...(values.employeeId !== undefined ? { employeeId: values.employeeId } : {}),
+    ...(values.grants !== undefined ? { grants: values.grants } : {}),
     ...(values.appIds !== undefined ? { appIds: values.appIds } : {}),
     language: nullableNumber(values.language, '默认语言'),
     userName: values.userName,
@@ -183,12 +194,51 @@ export function appsUserToUpdate(values: AppsUserForm): AppsUserUpdateDto {
   }
 }
 
-export interface CrudInfoForm {
+export interface DataInfoForm {
   appsId: number | null
   parentId: number | null | undefined
-  crudName: string
+  names: Record<string, string>
+  dataCode: string
+  dataType: number
+  sortIndex: IntegerInputValue
+  remark: string
+}
+
+export function dataInfoToForm(row?: DataInfoDto): DataInfoForm {
+  return {
+    appsId: row?.appsId ?? null,
+    parentId: row?.parentId ?? 0,
+    names: { ...row?.names },
+    dataCode: row?.dataCode ?? '',
+    dataType: row?.dataType ?? 1,
+    sortIndex: row?.sortIndex ?? 0,
+    remark: row?.remark ?? ''
+  }
+}
+
+export function dataInfoToCreate(values: DataInfoForm): DataInfoCreateDto {
+  return {
+    appsId: requiredNumber(values.appsId, '所属应用'),
+    parentId: requiredNumber(values.parentId, '上级'),
+    names: values.names,
+    dataCode: values.dataCode,
+    dataType: requiredNumber(values.dataType, '资源类型', 'int32'),
+    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    remark: values.remark
+  }
+}
+
+export function dataInfoToUpdate(values: DataInfoForm): DataInfoUpdateDto {
+  return dataInfoToCreate(values)
+}
+
+export interface CrudInfoForm {
+  dataInfoId: number | null
+  appsId: number | null
+  parentId: number | null | undefined
+  names: Record<string, string>
   crudCode: string
-  crudType: IntegerInputValue
+  crudType: number
   sortIndex: IntegerInputValue
   remark: string
 }
@@ -197,9 +247,10 @@ export function crudInfoToForm(row?: CrudInfoDto): CrudInfoForm {
   return {
     appsId: row?.appsId ?? null,
     parentId: row?.parentId ?? 0,
-    crudName: row?.crudName ?? '',
+    names: { ...row?.names },
     crudCode: row?.crudCode ?? '',
-    crudType: row?.crudType ?? 0,
+    dataInfoId: row?.dataInfoId || null,
+    crudType: row?.crudType ?? 2,
     sortIndex: row?.sortIndex ?? 0,
     remark: row?.remark ?? ''
   }
@@ -207,10 +258,11 @@ export function crudInfoToForm(row?: CrudInfoDto): CrudInfoForm {
 
 export function crudInfoToCreate(values: CrudInfoForm): CrudInfoCreateDto {
   return {
-    appsId: nullableNumber(values.appsId, '所属应用'),
+    appsId: requiredNumber(values.appsId, '所属应用'),
     parentId: requiredNumber(values.parentId, '上级'),
-    crudName: values.crudName,
+    names: values.names,
     crudCode: values.crudCode,
+    dataInfoId: nullableNumber(values.dataInfoId, '数据资源', 'int32'),
     crudType: requiredNumber(values.crudType, '功能类型', 'int32'),
     sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
     remark: values.remark
@@ -219,10 +271,11 @@ export function crudInfoToCreate(values: CrudInfoForm): CrudInfoCreateDto {
 
 export function crudInfoToUpdate(values: CrudInfoForm): CrudInfoUpdateDto {
   return {
-    appsId: nullableNumber(values.appsId, '所属应用'),
+    appsId: requiredNumber(values.appsId, '所属应用'),
     parentId: requiredNumber(values.parentId, '上级'),
-    crudName: values.crudName,
+    names: values.names,
     crudCode: values.crudCode,
+    dataInfoId: nullableNumber(values.dataInfoId, '数据资源', 'int32'),
     crudType: requiredNumber(values.crudType, '功能类型', 'int32'),
     sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
     remark: values.remark
@@ -230,8 +283,9 @@ export function crudInfoToUpdate(values: CrudInfoForm): CrudInfoUpdateDto {
 }
 
 export interface CrudItemForm {
-  crudId: number | null
+  crudInfoId: number | null
   parentId: number | null | undefined
+  action: string
   method: string
   apiPath: string
   remark: string
@@ -239,8 +293,9 @@ export interface CrudItemForm {
 
 export function crudItemToForm(row?: CrudItemDto): CrudItemForm {
   return {
-    crudId: row?.crudId ?? null,
+    crudInfoId: row?.crudInfoId ?? null,
     parentId: row?.parentId ?? 0,
+    action: row?.action ?? '',
     method: row?.method ?? '',
     apiPath: row?.apiPath ?? '',
     remark: row?.remark ?? ''
@@ -249,8 +304,9 @@ export function crudItemToForm(row?: CrudItemDto): CrudItemForm {
 
 export function crudItemToCreate(values: CrudItemForm): CrudItemCreateDto {
   return {
-    crudId: nullableNumber(values.crudId, '所属功能'),
     parentId: requiredNumber(values.parentId, '上级'),
+    crudInfoId: requiredNumber(values.crudInfoId, '所属功能'),
+    action: values.action.trim(),
     method: values.method,
     apiPath: values.apiPath,
     remark: values.remark
@@ -259,8 +315,9 @@ export function crudItemToCreate(values: CrudItemForm): CrudItemCreateDto {
 
 export function crudItemToUpdate(values: CrudItemForm): CrudItemUpdateDto {
   return {
-    crudId: nullableNumber(values.crudId, '所属功能'),
     parentId: requiredNumber(values.parentId, '上级'),
+    crudInfoId: requiredNumber(values.crudInfoId, '所属功能'),
+    action: values.action.trim(),
     method: values.method,
     apiPath: values.apiPath,
     remark: values.remark
@@ -359,7 +416,8 @@ export interface CrudRoleForm {
   appsId: number | null
   parentId: number | null | undefined
   roleCode: string
-  roleName: string
+  names: Record<string, string>
+  isActived: boolean
   sortIndex: IntegerInputValue
   isSystem: boolean
   remark: string
@@ -370,8 +428,9 @@ export function crudRoleToForm(row?: CrudRoleDto): CrudRoleForm {
     appsId: row?.appsId ?? null,
     parentId: row?.parentId ?? 0,
     roleCode: row?.roleCode ?? '',
-    roleName: row?.roleName ?? '',
-    sortIndex: row?.sortIndex ?? null,
+    names: { ...row?.names },
+    isActived: row?.isActived ?? true,
+    sortIndex: row?.sortIndex ?? 0,
     isSystem: row?.isSystem ?? false,
     remark: row?.remark ?? ''
   }
@@ -379,11 +438,12 @@ export function crudRoleToForm(row?: CrudRoleDto): CrudRoleForm {
 
 export function crudRoleToCreate(values: CrudRoleForm): CrudRoleCreateDto {
   return {
-    appsId: nullableNumber(values.appsId, '所属应用'),
+    appsId: requiredNumber(values.appsId, '所属应用'),
     parentId: requiredNumber(values.parentId, '上级'),
     roleCode: values.roleCode,
-    roleName: values.roleName,
-    sortIndex: nullableNumber(values.sortIndex, '排序', 'int32'),
+    names: { ...values.names },
+    isActived: values.isActived,
+    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
     isSystem: values.isSystem,
     remark: values.remark
   }
@@ -391,11 +451,12 @@ export function crudRoleToCreate(values: CrudRoleForm): CrudRoleCreateDto {
 
 export function crudRoleToUpdate(values: CrudRoleForm): CrudRoleUpdateDto {
   return {
-    appsId: nullableNumber(values.appsId, '所属应用'),
+    appsId: requiredNumber(values.appsId, '所属应用'),
     parentId: requiredNumber(values.parentId, '上级'),
     roleCode: values.roleCode,
-    roleName: values.roleName,
-    sortIndex: nullableNumber(values.sortIndex, '排序', 'int32'),
+    names: { ...values.names },
+    isActived: values.isActived,
+    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
     isSystem: values.isSystem,
     remark: values.remark
   }
@@ -428,6 +489,8 @@ export function crudRoleCrudToUpdate(values: CrudRoleCrudForm): CrudRoleCrudUpda
 }
 
 export interface CrudRoleUserForm {
+  begDate?: string
+  endDate?: string
   roleId: number | null
   userId: number | null
 }
@@ -435,6 +498,9 @@ export interface CrudRoleUserForm {
 export function crudRoleUserToForm(row?: CrudRoleUserDto): CrudRoleUserForm {
   return {
     // 新增必须主动选择；编辑保留包括 0 在内的历史关联编号。
+    ...(row
+      ? { begDate: row.begDate?.slice(0, 10) ?? '', endDate: row.endDate?.slice(0, 10) ?? '' }
+      : {}),
     roleId: row?.roleId ?? null,
     userId: row?.userId ?? null
   }
@@ -442,6 +508,8 @@ export function crudRoleUserToForm(row?: CrudRoleUserDto): CrudRoleUserForm {
 
 export function crudRoleUserToCreate(values: CrudRoleUserForm): CrudRoleUserCreateDto {
   return {
+    ...(values.begDate !== undefined ? { begDate: values.begDate || null } : {}),
+    ...(values.endDate !== undefined ? { endDate: values.endDate || null } : {}),
     roleId: requiredNumber(values.roleId, '角色'),
     userId: requiredNumber(values.userId, '用户')
   }
@@ -449,6 +517,8 @@ export function crudRoleUserToCreate(values: CrudRoleUserForm): CrudRoleUserCrea
 
 export function crudRoleUserToUpdate(values: CrudRoleUserForm): CrudRoleUserUpdateDto {
   return {
+    ...(values.begDate !== undefined ? { begDate: values.begDate || null } : {}),
+    ...(values.endDate !== undefined ? { endDate: values.endDate || null } : {}),
     roleId: requiredNumber(values.roleId, '角色'),
     userId: requiredNumber(values.userId, '用户')
   }
@@ -458,7 +528,8 @@ export interface DataRoleForm {
   appsId: number | null
   parentId: number | null | undefined
   roleCode: string
-  roleName: string
+  names: Record<string, string>
+  isActived: boolean
   sortIndex: IntegerInputValue
   isSystem: boolean
   remark: string
@@ -469,8 +540,9 @@ export function dataRoleToForm(row?: DataRoleDto): DataRoleForm {
     appsId: row?.appsId ?? null,
     parentId: row?.parentId ?? 0,
     roleCode: row?.roleCode ?? '',
-    roleName: row?.roleName ?? '',
-    sortIndex: row?.sortIndex ?? null,
+    names: { ...row?.names },
+    isActived: row?.isActived ?? true,
+    sortIndex: row?.sortIndex ?? 0,
     isSystem: row?.isSystem ?? false,
     remark: row?.remark ?? ''
   }
@@ -478,11 +550,12 @@ export function dataRoleToForm(row?: DataRoleDto): DataRoleForm {
 
 export function dataRoleToCreate(values: DataRoleForm): DataRoleCreateDto {
   return {
-    appsId: nullableNumber(values.appsId, '所属应用'),
+    appsId: requiredNumber(values.appsId, '所属应用'),
     parentId: requiredNumber(values.parentId, '上级'),
     roleCode: values.roleCode,
-    roleName: values.roleName,
-    sortIndex: nullableNumber(values.sortIndex, '排序', 'int32'),
+    names: { ...values.names },
+    isActived: values.isActived,
+    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
     isSystem: values.isSystem,
     remark: values.remark
   }
@@ -490,11 +563,12 @@ export function dataRoleToCreate(values: DataRoleForm): DataRoleCreateDto {
 
 export function dataRoleToUpdate(values: DataRoleForm): DataRoleUpdateDto {
   return {
-    appsId: nullableNumber(values.appsId, '所属应用'),
+    appsId: requiredNumber(values.appsId, '所属应用'),
     parentId: requiredNumber(values.parentId, '上级'),
     roleCode: values.roleCode,
-    roleName: values.roleName,
-    sortIndex: nullableNumber(values.sortIndex, '排序', 'int32'),
+    names: { ...values.names },
+    isActived: values.isActived,
+    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
     isSystem: values.isSystem,
     remark: values.remark
   }

@@ -1,3 +1,4 @@
+import { useStatusLanguage } from './options'
 import type { ReactNode } from 'react'
 import { Badge } from 'antd'
 import { ApartmentOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons'
@@ -14,6 +15,7 @@ export default function MobileCards({
   row: OrderStatus
   actions: ReactNode
 }) {
+  const { ui, text } = useStatusLanguage()
   const cell = (key: keyof OrderStatus) => columns.find((c) => c.key === key)?.render(row)
   return (
     <>
@@ -24,32 +26,43 @@ export default function MobileCards({
         </div>
         <span className={styles.enabled}>
           <Badge status={row.isActived ? 'success' : 'default'} />
-          {row.isActived ? '启用' : '停用'}
+          {row.isActived ? ui('Button.Enable') : ui('Button.Disable')}
         </span>
       </header>
       <div className={styles.codes}>
-        <bdi dir="ltr" aria-label="状态码">
+        <bdi dir="ltr" aria-label={text('OrderStatus.Code')}>
           {row.statuss}
         </bdi>
-        <span>状态值 {row.statusi ?? '—'}</span>
-        <span>排序 {row.sortIndex}</span>
+        <span>
+          {text('OrderStatus.Value')} {row.statusi ?? '—'}
+        </span>
+        <span>
+          {text('OrderStatus.Sort')} {row.sortIndex}
+        </span>
       </div>
       <div className={styles.scope}>
         <ApartmentOutlined aria-hidden />
         <span>
-          {cell('objectType')} · {!row.servKindId ? '全部业务' : cell('servKindId')} ·{' '}
-          {!row.servTypeId ? '全部子类' : cell('servTypeId')}
+          {cell('objectType')} ·{' '}
+          {!row.servKindId ? text('OrderStatus.AllBusiness') : cell('servKindId')} ·{' '}
+          {!row.servTypeId ? text('OrderStatus.AllSubtypes') : cell('servTypeId')}
         </span>
       </div>
       <div>
-        上级 {cell('parentId')} · Y {cell('nxStatusiY')} · N {cell('nxStatusiN')} ·{' '}
-        {row.canCancel ? '可取消' : '不可取消'}
+        {text('OrderStatus.ParentShort')} {cell('parentId')} · Y {cell('nxStatusiY')} · N{' '}
+        {cell('nxStatusiN')} ·{' '}
+        {row.canCancel ? text('OrderStatus.CancelAllowed') : text('OrderStatus.CancelDenied')}
       </div>
-      {row.remark && <div className={styles.remark}>备注 {row.remark}</div>}
+      {row.remark && (
+        <div className={styles.remark}>
+          {text('OrderStatus.Remark')} {row.remark}
+        </div>
+      )}
       <footer>
         <span className={styles.flags}>
           {row.isVisibled ? <EyeOutlined aria-hidden /> : <EyeInvisibleOutlined aria-hidden />}
-          {row.isVisibled ? '显示' : '隐藏'} · {row.isFinished ? '结束状态' : '非结束状态'}
+          {row.isVisibled ? text('OrderStatus.Visible') : text('OrderStatus.Hidden')} ·{' '}
+          {row.isFinished ? text('OrderStatus.Finished') : text('OrderStatus.NotFinished')}
         </span>
         {actions}
       </footer>

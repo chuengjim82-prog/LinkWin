@@ -93,18 +93,20 @@
 }
 
 .header {
+  display: flex;
+  align-items: center;
   --login-theme-label: #fff;
   position: absolute;
   top: 20px;
-  right: 24px;
+  inset-inline-end: 24px;
   border-radius: 10px;
   background: rgb(14 33 58 / 62%);
   backdrop-filter: blur(10px);
 }
 
-.header:focus-within {
+.header button:focus-visible {
   outline: 2px solid #fff;
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .formWrap {
@@ -246,7 +248,7 @@
   }
   .header {
     top: 16px;
-    right: 16px;
+    inset-inline-end: 16px;
   }
   .formWrap {
     padding: 32px clamp(18px, 6vw, 36px);
@@ -277,4 +279,8 @@
   .submitButton:hover .submitArrow {
     transform: none;
   }
+}
+
+:global(html:not([lang^='zh'])) .visualTitle {
+  letter-spacing: normal;
 }

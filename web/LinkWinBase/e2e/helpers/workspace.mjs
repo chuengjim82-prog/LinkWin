@@ -4,6 +4,7 @@ export const resourcePages = [
   ['/auth/users', '用户'],
   ['/auth/apps-infos', '应用'],
   ['/auth/apps-users', '应用用户'],
+  ['/auth/data-infos', '数据资源'],
   ['/auth/crud-infos', '功能'],
   ['/auth/crud-items', '功能接口'],
   ['/auth/apps-menus', '菜单'],
@@ -64,8 +65,35 @@ function records() {
       appSecret: ''
     }
   ])
+  result.set('/auth/data-infos', [
+    {
+      ...audit,
+      id: 1,
+      appsId: 1,
+      parentId: 0,
+      dataType: 1,
+      isSystem: false,
+      sortIndex: 1,
+      nameLtId: 99,
+      dataCode: 'demo',
+      displayName: '演示目录',
+      names: { zh: '演示目录', en: 'Demo feature', ar: 'وظيفة تجريبية' }
+    }
+  ])
   result.set('/auth/crud-infos', [
-    { ...audit, id: 1, appsId: 1, crudCode: 'demo', crudName: '演示功能' }
+    {
+      ...audit,
+      id: 1,
+      appsId: 1,
+      parentId: 0,
+      crudType: 1,
+      dataInfoId: 17,
+      sortIndex: 1,
+      nameLtId: 99,
+      crudCode: 'demo',
+      crudName: '演示功能',
+      names: { zh: '演示功能', en: 'Demo feature', ar: 'وظيفة تجريبية' }
+    }
   ])
   result.set('/auth/crud-items', [
     { ...audit, id: 1, crudId: 1, apiPath: '/demo', httpMethod: 'GET' }
@@ -296,6 +324,7 @@ export async function installWorkspace(context) {
     } else if (method === 'PUT' && id !== null) {
       const index = rows.findIndex((row) => row.id === id)
       rows[index] = { ...rows[index], ...request.postDataJSON() }
+      if (base === '/auth/crud-infos') rows[index].crudName = rows[index].names.zh
       if (base === '/auth/apps-menus') rows[index].menuName = rows[index].names.zh
       await route.fulfill({ json: success(null) })
     } else if (method === 'DELETE' && id !== null) {

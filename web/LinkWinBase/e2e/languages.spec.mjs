@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { noPageOverflow, selectTheme } from './helpers/workspace.mjs'
 
-test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }) => {
+async function mockLanguages(page, locale = 'zh') {
   const languages = ['zh', 'en', 'ar'].map((langCode, i) => ({
     id: i + 1,
     langCode,
@@ -33,19 +33,31 @@ test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }) 
     sortIndex: 1,
     translations: { 2: 'Save' }
   }
-  let rtl = false
+  let rtl = locale === 'ar'
   await page.route('**/api/**', async (route) => {
     const request = route.request()
     const path = new URL(request.url()).pathname
     if (!/^\/(base\/)?api\//.test(path)) return route.continue()
     let data = {}
+    const current = languages.find(
+      (l) => l.langCode === (rtl ? 'ar' : locale === 'en' ? 'en' : 'zh')
+    )
+    const profile = {
+      language: current.id,
+      langCode: current.langCode,
+      langName: current.lngNameNl,
+      isFromRtl: current.isFromRtl
+    }
     if (path.endsWith('/auth/refresh'))
-      data = { token: 'fixture', expiresIn: 900, userName: 'demo', nickName: '测试' }
+      data = { ...profile, token: 'fixture', expiresIn: 900, userName: 'demo', nickName: '测试' }
     if (path.endsWith('/auth/menus')) data = []
-    if (path.endsWith('/auth/me'))
-      data = rtl
-        ? { language: 3, langCode: 'ar', langName: 'العربية', isFromRtl: true }
-        : { language: 1, langCode: 'zh', langName: '中文', isFromRtl: false }
+    if (path.endsWith('/auth/me')) data = profile
+    if (path.endsWith('/auth/language-resources') && locale !== 'zh')
+      data = {
+        'Page.Language': { Code: 'Custom code' },
+        'Page.LangArea': { Type: 'Custom type' },
+        'Page.LangText': { Code: 'Custom text code' }
+      }
     if (path.endsWith('/language-catalog'))
       data = {
         apps: [
@@ -62,6 +74,15 @@ test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }) 
     }
     await route.fulfill({ json: { code: 0, data } })
   })
+  return {
+    setRtl(value) {
+      rtl = value
+    },
+    getRow: () => row
+  }
+}
+test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }) => {
+  const fixture = await mockLanguages(page)
   await page.goto('/#/languages')
   await expect(page.getByText('العربية', { exact: true })).toBeVisible({ timeout: 20000 })
   await noPageOverflow(page)
@@ -91,7 +112,7 @@ test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }) 
   await expect(arabic).toHaveAttribute('dir', 'rtl')
   await arabic.fill('حفظ')
   for (const dir of ['rtl', 'ltr']) {
-    rtl = dir === 'rtl'
+    fixture.setRtl(dir === 'rtl')
     await page.evaluate(() => globalThis.dispatchEvent(new Event('focus')))
     await expect(page.locator('html')).toHaveAttribute('dir', dir)
     await expect(arabic).toHaveValue('حفظ')
@@ -105,5 +126,41 @@ test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }) 
     .getByRole('button', { name: /保\s*存/ })
     .click()
   await expect(page.getByText('حفظ', { exact: true })).toBeVisible()
-  expect(row.translations).toEqual({ 2: 'Save', 3: 'حفظ' })
+  expect(fixture.getRow().translations).toEqual({ 2: 'Save', 3: 'حفظ' })
 })
+
+for (const locale of ['en', 'ar']) {
+  test('语言管理界面与资源覆盖 ' + locale, async ({ page }) => {
+    const ar = locale === 'ar'
+    await mockLanguages(page, locale)
+    await page.goto('/#/languages')
+    await expect(
+      page.getByRole('region', { name: ar ? 'إعدادات اللغات' : 'Language settings' })
+    ).toBeVisible({ timeout: 20000 })
+    await expect(page.locator('html')).toHaveAttribute('dir', ar ? 'rtl' : 'ltr')
+    const edit = page.getByRole('button', { name: ar ? 'تعديل' : 'Edit', exact: true }).first()
+    await edit.click()
+    await expect(page.getByLabel('Custom code')).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await page.goto('/#/lang-texts')
+    await expect(
+      page.getByRole('region', { name: ar ? 'إدارة الترجمات' : 'Translation management' })
+    ).toBeVisible()
+    await noPageOverflow(page)
+    const mobile = page.viewportSize().width < 768
+    if (mobile)
+      await page
+        .getByRole('button', { name: ar ? 'الوحدة' : 'Module', exact: true })
+        .first()
+        .click()
+    await page.getByLabel(ar ? 'تعديل وحدة 通用操作' : 'Edit module 通用操作').click()
+    await expect(page.getByLabel('Custom type')).toBeDisabled()
+    await page.keyboard.press('Escape')
+    if (mobile) await page.keyboard.press('Escape')
+    await edit.click()
+    await expect(page.getByLabel('Custom text code')).toHaveValue('Save')
+    await expect(page.locator('textarea[lang="zh"]')).toHaveValue('保存')
+    await expect(page.locator('textarea[lang="ar"]')).toHaveAttribute('dir', 'rtl')
+    await noPageOverflow(page)
+  })
+}

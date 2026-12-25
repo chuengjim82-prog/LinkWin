@@ -1,10 +1,11 @@
+using LinkWin.Core.Localization;
 using FreeSql.DataAnnotations;
 using LinkWin.Entity;
 
 namespace LinkWin.Ent.Bzss.Order;
 
 [Table(Name = "tb_Order_DefStatus")]
-public class DefStatus : AuditEntity<int>
+public class DefStatus : AuditEntity<int>, IDataNameRow
 {
     public int NameLtId { get; set; }
 

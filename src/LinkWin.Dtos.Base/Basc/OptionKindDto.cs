@@ -1,6 +1,8 @@
+using LinkWin.Core.Localization;
+
 namespace LinkWin.Dtos.Base.Basc;
 
-public class OptionKindDto
+public class OptionKindDto : IDataNameDto
 {
     public int Id { get; set; }
     public int AppsId { get; set; }

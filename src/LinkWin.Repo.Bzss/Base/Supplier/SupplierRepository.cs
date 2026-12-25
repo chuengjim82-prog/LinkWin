@@ -5,21 +5,21 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class SupplierRepository : RepositoryBase<Supplier, int>, ISupplierRepository
+public partial class SupplierRepository : CreatorScopedRepository<Supplier>, ISupplierRepository
 {
     public SupplierRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
-        ICurrentUser currentUser)
-        : base(fsql, currentUser) { }
+        ICurrentUser currentUser, ICreatorScope scope)
+        : base(fsql, currentUser, scope, "BZSS", "supplier.view") { }
 
-    public Task<Supplier?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<int> InsertAsync(Supplier entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(Supplier entity, Supplier? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
+    public Task<Supplier?> GetAsync(int id, CancellationToken ct = default) => GetScopedAsync(id, ct);
+    public Task<int> InsertAsync(Supplier entity) => InsertScopedAsync(entity);
+    public Task<int> UpdateAsync(Supplier entity, Supplier? before = null) => UpdateScopedAsync(entity, before);
+    public Task<int> SoftDeleteAsync(int id) => DeleteScopedAsync(id);
 
     public async Task<(long total, List<Supplier> items)> PageAsync(int page, int size, string? keyword, int[]? ids = null, string? suppType = null, CancellationToken ct = default)
     {
-        var select = Repo.Select.Where(x => !x.IsDeleted);
+        var select = await ScopedQueryAsync(ct);
         if (ids is { Length: > 0 }) select = select.Where(x => ids.Contains(x.Id));
         if (!string.IsNullOrEmpty(suppType)) select = select.Where(x => x.SuppType == suppType);
         var kw = KeywordQueryExtensions.Normalize(keyword);

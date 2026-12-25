@@ -11,6 +11,8 @@ public class AppsUser : AuditEntity<int>
     public int? UserId { get; set; }
 
     public bool IsAdmin { get; set; }
+    public DateTime? BegDate { get; set; }
+    public DateTime? EndDate { get; set; }
 
     public string? Remark { get; set; }
 }

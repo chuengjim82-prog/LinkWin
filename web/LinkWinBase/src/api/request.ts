@@ -219,7 +219,7 @@ export async function fileDelete<T>(url: string): Promise<T> {
   return res.data.data
 }
 
-export async function fileDownload(url: string): Promise<Blob> {
+export async function fileDownload(url: string, fallback: string): Promise<Blob> {
   const res = await fileRequest.get<Blob, AxiosResponse<Blob, never, object, never>, never, never>(
     url,
     { responseType: 'blob' }
@@ -242,7 +242,9 @@ export async function fileDownload(url: string): Promise<Blob> {
     value.code !== 0
   ) {
     const errorMessage =
-      'message' in value && typeof value.message === 'string' ? value.message : '下载失败'
+      'message' in value && typeof value.message === 'string' && value.message.trim()
+        ? value.message
+        : fallback
     message.error({ content: errorMessage, key: ERROR_MESSAGE_KEY })
     throw new Error(errorMessage)
   }

@@ -42,6 +42,18 @@ public partial class UserService : IUserService
 
     private async Task FillLanguagesAsync(List<UserDto> users, CancellationToken ct)
     {
+        var links = await _repo.Links(users.Select(x=>x.Id).ToArray(),ct);
+        var names = await _languages.GetDisplayTextsAsync(links.SelectMany(l=>l.Apps.Select(a=>a.TextId))
+            .Concat(links.Where(l=>l.DepartmentText.HasValue).Select(l=>l.DepartmentText!.Value)),ct);
+        foreach (var row in users)
+        {
+            var link = links.Single(l=>l.UserId==row.Id);
+            row.EmployeeId = link.EmployeeId;
+            row.EmployeeName = link.EmployeeName;
+            row.CompanyName = link.CompanyName;
+            row.DepartmentName = names.GetValueOrDefault(link.DepartmentText??0);
+            row.GrantedApps = row.IsAdmin ? "全部应用" : string.Join("、",link.Apps.Select(a=>names.GetValueOrDefault(a.TextId)??a.Code));
+        }
         if (!users.Any(x => x.Language.HasValue)) return;
         var labels = (await _languages.GetLanguagesAsync(ct)).ToDictionary(x => x.Language, x => x.LangName);
         foreach (var user in users)

@@ -1,10 +1,11 @@
+using LinkWin.Core.Localization;
 using FreeSql.DataAnnotations;
 using LinkWin.Entity;
 
 namespace LinkWin.Ent.Bzss.Base;
 
 [Table(Name = "tb_Finis_FeeUnit")]
-public class FeeUnit : AuditEntity<int>
+public class FeeUnit : AuditEntity<int>, IDataNameRow
 {
     public int NameLtId { get; set; }
 

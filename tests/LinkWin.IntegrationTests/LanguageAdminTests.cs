@@ -5,6 +5,7 @@ using LinkWin.Core.Localization;
 using LinkWin.Dtos.Base.Basc;
 using LinkWin.Ent.Base.Auth;
 using LinkWin.Ent.Base.Basc;
+using LinkWin.Repo.Base.Auth;
 using LinkWin.Repo.Base.Basc;
 using LinkWin.Repository;
 using LinkWin.Repository.Localization;
@@ -35,6 +36,65 @@ public class LanguageAdminTests(TestDatabase db)
         services.AddLinkWinRepositories(typeof(LanguageRepository).Assembly);
         services.AddLinkWinServices(typeof(LanguageService).Assembly);
         return services.BuildServiceProvider();
+    }
+
+    [SqlFact]
+    public async Task DataResourcesCheckBothFunctionAndRoleReferencesInTheWriteTransaction()
+    {
+        using var services = BuildServices();
+        using var scope = services.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IDataInfoRepository>();
+        db.Orm.CodeFirst.SyncStructure(typeof(DataInfo), typeof(CrudInfo));
+        using var work = db.Orm.CreateUnitOfWork();
+        var tx = work.GetOrBeginTransaction();
+        using var command = tx.Connection!.CreateCommand();
+        command.Transaction = tx;
+        command.CommandText = """
+            CREATE TABLE dbo.tb_Auth_DataRoleRule (DataInfoId int NOT NULL, IsDeleted bit NOT NULL);
+            INSERT dbo.tb_Auth_DataRoleRule VALUES (721,0),(722,1);
+            """;
+        await command.ExecuteNonQueryAsync();
+        Assert.True(await repo.IsReferencedAsync(721, tx));
+        Assert.False(await repo.IsReferencedAsync(722, tx));
+        var tree = await repo.OpenHierarchyAsync(tx);
+        var id = await tree.InsertAsync(new DataInfo { AppsId = 1, DataCode = "Orders", DataType = 2, NameLtId = 1 });
+        var feature = new CrudInfo { AppsId = 1, CrudCode = "Read", DataInfoId = id, NameLtId = 2 };
+        await db.Orm.Insert(feature).WithTransaction(tx).ExecuteAffrowsAsync();
+        Assert.True(await repo.IsReferencedAsync(id, tx));
+        work.Rollback();
+        Assert.Null(await repo.GetAsync(id));
+    }
+
+    [SqlFact]
+    public async Task CrudHierarchyPersistsResourceLinksAndRollsBackWithNames()
+    {
+        using var services = BuildServices();
+        using var scope = services.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<ICrudInfoRepository>();
+        db.Orm.CodeFirst.SyncStructure(typeof(CrudInfo));
+        using var work = db.Orm.CreateUnitOfWork();
+        var tx = work.GetOrBeginTransaction();
+        var area = (int)await db.Orm.Insert(new LangArea
+        {
+            AreaCode = "Auth.CrudInfo", AreaName = "功能", AreaType = LangAreaType.Data, CreateTime = DateTime.UtcNow
+        }).WithTransaction(tx).ExecuteIdentityAsync();
+        var text = (int)await db.Orm.Insert(new LangText
+        {
+            AreaId = area, TextCode = "Name.1", TextName = "Read", DefaultVal = "读取", CreateTime = DateTime.UtcNow
+        }).WithTransaction(tx).ExecuteIdentityAsync();
+        Assert.Equal(area, await repo.NameAreaAsync(tx, text));
+        var tree = await repo.OpenHierarchyAsync(tx);
+        var id = await tree.InsertAsync(new CrudInfo { AppsId = 1, CrudCode = "Read", NameLtId = text });
+        var edit = await repo.OpenHierarchyAsync(tx);
+        var row = edit.Items.Single(x => x.Id == id);
+        Assert.Equal(0, row.DataInfoId);
+        row.DataInfoId = 22;
+        await edit.UpdateAsync(row);
+        var saved = (await repo.OpenHierarchyAsync(tx)).Items.Single(x => x.Id == id);
+        Assert.Equal(22, saved.DataInfoId);
+        Assert.Equal(text, saved.NameLtId);
+        work.Rollback();
+        Assert.Null(await repo.GetAsync(id));
     }
 
     [SqlFact]
@@ -79,9 +139,48 @@ public class LanguageAdminTests(TestDatabase db)
         await db.Orm.Update<Language>().WithTransaction(tx).Set(x => x.IsActived, false)
             .Where(x => x.Id == lang).ExecuteAffrowsAsync();
         Assert.False(await Matches("rov"));
+        await db.Orm.Update<LangArea>().WithTransaction(tx).Set(x => x.AreaType, LangAreaType.Frontend)
+            .Where(x => x.Id == area).ExecuteAffrowsAsync();
+        Assert.False(await Matches("测试"));
+        await db.Orm.Update<LangArea>().WithTransaction(tx).Set(x => x.AreaType, LangAreaType.Data)
+            .Set(x => x.IsDeleted, true).Where(x => x.Id == area).ExecuteAffrowsAsync();
+        Assert.False(await Matches("测试"));
+        await db.Orm.Update<LangArea>().WithTransaction(tx).Set(x => x.IsDeleted, false)
+            .Where(x => x.Id == area).ExecuteAffrowsAsync();
         await AddArea(0, LangAreaType.Data);
         await Assert.ThrowsAsync<BusinessException>(() => store.RequireAreaAsync(tx, code, text));
         work.Rollback();
+    }
+
+    [SqlFact]
+    public async Task NamedRepositoryChecksLinksAndKeepsWritesInCallerTransaction()
+    {
+        using var services = BuildServices();
+        db.Orm.CodeFirst.SyncStructure(typeof(OptionItem), typeof(OptionKind));
+        using var scope = services.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IOptionItemRepository>();
+        using var work = db.Orm.CreateUnitOfWork();
+        var tx = work.GetOrBeginTransaction();
+        var area = (int)await db.Orm.Insert(new LangArea
+        {
+            AreaCode = "Basc.OptionItem", AreaName = "Test", AreaType = LangAreaType.Data, CreateTime = DateTime.UtcNow
+        }).WithTransaction(tx).ExecuteIdentityAsync();
+        var text = (int)await db.Orm.Insert(new LangText
+        {
+            AreaId = area, TextCode = "Name.Test", TextName = "Test", DefaultVal = "测试", CreateTime = DateTime.UtcNow
+        }).WithTransaction(tx).ExecuteIdentityAsync();
+        var row = new OptionItem { NameLtId = text, ItemCode = "Test" };
+        await repo.InsertAsync(row, tx);
+        var locked = await repo.LockAsync(row.Id, tx);
+        Assert.NotNull(locked.CreateTime);
+        Assert.Equal(area, await repo.NameAreaAsync(tx, locked));
+        locked.ItemCode = "Renamed";
+        await repo.SaveAsync(locked, tx);
+        Assert.Equal("Renamed", (await repo.LockAsync(row.Id, tx)).ItemCode);
+        await repo.InsertAsync(new OptionItem { NameLtId = text, ItemCode = "Other" }, tx);
+        await Assert.ThrowsAsync<BusinessException>(() => repo.NameAreaAsync(tx, locked));
+        work.Rollback();
+        Assert.Null(await repo.GetAsync(row.Id));
     }
 
     [SqlFact]

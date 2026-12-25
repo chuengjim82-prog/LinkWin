@@ -1,0 +1,30 @@
+.apps {
+  width: 100%;
+  margin-block-end: 16px;
+}
+.tree {
+  padding-inline-start: 20px;
+  overflow-wrap: anywhere;
+}
+.tree li {
+  margin-block: 10px;
+}
+.tree span,
+.row code {
+  color: var(--ant-color-text-secondary, #606b7a);
+}
+.tree li > div {
+  color: #ad4e00;
+}
+.row {
+  padding-block: 12px;
+  border-bottom: 1px solid #e8e8e8;
+  overflow-wrap: anywhere;
+}
+.row summary {
+  cursor: pointer;
+  line-height: 1.9;
+}
+.row div {
+  margin-block-start: 8px;
+}

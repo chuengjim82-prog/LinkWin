@@ -1,14 +1,20 @@
+using LinkWin.Core.Localization;
+
 namespace LinkWin.Dtos.Base.Auth;
 
-public class CrudRoleDto
+public class CrudRoleDto : IDataNameDto
 {
     public int Id { get; set; }
-    public int? AppsId { get; set; }
+    public int AppsId { get; set; }
     public int ParentId { get; set; }
-    public string? RoleCode { get; set; }
-    public string RoleName { get; set; } = "";
-    public int? SortIndex { get; set; }
+    public int NameLtId { get; set; }
+    public IReadOnlyDictionary<string, string> Names { get; set; } = new Dictionary<string, string>();
+    public string DisplayName { get; set; } = "";
+    public string RoleName => DisplayName;
+    public string RoleCode { get; set; } = "";
+    public bool IsActived { get; set; } = true;
     public bool IsSystem { get; set; }
+    public int SortIndex { get; set; }
     public string? Remark { get; set; }
     public bool IsDeleted { get; set; }
     public int CreatorId { get; set; }

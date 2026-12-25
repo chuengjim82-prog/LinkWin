@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Routing;
 using System.Net;
 using LinkWin.Api.Shared.Services;
 using LinkWin.Core.Localization;
@@ -18,11 +19,14 @@ public sealed class SessionValidationMiddleware(RequestDelegate next, IConfigura
             var address = config["Sso:BaseUrl"] ?? "http://127.0.0.1:6602";
             using var request = new HttpRequestMessage(HttpMethod.Get, address.TrimEnd('/') + "/api/auth/me");
             request.Headers.TryAddWithoutValidation("Authorization", context.Request.Headers.Authorization.ToString());
+            var route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
+            request.Headers.Add("X-LinkWin-Route", route ?? context.Request.Path.Value ?? "/");
+            request.Headers.Add("X-LinkWin-Method", context.Request.Method);
             using var client = clients.CreateClient("sso");
             using var response = await client.SendAsync(request, context.RequestAborted);
             if (response.StatusCode != HttpStatusCode.OK)
             {
-                context.Response.StatusCode = response.StatusCode == HttpStatusCode.Unauthorized ? 401 : 503;
+                context.Response.StatusCode = response.StatusCode switch { HttpStatusCode.Unauthorized => 401, HttpStatusCode.Forbidden => 403, _ => 503 };
                 return;
             }
             using var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync(context.RequestAborted));

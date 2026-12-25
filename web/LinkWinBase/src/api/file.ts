@@ -104,6 +104,6 @@ export function deleteFile(id: number, deleterNic: string) {
   return filePost<unknown, { deleterNic: string }>(`/api/file/files/${id}/delete`, { deleterNic })
 }
 
-export function downloadFile(id: number) {
-  return fileDownload(`/api/file/files/${id}/content`)
+export function downloadFile(id: number, fallback: string) {
+  return fileDownload(`/api/file/files/${id}/content`, fallback)
 }

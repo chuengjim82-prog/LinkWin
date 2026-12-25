@@ -1,6 +1,8 @@
+using LinkWin.Core.Localization;
+
 namespace LinkWin.Dtos.Bzss.Base;
 
-public class FeeItemDto
+public class FeeItemDto : IDataNameDto
 {
     public int Id { get; set; }
     public int NameLtId { get; set; }

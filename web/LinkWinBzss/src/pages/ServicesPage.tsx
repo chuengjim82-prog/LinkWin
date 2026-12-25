@@ -1,3 +1,4 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
 import { useServiceText, useServiceCatalog, type ServiceText } from '@/i18n/serviceLanguage'
 import BackButton from '@shared/components/BackButton'
@@ -135,7 +136,8 @@ function Controls({
   const { ui, actionName } = useLanguage()
   const text = useServiceText()
   const auto = useAutoSearch(() => search(draft.trim()))
-  const addButton = (
+  const can = useFunctionAccess()
+  const addButton = can('create') && (
     <Button
       type="primary"
       data-action="create"
@@ -334,13 +336,19 @@ function Unavailable({ back }: { back: () => void }) {
   )
 }
 
+function useAllowedEditor(value: string | null) {
+  const can = useFunctionAccess()
+  return can(value === 'new' ? 'create' : 'edit') ? value : null
+}
+
 export function ServicesPage() {
   const display = useCatalogName()
   const { params, open, back, continueAdding } = useServicePages()
   const choosing = params.has('kinds')
-  const editingKind = params.get('kindEdit')
+  const editingKind = useAllowedEditor(params.get('kindEdit'))
+  const editingItem = useAllowedEditor(params.get('edit'))
   const desktop = useEditorDrawer()
-  const detail = !desktop && (params.has('edit') || params.has('product'))
+  const detail = !desktop && (!!editingItem || params.has('product'))
   const { text, kind: kindForm, catalogs } = useServiceCatalog()
   const [path, selectPath] = useState(() => params.get('catalog'))
   const resource = catalogs.find((c) => c.path === path) ?? catalogs[0]
@@ -623,7 +631,7 @@ function TypePanel({
   const [data, setData] = useState<Page<CatalogRow>>({ items: [], total: 0 })
   const matchesContext =
     params.get('catalog') === resource.path && Number(params.get('kind')) === servKindId
-  const editId = params.get('edit')
+  const editId = useAllowedEditor(params.get('edit'))
   const editing = !matchesContext
     ? undefined
     : editId === 'new'
@@ -842,9 +850,7 @@ function TypePanel({
           resource={resource}
           editing={editing}
           defaults={{ servKindId }}
-          moreFields={
-            productCatalog ? ['isSale', 'isBuy', 'isActived', 'remark'] : undefined
-          }
+          moreFields={productCatalog ? ['isSale', 'isBuy', 'isActived', 'remark'] : undefined}
           extraField={
             resource.area === 'Serv3Name'
               ? {
@@ -1153,6 +1159,7 @@ function AddPartsPage({
 }
 
 function Composition({ product, close }: { product: CatalogRow; close: () => void }) {
+  const can = useFunctionAccess()
   const { ui } = useLanguage()
   const loadFailed = useEffectEvent(() => ui('Message.LoadFailed'))
   const navigate = useNavigate()
@@ -1163,7 +1170,7 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
   const [items, setItems] = useState<CatalogRow[]>([])
   const { params, open, back, continueAdding } = useServicePages()
   const desktop = useEditorDrawer()
-  const partId = params.get('part')
+  const partId = useAllowedEditor(params.get('part'))
   const listRef = useRef<HTMLDivElement>(null)
   const scrollTop = useRef(0)
   const [continuing, setContinuing] = useState(false)
@@ -1309,15 +1316,17 @@ function Composition({ product, close }: { product: CatalogRow; close: () => voi
                 {text('Serv4Item.Title')}
                 {(!loading || syncing) && '（' + rows.length + '）'}
               </span>
-              <Button
-                type="primary"
-                data-action="create"
-                icon={<PlusOutlined />}
-                disabled={loading || !options.length}
-                onClick={() => openPart('new')}
-              >
-                {text('Serv3Name.NewPart')}
-              </Button>
+              {can('create') && (
+                <Button
+                  type="primary"
+                  data-action="create"
+                  icon={<PlusOutlined />}
+                  disabled={loading || !options.length}
+                  onClick={() => openPart('new')}
+                >
+                  {text('Serv3Name.NewPart')}
+                </Button>
+              )}
             </div>
             {loading && !syncing ? (
               <div className={guide.partsLoading}>

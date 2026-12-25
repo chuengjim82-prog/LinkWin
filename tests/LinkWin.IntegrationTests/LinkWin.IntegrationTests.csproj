@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <Compile Include="../../src/LinkWin.Api.Base/Infrastructure/FunctionGuard.cs" Link="FunctionGuard.cs" />
+    <Compile Include="../../src/LinkWin.Api.Base/Infrastructure/CompanyPermissions.cs" Link="CompanyPermissions.cs" />
+    <Compile Include="../../src/LinkWin.Api.Base/Controllers/Base/CompanyController.cs" Link="CompanyController.cs" />
+    <Compile Include="../../src/LinkWin.Api.Base/Infrastructure/FunctionPermissions.cs" Link="FunctionPermissions.cs" />
+    <Compile Include="../../src/LinkWin.Api.Base/Infrastructure/SsoSessions.cs" Link="SsoSessions.cs" />
     <ProjectReference Include="../../src/LinkWin.Api.File/LinkWin.Api.File.csproj" />
     <ProjectReference Include="../../src/LinkWin.Ent.Base/LinkWin.Ent.Base.csproj" />
     <ProjectReference Include="../../src/LinkWin.Serv.Base/LinkWin.Serv.Base.csproj" />

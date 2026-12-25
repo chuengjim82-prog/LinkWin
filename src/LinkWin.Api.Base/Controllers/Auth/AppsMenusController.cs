@@ -8,7 +8,7 @@ namespace LinkWin.Api.Base.Controllers.Auth;
 
 [ApiController]
 [Route("api/auth/apps-menus")]
-[Authorize]
+[Authorize(Policy = "AccountAdmin")]
 public partial class AppsMenusController : ControllerBase
 {
     private readonly IAppsMenuService _svc;

@@ -1,3 +1,4 @@
+import { hierarchyIssue } from './menuType'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useMemo, useState, type Ref } from 'react'
 import { Button, Spin, TreeSelect, type GetRef, type TreeSelectProps } from 'antd'
@@ -18,7 +19,7 @@ type Props = Pick<
 }
 
 export default function CrudInfoSelect({ value, onChange, active, disabled, ...props }: Props) {
-  const { ui } = useLanguage()
+  const { ui, reference } = useLanguage()
   const [retry, setRetry] = useState(0)
   const request = useMemo(() => ({ active, retry }), [active, retry])
   const [result, setResult] = useState<{
@@ -57,7 +58,7 @@ export default function CrudInfoSelect({ value, onChange, active, disabled, ...p
     return model.sorted.map((row) => {
       const id = Number(row.id)
       const issue = model.issues.get(id)
-      const name = row.crudName || '未命名功能'
+      const name = row.crudName || reference.text('AppsMenu.Unnamed')
       const code = fieldText(row.crudCode)
       const title = `${name}（${code}）`
       return {
@@ -65,22 +66,28 @@ export default function CrudInfoSelect({ value, onChange, active, disabled, ...p
         // 异常父链不能构成树，作为根节点展示原因，仍允许关联该功能。
         pId: issue ? 0 : Number(row.parentId),
         value: id,
-        title: issue ? `${title}［${issue}］` : title,
-        searchText: `${name} ${code}`
+        title: issue ? `${title}［${hierarchyIssue(issue, reference.text)}］` : title,
+        searchText: [name, code, ...Object.values(row.names ?? {})].join(' ')
       }
     })
-  }, [current])
+  }, [current, reference])
   const missing = value != null && !options.some((option) => option.value === value)
   const stateText = loading
     ? ui('Message.LoadingShort')
     : current?.failed
       ? ui('Message.LoadFailed')
-      : '不存在或已删除'
+      : reference.text('AppsMenu.Missing')
   // 缺失或加载失败时保留原 ID，禁用的回显项不能成为新的候选。
   const treeData = missing
     ? [
         ...options,
-        { id: value, pId: 0, value, title: `功能 #${value}（${stateText}）`, disabled: true }
+        {
+          id: value,
+          pId: 0,
+          value,
+          title: `${reference.text('AppsMenu.crudInfoId')} #${value}（${stateText}）`,
+          disabled: true
+        }
       ]
     : options
 
@@ -100,9 +107,15 @@ export default function CrudInfoSelect({ value, onChange, active, disabled, ...p
         treeDefaultExpandAll
         treeDataSimpleMode={{ id: 'id', pId: 'pId', rootPId: 0 }}
         treeData={treeData}
-        placeholder="请选择功能，可搜索名称或编码"
+        placeholder={reference.text('AppsMenu.SelectFeature')}
         notFoundContent={
-          loading ? <Spin size="small" /> : current?.failed ? '功能加载失败' : '未找到匹配的功能'
+          loading ? (
+            <Spin size="small" />
+          ) : current?.failed ? (
+            reference.text('AppsMenu.FeatureFailed')
+          ) : (
+            reference.text('AppsMenu.FeatureEmpty')
+          )
         }
         onInputKeyDown={(event) => {
           if (event.key === 'Enter') event.preventDefault()
@@ -110,7 +123,7 @@ export default function CrudInfoSelect({ value, onChange, active, disabled, ...p
       />
       {current?.failed ? (
         <div role="alert">
-          功能加载失败，已保留原值。
+          {reference.text('AppsMenu.FeatureRetained')}
           <Button
             type="link"
             size="small"
@@ -121,7 +134,7 @@ export default function CrudInfoSelect({ value, onChange, active, disabled, ...p
           </Button>
         </div>
       ) : missing && !loading ? (
-        <div role="status">功能不存在或已删除，已保留原值；可清空或重新选择。</div>
+        <div role="status">{reference.text('AppsMenu.FeatureMissing')}</div>
       ) : null}
     </>
   )

@@ -1,10 +1,11 @@
+using LinkWin.Core.Localization;
 using FreeSql.DataAnnotations;
 using LinkWin.Entity;
 
 namespace LinkWin.Ent.Base.Basc;
 
 [Table(Name = "tb_Basc_OptionKind")]
-public class OptionKind : AuditEntity<int>
+public class OptionKind : AuditEntity<int>, IDataNameRow
 {
     public int AppsId { get; set; }
     public string KindCode { get; set; } = "";

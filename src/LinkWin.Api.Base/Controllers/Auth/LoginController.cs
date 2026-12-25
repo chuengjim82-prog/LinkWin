@@ -64,7 +64,7 @@ public class LoginController : ControllerBase
         var id = Guid.NewGuid();
         Identify(user,id,grant);
         var result = await IssueAsync(user, id, grant);
-        var value = await _sessions.Create(user.Id,id,Current);
+        var value = await _sessions.Create(user,id,Current);
         Response.Cookies.Append(CookieName,value,Options(DateTimeOffset.UtcNow.AddDays(7)));
         return result;
     }
@@ -155,7 +155,6 @@ public class LoginController : ControllerBase
     public async Task ChangePassword([FromBody] ChangePasswordDto dto)
     {
         await _svc.ChangePasswordAsync(dto);
-        await _sessions.Revoke(null,int.Parse(User.FindFirst("sub")!.Value));
         Response.Cookies.Delete(CookieName,Options());
     }
 }

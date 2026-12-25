@@ -11,6 +11,10 @@
   gap: 4px;
 }
 .fileInput {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
   width: 100%;
   min-width: 0;
 }

@@ -29,6 +29,7 @@ public sealed class DataNameStore
         return $"""
             [{column}] IN (
                 SELECT t.Id FROM {_schema}.tb_Basc_LangText t
+                JOIN {_schema}.tb_Basc_LangArea a ON a.Id=t.AreaId AND a.IsDeleted=0 AND a.AreaType={(byte)LangAreaType.Data}
                 WHERE t.IsDeleted=0 AND (CHARINDEX(@kw,t.DefaultVal)>0 OR EXISTS (
                     SELECT 1 FROM {_schema}.tb_Basc_LangTextItem i
                     JOIN {_schema}.tb_Basc_Language l ON l.Id=i.LanguageId AND l.IsDeleted=0 AND l.IsActived=1

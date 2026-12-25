@@ -1,9 +1,15 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useMemo, useState } from 'react'
 import { crudRelationNames, loadCrudRelationOptions, type CrudRelationKind } from './crudRelation'
 
 export function useCrudRelationOptions(kind: CrudRelationKind, active: boolean, version?: object) {
+  const { reference } = useLanguage()
+  const text = kind === 'dataInfoId' ? reference.text : undefined
   const [retry, setRetry] = useState(0)
-  const request = useMemo(() => ({ kind, active, version, retry }), [kind, active, version, retry])
+  const request = useMemo(
+    () => ({ kind, active, version, retry, text }),
+    [kind, active, version, retry, text]
+  )
   const [result, setResult] = useState<{
     request: object
     options: Awaited<ReturnType<typeof loadCrudRelationOptions>>
@@ -14,7 +20,7 @@ export function useCrudRelationOptions(kind: CrudRelationKind, active: boolean, 
   useEffect(() => {
     if (!request.active) return
     let cancelled = false
-    loadCrudRelationOptions(request.kind)
+    loadCrudRelationOptions(request.kind, request.text)
       .then((options) => {
         if (!cancelled) setResult({ request, options, failed: false })
       })
@@ -38,6 +44,18 @@ export function useCrudRelationOptions(kind: CrudRelationKind, active: boolean, 
     retry: () => setRetry((count) => count + 1),
     label: (id: number | null | undefined) => {
       if (id == null) return ''
+      if (text)
+        return (
+          labels.get(id) ??
+          text(
+            loading
+              ? 'CrudInfo.ResourceLoading'
+              : current?.failed
+                ? 'CrudInfo.ResourceError'
+                : 'CrudInfo.ResourceGone',
+            { id }
+          )
+        )
       const state = loading ? '正在加载' : current?.failed ? '加载失败' : '不存在'
       return labels.get(id) ?? `${name}${state}（编号：${id}）`
     }

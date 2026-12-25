@@ -28,6 +28,7 @@ builder.Services.AddLanguages<LinkWin.Service.Localization.LangTextService>(conf
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddLinkWinLogs(config, DbKeys.Bzss);
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
+builder.Services.AddScoped<ICreatorScope, CreatorScope>();
 
 builder.Services.AddLinkWinRepositories(typeof(CsReceiverRepository).Assembly);
 builder.Services.AddLinkWinServices(typeof(CsReceiverService).Assembly);
@@ -52,9 +53,9 @@ app.UseAuthentication();
 app.UseMiddleware<SessionValidationMiddleware>();
 app.Use(async (ctx, next) =>
 {
-    // Base uses shared master data under /api/base and /api/basc.
+    // 业务库 /api/base 使用 BZSS 角色。跨应用共享的国家、城市和币种由 Base API 提供。
     if (ctx.User.Identity?.IsAuthenticated == true && ctx.User.FindFirst("app")?.Value != "BZSS"
-        && !ctx.Request.Path.StartsWithSegments("/api/base") && !ctx.Request.Path.StartsWithSegments("/api/basc"))
+        && !ctx.Request.Path.StartsWithSegments("/api/basc"))
     {
         ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
         return;

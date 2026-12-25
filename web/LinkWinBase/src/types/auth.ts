@@ -25,7 +25,18 @@ export interface MenuNode {
 }
 
 /** Auth 传输契约：与后端 DTO 对齐；日期为 JSON 字符串，可空属性仍会出现在响应中。 */
+export interface UserGrant {
+  appsId: number
+  isAdmin: boolean
+  begDate: string | null
+  endDate: string | null
+}
 export interface UserDto {
+  employeeId?: number
+  employeeName?: string | null
+  companyName?: string | null
+  departmentName?: string | null
+  grantedApps?: string | null
   language: number | null
   languageName: string | null
   id: number
@@ -52,6 +63,8 @@ export interface UserDto {
 export interface UserCreateDto {
   language?: number | null
   appIds?: number[]
+  employeeId?: number
+  grants?: UserGrant[]
   userName: string
   nickName: string
   password: string
@@ -66,6 +79,8 @@ export interface UserCreateDto {
 export interface UserUpdateDto {
   language?: number | null
   appIds?: number[]
+  employeeId?: number
+  grants?: UserGrant[]
   userName: string
   nickName: string
   password?: string | null
@@ -84,6 +99,9 @@ export interface UserAppOption {
   appsCode: string | null
   appsName: string | null
   granted: boolean
+  isAdmin?: boolean
+  begDate?: string | null
+  endDate?: string | null
 }
 
 export interface AppsInfoDto {
@@ -166,11 +184,63 @@ export interface AppsUserUpdateDto {
 
 export type AppsUserQueryDto = PagedQuery
 
+export interface DataInfoDto {
+  id: number
+  appsId: number
+  parentId: number
+  isSystem: boolean
+  nameLtId: number
+  displayName: string
+  names: Record<string, string>
+  dataCode: string
+  dataType: number
+  sortIndex: number
+  remark: string | null
+  isDeleted: boolean
+  creatorId: number
+  creatorNic: string
+  createTime: string
+  updaterId: number | null
+  updaterNic: string | null
+  updateTime: string | null
+  deleterId: number | null
+  deleterNic: string | null
+  deleteTime: string | null
+}
+
+export interface DataInfoCreateDto {
+  appsId: number
+  parentId: number
+  names: Record<string, string>
+  dataCode: string
+  dataType: number
+  sortIndex: number
+  remark: string | null
+}
+
+export interface DataInfoUpdateDto {
+  appsId: number
+  parentId: number
+  names: Record<string, string>
+  dataCode: string
+  dataType: number
+  sortIndex: number
+  remark: string | null
+}
+
+export interface DataInfoQueryDto extends PagedQuery {
+  all?: boolean
+}
+
 export interface CrudInfoDto {
   id: number
-  appsId: number | null
+  appsId: number
   parentId: number
-  crudName: string | null
+  dataInfoId: number
+  nameLtId: number
+  displayName: string
+  crudName: string
+  names: Record<string, string>
   crudCode: string
   crudType: number
   sortIndex: number
@@ -188,9 +258,10 @@ export interface CrudInfoDto {
 }
 
 export interface CrudInfoCreateDto {
-  appsId: number | null
+  dataInfoId: number | null
+  appsId: number
   parentId: number
-  crudName: string | null
+  names: Record<string, string>
   crudCode: string
   crudType: number
   sortIndex: number
@@ -198,9 +269,10 @@ export interface CrudInfoCreateDto {
 }
 
 export interface CrudInfoUpdateDto {
-  appsId: number | null
+  dataInfoId: number | null
+  appsId: number
   parentId: number
-  crudName: string | null
+  names: Record<string, string>
   crudCode: string
   crudType: number
   sortIndex: number
@@ -213,10 +285,11 @@ export interface CrudInfoQueryDto extends PagedQuery {
 
 export interface CrudItemDto {
   id: number
-  crudId: number | null
+  crudInfoId: number
+  action: string
   parentId: number
   method: string
-  apiPath: string | null
+  apiPath: string
   remark: string | null
   isDeleted: boolean
   creatorId: number
@@ -231,18 +304,20 @@ export interface CrudItemDto {
 }
 
 export interface CrudItemCreateDto {
-  crudId: number | null
+  crudInfoId: number
+  action: string
   parentId: number
   method: string
-  apiPath: string | null
+  apiPath: string
   remark: string | null
 }
 
 export interface CrudItemUpdateDto {
-  crudId: number | null
+  crudInfoId: number
+  action: string
   parentId: number
   method: string
-  apiPath: string | null
+  apiPath: string
   remark: string | null
 }
 
@@ -330,11 +405,15 @@ export interface AppsMenuQueryDto extends PagedQuery {
 
 export interface CrudRoleDto {
   id: number
-  appsId: number | null
+  appsId: number
   parentId: number
   roleCode: string | null
   roleName: string
-  sortIndex: number | null
+  displayName: string
+  nameLtId: number
+  names: Record<string, string>
+  isActived: boolean
+  sortIndex: number
   isSystem: boolean
   remark: string | null
   isDeleted: boolean
@@ -350,21 +429,23 @@ export interface CrudRoleDto {
 }
 
 export interface CrudRoleCreateDto {
-  appsId: number | null
+  appsId: number
   parentId: number
   roleCode: string | null
-  roleName: string
-  sortIndex: number | null
+  names: Record<string, string>
+  isActived: boolean
+  sortIndex: number
   isSystem: boolean
   remark: string | null
 }
 
 export interface CrudRoleUpdateDto {
-  appsId: number | null
+  appsId: number
   parentId: number
   roleCode: string | null
-  roleName: string
-  sortIndex: number | null
+  names: Record<string, string>
+  isActived: boolean
+  sortIndex: number
   isSystem: boolean
   remark: string | null
 }
@@ -402,6 +483,8 @@ export interface CrudRoleUserDto {
   id: number
   roleId: number
   userId: number
+  begDate?: string | null
+  endDate?: string | null
   isDeleted: boolean
   creatorId: number
   creatorNic: string
@@ -414,22 +497,30 @@ export interface CrudRoleUserDto {
 export interface CrudRoleUserCreateDto {
   roleId: number
   userId: number
+  begDate?: string | null
+  endDate?: string | null
 }
 
 export interface CrudRoleUserUpdateDto {
   roleId: number
   userId: number
+  begDate?: string | null
+  endDate?: string | null
 }
 
 export type CrudRoleUserQueryDto = PagedQuery
 
 export interface DataRoleDto {
   id: number
-  appsId: number | null
+  appsId: number
   parentId: number
   roleCode: string | null
   roleName: string
-  sortIndex: number | null
+  displayName: string
+  nameLtId: number
+  names: Record<string, string>
+  isActived: boolean
+  sortIndex: number
   isSystem: boolean
   remark: string | null
   isDeleted: boolean
@@ -445,21 +536,23 @@ export interface DataRoleDto {
 }
 
 export interface DataRoleCreateDto {
-  appsId: number | null
+  appsId: number
   parentId: number
   roleCode: string | null
-  roleName: string
-  sortIndex: number | null
+  names: Record<string, string>
+  isActived: boolean
+  sortIndex: number
   isSystem: boolean
   remark: string | null
 }
 
 export interface DataRoleUpdateDto {
-  appsId: number | null
+  appsId: number
   parentId: number
   roleCode: string | null
-  roleName: string
-  sortIndex: number | null
+  names: Record<string, string>
+  isActived: boolean
+  sortIndex: number
   isSystem: boolean
   remark: string | null
 }

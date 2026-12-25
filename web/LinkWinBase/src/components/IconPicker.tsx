@@ -36,7 +36,7 @@ export default function IconPicker({
   ref,
   ...props
 }: IconPickerProps) {
-  const { ui } = useLanguage()
+  const { ui, reference } = useLanguage()
   const [open, setOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [theme, setTheme] = useState<IconTheme | 'all'>('all')
@@ -98,16 +98,20 @@ export default function IconPicker({
           {value ? (
             <>
               <IconGlyph name={value} className={styles.preview} />
-              <span>{canonical ? '更换图标' : '未识别图标，重新选择'}</span>
+              <span>
+                {canonical
+                  ? reference.text('AppsMenu.ChangeIcon')
+                  : reference.text('AppsMenu.UnknownIcon')}
+              </span>
             </>
           ) : (
-            <span className={styles.placeholder}>请选择图标</span>
+            <span className={styles.placeholder}>{reference.text('AppsMenu.SelectIcon')}</span>
           )}
         </span>
         <DownOutlined />
       </Button>
       <Modal
-        title="选择图标"
+        title={reference.text('AppsMenu.IconTitle')}
         open={open && active && !disabled}
         width={760}
         centered
@@ -155,8 +159,8 @@ export default function IconPicker({
           ref={searchRef}
           value={keyword}
           allowClear
-          aria-label="搜索图标"
-          placeholder="搜索英文名称或中文关键词，如 user、用户、锁"
+          aria-label={reference.text('AppsMenu.IconSearch')}
+          placeholder={reference.text('AppsMenu.IconHint')}
           onChange={(event) => {
             setKeyword(event.target.value)
             setPage(1)
@@ -166,17 +170,17 @@ export default function IconPicker({
           block
           value={theme}
           options={[
-            { label: '全部', value: 'all' },
-            { label: '线性', value: 'Outlined' },
-            { label: '实心', value: 'Filled' },
-            { label: '双色', value: 'TwoTone' }
+            { label: reference.text('AppsMenu.All'), value: 'all' },
+            { label: reference.text('AppsMenu.Outlined'), value: 'Outlined' },
+            { label: reference.text('AppsMenu.Filled'), value: 'Filled' },
+            { label: reference.text('AppsMenu.TwoTone'), value: 'TwoTone' }
           ]}
           onChange={(next) => {
             setTheme(next)
             setPage(1)
           }}
         />
-        <div className={styles.grid} ref={gridRef} aria-label="图标候选列表">
+        <div className={styles.grid} ref={gridRef} aria-label={reference.text('AppsMenu.IconList')}>
           {matches.length ? (
             matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((icon) => (
               <Button
@@ -202,7 +206,7 @@ export default function IconPicker({
             <Empty
               className={styles.empty ?? ''}
               image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description="未找到匹配的图标"
+              description={reference.text('AppsMenu.IconEmpty')}
             />
           )}
         </div>

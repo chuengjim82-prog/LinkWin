@@ -1,3 +1,4 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import SearchBar from '@shared/components/SearchBar'
 import MultiLangText from '@shared/components/MultiLangText'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -61,6 +62,7 @@ export function ResourcePage({
   ) => ReactNode
   onChanged?: () => void
 }) {
+  const can = useFunctionAccess()
   const { ui, langCode, defaultCode, reference } = useLanguage()
   const pageText = useMemo(() => reference.page(definition.path), [definition.path, reference])
   const resource = useMemo(
@@ -155,7 +157,12 @@ export function ResourcePage({
         <FileTextOutlined className={emptyView.document} aria-hidden />
         <h3>{reference.text(`${feePage}.Empty`)}</h3>
         <p>{reference.text(`${feePage}.Hint`)}</p>
-        <Button type="link" icon={<PlusOutlined />} onClick={() => setEditing(null)}>
+        <Button
+          hidden={!can('create')}
+          type="link"
+          icon={<PlusOutlined />}
+          onClick={() => setEditing(null)}
+        >
           {reference.text(`${feePage}.First`)}
         </Button>
       </div>
@@ -298,7 +305,7 @@ export function ResourcePage({
         )
       }
     : undefined
-  const addButton = (
+  const addButton = can('create') && (
     <Button
       type="primary"
       data-action="create"

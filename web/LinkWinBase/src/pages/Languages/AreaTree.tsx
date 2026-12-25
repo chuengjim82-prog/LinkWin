@@ -1,9 +1,9 @@
-import useLanguage from '@shared/i18n/useLanguage'
+import useLanguageAdmin from './useLanguageAdmin'
 import { useState, type Key } from 'react'
 import { Button, Input, Select, Tree, Flex, Popconfirm, Tooltip } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import type { DataNode } from 'antd/es/tree'
-import { areaTypes, type LangAreaType, type LanguageCatalog, type LangArea } from '@/types/language'
+import type { LangAreaType, LanguageCatalog, LangArea } from '@/types/language'
 import styles from './Languages.module.css'
 
 type Props = {
@@ -29,7 +29,8 @@ export default function AreaTree({
   filter,
   setFilter
 }: Props) {
-  const { ui } = useLanguage()
+  const { ui, text, areaTypes, applicationName } = useLanguageAdmin()
+  const appNames = new Map(catalog.apps.map((a) => [a.id, applicationName(a)]))
   const [search, setSearch] = useState('')
   const [collapsed, setCollapsed] = useState<Key[]>([])
   const term = search.trim().toLowerCase()
@@ -84,15 +85,17 @@ export default function AreaTree({
             <span title={title}>{title}</span>
             <div onClick={(e) => e.stopPropagation()}>
               {type && (
-                <Tooltip title={id ? '新增下级模块' : '新增顶级模块'}>
+                <Tooltip title={id ? text('LangArea.AddChild') : text('LangArea.AddRoot')}>
                   <Button
                     type="text"
                     size="small"
                     aria-label={
-                      '在' +
-                      (area ? '' : catalog.apps.find((a) => a.id === appsId)?.name + '的') +
-                      title +
-                      '下新增模块'
+                      area
+                        ? text('LangArea.AddUnder', { name: title })
+                        : text('LangArea.AddInType', {
+                            app: appNames.get(appsId) ?? '',
+                            type: title
+                          })
                     }
                     icon={<PlusOutlined />}
                     onClick={add}
@@ -104,19 +107,21 @@ export default function AreaTree({
                   <Button
                     type="text"
                     size="small"
-                    aria-label={'编辑模块' + title}
+                    aria-label={text('LangArea.EditNamed', { name: title })}
                     icon={<EditOutlined />}
                     onClick={() => edit(area)}
                   />
                   <Popconfirm
-                    title={'确认删除模块“' + title + '”？'}
+                    okText={ui('Button.Confirm')}
+                    cancelText={ui('Button.Cancel')}
+                    title={text('LangArea.DeleteConfirm', { name: title })}
                     onConfirm={() => void remove(id).catch(() => undefined)}
                   >
                     <Button
                       danger
                       type="text"
                       size="small"
-                      aria-label={'删除模块' + title}
+                      aria-label={text('LangArea.DeleteNamed', { name: title })}
                       icon={<DeleteOutlined />}
                     />
                   </Popconfirm>
@@ -130,20 +135,20 @@ export default function AreaTree({
   }
   const tree = catalog.apps
     .filter((a) => app === undefined || a.id === app)
-    .flatMap((a) => node(a.id, 0, a.name))
+    .flatMap((a) => node(a.id, 0, applicationName(a)))
   return (
     <aside className={styles.tree}>
       <Flex vertical className={styles.treeFilters}>
         <Select
-          aria-label="筛选应用"
+          aria-label={text('LangArea.FilterApp')}
           allowClear
           placeholder={ui('Form.AllApps')}
           value={app}
           onChange={setApp}
-          options={catalog.apps.map((a) => ({ value: a.id, label: a.name }))}
+          options={catalog.apps.map((a) => ({ value: a.id, label: applicationName(a) }))}
         />
         <Select<LangAreaType | undefined>
-          aria-label="筛选模块类型"
+          aria-label={text('LangArea.FilterType')}
           allowClear
           placeholder={ui('Form.AllTypes')}
           value={filter}
@@ -152,7 +157,7 @@ export default function AreaTree({
         />
         <Input
           allowClear
-          aria-label="搜索模块"
+          aria-label={text('LangArea.Search')}
           placeholder={ui('Form.ModuleSearch')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -170,7 +175,7 @@ export default function AreaTree({
             if (typeof info.node.key === 'number') select(info.node.key)
           }}
         />
-        {!tree.length && <span>未找到匹配模块</span>}
+        {!tree.length && <span>{text('LangArea.NoMatch')}</span>}
       </div>
     </aside>
   )

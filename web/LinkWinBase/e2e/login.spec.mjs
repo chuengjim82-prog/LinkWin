@@ -1,5 +1,11 @@
 import { test, expect } from './helpers/browser.mjs'
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/auth/refresh', (route) =>
+    route.fulfill({ status: 401, json: { code: 401, data: null } })
+  )
+})
+
 const rememberedKey = 'linkwin-remembered-credentials:v1'
 const rememberedAccount = {
   version: 1,
@@ -35,17 +41,20 @@ async function seedRemembered(page, value = rememberedAccount) {
 }
 
 async function mockSuccessfulLogin(page, userName = 'login-review') {
+  await page.route('**/api/auth/logout', (route) =>
+    route.fulfill({ json: { code: 0, data: null } })
+  )
   await page.route('**/api/auth/login', (route) =>
     route.fulfill({
       json: {
-        code: 200,
+        code: 0,
         message: 'ok',
-        data: { userName, nickName: '界面验收', token: `mock-token-${userName}` }
+        data: { expiresIn: 900, userName, nickName: '界面验收', token: `mock-token-${userName}` }
       }
     })
   )
-  await page.route('**/api/auth/menus', (route) =>
-    route.fulfill({ json: { code: 200, message: 'ok', data: [] } })
+  await page.route('**/api/auth/menus*', (route) =>
+    route.fulfill({ json: { code: 0, message: 'ok', data: [] } })
   )
 }
 
@@ -299,9 +308,14 @@ test('请求等待期间取消勾选，成功响应不会重新保存密码', as
   await expect.poll(() => readRemembered(page)).toBeNull()
   await pendingRoutes[0].fulfill({
     json: {
-      code: 200,
+      code: 0,
       message: 'ok',
-      data: { userName: 'login-review', nickName: '界面验收', token: 'mock-token-only' }
+      data: {
+        expiresIn: 900,
+        userName: 'login-review',
+        nickName: '界面验收',
+        token: 'mock-token-only'
+      }
     }
   })
   await expect(page).toHaveURL(/#\/home$/)
@@ -367,7 +381,7 @@ test('非法存储内容不回填且明确提示，手动登录可修复记忆�
 test('会话过期保留账号密码，手动重登恢复业务页面的查询参数和锚点', async ({ page }) => {
   const target = '/auth/users?keyword=a%20b&page=3#row-7'
   await page.route('**/api/auth/users?*', (route) =>
-    route.fulfill({ json: { code: 200, message: 'ok', data: { total: 0, items: [] } } })
+    route.fulfill({ json: { code: 0, message: 'ok', data: { total: 0, items: [] } } })
   )
   await seedRemembered(page)
   await mockSuccessfulLogin(page)
@@ -375,7 +389,7 @@ test('会话过期保留账号密码，手动重登恢复业务页面的查询�
   await expect(page).toHaveURL(/#\/home$/)
   await page.goto(`/#${target}`)
   await expect(page.getByRole('region', { name: '用户管理', exact: true })).toBeVisible()
-  await page.route('**/api/auth/menus', (route) =>
+  await page.route('**/api/auth/menus*', (route) =>
     route.fulfill({ status: 401, json: { code: 401, message: '模拟：会话已过期', data: null } })
   )
   await page.reload()
@@ -442,9 +456,14 @@ for (const scenario of [
     )
     await pendingRoutes[0].fulfill({
       json: {
-        code: 200,
+        code: 0,
         message: 'ok',
-        data: { userName: 'login-review', nickName: '界面验收', token: 'mock-token-only' }
+        data: {
+          expiresIn: 900,
+          userName: 'login-review',
+          nickName: '界面验收',
+          token: 'mock-token-only'
+        }
       }
     })
     await expect(page).toHaveURL(/#\/home$/)
@@ -522,9 +541,14 @@ test('其他标签页先完成登录，旧登录响应不能覆盖新账号的�
   const response = page.waitForResponse('**/api/auth/login')
   await pendingRoutes[0].fulfill({
     json: {
-      code: 200,
+      code: 0,
       message: 'ok',
-      data: { userName: 'login-review', nickName: '旧响应', token: 'mock-old-token' }
+      data: {
+        expiresIn: 900,
+        userName: 'login-review',
+        nickName: '旧响应',
+        token: 'mock-old-token'
+      }
     }
   })
   await (await response).finished()

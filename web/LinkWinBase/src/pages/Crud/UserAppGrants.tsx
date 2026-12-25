@@ -1,20 +1,23 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
-import { Button, Checkbox } from 'antd'
+import { Button, Checkbox, Input } from 'antd'
 import FormSection from '@shared/components/FormSection'
 import { fetchUserAppOptions } from '@/api/auth'
-import type { UserAppOption } from '@/types/auth'
+import type { UserAppOption, UserGrant } from '@/types/auth'
 import styles from './Crud.module.css'
 
 interface Props {
   userId: number | null
   disabled: boolean
-  value?: number[]
-  onChange?: (ids: number[] | undefined) => void
+  value?: UserGrant[]
+  onChange?: (ids: UserGrant[]) => void
 }
 
 export default function UserAppGrants({ userId, disabled, value, onChange }: Props) {
-  const { ui } = useLanguage()
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
   const [apps, setApps] = useState<UserAppOption[]>()
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -32,46 +35,99 @@ export default function UserAppGrants({ userId, disabled, value, onChange }: Pro
     }
   }
 
-  const original = apps?.filter((app) => app.granted).map((app) => app.id) ?? []
+  const selected =
+    value ??
+    apps
+      ?.filter((a) => a.granted)
+      .map((a) => ({
+        appsId: a.id,
+        isAdmin: a.isAdmin ?? false,
+        begDate: a.begDate?.slice(0, 10) ?? null,
+        endDate: a.endDate?.slice(0, 10) ?? null
+      })) ??
+    []
+  function change(id: number, next: UserGrant | null) {
+    const rest = selected.filter((a) => a.appsId !== id)
+    onChange?.(next ? [...rest, next] : rest)
+  }
   return (
     <div className={styles.grants}>
       <FormSection
-        title="系统授权"
+        title={text('User.Grants')}
         disabled={disabled}
-        summary={apps ? '已选 ' + (value ?? original).length + ' 项' : undefined}
+        summary={apps ? text('User.Selected', { count: selected.length }) : undefined}
         onOpenChange={(open) => {
           if (open && !apps) void load()
         }}
       >
-        {loading && <p role="status">正在加载应用列表…</p>}
+        {loading && <p role="status">{text('User.LoadingApps')}</p>}
         {failed && (
           <div role="alert">
-            应用列表加载失败
+            {text('User.LoadFailed')}
             <Button type="link" disabled={disabled} onClick={() => void load()}>
               {ui('Button.TryAgain')}
             </Button>
           </div>
         )}
-        {apps?.length === 0 && <p role="status">暂无可授权的应用</p>}
+        {apps?.length === 0 && <p role="status">{text('User.EmptyApps')}</p>}
         {apps && apps.length > 0 && (
-          <fieldset aria-label="系统授权">
-            <Checkbox.Group<number>
-              className={styles.grantOptions ?? ''}
-              disabled={disabled}
-              value={value ?? original}
-              options={apps.map(({ id, appsName, appsCode }) => ({
-                value: id,
-                label:
-                  appsName && appsCode
-                    ? `${appsName}（${appsCode}）`
-                    : appsName || appsCode || `应用 ${id}`
-              }))}
-              onChange={(ids) => {
-                const unchanged =
-                  ids.length === original.length && ids.every((id) => original.includes(id))
-                onChange?.(unchanged ? undefined : ids)
-              }}
-            />
+          <fieldset aria-label={text('User.Grants')}>
+            {apps.map((app) => {
+              const row = selected.find((a) => a.appsId === app.id)
+              const name = app.appsName || app.appsCode || String(app.id)
+              return (
+                <div key={app.id} className={styles.grantLine}>
+                  <Checkbox
+                    disabled={disabled}
+                    checked={!!row}
+                    onChange={(e) =>
+                      change(
+                        app.id,
+                        e.target.checked
+                          ? { appsId: app.id, isAdmin: false, begDate: null, endDate: null }
+                          : null
+                      )
+                    }
+                  >
+                    {name}
+                  </Checkbox>
+                  {row && (
+                    <>
+                      <Checkbox
+                        disabled={disabled}
+                        checked={row.isAdmin}
+                        onChange={(e) => change(app.id, { ...row, isAdmin: e.target.checked })}
+                      >
+                        {text('AppsUser.Admin')}
+                      </Checkbox>
+                      <label>
+                        {ui('Form.StartDate')}
+                        <Input
+                          type="date"
+                          value={row.begDate ?? ''}
+                          disabled={disabled}
+                          onChange={(e) =>
+                            change(app.id, { ...row, begDate: e.target.value || null })
+                          }
+                        />
+                      </label>
+                      <label>
+                        {ui('Form.EndDate')}
+                        <Input
+                          type="date"
+                          min={row.begDate ?? undefined}
+                          value={row.endDate ?? ''}
+                          disabled={disabled}
+                          onChange={(e) =>
+                            change(app.id, { ...row, endDate: e.target.value || null })
+                          }
+                        />
+                      </label>
+                    </>
+                  )}
+                </div>
+              )
+            })}
           </fieldset>
         )}
       </FormSection>

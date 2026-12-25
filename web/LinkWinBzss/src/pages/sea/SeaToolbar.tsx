@@ -1,3 +1,4 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Checkbox, Modal, Popover, message } from 'antd'
 import { DownloadOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons'
@@ -103,6 +104,7 @@ function csv(value: string) {
 }
 
 export default function SeaToolbar({ options, query, total, disabled, columns, onCreate }: Props) {
+  const can = useFunctionAccess()
   const { tr, ui, label, t } = useSeaText()
   const navigate = useNavigate()
   const [exporting, setExporting] = useState(false)
@@ -180,6 +182,7 @@ export default function SeaToolbar({ options, query, total, disabled, columns, o
       <ColumnSettings key={byBox ? 'box' : 'order'} columns={columns} />
       <Button
         type="text"
+        hidden={!can('export')}
         aria-label={ui('Button.Export')}
         title={ui('Button.Export')}
         icon={<DownloadOutlined />}
@@ -192,6 +195,7 @@ export default function SeaToolbar({ options, query, total, disabled, columns, o
       <Button
         type="primary"
         data-action="create"
+        hidden={!can('create')}
         aria-label={create}
         title={create}
         icon={<PlusOutlined />}

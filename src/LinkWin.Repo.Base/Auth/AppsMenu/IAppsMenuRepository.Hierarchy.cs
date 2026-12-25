@@ -8,4 +8,5 @@ public partial interface IAppsMenuRepository
 {
     Task<HierarchySession<AppsMenu>> OpenHierarchyAsync(DbTransaction tx);
     Task<int> NameAreaAsync(DbTransaction tx, int? nameLtId);
+    Task<bool> ValidFunction(int? app, int id, DbTransaction tx);
 }

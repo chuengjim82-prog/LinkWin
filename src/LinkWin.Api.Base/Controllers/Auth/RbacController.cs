@@ -19,15 +19,19 @@ public class RbacController : ControllerBase
         var tree = await _menu.GetMenuTreeAsync(appsCode, HttpContext.RequestAborted);
         var grants = HttpContext.Items["grants"] as List<LinkWin.Api.Base.Infrastructure.AppGrant>;
         if (grants?.Any(x => x.IsAdmin) != true)
-            RemoveAdminMenus(tree);
+            RemoveAdminMenus(tree, grants?.Any(g => g.AppAdmin) == true);
+        if (HttpContext.Items[typeof(LinkWin.Api.Base.Infrastructure.FunctionPermissions)] is LinkWin.Api.Base.Infrastructure.FunctionPermissions permissions)
+            permissions.Filter(tree);
         return tree;
     }
 
-    private static void RemoveAdminMenus(List<MenuTreeDto> nodes)
+    internal static void RemoveAdminMenus(List<MenuTreeDto> nodes, bool canManageApps)
     {
-        nodes.RemoveAll(x => x.MenuCode is "organization" or "organization.departments" or "organization.employees"
+        nodes.RemoveAll(x => (x.MenuCode.StartsWith("auth.", StringComparison.OrdinalIgnoreCase)
+            && !(canManageApps && x.MenuCode == "auth.apps-users")) || x.MenuCode is "organization" or "organization.departments" or "organization.employees"
             || string.Equals(x.MenuCode, "logs", StringComparison.OrdinalIgnoreCase)
             || x.MenuUrl.StartsWith("/logs/", StringComparison.OrdinalIgnoreCase));
-        foreach (var node in nodes) RemoveAdminMenus(node.Children);
+        foreach (var node in nodes) RemoveAdminMenus(node.Children, canManageApps);
+        nodes.RemoveAll(x => (x.MenuCode is "auth" or "accounts") && x.Children.Count == 0);
     }
 }

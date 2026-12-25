@@ -15,6 +15,7 @@ public record OrgRows(List<Department> Departments, List<Employee> Employees, Li
 
 public interface IOrganizationRepository : LinkWin.Repository.IRepository
 {
+    Task<User> Account(int id, DbTransaction tx);
     Task<OrgRows> Load(DbTransaction? tx, CancellationToken ct);
     Task Write<T>(T row, DbTransaction tx) where T : AuditEntity<int>;
 }
@@ -22,6 +23,15 @@ public interface IOrganizationRepository : LinkWin.Repository.IRepository
 public sealed class OrganizationRepository([FromKeyedServices(DbKeys.Base)] IFreeSql db, ICurrentUser user)
     : IOrganizationRepository
 {
+    public async Task<User> Account(int id, DbTransaction tx)
+    {
+        var account = await db.Select<User>().WithTransaction(tx).Where(u=>u.Id==id && !u.IsDeleted).ForUpdate().FirstAsync()
+            ?? throw new BusinessException("员工账号不存在");
+        if (account.IsAdmin && account.IsActived) await AccountAccess.ProtectAdmin(db,tx,id);
+        await AccountAccess.Revoke(db,tx,id);
+        return account;
+    }
+
     public async Task<OrgRows> Load(DbTransaction? tx, CancellationToken ct)
     {
         var departments = await db.Select<Department>().WithTransaction(tx).Where(x => !x.IsDeleted)

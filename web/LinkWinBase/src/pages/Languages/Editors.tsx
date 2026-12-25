@@ -1,4 +1,4 @@
-import useLanguage from '@shared/i18n/useLanguage'
+import useLanguageAdmin from './useLanguageAdmin'
 import { useState, type ReactNode } from 'react'
 import { Form, Input, InputNumber, Select, Switch, message } from 'antd'
 import ContinueAdding from '@shared/components/ContinueAdding'
@@ -7,7 +7,6 @@ import MultiLangInput from '@shared/components/MultiLangInput'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import { languageApi } from '@/api/language'
 import {
-  areaTypes,
   type LangAreaType,
   type Language,
   type LangArea,
@@ -16,11 +15,13 @@ import {
 } from '@/types/language'
 import styles from './Languages.module.css'
 
-const required = [{ required: true, whitespace: true, message: '请输入内容' }]
-const code = [
-  ...required,
-  { pattern: /^[A-Za-z0-9_.-]+$/, message: '仅支持字母、数字、下划线、点和短横线' }
-]
+function useRules() {
+  const { text } = useLanguageAdmin()
+  const required = [{ required: true, whitespace: true, message: text('Language.Required') }]
+  const code = [...required, { pattern: /^[A-Za-z0-9_.-]+$/, message: text('Language.InvalidKey') }]
+
+  return { required, code }
+}
 
 type Props<T> = {
   close: () => void
@@ -29,16 +30,22 @@ type Props<T> = {
 }
 
 function SortField() {
+  const { text } = useLanguageAdmin()
   return (
-    <Form.Item label="排序" name="sortIndex" rules={[{ required: true, message: '请输入排序' }]}>
+    <Form.Item
+      label={text('Language.Sort')}
+      name="sortIndex"
+      rules={[{ required: true, message: text('Language.EnterSort') }]}
+    >
       <InputNumber min={0} max={2147483647} precision={0} style={{ width: '100%' }} />
     </Form.Item>
   )
 }
 
 function RemarkField() {
+  const { text } = useLanguageAdmin()
   return (
-    <Form.Item label="备注" name="remark">
+    <Form.Item label={text('Language.Remark')} name="remark">
       <Input.TextArea rows={2} maxLength={255} />
     </Form.Item>
   )
@@ -58,7 +65,7 @@ function Editor<T extends { id: number; sortIndex: number }>({
   save: (data: T) => Promise<number>
   children: ReactNode
 }) {
-  const { ui } = useLanguage()
+  const { ui } = useLanguageAdmin()
   const [saving, setSaving] = useState(false)
   const [keepAdding, setKeepAdding] = useState(false)
   const [formVersion, setFormVersion] = useState(0)
@@ -130,39 +137,49 @@ function LanguageSwitch({
 }
 
 export function LanguageEditor({ row, ...props }: Props<Language> & { row: Language }) {
-  const { ui } = useLanguage()
+  const { ui, text } = useLanguageAdmin()
+  const { required } = useRules()
   return (
     <Editor
       {...props}
-      title={row.id ? '编辑语言' : '新增语言'}
+      title={row.id ? text('Language.Edit') : text('Language.Create')}
       initial={row}
       save={(v) => languageApi.language.save(row.id, v)}
     >
       <Form.Item
-        label="语言编码"
+        label={text('Language.Code')}
         name="langCode"
         rules={[
           ...required,
-          { pattern: /^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$/, message: '请输入有效语言编码，例如 en' }
+          { pattern: /^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$/, message: text('Language.InvalidCode') }
         ]}
       >
-        <Input disabled={!!row.id} maxLength={50} placeholder="例如 en 或 zh-Hant" />
+        <Input
+          dir="ltr"
+          disabled={!!row.id}
+          maxLength={50}
+          placeholder={text('Language.Example')}
+        />
       </Form.Item>
-      <Form.Item label="中文名称" name="lngNameCn" rules={required}>
+      <Form.Item label={text('Language.ChineseName')} name="lngNameCn" rules={required}>
         <Input maxLength={200} />
       </Form.Item>
-      <Form.Item label="语言本名" name="lngNameNl" rules={required}>
+      <Form.Item label={text('Language.Native')} name="lngNameNl" rules={required}>
         <Input dir="auto" maxLength={200} />
       </Form.Item>
       <SortField />
-      <FormSection title={ui('Form.Settings')} summary="启用、系统默认、从右向左、备注">
+      <FormSection title={ui('Form.Settings')} summary={text('Language.Settings')}>
         <LanguageSwitch
           name="isActived"
           label={ui('Button.Enable')}
           disabled={row.langCode === 'zh' || row.isDefault}
         />
-        <LanguageSwitch name="isDefault" label="系统默认" disabled={row.isDefault} />
-        <LanguageSwitch name="isFromRtl" label="从右向左" />
+        <LanguageSwitch
+          name="isDefault"
+          label={text('Language.SystemDefault')}
+          disabled={row.isDefault}
+        />
+        <LanguageSwitch name="isFromRtl" label={text('Language.Rtl')} />
         <RemarkField />
       </FormSection>
     </Editor>
@@ -170,6 +187,7 @@ export function LanguageEditor({ row, ...props }: Props<Language> & { row: Langu
 }
 
 function AreaFields({ row, catalog }: { row: LangArea; catalog: LanguageCatalog }) {
+  const { text, areaTypes } = useLanguageAdmin()
   const form = Form.useFormInstance<LangArea>()
   const type = Form.useWatch('areaType', form) ?? row.areaType
   const locked = !!row.id && (row.hasTexts || catalog.areas.some((a) => a.parentId === row.id))
@@ -188,10 +206,10 @@ function AreaFields({ row, catalog }: { row: LangArea; catalog: LanguageCatalog 
   return (
     <>
       <Form.Item
-        label="模块类型"
+        label={text('LangArea.Type')}
         name="areaType"
-        rules={[{ required: true, message: '请选择模块类型' }]}
-        extra={locked ? '已有下级模块或语言文本，不能变更类型' : undefined}
+        rules={[{ required: true, message: text('LangArea.ChooseType') }]}
+        extra={locked ? text('LangArea.Locked') : undefined}
       >
         <Select<LangAreaType>
           options={areaTypes}
@@ -199,11 +217,11 @@ function AreaFields({ row, catalog }: { row: LangArea; catalog: LanguageCatalog 
           onChange={() => form.setFieldValue('parentId', 0)}
         />
       </Form.Item>
-      <Form.Item label="上级模块" name="parentId">
+      <Form.Item label={text('LangArea.Parent')} name="parentId">
         <Select
           showSearch={{ optionFilterProp: 'label' }}
           options={[
-            { value: 0, label: '顶级模块' },
+            { value: 0, label: text('LangArea.Root') },
             ...parents
               .filter(canSelect)
               .map((a) => ({ value: a.id, label: a.areaName + ' · ' + a.areaCode }))
@@ -219,21 +237,26 @@ export function AreaEditor({
   catalog,
   ...props
 }: Props<LangArea> & { row: LangArea; catalog: LanguageCatalog }) {
+  const { text, applicationName } = useLanguageAdmin()
+  const { required, code } = useRules()
   return (
     <Editor
       {...props}
-      title={row.id ? '编辑模块' : '新增模块'}
+      title={row.id ? text('LangArea.Edit') : text('LangArea.Create')}
       initial={row}
       save={(v) => languageApi.area.save(row.id, v)}
     >
-      <Form.Item label="所属应用" name="appsId">
-        <Select disabled options={catalog.apps.map((a) => ({ value: a.id, label: a.name }))} />
+      <Form.Item label={text('LangArea.App')} name="appsId">
+        <Select
+          disabled
+          options={catalog.apps.map((a) => ({ value: a.id, label: applicationName(a) }))}
+        />
       </Form.Item>
       <AreaFields row={row} catalog={catalog} />
-      <Form.Item label="模块编码" name="areaCode" rules={code}>
-        <Input maxLength={50} />
+      <Form.Item label={text('LangArea.Code')} name="areaCode" rules={code}>
+        <Input dir="ltr" maxLength={50} />
       </Form.Item>
-      <Form.Item label="模块名称" name="areaName" rules={required}>
+      <Form.Item label={text('LangArea.Name')} name="areaName" rules={required}>
         <Input maxLength={200} />
       </Form.Item>
       <SortField />
@@ -247,12 +270,14 @@ export function TextEditor({
   catalog,
   ...props
 }: Props<LangText> & { row: LangText; catalog: LanguageCatalog }) {
+  const { text, base, languageName } = useLanguageAdmin()
+  const { required, code } = useRules()
   const langs = catalog.languages.filter((l) => l.isActived && l.langCode !== 'zh')
   // 使用字符串字段名，避免 Ant Design 将数字语言 ID 转成稀疏数组。
   return (
     <Editor
       {...props}
-      title={row.id ? '编辑文本' : '新增文本'}
+      title={row.id ? text('LangText.Edit') : text('LangText.Create')}
       initial={row}
       save={(v) =>
         languageApi.text.save(row.id, {
@@ -261,7 +286,7 @@ export function TextEditor({
         })
       }
     >
-      <Form.Item label="所属模块" name="areaId">
+      <Form.Item label={text('LangText.Module')} name="areaId">
         <Select
           disabled
           options={catalog.areas.map((a) => ({
@@ -270,20 +295,25 @@ export function TextEditor({
           }))}
         />
       </Form.Item>
-      <Form.Item label="文本编码" name="textCode" rules={code}>
-        <Input maxLength={200} />
+      <Form.Item label={text('LangText.Code')} name="textCode" rules={code}>
+        <Input dir="ltr" maxLength={200} />
       </Form.Item>
-      <Form.Item label="文本名称" name="textName" rules={required}>
+      <Form.Item label={text('LangText.Name')} name="textName" rules={required}>
         <Input maxLength={200} />
       </Form.Item>
       <MultiLangInput
         name="translations"
         multiline
         languages={[
-          { langCode: 'zh', langName: '中文原文', isFromRtl: false, field: ['defaultVal'] },
+          {
+            langCode: 'zh',
+            langName: text('LangText.Original'),
+            isFromRtl: false,
+            field: ['defaultVal']
+          },
           ...langs.map((l) => ({
             langCode: l.langCode,
-            langName: l.lngNameCn + ' · ' + l.lngNameNl,
+            langName: base === 'zh' ? l.lngNameCn + ' · ' + l.lngNameNl : languageName(l),
             isFromRtl: l.isFromRtl,
             field: ['translations', String(l.id)]
           }))

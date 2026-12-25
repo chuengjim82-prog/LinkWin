@@ -39,6 +39,7 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
     phone: '',
     empStatus: 1,
     authUserId: 0,
+    companyId: 7,
     version: '2',
     assignments: [
       {
@@ -59,7 +60,18 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
     const request = route.request()
     if (request.method() === 'GET')
       return route.fulfill({
-        json: { code: 0, data: { departments, employees: [employee], users: [], companies: [] } }
+        json: {
+          code: 0,
+          data: {
+            departments,
+            employees: [employee],
+            users: [],
+            companies: [
+              { value: 7, label: '深圳公司' },
+              { value: 8, label: '广州公司' }
+            ]
+          }
+        }
       })
     writes.push(request.postDataJSON())
     if (writes.length === 1)
@@ -77,6 +89,8 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
   await expect(page.getByText('测试员工', { exact: true })).toHaveCount(0)
   await page.locator('.ant-tree').getByText('销售部').click()
   await page.getByText('编辑任职', { exact: true }).first().click()
+  await page.locator('#org-editor').getByText('深圳公司', { exact: true }).click()
+  await page.locator('.ant-select-item-option').getByText('广州公司', { exact: true }).click()
   await page.getByRole('textbox', { name: '员工姓名' }).fill('更新姓名')
   const save = page.locator('button[form="org-editor"]')
   await page.screenshot({ path: test.info().outputPath('employee.png') })
@@ -87,10 +101,12 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
   await expect(page.getByText('更新姓名', { exact: true }).first()).toBeVisible()
   expect(writes[1]).toMatchObject({
     version: '2',
+    companyId: 8,
     assignments: [{ id: 9, deptId: 2, begDate: '2026-01-01', endDate: null }]
   })
   await page.goto('/#/auth/employees')
   await expect(page.getByText('更新姓名', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('广州公司', { exact: true }).first()).toBeVisible()
   await noPageOverflow(page)
 })
 
@@ -110,14 +126,15 @@ test('空组织新增多语言根部门', async ({ context, page }) => {
   await loginWorkspace(page)
   await page.goto('/#/auth/departments')
   await page.getByRole('button', { name: /新增根节点/ }).click()
+  await expect(page.locator('#org-editor').getByText('法人公司')).toHaveCount(0)
   await page.getByRole('textbox', { name: '部门编码' }).fill('HQ')
   await page.locator('#org-editor input[lang="zh"]').fill('测试总部')
   await page.locator('button[form="org-editor"]').click()
   await expect(page.getByRole('heading', { name: /测试总部/ })).toBeVisible()
+  expect(departments[0]).not.toHaveProperty('companyId')
   expect(departments[0]).toMatchObject({
     deptCode: 'HQ',
     parentId: 0,
-    companyId: null,
     names: { zh: '测试总部' }
   })
   await noPageOverflow(page)

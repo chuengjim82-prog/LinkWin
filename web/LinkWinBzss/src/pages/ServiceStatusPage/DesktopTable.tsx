@@ -1,16 +1,17 @@
+import { useStatusLanguage } from '../OrderStatusPage/options'
 import { Tag } from 'antd'
 import MultiLangText from '@shared/components/MultiLangText'
 import type { ListColumn } from '@shared/components/DataList'
 import type { ServiceStatus } from '@/types/serviceStatus'
 import type { StatusScope } from '@/types/orderStatus'
-import { objects } from '../OrderStatusPage/options'
 import styles from './index.module.css'
 
-export function statusColumns(types: StatusScope[]): ListColumn<ServiceStatus>[] {
+export function useStatusColumns(types: StatusScope[]): ListColumn<ServiceStatus>[] {
+  const { ui, text, objects, scopeName } = useStatusLanguage()
   return [
     {
       key: 'defStatusId',
-      title: '业务状态',
+      title: text('ServiceStatus.Business'),
       width: 185,
       render: (row) => (
         <Tag color={row.disColor || 'default'} className={styles.name}>
@@ -21,32 +22,51 @@ export function statusColumns(types: StatusScope[]): ListColumn<ServiceStatus>[]
         </Tag>
       )
     },
-    { key: 'statuss', title: '状态码', width: 165, render: (row) => row.statuss ?? '—' },
-    { key: 'statusi', title: '状态值', width: 85, render: (row) => row.statusi ?? '—' },
+    {
+      key: 'statuss',
+      title: text('OrderStatus.Code'),
+      width: 165,
+      render: (row) => row.statuss ?? '—'
+    },
+    {
+      key: 'statusi',
+      title: text('OrderStatus.Value'),
+      width: 85,
+      render: (row) => row.statusi ?? '—'
+    },
     {
       key: 'objectType',
-      title: '操作对象',
+      title: text('OrderStatus.Object'),
       width: 100,
       render: (row) => objects.find((o) => o.value === row.objectType)?.label ?? '—'
     },
     {
       key: 'servTypeId',
-      title: '业务子类',
+      title: text('OrderStatus.Type'),
       width: 120,
-      render: (row) =>
-        row.servTypeId == null
-          ? '全部'
-          : types.find((t) => t.id === row.servTypeId)?.displayName || '#' + row.servTypeId
+      render: (row) => scopeName(types, row.servTypeId)
     },
     {
       key: 'isActived',
-      title: '启用',
+      title: ui('Button.Enable'),
       width: 80,
       render: (row) => (
-        <Tag color={row.isActived ? 'green' : 'default'}>{row.isActived ? '启用' : '停用'}</Tag>
+        <Tag color={row.isActived ? 'green' : 'default'}>
+          {row.isActived ? ui('Button.Enable') : ui('Button.Disable')}
+        </Tag>
       )
     },
-    { key: 'defStatusIndex', title: '排序', width: 76, render: (row) => row.defStatusIndex ?? '—' },
-    { key: 'remark', title: '备注', width: 190, render: (row) => row.remark || '—' }
+    {
+      key: 'defStatusIndex',
+      title: text('OrderStatus.Sort'),
+      width: 76,
+      render: (row) => row.defStatusIndex ?? '—'
+    },
+    {
+      key: 'remark',
+      title: text('OrderStatus.Remark'),
+      width: 190,
+      render: (row) => row.remark || '—'
+    }
   ]
 }

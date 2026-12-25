@@ -1,0 +1,21 @@
+.card {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--app-surface);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--app-divider);
+}

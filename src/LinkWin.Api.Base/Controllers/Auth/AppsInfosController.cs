@@ -8,7 +8,7 @@ namespace LinkWin.Api.Base.Controllers.Auth;
 
 [ApiController]
 [Route("api/auth/apps-infos")]
-[Authorize]
+[Authorize(Policy = "AccountAdmin")]
 public partial class AppsInfosController : ControllerBase
 {
     private readonly IAppsInfoService _svc;

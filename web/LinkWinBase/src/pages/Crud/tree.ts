@@ -225,6 +225,7 @@ export function parentOptions<E extends Entity>(
     .filter(
       (row) =>
         !excluded.has(Number(row.id)) &&
+        (model.config.canParent?.(row) ?? true) &&
         !model.issues.get(Number(row.id)) &&
         (!model.config.appId || model.config.appId(row) === (appsId ?? null))
     )

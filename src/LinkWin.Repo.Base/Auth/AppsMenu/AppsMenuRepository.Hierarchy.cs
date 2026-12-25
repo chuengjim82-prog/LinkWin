@@ -12,4 +12,6 @@ public partial class AppsMenuRepository
 
     public Task<int> NameAreaAsync(DbTransaction tx, int? nameLtId)
         => DataNameStore.Public.RequireAreaAsync(tx, "Auth.AppsMenu", nameLtId);
+    public Task<bool> ValidFunction(int? app, int id, DbTransaction tx) =>
+        Fsql.Select<CrudInfo>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.Id == id && x.AppsId == app);
 }

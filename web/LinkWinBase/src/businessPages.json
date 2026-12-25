@@ -1,4 +1,10 @@
 [
+  { "name": "CrudRolePage", "path": "/auth/crud-roles", "title": "功能角色" },
+  { "name": "DataRolePage", "path": "/auth/data-roles", "title": "数据角色" },
+  { "name": "DataInfoPage", "path": "/auth/data-infos", "title": "数据资源" },
+  { "name": "UserPage", "path": "/auth/users", "title": "用户管理" },
+  { "name": "AppAccessPage", "path": "/auth/apps-users", "title": "应用授权" },
+  { "name": "SessionsPage", "path": "/auth/sessions", "title": "在线用户" },
   { "name": "DepartmentPage", "path": "/auth/departments", "title": "组织部门" },
   { "name": "EmployeePage", "path": "/auth/employees", "title": "员工管理" },
   { "name": "BucketsPage", "path": "/file/buckets", "title": "存储桶" },

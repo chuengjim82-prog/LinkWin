@@ -1,3 +1,4 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
 import useLanguage from '@shared/i18n/useLanguage'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
@@ -330,6 +331,7 @@ function QuoteList<Row extends ListRecord>({
   const inline = !!editing
   const { pathname } = useLocation()
   const InlineTable = editing?.Table
+  const can = useFunctionAccess()
   const { ui } = useLanguage()
   const title = (purchase ? '采购' : '销售') + (template ? '报价模板' : '报价')
   const codeLabel = template ? '模板单号' : '报价单号'
@@ -632,6 +634,7 @@ function QuoteList<Row extends ListRecord>({
           <Button
             type="primary"
             data-action="create"
+            hidden={!can('create')}
             htmlType="button"
             icon={<PlusOutlined />}
             onClick={() => void navigate(path + '/new', { state: { quoteParent: path } })}

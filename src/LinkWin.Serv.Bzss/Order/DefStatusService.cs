@@ -11,21 +11,9 @@ namespace LinkWin.Serv.Bzss.Order;
 
 public class DefStatusService(IDefStatusRepository repo, ILangTextService texts) : IDefStatusService
 {
-    private async Task<List<DefStatusDto>> ResolveAsync(List<DefStatus> rows, CancellationToken ct)
-    {
-        var names = await texts.GetListAsync(rows.Select(x => x.NameLtId), ct);
-        var items = rows.Adapt<List<DefStatusDto>>();
-        foreach (var item in items)
-        {
-            if (names.TryGetValue(item.NameLtId, out var name))
-            {
-                item.Names = name.Values;
-                item.DisplayName = name.DisplayName;
-            }
-            else item.DisplayName = $"订单状态 #{item.Id}";
-        }
-        return items;
-    }
+    private Task<List<DefStatusDto>> ResolveAsync(List<DefStatus> rows, CancellationToken ct)
+        => DataNames.ResolveAsync(texts, rows.Adapt<List<DefStatusDto>>(), ct,
+            item => $"订单状态 #{item.Id}");
 
     public async Task<DefStatusDto?> GetAsync(int id, CancellationToken ct = default)
     {
@@ -73,18 +61,7 @@ public class DefStatusService(IDefStatusRepository repo, ILangTextService texts)
 
     public async Task DeleteAsync(int id)
     {
-        var result = await texts.InTransactionAsync(async session =>
-        {
-            var tx = session.Transaction;
-            var row = await repo.LockAsync(id, tx);
-            await repo.EnsureEmptyAsync(row, tx);
-            var before = AuditChanges.CaptureBefore(row);
-            await repo.NameAreaAsync(tx, row);
-            if (row.NameLtId > 0) await session.DeleteAsync(row.NameLtId);
-            row.IsDeleted = true;
-            await repo.SaveAsync(row, tx);
-            return (before, row);
-        });
-        AuditChanges.Record(result.before, result.row);
+        var audit = await texts.InTransactionAsync(session => repo.DeleteNamedAsync(id, session));
+        audit();
     }
 }

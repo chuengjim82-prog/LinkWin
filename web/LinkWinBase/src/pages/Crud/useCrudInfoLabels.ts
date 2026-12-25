@@ -1,9 +1,12 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import { crudInfoApi } from '@/api/entities'
 import { fieldText } from './fieldText'
 import { validateTreeResult } from './tree'
 
 export function useCrudInfoLabels<E>(rows: E[], getId: ((row: E) => number | null) | undefined) {
+  const { reference } = useLanguage()
+  const unnamed = reference.text('AppsMenu.Unnamed')
   const [result, setResult] = useState<{
     rows: E[]
     labels: Map<number, string>
@@ -21,10 +24,7 @@ export function useCrudInfoLabels<E>(rows: E[], getId: ((row: E) => number | nul
         // 不完整的全量响应不能把尚未返回的功能误报为已删除。
         validateTreeResult(data)
         const labels = new Map(
-          data.items.map((info) => [
-            Number(info.id),
-            `${info.crudName || '未命名功能'}（${info.id}）`
-          ])
+          data.items.map((info) => [Number(info.id), `${info.crudName || unnamed}（${info.id}）`])
         )
         setResult({ rows, labels, failed: false })
       })
@@ -35,12 +35,19 @@ export function useCrudInfoLabels<E>(rows: E[], getId: ((row: E) => number | nul
     return () => {
       cancelled = true
     }
-  }, [rows, getId])
+  }, [rows, getId, unnamed])
 
   return (value: number | null | undefined) => {
     if (value == null) return ''
     const current = result?.rows === rows ? result : undefined
-    const stateText = !current ? '正在加载' : current.failed ? '名称加载失败' : '不存在或已删除'
-    return current?.labels.get(value) ?? `功能（${fieldText(value)}，${stateText}）`
+    const stateText = !current
+      ? reference.text('AppsMenu.Loading')
+      : current.failed
+        ? reference.text('AppsMenu.NameFailed')
+        : reference.text('AppsMenu.Missing')
+    return (
+      current?.labels.get(value) ??
+      `${reference.text('AppsMenu.crudInfoId')}（${fieldText(value)}，${stateText}）`
+    )
   }
 }

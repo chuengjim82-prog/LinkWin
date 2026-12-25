@@ -1,5 +1,5 @@
 const REMEMBERED_CREDENTIALS_KEY = 'linkwin-bzss-remembered-credentials:v1'
-const INVALID_RECORD_MESSAGE = '已记住的账号密码格式异常，请重新输入'
+const INVALID_RECORD_MESSAGE = 'Login.Invalid'
 
 export type LoginCredentials = {
   userName: string
@@ -9,7 +9,7 @@ export type LoginCredentials = {
 type RememberedCredentials = {
   raw: string | null
   credentials: LoginCredentials | null
-  error: string | null
+  error: 'Login.Invalid' | 'Login.Read' | null
 }
 
 /** 密码记录独立于登录会话，退出和会话过期不会删除它。 */
@@ -21,7 +21,7 @@ export function readRememberedCredentials(): RememberedCredentials {
     return {
       raw: null,
       credentials: null,
-      error: '读取记住的密码失败，请检查浏览器存储设置或清除本站数据'
+      error: 'Login.Read'
     }
   }
   if (raw === null) return { raw, credentials: null, error: null }

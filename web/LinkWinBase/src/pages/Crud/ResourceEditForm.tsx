@@ -3,6 +3,7 @@ import MultiLangInput from '@shared/components/MultiLangInput'
 import { useEffect, useMemo, useState } from 'react'
 import { Form, TreeSelect } from 'antd'
 import AppSelect from './AppSelect'
+import EmployeePicker from './EmployeePicker'
 import UserAppGrants from './UserAppGrants'
 import type { Entity, ResourceDef } from '@/resources/types'
 import { integerError } from '@/resources/formValues'
@@ -45,7 +46,15 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
     [treeModel, editingId, appsId]
   )
   const hasChildren = editingId !== null && Boolean(treeModel?.children.get(editingId)?.length)
-  const rootTitle = `顶级${resource.title}`
+  const menu = resource.path === '/auth/apps-menus'
+  const app = resource.path === '/auth/apps-infos'
+  const permission = ['/auth/crud-infos', '/auth/crud-items', '/auth/data-infos'].includes(
+    resource.path
+  )
+  const localizedTree = menu || permission
+  const parentHint = localizedTree ? reference.text('AppsMenu.SelectParent') : '请选择上级或顶级'
+  const rootTitle =
+    reference.page(resource.path)?.field('Root', `顶级${resource.title}`) ?? `顶级${resource.title}`
   const options = [
     { id: 0, pId: -1, value: 0, title: rootTitle, searchText: rootTitle },
     ...candidates
@@ -126,6 +135,14 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                 label={field.label}
               />
             )
+          const hint =
+            resource.path === '/auth/crud-items' && field.name === 'apiPath'
+              ? reference.text('CrudItem.PathHint')
+              : resource.path === '/auth/crud-items' && field.name === 'action'
+                ? reference.text('CrudItem.ActionHint')
+                : resource.path === '/auth/crud-infos' && field.name === 'dataInfoId'
+                  ? reference.text('CrudInfo.ResourceHint')
+                  : undefined
           const isParent = Boolean(treeModel && field.name === 'parentId')
           const lockedApp = Boolean(resource.tree?.appId && field.name === 'appsId' && hasChildren)
           const required =
@@ -159,32 +176,46 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
               {...(isParent ? { required: true } : {})}
               extra={
                 lockedApp
-                  ? '存在子功能，请先调整子功能后再修改所属应用'
+                  ? localizedTree
+                    ? reference.text('AppsMenu.AppLocked')
+                    : '存在下级节点，请先调整下级节点后再修改所属应用'
                   : editingId !== null &&
                       field.formControl === 'menuType' &&
                       field.initialValue(initialValues) === undefined
-                    ? '原菜单类型无效，请重新选择'
-                    : undefined
+                    ? reference.text('AppsMenu.InvalidType')
+                    : hint
               }
               rules={[
                 ...('maxLength' in field && field.maxLength
                   ? [
                       {
                         max: field.maxLength,
-                        message: `${field.label}不能超过${field.maxLength}个字符`
+                        message:
+                          app || permission
+                            ? reference.text('AppsInfo.MaxLength', {
+                                name: field.label,
+                                max: field.maxLength
+                              })
+                            : `${field.label}不能超过${field.maxLength}个字符`
                       }
                     ]
                   : []),
                 ...(isParent
                   ? [
-                      { required: !field.nullable, message: '请选择上级或顶级' },
+                      { required: !field.nullable, message: parentHint },
                       {
                         validator: (_rule: unknown, value: unknown): Promise<void> =>
                           value === 0 ||
                           (field.nullable && value === null) ||
                           candidates.some((option) => option.value === value)
                             ? Promise.resolve()
-                            : Promise.reject(new Error('上级不合法，请重新选择'))
+                            : Promise.reject(
+                                new Error(
+                                  localizedTree
+                                    ? reference.text('AppsMenu.InvalidParent')
+                                    : '上级不合法，请重新选择'
+                                )
+                              )
                       }
                     ]
                   : required
@@ -212,16 +243,29 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                           )
                           if (!error) return Promise.resolve()
                           const localized =
-                            resource.path === '/base/country' || resource.path === '/base/city'
-                          const message = !localized
-                            ? error
-                            : value == null
-                              ? ui('Form.Enter', { name: field.label })
-                              : reference.text(
-                                  resource.path === '/base/country'
-                                    ? 'Country.InvalidNumber'
-                                    : 'City.InvalidNumber'
-                                )
+                            resource.path === '/base/country' ||
+                            resource.path === '/base/city' ||
+                            resource.path === '/base/company'
+                          const message =
+                            localizedTree || app
+                              ? value == null
+                                ? ui(field.formControl ? 'Form.SelectNamed' : 'Form.Enter', {
+                                    name: field.label
+                                  })
+                                : reference.text(
+                                    localizedTree ? 'AppsMenu.Integer' : 'AppsInfo.Integer'
+                                  )
+                              : !localized
+                                ? error
+                                : value == null
+                                  ? ui('Form.Enter', { name: field.label })
+                                  : reference.text(
+                                      resource.path === '/base/country'
+                                        ? 'Country.InvalidNumber'
+                                        : resource.path === '/base/company'
+                                          ? 'Company.InvalidNumber'
+                                          : 'City.InvalidNumber'
+                                    )
                           return Promise.reject(new Error(message))
                         }
                       }
@@ -237,7 +281,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                   treeDefaultExpandAll
                   treeDataSimpleMode={{ id: 'id', pId: 'pId', rootPId: -1 }}
                   treeData={options}
-                  placeholder="请选择上级或顶级"
+                  placeholder={parentHint}
                 />
               ) : lockedApp ? (
                 <AppSelect active={active} disabled />
@@ -246,8 +290,9 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                   field,
                   Boolean(editingId),
                   active,
-                  saving,
+                  saving || (field.formControl === 'dataType' && Boolean(hasChildren)),
                   field.initialValue(initialValues),
+                  reference,
                   () => setManuallySelected((current) => new Set(current).add(field.name))
                 )
               )}
@@ -255,9 +300,14 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
           )
         })}
       {resource.path === '/auth/users' && (
-        <Form.Item name="appIds" noStyle>
-          <UserAppGrants userId={editingId} disabled={!active || saving} />
-        </Form.Item>
+        <>
+          <Form.Item name="employeeId" label={reference.text('User.employeeName')}>
+            <EmployeePicker userId={editingId} disabled={!active || saving} />
+          </Form.Item>
+          <Form.Item name="grants" noStyle>
+            <UserAppGrants userId={editingId} disabled={!active || saving} />
+          </Form.Item>
+        </>
       )}
     </Form>
   )

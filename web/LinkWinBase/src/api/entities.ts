@@ -14,6 +14,10 @@ import type {
   AppsUserCreateDto,
   AppsUserUpdateDto,
   AppsUserQueryDto,
+  DataInfoDto,
+  DataInfoCreateDto,
+  DataInfoUpdateDto,
+  DataInfoQueryDto,
   CrudInfoDto,
   CrudInfoCreateDto,
   CrudInfoUpdateDto,
@@ -98,6 +102,12 @@ export const appsUserApi = createCrudApi<
   AppsUserUpdateDto,
   AppsUserQueryDto
 >('/auth/apps-users')
+export const dataInfoApi = withAll(
+  createCrudApi<DataInfoDto, DataInfoCreateDto, DataInfoUpdateDto, DataInfoQueryDto>(
+    '/auth/data-infos'
+  ),
+  { all: true }
+)
 export const crudInfoApi = withAll(
   createCrudApi<CrudInfoDto, CrudInfoCreateDto, CrudInfoUpdateDto, CrudInfoQueryDto>(
     '/auth/crud-infos'

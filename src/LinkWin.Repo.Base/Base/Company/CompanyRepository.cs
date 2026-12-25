@@ -7,10 +7,12 @@ namespace LinkWin.Repo.Base.Base;
 
 public partial class CompanyRepository : RepositoryBase<Company, int>, ICompanyRepository
 {
+    private readonly CompanyScope _scope;
+
     public CompanyRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
-        ICurrentUser currentUser)
-        : base(fsql, currentUser) { }
+        ICurrentUser currentUser, CompanyScope scope)
+        : base(fsql, currentUser) => _scope = scope;
 
     public Task<Company?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public Task<int> InsertAsync(Company entity) => InsertEntityAsync(entity);
@@ -20,6 +22,11 @@ public partial class CompanyRepository : RepositoryBase<Company, int>, ICompanyR
     public async Task<(long total, List<Company> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
+        if (_scope.Ids is { } ids)
+        {
+            if (ids.Length == 0) return (0, []);
+            select = select.Where(x => ids.Contains(x.Id));
+        }
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {

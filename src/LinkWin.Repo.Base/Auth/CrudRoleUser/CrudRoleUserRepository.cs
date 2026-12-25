@@ -13,9 +13,9 @@ public partial class CrudRoleUserRepository : RepositoryBase<CrudRoleUser, int>,
         : base(fsql, currentUser) { }
 
     public Task<CrudRoleUser?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<int> InsertAsync(CrudRoleUser entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(CrudRoleUser entity, CrudRoleUser? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
+    public Task<int> InsertAsync(CrudRoleUser entity) => FunctionWrites.Save(Fsql, Current, entity);
+    public Task<int> UpdateAsync(CrudRoleUser entity, CrudRoleUser? before = null) => FunctionWrites.Save(Fsql, Current, entity);
+    public Task<int> SoftDeleteAsync(int id) => FunctionWrites.Save(Fsql, Current, new CrudRoleUser { Id = id }, true);
 
     public async Task<(long total, List<CrudRoleUser> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {

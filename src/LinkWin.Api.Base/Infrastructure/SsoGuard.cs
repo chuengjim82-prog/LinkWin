@@ -15,9 +15,11 @@ public static class SsoGuard
             ctx.Fail("Missing session");
             return;
         }
-        // 仅系统切换列表包含外部应用，登录和其他请求保持原有的系统范围。
-        var listApps = HttpMethods.IsGet(ctx.Request.Method) &&
-            string.Equals(ctx.Request.Path.Value?.TrimEnd('/'), "/api/auth/apps", StringComparison.OrdinalIgnoreCase);
+        // 切换列表、菜单与授权管理需要识别外部应用。
+        var listApps = ctx.Request.Path.StartsWithSegments("/api/auth/access/apps") ||
+            HttpMethods.IsGet(ctx.Request.Method) &&
+            (string.Equals(ctx.Request.Path.Value?.TrimEnd('/'), "/api/auth/apps", StringComparison.OrdinalIgnoreCase)
+             || string.Equals(ctx.Request.Path.Value?.TrimEnd('/'), "/api/auth/menus", StringComparison.OrdinalIgnoreCase));
         var grants = await ctx.HttpContext.RequestServices.GetRequiredService<SsoSessions>()
             .Grants(uid, sid, includeLinkedApps: listApps);
         if (!grants.Any(x => x.AppsCode == principal.FindFirst("app")?.Value))

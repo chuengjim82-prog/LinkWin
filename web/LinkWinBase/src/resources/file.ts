@@ -1,20 +1,14 @@
-export const bucketKindOptions = [
-  { value: 'Local', label: '本地' },
-  { value: 'Aliyun', label: '阿里云' },
-  { value: 'Tencent', label: '腾讯云' }
-] as const
-
-export type BucketKind = (typeof bucketKindOptions)[number]['value']
-
-export function bucketKindLabel(kind?: string) {
-  return bucketKindOptions.find((item) => item.value === kind)?.label ?? kind ?? ''
+const bucketKinds = ['Local', 'Aliyun', 'Tencent'] as const
+export type BucketKind = (typeof bucketKinds)[number]
+export function bucketKindOptions(text: (key: `Bucket.${BucketKind}`) => string) {
+  return bucketKinds.map((value) => ({ value, label: text(`Bucket.${value}`) }))
 }
 
-export function formatUtcLocal(value?: string) {
+export function formatUtcLocal(value: string | undefined, locale = 'zh-CN') {
   if (!value) return ''
   const hasZone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value)
   const date = new Date(hasZone ? value : `${value.replace(' ', 'T')}Z`)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('zh-CN')
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(locale)
 }
 
 export function formatSize(size?: number) {

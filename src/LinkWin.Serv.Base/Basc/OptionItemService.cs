@@ -12,21 +12,9 @@ namespace LinkWin.Serv.Base.Basc;
 public partial class OptionItemService(IOptionItemRepository repo, IOptionKindRepository kinds,
     ILangTextService texts) : IOptionItemService
 {
-    private async Task<List<OptionItemDto>> ResolveAsync(List<OptionItem> rows, CancellationToken ct)
-    {
-        var names = await texts.GetListAsync(rows.Select(x => x.NameLtId), ct);
-        var items = rows.Adapt<List<OptionItemDto>>();
-        foreach (var item in items)
-        {
-            if (names.TryGetValue(item.NameLtId, out var name))
-            {
-                item.Names = name.Values;
-                item.DisplayName = name.DisplayName;
-            }
-            else item.DisplayName = item.ItemCode;
-        }
-        return items;
-    }
+    private Task<List<OptionItemDto>> ResolveAsync(List<OptionItem> rows, CancellationToken ct)
+        => DataNames.ResolveAsync(texts, rows.Adapt<List<OptionItemDto>>(), ct,
+            item => item.ItemCode);
 
     public async Task<OptionItemDto?> GetAsync(int id, CancellationToken ct = default)
     {
@@ -66,14 +54,8 @@ public partial class OptionItemService(IOptionItemRepository repo, IOptionKindRe
             row.SortIndex = dto.SortIndex;
             row.Remark = dto.Remark;
             var area = await repo.NameAreaAsync(tx, row);
-            if (!id.HasValue)
-            {
-                // 名称外键非空。先建文本，取得项目自增主键后在同一事务内定稿编码。
-                row.NameLtId = await session.CreateAsync(new TextChange(area, $"Pending.{Guid.NewGuid():N}",
-                    row.ItemCode, name.Chinese, new Dictionary<int, string?>(), row.SortIndex));
-                await repo.InsertAsync(row, tx);
-            }
-            await name.SaveAsync(session, area, row.Id, row.NameLtId, row.ItemCode, row.SortIndex);
+            await name.SaveRowAsync(session, area, row, row.ItemCode, row.SortIndex,
+                () => repo.InsertAsync(row, tx));
             if (id.HasValue) await repo.SaveAsync(row, tx);
             return (before, row);
         });
@@ -83,17 +65,7 @@ public partial class OptionItemService(IOptionItemRepository repo, IOptionKindRe
 
     public async Task DeleteAsync(int id)
     {
-        var result = await texts.InTransactionAsync(async session =>
-        {
-            var tx = session.Transaction;
-            var row = await repo.LockAsync(id, tx);
-            var before = AuditChanges.CaptureBefore(row);
-            await repo.NameAreaAsync(tx, row);
-            await session.DeleteAsync(row.NameLtId);
-            row.IsDeleted = true;
-            await repo.SaveAsync(row, tx);
-            return (before, row);
-        });
-        AuditChanges.Record(result.before, result.row);
+        var audit = await texts.InTransactionAsync(session => repo.DeleteNamedAsync(id, session));
+        audit();
     }
 }

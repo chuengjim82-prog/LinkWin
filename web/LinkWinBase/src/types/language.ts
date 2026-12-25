@@ -17,12 +17,6 @@ export interface Language extends Ordered {
 
 export type LangAreaType = 1 | 2 | 3
 
-export const areaTypes: { value: LangAreaType; label: string }[] = [
-  { value: 1, label: '前端' },
-  { value: 2, label: '后台' },
-  { value: 3, label: '数据' }
-]
-
 export interface LangArea extends Ordered {
   areaType: LangAreaType
   hasTexts?: boolean

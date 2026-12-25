@@ -90,9 +90,14 @@ public class OrganizationTests(TestDatabase db)
         var read = await orm.Select<Employee>().Where(e=>e.Id==id).FirstAsync();
         Assert.Equal("",read.Phone);
         Assert.Equal(0,read.AuthUserId);
+        Assert.Equal(0,read.CompanyId);
         var version = read.CreateTime.Ticks.ToString();
         var link = await orm.Select<DeptEmpl>().Where(a=>a.EmpId==id).FirstAsync();
         Assert.Equal(dept,link.DeptId);
+        dto.CompanyId = int.MaxValue;
+        await Assert.ThrowsAsync<BusinessException>(()=>service.Employee(id,dto,version));
+        dto.CompanyId = (int)await orm.Insert(new Company { CnName="测试公司", RegDate=DateTime.Today,
+            CreateTime=DateTime.UtcNow }).ExecuteIdentityAsync();
         dto.EmpName="不应保存";
         dto.Assignments[0].Id=link.Id+100;
         await Assert.ThrowsAsync<BusinessException>(()=>service.Employee(id,dto,version));
@@ -102,7 +107,13 @@ public class OrganizationTests(TestDatabase db)
         dto.Assignments[0].EndDate=new DateTime(2025,1,1);
         await service.Employee(id,dto,version);
         Assert.Equal("调岗",(await orm.Select<Employee>().Where(e=>e.Id==id).FirstAsync()).EmpName);
-        Assert.False(System.Text.Json.JsonSerializer.SerializeToElement(await service.Directory(default))
-            .GetProperty("Employees")[0].GetProperty("Assignments")[0].GetProperty("Effective").GetBoolean());
+        var directory = System.Text.Json.JsonSerializer.SerializeToElement(await service.Directory(default));
+        Assert.False(directory.GetProperty("Departments")[0].TryGetProperty("CompanyId", out _));
+        var employee = directory.GetProperty("Employees")[0];
+        Assert.Equal(dto.CompanyId, employee.GetProperty("CompanyId").GetInt32());
+        Assert.False(employee.GetProperty("Assignments")[0].GetProperty("Effective").GetBoolean());
+        dto.CompanyId = 0;
+        await service.Employee(id, dto, employee.GetProperty("Version").GetString());
+        Assert.Equal(0, (await orm.Select<Employee>().Where(e=>e.Id==id).FirstAsync()).CompanyId);
     }
 }

@@ -1,10 +1,11 @@
+using LinkWin.Core.Localization;
 using FreeSql.DataAnnotations;
 using LinkWin.Entity;
 
 namespace LinkWin.Ent.Base.Auth;
 
 [Table(Name = "tb_Auth_AppsInfo")]
-public class AppsInfo : AuditEntity<int>
+public class AppsInfo : AuditEntity<int>, IDataNameRow
 {
     public string? AppsCode { get; set; }
 

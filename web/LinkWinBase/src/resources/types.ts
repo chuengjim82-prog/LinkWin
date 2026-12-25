@@ -7,9 +7,19 @@ import type { PagedQuery, PagedResult } from '@/types/api'
 export interface Entity {
   id: number
 }
-type StringControl = 'httpMethod' | 'menuType' | 'datePart'
+type StringControl = 'dateOnly' | 'httpMethod' | 'menuType' | 'datePart'
 type NumberControl =
-  'language' | 'department' | 'crudInfo' | 'app' | 'user' | 'crudRole' | 'dataRole' | 'crudInfoId'
+  | 'crudType'
+  | 'dataType'
+  | 'language'
+  | 'department'
+  | 'crudInfo'
+  | 'app'
+  | 'user'
+  | 'crudRole'
+  | 'dataRole'
+  | 'dataInfoId'
+  | 'crudInfoId'
 interface FieldOptionsBase {
   required?: boolean
   table?: boolean
@@ -70,6 +80,7 @@ export type FieldDef<E, F> =
 
 export interface TreeConfig<E> {
   nameField: Extract<keyof E, string>
+  canParent?: (row: E) => boolean
   searchNames?: (row: E) => string[]
   searchFields: Extract<keyof E, string>[]
   labelFields?: Extract<keyof E, string>[]
@@ -117,6 +128,7 @@ export interface ResourceDef<E extends Entity, F extends object, C, U> {
     userId?: (row: E) => number | null
     crudRoleId?: (row: E) => number | null
     dataRoleId?: (row: E) => number | null
+    dataInfoId?: (row: E) => number | null
     crudInfoId?: (row: E) => number | null
     crudId?: (row: E) => number | null
   }

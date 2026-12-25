@@ -1,4 +1,4 @@
-import useLanguage from '@shared/i18n/useLanguage'
+import { useStatusLanguage } from '../OrderStatusPage/options'
 import { Empty } from 'antd'
 import DataList, { ListActions } from '@shared/components/DataList'
 import type { ServiceStatus } from '@/types/serviceStatus'
@@ -6,15 +6,16 @@ import { ServiceCatalog } from '../ServiceItemPage'
 import type { ServiceItem } from '../serviceItemCatalog'
 import guide from '../ServicesPage.module.css'
 import styles from './index.module.css'
-import { statusColumns } from './DesktopTable'
+import { useStatusColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
 import Editor from './Editor'
 import { useServiceStatuses, useServiceTypes } from './useServiceStatuses'
 
 export default function ServiceStatusPage() {
+  const { text } = useStatusLanguage()
   const scopes = useServiceTypes()
   return (
-    <ServiceCatalog title="产品服务状态">
+    <ServiceCatalog title={text('ServiceStatus.Title')}>
       {(item, items, locate) => (
         <StatusPanel key={item.id} item={item} items={items} locate={locate} scopes={scopes} />
       )}
@@ -32,9 +33,11 @@ function StatusPanel({
   locate: (id: number) => void
   scopes: ReturnType<typeof useServiceTypes>
 }) {
-  const { ui } = useLanguage()
+  const { ui, text, name } = useStatusLanguage()
   const { list, editing, setEditing, handleDelete, error } = useServiceStatuses(item.id)
-  const columns = statusColumns(scopes.types)
+  const columns = useStatusColumns(scopes.types)
+  const display = (row: ServiceStatus) =>
+    name(row.defStatusNames, row.defStatusDisplayName || row.statuss || String(row.defStatusId))
   const blocked = list.loading || list.syncing || !!error || !!scopes.error
   return (
     <section
@@ -65,21 +68,21 @@ function StatusPanel({
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             className={styles.empty}
-            description={list.keyword ? '未找到匹配的状态' : '该基础服务暂无状态'}
+            description={list.keyword ? text('ServiceStatus.NoMatch') : text('ServiceStatus.Empty')}
           />
         }
         cardClassName={guide.card}
-        cardLabel={(row) => row.defStatusDisplayName}
+        cardLabel={display}
         cardContent={(row, actions) => (
           <MobileCards row={row} columns={columns} actions={actions} />
         )}
         actions={(row, mobile) => (
           <ListActions
             labels={mobile}
-            label={'产品服务状态 ' + row.defStatusDisplayName}
+            label={text('ServiceStatus.Link', { name: display(row) })}
             edit={() => setEditing(row)}
             confirm={{
-              title: '确认解除与「' + row.defStatusDisplayName + '」的关联？',
+              title: text('ServiceStatus.Unlink', { name: display(row) }),
               onConfirm: () => void handleDelete(row)
             }}
           />

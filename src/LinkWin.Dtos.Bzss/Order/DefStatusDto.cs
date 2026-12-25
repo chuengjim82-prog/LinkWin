@@ -1,6 +1,8 @@
+using LinkWin.Core.Localization;
+
 namespace LinkWin.Dtos.Bzss.Order;
 
-public class DefStatusDto
+public class DefStatusDto : IDataNameDto
 {
     public int Id { get; set; }
     public int NameLtId { get; set; }

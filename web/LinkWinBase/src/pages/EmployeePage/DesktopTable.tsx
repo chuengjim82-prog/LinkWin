@@ -1,19 +1,26 @@
 import type { Directory, Employee } from '@/types/organization'
 import type { ListColumn } from '@shared/components/DataList'
 import { Tag } from 'antd'
-import { statuses } from '../DepartmentPage/model'
+import { statuses, type OrgText } from '../DepartmentPage/model'
 export function employeeColumns(
   data: Directory,
-  deptIds: Set<number> | null
+  deptIds: Set<number> | null,
+  text: OrgText
 ): ListColumn<Employee>[] {
   const depts = new Map(data.departments.map((d) => [d.id, d.displayName]))
   const users = new Map(data.users.map((u) => [u.value, u.label]))
+  const companies = new Map(data.companies.map((c) => [c.value, c.label]))
   return [
-    { key: 'empName', title: '员工姓名', width: 136, render: (e) => <strong>{e.empName}</strong> },
-    { key: 'empCode', title: '员工编号', width: 128, render: (e) => e.empCode },
+    {
+      key: 'empName',
+      title: text('Employee.Name'),
+      width: 136,
+      render: (e) => <strong>{e.empName}</strong>
+    },
+    { key: 'empCode', title: text('Employee.Code'), width: 128, render: (e) => e.empCode },
     {
       key: 'department',
-      title: deptIds ? '任职部门' : '主部门',
+      title: deptIds ? text('Employee.Assigned') : text('Employee.Primary'),
       width: 188,
       render: (e) =>
         e.assignments
@@ -22,22 +29,28 @@ export function employeeColumns(
           .join('、') || '—'
     },
     {
+      key: 'company',
+      title: text('Employee.Company'),
+      width: 180,
+      render: (e) => companies.get(e.companyId) ?? text('Employee.NoCompany')
+    },
+    {
       key: 'empStatus',
-      title: '员工状态',
+      title: text('Employee.Status'),
       width: 108,
       render: (e) => (
         <Tag color={e.empStatus === 1 ? 'green' : 'default'}>
-          {statuses[e.empStatus - 1] ?? '未知'}
+          {statuses(text)[e.empStatus - 1] ?? text('Employee.Unknown')}
         </Tag>
       )
     },
-    { key: 'phone', title: '电话', width: 155, render: (e) => e.phone || '—' },
+    { key: 'phone', title: text('Employee.Phone'), width: 155, render: (e) => e.phone || '—' },
     {
       key: 'account',
-      title: '关联用户',
+      title: text('Employee.User'),
       width: 166,
-      render: (e) => users.get(e.authUserId) ?? '未关联'
+      render: (e) => users.get(e.authUserId) ?? text('Employee.Unlinked')
     },
-    { key: 'en', title: '英文姓名', width: 150, render: (e) => e.nameEn || '—' }
+    { key: 'en', title: text('Employee.EnglishName'), width: 150, render: (e) => e.nameEn || '—' }
   ]
 }

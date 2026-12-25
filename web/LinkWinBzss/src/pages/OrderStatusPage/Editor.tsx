@@ -1,4 +1,4 @@
-import useLanguage from '@shared/i18n/useLanguage'
+import { useStatusLanguage } from './options'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Form, Input, InputNumber, Select, Switch, AutoComplete, message } from 'antd'
@@ -7,7 +7,6 @@ import styles from '@shared/components/EditorDrawer.module.css'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import FormSection from '@shared/components/FormSection'
 import MultiLangInput from '@shared/components/MultiLangInput'
-import { levels, objects } from './options'
 import { ApiError } from '@/api'
 import { saveStatus } from '@/api/orderStatus'
 import type { StatusInput, OrderStatus, StatusOptions, StatusScope } from '@/types/orderStatus'
@@ -21,10 +20,7 @@ type Values = Omit<StatusInput, 'servKindId' | 'servTypeId' | 'disColor' | 'rema
 const colors = ['default', 'blue', 'green', 'cyan', 'orange', 'gold', 'purple', 'red'].map(
   (value) => ({ value })
 )
-const required = [{ required: true }]
-function option(row: StatusScope) {
-  return { value: row.id, label: row.displayName || row.code, disabled: !row.isActived }
-}
+
 function toInput(values: Values): StatusInput {
   return {
     ...values,
@@ -46,8 +42,18 @@ type Props = {
   onSaved: () => void
 }
 export default function Editor({ row, options, onClose, onSaved }: Props) {
-  const { ui } = useLanguage()
+  const { ui, text, levels, objects, name } = useStatusLanguage()
+  function option(row: StatusScope) {
+    return {
+      value: row.id,
+      label: name(row.names, row.displayName || row.code),
+      disabled: !row.isActived
+    }
+  }
   const [form] = Form.useForm<Values>()
+  const required = (label: string, select = false) => [
+    { required: true, message: ui(select ? 'Form.SelectNamed' : 'Form.Enter', { name: label }) }
+  ]
   const kind = Form.useWatch('servKindId', form)
   const level = Form.useWatch('statusLevel', form)
   const subtype = Form.useWatch('servTypeId', form)
@@ -63,7 +69,7 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
       .filter((s) => s.statusLevel === targetLevel)
       .sort((a, b) => Number(!!b.servTypeId) - Number(!!a.servTypeId))
       .map((s) => ({
-        label: s.statusi + ' · ' + s.displayName,
+        label: s.statusi + ' · ' + name(s.names, s.displayName || s.statuss),
         value: s.statusi,
         id: s.id,
         disabled: !s.isActived
@@ -101,7 +107,7 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
   return (
     <EditorDrawer
       formId="status-editor"
-      title={row ? '编辑订单状态' : '新增订单状态'}
+      title={row ? text('OrderStatus.Edit') : text('OrderStatus.Create')}
       saving={saving}
       error={error}
       onCancel={onClose}
@@ -111,9 +117,7 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
         form={form}
         id="status-editor"
         colon={false}
-        labelAlign="start"
-        labelCol={{ flex: '106px' }}
-        wrapperCol={{ flex: 'auto' }}
+        layout="vertical"
         disabled={saving}
         initialValues={
           row
@@ -139,18 +143,26 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
         scrollToFirstError={{ focus: true }}
       >
         <div className={styles.fields}>
-          <Form.Item name="statusLevel" label="状态层级" rules={required}>
+          <Form.Item
+            name="statusLevel"
+            label={text('OrderStatus.Level')}
+            rules={required(text('OrderStatus.Level'), true)}
+          >
             <Select options={levels} onChange={resetLinks} />
           </Form.Item>
-          <Form.Item name="objectType" label="操作对象" rules={required}>
+          <Form.Item
+            name="objectType"
+            label={text('OrderStatus.Object')}
+            rules={required(text('OrderStatus.Object'), true)}
+          >
             <Select options={objects} />
           </Form.Item>
-          <Form.Item name="servKindId" label="业务类型">
+          <Form.Item name="servKindId" label={text('OrderStatus.Kind')}>
             <Select
               allowClear
               showSearch
               optionFilterProp="label"
-              placeholder="全部业务类型"
+              placeholder={text('OrderStatus.AllKinds')}
               options={options.kinds.map(option)}
               onChange={() => {
                 resetLinks()
@@ -158,12 +170,12 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
               }}
             />
           </Form.Item>
-          <Form.Item name="servTypeId" label="业务子类">
+          <Form.Item name="servTypeId" label={text('OrderStatus.Type')}>
             <Select
               allowClear
               showSearch
               optionFilterProp="label"
-              placeholder={kind ? '全部业务子类' : '请先选择业务类型'}
+              placeholder={kind ? text('OrderStatus.AllTypes') : text('OrderStatus.ChooseKind')}
               disabled={!kind || saving}
               onChange={resetLinks}
               options={options.types.filter((t) => t.servKindId === kind).map(option)}
@@ -171,66 +183,102 @@ export default function Editor({ row, options, onClose, onSaved }: Props) {
           </Form.Item>
           <Form.Item
             name="statusi"
-            label="状态值"
+            label={text('OrderStatus.Value')}
             rules={[
-              ...required,
-              { type: 'integer', min: 1, max: 2147483647, message: '请输入正整数' }
+              ...required(text('OrderStatus.Value')),
+              { type: 'integer', min: 1, max: 2147483647, message: text('OrderStatus.EnterValue') }
             ]}
           >
-            <InputNumber min={1} max={2147483647} precision={0} placeholder="正整数" />
+            <InputNumber
+              min={1}
+              max={2147483647}
+              precision={0}
+              placeholder={text('OrderStatus.Positive')}
+            />
           </Form.Item>
           <Form.Item
             name="statuss"
-            label="状态码"
+            label={text('OrderStatus.Code')}
             rules={[
               {
                 required: true,
                 pattern: /^[A-Za-z0-9_.-]+$/,
-                message: '状态码仅支持字母、数字、点、下划线和短横线'
+                message: text('OrderStatus.CodeRule')
               }
             ]}
           >
-            <Input maxLength={50} placeholder="例如 Sea.Review" />
+            <Input dir="ltr" maxLength={50} placeholder={text('OrderStatus.Example')} />
           </Form.Item>
           {level === 2 && (
-            <Form.Item name="parentId" label="上级状态" rules={required}>
+            <Form.Item
+              name="parentId"
+              label={text('OrderStatus.Parent')}
+              rules={required(text('OrderStatus.Parent'), true)}
+            >
               <Select options={choices(1).map((s) => ({ ...s, value: s.id }))} />
             </Form.Item>
           )}
-          <Form.Item name="nxStatusiY" label="下一状态 Y">
-            <Select disabled={finished} allowClear placeholder="不流转" options={peers} />
+          <Form.Item name="nxStatusiY" label={text('OrderStatus.NextY')}>
+            <Select
+              disabled={finished}
+              allowClear
+              placeholder={text('OrderStatus.NoTransition')}
+              options={peers}
+            />
           </Form.Item>
-          <Form.Item name="nxStatusiN" label="下一状态 N">
-            <Select disabled={finished} allowClear placeholder="不流转" options={peers} />
+          <Form.Item name="nxStatusiN" label={text('OrderStatus.NextN')}>
+            <Select
+              disabled={finished}
+              allowClear
+              placeholder={text('OrderStatus.NoTransition')}
+              options={peers}
+            />
           </Form.Item>
-          <Form.Item name="canCancel" label="可否取消" valuePropName="checked">
+          <Form.Item name="canCancel" label={text('OrderStatus.CanCancel')} valuePropName="checked">
             <Switch />
           </Form.Item>
-          <MultiLangInput name="names" label="状态名" />
+          <MultiLangInput name="names" label={text('OrderStatus.NameInput')} />
         </div>
-        <FormSection title="显示与排序" defaultOpen>
+        <FormSection
+          expandText={text('OrderStatus.Expand')}
+          collapseText={text('OrderStatus.Collapse')}
+          title={text('OrderStatus.Appearance')}
+          defaultOpen
+        >
           <div className={styles.fields}>
-            <Form.Item name="disColor" label="显示颜色">
+            <Form.Item name="disColor" label={text('OrderStatus.Color')}>
               <AutoComplete
                 options={colors}
-                placeholder="选择颜色或输入色值"
+                placeholder={text('OrderStatus.ChooseColor')}
                 maxLength={50}
                 allowClear
               />
             </Form.Item>
-            <Form.Item name="sortIndex" label="排序" rules={required}>
+            <Form.Item
+              name="sortIndex"
+              label={text('OrderStatus.Sort')}
+              rules={required(text('OrderStatus.Sort'))}
+            >
               <InputNumber min={0} max={255} precision={0} />
             </Form.Item>
-            <Form.Item name="isVisibled" label="显示" valuePropName="checked">
+            <Form.Item
+              name="isVisibled"
+              label={text('OrderStatus.Visible')}
+              valuePropName="checked"
+            >
               <Switch />
             </Form.Item>
-            <Form.Item name="isFinished" label="结束状态" valuePropName="checked">
+            <Form.Item
+              name="isFinished"
+              label={text('OrderStatus.Finished')}
+              valuePropName="checked"
+            >
               <Switch />
             </Form.Item>
             <Form.Item name="isActived" label={ui('Button.Enable')} valuePropName="checked">
               <Switch />
             </Form.Item>
-            <Form.Item name="remark" label="备注">
+            <Form.Item name="remark" label={text('OrderStatus.Remark')}>
               <Input.TextArea maxLength={255} rows={3} />
             </Form.Item>
           </div>

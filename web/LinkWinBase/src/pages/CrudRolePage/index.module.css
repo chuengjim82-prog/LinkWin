@@ -1,0 +1,76 @@
+.grant {
+  padding-inline: 4px;
+}
+.row,
+.tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.tools {
+  margin-block: 12px;
+}
+.path {
+  font-size: 13px;
+  color: var(--ant-color-text-secondary, #596579);
+  margin-block-end: 6px;
+}
+.tree,
+.tree ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tree,
+.review,
+.member {
+  overflow-wrap: anywhere;
+}
+.tree > li,
+.member {
+  border-bottom: 1px solid var(--ant-color-border-secondary, #e7eaf0);
+  padding-block: 14px;
+}
+.tree ul {
+  margin: 8px 0 0 10px;
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid var(--ant-color-border, #dfe4ea);
+}
+.tree ul li {
+  padding-block: 4px;
+}
+.tree code {
+  color: var(--ant-color-text-secondary, #596579);
+  font-size: 12px;
+}
+.hint {
+  margin-block-end: 12px;
+  color: var(--ant-color-text-secondary, #596579);
+}
+.warning {
+  color: #b34611;
+}
+.picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.review {
+  max-height: 50vh;
+  overflow: auto;
+  line-height: 2;
+}
+@media (max-width: 520px) {
+  .tree code {
+    display: block;
+  }
+  .tree ul {
+    padding-inline-start: 10px;
+  }
+  .row {
+    gap: 4px;
+  }
+}

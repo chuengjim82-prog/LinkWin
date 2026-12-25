@@ -1,4 +1,4 @@
-import useLanguage from '@shared/i18n/useLanguage'
+import { useStatusLanguage } from '../OrderStatusPage/options'
 import { useEffect, useState } from 'react'
 import { message } from 'antd'
 import { useNavigate } from 'react-router-dom'
@@ -9,8 +9,10 @@ import type { ServiceStatus } from '@/types/serviceStatus'
 import type { StatusScope } from '@/types/orderStatus'
 
 export function useServiceTypes() {
+  const { text } = useStatusLanguage()
   const [types, setTypes] = useState<StatusScope[]>([])
-  const [error, setError] = useState('')
+  const [errorReason, setError] = useState<string | null>('')
+  const error = errorReason ?? text('ServiceStatus.SubtypeFailed')
   const [version, setVersion] = useState(0)
   const navigate = useNavigate()
   useEffect(() => {
@@ -23,7 +25,7 @@ export function useServiceTypes() {
         if (ctrl.signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401)
           void navigate('/login', { replace: true })
-        else setError(reason instanceof Error ? reason.message : '业务子类加载失败，请重试')
+        else setError(reason instanceof Error ? reason.message : null)
       })
     return () => ctrl.abort()
   }, [version, navigate])
@@ -38,14 +40,14 @@ export function useServiceTypes() {
 }
 
 export function useServiceStatuses(id: number) {
-  const { ui } = useLanguage()
+  const { ui, text } = useStatusLanguage()
   const list = usePagedList<ServiceStatus>(viewPath, 'servItemId=' + id)
   const [editing, setEditing] = useState<ServiceStatus | null>()
   const navigate = useNavigate()
   async function handleDelete(row: ServiceStatus) {
     try {
       await deleteServiceStatus(row.id)
-      message.success('已解除状态关联')
+      message.success(text('ServiceStatus.Unlinked'))
       list.syncPage()
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 401)
@@ -59,6 +61,6 @@ export function useServiceStatuses(id: number) {
     editing,
     setEditing,
     handleDelete,
-    error: mismatch ? '状态所属基础服务不匹配，请重试' : list.error
+    error: mismatch ? text('ServiceStatus.Mismatch') : list.error
   }
 }

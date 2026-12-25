@@ -21,6 +21,23 @@ public sealed record DataNameChange(string Chinese, Dictionary<int, string?> Tra
         return new(zh.Trim(), translations);
     }
 
+    // 先为非空外键预留文本，插入业务行取得自增主键后，在同一会话中更新为正式编码。
+    public Task<int> ReserveAsync(ILanguageWriteSession session, int area, string code, int sortIndex = 0)
+        => session.CreateAsync(new TextChange(area, $"Pending.{Guid.NewGuid():N}", code,
+            Chinese, new Dictionary<int, string?>(), sortIndex));
+
+    public async Task SaveRowAsync(ILanguageWriteSession session, int area, IDataNameRow row,
+        string title, int sortIndex, Func<Task> insert, bool appendId = false)
+    {
+        if (row.Id == 0)
+        {
+            row.NameLtId = await ReserveAsync(session, area, title, sortIndex);
+            await insert();
+        }
+        if (row.Id <= 0 || row.NameLtId <= 0) throw new BusinessException("业务记录或名称关联无效");
+        await SaveAsync(session, area, row.Id, row.NameLtId, appendId ? $"{title} {row.Id}" : title, sortIndex);
+    }
+
     // 主键作为稳定编码，修改业务编码或移动项目时仍沿用原文本。
     public async Task<int> SaveAsync(ILanguageWriteSession session, int area, int id, int? nameId, string code, int sortIndex)
     {

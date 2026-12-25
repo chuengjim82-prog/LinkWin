@@ -8,7 +8,7 @@ import useMediaQuery from '@shared/components/useMediaQuery'
 import cardStyles from '../Crud/RecordCard.module.css'
 import { useDesktopColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Form, Input, InputNumber, Modal, Progress, Select, Tooltip, message } from 'antd'
 import { CopyOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { usePageTitle } from '@/branding'
@@ -40,8 +40,21 @@ function loadPage(request: {
 }
 
 export default function FilesPage() {
-  const { ui } = useLanguage()
-  usePageTitle('文件列表')
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
+  const [modal, holder] = Modal.useModal()
+
+  const fileInput = useRef<HTMLInputElement>(null)
+  function fieldRules(label: string, max: number) {
+    return [
+      { required: true, message: ui('Form.Enter', { name: label }) },
+      { max, message: text('File.MaxChars', { label, max }) }
+    ]
+  }
+
+  usePageTitle(text('File.Title'))
   const [buckets, setBuckets] = useState<Bucket[]>([])
   const { list, filters, refresh, bucketId, filterBucket } = useFileList(loadPage)
   const columns = useDesktopColumns()
@@ -94,7 +107,7 @@ export default function FilesPage() {
 
   async function submit(values: UploadMeta) {
     if (!file) {
-      message.warning('请选择文件')
+      message.warning(text('File.Choose'))
       return
     }
     setUploading(true)
@@ -102,7 +115,7 @@ export default function FilesPage() {
     try {
       if (file.size > DIRECT_LIMIT) await uploadChunked(values, file)
       else await uploadDirect(values, file)
-      message.success('上传完成')
+      message.success(text('File.Uploaded'))
       setOpen(false)
       setFile(null)
       refresh()
@@ -117,9 +130,10 @@ export default function FilesPage() {
     const session = captureRequestSession()
     const deleterNic =
       session.record?.status === 'authenticated' ? session.record.user.nickName : '文件服务'
-    Modal.confirm({
-      title: '删除文件',
-      content: `删除「${row.fileNameO}」的存储内容，并标记记录为已删除。`,
+    modal.confirm({
+      cancelText: ui('Button.Cancel'),
+      title: text('File.Delete'),
+      content: text('File.DeleteConfirm', { name: row.fileNameO ?? row.id }),
       okText: ui('Button.Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
@@ -134,15 +148,15 @@ export default function FilesPage() {
     if (!row.fileUrl) return
     try {
       await navigator.clipboard.writeText(row.fileUrl)
-      message.success('已复制访问地址')
+      message.success(text('File.Copied'))
     } catch {
-      message.error('复制失败，请检查剪贴板权限')
+      message.error(text('File.CopyFailed'))
     }
   }
 
   async function download(row: FileRow) {
     try {
-      const blob = await downloadFile(row.id)
+      const blob = await downloadFile(row.id, text('File.DownloadFailed'))
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
@@ -155,7 +169,8 @@ export default function FilesPage() {
   }
 
   return (
-    <section className={cardStyles.page} aria-label="文件管理">
+    <section className={cardStyles.page} aria-label={text('File.Manage')}>
+      {holder}
       <DataList<FileRow>
         {...list}
         stickyHeader
@@ -165,7 +180,7 @@ export default function FilesPage() {
             <SearchBar
               {...filters}
               compact={mobile}
-              placeholder={mobile ? ui('Button.Search') : '文件名、应用、归属或存储桶'}
+              placeholder={mobile ? ui('Button.Search') : text('File.Search')}
               actions={
                 <Button
                   type="primary"
@@ -177,13 +192,13 @@ export default function FilesPage() {
                     setOpen(true)
                   }}
                 >
-                  上传文件
+                  {text('File.UploadFile')}
                 </Button>
               }
             >
               <Select<number | undefined>
                 className={styles.bucketFilter ?? ''}
-                aria-label="筛选存储桶"
+                aria-label={text('File.Filter')}
                 allowClear
                 placeholder={ui('Form.AllBuckets')}
                 value={bucketId}
@@ -208,17 +223,17 @@ export default function FilesPage() {
                 {showLabels ? ui('Button.Download') : null}
               </Button>
             </Tooltip>
-            <Tooltip title={row.fileUrl ? '复制地址' : '暂无访问地址'}>
+            <Tooltip title={row.fileUrl ? text('File.Copy') : text('File.NoLink')}>
               <span>
                 <Button
                   type="text"
                   size="small"
                   icon={<CopyOutlined />}
-                  aria-label="复制地址"
+                  aria-label={text('File.Copy')}
                   disabled={!row.fileUrl}
                   onClick={() => void copyAddress(row)}
                 >
-                  {showLabels ? '复制地址' : null}
+                  {showLabels ? text('File.Copy') : null}
                 </Button>
               </span>
             </Tooltip>
@@ -245,13 +260,13 @@ export default function FilesPage() {
       {open && (
         <EditorDrawer
           mobileDrawer
-          title="上传文件"
+          title={text('File.UploadFile')}
           onCancel={() => setOpen(false)}
           saving={uploading}
           formId="files-editor"
           submit={
             <Button type="primary" htmlType="submit" form="files-editor" loading={uploading}>
-              上传
+              {text('File.Upload')}
             </Button>
           }
         >
@@ -270,8 +285,8 @@ export default function FilesPage() {
           >
             <Form.Item
               name="bucketName"
-              label="存储桶"
-              rules={[{ required: true, message: '请选择存储桶' }]}
+              label={text('Bucket.Title')}
+              rules={[{ required: true, message: text('Bucket.Select') }]}
             >
               <Select
                 options={buckets.map((item) => ({
@@ -280,25 +295,45 @@ export default function FilesPage() {
                 }))}
               />
             </Form.Item>
-            <Form.Item name="appName" label={ui('Form.App')} rules={[{ required: true, max: 100 }]}>
+            <Form.Item
+              name="appName"
+              label={ui('Form.App')}
+              rules={fieldRules(ui('Form.App'), 100)}
+            >
               <Input />
             </Form.Item>
-            <Form.Item name="areaName" label="区域" rules={[{ required: true, max: 50 }]}>
+            <Form.Item
+              name="areaName"
+              label={text('File.Area')}
+              rules={fieldRules(text('File.Area'), 50)}
+            >
               <Input />
             </Form.Item>
-            <Form.Item name="ownerKey" label="归属键" rules={[{ required: true, max: 100 }]}>
+            <Form.Item
+              name="ownerKey"
+              label={text('File.OwnerKey')}
+              rules={fieldRules(text('File.OwnerKey'), 100)}
+            >
               <Input />
             </Form.Item>
             <Form.Item
               name="ownerId"
-              label="归属编号"
-              rules={[{ required: true, type: 'number', min: 1 }]}
+              label={text('File.OwnerId')}
+              rules={[{ required: true, type: 'number', min: 1, message: text('File.ValidOwner') }]}
             >
               <InputNumber style={{ width: '100%' }} />
             </Form.Item>
-            <Form.Item label="文件" required>
+            <Form.Item label={text('File.Item')} required>
+              <div className={styles.fileInput}>
+                <Button disabled={uploading} onClick={() => fileInput.current?.click()}>
+                  {text('File.Choose')}
+                </Button>
+                <bdi aria-live="polite">{file?.name}</bdi>
+              </div>
               <input
-                className={styles.fileInput}
+                hidden
+                ref={fileInput}
+                aria-label={text('File.Item')}
                 type="file"
                 disabled={uploading}
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}

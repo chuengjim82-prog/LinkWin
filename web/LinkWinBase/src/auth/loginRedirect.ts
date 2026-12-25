@@ -1,3 +1,4 @@
+import { getLanguage } from '../../../shared/i18n/languageStore'
 import { message } from 'antd'
 import { loginRecovery } from './recovery'
 
@@ -8,7 +9,7 @@ export function notifyRecoveryStorage(result: { storageUnavailable: boolean }) {
     storageWarningShown = true
     message.warning({
       key: 'login-recovery-storage',
-      content: '浏览器无法保存登录恢复信息，刷新后可能无法返回原页面'
+      content: getLanguage().reference.text('Login.Recovery')
     })
   }
 }

@@ -1,3 +1,4 @@
+using LinkWin.Dtos.Base.Basc;
 using LinkWin.Core.Localization;
 using LinkWin.Service.Localization;
 
@@ -21,6 +22,19 @@ public class LanguageResourceTests
         Assert.Equal("数据", await service.GetDisplayTextAsync(9));
         Assert.Equal(new[] { LangAreaType.Frontend, LangAreaType.Backend, LangAreaType.Frontend,
             LangAreaType.Frontend, LangAreaType.Data }, store.Reads);
+    }
+
+    [Fact]
+    public async Task DataNamesBatchDuplicatesAndKeepTheMissingNameFallback()
+    {
+        var store = new Store();
+        var service = new LangTextService(store, new TestContext(), new Cache());
+        List<OptionKindDto> items = [new() { NameLtId = 9 }, new() { NameLtId = 9 }, new() { KindCode = "Missing" }];
+        await DataNames.ResolveAsync(service, items, default, x => x.KindCode);
+        Assert.Equal(new[] { "数据", "数据", "Missing" }, items.Select(x => x.DisplayName));
+        Assert.Equal("数据", items[0].Names["zh"]);
+        Assert.Empty(items[2].Names);
+        Assert.Single(store.Reads);
     }
 
     private class TestContext : ICurrentLanguage

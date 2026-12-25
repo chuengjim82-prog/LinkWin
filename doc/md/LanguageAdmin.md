@@ -84,6 +84,15 @@ Base 和 Bzss 顶栏显示当前生效语言。选择具体语言保存用户偏
 
 本批覆盖公共控件和语言维护页，业务页面固定文案与 Bzss 业务表尚未整体迁移。上线时先更新 Base，再更新 Bzss 和两个前端。
 
+## 后端公共名称接入
+
+- 列表和详情使用 IDataNameDto 与 DataNames.ResolveAsync。先映射 DTO，再一次读取整批 NameLtId。缺失关联的显示值由调用方指定，避免把编码作为中文原文保存。
+- 单个非空 NameLtId 的自增表可实现 IDataNameRow，仓储继承 DataNameRepository<T>。指定 DataNameStore.Public 或 DataNameStore.Bzss、模块编码和业务名称。NameAreaAsync 在当前事务中检查数据模块归属和有效记录间的重复关联。
+- 写入前调用 DataNameChange.PrepareAsync，使用 ILangTextService.InTransactionAsync 开启会话。在同一事务中锁定记录、校验业务约束和模块，再调用 SaveRowAsync。新增由回调插入业务行并回填主键，编辑时由调用方继续保存业务行。提交后记录审计。
+- 删除前的引用检查在仓储重写 ValidateDeleteAsync。DeleteNamedAsync 返回的审计操作在事务成功提交后执行。
+- 菜单树、部门、产品组合和保留兼容列的基础资料使用各自的事务逻辑，通过 ReserveAsync 预留文本。订单状态沿用业务范围和状态码组成的文本编码。
+- 名称搜索使用 DataNameStore.Matches，关键词绑定到 @kw。查询范围与显示一致，限有效数据模块下的中文原文及已启用语言的有效译文。
+
 ## 选项类别和选项项目
 
 选项管理、费用单位和费用项目共用 [OptionFeeUILanguage.sql](../sql/OptionFeeUILanguage.sql)。在 LinkWinBase 执行后，分别在 Page.Options、Page.FeeUnit、Page.FeeItem 中维护页面文案（AppsId=0，AreaType=1）。脚本只补缺失资源和译文，重复执行不会替换已有文案。前端回退文案见 `web/shared/i18n/optionFee.ts`。
@@ -192,6 +201,78 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 在 LinkWinBase 执行 [ConsigneeNoUILanguage.sql](../sql/ConsigneeNoUILanguage.sql) 补充 Page.ConsigneeNo（AppsId=0，AreaType=1）。重复执行保留已有译文。授权函复用 Page.Consignee 文件提示及公共按钮和消息。替换时先上传并绑定新文件，再清理旧文件。
 
 授权类型和有效次数保留原有英文选项及数值映射。列表沿用接口返回的提单收件人及清关口岸名称，下拉选项继续显示编码和英文名。
+
+## 数据资源
+
+在 LinkWinBase 安装 `doc/sql/MenuSeed.sql` 后执行 `doc/sql/DataInfoLanguage.sql`。脚本初始化公共数据模块 `Auth.DataInfo` 和管理后台菜单 `auth.data-infos`。页面路径为 `/auth/data-infos`，Base 接口为 `/api/auth/data-infos`，沿用 AccountAdmin 策略。
+
+资源按应用组织，编码在应用内唯一。目录（DataType=1）可包含目录和数据资源（DataType=2），数据资源不能有下级。名称使用 NameLtId，中文必填，可按译文搜索。系统预设节点只读。有效功能或数据角色规则引用的节点不能删除或更改应用、类型和编码。
+
+本页维护资源定义，不分配角色权限，也不改变功能与数据资源的关联。
+
+## 功能名称
+
+在 LinkWinBase 执行 `doc/sql/CrudInfoLanguage.sql` 初始化公共数据模块 `Auth.CrudInfo`（AppsId=0，AreaType=3）。脚本可重复执行，前提是功能表已经使用非空的 NameLtId。
+
+功能本身必须归属有效应用，父子功能须在同一应用下。新增和编辑提交 `names`，中文必填。查询返回 `names`、`displayName` 和兼容字段 `crudName`。名称关联由服务端维护。
+
+功能未关联数据资源时 DataInfoId 为 0。功能表单提供数据资源选择器，目录不可选。后端校验关联资源与功能属于同一应用。编辑时未提交该字段或传入 null 会保留原关联。
+
+## 功能、功能接口与数据资源页面
+
+在 LinkWinBase 执行 [PermissionUILanguage.sql](../sql/PermissionUILanguage.sql)，补齐 `Page.CrudInfo`、`Page.CrudItem` 和 `Page.DataInfo` 三个公共前端模块。重复执行保留已有译文。前端回退文案见 `web/shared/i18n/permissions.ts`。
+
+维护译文时请保留 `{name}`、`{id}` 和 `{method}`。路径说明中的 `/api/base/company/{id}` 为接口模板示例。HTTP 方法、业务动作编码和接口路径按原值提交。
+
+## 产品服务状态与订单状态
+
+在 LinkWinBase 执行 `doc/sql/OrderServiceStatusUILanguage.sql`，初始化 `Page.ServiceStatus` 和 `Page.OrderStatus` 两个公共前端模块。两个页面共用层级、操作对象和排序等资源，回退文案位于 `web/LinkWinBzss/src/i18n/statusTexts.ts`。维护解除关联提示时保留 `{name}` 占位符。
+
+状态和业务分类名称按当前语言、系统默认语言、中文、接口显示名的顺序回退。状态码、状态值、层级值和流转目标不参与翻译。上级状态保存记录 ID，下一状态 Y 和 N 保存状态值。
+
+## 首页、日志概览、日志查询和登录
+
+在 LinkWinBase 执行 `doc/sql/HomeLogsUILanguage.sql` 初始化 `Page.Home`、`Page.LogDashboard`、`Page.Log`、`Page.Login`。重复执行只补缺失项。四个模块的前端回退文案位于 `web/shared/i18n/homeLogs.ts`。
+
+未登录时，登录页默认中文，可在当前页面切换中文、英文和阿语。此时使用本地文案，刷新后恢复中文。登录后以接口返回的用户语言为准，加载公共资源。登录页语言选择不修改账号偏好和系统默认语言。
+
+日志概览按显示语言渲染指标、星期、图例和提示。图表跳转保留原始应用编码、筛选值和时间范围。日志查询和详情翻译字段标题及已知操作名称，保留日志正文和业务数据。编辑资源时保留原文中的占位符。
+
+## 存储桶、文件夹和文件管理
+
+在 LinkWinBase 执行 `doc/sql/FileAdminUILanguage.sql` 初始化 `Page.Bucket`、`Page.FileArea`、`Page.File` 三个公共前端模块。脚本只补缺失资源，前端回退文案位于 `web/shared/i18n/fileAdmin.ts`。三个页面共用部分字段和校验文案，建议一起部署。维护译文时保留 `{name}`、`{label}` 和 `{max}` 占位符。
+
+存储类型只翻译显示名称，接口仍使用 `Local`、`Aliyun` 和 `Tencent`。文件名、存储桶名称、域名、应用和归属信息保持原值。下载接口提供错误信息时优先显示原消息，缺失时使用本地化提示。
+
+## 系统参数和公司主体
+
+在 LinkWinBase 执行 `doc/sql/ParameterCompanyUILanguage.sql` 初始化 `Page.Parameter` 和 `Page.Company` 公共前端文案。脚本只补缺失项，本地回退文案位于 `web/shared/i18n/parameterCompany.ts`。
+
+公司主体通过通用列表和表单按字段名查找译文。公司中英文注册名、状态说明、参数名称和参数值均按原始数据展示。系统参数的公共应用仍使用 ID 0，内置参数的编辑和删除限制保持不变。
+
+## 语言配置、语言模块和翻译维护
+
+在 LinkWinBase 执行 `doc/sql/LanguageAdminUILanguage.sql`，为 `Page.Language`、`Page.LangArea`、`Page.LangText` 初始化公共前端资源（AppsId = 0，AreaType = 1）。重复执行只补缺失项，保留已有译文。
+
+页面优先使用语言资源，缺失时使用 `web/shared/i18n/languageAdmin.ts` 中的本地文案。编辑译文时保留原文中的 `{name}`、`{type}`、`{app}` 等占位符。切换界面语言不改变模块名称、文本编码或中文原文。各语言输入框按所维护语言的书写方向显示。
+
+## 组织部门、员工管理和在线用户
+
+在 LinkWinBase 执行 [OrganizationUILanguage.sql](../sql/OrganizationUILanguage.sql) 初始化 `Page.Department`、`Page.Employee` 和 `Page.Session`。脚本补充缺失的前端文案和译文，保留已维护的内容。前端回退文案位于 `web/shared/i18n/organization.ts`。
+
+部门和员工页共用任职表单。部门类型、员工状态及任职类型按原数字编码显示译文。员工姓名和账号沿用接口原值。在线用户页按界面语言和浏览器时区显示会话时间。维护译文时保留 `{name}`、`{count}` 和 `{number}`。
+
+## 用户管理和应用授权
+
+在 LinkWinBase 执行 [UserAccessUILanguage.sql](../sql/UserAccessUILanguage.sql) 初始化公共前端模块 `Page.User` 和 `Page.AppsUser`。脚本仅补充缺失的界面文案，保留已有译文。前端回退文案见 `web/shared/i18n/userAccess.ts`。
+
+用户表单与应用授权页共用应用管理员和日期标签。维护译文时保留已选数量的 `{count}` 和授权有效期的 `{start}`、`{end}`。账号、员工姓名与应用名称沿用接口数据。
+
+## 应用管理与菜单管理页面
+
+在 LinkWinBase 执行 `doc/sql/AppsUILanguage.sql`，初始化 `Page.AppsInfo` 和 `Page.AppsMenu`（AppsId=0，AreaType=1）。脚本只补缺失文案和译文，保留已维护的内容。页面优先使用数据库文案，缺失时使用 `web/shared/i18n/apps.ts` 的对应语言，通用操作沿用 Common 模块。
+
+这两个模块维护界面文案。应用和菜单记录的名称仍分别使用 `Auth.AppsInfo` 和 `Auth.AppsMenu` 数据模块。
 
 ## 应用名称
 

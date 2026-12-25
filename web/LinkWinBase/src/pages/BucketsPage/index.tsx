@@ -27,8 +27,13 @@ function loadPage(request: {
 }
 
 export default function BucketsPage() {
-  const { ui } = useLanguage()
-  usePageTitle('存储桶')
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
+  const [modal, holder] = Modal.useModal()
+
+  usePageTitle(text('Bucket.Title'))
   const { list, filters, refresh } = useFileList(loadPage)
   const columns = useDesktopColumns()
   const mobile = useMediaQuery('(max-width: 767px)')
@@ -83,9 +88,10 @@ export default function BucketsPage() {
   }
 
   function deactivate(row: Bucket) {
-    Modal.confirm({
-      title: '停用存储桶',
-      content: `将停用「${row.bucketName}」。`,
+    modal.confirm({
+      cancelText: ui('Button.Cancel'),
+      title: text('Bucket.Disable'),
+      content: text('Bucket.DisableConfirm', { name: row.bucketName ?? row.id }),
       okText: ui('Button.Disable'),
       onOk: async () => {
         await deactivateBucket(row.id)
@@ -96,9 +102,10 @@ export default function BucketsPage() {
   }
 
   function remove(row: Bucket) {
-    Modal.confirm({
-      title: '删除存储桶',
-      content: `将标记「${row.bucketName}」为已删除。`,
+    modal.confirm({
+      cancelText: ui('Button.Cancel'),
+      title: text('Bucket.Delete'),
+      content: text('Bucket.DeleteConfirm', { name: row.bucketName ?? row.id }),
       okText: ui('Button.Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
@@ -110,7 +117,8 @@ export default function BucketsPage() {
   }
 
   return (
-    <section className={cardStyles.page} aria-label="存储桶管理">
+    <section className={cardStyles.page} aria-label={text('Bucket.Manage')}>
+      {holder}
       <DataList<Bucket>
         {...list}
         stickyHeader
@@ -120,7 +128,7 @@ export default function BucketsPage() {
             <SearchBar
               {...filters}
               compact={mobile}
-              placeholder={mobile ? ui('Button.Search') : '存储桶名称、存储类型、域名或备注'}
+              placeholder={mobile ? ui('Button.Search') : text('Bucket.Search')}
               actions={
                 <Button
                   type="primary"
@@ -128,7 +136,7 @@ export default function BucketsPage() {
                   icon={<PlusOutlined aria-hidden />}
                   onClick={openCreate}
                 >
-                  添加存储桶
+                  {text('Bucket.Create')}
                 </Button>
               }
             ></SearchBar>
@@ -183,7 +191,7 @@ export default function BucketsPage() {
       {open && (
         <EditorDrawer
           mobileDrawer
-          title={editing ? '编辑存储桶' : '添加存储桶'}
+          title={editing ? text('Bucket.Edit') : text('Bucket.Create')}
           onCancel={() => setOpen(false)}
           saving={saving}
           formId="buckets-editor"
@@ -201,30 +209,30 @@ export default function BucketsPage() {
           >
             <Form.Item
               name="bucketName"
-              label="存储桶名称"
-              rules={[{ required: true, min: 2, max: 50, message: '长度为 2 到 50 个字符' }]}
+              label={text('Bucket.Name')}
+              rules={[{ required: true, min: 2, max: 50, message: text('Bucket.Length') }]}
             >
               <Input />
             </Form.Item>
             <Form.Item
               name="bucketKind"
-              label="存储类型"
-              rules={[{ required: true, message: '请选择存储类型' }]}
+              label={text('Bucket.Kind')}
+              rules={[{ required: true, message: text('Bucket.SelectKind') }]}
             >
-              <Select options={[...bucketKindOptions]} placeholder="请选择存储类型" />
+              <Select options={bucketKindOptions(text)} placeholder={text('Bucket.SelectKind')} />
             </Form.Item>
             <Form.Item
               name="bindDomain"
-              label="绑定域名"
-              rules={[{ required: true, max: 100, message: '请填写绑定域名' }]}
+              label={text('Bucket.Domain')}
+              rules={[{ required: true, max: 100, message: text('Bucket.EnterDomain') }]}
             >
-              <Input placeholder="例如 files.example.com" />
+              <Input dir="ltr" placeholder={text('Bucket.Example')} />
             </Form.Item>
-            <Form.Item name="sortIndex" label="排序">
+            <Form.Item name="sortIndex" label={text('File.Sort')}>
               <InputNumber
                 className={styles.sortInput ?? ''}
                 precision={0}
-                placeholder="数字越小越靠前"
+                placeholder={text('File.SortHint')}
               />
             </Form.Item>
             <Form.Item name="isActived" label={ui('Button.Enable')} valuePropName="checked">
@@ -232,17 +240,21 @@ export default function BucketsPage() {
             </Form.Item>
             <Form.Item
               name="remark"
-              label="备注"
+              label={text('File.Remark')}
               rules={[
                 {
                   validator: (_, value: string | undefined) =>
                     value && textBytes(value) > 250
-                      ? Promise.reject(new Error('备注不能超过 250 个字节'))
+                      ? Promise.reject(
+                          new Error(
+                            text('FileArea.Bytes', { label: text('File.Remark'), max: 250 })
+                          )
+                        )
                       : Promise.resolve()
                 }
               ]}
             >
-              <Input.TextArea rows={3} placeholder="选填" />
+              <Input.TextArea rows={3} placeholder={text('File.Optional')} />
             </Form.Item>
           </Form>
         </EditorDrawer>

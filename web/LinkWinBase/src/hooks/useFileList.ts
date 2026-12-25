@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useState, useCallback } from 'react'
 import { usePagedResult } from '@shared/hooks/usePagedResult'
 import type { Page } from '@/types/file'
@@ -5,6 +6,7 @@ import type { Page } from '@/types/file'
 type Query = { page: number; size: number; keyword: string; bucketId?: number | undefined }
 
 export function useFileList<T>(load: (query: Query) => Promise<Page<T>>) {
+  const { ui } = useLanguage()
   const [query, setQuery] = useState<Query>({ page: 1, size: 20, keyword: '' })
   const [selectedId, onSelect] = useState<number | null>(null)
   const [draft, setDraft] = useState('')
@@ -25,7 +27,7 @@ export function useFileList<T>(load: (query: Query) => Promise<Page<T>>) {
     selectedId,
     onSelect,
     loading,
-    error,
+    error: error ? ui('Message.LoadRetry') : undefined,
     retry: () => syncPage(),
     page: {
       current: query.page,

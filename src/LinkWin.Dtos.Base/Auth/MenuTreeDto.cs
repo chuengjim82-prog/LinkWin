@@ -2,6 +2,10 @@ namespace LinkWin.Dtos.Base.Auth;
 
 public class MenuTreeDto
 {
+    [System.Text.Json.Serialization.JsonIgnore] public int CrudInfoId { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public bool AllowAny { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public bool IsDirectory { get; set; }
+    public string[] DeniedActions { get; set; } = [];
     public int Id { get; set; }
     public int ParentId { get; set; }
     public string MenuCode { get; set; } = "";

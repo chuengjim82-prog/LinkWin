@@ -22,7 +22,6 @@ import dayjs, { type Dayjs } from 'dayjs'
 import {
   getLog,
   listLogs,
-  logTitles,
   type LogKind,
   type LogDetail,
   type LogQuery,
@@ -30,94 +29,107 @@ import {
 } from '@/api/logs'
 import styles from './Logs.module.css'
 
-const labels: Record<string, string> = {
-  id: '日志编号',
-  eventId: '事件编号',
-  traceId: '请求追踪号',
-  serviceName: '服务',
-  appsId: '应用ID',
-  appsCode: '应用编码',
-  appsName: '应用名称',
-  userId: '用户ID',
-  userName: '登录账号',
-  nickName: '昵称',
-  sessionId: '会话编号',
-  clientIp: '客户端IP',
-  createTime: '创建时间',
-  remark: '备注',
-  loginType: '登录类型',
-  loginTime: '登录时间',
-  isSuccess: '是否成功',
-  failReason: '失败原因',
-  browserName: '浏览器',
-  osName: '操作系统',
-  deviceType: '设备类型',
-  userAgent: '客户端标识',
-  requestMethod: '请求方式',
-  requestHost: '主机',
-  requestPath: '请求路径',
-  requestQuery: '查询参数',
-  requestBody: '请求内容',
-  contentType: '内容类型',
-  contentLength: '请求字节',
-  controllerName: '控制器',
-  actionName: '动作',
-  referer: '来源路径',
-  browserVersion: '浏览器版本',
-  ipAddress: 'IP归属地',
-  isAuthenticated: '是否登录',
-  requestTime: '请求时间',
-  responseTime: '响应时间',
-  statusCode: 'HTTP状态',
-  resultCode: '业务码',
-  resultMessage: '结果消息',
-  elapsedMs: '耗时毫秒',
-  responseLength: '响应字节',
-  moduleName: '模块',
-  operationType: '操作类型',
-  operationName: '操作名称',
-  businessId: '业务ID',
-  businessNo: '业务编号',
-  operationContent: '操作说明',
-  exceptionType: '异常类型',
-  exceptionMessage: '异常说明',
-  stackTrace: '异常堆栈',
-  innerException: '内部异常',
-  databaseName: '数据库',
-  tableName: '表名',
-  tableDesc: '表说明',
-  recordId: '记录ID',
-  changeType: '变更类型',
-  beforeData: '变更前',
-  afterData: '变更后',
-  changedFields: '变更字段'
-}
 const kinds: LogKind[] = ['login', 'access', 'operation', 'exception', 'data-change']
-const names: Record<string, string> = {
-  LoginSuccess: '登录成功',
-  LoginFail: '登录失败',
-  Logout: '退出登录',
-  SsoLogin: '会话恢复',
-  SessionExpired: '会话失效',
-  AccessDenied: '拒绝访问',
-  ChangePassword: '修改密码',
-  Create: '新增',
-  Update: '修改',
-  Delete: '删除',
-  SoftDelete: '逻辑删除',
-  Upload: '上传',
-  Download: '下载',
-  Approve: '审核',
-  Unapprove: '反审核',
-  Import: '导入',
-  Export: '导出'
-}
-const headings: Record<LogKind, string[]> = {
-  login: ['登录类型', '失败原因', '浏览器'],
-  access: ['请求方式', '请求路径', '服务'],
-  operation: ['操作类型', '操作名称', '模块'],
-  exception: ['异常类型', '异常信息', '请求路径'],
-  'data-change': ['变更类型', '数据表', '数据库']
+function useLogText() {
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
+  const labels: Record<string, string> = {
+    id: text('Log.id'),
+    eventId: text('Log.eventId'),
+    traceId: text('Log.traceId'),
+    serviceName: text('Log.serviceName'),
+    appsId: text('Log.appsId'),
+    appsCode: text('Log.appsCode'),
+    appsName: text('Log.appsName'),
+    userId: text('Log.userId'),
+    userName: text('Log.userName'),
+    nickName: text('Log.nickName'),
+    sessionId: text('Log.sessionId'),
+    clientIp: text('Log.clientIp'),
+    createTime: text('Log.createTime'),
+    remark: text('Log.remark'),
+    loginType: text('Log.loginType'),
+    loginTime: text('Log.loginTime'),
+    isSuccess: text('Log.isSuccess'),
+    failReason: text('Log.failReason'),
+    browserName: text('Log.browserName'),
+    osName: text('Log.osName'),
+    deviceType: text('Log.deviceType'),
+    userAgent: text('Log.userAgent'),
+    requestMethod: text('Log.requestMethod'),
+    requestHost: text('Log.requestHost'),
+    requestPath: text('Log.requestPath'),
+    requestQuery: text('Log.requestQuery'),
+    requestBody: text('Log.requestBody'),
+    contentType: text('Log.contentType'),
+    contentLength: text('Log.contentLength'),
+    controllerName: text('Log.controllerName'),
+    actionName: text('Log.actionName'),
+    referer: text('Log.referer'),
+    browserVersion: text('Log.browserVersion'),
+    ipAddress: text('Log.ipAddress'),
+    isAuthenticated: text('Log.isAuthenticated'),
+    requestTime: text('Log.requestTime'),
+    responseTime: text('Log.responseTime'),
+    statusCode: text('Log.statusCode'),
+    resultCode: text('Log.resultCode'),
+    resultMessage: text('Log.resultMessage'),
+    elapsedMs: text('Log.elapsedMs'),
+    responseLength: text('Log.responseLength'),
+    moduleName: text('Log.moduleName'),
+    operationType: text('Log.operationType'),
+    operationName: text('Log.operationName'),
+    businessId: text('Log.businessId'),
+    businessNo: text('Log.businessNo'),
+    operationContent: text('Log.operationContent'),
+    exceptionType: text('Log.exceptionType'),
+    exceptionMessage: text('Log.exceptionMessage'),
+    stackTrace: text('Log.stackTrace'),
+    innerException: text('Log.innerException'),
+    databaseName: text('Log.databaseName'),
+    tableName: text('Log.tableName'),
+    tableDesc: text('Log.tableDesc'),
+    recordId: text('Log.recordId'),
+    changeType: text('Log.changeType'),
+    beforeData: text('Log.beforeData'),
+    afterData: text('Log.afterData'),
+    changedFields: text('Log.changedFields')
+  }
+
+  const names: Record<string, string> = {
+    LoginSuccess: text('Log.LoginSuccess'),
+    LoginFail: text('Log.LoginFail'),
+    Logout: text('Log.Logout'),
+    SsoLogin: text('Log.SsoLogin'),
+    SessionExpired: text('Log.SessionExpired'),
+    AccessDenied: text('Log.AccessDenied'),
+    ChangePassword: text('Log.ChangePassword'),
+    Create: text('Log.Create'),
+    Update: text('Log.Update'),
+    Delete: text('Log.Delete'),
+    SoftDelete: text('Log.SoftDelete'),
+    Upload: text('Log.Upload'),
+    Download: text('Log.Download'),
+    Approve: text('Log.Approve'),
+    Unapprove: text('Log.Unapprove'),
+    Import: text('Log.Import'),
+    Export: text('Log.Export')
+  }
+  const headings: Record<LogKind, string[]> = {
+    login: [text('Log.loginType'), text('Log.failReason'), text('Log.browserName')],
+    access: [text('Log.requestMethod'), text('Log.requestPath'), text('Log.serviceName')],
+    operation: [text('Log.operationType'), text('Log.operationName'), text('Log.moduleName')],
+    exception: [text('Log.exceptionType'), text('Log.ExceptionSummary'), text('Log.requestPath')],
+    'data-change': [text('Log.changeType'), text('Log.Table'), text('Log.databaseName')]
+  }
+
+  function pretty(value: unknown) {
+    if (typeof value === 'boolean') return ui(value ? 'Form.Yes' : 'Form.No')
+    return formatValue(value)
+  }
+  return { labels, names, headings, pretty, text, ui }
 }
 function parse(value: unknown): unknown {
   if (typeof value !== 'string') return value
@@ -127,9 +139,9 @@ function parse(value: unknown): unknown {
     return value
   }
 }
-function pretty(value: unknown) {
+function formatValue(value: unknown) {
   if (value == null) return '—'
-  if (typeof value === 'boolean') return value ? '是' : '否'
+
   return typeof value === 'string' || typeof value === 'number'
     ? String(value)
     : JSON.stringify(value, null, 2)
@@ -140,6 +152,7 @@ function fields(value: unknown): Map<string, unknown> {
   return new Map(Object.entries(parsed))
 }
 function Changes({ data }: { data: LogDetail }) {
+  const { pretty, text } = useLogText()
   const before = fields(data.beforeData)
   const after = fields(data.afterData)
   const changed = parse(data.changedFields)
@@ -159,9 +172,9 @@ function Changes({ data }: { data: LogDetail }) {
         Array.isArray(changed) && changed.includes(row.key) ? (styles.delta ?? '') : ''
       }
       columns={[
-        { title: '字段', dataIndex: 'key' },
-        { title: '变更前', dataIndex: 'old' },
-        { title: '变更后', dataIndex: 'next' }
+        { title: text('Log.Field'), dataIndex: 'key' },
+        { title: text('Log.beforeData'), dataIndex: 'old' },
+        { title: text('Log.afterData'), dataIndex: 'next' }
       ]}
     />
   )
@@ -172,13 +185,13 @@ function date(value: string) {
   )
 }
 function Detail({ data, kind }: { data: LogDetail; kind: LogKind }) {
-  const { t } = useLanguage()
+  const { labels, pretty, text } = useLogText()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <Space wrap>
-        关联查询{' '}
+        {text('Log.Related')}{' '}
         {kinds
           .filter((k) => k !== kind)
           .map((k) => (
@@ -195,7 +208,7 @@ function Detail({ data, kind }: { data: LogDetail; kind: LogKind }) {
                 void navigate('/logs/' + k + '?' + q.toString())
               }}
             >
-              {t('Common.Menu', `logs.${k}`, logTitles[k])}
+              {text(`Log.${k}`)}
             </Button>
           ))}
       </Space>
@@ -223,7 +236,7 @@ function Detail({ data, kind }: { data: LogDetail; kind: LogKind }) {
                   )
             return {
               key,
-              label: labels[key] ?? key,
+              label: Object.hasOwn(labels, key) ? labels[key] : key,
               children: (
                 <Typography.Paragraph
                   className={styles.value ?? ''}
@@ -252,8 +265,8 @@ function List({
   params: URLSearchParams
   apply: (q: URLSearchParams) => void
 }) {
-  const { ui } = useLanguage()
-  const pageTitle = usePageTitle(logTitles[kind])
+  const { ui, text, names, headings } = useLogText()
+  const pageTitle = usePageTitle(text(`Log.${kind}`))
   const [draft, setDraft] = useState(() => Object.fromEntries(params))
   const [range, setRange] = useState<[Dayjs, Dayjs]>(() => [
     params.has('start') ? dayjs(params.get('start')) : dayjs().subtract(7, 'day'),
@@ -325,33 +338,33 @@ function List({
   }
   const [category, summary, source] = headings[kind]
   const columns: TableColumnsType<LogRow> = [
-    { title: '时间', width: 195, render: (_: unknown, r) => date(r.createTime) },
+    { title: text('Log.Time'), width: 195, render: (_: unknown, r) => date(r.createTime) },
     {
       title: ui('Form.App'),
       width: 110,
       render: (_: unknown, r) => r.appsName || r.appsCode || '—'
     },
     {
-      title: '用户',
+      title: text('Log.User'),
       width: 125,
       ellipsis: true,
-      render: (_: unknown, r) => r.userName || r.nickName || '匿名'
+      render: (_: unknown, r) => r.userName || r.nickName || text('Log.Anonymous')
     },
     {
       title: category,
       width: 145,
       ellipsis: true,
-      render: (_: unknown, r) => names[r.category] ?? r.category
+      render: (_: unknown, r) => (Object.hasOwn(names, r.category) ? names[r.category] : r.category)
     },
     { title: summary, width: 230, ellipsis: true, dataIndex: 'summary' },
     { title: source, width: 165, ellipsis: true, dataIndex: 'source' },
-    { title: '客户端 IP', dataIndex: 'clientIp', width: 136 }
+    { title: text('Log.clientIp'), dataIndex: 'clientIp', width: 136 }
   ]
   if (kind === 'access')
     columns.push(
       { title: 'HTTP', dataIndex: 'statusCode', width: 75 },
       {
-        title: '耗时',
+        title: text('Log.Duration'),
         width: 100,
         render: (_: unknown, r) => (
           <Tag color={(r.elapsedMs ?? 0) >= 1000 ? 'orange' : 'default'}>{r.elapsedMs} ms</Tag>
@@ -360,10 +373,12 @@ function List({
     )
   if (kind !== 'data-change')
     columns.push({
-      title: '结果',
+      title: text('Log.Result'),
       width: 80,
       render: (_: unknown, r) => (
-        <Tag color={r.isSuccess ? 'green' : 'red'}>{r.isSuccess ? '成功' : '失败'}</Tag>
+        <Tag color={r.isSuccess ? 'green' : 'red'}>
+          {r.isSuccess ? text('Log.Success') : text('Log.Failed')}
+        </Tag>
       )
     })
   columns.push({
@@ -404,6 +419,7 @@ function List({
       >
         <DatePicker.RangePicker
           value={range}
+          placeholder={[text('LogDashboard.Start'), text('LogDashboard.End')]}
           showTime
           allowClear={false}
           onChange={(v) => {
@@ -419,24 +435,25 @@ function List({
           </Tag>
         )}
         {select('appsCode', ui('Form.AllApps'), [
-          ['BASE', '管理后台'],
-          ['BZSS', '业务系统'],
-          ['FINS', '财务系统']
+          ['BASE', text('Log.Base')],
+          ['BZSS', text('Log.Bzss')],
+          ['FINS', text('Log.Fins')]
         ])}
-        {kind === 'login' && select('loginOnly', '全部登录事件', [['true', '仅登录成功和失败']])}
+        {kind === 'login' &&
+          select('loginOnly', text('Log.AllEvents'), [['true', text('Log.Attempts')]])}
         {kind === 'access' &&
           select(
             'requestMethod',
-            '请求方式',
+            text('Log.requestMethod'),
             ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].map((x) => [x, x])
           )}
         {['access', 'login', 'operation'].includes(kind) &&
           select('isSuccess', ui('Form.AllResults'), [
-            ['true', '成功'],
-            ['false', '失败']
+            ['true', text('Log.Success')],
+            ['false', text('Log.Failed')]
           ])}
         {Object.entries({
-          userName: '账号或昵称',
+          userName: text('Log.Account'),
           traceId: 'TraceId'
         }).map(([key, title]) => (
           <Input
@@ -474,7 +491,7 @@ function List({
         </div>
       </form>
       {failed ? (
-        <Alert type="error" title="日志加载失败，请检查权限或重新查询" />
+        <Alert type="error" title={text('Log.Error')} />
       ) : (
         <Table<LogRow>
           rowKey="id"
@@ -498,7 +515,7 @@ function List({
         />
       )}
       <PageDrawer
-        title={logTitles[kind] + '详情'}
+        title={text('Log.Detail', { title: pageTitle })}
         size="min(760px, 100vw)"
         open={!!detail}
         onClose={() => {

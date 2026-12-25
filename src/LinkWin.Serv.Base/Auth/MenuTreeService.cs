@@ -34,6 +34,9 @@ public class MenuTreeService : IMenuTreeService
             .Select(m => new MenuTreeDto
             {
                 Id = m.Id,
+                CrudInfoId = m.CrudInfoId ?? 0,
+                AllowAny = m.AllowAny,
+                IsDirectory = m.MenuType == "dir",
                 ParentId = m.ParentId,
                 MenuCode = m.MenuCode,
                 NameLtId = m.NameLtId,

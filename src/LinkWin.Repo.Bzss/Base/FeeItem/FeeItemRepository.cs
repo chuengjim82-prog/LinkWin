@@ -8,34 +8,14 @@ using LinkWin.Repository.Localization;
 
 namespace LinkWin.Repo.Bzss.Base;
 
-public partial class FeeItemRepository : RepositoryBase<FeeItem, int>, IFeeItemRepository
+public partial class FeeItemRepository : DataNameRepository<FeeItem>, IFeeItemRepository
 {
     public FeeItemRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
-        : base(fsql, currentUser) { }
+        : base(fsql, currentUser, DataNameStore.Bzss, "Finis.FeeItem", "费用项目") { }
 
     public Task<FeeItem?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public async Task<FeeItem> LockAsync(int id, DbTransaction tx) =>
-        await Fsql.Select<FeeItem>().WithTransaction(tx).Where(x => x.Id == id && !x.IsDeleted)
-            .ForUpdate().FirstAsync() ?? throw new BusinessException("费用项目不存在或已删除，请刷新后重试", ApiCodes.NotFound);
-
-    public async Task<int> NameAreaAsync(DbTransaction tx, FeeItem row)
-    {
-        var area = await DataNameStore.Bzss.RequireAreaAsync(tx, "Finis.FeeItem", row.Id == 0 ? null : row.NameLtId);
-        if (row.Id != 0 && await Fsql.Select<FeeItem>().WithTransaction(tx)
-            .AnyAsync(x => x.Id != row.Id && !x.IsDeleted && x.NameLtId == row.NameLtId))
-            throw new BusinessException("多个费用项目关联同一名称，请先修复关联");
-        return area;
-    }
-
-    public async Task InsertAsync(FeeItem row, DbTransaction tx)
-    {
-        row.CreatorId = Current.UserId;
-        row.CreatorNic = Current.UserNic;
-        row.CreateTime = DateTime.UtcNow;
-        row.Id = checked((int)await Fsql.Insert(row).WithTransaction(tx).ExecuteIdentityAsync());
-    }
 
     public async Task ValidateUnitAsync(int unitId, DbTransaction tx)
     {
@@ -44,25 +24,6 @@ public partial class FeeItemRepository : RepositoryBase<FeeItem, int>, IFeeItemR
             .Where(x => x.Id == unitId && !x.IsDeleted).ForUpdate().FirstAsync();
         if (unit == null || !unit.IsActived)
             throw new BusinessException("费用单位不存在或已停用，请重新选择");
-    }
-
-    public async Task SaveAsync(FeeItem row, DbTransaction tx)
-    {
-        if (row.IsDeleted)
-        {
-            row.DeleterId = Current.UserId;
-            row.DeleterNic = Current.UserNic;
-            row.DeleteTime = DateTime.UtcNow;
-        }
-        else
-        {
-            row.UpdaterId = Current.UserId;
-            row.UpdaterNic = Current.UserNic;
-            row.UpdateTime = DateTime.UtcNow;
-        }
-        if (await Fsql.Update<FeeItem>().WithTransaction(tx).SetSource(row)
-            .Where(x => !x.IsDeleted).ExecuteAffrowsAsync() != 1)
-            throw new BusinessException("费用项目已变更，请刷新后重试");
     }
 
     public async Task<(long total, List<FeeItem> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)

@@ -59,8 +59,7 @@ internal static class ReferenceNames
             apply(row, name.Chinese);
             var area = await repo.AreaAsync(row, tx);
             if (!id.HasValue)
-                row.NameLtId = await session.CreateAsync(new TextChange(area, $"Pending.{Guid.NewGuid():N}",
-                    code(row), name.Chinese, new Dictionary<int, string?>(), 0));
+                row.NameLtId = await name.ReserveAsync(session, area, code(row));
             else
                 row.NameLtId = await name.SaveAsync(session, area, row.Id, row.NameLtId, code(row), 0);
             await repo.PersistAsync(row, tx);

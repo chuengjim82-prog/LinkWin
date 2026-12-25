@@ -10,32 +10,40 @@ namespace LinkWin.Repo.Base.Auth;
 
 public partial class UserRepository
 {
-    public async Task<List<(int Id, string? Code, int NameLtId, bool Granted)>> AppOptionsAsync(int? userId, CancellationToken ct = default)
+    public async Task<List<(int Id, string? Code, int NameLtId, AppsUser? Grant)>> AppOptionsAsync(int? userId, CancellationToken ct = default)
     {
         var apps = await Fsql.Select<AppsInfo>().Where(a => !a.IsDeleted)
             .OrderBy(a => a.SortIndex ?? 0).OrderBy(a => a.Id)
             .ToListAsync(a => new { a.Id, a.AppsCode, a.NameLtId }, ct);
-        var granted = new HashSet<int?>();
+        var granted = new Dictionary<int,AppsUser>();
         if (userId.HasValue)
         {
             var id = userId.Value;
-            granted.UnionWith(await Fsql.Select<AppsUser>()
-                .Where(x => x.UserId == id && !x.IsDeleted).ToListAsync(x => x.AppsId, ct));
+            var rows = await Fsql.Select<AppsUser>().Where(x => x.UserId == id && !x.IsDeleted && x.AppsId != null)
+                .OrderByDescending(x => x.Id).ToListAsync(ct);
+            foreach (var row in rows) granted.TryAdd(row.AppsId!.Value, row);
         }
-        return apps.Select(a => (a.Id, a.AppsCode, a.NameLtId, granted.Contains(a.Id))).ToList();
+        return apps.Select(a => (a.Id, a.AppsCode, a.NameLtId, granted.GetValueOrDefault(a.Id))).ToList();
     }
 
-    public async Task<int> SaveWithAppsAsync(User entity, User? before, int[]? appIds, bool setLanguage = true)
+    public async Task<int> SaveWithAppsAsync(User entity, User? before, int[]? appIds, bool setLanguage = true, int? employeeId = null, AppAccess[]? grants = null)
     {
         using var unit = Fsql.CreateUnitOfWork();
         unit.IsolationLevel = IsolationLevel.Serializable;
         var tx = unit.GetOrBeginTransaction();
-        await LanguageStore.LockAsync(tx, default);
+        await LanguageStore.LockAsync(tx, default, useCurrentDatabase: true);
         if (setLanguage && entity.Language is int language)
             await EnsureLanguageAsync(tx, language, default);
         var available = (await Fsql.Select<AppsInfo>().WithTransaction(tx)
             .Where(a => !a.IsDeleted).ToListAsync(a => a.Id)).ToHashSet();
-        var selected = (appIds ?? []).ToHashSet();
+        if (grants != null && (appIds != null || grants.Any(g => g == null) || grants.DistinctBy(g => g.AppsId).Count() != grants.Length))
+            throw new BusinessException("应用授权重复，请刷新后重试");
+        var selected = grants?.Select(g => g.AppsId).ToHashSet() ?? (appIds ?? []).ToHashSet();
+        var changes = new List<(object? Before,object After)>();
+        entity.UserName = entity.UserName.Trim();
+        if (entity.UserName.Length == 0 || await Fsql.Select<User>().WithTransaction(tx)
+            .AnyAsync(u => !u.IsDeleted && u.Id != entity.Id && (u.UserName == entity.UserName || u.Email == entity.Email)))
+            throw new BusinessException("用户名为空或用户名、邮箱已被使用");
         if (!selected.IsSubsetOf(available))
             throw new BusinessException("所选应用已删除或不存在，请重新打开用户表单");
 
@@ -49,6 +57,13 @@ public partial class UserRepository
         }
         else
         {
+            var stored = await Fsql.Select<User>().WithTransaction(tx).Where(u => u.Id == entity.Id && !u.IsDeleted)
+                .ForUpdate().FirstAsync() ?? throw new BusinessException("用户已删除");
+            if (stored.UpdateTime != entity.UpdateTime) throw new BusinessException("用户已变更，请刷新后重试");
+            if (stored.IsAdmin && stored.IsActived && (!entity.IsAdmin || !entity.IsActived))
+                await AccountAccess.ProtectAdmin(Fsql,tx,entity.Id);
+            if (!entity.IsActived || stored.Password != entity.Password || stored.IsAdmin != entity.IsAdmin)
+                await AccountAccess.Revoke(Fsql,tx,entity.Id);
             entity.UpdaterId = Current.UserId;
             entity.UpdaterNic = Current.UserNic;
             entity.UpdateTime = now;
@@ -59,62 +74,19 @@ public partial class UserRepository
         }
 
         var userId = entity.Id;
-        if (appIds == null)
+        if (employeeId.HasValue) await AccountAccess.Relink(Fsql,tx,Current,userId,employeeId.Value,changes);
+        if (grants != null || appIds != null)
         {
-            unit.Commit();
-            AuditChanges.Record(before, entity);
-            return userId;
-        }
-        var rows = await Fsql.Select<AppsUser>().WithTransaction(tx)
-            .Where(x => x.UserId == userId && x.AppsId != null)
-            .OrderByDescending(x => x.Id).ForUpdate().ToListAsync();
-        var changes = new List<(object? Before, AppsUser After)>();
-        // 只同步可选应用。保留已有关系的管理员标记和备注，取消时处理所有有效关联。
-        foreach (var group in rows.GroupBy(x => x.AppsId!.Value))
-        {
-            if (!available.Contains(group.Key)) continue;
-            var active = group.Where(x => !x.IsDeleted).ToList();
-            if (selected.Remove(group.Key))
+            var active = await Fsql.Select<AppsUser>().WithTransaction(tx)
+                .Where(x => x.UserId == userId && x.AppsId != null && !x.IsDeleted).ToListAsync();
+            var existing = active.Select(x => x.AppsId!.Value).ToHashSet();
+            foreach (var appId in existing.Union(selected).Where(available.Contains))
             {
-                if (active.Count > 0) continue;
-                var restored = group.First();
-                changes.Add((AuditChanges.Copy(restored), restored));
-                restored.IsDeleted = false;
-                restored.DeleterId = null;
-                restored.DeleterNic = null;
-                restored.DeleteTime = null;
-                // 重新授权仅授予普通访问权限。
-                restored.IsAdmin = false;
-                restored.UpdaterId = Current.UserId;
-                restored.UpdaterNic = Current.UserNic;
-                restored.UpdateTime = now;
+                if (grants == null && existing.Contains(appId) && selected.Contains(appId)) continue;
+                var grant = selected.Contains(appId)
+                    ? grants?.Single(g => g.AppsId == appId) ?? new AppAccess(appId,false,null,null) : null;
+                await AccountAccess.SetGrant(Fsql,tx,Current,userId,appId,grant,true,changes);
             }
-            else
-            {
-                foreach (var row in active)
-                {
-                    changes.Add((AuditChanges.Copy(row), row));
-                    row.IsDeleted = true;
-                    row.DeleterId = Current.UserId;
-                    row.DeleterNic = Current.UserNic;
-                    row.DeleteTime = now;
-                }
-            }
-        }
-        foreach (var change in changes)
-        {
-            if (await Fsql.Update<AppsUser>().WithTransaction(tx).SetSource(change.After).ExecuteAffrowsAsync() != 1)
-                throw new BusinessException("保存系统授权失败");
-        }
-        foreach (var appId in selected)
-        {
-            var row = new AppsUser
-            {
-                UserId = userId, AppsId = appId, CreatorId = Current.UserId,
-                CreatorNic = Current.UserNic, CreateTime = now
-            };
-            row.Id = checked((int)await Fsql.Insert(row).WithTransaction(tx).ExecuteIdentityAsync());
-            changes.Add((null, row));
         }
         unit.Commit();
         AuditChanges.Record(before, entity);

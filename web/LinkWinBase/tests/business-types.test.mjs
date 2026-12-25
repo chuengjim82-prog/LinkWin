@@ -180,7 +180,8 @@ test('非空数字的清空中间态不能伪装成合法请求；可空关联�
   )
   assert.equal(unitForms.employeeToCreate(unitForms.employeeToForm()).departmentId, null)
   assert.equal(
-    authForms.crudItemToUpdate({ ...authForms.crudItemToForm(), method: 'CUSTOM' }).method,
+    authForms.crudItemToUpdate({ ...authForms.crudItemToForm(), crudInfoId: 1, method: 'CUSTOM' })
+      .method,
     'CUSTOM'
   )
 })
@@ -333,7 +334,10 @@ test('角色关联新增必须选择，编辑保留历史编号且清空不能�
       { roleId: 0, userId: 999 },
       { roleId: 999, userId: 0 }
     ]) {
-      assert.deepEqual(toUpdate(toForm(binding)), binding)
+      assert.deepEqual(
+        toUpdate(toForm(binding)),
+        prefix === 'crudRoleUser' ? { ...binding, begDate: null, endDate: null } : binding
+      )
       assert.throws(() => toUpdate({ ...toForm(binding), roleId: null }), /角色/)
       assert.throws(() => toUpdate({ ...toForm(binding), userId: null }), /用户/)
     }

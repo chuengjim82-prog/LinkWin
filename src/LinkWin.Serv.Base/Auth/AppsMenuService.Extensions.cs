@@ -34,12 +34,13 @@ public partial class AppsMenuService
             {
                 if (existing) HierarchyRules.ValidateAppChange(nodes, id, row.AppsId, dto.AppsId);
                 HierarchyRules.ValidateParent(nodes, id, dto.ParentId, dto.AppsId, true);
+                if (dto.CrudInfoId is int function && function != 0 &&
+                    !await repo.ValidFunction(dto.AppsId, function, session.Transaction))
+                    throw new BusinessException("菜单关联功能必须属于当前应用");
                 dto.Adapt(row);
                 if (!existing)
                 {
-                    row.NameLtId = await session.CreateAsync(new LinkWin.Core.Localization.TextChange(
-                        area, $"Pending.{Guid.NewGuid():N}", row.MenuCode, name!.Chinese,
-                        new Dictionary<int, string?>(), row.SortIndex));
+                    row.NameLtId = await name!.ReserveAsync(session, area, row.MenuCode, row.SortIndex);
                     await tree.InsertAsync(row);
                 }
                 await name!.SaveAsync(session, area, row.Id, row.NameLtId, row.MenuCode, row.SortIndex);

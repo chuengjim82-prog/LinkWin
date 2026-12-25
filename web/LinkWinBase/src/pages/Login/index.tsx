@@ -1,3 +1,5 @@
+import GuestLanguageSwitch from '@shared/components/GuestLanguageSwitch'
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Checkbox, ConfigProvider, Form, Input, message } from 'antd'
 import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icons'
@@ -8,7 +10,7 @@ import { useApp } from '@/store/AppContext'
 import { sessionLanguage } from '@shared/sso'
 import { sso } from '@/sso'
 import ThemeSwitch from '@/components/ThemeSwitch'
-import { appName, usePageTitle } from '@/branding'
+import { usePageTitle } from '@/branding'
 // Unsplash: https://unsplash.com/photos/BQSsGu0he24
 import port from '@/assets/login-port.jpg'
 import styles from './Login.module.css'
@@ -26,13 +28,18 @@ import {
 } from './rememberedCredentials'
 
 export default function Login() {
+  const {
+    reference: { text }
+  } = useLanguage()
   const { user, login: saveLogin, session, isCurrentSession } = useApp()
   const { resolvedTheme } = useTheme()
   const appearance = loginAppearances[resolvedTheme]
   const [loading, setLoading] = useState(false)
   const [remembered] = useState(readRememberedCredentials)
   const [rememberPassword, setRememberPassword] = useState(!!remembered.credentials)
-  const [rememberError, setRememberError] = useState(remembered.error)
+  const [rememberError, setRememberError] = useState<typeof remembered.error | 'Login.Clear'>(
+    remembered.error
+  )
   const rememberSelectionRef = useRef({ checked: rememberPassword, raw: remembered.raw })
   const [clearingRemembered, setClearingRemembered] = useState(false)
   const [destination, setDestination] = useState<{
@@ -54,7 +61,7 @@ export default function Login() {
     []
   )
 
-  usePageTitle('用户登录')
+  usePageTitle(text('Login.Title'))
 
   useEffect(() => {
     if (user || loading) return
@@ -97,7 +104,7 @@ export default function Login() {
       )
       if (!isCurrentRequestSession(savedSession)) return
       setDestination({ session: savedSession, value: next })
-      message.success('登录成功')
+      message.success(text('Login.Success'))
       const selection = rememberSelectionRef.current
       if (selection.checked) {
         try {
@@ -109,12 +116,11 @@ export default function Login() {
           )
         } catch {
           // 登录已经完成，密码记忆失败只提示，不撤销会话或阻断跳转。
-          if (isCurrentRequestSession(savedSession))
-            message.warning('记住密码失败，请检查浏览器存储设置')
+          if (isCurrentRequestSession(savedSession)) message.warning(text('Login.Save'))
         }
       }
     } catch (error: unknown) {
-      if (error instanceof SessionStorageError) message.error(error.message)
+      if (error instanceof SessionStorageError) message.error(text('Login.Storage'))
       // 登录及目标解析分别负责错误提示；失败时保留恢复记录。
     } finally {
       submittingRef.current = false
@@ -142,7 +148,7 @@ export default function Login() {
       setRememberPassword(!!latest.credentials)
       setRememberError(latest.error)
     } catch {
-      setRememberError('清除记住的密码失败，请检查浏览器存储设置后重试')
+      setRememberError('Login.Clear')
     } finally {
       setClearingRemembered(false)
     }
@@ -151,18 +157,18 @@ export default function Login() {
   return (
     <ConfigProvider theme={appearance.theme} input={loginInputConfig}>
       <main className={styles.container} style={appearance.style}>
-        <aside className={styles.visual} aria-label={appName}>
+        <aside className={styles.visual} aria-label={text('Home.App')}>
           <img className={styles.visualImage} src={port} alt="" fetchPriority="high" />
           <div className={styles.visualShade} />
           <div className={styles.visualCopy}>
             <span className={styles.visualLine} aria-hidden="true" />
             <p className={styles.visualTitle}>
-              让工作，
+              {text('Login.Slogan1')}
               <br />
-              从容有序。
+              {text('Login.Slogan2')}
             </p>
             <div className={styles.visualCaption}>
-              <span>权限与组织管理</span>
+              <span>{text('Login.Caption')}</span>
               <span className={styles.visualSpark} aria-hidden="true">
                 ✳
               </span>
@@ -171,21 +177,22 @@ export default function Login() {
         </aside>
         <div className={styles.panel}>
           <header className={styles.header}>
+            <GuestLanguageSwitch />
             <ThemeSwitch />
           </header>
           <section className={styles.formWrap} aria-labelledby="login-form-title">
             <div className={styles.formHeading}>
               <h1 id="login-form-title" className={styles.formTitle}>
-                登录
+                {text('Login.SignIn')}
               </h1>
-              <p className={styles.formDescription}>{appName}</p>
+              <p className={styles.formDescription}>{text('Home.App')}</p>
             </div>
             {session.storageError && (
               <Alert
                 className={styles.storageAlert ?? ''}
                 type="error"
                 showIcon
-                title={session.storageError.message}
+                title={text('Login.Storage')}
               />
             )}
             <Form<LoginRequest>
@@ -200,15 +207,15 @@ export default function Login() {
               }}
             >
               <Form.Item
-                label={<span className={styles.label}>用户名</span>}
+                label={<span className={styles.label}>{text('Login.User')}</span>}
                 name="userName"
-                rules={[{ required: true, message: '请输入用户名' }]}
+                rules={[{ required: true, message: text('Login.EnterUser') }]}
               >
                 <Input
                   size="large"
                   className={styles.input ?? ''}
                   prefix={<UserOutlined aria-hidden />}
-                  placeholder="请输入用户名"
+                  placeholder={text('Login.EnterUser')}
                   autoComplete="username"
                   autoCapitalize="none"
                   spellCheck={false}
@@ -219,16 +226,16 @@ export default function Login() {
                 />
               </Form.Item>
               <Form.Item
-                label={<span className={styles.label}>密码</span>}
+                label={<span className={styles.label}>{text('Login.Password')}</span>}
                 name="password"
-                rules={[{ required: true, message: '请输入密码' }]}
+                rules={[{ required: true, message: text('Login.EnterPassword') }]}
               >
                 <Input.Password
                   size="large"
                   ref={passwordInputRef}
                   className={styles.input ?? ''}
                   prefix={<LockOutlined aria-hidden />}
-                  placeholder="请输入密码"
+                  placeholder={text('Login.EnterPassword')}
                   autoComplete="current-password"
                 />
               </Form.Item>
@@ -241,10 +248,10 @@ export default function Login() {
                     void onRememberChange(event.target.checked)
                   }}
                 >
-                  记住密码
+                  {text('Login.Remember')}
                 </Checkbox>
                 <span id="remember-password-hint" className={styles.rememberHint}>
-                  请勿在公共设备上使用
+                  {text('Login.Warning')}
                 </span>
               </div>
               {rememberError && (
@@ -252,7 +259,7 @@ export default function Login() {
                   className={styles.rememberAlert ?? ''}
                   type="warning"
                   showIcon
-                  title={rememberError}
+                  title={text(rememberError)}
                 />
               )}
               <Form.Item className={styles.submitItem ?? ''}>
@@ -266,7 +273,7 @@ export default function Login() {
                   aria-busy={loading}
                   block
                 >
-                  <span>{loading ? '登录中' : '登录'}</span>
+                  <span>{loading ? text('Login.Busy') : text('Login.SignIn')}</span>
                   {!loading && (
                     <ArrowRightOutlined className={styles.submitArrow ?? ''} aria-hidden />
                   )}

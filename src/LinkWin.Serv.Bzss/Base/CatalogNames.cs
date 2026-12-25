@@ -10,18 +10,9 @@ namespace LinkWin.Serv.Bzss.Base;
 
 internal static class CatalogNames
 {
-    internal static async Task<List<T>> ResolveAsync<T>(ILangTextService texts, List<T> items, CancellationToken ct)
+    internal static Task<List<T>> ResolveAsync<T>(ILangTextService texts, List<T> items, CancellationToken ct)
         where T : CatalogNameDto
-    {
-        var names = await texts.GetListAsync(items.Select(x => x.NameLtId), ct);
-        foreach (var item in items)
-        {
-            if (!names.TryGetValue(item.NameLtId, out var name)) continue;
-            item.DisplayName = name.DisplayName;
-            item.Names = name.Values;
-        }
-        return items;
-    }
+        => DataNames.ResolveAsync(texts, items, ct);
 
     internal static async Task<int> SaveAsync<T>(ICatalogRepository<T> repo, ILangTextService texts, int? id,
         Dictionary<string, string?> values, int sortIndex, Func<T, DbTransaction, Task> apply,
@@ -36,8 +27,7 @@ internal static class CatalogNames
             await apply(row, tx);
             var area = await repo.AreaAsync(row, tx);
             if (!id.HasValue)
-                row.NameLtId = await session.CreateAsync(new TextChange(area, $"Pending.{Guid.NewGuid():N}",
-                    row.Code, name.Chinese, new Dictionary<int, string?>(), sortIndex));
+                row.NameLtId = await name.ReserveAsync(session, area, row.Code, sortIndex);
             await repo.PersistAsync(row, tx);
             await name.SaveAsync(session, area, row.Id, row.NameLtId, row.Code, sortIndex);
             var auditParts = saveParts == null ? null : await saveParts(row, tx);

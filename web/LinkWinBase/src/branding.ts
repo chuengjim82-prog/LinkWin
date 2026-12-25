@@ -10,8 +10,11 @@ export const MenuCodeContext = createContext<string | undefined>(undefined)
 
 export function usePageTitle(fallback: string) {
   const code = useContext(MenuCodeContext)
-  const { t } = useLanguage()
+  const {
+    t,
+    reference: { text }
+  } = useLanguage()
   const title = code ? t('Common.Menu', code, fallback) : fallback
-  useDocumentTitle(title, t('Common.Menu', 'AppTitle', appName))
+  useDocumentTitle(title, t('Common.Menu', 'AppTitle', text('Home.App')))
   return title
 }

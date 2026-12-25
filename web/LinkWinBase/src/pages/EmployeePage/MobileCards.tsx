@@ -1,6 +1,12 @@
 import type { Directory, Employee } from '@/types/organization'
-import { statuses } from '../DepartmentPage/model'
-export function mobileCard(e: Employee, actions: React.ReactNode, data: Directory) {
+import { statuses, type OrgText } from '../DepartmentPage/model'
+export function mobileCard(
+  e: Employee,
+  actions: React.ReactNode,
+  data: Directory,
+  _scope: Set<number> | null,
+  text: OrgText
+) {
   const main = e.assignments.find((a) => a.effective && a.isPrimary)
   return (
     <>
@@ -9,8 +15,12 @@ export function mobileCard(e: Employee, actions: React.ReactNode, data: Director
         <small>{e.empCode}</small>
       </header>
       <div>
-        {data.departments.find((d) => d.id === main?.deptId)?.displayName ?? '未设置主部门'} ·{' '}
-        {statuses[e.empStatus - 1]}
+        {data.companies.find((c) => c.value === e.companyId)?.label ?? text('Employee.NoCompany')}
+      </div>
+      <div>
+        {data.departments.find((d) => d.id === main?.deptId)?.displayName ??
+          text('Employee.NoPrimary')}{' '}
+        · {statuses(text)[e.empStatus - 1]}
       </div>
       <footer>
         {e.phone || '—'}

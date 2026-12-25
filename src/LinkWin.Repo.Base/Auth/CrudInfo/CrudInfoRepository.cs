@@ -1,3 +1,4 @@
+using LinkWin.Repository.Localization;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Base.Auth;
@@ -13,9 +14,6 @@ public partial class CrudInfoRepository : RepositoryBase<CrudInfo, int>, ICrudIn
         : base(fsql, currentUser) { }
 
     public Task<CrudInfo?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<int> InsertAsync(CrudInfo entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(CrudInfo entity, CrudInfo? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<CrudInfo> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
     {
@@ -23,7 +21,8 @@ public partial class CrudInfoRepository : RepositoryBase<CrudInfo, int>, ICrudIn
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.CrudName != null && x.CrudName.Contains(kw)) || (x.CrudCode != null && x.CrudCode.StartsWith(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
+            select = select.Where("(CHARINDEX(@kw,CrudCode)=1 OR CHARINDEX(@kw,Remark)>0 OR "
+                + DataNameStore.Public.Matches() + ")", new { kw });
         }
         if (all)
         {

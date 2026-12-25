@@ -1,3 +1,4 @@
+using LinkWin.Repository.Localization;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Base.Auth;
@@ -13,9 +14,6 @@ public partial class CrudRoleRepository : RepositoryBase<CrudRole, int>, ICrudRo
         : base(fsql, currentUser) { }
 
     public Task<CrudRole?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<int> InsertAsync(CrudRole entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(CrudRole entity, CrudRole? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<CrudRole> items)> PageAsync(int page, int size, string? keyword, bool all = false, CancellationToken ct = default)
     {
@@ -23,11 +21,12 @@ public partial class CrudRoleRepository : RepositoryBase<CrudRole, int>, ICrudRo
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x => (x.RoleCode != null && x.RoleCode.StartsWith(kw)) || (x.RoleName != null && x.RoleName.Contains(kw)) || (x.Remark != null && x.Remark.Contains(kw)));
+            select = select.Where("(CHARINDEX(@kw,RoleCode)=1 OR CHARINDEX(@kw,Remark)>0 OR "
+                + DataNameStore.Public.Matches() + ")", new { kw });
         }
         if (all)
         {
-            var allItems = await select.OrderBy(x => x.SortIndex ?? 0).OrderBy(x => x.Id).ToListAsync(ct);
+            var allItems = await select.OrderBy(x => x.SortIndex).OrderBy(x => x.Id).ToListAsync(ct);
             return (allItems.Count, allItems);
         }
         var total = await select.CountAsync(ct);

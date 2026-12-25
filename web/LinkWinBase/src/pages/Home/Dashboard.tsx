@@ -43,6 +43,11 @@ const Report = memo(function Report({
   snapshot: Snapshot
   apps: Map<string, string>
 }) {
+  const {
+    rtl,
+    base,
+    reference: { text }
+  } = useLanguage()
   const navigate = useNavigate()
   const { data, filter } = snapshot
   const stats = summarize(data.buckets, filter)
@@ -56,9 +61,11 @@ const Report = memo(function Report({
           <button key={c.kind} onClick={() => open(c.kind)}>
             <span>
               <i style={{ background: c.color }} />
-              {c.title}
+              {text(`LogDashboard.${c.kind}`)}
             </span>
-            <strong>{c.total.toLocaleString()}</strong>
+            <strong>
+              {c.total.toLocaleString(base === 'ar' ? 'ar' : base === 'en' ? 'en' : 'zh')}
+            </strong>
             <Spark color={c.color} values={c.values} />
           </button>
         ))}
@@ -69,7 +76,10 @@ const Report = memo(function Report({
         </Suspense>
         <article className={styles.panel}>
           <h2>
-            最近异常<button onClick={() => open('exception')}>全部异常 →</button>
+            {text('LogDashboard.Recent')}
+            <button onClick={() => open('exception')}>
+              {text('LogDashboard.All')} {rtl ? '←' : '→'}
+            </button>
           </h2>
           {data.recent.length ? (
             data.recent.map((r) => (
@@ -88,7 +98,10 @@ const Report = memo(function Report({
             ))
           ) : (
             <div className={styles.blank}>
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="所选时段没有异常" />
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={text('LogDashboard.NoExceptions')}
+              />
             </div>
           )}
         </article>
@@ -98,7 +111,11 @@ const Report = memo(function Report({
 })
 
 export default function Dashboard() {
-  const { t } = useLanguage()
+  const {
+    ui,
+    langCode,
+    reference: { text }
+  } = useLanguage()
   const [days, setDays] = useState(7)
   const [custom, setCustom] = useState<[string, string]>()
   const [app, setApp] = useState('')
@@ -130,7 +147,7 @@ export default function Dashboard() {
     return () => {
       active = false
     }
-  }, [])
+  }, [langCode])
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -172,18 +189,21 @@ export default function Dashboard() {
     setRevision((v) => v + 1)
   }
   return (
-    <section className={styles.dashboard} aria-label={t('Common.Menu', 'home', '首页')}>
+    <section className={styles.dashboard} aria-label={text('Home.Title')}>
       <header className={styles.toolbar}>
         <div>
-          <h1>{t('Common.Menu', 'home.logs', '日志概览')}</h1>
-          <small>{snapshot ? snapshot.updated + ' 更新 · ' : ''}每分钟刷新</small>
+          <h1>{text('LogDashboard.Title')}</h1>
+          <small>
+            {snapshot ? text('LogDashboard.Updated', { time: snapshot.updated }) + ' · ' : ''}
+            {text('LogDashboard.Auto')}
+          </small>
         </div>
         <div className={styles.presets}>
           <Select
-            aria-label="筛选应用"
+            aria-label={text('LogDashboard.Filter')}
             value={app}
             options={[
-              { label: '全部应用', value: '' },
+              { label: ui('Form.AllApps'), value: '' },
               ...[...apps].map(([value, label]) => ({ value, label }))
             ]}
             onChange={(v) => {
@@ -194,9 +214,9 @@ export default function Dashboard() {
           <Segmented
             value={custom ? 0 : days}
             options={[
-              { label: '今日', value: 1 },
-              { label: '近 7 天', value: 7 },
-              { label: '近 30 天', value: 30 }
+              { label: text('LogDashboard.Today'), value: 1 },
+              { label: text('LogDashboard.Week'), value: 7 },
+              { label: text('LogDashboard.Month'), value: 30 }
             ]}
             onChange={(v) => {
               setDays(v)
@@ -207,8 +227,8 @@ export default function Dashboard() {
         </div>
         <div className={styles.dates}>
           <DatePicker.RangePicker
-            aria-label="自定义日期"
-            placeholder={['开始日期', '结束日期']}
+            aria-label={text('LogDashboard.Custom')}
+            placeholder={[text('LogDashboard.Start'), text('LogDashboard.End')]}
             value={custom ? [dayjs(custom[0]), dayjs(custom[1])] : null}
             disabledDate={(d, { from }) =>
               d.isAfter(dayjs(), 'day') ||
@@ -222,7 +242,7 @@ export default function Dashboard() {
             }}
           />
           <Button
-            aria-label="刷新统计"
+            aria-label={text('LogDashboard.Refresh')}
             icon={<ReloadOutlined />}
             loading={loading}
             onClick={() => setRevision((v) => v + 1)}
@@ -233,8 +253,10 @@ export default function Dashboard() {
         <Alert
           type="warning"
           showIcon
-          title={snapshot ? '刷新失败，保留上次统计结果' : '统计加载失败，请检查日志接口或权限'}
-          action={<Button onClick={() => setRevision((v) => v + 1)}>重试</Button>}
+          title={snapshot ? text('LogDashboard.Stale') : text('LogDashboard.Error')}
+          action={
+            <Button onClick={() => setRevision((v) => v + 1)}>{ui('Button.TryAgain')}</Button>
+          }
         />
       )}
       {snapshot ? (

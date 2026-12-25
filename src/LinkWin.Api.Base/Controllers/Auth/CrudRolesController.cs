@@ -8,7 +8,7 @@ namespace LinkWin.Api.Base.Controllers.Auth;
 
 [ApiController]
 [Route("api/auth/crud-roles")]
-[Authorize]
+[Authorize(Policy = "AccountAdmin")]
 public partial class CrudRolesController : ControllerBase
 {
     private readonly ICrudRoleService _svc;

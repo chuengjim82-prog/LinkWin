@@ -812,3 +812,66 @@ test('应用名称编辑保留中文和阿文并提交多语言值', async ({ pa
   expect(body).not.toHaveProperty('appsName')
   await expect(modal).toBeHidden()
 })
+
+test('功能树支持译文搜索和多语言编辑，保留已有资源关联', async ({ page }) => {
+  await openResource(page, '/auth/crud-infos', '功能')
+  const keyword = page.getByRole('textbox', { name: '关键字' })
+  for (const value of ['not found', 'Demo feature', 'وظيفة تجريبية']) {
+    await keyword.fill(value)
+    await page.getByRole('button', { name: '查询', exact: true }).click()
+    await expect(page.getByText('演示功能', { exact: true })).toHaveCount(
+      value === 'not found' ? 0 : 1
+    )
+  }
+  await page.getByRole('button', { name: '重置', exact: true }).click()
+  await page.getByRole('button', { name: '编辑', exact: true }).first().click()
+  const modal = page.getByRole('dialog', { name: '编辑功能' })
+  await expect(modal.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
+  await modal.locator('input[lang=en]').fill('New name')
+  const saving = page.waitForRequest(
+    (r) => r.method() === 'PUT' && r.url().includes('/auth/crud-infos/')
+  )
+  await modal.locator('.ant-btn-primary').click()
+  const body = (await saving).postDataJSON()
+  expect(body).toMatchObject({
+    appsId: 1,
+    parentId: 0,
+    crudCode: 'demo',
+    names: { zh: '演示功能', en: 'New name', ar: 'وظيفة تجريبية' }
+  })
+  expect(body.dataInfoId).toBe(17)
+  for (const field of ['nameLtId', 'crudName']) expect(body).not.toHaveProperty(field)
+  await expect(modal).toBeHidden()
+})
+
+test('数据资源树支持译文搜索和多语言编辑，保留目录类型', async ({ page }) => {
+  await openResource(page, '/auth/data-infos', '数据资源')
+  const keyword = page.getByRole('textbox', { name: '关键字' })
+  for (const value of ['not found', 'Demo feature', 'وظيفة تجريبية']) {
+    await keyword.fill(value)
+    await page.getByRole('button', { name: '查询', exact: true }).click()
+    await expect(page.getByText('演示目录', { exact: true })).toHaveCount(
+      value === 'not found' ? 0 : 1
+    )
+  }
+  await page.getByRole('button', { name: '重置', exact: true }).click()
+  await page.getByRole('button', { name: '编辑', exact: true }).first().click()
+  const modal = page.getByRole('dialog', { name: '编辑数据资源' })
+  await expect(modal.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
+  await modal.locator('input[lang=en]').fill('New name')
+  const saving = page.waitForRequest(
+    (r) => r.method() === 'PUT' && r.url().includes('/auth/data-infos/')
+  )
+  await modal.locator('.ant-btn-primary').click()
+  const body = (await saving).postDataJSON()
+  expect(body).toMatchObject({
+    appsId: 1,
+    parentId: 0,
+    dataCode: 'demo',
+    dataType: 1,
+    names: { zh: '演示目录', en: 'New name', ar: 'وظيفة تجريبية' }
+  })
+  for (const field of ['isSystem', 'nameLtId', 'displayName'])
+    expect(body).not.toHaveProperty(field)
+  await expect(modal).toBeHidden()
+})

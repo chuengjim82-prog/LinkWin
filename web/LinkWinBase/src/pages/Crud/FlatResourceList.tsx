@@ -1,3 +1,4 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import SearchBar from '@shared/components/SearchBar'
 import { useEffect, useRef, useState } from 'react'
@@ -33,6 +34,7 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
   cardClassName
 }: Props<E, F, C, U>) {
   const { ui, reference, actionName } = useLanguage()
+  const can = useFunctionAccess()
   const pageText = reference.page(definition.path, true)
   const resource = pageText
     ? {
@@ -151,16 +153,18 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
                 search('')
               }}
               actions={
-                <Button
-                  type="primary"
-                  data-action="create"
-                  aria-label={ui('Button.Create')}
-                  icon={<PlusOutlined aria-hidden />}
-                  disabled={blocked}
-                  onClick={() => edit()}
-                >
-                  {!narrow && ui('Button.Create')}
-                </Button>
+                can('create') && (
+                  <Button
+                    type="primary"
+                    data-action="create"
+                    aria-label={ui('Button.Create')}
+                    icon={<PlusOutlined aria-hidden />}
+                    disabled={blocked}
+                    onClick={() => edit()}
+                  >
+                    {!narrow && ui('Button.Create')}
+                  </Button>
+                )
               }
             />
           </div>

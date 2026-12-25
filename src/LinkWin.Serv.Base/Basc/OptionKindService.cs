@@ -11,21 +11,9 @@ namespace LinkWin.Serv.Base.Basc;
 
 public partial class OptionKindService(IOptionKindRepository repo, ILangTextService texts) : IOptionKindService
 {
-    private async Task<List<OptionKindDto>> ResolveAsync(List<OptionKind> rows, CancellationToken ct)
-    {
-        var names = await texts.GetListAsync(rows.Select(x => x.NameLtId), ct);
-        var items = rows.Adapt<List<OptionKindDto>>();
-        foreach (var item in items)
-        {
-            if (names.TryGetValue(item.NameLtId, out var name))
-            {
-                item.Names = name.Values;
-                item.DisplayName = name.DisplayName;
-            }
-            else item.DisplayName = item.KindCode;
-        }
-        return items;
-    }
+    private Task<List<OptionKindDto>> ResolveAsync(List<OptionKind> rows, CancellationToken ct)
+        => DataNames.ResolveAsync(texts, rows.Adapt<List<OptionKindDto>>(), ct,
+            item => item.KindCode);
 
     public async Task<OptionKindDto?> GetAsync(int id, CancellationToken ct = default)
     {
@@ -56,14 +44,9 @@ public partial class OptionKindService(IOptionKindRepository repo, ILangTextServ
             row.Remark = dto.Remark;
             await repo.ValidateAsync(tx, row);
             var area = await repo.NameAreaAsync(tx, row);
-            if (!id.HasValue)
-            {
-                row.NameLtId = await session.CreateAsync(new TextChange(area, $"Pending.{Guid.NewGuid():N}",
-                    row.KindCode, name.Chinese, new Dictionary<int, string?>(), row.SortIndex));
-                await repo.InsertAsync(row, tx);
-            }
-            row.NameLtId = await name.SaveAsync(session, area, row.Id, row.NameLtId, row.KindCode, row.SortIndex);
-            await repo.SaveAsync(row, tx, !id.HasValue);
+            await name.SaveRowAsync(session, area, row, row.KindCode, row.SortIndex,
+                () => repo.InsertAsync(row, tx));
+            if (id.HasValue) await repo.SaveAsync(row, tx);
             return (before, row);
         });
         AuditChanges.Record(result.before, result.row);
@@ -72,18 +55,7 @@ public partial class OptionKindService(IOptionKindRepository repo, ILangTextServ
 
     public async Task DeleteAsync(int id)
     {
-        var result = await texts.InTransactionAsync(async session =>
-        {
-            var tx = session.Transaction;
-            var row = await repo.LockAsync(id, tx);
-            await repo.EnsureEmptyAsync(id, tx);
-            var before = AuditChanges.CaptureBefore(row);
-            await repo.NameAreaAsync(tx, row);
-            await session.DeleteAsync(row.NameLtId);
-            row.IsDeleted = true;
-            await repo.SaveAsync(row, tx);
-            return (before, row);
-        });
-        AuditChanges.Record(result.before, result.row);
+        var audit = await texts.InTransactionAsync(session => repo.DeleteNamedAsync(id, session));
+        audit();
     }
 }

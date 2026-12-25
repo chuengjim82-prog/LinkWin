@@ -1,6 +1,8 @@
+using LinkWin.Core.Localization;
+
 namespace LinkWin.Dtos.Base.Auth;
 
-public class AppsInfoDto
+public class AppsInfoDto : IDataNameDto
 {
     public int Id { get; set; }
     public string? AppsCode { get; set; }

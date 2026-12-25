@@ -1,4 +1,4 @@
-import useLanguage from '@shared/i18n/useLanguage'
+import { useStatusLanguage } from '../OrderStatusPage/options'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Alert, Button, Form, Input, Select, message } from 'antd'
@@ -11,7 +11,6 @@ import { loadLinked, loadServiceStatuses, saveServiceStatus } from '@/api/servic
 import type { ServiceStatus } from '@/types/serviceStatus'
 import type { OrderStatus, StatusScope } from '@/types/orderStatus'
 import { typeLabel, type ServiceItem } from '../serviceItemCatalog'
-import { objects } from '../OrderStatusPage/options'
 import local from './index.module.css'
 
 type Values = { servItemId: number; defStatusId: number; remark?: string }
@@ -25,13 +24,14 @@ type Props = {
 }
 
 export default function Editor({ item, items, types, row, onClose, onSaved }: Props) {
-  const { ui } = useLanguage()
+  const { ui, text, objects, name, scopeName } = useStatusLanguage()
   const [form] = Form.useForm<Values>()
   const [service, setService] = useState(item)
   const [again, setAgain] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [failure, setFailure] = useState('')
+  const [failureReason, setFailure] = useState<string | null>('')
+  const failure = failureReason ?? text('ServiceStatus.LoadFailed')
   const [options, setOptions] = useState<OrderStatus[]>()
   const [attempt, setAttempt] = useState(0)
   const navigate = useNavigate()
@@ -57,18 +57,17 @@ export default function Editor({ item, items, types, row, onClose, onSaved }: Pr
         if (ctrl.signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401)
           void navigate('/login', { replace: true })
-        else setFailure(reason instanceof Error ? reason.message : '状态加载失败，请重试')
+        else setFailure(reason instanceof Error ? reason.message : null)
       })
     return () => ctrl.abort()
   }, [service, row, attempt, navigate])
   function label(status: OrderStatus) {
     const object = objects.find((o) => o.value === status.objectType)?.label
-    const scope =
-      status.servTypeId == null
-        ? '全部子类'
-        : types.find((t) => t.id === status.servTypeId)?.displayName || '#' + status.servTypeId
+    const scope = !status.servTypeId
+      ? text('OrderStatus.AllSubtypes')
+      : scopeName(types, status.servTypeId)
     return [
-      status.displayName,
+      name(status.names, status.displayName || status.statuss),
       status.statuss,
       object,
       scope,
@@ -109,7 +108,7 @@ export default function Editor({ item, items, types, row, onClose, onSaved }: Pr
   return (
     <EditorDrawer
       mobileDrawer
-      title={row ? '编辑产品服务状态' : '新增产品服务状态'}
+      title={row ? text('ServiceStatus.Edit') : text('ServiceStatus.Create')}
       onCancel={onClose}
       saving={saving}
       error={error}
@@ -131,15 +130,22 @@ export default function Editor({ item, items, types, row, onClose, onSaved }: Pr
         form={form}
         initialValues={row ?? { servItemId: item.id }}
         colon={false}
-        labelAlign="start"
-        labelCol={{ flex: '88px' }}
-        wrapperCol={{ flex: 'auto' }}
+        layout="vertical"
         disabled={saving}
         scrollToFirstError={{ focus: true }}
         onFinish={(values) => void handleSave(values)}
       >
         <div className={styles.fields}>
-          <Form.Item label="基础服务" name="servItemId" rules={[{ required: true }]}>
+          <Form.Item
+            label={text('ServiceStatus.Service')}
+            name="servItemId"
+            rules={[
+              {
+                required: true,
+                message: ui('Form.SelectNamed', { name: text('ServiceStatus.Service') })
+              }
+            ]}
+          >
             <Select
               showSearch={{ optionFilterProp: 'label' }}
               options={items.map((s) => ({
@@ -159,9 +165,9 @@ export default function Editor({ item, items, types, row, onClose, onSaved }: Pr
             />
           </Form.Item>
           <Form.Item
-            label="业务状态"
+            label={text('ServiceStatus.Business')}
             name="defStatusId"
-            rules={[{ required: true, message: '请选择业务状态' }]}
+            rules={[{ required: true, message: text('ServiceStatus.Choose') }]}
           >
             <Select
               placeholder={ui('Form.StatusSearch')}
@@ -187,14 +193,19 @@ export default function Editor({ item, items, types, row, onClose, onSaved }: Pr
               }
             />
           ) : options && !ready ? (
-            <Alert type="info" title="当前基础服务没有可关联的业务状态" />
+            <Alert type="info" title={text('ServiceStatus.NoOptions')} />
           ) : (
-            <p className={local.hint}>可选择适用于当前业务类型且尚未关联的二级业务状态。</p>
+            <p className={local.hint}>{text('ServiceStatus.Hint')}</p>
           )}
         </div>
-        <FormSection title={ui('Form.Settings')} defaultOpen={!!row?.remark}>
+        <FormSection
+          expandText={text('OrderStatus.Expand')}
+          collapseText={text('OrderStatus.Collapse')}
+          title={ui('Form.Settings')}
+          defaultOpen={!!row?.remark}
+        >
           <div className={styles.fields}>
-            <Form.Item name="remark" label="备注">
+            <Form.Item name="remark" label={text('OrderStatus.Remark')}>
               <Input.TextArea rows={3} maxLength={255} />
             </Form.Item>
           </div>

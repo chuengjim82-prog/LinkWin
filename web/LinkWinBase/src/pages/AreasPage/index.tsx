@@ -17,18 +17,6 @@ import type { Bucket, FileArea, FileAreaSave } from '@/types/file'
 import styles from './index.module.css'
 import { textBytes } from '@/resources/file'
 
-function byteRule(label: string, max: number) {
-  return {
-    validator: (_: unknown, value: string | undefined) => {
-      const text = value?.trim() ?? ''
-      if (!text) return Promise.reject(new Error(`请填写${label}`))
-      return textBytes(text) > max
-        ? Promise.reject(new Error(`${label}不能超过 ${max} 个字节`))
-        : Promise.resolve()
-    }
-  }
-}
-
 function loadPage(request: {
   page: number
   size: number
@@ -39,8 +27,24 @@ function loadPage(request: {
 }
 
 export default function AreasPage() {
-  const { ui } = useLanguage()
-  usePageTitle('文件夹')
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
+  const [modal, holder] = Modal.useModal()
+  function byteRule(label: string, max: number) {
+    return {
+      validator: (_: unknown, value: string | undefined) => {
+        const trimmed = value?.trim() ?? ''
+        if (!trimmed) return Promise.reject(new Error(text('FileArea.Required', { label })))
+        return textBytes(trimmed) > max
+          ? Promise.reject(new Error(text('FileArea.Bytes', { label, max })))
+          : Promise.resolve()
+      }
+    }
+  }
+
+  usePageTitle(text('FileArea.Title'))
   const { list, filters, refresh } = useFileList(loadPage)
   const columns = useDesktopColumns()
   const mobile = useMediaQuery('(max-width: 767px)')
@@ -112,9 +116,10 @@ export default function AreasPage() {
 
   function remove(row: FileArea) {
     const name = [row.appName, row.areaName, row.ownerKey].filter(Boolean).join(' / ')
-    Modal.confirm({
-      title: '删除文件夹',
-      content: `将标记「${name || row.id}」为已删除。`,
+    modal.confirm({
+      cancelText: ui('Button.Cancel'),
+      title: text('FileArea.Delete'),
+      content: text('Bucket.DeleteConfirm', { name: name || row.id }),
       okText: ui('Button.Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
@@ -131,7 +136,8 @@ export default function AreasPage() {
   }))
 
   return (
-    <section className={cardStyles.page} aria-label="文件夹管理">
+    <section className={cardStyles.page} aria-label={text('FileArea.Manage')}>
+      {holder}
       <DataList<FileArea>
         {...list}
         stickyHeader
@@ -141,7 +147,7 @@ export default function AreasPage() {
             <SearchBar
               {...filters}
               compact={mobile}
-              placeholder={mobile ? ui('Button.Search') : '存储桶、应用、区域、归属或备注'}
+              placeholder={mobile ? ui('Button.Search') : text('FileArea.Search')}
               actions={
                 <Button
                   type="primary"
@@ -149,7 +155,7 @@ export default function AreasPage() {
                   icon={<PlusOutlined aria-hidden />}
                   onClick={() => void openCreate()}
                 >
-                  添加文件夹
+                  {text('FileArea.Create')}
                 </Button>
               }
             ></SearchBar>
@@ -192,7 +198,7 @@ export default function AreasPage() {
       {open && (
         <EditorDrawer
           mobileDrawer
-          title={editing ? '编辑文件夹' : '添加文件夹'}
+          title={editing ? text('FileArea.Edit') : text('FileArea.Create')}
           onCancel={() => setOpen(false)}
           saving={saving}
           formId="areas-editor"
@@ -210,40 +216,52 @@ export default function AreasPage() {
           >
             <Form.Item
               name="bucketId"
-              label="存储桶"
-              rules={[{ required: true, message: '请选择存储桶' }]}
+              label={text('Bucket.Title')}
+              rules={[{ required: true, message: text('Bucket.Select') }]}
             >
-              <Select options={bucketOptions} placeholder="请选择存储桶" />
+              <Select options={bucketOptions} placeholder={text('Bucket.Select')} />
             </Form.Item>
-            <Form.Item name="appName" label={ui('Form.App')} rules={[byteRule('应用', 50)]}>
+            <Form.Item name="appName" label={ui('Form.App')} rules={[byteRule(ui('Form.App'), 50)]}>
               <Input />
             </Form.Item>
-            <Form.Item name="areaName" label="区域" rules={[byteRule('区域', 50)]}>
+            <Form.Item
+              name="areaName"
+              label={text('File.Area')}
+              rules={[byteRule(text('File.Area'), 50)]}
+            >
               <Input />
             </Form.Item>
-            <Form.Item name="ownerKey" label="归属" rules={[byteRule('归属', 100)]}>
+            <Form.Item
+              name="ownerKey"
+              label={text('File.Owner')}
+              rules={[byteRule(text('File.Owner'), 100)]}
+            >
               <Input />
             </Form.Item>
-            <Form.Item name="sortIndex" label="排序">
+            <Form.Item name="sortIndex" label={text('File.Sort')}>
               <InputNumber
                 className={styles.sortInput ?? ''}
                 precision={0}
-                placeholder="数字越小越靠前"
+                placeholder={text('File.SortHint')}
               />
             </Form.Item>
             <Form.Item
               name="remark"
-              label="备注"
+              label={text('File.Remark')}
               rules={[
                 {
                   validator: (_, value: string | undefined) =>
                     value && textBytes(value) > 255
-                      ? Promise.reject(new Error('备注不能超过 255 个字节'))
+                      ? Promise.reject(
+                          new Error(
+                            text('FileArea.Bytes', { label: text('File.Remark'), max: 255 })
+                          )
+                        )
                       : Promise.resolve()
                 }
               ]}
             >
-              <Input.TextArea rows={3} placeholder="选填" />
+              <Input.TextArea rows={3} placeholder={text('File.Optional')} />
             </Form.Item>
           </Form>
         </EditorDrawer>

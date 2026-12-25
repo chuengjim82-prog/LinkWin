@@ -3,7 +3,6 @@ export type Department = {
   id: number
   version: string
   parentId: number
-  companyId: number | null
   directorId: number
   deptCode: string
   deptType: number
@@ -37,6 +36,7 @@ export type Employee = {
   leaveDate: string | null
   empStatus: number
   authUserId: number
+  companyId: number
   remark: string | null
   assignments: Assignment[]
 }
@@ -51,5 +51,6 @@ export type DepartmentInput = Omit<Department, 'displayName' | 'id' | 'version'>
 }
 export type EmployeeInput = Omit<Employee, 'id' | 'version' | 'assignments'> & {
   version?: string
+  disableAccount?: boolean
   assignments: Omit<Assignment, 'effective'>[]
 }

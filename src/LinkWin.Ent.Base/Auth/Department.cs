@@ -7,7 +7,6 @@ namespace LinkWin.Ent.Base.Auth;
 public class Department : AuditEntity<int>
 {
     public int ParentId { get; set; }
-    public int? CompanyId { get; set; }
     public string DeptCode { get; set; } = "";
     public int NameLtId { get; set; }
     public byte DeptType { get; set; }

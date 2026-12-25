@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/useLanguage'
 import { message } from 'antd'
 import { loginRecovery, resolveLoginDestination } from '@/auth/recovery'
 import { notifyRecoveryStorage } from '@/auth/loginRedirect'
@@ -14,7 +15,7 @@ export async function prepareLoginDestination(userName: string, isCurrentSession
     return resolveLoginDestination(recovery.state, userName, (path) => !!findResource(path))
   } catch (error) {
     // 模块加载失败不代表原页面不存在；保留恢复记录供重试。
-    if (isCurrentSession()) message.error('页面信息加载失败，请重试')
+    if (isCurrentSession()) message.error(getLanguage().reference.text('Login.RetryLoad'))
     throw error
   }
 }

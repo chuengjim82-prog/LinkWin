@@ -1,3 +1,4 @@
+import { featureTypes, resourceTypes } from './permissionTypes'
 import LanguageSelect from './LanguageSelect'
 import IntegerInput from './IntegerInput'
 import { DatePicker, Input, Select, Switch } from 'antd'
@@ -9,7 +10,8 @@ import type { FieldDef } from '@/resources/types'
 import styles from './Crud.module.css'
 import CrudInfoSelect from './CrudInfoSelect'
 import CrudRelationSelect from './CrudRelationSelect'
-import { appsMenuTypeOptions } from './menuType'
+import type { referenceTexts } from '@shared/i18n/reference'
+import { appsMenuTypeOptions, localizedMenuType } from './menuType'
 import { dateParts } from '@/resources/forms/codex'
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
@@ -20,9 +22,11 @@ export function renderControl<E, F>(
   active: boolean,
   saving: boolean,
   initialValue: unknown,
+  reference: ReturnType<typeof referenceTexts>,
   onManualSelect: () => void
 ) {
   if (
+    field.formControl === 'dataInfoId' ||
     field.formControl === 'crudRole' ||
     field.formControl === 'dataRole' ||
     field.formControl === 'crudInfoId'
@@ -32,15 +36,23 @@ export function renderControl<E, F>(
   if (field.formControl === 'app') return <AppSelect active={active} disabled={saving} />
   if (field.formControl === 'user') return <UserSelect active={active} disabled={saving} />
   if (field.formControl === 'crudInfo') return <CrudInfoSelect active={active} disabled={saving} />
+  if (field.formControl === 'dateOnly') return <Input type="date" disabled={!active || saving} />
+  if (field.formControl === 'crudType')
+    return <Select disabled={!active || saving} options={featureTypes(reference.text)} />
   if (field.formControl === 'datePart')
     return <Select options={dateParts} disabled={!active || saving} />
+  if (field.formControl === 'dataType')
+    return <Select options={resourceTypes(reference.text)} disabled={!active || saving} />
   if (field.formControl === 'menuType') {
     return (
       <Select
-        options={appsMenuTypeOptions}
+        options={appsMenuTypeOptions.map(({ value }) => ({
+          value,
+          label: localizedMenuType(value, reference.text)
+        }))}
         showSearch={false}
         allowClear={false}
-        placeholder="请选择菜单类型"
+        placeholder={reference.text('AppsMenu.SelectType')}
         disabled={!active || saving}
         // onSelect 也捕获用户再次选择当前默认项，不能仅依赖值变化事件。
         onSelect={onManualSelect}
@@ -56,9 +68,18 @@ export function renderControl<E, F>(
       initialValue &&
       !HTTP_METHODS.includes(initialValue)
     ) {
-      options.push({ value: initialValue, label: `${initialValue}（历史值）` })
+      options.push({
+        value: initialValue,
+        label: reference.text('CrudItem.Legacy', { method: initialValue })
+      })
     }
-    return <Select options={options} placeholder="请选择方法" disabled={!active || saving} />
+    return (
+      <Select
+        options={options}
+        placeholder={reference.text('CrudItem.MethodHint')}
+        disabled={!active || saving}
+      />
+    )
   }
   if (field.formControl === 'department')
     return <DepartmentSelect active={active} disabled={saving} />
@@ -80,7 +101,17 @@ export function renderControl<E, F>(
     )
   }
   if (field.kind === 'password') {
-    return <Input.Password placeholder={editing ? '留空则不修改' : undefined} />
+    return (
+      <Input.Password
+        placeholder={
+          editing
+            ? reference.text(
+                field.name === 'password' ? 'User.KeepPassword' : 'AppsInfo.KeepSecret'
+              )
+            : undefined
+        }
+      />
+    )
   }
   if (field.kind === 'textarea') return <Input.TextArea rows={3} />
   return <Input />

@@ -11,21 +11,9 @@ namespace LinkWin.Serv.Bzss.Base;
 
 public partial class FeeItemService(IFeeItemRepository repo, ILangTextService texts) : IFeeItemService
 {
-    private async Task<List<FeeItemDto>> ResolveAsync(List<FeeItem> rows, CancellationToken ct)
-    {
-        var names = await texts.GetListAsync(rows.Select(x => x.NameLtId), ct);
-        var items = rows.Adapt<List<FeeItemDto>>();
-        foreach (var item in items)
-        {
-            if (names.TryGetValue(item.NameLtId, out var name))
-            {
-                item.Names = name.Values;
-                item.DisplayName = name.DisplayName;
-            }
-            else item.DisplayName = $"费用项目 #{item.Id}";
-        }
-        return items;
-    }
+    private Task<List<FeeItemDto>> ResolveAsync(List<FeeItem> rows, CancellationToken ct)
+        => DataNames.ResolveAsync(texts, rows.Adapt<List<FeeItemDto>>(), ct,
+            item => $"费用项目 #{item.Id}");
 
     public async Task<FeeItemDto?> GetAsync(int id, CancellationToken ct = default)
     {
@@ -60,14 +48,8 @@ public partial class FeeItemService(IFeeItemRepository repo, ILangTextService te
             row.SortIndex = dto.SortIndex;
             row.Remark = dto.Remark;
             var area = await repo.NameAreaAsync(tx, row);
-            if (!id.HasValue)
-            {
-                // 先取得非空名称编号，插入业务行后再用主键确定文本编码。
-                row.NameLtId = await session.CreateAsync(new TextChange(area, $"Pending.{Guid.NewGuid():N}",
-                    "费用项目", name.Chinese, new Dictionary<int, string?>(), row.SortIndex));
-                await repo.InsertAsync(row, tx);
-            }
-            await name.SaveAsync(session, area, row.Id, row.NameLtId, $"费用项目 {row.Id}", row.SortIndex);
+            await name.SaveRowAsync(session, area, row, "费用项目", row.SortIndex,
+                () => repo.InsertAsync(row, tx), appendId: true);
             if (id.HasValue) await repo.SaveAsync(row, tx);
             return (before, row);
         });
@@ -77,17 +59,7 @@ public partial class FeeItemService(IFeeItemRepository repo, ILangTextService te
 
     public async Task DeleteAsync(int id)
     {
-        var result = await texts.InTransactionAsync(async session =>
-        {
-            var tx = session.Transaction;
-            var row = await repo.LockAsync(id, tx);
-            var before = AuditChanges.CaptureBefore(row);
-            await repo.NameAreaAsync(tx, row);
-            await session.DeleteAsync(row.NameLtId);
-            row.IsDeleted = true;
-            await repo.SaveAsync(row, tx);
-            return (before, row);
-        });
-        AuditChanges.Record(result.before, result.row);
+        var audit = await texts.InTransactionAsync(session => repo.DeleteNamedAsync(id, session));
+        audit();
     }
 }

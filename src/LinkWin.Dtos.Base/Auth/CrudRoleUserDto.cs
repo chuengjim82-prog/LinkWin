@@ -3,8 +3,12 @@ namespace LinkWin.Dtos.Base.Auth;
 public class CrudRoleUserDto
 {
     public int Id { get; set; }
-    public int RoleId { get; set; }
-    public int UserId { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("roleId")]
+    public int CrudRoleId { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("userId")]
+    public int AuthUserId { get; set; }
+    public DateTime? BegDate { get; set; }
+    public DateTime? EndDate { get; set; }
     public bool IsDeleted { get; set; }
     public int CreatorId { get; set; }
     public string CreatorNic { get; set; } = "";

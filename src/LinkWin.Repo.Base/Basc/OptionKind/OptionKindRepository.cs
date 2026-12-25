@@ -9,60 +9,20 @@ using LinkWin.Repository.Localization;
 
 namespace LinkWin.Repo.Base.Basc;
 
-public partial class OptionKindRepository : RepositoryBase<OptionKind, int>, IOptionKindRepository
+public partial class OptionKindRepository : DataNameRepository<OptionKind>, IOptionKindRepository
 {
     public OptionKindRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
         ICurrentUser currentUser)
-        : base(fsql, currentUser) { }
+        : base(fsql, currentUser, DataNameStore.Public, "Basc.OptionKind", "选项类别") { }
 
     public Task<OptionKind?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
-    public Task<OptionKind> LockAsync(int id, DbTransaction tx) => LockKindAsync(Fsql, id, tx);
-
-    private static async Task<OptionKind> LockKindAsync(IFreeSql orm, int id, DbTransaction tx) =>
-        await orm.Select<OptionKind>().WithTransaction(tx).Where(x => x.Id == id && !x.IsDeleted)
-            .ForUpdate().FirstAsync() ?? throw new BusinessException("选项类别不存在或已删除，请刷新后重试", ApiCodes.NotFound);
-
-    public async Task<int> NameAreaAsync(DbTransaction tx, OptionKind row)
-    {
-        var area = await DataNameStore.Public.RequireAreaAsync(tx, "Basc.OptionKind", row.Id == 0 ? null : row.NameLtId);
-        if (row.Id != 0 && await Fsql.Select<OptionKind>().WithTransaction(tx)
-            .AnyAsync(x => x.Id != row.Id && !x.IsDeleted && x.NameLtId == row.NameLtId))
-            throw new BusinessException("多个类别关联同一名称，请先修复关联");
-        return area;
-    }
-
-    public async Task InsertAsync(OptionKind row, DbTransaction tx)
-    {
-        row.CreatorId = Current.UserId;
-        row.CreatorNic = Current.UserNic;
-        row.CreateTime = DateTime.UtcNow;
-        row.Id = checked((int)await Fsql.Insert(row).WithTransaction(tx).ExecuteIdentityAsync());
-    }
+    protected override Task ValidateDeleteAsync(OptionKind row, DbTransaction tx) => EnsureEmptyAsync(row.Id, tx);
 
     public async Task EnsureEmptyAsync(int id, DbTransaction tx)
     {
         if (await Fsql.Select<OptionItem>().WithTransaction(tx).AnyAsync(x => x.KindId == id && !x.IsDeleted))
             throw new BusinessException("该类别下仍有选项项目，请先移至其他类别或删除后再试");
-    }
-
-    public async Task SaveAsync(OptionKind row, DbTransaction tx, bool created = false)
-    {
-        if (row.IsDeleted)
-        {
-            row.DeleterId = Current.UserId;
-            row.DeleterNic = Current.UserNic;
-            row.DeleteTime = DateTime.UtcNow;
-        }
-        else if (!created)
-        {
-            row.UpdaterId = Current.UserId;
-            row.UpdaterNic = Current.UserNic;
-            row.UpdateTime = DateTime.UtcNow;
-        }
-        if (await Fsql.Update<OptionKind>().WithTransaction(tx).SetSource(row)
-            .Where(x => !x.IsDeleted).ExecuteAffrowsAsync() != 1)
-            throw new BusinessException("选项类别已变更，请刷新后重试");
     }
 
     public async Task ValidateAsync(DbTransaction tx, OptionKind row)

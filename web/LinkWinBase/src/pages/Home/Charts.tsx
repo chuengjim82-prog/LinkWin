@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useRef } from 'react'
 import { Empty, theme } from 'antd'
 import { init, use as registerCharts, type EChartsCoreOption } from 'echarts/core'
@@ -68,7 +69,23 @@ function Chart({
 
 export default function Charts({ stats, apps, open }: Props) {
   const { token } = theme.useToken()
-  const { labels, access, heat, weekdays, changes, rose, modules } = stats
+  const {
+    base,
+    rtl,
+    reference: { text }
+  } = useLanguage()
+  const { labels, access, heat, changes, rose, modules } = stats
+  const dayFormat = new Intl.DateTimeFormat(base === 'ar' ? 'ar' : base === 'en' ? 'en' : 'zh', {
+    weekday: 'short'
+  })
+  const weekdays = stats.weekdays.map((day) => dayFormat.format(day))
+  function display(name: string) {
+    return name === '未分类'
+      ? text('LogDashboard.Unclassified')
+      : name === '其他'
+        ? text('LogDashboard.Other')
+        : name
+  }
   const grid = { top: 45, left: 12, right: 18, bottom: 10, containLabel: true }
   const axis = {
     axisTick: { show: false },
@@ -97,13 +114,15 @@ export default function Charts({ stats, apps, open }: Props) {
       <article className={styles.panel}>
         <h2>
           {title}
-          <button onClick={() => open(kind)}>查看日志 →</button>
+          <button onClick={() => open(kind)}>
+            {text('LogDashboard.View')} {rtl ? '←' : '→'}
+          </button>
         </h2>
         {stats.cards.find((x) => x.kind === kind)?.total ? (
           <Chart title={title} option={option} click={click} />
         ) : (
           <div className={styles.blank}>
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="所选时段暂无记录" />
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={text('LogDashboard.Empty')} />
           </div>
         )}
       </article>
@@ -113,7 +132,7 @@ export default function Charts({ stats, apps, open }: Props) {
     <>
       {panel(
         'access',
-        '各应用访问趋势',
+        text('LogDashboard.Trend'),
         {
           legend,
           grid,
@@ -127,7 +146,7 @@ export default function Charts({ stats, apps, open }: Props) {
           },
           series: codes.map((code) => ({
             type: 'line',
-            name: apps.get(code) || code || '未标识应用',
+            name: apps.get(code) || code || text('LogDashboard.Unknown'),
             data: access.get(code),
             areaStyle: { opacity: 0.12 },
             symbolSize: 6,
@@ -141,7 +160,7 @@ export default function Charts({ stats, apps, open }: Props) {
       )}
       {panel(
         'exception',
-        '异常类型分布',
+        text('LogDashboard.Distribution'),
         {
           color: ['#eb515e', '#ff8766', '#edaf44', '#ae72dd', '#618af1', '#29baa8', '#98a6bd'],
           legend: {
@@ -156,31 +175,31 @@ export default function Charts({ stats, apps, open }: Props) {
               roseType: 'radius',
               radius: ['18%', '73%'],
               center: ['50%', '43%'],
-              data: rose,
+              data: rose.map((item) => ({ ...item, name: display(item.name) })),
               itemStyle: { borderRadius: 5, borderColor: token.colorBgContainer, borderWidth: 2 },
               label: { formatter: '{c}', color: token.colorText },
               labelLine: { length: 8, length2: 6 }
             }
           ]
         },
-        (name) => open('exception', keyword(name))
+        (_, index) => open('exception', keyword(rose[index]?.name ?? ''))
       )}
       {panel(
         'login',
-        '登录活跃度 · 按星期与小时',
+        text('LogDashboard.Activity'),
         {
           grid: { top: 12, left: 42, right: 14, bottom: 56 },
           xAxis: {
             ...axis,
             type: 'category',
-            data: Array.from({ length: 24 }, (_, i) => i + '时')
+            data: Array.from({ length: 24 }, (_, i) => text('LogDashboard.Hour', { hour: i }))
           },
           yAxis: { ...axis, type: 'category', data: weekdays, inverse: true },
           tooltip: {
             confine: true,
             renderMode: 'richText',
             formatter: ({ data: [h, i, v] }: { data: [number, number, number] }) =>
-              weekdays[i] + ' ' + h + ' 时 · ' + v + ' 次'
+              text('LogDashboard.Heat', { day: weekdays[i] ?? '', hour: h, count: v })
           },
           visualMap: {
             type: 'continuous',
@@ -191,7 +210,7 @@ export default function Charts({ stats, apps, open }: Props) {
             bottom: 0,
             itemHeight: 130,
             itemWidth: 10,
-            text: ['多', '少'],
+            text: [text('LogDashboard.High'), text('LogDashboard.Low')],
             textStyle: { color: token.colorTextSecondary },
             inRange: { color: [token.colorFillSecondary, '#99e0cd', '#38c6a3', '#008564'] }
           },
@@ -207,7 +226,7 @@ export default function Charts({ stats, apps, open }: Props) {
       )}
       {panel(
         'operation',
-        '功能模块使用频率',
+        text('LogDashboard.Modules'),
         {
           series: [
             {
@@ -219,22 +238,25 @@ export default function Charts({ stats, apps, open }: Props) {
               roam: false,
               nodeClick: false,
               breadcrumb: { show: false },
-              label: { formatter: '{b}\\n{c} 次', lineHeight: 21 },
+              label: {
+                formatter: '{b}\n' + text('LogDashboard.Count', { count: '{c}' }),
+                lineHeight: 21
+              },
               levels: [
                 {
                   color: ['#7053c8', '#5178d4', '#8963dc', '#458ab9', '#a378cf', '#3d94a1'],
                   itemStyle: { gapWidth: 3, borderColor: token.colorBgContainer }
                 }
               ],
-              data: modules
+              data: modules.map((item) => ({ ...item, name: display(item.name) }))
             }
           ]
         },
-        (name) => open('operation', keyword(name))
+        (_, index) => open('operation', keyword(modules[index]?.name ?? ''))
       )}
       {panel(
         'data-change',
-        '数据表变更 TOP 10',
+        text('LogDashboard.Top'),
         {
           legend,
           grid: { ...grid, left: 0 },
@@ -249,10 +271,15 @@ export default function Charts({ stats, apps, open }: Props) {
             ...axis,
             type: 'category',
             inverse: true,
-            data: changes.map((c) => c.name),
+            data: changes.map((c) => display(c.name)),
             axisLabel: { ...axis.axisLabel, width: 120, overflow: 'truncate', interval: 0 }
           },
-          series: ['新增', '修改', '删除', '其他']
+          series: [
+            text('Log.Create'),
+            text('Log.Update'),
+            text('Log.Delete'),
+            text('LogDashboard.Other')
+          ]
             .map((name, i) => ({
               name,
               type: 'bar',
@@ -263,7 +290,7 @@ export default function Charts({ stats, apps, open }: Props) {
             }))
             .filter((s) => s.data.some(Boolean))
         },
-        (name) => open('data-change', keyword(name))
+        (_, index) => open('data-change', keyword(changes[index]?.name ?? ''))
       )}
     </>
   )

@@ -6,13 +6,13 @@ import DataList, { type ListColumn } from '@shared/components/DataList'
 import { loadDirectory, removeRecord } from '@/api/organization'
 import { usePageTitle } from '@/branding'
 import type { Department, Directory, Employee } from '@/types/organization'
-import { descendants, levels, type Target } from './model'
+import { descendants, levels, type Target, type OrgText } from './model'
 import Editor from './Editor'
 import styles from './index.module.css'
 
 const empty: Directory = { employees: [], departments: [], users: [], companies: [] }
 type Node = { key: number; title: React.ReactNode; children: Node[] }
-function departmentTree(data: Directory, query: string) {
+function departmentTree(data: Directory, query: string, text: OrgText) {
   const counts = new Map<number, number>()
   for (const emp of data.employees)
     for (const a of emp.assignments)
@@ -35,7 +35,7 @@ function departmentTree(data: Directory, query: string) {
           title: (
             <span className={styles.label}>
               {d.displayName}
-              {!d.isActived && '（停用）'}
+              {!d.isActived && text('Department.Inactive')}
               <small>{counts.get(d.id) ?? 0}</small>
             </span>
           )
@@ -45,17 +45,6 @@ function departmentTree(data: Directory, query: string) {
   }
   return branch(0)
 }
-function companyOf(row: Department, data: Directory) {
-  let current: Department | undefined = row
-  const seen = new Set<number>()
-  while (current && !seen.has(current.id)) {
-    if (current.companyId) return data.companies.find((c) => c.value === current?.companyId)?.label
-    seen.add(current.id)
-    const parent: number = current.parentId
-    current = data.departments.find((d) => d.id === parent)
-  }
-  return undefined
-}
 export default function Organization({
   departments,
   columns,
@@ -63,17 +52,23 @@ export default function Organization({
   cardClass
 }: {
   departments: boolean
-  columns: (data: Directory, scope: Set<number> | null) => ListColumn<Employee>[]
+  columns: (data: Directory, scope: Set<number> | null, text: OrgText) => ListColumn<Employee>[]
   card: (
     e: Employee,
     actions: React.ReactNode,
     data: Directory,
-    scope: Set<number> | null
+    scope: Set<number> | null,
+    text: OrgText
   ) => React.ReactNode
   cardClass: string
 }) {
-  usePageTitle(departments ? '组织部门' : '员工管理')
-  const { langCode, ui } = useLanguage()
+  const {
+    langCode,
+    ui,
+    reference: { text }
+  } = useLanguage()
+  usePageTitle(departments ? text('Department.Title') : text('Employee.Title'))
+
   const [data, setData] = useState(empty)
   const [busy, setBusy] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -158,7 +153,7 @@ export default function Organization({
         <aside className={styles.tree}>
           <div className={styles.heading}>
             <span>
-              <ApartmentOutlined /> 组织部门
+              <ApartmentOutlined /> {text('Department.Title')}
             </span>
             <Button
               size="small"
@@ -166,11 +161,11 @@ export default function Organization({
               disabled={unavailable}
               onClick={() => newDepartment(0)}
             >
-              新增根节点
+              {text('Department.AddRoot')}
             </Button>
           </div>
           <Input.Search
-            placeholder="搜索部门名称或编码"
+            placeholder={text('Department.Search')}
             value={query}
             allowClear
             onChange={(e) => setQuery(e.target.value)}
@@ -179,7 +174,7 @@ export default function Organization({
             key={query || data.departments.length}
             blockNode
             defaultExpandAll
-            treeData={departmentTree(data, query)}
+            treeData={departmentTree(data, query, text)}
             selectedKeys={dept ? [dept.id] : []}
             onSelect={(keys) => {
               if (typeof keys[0] === 'number') {
@@ -190,18 +185,24 @@ export default function Organization({
           />
         </aside>
       )}
-      <section className={styles.panel}>
+      <section
+        className={styles.panel}
+        aria-label={text(departments ? 'Department.Title' : 'Employee.Title')}
+      >
         {dept && (
           <div className={styles.header}>
             <div>
               <h3>
-                {dept.displayName} <Tag>{levels[dept.deptType - 1]}</Tag>
+                {dept.displayName} <Tag>{levels(text)[dept.deptType - 1]}</Tag>
               </h3>
               <div className={styles.info}>
                 <span>{dept.deptCode}</span>
-                <span>负责人 {director?.empName ?? '未指定'}</span>
-                <span>{companyOf(dept, data) ?? '未关联公司'}</span>
-                <span>{current.length} 人</span>
+                <span>
+                  {text('Department.DirectorName', {
+                    name: director?.empName ?? text('Department.Unassigned')
+                  })}
+                </span>
+                <span>{text('Department.Count', { count: current.length })}</span>
               </div>
             </div>
             <div className={styles.tools}>
@@ -212,19 +213,24 @@ export default function Organization({
                   setPage(1)
                 }}
               >
-                含下级
+                {text('Department.Include')}
               </Checkbox>
               <Button
                 size="small"
                 disabled={unavailable}
                 onClick={() => setTarget({ kind: 'department', row: dept, parent: dept.parentId })}
               >
-                编辑部门
+                {text('Department.Edit')}
               </Button>
               <Button size="small" disabled={unavailable} onClick={() => newDepartment(dept.id)}>
-                新增下级
+                {text('Department.Child')}
               </Button>
-              <Popconfirm title="确认删除此部门？" onConfirm={() => void remove(dept)}>
+              <Popconfirm
+                okText={ui('Button.Confirm')}
+                cancelText={ui('Button.Cancel')}
+                title={text('Department.Delete')}
+                onConfirm={() => void remove(dept)}
+              >
                 <Button size="small" disabled={unavailable} danger>
                   {ui('Button.Delete')}
                 </Button>
@@ -235,7 +241,7 @@ export default function Organization({
                 disabled={unavailable || !dept.isActived}
                 onClick={() => setAdding(true)}
               >
-                添加已有员工
+                {text('Department.AddExisting')}
               </Button>
             </div>
           </div>
@@ -243,13 +249,13 @@ export default function Organization({
         <DataList<Employee>
           resourceKey={departments ? '/auth/departments' : '/auth/employees'}
           loading={busy}
-          error={failed ? '加载组织架构失败，请重试' : null}
+          error={failed ? text('Department.LoadFailed') : null}
           retry={refresh}
           onSearch={(value) => {
             setKeyword(value)
             setPage(1)
           }}
-          searchLabel="员工编号、姓名或电话"
+          searchLabel={text('Employee.Search')}
           onCreate={() => setTarget({ kind: 'employee', addTo: dept?.id ?? 0 })}
           createDisabled={unavailable || (departments && !dept?.isActived)}
           onEdit={edit}
@@ -258,13 +264,14 @@ export default function Organization({
             departments
               ? (row) => (
                   <Button type="link" size="small" disabled={unavailable} onClick={() => edit(row)}>
-                    编辑任职
+                    {text('Department.EditAssignment')}
                   </Button>
                 )
               : undefined
           }
-          columns={columns(data, scope)}
-          cardContent={(e, actions) => card(e, actions, data, scope)}
+          actionWidth={departments && !langCode.startsWith('zh') ? 155 : 112}
+          columns={columns(data, scope, text)}
+          cardContent={(e, actions) => card(e, actions, data, scope, text)}
           cardClassName={cardClass}
           cardLabel={(e) => e.empName}
           dataSource={filtered.slice((actual - 1) * size, actual * size)}
@@ -277,21 +284,21 @@ export default function Organization({
               setSize(s)
             }
           }}
-          empty={departments && !dept ? '请先新增根节点' : undefined}
+          empty={departments && !dept ? text('Department.Empty') : undefined}
         />
       </section>
       {adding && dept && (
         <Modal
           open
           centered
-          title={'添加已有员工 · ' + dept.displayName}
+          title={text('Department.AddExisting') + ' · ' + dept.displayName}
           footer={null}
           onCancel={() => setAdding(false)}
         >
           <Select<number>
             className={styles.full ?? ''}
             showSearch={{ optionFilterProp: 'label' }}
-            placeholder="选择员工后设置任职信息"
+            placeholder={text('Department.PickEmployee')}
             options={data.employees
               .filter((e) => !e.assignments.some((a) => a.deptId === dept.id && a.effective))
               .map((e) => ({ label: e.empName + ' · ' + e.empCode, value: e.id }))}

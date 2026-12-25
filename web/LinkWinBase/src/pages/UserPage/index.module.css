@@ -1,0 +1,12 @@
+.card {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.card header {
+  display: flex;
+  justify-content: space-between;
+}
+.loading {
+  padding: 24px;
+}

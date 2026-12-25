@@ -1,9 +1,25 @@
+import { homeLogs } from './homeLogs'
+import { fileAdmin } from './fileAdmin'
+import { parameterCompany } from './parameterCompany'
+import { languageAdmin } from './languageAdmin'
+import { organization } from './organization'
+import { userAccess } from './userAccess'
+import { permissions } from './permissions'
+import { apps } from './apps'
 import { consignee } from './consignee'
 import { partner } from './partner'
 import { optionFee } from './optionFee'
 import { formatText, type Parameters } from './common'
 
 const texts = {
+  ...homeLogs,
+  ...fileAdmin,
+  ...parameterCompany,
+  ...languageAdmin,
+  ...organization,
+  ...userAccess,
+  ...permissions,
+  ...apps,
   ...optionFee,
   ...partner,
   ...consignee,
@@ -58,6 +74,14 @@ const areas = new Map<
   string,
   | 'FeeUnit'
   | 'FeeItem'
+  | 'CrudInfo'
+  | 'CrudItem'
+  | 'DataInfo'
+  | 'User'
+  | 'AppsUser'
+  | 'AppsInfo'
+  | 'AppsMenu'
+  | 'Company'
   | 'Country'
   | 'City'
   | 'Currency'
@@ -68,6 +92,14 @@ const areas = new Map<
 >([
   ['/base/fee-unit', 'FeeUnit'],
   ['/base/fee-item', 'FeeItem'],
+  ['/auth/crud-infos', 'CrudInfo'],
+  ['/auth/crud-items', 'CrudItem'],
+  ['/auth/data-infos', 'DataInfo'],
+  ['/auth/users', 'User'],
+  ['/auth/apps-users', 'AppsUser'],
+  ['/auth/apps-infos', 'AppsInfo'],
+  ['/auth/apps-menus', 'AppsMenu'],
+  ['/base/company', 'Company'],
   ['/base/country', 'Country'],
   ['/base/city', 'City'],
   ['/base/currency', 'Currency'],

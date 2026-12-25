@@ -1,4 +1,5 @@
 using FreeSql;
+using LinkWin.Repository.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Base.Auth;
@@ -18,12 +19,18 @@ public partial class UserRepository : RepositoryBase<User, int>, IUserRepository
     public async Task<int> UpdateAsync(User entity, User? before = null)
     {
         // 密码等局部更新不得用旧快照覆盖用户刚切换的语言。偏好只由专用入口写入。
+        var version = entity.UpdateTime;
         entity.UpdaterId = Current.UserId;
         entity.UpdaterNic = Current.UserNic;
         entity.UpdateTime = DateTime.UtcNow;
-        var count = await Fsql.Update<User>().SetSource(entity).IgnoreColumns(x => x.Language)
-            .Where(x => !x.IsDeleted).ExecuteAffrowsAsync();
-        if (count > 0) AuditChanges.Record(before, entity);
+        using var unit = Fsql.CreateUnitOfWork();
+        var tx = unit.GetOrBeginTransaction();
+        var count = await Fsql.Update<User>().WithTransaction(tx).SetSource(entity).UpdateColumns(x => new { x.Password,x.PwdSalt,x.UpdaterId,x.UpdaterNic,x.UpdateTime })
+            .Where(x => !x.IsDeleted && x.IsActived && x.UpdateTime == version).ExecuteAffrowsAsync();
+        if (count != 1) throw new BusinessException("账号已变更或停用，请重新登录");
+        await AccountAccess.Revoke(Fsql, tx, entity.Id);
+        unit.Commit();
+        AuditChanges.Record(before, entity);
         return count;
     }
     public async Task<int> SoftDeleteAsync(int id)
@@ -31,12 +38,17 @@ public partial class UserRepository : RepositoryBase<User, int>, IUserRepository
         // 锁定目标行，确保检查用户名和执行软删除期间账号不会被改名。
         using var unit = Fsql.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();
+        await LanguageStore.LockAsync(tx, default, useCurrentDatabase: true);
         var user = await Fsql.Select<User>().WithTransaction(tx)
             .Where(u => u.Id == id && !u.IsDeleted).ForUpdate().FirstAsync();
         if (user == null) return 0;
         if (string.Equals(user.UserName.Trim(), "admin", StringComparison.OrdinalIgnoreCase))
             throw new BusinessException("不允许删除 admin 用户", ApiCodes.Forbidden);
 
+        if (user.IsAdmin && user.IsActived) await AccountAccess.ProtectAdmin(Fsql,tx,id);
+        await AccountAccess.Revoke(Fsql,tx,id);
+        var changes = new List<(object? Before,object After)>();
+        await AccountAccess.Relink(Fsql,tx,Current,id,0,changes);
         var before = AuditChanges.Copy(user);
         user.IsDeleted = true;
         user.DeleterId = Current.UserId;
@@ -47,6 +59,7 @@ public partial class UserRepository : RepositoryBase<User, int>, IUserRepository
             .UpdateColumns(u => new { u.IsDeleted, u.DeleterId, u.DeleterNic, u.DeleteTime })
             .ExecuteAffrowsAsync();
         unit.Commit();
+        foreach (var change in changes) AuditChanges.Record(change.Before,change.After);
         if (count > 0) AuditChanges.Record(before, user);
         return count;
     }

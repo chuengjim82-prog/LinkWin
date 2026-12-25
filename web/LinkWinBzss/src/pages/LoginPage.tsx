@@ -1,3 +1,5 @@
+import GuestLanguageSwitch from '@shared/components/GuestLanguageSwitch'
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { Alert, Button, Checkbox, ConfigProvider, Form, Input, message } from 'antd'
@@ -19,13 +21,18 @@ import {
 } from './rememberedCredentials'
 
 export function LoginPage() {
+  const {
+    reference: { text }
+  } = useLanguage()
   const navigate = useNavigate()
   const { resolvedTheme } = useTheme()
   const appearance = loginAppearances[resolvedTheme]
   const [loading, setLoading] = useState(false)
   const [remembered] = useState(readRememberedCredentials)
   const [rememberPassword, setRememberPassword] = useState(!!remembered.credentials)
-  const [rememberError, setRememberError] = useState(remembered.error)
+  const [rememberError, setRememberError] = useState<typeof remembered.error | 'Login.Clear'>(
+    remembered.error
+  )
   const rememberSelectionRef = useRef({ checked: rememberPassword, raw: remembered.raw })
   const [clearingRemembered, setClearingRemembered] = useState(false)
   const submittingRef = useRef(false)
@@ -77,13 +84,14 @@ export function LoginPage() {
           )
         } catch {
           // 登录已经完成，密码记忆失败只提示，不撤销会话或阻断跳转。
-          if (mountedRef.current) message.warning('记住密码失败，请检查浏览器存储设置')
+          if (mountedRef.current) message.warning(text('Login.Save'))
         }
       }
-      message.success('登录成功')
+      message.success(text('Login.Success'))
       navigate('/home', { replace: true })
     } catch (error) {
-      if (mountedRef.current) message.error(error instanceof Error ? error.message : '登录失败')
+      if (mountedRef.current)
+        message.error(error instanceof Error ? error.message : text('Login.Failed'))
     } finally {
       submittingRef.current = false
       if (mountedRef.current) setLoading(false)
@@ -110,7 +118,7 @@ export function LoginPage() {
       setRememberPassword(!!latest.credentials)
       setRememberError(latest.error)
     } catch {
-      setRememberError('清除记住的密码失败，请检查浏览器存储设置后重试')
+      setRememberError('Login.Clear')
     } finally {
       setClearingRemembered(false)
     }
@@ -119,18 +127,18 @@ export function LoginPage() {
   return (
     <ConfigProvider theme={appearance.theme} input={loginInputConfig}>
       <main className={styles.container} style={appearance.style}>
-        <aside className={styles.visual} aria-label="业务系统">
+        <aside className={styles.visual} aria-label={text('Log.Bzss')}>
           <img className={styles.visualImage} src={cargoShip} alt="" fetchPriority="high" />
           <div className={styles.visualShade} />
           <div className={styles.visualCopy}>
             <span className={styles.visualLine} aria-hidden="true" />
             <p className={styles.visualTitle}>
-              让工作，
+              {text('Login.Slogan1')}
               <br />
-              从容有序。
+              {text('Login.Slogan2')}
             </p>
             <div className={styles.visualCaption}>
-              <span>业务系统</span>
+              <span>{text('Log.Bzss')}</span>
               <span className={styles.visualSpark} aria-hidden="true">
                 ✳
               </span>
@@ -139,14 +147,15 @@ export function LoginPage() {
         </aside>
         <div className={styles.panel}>
           <header className={styles.header}>
+            <GuestLanguageSwitch />
             <ThemeSwitch />
           </header>
           <section className={styles.formWrap} aria-labelledby="login-form-title">
             <div className={styles.formHeading}>
               <h1 id="login-form-title" className={styles.formTitle}>
-                登录
+                {text('Login.SignIn')}
               </h1>
-              <p className={styles.formDescription}>业务系统</p>
+              <p className={styles.formDescription}>{text('Log.Bzss')}</p>
             </div>
             <Form<LoginCredentials>
               className={styles.form}
@@ -158,29 +167,29 @@ export function LoginPage() {
               }}
             >
               <Form.Item
-                label={<span className={styles.label}>用户名</span>}
+                label={<span className={styles.label}>{text('Login.User')}</span>}
                 name="userName"
-                rules={[{ required: true, message: '请输入用户名' }]}
+                rules={[{ required: true, message: text('Login.EnterUser') }]}
               >
                 <Input
                   size="large"
                   className={styles.input}
                   prefix={<UserOutlined aria-hidden />}
-                  placeholder="请输入用户名"
+                  placeholder={text('Login.EnterUser')}
                   autoComplete="username"
                   autoFocus
                 />
               </Form.Item>
               <Form.Item
-                label={<span className={styles.label}>密码</span>}
+                label={<span className={styles.label}>{text('Login.Password')}</span>}
                 name="password"
-                rules={[{ required: true, message: '请输入密码' }]}
+                rules={[{ required: true, message: text('Login.EnterPassword') }]}
               >
                 <Input.Password
                   size="large"
                   className={styles.input}
                   prefix={<LockOutlined aria-hidden />}
-                  placeholder="请输入密码"
+                  placeholder={text('Login.EnterPassword')}
                   autoComplete="current-password"
                 />
               </Form.Item>
@@ -193,10 +202,10 @@ export function LoginPage() {
                     onRememberChange(event.target.checked)
                   }}
                 >
-                  记住密码
+                  {text('Login.Remember')}
                 </Checkbox>
                 <span id="remember-password-hint" className={styles.rememberHint}>
-                  请勿在公共设备上使用
+                  {text('Login.Warning')}
                 </span>
               </div>
               {rememberError && (
@@ -204,7 +213,7 @@ export function LoginPage() {
                   className={styles.rememberAlert}
                   type="warning"
                   showIcon
-                  title={rememberError}
+                  title={text(rememberError)}
                 />
               )}
               <Form.Item className={styles.submitItem}>
@@ -218,7 +227,7 @@ export function LoginPage() {
                   aria-busy={loading}
                   block
                 >
-                  <span>{loading ? '登录中' : '登录'}</span>
+                  <span>{loading ? text('Login.Busy') : text('Login.SignIn')}</span>
                   {!loading && <ArrowRightOutlined className={styles.submitArrow} aria-hidden />}
                 </Button>
               </Form.Item>

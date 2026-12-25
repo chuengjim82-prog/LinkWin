@@ -2,11 +2,11 @@ import dayjs from 'dayjs'
 import type { LogBucket, LogKind, DashboardFilter } from '@/api/logs'
 
 export const metrics = [
-  ['login', '登录次数', '#10ad89'],
-  ['access', '访问次数', '#4673ef'],
-  ['operation', '操作次数', '#9065df'],
-  ['exception', '异常次数', '#ee5962'],
-  ['data-change', '数据变更', '#ed962a']
+  ['login', '#10ad89'],
+  ['access', '#4673ef'],
+  ['operation', '#9065df'],
+  ['exception', '#ee5962'],
+  ['data-change', '#ed962a']
 ] as const
 export function period(days: number, custom?: [string, string]) {
   const start = custom
@@ -25,7 +25,7 @@ export function summarize(rows: LogBucket[], filter: DashboardFilter) {
     hourly ? String(i).padStart(2, '0') + ':00' : start.add(i, 'day').format('MM/DD')
   )
   const zero = () => labels.map(() => 0)
-  const cards = metrics.map(([kind, title, color]) => {
+  const cards = metrics.map(([kind, color]) => {
     const values = zero()
     let total = 0
     for (const r of rows)
@@ -34,11 +34,11 @@ export function summarize(rows: LogBucket[], filter: DashboardFilter) {
         values[i] = (values[i] ?? 0) + r.total
         total += r.total
       }
-    return { kind, title, color, total, values }
+    return { kind, color, total, values }
   })
   const access = new Map<string, number[]>()
   const heat = Array.from({ length: Math.min(days, 7) }, () => Array<number>(24).fill(0))
-  const weekdays = heat.map((_, i) => '周' + '日一二三四五六'[start.add(i, 'day').day()])
+  const weekdays = heat.map((_, i) => start.add(i, 'day').toDate())
   const counts = (kind: LogKind) => {
     const map = new Map<string, number>()
     for (const row of rows)
