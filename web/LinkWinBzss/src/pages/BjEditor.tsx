@@ -2,7 +2,7 @@ import useLanguage from '@shared/i18n/useLanguage'
 import BackButton from '@shared/components/BackButton'
 import useFeeName, { type FeeItem } from '@/components/useFeeName'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
-import type { ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Button, Empty, Space, Popconfirm, Spin } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined, FileTextOutlined } from '@ant-design/icons'
 import type { ItemValues } from './BjItemFields'
@@ -26,7 +26,8 @@ type Props<T> = {
   saved?: Summary
   kindName?: string | number
   extra?: ReactNode
-  itemTable?: ReactNode
+  itemTable: ReactNode
+  switchView: (action: () => void) => void
   guard?: ReactNode
   review?: () => void
   reviewing?: boolean
@@ -51,11 +52,20 @@ type ItemRow = ItemValues & { id: number }
 
 export default function BjEditor<T extends ItemRow>({ guard, children, ...props }: Props<T>) {
   const desktop = useEditorDrawer()
+  const scrollTop = useRef(0)
+  // 手机端编辑时明细列表会卸载，返回时恢复原来的阅读位置。
+  const listRef = useCallback((list: HTMLOListElement | null) => {
+    if (!list) return
+    list.scrollTop = scrollTop.current
+    return () => {
+      scrollTop.current = list.scrollTop
+    }
+  }, [])
   // 切换屏宽仅挂载或卸载背景详情，保留表单实例和正在等待的路由拦截。
   return (
     <>
       {guard}
-      {(desktop || !children) && <BjDetail {...props} desktop={desktop} />}
+      {(desktop || !children) && <BjDetail {...props} desktop={desktop} listRef={listRef} />}
       {children}
     </>
   )
@@ -63,6 +73,7 @@ export default function BjEditor<T extends ItemRow>({ guard, children, ...props 
 
 function BjDetail<T extends ItemRow>({
   desktop,
+  listRef,
   title,
   purchase,
   template,
@@ -70,6 +81,7 @@ function BjDetail<T extends ItemRow>({
   kindName,
   extra,
   itemTable,
+  switchView,
   review,
   items,
   types,
@@ -86,9 +98,18 @@ function BjDetail<T extends ItemRow>({
   setItemEditing,
   removeItem,
   editInfo
-}: Omit<Props<T>, 'children' | 'guard'> & { desktop: boolean }) {
+}: Omit<Props<T>, 'children' | 'guard'> & { desktop: boolean; listRef: Ref<HTMLOListElement> }) {
   const { ui } = useLanguage()
   const { feeName } = useFeeName()
+  const tablePreference = purchase
+    ? 'purchaseQuote.itemTable'
+    : template
+      ? 'salesTemplate.itemTable'
+      : 'salesQuote.itemTable'
+  const [tableMode, setTableMode] = useState(
+    () => sessionStorage.getItem(tablePreference) === 'true'
+  )
+  const showTable = desktop && itemTable && tableMode
   const banner = [
     view.summary,
     styles.banner,
@@ -96,10 +117,7 @@ function BjDetail<T extends ItemRow>({
     template ? '' : styles.quote
   ].join(' ')
   return (
-    <section
-      className={desktop && itemTable ? view.tableEditor : view.editor}
-      aria-label={'编辑' + title}
-    >
+    <section className={view.editor} aria-label={'编辑' + title}>
       <div className={banner}>
         <div className={view.head}>
           <BackButton onClick={back}>返回列表</BackButton>
@@ -153,9 +171,23 @@ function BjDetail<T extends ItemRow>({
           </>
         )}
       </div>
-      <div className={view.head}>
+      <div className={view.head} data-table-view={(showTable && items.length > 0) || undefined}>
         <h2>报价明细</h2>
         {!loading && !loadFailed && <span className={view.count}>{items.length} 项</span>}
+        {desktop && items.length > 0 && (
+          <Button
+            type="link"
+            disabled={blocked}
+            onClick={() =>
+              switchView(() => {
+                setTableMode(!tableMode)
+                sessionStorage.setItem(tablePreference, String(!tableMode))
+              })
+            }
+          >
+            {tableMode ? '卡片视图' : '表格编辑'}
+          </Button>
+        )}
         <Button
           type="primary"
           data-action="create"
@@ -186,10 +218,10 @@ function BjDetail<T extends ItemRow>({
             添加第一条明细
           </Button>
         </div>
-      ) : desktop && itemTable ? (
+      ) : showTable ? (
         itemTable
       ) : (
-        <ol className={view.list}>
+        <ol ref={listRef} className={view.list} aria-label="报价明细">
           {items.map((row, index) => (
             <li key={row.id} className={view.card}>
               <span className={view.index}>{String(index + 1).padStart(2, '0')}</span>
@@ -215,7 +247,7 @@ function BjDetail<T extends ItemRow>({
                   })}
                 </strong>
                 <small>
-                  币种 {row.currency} / {row.unit}
+                  币种 {row.currency || '—'} / {row.unit}
                 </small>
               </div>
               <Space size={2} className={view.actions}>

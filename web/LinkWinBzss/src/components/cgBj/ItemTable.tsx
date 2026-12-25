@@ -1,5 +1,5 @@
 import { Button, Popconfirm } from 'antd'
-import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
+import { DeleteOutlined, DownOutlined, EditOutlined } from '@ant-design/icons'
 import DataList from '@shared/components/DataList'
 import useFeeName from '@/components/useFeeName'
 import useQuoteFees, { type FeeScope } from '@/components/useQuoteFees'
@@ -73,31 +73,70 @@ export default function ItemTable<T extends Item>({
       requiredUnit: unit
     },
     unit,
-    { key: 'begQty', title: '数量从', width: 82, kind: 'integer' },
-    { key: 'endQty', title: '数量至', width: 82, kind: 'integer' },
+    { key: 'begQty', title: '数量从', width: 82, kind: 'integer', align: 'right' },
+    { key: 'endQty', title: '数量至', width: 82, kind: 'integer', align: 'right' },
     {
       key: 'price',
       title: '单价',
+      align: 'right',
       width: 108,
       kind: 'decimal',
       display: (row) => (Number.isFinite(row.price) ? priceFormat.format(row.price) : '—')
     },
-    { key: 'currency', title: '币种', width: 84, kind: 'decimal' },
-    { key: 'taxRate', title: '税率', width: 82, kind: 'decimal' },
-    { key: 'withTax', title: '含税', width: 64, kind: 'switch' },
-    { key: 'isPayOn', title: '代缴', width: 64, kind: 'switch' },
-    { key: 'remark', title: '备注', width: 136, kind: 'remark', max: 255 }
+    { key: 'currency', title: '币种', width: 100, kind: 'currency', align: 'right' },
+    { key: 'withTax', title: '含税', width: 64, kind: 'switch', align: 'center' },
+    { key: 'taxRate', title: '税率', width: 120, kind: 'decimal', align: 'right' },
+    { key: 'isPayOn', title: '代缴', width: 64, kind: 'switch', align: 'center' }
   ]
+  // 仅合并展示，Tab 导航和失焦保存仍按独立字段处理。
+  const cells = inlineColumns(rows, fields, editor)
+  const currency = cells.find((cell) => cell.key === 'currency')
+  const columns = cells
+    .filter((cell) => cell !== currency)
+    .map((cell) => {
+      if (cell.key === 'price' && currency) {
+        return {
+          ...cell,
+          align: 'center' as const,
+          width: 208,
+          render: (row: T) => (
+            <div className={styles.pricing}>
+              {cell.render(row)}
+              <div className={styles.currency}>
+                {currency.render(row)}
+                <DownOutlined aria-hidden />
+              </div>
+            </div>
+          )
+        }
+      }
+      if (cell.key === 'taxRate') {
+        return {
+          ...cell,
+          title: 'VAT',
+          align: 'center' as const,
+          render: (row: T) => (
+            <div className={styles.rate}>
+              {cell.render(row)}
+              <span>%</span>
+            </div>
+          )
+        }
+      }
+      return cell
+    })
   return (
-    <div className={styles.grid}>
+    <div className={styles.itemGrid}>
       <DataList<T>
         dataSource={rows}
         // 送审等待明细失焦保存时，由编辑器锁定输入。此时整表 inert 会阻止失败后恢复焦点。
         interactionBlocked={blocked && !editor.draft}
-        columns={inlineColumns(rows, fields, editor)}
+        columns={columns}
         stickyHeader
+        scrollListOnly
         selectedId={editor.draft?.row.id}
         actionWidth={110}
+        fixedActionWidth
         actions={(row) => (
           <InlineActions editor={editor} id={row.id}>
             <Button

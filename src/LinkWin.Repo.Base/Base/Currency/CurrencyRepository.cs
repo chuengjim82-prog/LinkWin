@@ -13,6 +13,9 @@ public partial class CurrencyRepository : ReferenceRepository<Currency>, ICurren
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
+    public Task<List<string>> FindCodesAsync(string[] codes) =>
+        Repo.Select.Where(x => !x.IsDeleted && codes.Contains(x.Code.ToUpper())).ToListAsync(x => x.Code);
+
     public Task<Currency?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 
     public async Task<(long total, List<Currency> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)

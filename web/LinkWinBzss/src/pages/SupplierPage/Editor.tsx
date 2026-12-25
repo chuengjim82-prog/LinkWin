@@ -2,6 +2,8 @@ import { CatalogEditor } from '../CatalogControls'
 import type { ComponentProps } from 'react'
 import type { ResourceDef } from '@/resources'
 import useLanguage from '@shared/i18n/useLanguage'
+import FormSection from '@shared/components/FormSection'
+import editor from '@shared/components/EditorDrawer.module.css'
 
 export const supplierDefinition: ResourceDef = {
   key: 'suppliers',
@@ -31,11 +33,11 @@ export const supplierDefinition: ResourceDef = {
     { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
     { name: 'suppType', label: '类别', type: 'text', control: 'suppType', required: true },
     { name: 'sortIndex', label: '排序', type: 'number', integer: true },
+    { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
     { name: 'contact', label: '联系人', type: 'text' },
     { name: 'phone', label: '电话', type: 'text' },
     { name: 'webUrl', label: '网址', type: 'text' },
     { name: 'address', label: '地址', type: 'text' },
-    { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
     { name: 'remark', label: '备注', type: 'textarea' }
   ]
 }
@@ -63,5 +65,24 @@ export default function Editor(
     'resource' | 'editing' | 'countries' | 'onCancel' | 'onSaved'
   >
 ) {
-  return <CatalogEditor {...props} mobileDrawer />
+  const { ui } = useLanguage()
+  return (
+    <CatalogEditor
+      {...props}
+      mobileDrawer
+      fieldGroup={{
+        names: ['contact', 'phone', 'webUrl', 'address'],
+        before: 'remark',
+        render: (fields) => (
+          <FormSection
+            title={ui('Form.ContactSettings')}
+            expandText={ui('Form.Expand')}
+            collapseText={ui('Form.Collapse')}
+          >
+            <div className={editor.fields}>{fields}</div>
+          </FormSection>
+        )
+      }}
+    />
+  )
 }

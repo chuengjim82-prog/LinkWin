@@ -136,7 +136,7 @@ test.describe('采购报价模板行内编辑', () => {
         begQty: 0,
         endQty: 10,
         price: 136.125,
-        currency: 1,
+        currency: 'CNY',
         taxRate: 0.13,
         isPayOn: false,
         withTax: true,
@@ -330,24 +330,29 @@ test.describe('采购报价模板行内编辑', () => {
     await expect(row.getByRole('alert')).toContainText('三位小数')
     await button(row, '放弃').click()
     expect(calls.writes).toHaveLength(0)
-    await button(row, '编辑备注').click()
-    const remark = field(row, '备注')
-    await remark.fill('首行')
-    await remark.press('Shift+Enter')
-    await page.keyboard.insertText('次行')
-    await expect(remark).toHaveValue('首行\n次行')
+    await button(row, '编辑单位').click()
+    const unit = field(row, '单位')
+    await unit.fill('箱')
     const dialog = page.waitForEvent('dialog')
     const reload = page.reload({ timeout: 3000 }).catch(() => null)
     const leave = await dialog
     expect(leave.type()).toBe('beforeunload')
     await leave.dismiss()
     await reload
-    await expect(remark).toHaveValue('首行\n次行')
-    await remark.press('Enter')
+    await expect(unit).toHaveValue('箱')
+    await unit.press('Escape')
+    await button(row, '编辑明细').click()
+    const drawer = page.getByRole('dialog', { name: '编辑报价明细' })
+    const remark = drawer.getByLabel('备注')
+    await expect(remark).toHaveValue('按实际计费')
+    await remark.fill('首行\n次行')
+    await drawer.getByRole('button', { name: /^保\s*存$/ }).click()
+    await expect(drawer).toBeHidden()
     await expect.poll(() => calls.writes.at(-1)?.body.remark).toBe('首行\n次行')
-    await expect(remark).toBeEnabled()
+    await button(row, '编辑明细').click()
+    await expect(remark).toHaveValue('首行\n次行')
     await remark.fill('')
-    await remark.press('Enter')
+    await drawer.getByRole('button', { name: /^保\s*存$/ }).click()
     await expect.poll(() => calls.writes.length).toBe(2)
     expect(calls.writes.at(-1).body.remark).toBeUndefined()
   })
@@ -397,7 +402,7 @@ test.describe('采购报价模板行内编辑', () => {
     await page.goto(path + '/1')
     const row = rowAt(page)
     await button(row, '编辑币种').click()
-    await field(row, '币种').fill('2')
+    await row.getByRole('combobox', { name: '币种' }).fill('usd')
     const first = Promise.withResolvers()
     const second = Promise.withResolvers()
     calls.wait = first.promise
@@ -408,8 +413,8 @@ test.describe('采购报价模板行内编辑', () => {
     first.resolve()
     await expect.poll(() => calls.writes.length).toBe(2)
     await expect(page).toHaveURL(path + '/1')
-    expect(calls.writes[0].body).toMatchObject({ currency: 2, isPayOn: false })
-    expect(calls.writes[1].body).toMatchObject({ currency: 2, isPayOn: true })
+    expect(calls.writes[0].body).toMatchObject({ currency: 'USD', isPayOn: false })
+    expect(calls.writes[1].body).toMatchObject({ currency: 'USD', isPayOn: true })
     second.resolve()
     await expect(page).toHaveURL(path)
     expect(calls.writes).toHaveLength(2)

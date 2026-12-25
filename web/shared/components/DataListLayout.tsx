@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode, type Ref, type RefO
 import styles from './DataListLayout.module.css'
 
 export interface DataListLayoutProps {
+  scrollListOnly?: boolean
   controlsClassName?: string | undefined
   filters?: ReactNode
   toolbar?: ReactNode
@@ -20,6 +21,7 @@ export interface DataListLayoutProps {
 }
 
 export default function DataListLayout({
+  scrollListOnly,
   controlsClassName,
   filters,
   toolbar,
@@ -106,7 +108,7 @@ export default function DataListLayout({
   }, [interactionBlocked, loading, focusReturnRef])
 
   return (
-    <div className={styles.container}>
+    <div className={styles.container} data-scroll-list-only={scrollListOnly || undefined}>
       {filters !== undefined && (
         <div className={[styles.controlsPanel, controlsClassName].filter(Boolean).join(' ')}>
           {filters}
@@ -123,7 +125,7 @@ export default function DataListLayout({
             {table}
           </div>
           {horizontalScrollbar}
-          <div className={styles.paginationBar}>{pagination}</div>
+          {!scrollListOnly && <div className={styles.paginationBar}>{pagination}</div>}
         </div>
         <div ref={overlayRef}>{loadingOverlay}</div>
       </div>

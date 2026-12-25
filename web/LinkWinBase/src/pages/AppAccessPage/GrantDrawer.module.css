@@ -1,0 +1,80 @@
+:global(.ant-drawer-body):has(> .content) {
+  padding-top: 12px;
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 320px;
+  gap: 12px;
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+.content > :global(.ant-select),
+.content :global(.ant-input-affix-wrapper) {
+  min-height: 40px;
+  flex-shrink: 0;
+}
+.list {
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--app-divider);
+  border-radius: 8px;
+}
+.list > label:global(.ant-checkbox-wrapper) {
+  align-items: center;
+  min-height: 48px;
+  margin: 0;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 0;
+}
+.list > label + label:global(.ant-checkbox-wrapper) {
+  border-block-start: 1px solid var(--app-divider);
+}
+.list :global(.ant-checkbox-wrapper) > span:last-child {
+  flex: 1;
+  min-width: 0;
+  padding-inline-end: 0;
+}
+.account,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.account {
+  justify-content: space-between;
+}
+.account > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account :global(.ant-tag) {
+  flex: none;
+  margin-inline-end: 0;
+}
+.account strong {
+  font-weight: 500;
+}
+.account strong,
+.account small {
+  display: block;
+}
+.account small,
+.tools {
+  color: var(--app-text-secondary);
+  font-size: 12px;
+}
+.tools {
+  flex-wrap: wrap;
+}
+.tools button:global(.ant-btn) {
+  flex: none;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+}

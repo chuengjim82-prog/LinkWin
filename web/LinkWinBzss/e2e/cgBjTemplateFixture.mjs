@@ -15,6 +15,7 @@ const named = (id, displayName) => ({
 })
 
 async function mockTemplates(page, count = 2) {
+  await page.addInitScript(() => sessionStorage.setItem('purchaseQuote.itemTable', 'true'))
   const info = {
     id: 1,
     bjCode: 'CG-001',
@@ -41,7 +42,7 @@ async function mockTemplates(page, count = 2) {
     begQty: 0,
     endQty: 10,
     price: 125.25,
-    currency: 1,
+    currency: 'CNY',
     withTax: false,
     taxRate: 0,
     isPayOn: false,
@@ -96,6 +97,11 @@ async function mockTemplates(page, count = 2) {
     const target = url.pathname
     const ok = (data) => route.fulfill({ json: { code: 0, data } })
     const list = (items) => ok({ items, total: items.length })
+    if (target.endsWith('/currency'))
+      return list([
+        { code: 'CNY', displayName: '人民币' },
+        { code: 'USD', displayName: '美元' }
+      ])
     if (target.endsWith('/auth/menus'))
       return ok([
         { id: 1, menuName: '首页', menuUrl: '/home', children: [] },

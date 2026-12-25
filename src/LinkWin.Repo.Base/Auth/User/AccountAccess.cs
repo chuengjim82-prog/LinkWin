@@ -40,12 +40,15 @@ public static class AccountAccess
     }
 
     public static async Task SetGrant(IFreeSql db, DbTransaction tx, ICurrentUser current, int uid, int appId,
-        AppAccess? grant, bool super, List<(object? Before,object After)> changes, AppsUser? legacy = null)
+        AppAccess? grant, bool super, List<(object? Before,object After)> changes, AppsUser? legacy = null,
+        bool? expectedGranted = null)
     {
         var rows = await db.Select<AppsUser>().WithTransaction(tx)
             .Where(a => a.AppsId == appId && a.UserId == uid && !a.IsDeleted).ForUpdate().ToListAsync();
         if (!super && (uid == current.UserId || grant?.IsAdmin == true || rows.Any(x => x.IsAdmin)))
             throw new BusinessException("只能管理其他普通用户的访问权限", ApiCodes.Forbidden);
+        if (expectedGranted.HasValue && expectedGranted.Value != (rows.Count > 0))
+            throw new BusinessException("应用授权已发生变化，请刷新列表后重试", ApiCodes.Conflict);
         if (grant?.EndDate?.Date < grant?.BegDate?.Date) throw new BusinessException("授权结束日期不能早于开始日期");
         var now = DateTime.UtcNow;
         var first = rows.FirstOrDefault();

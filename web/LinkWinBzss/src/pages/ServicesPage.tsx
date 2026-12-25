@@ -30,7 +30,7 @@ import {
   AppstoreOutlined,
   ToolOutlined,
   BranchesOutlined,
-  QuestionCircleOutlined,
+  QuestionCircleFilled,
   PlusOutlined,
   ApartmentOutlined,
   SettingOutlined,
@@ -256,7 +256,7 @@ function ServiceGuide({ resource }: { resource: Catalog }) {
         <Button
           size="small"
           type="link"
-          icon={<QuestionCircleOutlined />}
+          icon={<QuestionCircleFilled className={guide.actionIcon} aria-hidden="true" />}
           onClick={() => setOpen(true)}
         >
           {text(`${resource.area}.Guide`)}
@@ -558,7 +558,7 @@ export function ServicesPage() {
             <Button
               className={guide.manage}
               type="link"
-              icon={<SettingOutlined aria-hidden />}
+              icon={<SettingOutlined className={guide.actionIcon} aria-hidden />}
               aria-label={text('Serv1Kind.Manage')}
               onClick={() => open({ kinds: '1' })}
             >

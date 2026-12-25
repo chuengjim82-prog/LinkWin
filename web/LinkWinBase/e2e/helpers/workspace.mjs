@@ -102,6 +102,7 @@ function records() {
     {
       ...audit,
       id: 1,
+      appsId: 1,
       crudInfoId: null,
       menuCode: 'admin',
       menuName: '权限管理',
@@ -110,13 +111,14 @@ function records() {
       iconName: 'SettingOutlined',
       routePath: '',
       redirect: '',
-      openType: false,
+      openType: true,
       isHided: false,
       allowAny: false
     },
     {
       ...audit,
       id: 2,
+      appsId: 1,
       parentId: 1,
       crudInfoId: null,
       menuCode: 'users',
@@ -381,6 +383,11 @@ export async function noPageOverflow(page) {
       )
     )
     .toEqual([])
+}
+
+export async function assertDrawerFits(dialog) {
+  await expect(dialog.locator('.ant-drawer-header')).toBeInViewport({ ratio: 1 })
+  await expect(dialog.locator('.ant-drawer-footer')).toBeInViewport({ ratio: 1 })
 }
 
 export async function assertDialogFits(page, dialog) {

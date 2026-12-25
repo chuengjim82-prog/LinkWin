@@ -1,3 +1,4 @@
+import EditorDrawer from '@shared/components/EditorDrawer'
 import { featureTypes, resourceTypes } from './permissionTypes'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -5,11 +6,16 @@ import MultiLangText from '@shared/components/MultiLangText'
 import SearchBar from '@shared/components/SearchBar'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Button, Empty, Modal, Select, Space, Tooltip, message } from 'antd'
-import { InboxOutlined, PlusOutlined } from '@ant-design/icons'
+import { Button, Empty, Modal, Tabs, Tooltip, message } from 'antd'
+import {
+  InboxOutlined,
+  MinusSquareOutlined,
+  PlusOutlined,
+  PlusSquareOutlined
+} from '@ant-design/icons'
 import DataList, { ListActions, type ListColumn } from '@shared/components/DataList'
 import dayjs from 'dayjs'
-import { appLabel, type AppOption } from '@/components/appsUser'
+import type { AppsInfoDto } from '@/types/auth'
 import { appsInfoApi } from '@/api/entities'
 import { useAppsUserLabels } from './useAppsUserLabels'
 import IconGlyph from '@/components/icons/IconGlyph'
@@ -45,7 +51,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   mobileCard?: (row: E, actions: React.ReactNode) => React.ReactNode
   initialCreate?: F | undefined
 } & ResourcePageProps) {
-  const { ui, actionName, reference, base } = useLanguage()
+  const { ui, actionName, reference, langCode } = useLanguage()
   const can = useFunctionAccess()
   const pageText = reference.page(definition.path, true)
   const resource = pageText
@@ -60,8 +66,9 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     : definition
   const { refreshMenus, isCurrentSession } = useApp()
   const [searchKeyword, setSearchKeyword] = useState('')
-  const [draftAppsId, setDraftAppsId] = useState<number>()
-  const [apps, setApps] = useState<AppOption[]>([])
+  const [apps, setApps] = useState<Pick<AppsInfoDto, 'id' | 'names' | 'appsName' | 'appsCode'>[]>(
+    []
+  )
   const tableFields = resource.fields.filter((field) => field.table !== false)
   const tree = resource.tree
   if (tree)
@@ -157,6 +164,8 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   const setDeleteId = (id: number | null) =>
     setDeleteConfirmation(id === null ? null : { request, id })
   const keywordId = `${resource.path}-keyword`
+  const isMenu = resource.path === '/auth/apps-menus'
+  const drawerEditor = isMenu || resource.path === '/auth/users'
   const editFormId = `${resource.path}-edit-form`
 
   useEffect(() => {
@@ -262,13 +271,12 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     const blocked = interactionBlocked || Boolean(reason)
     const hasChildren = Boolean(treeModel?.children.get(Number(node.id))?.length)
     const deleteBlocked = blocked || hasChildren
-    const childAfterEdit = resource.path === '/auth/apps-menus'
     const addChild = can('create') &&
       resource.tree &&
       (resource.tree.canParent?.(node.record) ?? true) && (
         <Tooltip title={node.treeIssue ? ui('Message.FixTree') : ui('Button.AddChild')}>
           <Button
-            type={childAfterEdit ? 'text' : 'primary'}
+            type={isMenu ? 'text' : 'primary'}
             data-action="create"
             size="small"
             icon={<PlusOutlined />}
@@ -286,10 +294,10 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
           resource.path === '/auth/apps-infos' ? (
             <a href={'#/auth/apps-users?app=' + node.id}>{reference.text('AppsInfo.Authorize')}</a>
           ) : (
-            !childAfterEdit && addChild
+            !isMenu && addChild
           )
         }
-        afterEdit={childAfterEdit && addChild}
+        afterEdit={isMenu && addChild}
         editHint={reason ?? ui('Button.Edit')}
         deleteHint={
           deleteId === Number(node.id)
@@ -373,7 +381,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       else savedId = await api.create(resource.toCreate(values))
       if (!isCurrentSession()) return
       // 全局刷新与本页生命周期分开；刷新请求失败不改变已成功的保存结果。
-      if (resource.path === '/auth/apps-menus') refreshMenus()
+      if (isMenu) refreshMenus()
       if (!mountedRef.current) return
       if (resource.tree) pendingLocateRef.current = savedId
       message.success(ui('Message.Saved'))
@@ -405,7 +413,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     try {
       await api.remove(id)
       if (!isCurrentSession()) return
-      if (resource.path === '/auth/apps-menus') refreshMenus()
+      if (isMenu) refreshMenus()
       if (!mountedRef.current) return
       message.success(ui('Message.Deleted'))
       setReloadVersion((current) => current + 1)
@@ -420,6 +428,31 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     }
   }
 
+  const editorTitle = actionName(ui(editingId ? 'Button.Edit' : 'Button.Create'), resource.title)
+  const closeEditor = () => {
+    if (!submittingRef.current) setOpen(false)
+  }
+  const editForm = (
+    <ResourceEditForm
+      layout={
+        drawerEditor
+          ? 'drawer'
+          : resource.fields.some((field) => field.kind === 'multiLang')
+            ? 'vertical'
+            : 'horizontal'
+      }
+      key={formSession}
+      formId={editFormId}
+      resource={resource}
+      editingId={editingId}
+      initialValues={formValues}
+      treeModel={treeModel}
+      onSubmit={onSubmit}
+      active={open}
+      saving={saving}
+    />
+  )
+
   const createButton = can('create') && (
     <Button
       type="primary"
@@ -431,8 +464,64 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       {resource.tree ? ui('Button.AddRoot') : ui('Button.Create')}
     </Button>
   )
+  const locationNotice = locatedId !== null && searching && !view?.visible.has(locatedId) && (
+    <span role="status">
+      {ui('Message.NotVisible')}
+      <Button
+        type="link"
+        onClick={() => {
+          setSearchKeyword('')
+          setQuery({ page: 1, keyword: '', appsId: null })
+        }}
+      >
+        {ui('Button.ClearSearch')}
+      </Button>
+    </span>
+  )
+  function treeButton(expand: boolean) {
+    const label = ui(expand ? 'Button.ExpandAll' : 'Button.CollapseAll')
+    const Icon = expand ? PlusSquareOutlined : MinusSquareOutlined
+    return (
+      <Tooltip title={label}>
+        <Button
+          disabled={interactionBlocked}
+          aria-label={label}
+          icon={<Icon aria-hidden />}
+          onClick={() => {
+            const update = searching ? setSearchExpandedKeys : setExpandedKeys
+            update(expand ? (view?.expandable ?? []) : [])
+          }}
+        />
+      </Tooltip>
+    )
+  }
   return (
     <section className={styles.page ?? ''} aria-label={pageText?.manage ?? `${resource.title}管理`}>
+      {resource.queryApps && (
+        <Tabs
+          className={styles.appTabs ?? ''}
+          aria-label={ui('Form.App')}
+          activeKey={String(query.appsId ?? 'all')}
+          items={[
+            { key: 'all', label: ui('Form.AllApps') },
+            ...apps.map((app) => ({
+              key: String(app.id),
+              label:
+                app.names?.[langCode]?.trim() ||
+                app.appsName?.trim() ||
+                app.appsCode ||
+                String(app.id)
+            }))
+          ]}
+          onChange={(key) =>
+            setQuery((current) => ({
+              ...current,
+              page: 1,
+              appsId: key === 'all' ? null : Number(key)
+            }))
+          }
+        />
+      )}
       <DataList<TreeRow<E>>
         stickyHeader
         loading={loading}
@@ -445,70 +534,24 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
             queryRef={queryButtonRef}
             inputId={keywordId}
             onSearch={() => {
-              setQuery({ page: 1, keyword: searchKeyword, appsId: draftAppsId ?? null })
+              setQuery((current) => ({ ...current, page: 1, keyword: searchKeyword }))
               setReloadVersion((current) => current + 1)
             }}
             onReset={() => {
-              setDraftAppsId(undefined)
               setQuery({ page: 1, keyword: '', appsId: null })
               setReloadVersion((current) => current + 1)
             }}
-            actions={!resource.tree && createButton}
-          >
-            {resource.queryApps && (
-              <Select
-                allowClear
-                placeholder={ui('Form.AllApps')}
-                aria-label={ui('Form.App')}
-                value={draftAppsId}
-                options={apps.map((app) => ({ value: app.id, label: appLabel(app) }))}
-                onChange={(value) => {
-                  const appsId = typeof value === 'number' ? value : null
-                  setDraftAppsId(appsId ?? undefined)
-                  setQuery((current) =>
-                    current.appsId === appsId ? current : { ...current, page: 1, appsId }
-                  )
-                }}
-              />
-            )}
-          </SearchBar>
+            wrap={Boolean(tree)}
+            actions={
+              <>
+                {tree && treeButton(true)}
+                {tree && treeButton(false)}
+                {createButton}
+              </>
+            }
+          />
         }
-        toolbar={
-          resource.tree ? (
-            <Space wrap>
-              {locatedId !== null && searching && !view?.visible.has(locatedId) && (
-                <span role="status">
-                  {ui('Message.NotVisible')}
-                  <Button
-                    type="link"
-                    onClick={() => {
-                      setSearchKeyword('')
-                      setDraftAppsId(undefined)
-                      setQuery({ page: 1, keyword: '', appsId: null })
-                    }}
-                  >
-                    {ui('Button.ClearSearch')}
-                  </Button>
-                </span>
-              )}
-              <Button
-                disabled={interactionBlocked}
-                onClick={() =>
-                  (searching ? setSearchExpandedKeys : setExpandedKeys)(view?.expandable ?? [])
-                }
-              >
-                {ui('Button.ExpandAll')}
-              </Button>
-              <Button
-                disabled={interactionBlocked}
-                onClick={() => (searching ? setSearchExpandedKeys : setExpandedKeys)([])}
-              >
-                {ui('Button.CollapseAll')}
-              </Button>
-              {createButton}
-            </Space>
-          ) : undefined
-        }
+        toolbar={tree && locationNotice ? locationNotice : undefined}
         tableViewportRef={viewportRef}
         dataSource={rows}
         columns={columns}
@@ -564,49 +607,60 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         retry={() => setReloadVersion((current) => current + 1)}
       />
 
-      <Modal
-        open={open}
-        width={560}
-        centered
-        className={styles.editDialog ?? ''}
-        classNames={{ container: styles.dialogContainer ?? '', body: styles.dialogBody ?? '' }}
-        title={actionName(ui(editingId ? 'Button.Edit' : 'Button.Create'), resource.title)}
-        okText={ui('Button.Confirm')}
-        cancelText={ui('Button.Cancel')}
-        confirmLoading={saving}
-        footer={(buttons) => (
-          <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={saving}>
-            {buttons}
-          </ContinueAdding>
-        )}
-        onCancel={() => {
-          if (!submittingRef.current) setOpen(false)
-        }}
-        okButtonProps={{ disabled: interactionBlocked, htmlType: 'submit', form: editFormId }}
-        cancelButtonProps={{ disabled: saving }}
-        closable={!saving}
-        mask={{ closable: !saving }}
-        keyboard={!saving}
-        destroyOnHidden
-      >
-        <ResourceEditForm
-          layout={
-            resource.fields.some((field) => field.kind === 'multiLang') ||
-            (resource.path === '/auth/users' && base !== 'zh')
-              ? 'vertical'
-              : 'horizontal'
-          }
-          key={formSession}
-          formId={editFormId}
-          resource={resource}
-          editingId={editingId}
-          initialValues={formValues}
-          treeModel={treeModel}
-          onSubmit={onSubmit}
-          active={open}
-          saving={saving}
-        />
-      </Modal>
+      {drawerEditor ? (
+        open && (
+          <EditorDrawer
+            mobileDrawer
+            title={editorTitle}
+            onCancel={closeEditor}
+            saving={saving}
+            submit={
+              <Button
+                type="primary"
+                htmlType="submit"
+                form={editFormId}
+                loading={saving}
+                disabled={interactionBlocked}
+              >
+                {ui('Button.Save')}
+              </Button>
+            }
+            footerStart={
+              editingId === null && (
+                <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={saving} />
+              )
+            }
+          >
+            {editForm}
+          </EditorDrawer>
+        )
+      ) : (
+        <Modal
+          open={open}
+          width={560}
+          centered
+          className={styles.editDialog ?? ''}
+          classNames={{ container: styles.dialogContainer ?? '', body: styles.dialogBody ?? '' }}
+          title={editorTitle}
+          okText={ui('Button.Confirm')}
+          cancelText={ui('Button.Cancel')}
+          confirmLoading={saving}
+          footer={(buttons) => (
+            <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={saving}>
+              {buttons}
+            </ContinueAdding>
+          )}
+          onCancel={closeEditor}
+          okButtonProps={{ disabled: interactionBlocked, htmlType: 'submit', form: editFormId }}
+          cancelButtonProps={{ disabled: saving }}
+          closable={!saving}
+          mask={{ closable: !saving }}
+          keyboard={!saving}
+          destroyOnHidden
+        >
+          {editForm}
+        </Modal>
+      )}
     </section>
   )
 }

@@ -2,9 +2,16 @@ import type { Key, ReactNode } from 'react'
 import type { DataListLayoutProps } from '../DataListLayout'
 
 export type ListRow = { id: string | number }
+export type MobileFeedOptions = {
+  resetKey: Key
+  total: number
+  onRefresh: () => void
+  onLoadMore: () => void
+}
 export type ListColumn<T> = {
   key: string
   title: string
+  align?: 'left' | 'center' | 'right' | undefined
   width?: number | undefined
   render: (row: T) => ReactNode
   fixed?: 'right' | 'left'
@@ -21,10 +28,19 @@ export type ListProps<T extends ListRow> = Pick<
   'filters' | 'toolbar' | 'loading' | 'interactionBlocked' | 'focusReturnRef' | 'tableViewportRef'
 > & {
   dataSource: T[]
+  /** 手机端传入累计已加载的行，桌面仍按 page 分页。 */
+  mobileFeed?: MobileFeedOptions
   columns: ListColumn<T>[]
+  selectionColumn?: {
+    header: ReactNode
+    render: (row: T) => ReactNode
+    width: number
+  }
   actions?: ((row: T, mobile: boolean) => ReactNode) | undefined
   actionWidth?: number
+  fixedActionWidth?: boolean
   stickyHeader?: boolean
+  scrollListOnly?: boolean
   onSearch?: (keyword: string) => void
   onCreate?: () => void
   searchLabel?: string

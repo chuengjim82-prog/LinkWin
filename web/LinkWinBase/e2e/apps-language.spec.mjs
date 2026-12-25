@@ -48,11 +48,16 @@ for (const ar of [false, true]) {
           : 'Manage applications'
       const region = page.getByRole('region', { name, exact: true })
       await expect(region).toBeVisible({ timeout: 20000 })
+      if (menu)
+        await expect(region.getByRole('tab', { name: ar ? 'تجريبي' : 'Demo' })).toBeVisible()
       await expect(page.locator('html')).toHaveAttribute('dir', ar ? 'rtl' : 'ltr')
       await noPageOverflow(page)
       await region.getByRole('button', { name: edit, exact: true }).first().click()
       const dialog = page.getByRole('dialog').first()
-      await assertDialogFits(page, dialog)
+      if (menu) {
+        await expect(dialog.locator('.ant-drawer-header')).toBeInViewport({ ratio: 1 })
+        await expect(dialog.locator('.ant-drawer-footer')).toBeInViewport({ ratio: 1 })
+      } else await assertDialogFits(page, dialog)
       await expect(
         dialog.getByRole('textbox', {
           name: menu ? 'Custom menu code' : 'Custom code',

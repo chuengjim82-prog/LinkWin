@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 export function useTableViewport<T>(tableWidth: number, items: T[]) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const scrollbarRef = useRef<HTMLDivElement>(null)
+  const [bodyWidth, setBodyWidth] = useState(0)
   const [scrollWidth, setScrollWidth] = useState(tableWidth)
   const [isOverflowing, setIsOverflowing] = useState(false)
 
@@ -31,6 +32,7 @@ export function useTableViewport<T>(tableWidth: number, items: T[]) {
     const measure = () => {
       const overflow = Math.max(0, body.scrollWidth - body.clientWidth)
       // 纵向滚动条会占用表格宽度，两处最大 scrollLeft 必须保持相同。
+      setBodyWidth(body.clientWidth)
       setScrollWidth(scrollbar.clientWidth + overflow)
       setIsOverflowing(overflow > 1)
       viewport.style.setProperty(
@@ -57,5 +59,5 @@ export function useTableViewport<T>(tableWidth: number, items: T[]) {
     }
   }, [tableWidth, items])
 
-  return { viewportRef, scrollbarRef, scrollWidth, isOverflowing }
+  return { viewportRef, scrollbarRef, bodyWidth, scrollWidth, isOverflowing }
 }

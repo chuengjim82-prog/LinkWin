@@ -97,6 +97,10 @@
   font-size: inherit;
 }
 
+.switcher .actionIcon {
+  font-size: 16px;
+}
+
 .body {
   max-height: 70dvh;
   overflow-y: auto;

@@ -4,7 +4,7 @@ export type ItemValues = {
   begQty: number
   endQty: number
   price: number
-  currency: number
+  currency: string
   unit: string
   withTax: boolean
   taxRate: number

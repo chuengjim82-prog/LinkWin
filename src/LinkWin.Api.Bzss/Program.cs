@@ -5,6 +5,7 @@ using LinkWin.Api.Shared.Middlewares;
 using LinkWin.Api.Shared.Services;
 using LinkWin.Repository;
 using LinkWin.Repo.Base.Basc;
+using LinkWin.Repo.Base.Base;
 using LinkWin.Repo.Bzss.Base;
 using Microsoft.Data.SqlClient;
 using LinkWin.Service;
@@ -23,6 +24,7 @@ if (string.IsNullOrWhiteSpace(config["Db:Base"]))
     config["Db:Base"] = new SqlConnectionStringBuilder(config["Db:Bzss"]) { InitialCatalog = "LinkWinBase" }.ConnectionString;
 builder.Services.AddLinkWinDatabase(config, DbKeys.Base);
 builder.Services.AddScoped<ICodexRepository, CodexRepository>();
+builder.Services.AddScoped<ICurrencyRepository, CurrencyRepository>();
 builder.Services.AddLanguages<LinkWin.Service.Localization.LangTextService>(config, DbKeys.Bzss);
 
 builder.Services.AddHttpContextAccessor();

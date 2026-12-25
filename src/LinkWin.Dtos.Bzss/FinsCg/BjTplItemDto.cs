@@ -9,7 +9,7 @@ public class BjTplItemDto
     public int BegQty { get; set; }
     public int EndQty { get; set; }
     public decimal Price { get; set; }
-    public decimal Currency { get; set; }
+    public string Currency { get; set; } = "";
     public string Unit { get; set; } = "";
     public bool WithTax { get; set; }
     public decimal TaxRate { get; set; }

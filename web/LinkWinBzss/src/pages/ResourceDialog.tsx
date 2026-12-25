@@ -38,7 +38,11 @@ type Props = {
   feeItemOptions?: (
     id: unknown
   ) => { value: number; label: string; searchText: string; disabled?: boolean }[]
-  fieldGroup?: { names: string[]; render: (fields: ReactElement[]) => ReactElement }
+  fieldGroup?: {
+    names: string[]
+    before?: string
+    render: (fields: ReactElement[]) => ReactElement
+  }
   extraField?: { name: string; resetOn: string; render: (saving: boolean) => ReactElement }
   fixedValues?: FormValues
   defaults?: FormValues
@@ -231,6 +235,21 @@ export function ResourceDialog({
     '/base/consignee'
   ].includes(resource.path)
   const vertical = Boolean(page) || partner
+  function renderFields() {
+    if (!fieldGroup) return resource.fields.map(renderField)
+    const grouped = resource.fields.filter((field) => fieldGroup.names.includes(field.name))
+    const rest = resource.fields.filter((field) => !fieldGroup.names.includes(field.name))
+    const before = rest.findIndex((field) => field.name === fieldGroup.before)
+    const index = before < 0 ? rest.length : before
+    return (
+      <>
+        {rest.slice(0, index).map(renderField)}
+        {fieldGroup.render(grouped.map(renderField))}
+        {rest.slice(index).map(renderField)}
+      </>
+    )
+  }
+
   const form = (
     <Form<FormValues>
       ref={formRef}
@@ -261,20 +280,7 @@ export function ResourceDialog({
       }}
       onFinish={save}
     >
-      {fieldGroup ? (
-        <>
-          {resource.fields
-            .filter((field) => !fieldGroup.names.includes(field.name))
-            .map(renderField)}
-          {fieldGroup.render(
-            resource.fields
-              .filter((field) => fieldGroup.names.includes(field.name))
-              .map(renderField)
-          )}
-        </>
-      ) : (
-        resource.fields.map(renderField)
-      )}
+      {renderFields()}
       {extraField && (
         <Form.Item name={extraField.name} noStyle>
           {extraField.render(saving)}

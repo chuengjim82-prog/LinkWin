@@ -119,8 +119,24 @@ export const common = {
   'Form.EndDate': ['结束日期', 'End date', 'تاريخ الانتهاء'],
   'Form.Select': ['请选择', 'Select', 'اختر'],
   'Form.Settings': ['更多设置', 'More settings', 'إعدادات إضافية'],
+  'Form.ContactSettings': [
+    '更多设置（联系信息）',
+    'More settings (contact information)',
+    'إعدادات إضافية (معلومات الاتصال)'
+  ],
+  'Form.Expand': ['展开', 'Expand', 'توسيع'],
+  'Form.Collapse': ['收起', 'Collapse', 'طي'],
   'Form.Enter': ['请输入{name}', 'Enter {name}', 'أدخل {name}'],
   'Form.SelectNamed': ['请选择{name}', 'Select {name}', 'اختر {name}'],
+  'Table.Pull': ['下拉刷新', 'Pull to refresh', 'اسحب للأسفل للتحديث'],
+  'Table.Release': ['松开刷新', 'Release to refresh', 'اترك للتحديث'],
+  'Table.More': ['加载更多', 'Load more', 'تحميل المزيد'],
+  'Table.Loaded': [
+    '已加载 {count} / {total} 条',
+    'Loaded {count} of {total}',
+    'تم تحميل {count} من {total}'
+  ],
+  'Table.End': ['没有更多了', 'No more results', 'لا توجد نتائج أخرى'],
   'Table.Total': ['共 {count} 条', '{count} total', 'المجموع {count}'],
   'Table.Range': [
     '第 {start}–{end} 条 / 总共 {count} 条',

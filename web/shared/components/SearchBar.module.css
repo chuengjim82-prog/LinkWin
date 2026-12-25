@@ -29,6 +29,25 @@
   flex: none;
   white-space: nowrap;
 }
+.bar[data-wrap] {
+  flex-wrap: wrap;
+}
+.bar[data-wrap] > :global(.ant-select) {
+  width: clamp(112px, 26%, 200px);
+}
+.bar[data-wrap] .keyword {
+  /* 同行时由输入框吸收余量，换行后按钮组独占整行。 */
+  flex: 999 1 140px;
+}
+.bar[data-wrap] .actions {
+  flex: 1 0 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.bar[data-wrap] .actions > button {
+  flex: 1 0 0;
+  min-width: max-content;
+}
 .singleRow .keyword,
 .compact .keyword,
 .singleRow .actions > button,
@@ -56,6 +75,7 @@
   }
 }
 @container (max-width: 480px) {
+  .bar[data-wrap] .actions > button,
   .actions > button {
     padding-inline: 6px;
     gap: 4px;

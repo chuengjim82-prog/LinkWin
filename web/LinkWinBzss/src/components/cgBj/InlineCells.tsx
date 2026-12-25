@@ -12,6 +12,7 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { fieldText, type Field, type Row } from './fields'
 import { noSubscription, type InlineEdit } from './useInlineEdit'
 import styles from './InlineCells.module.css'
+import CurrencyInput from './CurrencyInput'
 
 type CellProps<T extends Row> = {
   row: T
@@ -57,6 +58,11 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
 
   function keyDown(event: KeyboardEvent) {
     if (!current || event.nativeEvent.isComposing || event.keyCode === 229) return
+    // 方向键选中候选项后，交给下拉框处理回车确认。
+    if (field.kind === 'currency' && event.key === 'Enter' && event.target instanceof HTMLElement) {
+      const active = event.target.getAttribute('aria-activedescendant')
+      if (active && document.getElementById(active)?.getAttribute('role') === 'option') return
+    }
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
@@ -82,6 +88,19 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
     tabIndex: current ? 0 : -1
   }
   function control() {
+    if (field.kind === 'currency' && current)
+      return (
+        <CurrencyInput
+          {...common}
+          autoOpen={via === 'click'}
+          value={value}
+          onChange={editor.change}
+          onSelect={(code) => {
+            editor.change(code)
+            editor.saveHere(true)
+          }}
+        />
+      )
     if (field.kind === 'switch')
       return (
         <Switch
@@ -262,6 +281,7 @@ export function inlineColumns<T extends Row>(
   const columns: ListColumn<T>[] = fields.map((field, index) => ({
     key: field.key,
     title: field.title,
+    align: field.align,
     width: field.width,
     render: (row) => (
       <Cell editor={editor} field={field} row={row} move={(back) => move(row, index, back)} />

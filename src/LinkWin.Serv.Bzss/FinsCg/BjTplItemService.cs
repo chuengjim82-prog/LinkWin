@@ -1,4 +1,5 @@
 using LinkWin.Repository;
+using LinkWin.Repo.Base.Base;
 using LinkWin.Ent.Bzss.FinsCg;
 using LinkWin.Repo.Bzss.FinsCg;
 using LinkWin.Repo.Bzss.Base;
@@ -9,7 +10,7 @@ using Mapster;
 namespace LinkWin.Serv.Bzss.FinsCg;
 
 public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepository templates,
-    IServ3NameRepository products) : IBjTplItemService
+    IServ3NameRepository products, ICurrencyRepository currencies) : IBjTplItemService
 {
     private readonly IBjTplItemRepository _repo = repo;
 
@@ -50,6 +51,8 @@ public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepos
         if (input.Any(x => x.CgBjTplId != input[0].CgBjTplId)
             || input.Select(x => x.FeeItemId).Distinct().Count() != input.Count)
             throw new BusinessException("请选择同一报价下不重复的费用项目");
+        var codes = await BjCurrency.ResolveAsync(currencies, input.Select(x => x.Currency));
+        foreach (var line in input) line.Currency = codes[BjCurrency.Key(line.Currency)];
         var saved = await _repo.InsertBatchAsync(input.Adapt<List<BjTplItem>>());
         return saved.Adapt<List<BjTplItemDto>>();
     }
@@ -58,6 +61,13 @@ public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepos
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.CgBjTplId != e.CgBjTplId) throw new BusinessException("不能更换明细所属的报价模板");
+        if (dto.Currency != e.Currency)
+        {
+            var codes = await BjCurrency.ResolveAsync(currencies, [dto.Currency]);
+            dto.Currency = codes[BjCurrency.Key(dto.Currency)];
+            if (dto.Currency.Length == 0 && !string.IsNullOrEmpty(e.Currency))
+                throw new BusinessException("请选择币种");
+        }
         var before = AuditChanges.CaptureBefore(e);
         var changedFee = dto.FeeItemId != e.FeeItemId;
         dto.Adapt(e);

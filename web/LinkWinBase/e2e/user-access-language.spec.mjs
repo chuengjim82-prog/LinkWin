@@ -3,6 +3,7 @@ import {
   installWorkspace,
   loginWorkspace,
   noPageOverflow,
+  assertDrawerFits,
   assertDialogFits
 } from './helpers/workspace.mjs'
 
@@ -86,7 +87,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
     await noPageOverflow(page)
     await users.getByRole('button', { name: ['新增', 'Add', 'إضافة'][index], exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await assertDialogFits(page, dialog)
+    await assertDrawerFits(dialog)
     await expect(dialog.getByRole('textbox', { name: 'Custom login', exact: true })).toBeVisible()
     await expect(
       dialog.getByRole('combobox', {

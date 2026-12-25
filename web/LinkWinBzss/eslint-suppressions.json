@@ -102,7 +102,7 @@
       "count": 2
     },
     "@typescript-eslint/no-misused-promises": {
-      "count": 6
+      "count": 5
     },
     "@typescript-eslint/no-unsafe-argument": {
       "count": 4

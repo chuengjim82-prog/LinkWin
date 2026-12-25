@@ -1,4 +1,6 @@
 import BjFeeFields from '@/components/BjFeeFields'
+import CurrencyInput from '@/components/cgBj/CurrencyInput'
+import { resolveCurrency } from '@/components/cgBj/currencyCodes'
 import BjFeePicker from '@/components/BjFeePicker'
 import type { FeeScope } from '@/components/useQuoteFees'
 import type { ItemValues } from '@/types/bjItems'
@@ -16,16 +18,16 @@ const emptyItem = {
   begQty: 0,
   endQty: 0,
   price: 0,
-  currency: 0,
+  currency: '',
   withTax: false,
   taxRate: 0,
   remark: ''
 }
 
-function BjItemFields({ current, ...scope }: FeeScope & { current: number }) {
+function BjItemFields({ row, ...scope }: FeeScope & { row: ItemValues }) {
   return (
     <>
-      <BjFeeFields {...scope} current={current} />
+      <BjFeeFields {...scope} current={row.feeItemId} />
       <Form.Item className={editor.toggle} label="代缴" name="isPayOn" valuePropName="checked">
         <Switch checkedChildren="是" unCheckedChildren="否" />
       </Form.Item>
@@ -46,8 +48,21 @@ function BjItemFields({ current, ...scope }: FeeScope & { current: number }) {
       <Form.Item label="单价" name="price" rules={[{ required: true, message: '请填写单价' }]}>
         <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
       </Form.Item>
-      <Form.Item label="币种" name="currency" rules={[{ required: true, message: '请填写币种' }]}>
-        <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
+      <Form.Item
+        label="币种"
+        name="currency"
+        validateTrigger="onBlur"
+        rules={[
+          {
+            required: !!row.currency,
+            validator: async (_, value?: string) => {
+              if (value?.trim()) await resolveCurrency(value)
+              else if (row.currency) throw new Error('请选择币种')
+            }
+          }
+        ]}
+      >
+        <CurrencyInput />
       </Form.Item>
       <Form.Item label="税率" name="taxRate" rules={[{ required: true, message: '请填写税率' }]}>
         <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
@@ -130,7 +145,12 @@ export function BjItemSheet({
         initialValues={row}
         disabled={saving}
         scrollToFirstError={{ focus: true, block: 'center' }}
-        onFinish={(values) => void onFinish([values], keepAdding)}
+        onFinish={(values) =>
+          void onFinish(
+            [{ ...values, currency: values.currency?.trim().toUpperCase() || '' }],
+            keepAdding
+          )
+        }
       >
         {optionsNotice}
         <div className={view.source}>
@@ -138,7 +158,7 @@ export function BjItemSheet({
           <strong>{name}</strong>
         </div>
         <h2 className={view.group}>服务与费用</h2>
-        <BjItemFields {...options} current={row.feeItemId} />
+        <BjItemFields {...options} row={row} />
       </Form>
     </EditorDrawer>
   )

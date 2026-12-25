@@ -73,6 +73,21 @@
   scrollbar-width: thin;
 }
 
+.container[data-scroll-list-only],
+.container[data-scroll-list-only] .tablePanel,
+.container[data-scroll-list-only] .tableContents,
+.container[data-scroll-list-only] .tableViewport {
+  min-height: 0;
+}
+.container[data-scroll-list-only] .tableViewport {
+  flex: 1 1 0;
+  overscroll-behavior-y: none;
+  overflow-anchor: none;
+}
+.container[data-scroll-list-only] .tablePanel {
+  border-radius: 0;
+}
+
 .tableViewport::-webkit-scrollbar {
   width: 8px;
   height: 0;

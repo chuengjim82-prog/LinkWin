@@ -106,12 +106,7 @@ export const userResource = {
     ),
     userFields.form('avatar', '头像', { kind: 'string', table: true }, (row) => row.avatar),
     userFields.form('phone', '电话', { kind: 'string', table: true }, (row) => row.phone),
-    userFields.form(
-      'email',
-      '邮箱',
-      { kind: 'string', required: true, table: true },
-      (row) => row.email
-    ),
+    userFields.form('email', '邮箱', { kind: 'string', table: true }, (row) => row.email),
     userFields.form(
       'language',
       '默认语言',
@@ -581,12 +576,6 @@ export const appsMenuResource = {
       '重定向',
       { kind: 'string', table: true },
       (row) => row.redirect
-    ),
-    appsMenuFields.form(
-      'openType',
-      '打开方式',
-      { kind: 'bool', table: true, nullable: true },
-      (row) => row.openType
     ),
     appsMenuFields.form(
       'sortIndex',

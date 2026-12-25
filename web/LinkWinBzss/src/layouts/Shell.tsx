@@ -5,6 +5,7 @@ import { lazy, Suspense } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ConfigProvider, Drawer, Layout, Menu, message } from 'antd'
+import IconGlyph from '@shared/components/icons/IconGlyph'
 import MenuTools from '@shared/components/MenuTools'
 import useSidebar, { type SidebarNode } from '@shared/layouts/useSidebar'
 import {
@@ -12,19 +13,15 @@ import {
   AppstoreOutlined,
   BankOutlined,
   CompassOutlined,
-  ContainerOutlined,
   DollarOutlined,
   EnvironmentOutlined,
   FileDoneOutlined,
   FileTextOutlined,
-  HomeOutlined,
   IdcardOutlined,
   GlobalOutlined,
   PaperClipOutlined,
   PayCircleOutlined,
-  CheckCircleOutlined,
   SafetyCertificateOutlined,
-  SettingOutlined,
   ShopOutlined,
   TagsOutlined,
   TeamOutlined
@@ -90,31 +87,6 @@ const menuIcons: Record<string, ReactNode> = {
   suppliers: <ShopOutlined />
 }
 
-// 一级目录没有路由，图标名来自菜单记录。Briefcase 是管理后台沿用的旧名称。
-const iconsByName: Record<string, ReactNode> = {
-  HomeOutlined: <HomeOutlined />,
-  AccountBookOutlined: <AccountBookOutlined />,
-  AppstoreOutlined: <AppstoreOutlined />,
-  BankOutlined: <BankOutlined />,
-  Briefcase: <ContainerOutlined />,
-  CompassOutlined: <CompassOutlined />,
-  ContainerOutlined: <ContainerOutlined />,
-  DollarOutlined: <DollarOutlined />,
-  GlobalOutlined: <GlobalOutlined />,
-  PaperClipOutlined: <PaperClipOutlined />,
-  PayCircleOutlined: <PayCircleOutlined />,
-  CheckCircleOutlined: <CheckCircleOutlined />,
-  EnvironmentOutlined: <EnvironmentOutlined />,
-  FileDoneOutlined: <FileDoneOutlined />,
-  FileTextOutlined: <FileTextOutlined />,
-  IdcardOutlined: <IdcardOutlined />,
-  SafetyCertificateOutlined: <SafetyCertificateOutlined />,
-  SettingOutlined: <SettingOutlined />,
-  ShopOutlined: <ShopOutlined />,
-  TagsOutlined: <TagsOutlined />,
-  TeamOutlined: <TeamOutlined />
-}
-
 function isSidebarNode(value: unknown): value is SidebarNode {
   return (
     !!value &&
@@ -137,8 +109,7 @@ function isSidebarNode(value: unknown): value is SidebarNode {
 }
 
 function iconFor(node: SidebarNode) {
-  const named = node.menuIcon ? iconsByName[node.menuIcon] : undefined
-  if (named) return named
+  if (node.menuIcon) return <IconGlyph name={node.menuIcon} decorative />
   const key = node.menuUrl.replace(/^\//, '')
   return menuIcons[key] ?? <AppstoreOutlined />
 }

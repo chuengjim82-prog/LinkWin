@@ -1,14 +1,38 @@
 import useLanguage from '@shared/i18n/useLanguage'
-import { useState, useEffect, useRef } from 'react'
+import dayjs from 'dayjs'
+import { useLayoutEffect, useState, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, Checkbox, Modal, Select, Input, message } from 'antd'
+import { Button, Checkbox, Dropdown, Empty, Modal, Input, Tabs, Tooltip, message } from 'antd'
+import GrantDrawer from './GrantDrawer'
+import { PlusOutlined, DeleteOutlined, EditOutlined, QuestionOutlined } from '@ant-design/icons'
+import useMediaQuery from '@shared/components/useMediaQuery'
 import { usePageTitle } from '@/branding'
 import DataList from '@shared/components/DataList'
-import { managedApps, members, setGrant } from '@/api/access'
-import type { Member, ManagedApp } from '@/types/access'
+import useLocalPages from '@shared/components/DataList/useLocalPages'
+import SearchBar from '@shared/components/SearchBar'
+import { setGrant, setGrants } from '@/api/access'
+import type { Member, ManagedApp, GrantInput } from '@/types/access'
+import useAppMembers, { type AppMember } from './useAppMembers'
 import { columns } from './DesktopTable'
 import { card } from './MobileCards'
+import crudStyles from '../Crud/Crud.module.css'
 import styles from './index.module.css'
+
+type GrantDraft = GrantInput & { member?: Member; app: ManagedApp }
+
+function grantKey(row: AppMember) {
+  return row.app.id + '-' + row.id
+}
+
+function groupRevocations(rows: AppMember[]) {
+  const groups = new Map<number, AppMember[]>()
+  for (const row of rows) {
+    const group = groups.get(row.app.id)
+    if (group) group.push(row)
+    else groups.set(row.app.id, [row])
+  }
+  return groups
+}
 
 export default function AppAccessPage() {
   const {
@@ -16,178 +40,415 @@ export default function AppAccessPage() {
     reference: { text }
   } = useLanguage()
   usePageTitle(text('AppsUser.Title'))
+  const touch = useMediaQuery('(hover: none)')
+  const mobile = useMediaQuery('(max-width: 767px)')
   const [params] = useSearchParams()
-  const [id, setId] = useState(Number(params.get('app')))
-  const [rows, setRows] = useState<Member[]>([])
-  const [apps, setApps] = useState<ManagedApp[]>([])
-  const [loaded, setLoaded] = useState<number>()
+  const [id, setId] = useState(Number(params.get('app')) || 0)
+  const all = id === 0
   const [version, setVersion] = useState(0)
-  const [failed, setFailed] = useState(false)
+  const { apps, rows, ready, failed } = useAppMembers(id, version)
+  const active = all ? undefined : (apps.find((a) => a.id === id) ?? apps[0])
+  const multi = all && apps.length > 1
   const [keyword, setKeyword] = useState('')
-  const [page, setPage] = useState(1)
-  const [size, setSize] = useState(20)
-  const [edit, setEdit] = useState<Member>()
+  const [edit, setEdit] = useState<GrantDraft>()
+  const [picked, setPicked] = useState<number[]>([])
+  const [selected, setSelected] = useState<string[]>([])
+  const [revoke, setRevoke] = useState<AppMember[]>([])
   const [saving, setSaving] = useState(false)
   const pending = useRef(false)
-  const app = apps.find((a) => a.id === id) ?? apps[0]
-  useEffect(() => {
-    const req = new AbortController()
-    managedApps(req.signal)
-      .then(async (list) => {
-        const selected = list.find((a) => a.id === id) ?? list[0]
-        if (!selected) throw Error()
-        const data = await members(selected.id, req.signal)
-        if (req.signal.aborted) return
-        setApps(list)
-        setRows(data)
-        setLoaded(selected.id)
-        setFailed(false)
-      })
-      .catch(() => {
-        if (!req.signal.aborted) setFailed(true)
-      })
-    return () => req.abort()
-  }, [id, version])
-  function reload() {
-    setFailed(false)
-    setLoaded(undefined)
+  const app = edit?.app
+  const groups = groupRevocations(revoke)
+  function add(target: ManagedApp) {
+    setPicked([])
+    setEdit({
+      app: target,
+      granted: true,
+      isAdmin: false,
+      begDate: dayjs().format('YYYY-MM-DD'),
+      endDate: '9999-12-31'
+    })
+  }
+  const filtered = rows.filter(
+    (r) =>
+      r.granted && (r.userName + ' ' + r.nickName).toLowerCase().includes(keyword.toLowerCase())
+  )
+  const viewport = useRef<HTMLDivElement>(null)
+  const { page, visible, reload, resetPages } = useLocalPages(ready ? filtered : [], false, () => {
+    setSelected([])
     setVersion((v) => v + 1)
+  })
+  const currentPage = page.current
+  useLayoutEffect(() => {
+    if (mobile && viewport.current) viewport.current.scrollTop = 0
+  }, [mobile, currentPage, keyword, id])
+  function closeEditor() {
+    if (!saving) setEdit(undefined)
   }
   async function save() {
-    if (!edit || !app || pending.current) return
-    if (edit.granted && edit.begDate && edit.endDate && edit.endDate < edit.begDate) {
+    if (pending.current || (!edit && !revoke.length)) return
+    if (edit?.granted && edit.begDate && edit.endDate && edit.endDate < edit.begDate) {
       message.warning(text('AppsUser.InvalidDates'))
       return
     }
     pending.current = true
     setSaving(true)
     try {
-      await setGrant(app.id, edit.id, {
-        granted: edit.granted,
-        isAdmin: edit.granted && edit.isAdmin,
-        begDate: edit.begDate,
-        endDate: edit.endDate
-      })
+      if (edit?.granted) {
+        const input = {
+          granted: true,
+          isAdmin: edit.isAdmin,
+          begDate: edit.begDate,
+          endDate: edit.endDate
+        }
+        if (edit.member) await setGrant(edit.app.id, edit.member.id, input)
+        else await setGrants(edit.app.id, picked, input)
+      } else {
+        const input = {
+          granted: false,
+          isAdmin: false,
+          begDate: null,
+          endDate: null
+        }
+        if (edit?.member) await setGrants(edit.app.id, [edit.member.id], input)
+        for (const [appId, accounts] of groups) {
+          await setGrants(
+            appId,
+            accounts.map((row) => row.id),
+            input
+          )
+        }
+      }
       setEdit(undefined)
+      setRevoke([])
       reload()
       message.success(text('AppsUser.Saved'))
     } catch {
-      /* 请求层统一提示 */
+      if (groups.size > 1) {
+        setRevoke([])
+        reload()
+        message.warning(text('AppsUser.Recheck'))
+      }
     } finally {
       pending.current = false
       setSaving(false)
     }
   }
-  const filtered = rows.filter((r) =>
-    (r.userName + ' ' + r.nickName).toLowerCase().includes(keyword.toLowerCase())
+  const candidates = rows.filter((r) => r.app.id === app?.id && !r.granted && r.editable)
+  const editable = visible.filter((row) => row.editable).map(grantKey)
+  const checked = editable.filter((uid) => selected.includes(uid)).length
+  function toggle(ids: string[], on: boolean) {
+    setSelected((prev) =>
+      on ? [...new Set([...prev, ...ids])] : prev.filter((uid) => !ids.includes(uid))
+    )
+  }
+  function selectRow(row: AppMember) {
+    return (
+      <Checkbox
+        aria-label={multi ? row.app.name + ' · ' + row.userName : row.userName}
+        checked={selected.includes(grantKey(row))}
+        disabled={!row.editable || !ready}
+        onChange={(e) => toggle([grantKey(row)], e.target.checked)}
+      />
+    )
+  }
+  const selectLabel = text('AppsUser.SelectPage')
+  const selectPage = (
+    <Checkbox
+      aria-label={selectLabel}
+      title={selectLabel}
+      disabled={!editable.length}
+      checked={checked > 0 && checked === editable.length}
+      indeterminate={checked > 0 && checked < editable.length}
+      onChange={(e) => toggle(editable, e.target.checked)}
+    >
+      {mobile ? selectLabel : null}
+    </Checkbox>
   )
-  const ready = !!app && loaded === app.id && !failed
+  const noUsers = text(
+    (app ? rows.some((row) => row.app.id === app.id) : rows.length)
+      ? 'AppsUser.AllGranted'
+      : 'AppsUser.NoUsers'
+  )
   return (
-    <section className={styles.page} aria-label={text('AppsUser.Manage')}>
-      <div className={styles.header}>
-        <strong>{text('AppsUser.Title')}</strong>
-        <Select<number>
+    <section
+      className={styles.page}
+      data-full-bleed={mobile || undefined}
+      aria-label={text('AppsUser.Manage')}
+    >
+      {apps.length > 0 && (
+        <Tabs
+          className={crudStyles.appTabs ?? ''}
           aria-label={text('AppsUser.Application')}
-          value={app?.id ?? null}
-          options={apps.map((a) => ({ value: a.id, label: a.name }))}
-          onChange={(next) => {
-            setLoaded(undefined)
-            setId(next)
-            setPage(1)
-            setFailed(false)
+          activeKey={String(active?.id ?? 0)}
+          tabBarExtraContent={
+            <Tooltip
+              title={text('AppsUser.Policy')}
+              trigger={touch ? 'click' : ['hover', 'focus']}
+              placement="bottom"
+            >
+              <Button
+                type="text"
+                shape="circle"
+                className={styles.policyButton ?? ''}
+                aria-label={text('AppsUser.PolicyLabel')}
+                icon={<QuestionOutlined className={styles.policy} aria-hidden />}
+              />
+            </Tooltip>
+          }
+          items={[
+            { key: '0', label: text('AppsUser.AllApps') },
+            ...apps.map((a) => ({ key: String(a.id), label: a.name }))
+          ]}
+          onChange={(key) => {
+            setSelected([])
+            setId(Number(key))
+            resetPages()
           }}
         />
-        <span>{text('AppsUser.Policy')}</span>
-      </div>
-      <DataList<Member>
-        columns={columns(text)}
-        cardContent={(row, actions) => card(row, actions, text)}
-        dataSource={ready ? filtered.slice((page - 1) * size, page * size) : []}
+      )}
+      <DataList<{ id: string; row: AppMember }>
+        filters={
+          <div className={styles.tools}>
+            <SearchBar
+              compact
+              label={text('AppsUser.Search')}
+              loading={!failed && !ready}
+              onSearch={(k) => {
+                setSelected([])
+                resetPages()
+                setKeyword(k)
+              }}
+            />
+            <div className={styles.buttons}>
+              {mobile && selectPage}
+              <Button
+                danger
+                disabled={!ready || !selected.length}
+                onClick={() =>
+                  setRevoke(
+                    rows.filter((r) => r.granted && r.editable && selected.includes(grantKey(r)))
+                  )
+                }
+              >
+                {text('AppsUser.Batch')}
+                {selected.length ? ' (' + selected.length + ')' : ''}
+              </Button>
+              {multi ? (
+                <Dropdown
+                  trigger={['click']}
+                  disabled={!ready}
+                  menu={{
+                    items: apps.map((a) => ({ key: a.id, label: a.name, onClick: () => add(a) }))
+                  }}
+                >
+                  <Button type="primary" icon={<PlusOutlined />} disabled={!ready}>
+                    {text('AppsUser.Add')}
+                  </Button>
+                </Dropdown>
+              ) : (
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  disabled={!ready}
+                  onClick={() => {
+                    const target = active ?? apps[0]
+                    if (target) add(target)
+                  }}
+                >
+                  {text('AppsUser.Add')}
+                </Button>
+              )}
+            </div>
+          </div>
+        }
+        selectionColumn={{
+          header: selectPage,
+          render: ({ row }) => selectRow(row),
+          width: 48
+        }}
+        columns={[
+          { key: 'id', title: 'ID', width: 68, render: ({ row }) => row.id },
+          ...columns(text).map((col) => ({
+            ...col,
+            render: ({ row }: { row: AppMember }) => col.render(row)
+          }))
+        ]}
+        cardContent={({ row }, actions) =>
+          card(row, selectRow(row), actions, text, all ? row.app.name : undefined)
+        }
+        empty={
+          !keyword ? (
+            <Empty description={rows.length ? text('AppsUser.Empty') : noUsers} />
+          ) : undefined
+        }
+        dataSource={visible.map((row) => ({ id: grantKey(row), row }))}
         loading={!failed && !ready}
         error={failed ? text('AppsUser.LoadFailed') : ''}
         retry={reload}
-        onSearch={(k) => {
-          setPage(1)
-          setKeyword(k)
-        }}
-        searchLabel={text('AppsUser.Search')}
-        actions={(row) => (
-          <Button
-            size="small"
-            disabled={!row.editable || !ready}
-            onClick={() =>
-              setEdit({
-                ...row,
-                begDate: row.begDate?.slice(0, 10) || null,
-                endDate: row.endDate?.slice(0, 10) || null,
-                granted: true
-              })
-            }
-          >
-            {text(row.granted ? 'AppsUser.Edit' : 'AppsUser.Grant')}
-          </Button>
+        actionWidth={96}
+        actions={({ row }) => (
+          <>
+            <Tooltip title={text('AppsUser.Edit')}>
+              <Button
+                type="text"
+                size="small"
+                icon={<EditOutlined />}
+                className={styles.editAction ?? ''}
+                aria-label={text('AppsUser.Edit')}
+                disabled={!row.editable || !ready}
+                onClick={() =>
+                  setEdit({
+                    app: row.app,
+                    member: row,
+                    isAdmin: row.isAdmin,
+                    begDate: row.begDate?.slice(0, 10) || null,
+                    endDate: row.endDate?.slice(0, 10) || null,
+                    granted: true
+                  })
+                }
+              />
+            </Tooltip>
+            <Tooltip title={text('AppsUser.Remove')}>
+              <Button
+                type="text"
+                danger
+                size="small"
+                icon={<DeleteOutlined />}
+                aria-label={text('AppsUser.Remove')}
+                disabled={!row.editable || !ready}
+                onClick={() => setRevoke([row])}
+              />
+            </Tooltip>
+          </>
         )}
-        page={{
-          current: page,
-          size,
-          total: filtered.length,
-          onChange: (p, s) => {
-            setPage(p)
-            setSize(s)
-          }
-        }}
+        page={page}
+        tableViewportRef={viewport}
       />
-      {edit && (
+      {revoke.length > 0 && (
         <Modal
           centered
           open
-          title={app?.name + ' · ' + edit.userName}
-          okText={ui('Button.Confirm')}
-          cancelText={ui('Button.Cancel')}
+          title={text('AppsUser.Remove')}
+          okText={text('AppsUser.Remove')}
+          okButtonProps={{ danger: true }}
           confirmLoading={saving}
+          cancelText={ui('Button.Cancel')}
           onCancel={() => {
-            if (!saving) setEdit(undefined)
+            if (!saving) setRevoke([])
           }}
           onOk={() => void save()}
         >
-          <div className={styles.fields}>
-            <Checkbox
-              checked={edit.granted}
-              onChange={(e) => setEdit({ ...edit, granted: e.target.checked })}
-            >
-              {text('AppsUser.Allow')}
-            </Checkbox>
-            {app?.canDelegate && (
-              <Checkbox
-                disabled={!edit.granted}
-                checked={edit.isAdmin}
-                onChange={(e) => setEdit({ ...edit, isAdmin: e.target.checked })}
-              >
-                {text('AppsUser.Admin')}
-              </Checkbox>
-            )}
-            <label>
-              {ui('Form.StartDate')}
-              <Input
-                disabled={!edit.granted}
-                type="date"
-                value={edit.begDate ?? ''}
-                onChange={(e) => setEdit({ ...edit, begDate: e.target.value || null })}
-              />
-            </label>
-            <label>
-              {ui('Form.EndDate')}
-              <Input
-                disabled={!edit.granted}
-                type="date"
-                value={edit.endDate ?? ''}
-                onChange={(e) => setEdit({ ...edit, endDate: e.target.value || null })}
-              />
-            </label>
-            {!edit.granted && <strong>{text('AppsUser.Revoke')}</strong>}
-          </div>
+          <p>
+            {groups.size > 1
+              ? text('AppsUser.ConfirmMultiple')
+              : text('AppsUser.ConfirmRemove', { app: revoke[0]?.app.name ?? '' })}
+          </p>
+          <ul className={styles.accounts}>
+            {revoke.map((row) => (
+              <li key={grantKey(row)}>
+                {groups.size > 1 && row.app.name + ' · '}
+                {row.userName} · {row.nickName}
+              </li>
+            ))}
+          </ul>
         </Modal>
       )}
+      {edit && !edit.member && app && (
+        <GrantDrawer
+          app={app}
+          candidates={candidates}
+          empty={noUsers}
+          value={edit}
+          onChange={(input) => setEdit({ ...input, app })}
+          picked={picked}
+          onPick={setPicked}
+          saving={saving}
+          onCancel={closeEditor}
+          onConfirm={() => void save()}
+        />
+      )}
+      {edit?.member && (
+        <EditGrantModal
+          edit={edit}
+          userName={edit.member.userName}
+          setEdit={setEdit}
+          saving={saving}
+          closeEditor={closeEditor}
+          onConfirm={() => void save()}
+        />
+      )}
     </section>
+  )
+}
+
+function EditGrantModal({
+  edit,
+  userName,
+  setEdit,
+  saving,
+  closeEditor,
+  onConfirm
+}: {
+  edit: GrantDraft
+  userName: string
+  setEdit: (value: GrantDraft) => void
+  saving: boolean
+  closeEditor: () => void
+  onConfirm: () => void
+}) {
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
+  return (
+    <Modal
+      centered
+      open
+      title={edit.app.name + ' · ' + userName}
+      okButtonProps={{ danger: !edit.granted }}
+      okText={ui('Button.Confirm')}
+      cancelText={ui('Button.Cancel')}
+      confirmLoading={saving}
+      onCancel={closeEditor}
+      onOk={onConfirm}
+    >
+      <div className={styles.fields}>
+        <Checkbox
+          checked={edit.granted}
+          onChange={(e) => setEdit({ ...edit, granted: e.target.checked })}
+        >
+          {text('AppsUser.Allow')}
+        </Checkbox>
+
+        {edit.app.canDelegate && (
+          <Checkbox
+            disabled={!edit.granted}
+            checked={edit.isAdmin}
+            onChange={(e) => setEdit({ ...edit, isAdmin: e.target.checked })}
+          >
+            {text('AppsUser.Admin')}
+          </Checkbox>
+        )}
+        <label>
+          {ui('Form.StartDate')}
+          <Input
+            disabled={!edit.granted}
+            type="date"
+            value={edit.begDate ?? ''}
+            onChange={(e) => setEdit({ ...edit, begDate: e.target.value || null })}
+          />
+        </label>
+        <label>
+          {ui('Form.EndDate')}
+          <Input
+            disabled={!edit.granted}
+            type="date"
+            value={edit.endDate ?? ''}
+            onChange={(e) => setEdit({ ...edit, endDate: e.target.value || null })}
+          />
+        </label>
+        {!edit.granted && <strong>{text('AppsUser.Revoke')}</strong>}
+      </div>
+    </Modal>
   )
 }

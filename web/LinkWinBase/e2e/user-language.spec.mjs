@@ -30,7 +30,7 @@ test('默认语言显示本名，编辑时只提交语言 ID，跟随系统提�
         data = user
         if (req.method() === 'PUT') {
           const body = req.postDataJSON()
-          writes.push(body.language)
+          writes.push(body)
           user.language = body.language
           user.languageName = options.find((o) => o.language === body.language)?.langName ?? null
           data = null
@@ -40,23 +40,26 @@ test('默认语言显示本名，编辑时只提交语言 ID，跟随系统提�
     }
   )
   await page.goto('/#/auth/users')
-  const users = page.getByRole('region', { name: '用户管理' })
-  await expect(users.getByText('English', { exact: true })).toBeVisible({ timeout: 20000 })
+  const users = page.getByRole('region', { name: 'Manage users' })
+  await expect(users).toBeVisible({ timeout: 20000 })
+  const desktop = page.viewportSize().width >= 768
+  if (desktop) await expect(users.getByText('English', { exact: true })).toBeVisible()
   for (const [label, expected] of [
     ['العربية', 11],
-    ['跟随系统默认语言', null]
+    ['Use the system default language', null]
   ]) {
     await users.getByRole('button', { name: 'Edit', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('combobox', { name: '默认语言' }).click()
+    await expect(dialog.getByText(expected ? 'English' : 'العربية', { exact: true })).toBeVisible()
+    await dialog.getByRole('combobox', { name: 'Default language' }).click()
     await page.locator('.ant-select-item-option-content').filter({ hasText: label }).click()
-    await dialog.locator('.ant-modal-footer .ant-btn-primary').click()
+    await dialog.locator('.ant-drawer-footer .ant-btn-primary').click()
     await expect(dialog).toBeHidden()
-    await expect.poll(() => writes.at(-1)).toBe(expected)
-    await expect(
-      page
-        .getByRole('region', { name: '用户管理' })
-        .getByText(expected ? label : '跟随系统', { exact: true })
-    ).toBeVisible()
+    expect(writes.at(-1).language).toBe(expected)
+    expect(writes.at(-1)).not.toHaveProperty('password')
+    if (desktop)
+      await expect(
+        users.getByText(expected ? label : 'System default', { exact: true })
+      ).toBeVisible()
   }
 })

@@ -5,6 +5,44 @@
   min-height: min-content;
   min-width: 0;
 }
+.appTabs {
+  flex: none;
+  min-width: 0;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-divider);
+}
+.appTabs > :global(.ant-tabs-nav) {
+  margin: 0;
+  padding: 6px 12px 0;
+}
+.appTabs > :global(.ant-tabs-nav)::before {
+  border: 0;
+}
+.appTabs :global(.ant-tabs-tab) {
+  padding: 0 3px;
+  height: 40px;
+  font-size: 15px;
+  color: var(--app-text-secondary);
+}
+.appTabs :global(.ant-tabs-tab + .ant-tabs-tab) {
+  margin-inline-start: 20px;
+}
+.appTabs :global(.ant-tabs-tab-active .ant-tabs-tab-btn) {
+  font-weight: 600;
+  text-shadow: none;
+}
+.appTabs :global(.ant-tabs-nav .ant-tabs-ink-bar) {
+  height: 3px;
+  border-radius: 3px;
+}
+@media (max-width: 480px) {
+  .appTabs :global(.ant-tabs-tab) {
+    font-size: 14px;
+  }
+  .appTabs :global(.ant-tabs-tab + .ant-tabs-tab) {
+    margin-inline-start: 10px;
+  }
+}
 .formPair {
   display: flex;
   align-items: flex-start;
@@ -221,6 +259,21 @@
   padding: 4px 8px 0 0;
   margin-right: -8px;
   scrollbar-width: thin;
+}
+.drawerForm > :global(.ant-form-item) > :global(.ant-form-item-row) {
+  display: grid;
+  grid-template-columns: min(36%, 140px) minmax(0, 1fr);
+  align-items: start;
+}
+.drawerForm > :global(.ant-form-item) :global(.ant-form-item-label) {
+  padding: 7px 0;
+  padding-inline-end: 10px;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.drawerForm :global(.ant-form-item-control) {
+  min-width: 0;
 }
 .editForm :global(.ant-form-item) {
   margin-bottom: 6px;

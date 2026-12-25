@@ -1,5 +1,6 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import MultiLangInput from '@shared/components/MultiLangInput'
+import drawerStyles from '@shared/components/EditorDrawer.module.css'
 import { useEffect, useMemo, useState } from 'react'
 import { Form, TreeSelect } from 'antd'
 import AppSelect from './AppSelect'
@@ -24,7 +25,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
   saving
 }: {
   formId: string
-  layout?: 'horizontal' | 'vertical'
+  layout?: 'horizontal' | 'vertical' | 'drawer'
   resource: ResourceDef<E, F, C, U>
   editingId: number | null
   initialValues: F
@@ -71,7 +72,12 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
       form={form}
       initialValues={initialValues}
       clearOnDestroy
-      layout={layout}
+      layout={layout === 'drawer' ? 'vertical' : layout}
+      className={
+        layout === 'drawer'
+          ? `${drawerStyles.fields} ${drawerStyles.stacked} ${styles.drawerForm}`
+          : undefined
+      }
       size={layout === 'horizontal' ? 'small' : 'middle'}
       colon={false}
       labelAlign="left"
@@ -84,7 +90,8 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
         : { disabled: saving })}
       onFinish={(values) => {
         // 提交函数内部处理失败并释放锁，表单回调只负责触发。
-        void onSubmit(values)
+        // 菜单暂不展示打开方式，提交时保留初始值。
+        void onSubmit(menu ? { ...initialValues, ...values } : values)
       }}
       onValuesChange={(changed: Partial<F>, values: F) => {
         const binding = resource.tree?.form

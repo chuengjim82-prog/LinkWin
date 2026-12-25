@@ -73,7 +73,7 @@ export function userToForm(row?: UserDto): UserForm {
     phone: row?.phone ?? '',
     email: row?.email ?? '',
     isAdmin: row?.isAdmin ?? false,
-    isActived: row?.isActived ?? false,
+    isActived: row?.isActived ?? true,
     remark: row?.remark ?? ''
   }
 }
@@ -89,7 +89,7 @@ export function userToCreate(values: UserForm): UserCreateDto {
     password: values.password,
     avatar: values.avatar,
     phone: values.phone,
-    email: values.email,
+    email: values.email?.trim() ?? '',
     isAdmin: values.isAdmin,
     isActived: values.isActived,
     remark: values.remark
@@ -107,7 +107,7 @@ export function userToUpdate(values: UserForm): UserUpdateDto {
     ...(values.password ? { password: values.password } : {}),
     avatar: values.avatar,
     phone: values.phone,
-    email: values.email,
+    email: values.email?.trim() ?? '',
     isAdmin: values.isAdmin,
     isActived: values.isActived,
     remark: values.remark
@@ -334,7 +334,7 @@ export interface AppsMenuForm {
   iconName: string
   routePath: string
   redirect: string
-  openType: boolean
+  openType: boolean | null
   sortIndex: IntegerInputValue
   isHided: boolean
   allowAny: boolean
@@ -357,7 +357,7 @@ export function appsMenuToForm(row?: AppsMenuDto): AppsMenuForm {
     iconName: row?.iconName ?? '',
     routePath: row?.routePath ?? '',
     redirect: row?.redirect ?? '',
-    openType: row?.openType ?? false,
+    openType: row ? row.openType : false,
     sortIndex: row?.sortIndex ?? 0,
     isHided: row?.isHided ?? false,
     allowAny: row?.allowAny ?? false,

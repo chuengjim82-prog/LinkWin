@@ -22,6 +22,7 @@ type SearchBarProps = KeywordProps & {
   createDisabled?: boolean;
   compact?: boolean;
   singleRow?: boolean;
+  wrap?: boolean;
   children?: ReactNode;
   actions?: ReactNode;
 };
@@ -30,6 +31,7 @@ export default function SearchBar({
   label = "",
   compact = false,
   singleRow = false,
+  wrap = false,
   loading = false,
   onSearch,
   onReset,
@@ -53,6 +55,7 @@ export default function SearchBar({
   const queryLabel = actionName(text("Search"), label);
   return (
     <form
+      data-wrap={wrap || undefined}
       className={
         compact ? styles.compact : singleRow ? styles.singleRow : styles.bar
       }

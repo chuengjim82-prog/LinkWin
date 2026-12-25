@@ -520,6 +520,7 @@ function QuoteEditor({
       review={saved?.statusi === 1 ? submitReview : undefined}
       reviewing={!!reviewTask}
       guard={<SaveGuard editor={inline} form={formSave} pending={reviewTask} />}
+      switchView={inline.run}
       itemTable={
         <ItemTable
           key={[saved?.servTypeId, saved?.servNameId].join('-')}

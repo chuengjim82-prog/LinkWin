@@ -15,6 +15,7 @@ public partial interface IUserRepository
     Task<List<UserLinks>> Links(int[] ids, CancellationToken ct);
     Task<object> Members(int appId, bool super, CancellationToken ct);
     Task SetMember(int appId, int uid, AppAccess? access);
+    Task SetMembers(int appId, int[] userIds, AppAccess? access, CancellationToken ct);
     Task<object> Sessions(Guid current, CancellationToken ct);
     Task Disconnect(long id, Guid current);
 }
@@ -61,22 +62,38 @@ public partial class UserRepository
         }).ToList();
     }
 
-    public async Task SetMember(int appId,int uid,AppAccess? access)
+    public Task SetMember(int appId, int uid, AppAccess? access)
+        => WriteMembers(appId, [uid], access, false, default);
+
+    public Task SetMembers(int appId, int[] userIds, AppAccess? access, CancellationToken ct)
+        => WriteMembers(appId, userIds, access, true, ct);
+
+    private async Task WriteMembers(int appId, int[] userIds, AppAccess? access, bool batch, CancellationToken ct)
     {
+        if (userIds is not { Length: > 0 } || userIds.Any(id => id <= 0) ||
+            userIds.Distinct().Count() != userIds.Length)
+            throw new BusinessException("请选择有效且不重复的用户");
         using var unit = Fsql.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();
-        await LanguageStore.LockAsync(tx, default, useCurrentDatabase: true);
+        await LanguageStore.LockAsync(tx, ct, useCurrentDatabase: true);
         var actor = await Fsql.Select<User>().WithTransaction(tx).Where(u=>u.Id==Current.UserId && u.IsActived && !u.IsDeleted).FirstAsync();
         var day = DateTime.Today;
         if (actor == null || (!actor.IsAdmin && !await Fsql.Select<AppsUser>().WithTransaction(tx)
             .AnyAsync(a=>a.AppsId==appId && a.UserId==actor.Id && !a.IsDeleted && a.IsAdmin
                 && (a.BegDate==null || a.BegDate<=day) && (a.EndDate==null || a.EndDate>=day))))
             throw new BusinessException("无此应用管理权限", ApiCodes.Forbidden);
-        if (!await Fsql.Select<AppsInfo>().WithTransaction(tx).AnyAsync(a=>a.Id==appId && !a.IsDeleted)
-            || !await Fsql.Select<User>().WithTransaction(tx).AnyAsync(u=>u.Id==uid && !u.IsAdmin && !u.IsDeleted))
+        if (!await Fsql.Select<AppsInfo>().WithTransaction(tx).AnyAsync(a=>a.Id==appId && !a.IsDeleted))
             throw new BusinessException("请选择有效应用和普通用户");
         var changes = new List<(object? Before,object After)>();
-        await AccountAccess.SetGrant(Fsql,tx,Current,uid,appId,access,actor.IsAdmin,changes);
+        foreach (var uid in userIds)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!await Fsql.Select<User>().WithTransaction(tx).AnyAsync(u=>u.Id==uid && !u.IsAdmin && !u.IsDeleted))
+                throw new BusinessException("请选择有效应用和普通用户");
+            await AccountAccess.SetGrant(Fsql,tx,Current,uid,appId,access,actor.IsAdmin,changes,
+                expectedGranted: batch ? access == null : null);
+        }
+        ct.ThrowIfCancellationRequested();
         unit.Commit();
         foreach (var change in changes) AuditChanges.Record(change.Before,change.After);
     }

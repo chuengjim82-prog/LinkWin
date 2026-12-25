@@ -41,8 +41,10 @@ public partial class UserRepository
         var selected = grants?.Select(g => g.AppsId).ToHashSet() ?? (appIds ?? []).ToHashSet();
         var changes = new List<(object? Before,object After)>();
         entity.UserName = entity.UserName.Trim();
+        var hasEmail = entity.Email.Length > 0;
         if (entity.UserName.Length == 0 || await Fsql.Select<User>().WithTransaction(tx)
-            .AnyAsync(u => !u.IsDeleted && u.Id != entity.Id && (u.UserName == entity.UserName || u.Email == entity.Email)))
+            .AnyAsync(u => !u.IsDeleted && u.Id != entity.Id &&
+                (u.UserName == entity.UserName || (hasEmail && u.Email == entity.Email))))
             throw new BusinessException("用户名为空或用户名、邮箱已被使用");
         if (!selected.IsSubsetOf(available))
             throw new BusinessException("所选应用已删除或不存在，请重新打开用户表单");

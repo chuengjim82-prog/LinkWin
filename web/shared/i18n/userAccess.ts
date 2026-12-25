@@ -55,7 +55,10 @@ export const userAccess = {
   ],
   'AppsUser.Title': ['应用授权', 'Application access', 'صلاحيات التطبيقات'],
   'AppsUser.Manage': ['应用授权管理', 'Manage application access', 'إدارة صلاحيات التطبيقات'],
+  'AppsUser.AllApps': ['全部应用', 'All applications', 'كل التطبيقات'],
+  'AppsUser.AppName': ['应用名称', 'Application', 'التطبيق'],
   'AppsUser.Application': ['管理应用', 'Application to manage', 'التطبيق المراد إدارته'],
+  'AppsUser.PolicyLabel': ['授权说明', 'Access information', 'معلومات الصلاحيات'],
   'AppsUser.Policy': [
     '超级管理员默认拥有全部应用，结束日期当天仍有效。',
     'Super administrators have access to all applications. Access includes the end date.',
@@ -71,9 +74,53 @@ export const userAccess = {
   'AppsUser.Admin': ['应用管理员', 'Application administrator', 'مسؤول التطبيق'],
   'AppsUser.Standard': ['普通访问', 'Standard access', 'وصول عادي'],
   'AppsUser.Unlimited': ['不限', 'No limit', 'بلا حد'],
+  'AppsUser.NoExpiry': ['长期有效', 'No expiry', 'دون تاريخ انتهاء'],
   'AppsUser.Range': ['{start} 至 {end}', '{start} to {end}', 'من {start} إلى {end}'],
   'AppsUser.Edit': ['编辑授权', 'Edit access', 'تعديل الصلاحية'],
   'AppsUser.Grant': ['授权', 'Grant access', 'منح الصلاحية'],
+  'AppsUser.Add': ['新增授权', 'Add access', 'إضافة صلاحية'],
+  'AppsUser.Remove': ['撤销授权', 'Revoke access', 'إلغاء الصلاحية'],
+  'AppsUser.Batch': ['批量撤销', 'Revoke selected', 'إلغاء المحدد'],
+  'AppsUser.SelectResults': ['全选当前结果', 'Select all results', 'تحديد كل النتائج'],
+  'AppsUser.Selected': ['已选 {count} 项', 'Selected: {count}', 'عدد الحسابات المحددة: {count}'],
+  'AppsUser.NoMatch': ['没有匹配的账号', 'No matching accounts', 'لا توجد حسابات مطابقة'],
+  'AppsUser.SelectLoaded': ['全选已加载', 'Select loaded', 'تحديد الحسابات المحملة'],
+  'AppsUser.SelectPage': ['全选本页', 'Select page', 'تحديد الصفحة'],
+  'AppsUser.Pick': [
+    '选择一个或多个账号',
+    'Select one or more accounts',
+    'اختر حسابًا واحدًا أو أكثر'
+  ],
+  'AppsUser.NoUsers': [
+    '暂无普通账号，请先在用户管理中新增用户。',
+    'No regular accounts. Create a user in User management first.',
+    'لا توجد حسابات عادية. أضف مستخدمًا من إدارة المستخدمين أولاً.'
+  ],
+  'AppsUser.AllGranted': [
+    '暂无可新增授权的账号。',
+    'No eligible accounts left.',
+    'لا توجد حسابات أخرى متاحة.'
+  ],
+  'AppsUser.Empty': [
+    '暂无授权，点击“新增授权”选择账号。',
+    'No grants yet. Choose Add access to select accounts.',
+    'لا توجد صلاحيات. اختر إضافة صلاحية لتحديد الحسابات.'
+  ],
+  'AppsUser.ConfirmMultiple': [
+    '确认撤销以下应用授权？账号本身将保留。',
+    'Revoke the following application grants? The accounts will be kept.',
+    'هل تريد إلغاء صلاحيات التطبيقات التالية؟ سيتم الاحتفاظ بالحسابات.'
+  ],
+  'AppsUser.Recheck': [
+    '批量撤销未全部完成，请核对刷新后的授权列表。',
+    'Some grants may remain. Check the refreshed list.',
+    'قد تبقى بعض الصلاحيات. تحقق من القائمة بعد تحديثها.'
+  ],
+  'AppsUser.ConfirmRemove': [
+    '确认撤销以下账号对「{app}」的访问权限？账号本身将保留。',
+    'Revoke access to {app} for these users? Their accounts will be kept.',
+    'هل تريد إلغاء وصول الحسابات التالية إلى {app}؟ سيتم الاحتفاظ بالحسابات.'
+  ],
   'AppsUser.Allow': ['允许访问', 'Allow access', 'السماح بالوصول'],
   'AppsUser.Revoke': [
     '确认后将撤销此用户的应用访问权限。',

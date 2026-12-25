@@ -93,7 +93,8 @@ export function checkItem(parentId: number, ownerId: number, row: ItemValues & {
     row.unit.length > 50 ||
     !Number.isInteger(row.begQty) ||
     !Number.isInteger(row.endQty) ||
-    ![row.price, row.currency, row.taxRate].every(Number.isFinite) ||
+    typeof row.currency !== 'string' ||
+    ![row.price, row.taxRate].every(Number.isFinite) ||
     typeof row.isPayOn !== 'boolean' ||
     typeof row.withTax !== 'boolean' ||
     (row.remark != null && (typeof row.remark !== 'string' || row.remark.length > 255))

@@ -21,7 +21,7 @@ public class UserUpdateDto
     public string? Password { get; set; }
     public string Avatar { get; set; } = "";
     public string Phone { get; set; } = "";
-    public string Email { get; set; } = "";
+    public string? Email { get; set; }
     public string? FsOpenId { get; set; }
     public bool IsAdmin { get; set; }
     public bool IsActived { get; set; }

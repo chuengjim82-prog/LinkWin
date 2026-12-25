@@ -208,7 +208,7 @@ test.describe('采购报价明细行内编辑', () => {
         begQty: 0,
         endQty: 10,
         price: 129.355,
-        currency: 1,
+        currency: 'CNY',
         taxRate: 0.13,
         isPayOn: false,
         withTax: true,

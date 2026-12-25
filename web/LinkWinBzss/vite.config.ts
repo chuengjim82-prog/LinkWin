@@ -1,3 +1,4 @@
+import { iconChunks } from '../shared/iconChunks.mts'
 import path from 'node:path'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -18,6 +19,7 @@ export default defineConfig(({ mode }) => ({
         codeSplitting: {
           groups: [
             { name: 'vendor-initial', tags: ['$initial'], test: /node_modules/, maxSize: 720000 },
+            ...iconChunks,
             {
               name: 'vendor',
               test: /node_modules/,

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import useLanguage from '@shared/i18n/useLanguage'
+import { resolveCurrency } from './currencyCodes'
 import { fieldText, readInput, type Field, type Row } from './fields'
 
 type Activation = 'click' | 'tab' | 'shiftTab' | 'clear'
@@ -160,7 +161,13 @@ export default function useInlineEdit<T extends Row>(
     // 点“重试”时筛选框可能还保留着焦点。只尊重提交之后用户新选择的输入位置。
     const previous = retry ? document.activeElement : null
     const focusMoved = () => document.activeElement !== previous && hasExternalInputFocus()
-    const result = save(updated, original).then(
+    const request =
+      field.kind === 'currency'
+        ? resolveCurrency(input.read()).then((code) =>
+            save({ ...updated, [field.key]: code }, original)
+          )
+        : save(updated, original)
+    const result = request.then(
       (saved) => {
         pending.current = null
         const removal = deleting.current

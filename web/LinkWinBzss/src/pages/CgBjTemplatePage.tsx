@@ -313,6 +313,7 @@ function TemplateEditor({
       saved={saved}
       kindName={kindName}
       guard={<SaveGuard editor={inline} form={formSave} />}
+      switchView={inline.run}
       itemTable={
         <ItemTable
           key={[saved?.servTypeId, saved?.servNameId].join('-')}

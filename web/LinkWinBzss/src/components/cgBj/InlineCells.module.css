@@ -5,11 +5,18 @@
   min-width: 0;
   min-height: min-content;
 }
+.itemGrid {
+  composes: grid;
+  min-height: 0;
+}
 .grid :global(.ant-table-content),
 .grid :global(.ant-table-body) {
   scroll-padding-inline: 66px 160px;
 }
-.grid :global(.ant-table-tbody > tr > td.ant-table-cell):has(> :is(.control, .value, .toggle)) {
+.grid
+  :global(.ant-table-tbody > tr > td.ant-table-cell):has(
+    > :is(.control, .value, .toggle, .pricing, .rate)
+  ) {
   padding: 5px 6px;
 }
 .value {
@@ -45,8 +52,8 @@
 .control :global(.ant-select) {
   width: 100%;
 }
-.value:is([data-kind='integer'], [data-kind='decimal']),
-.control:is([data-kind='integer'], [data-kind='decimal']) input {
+.value:is([data-kind='integer'], [data-kind='decimal'], [data-kind='currency']),
+.control:is([data-kind='integer'], [data-kind='decimal'], [data-kind='currency']) input {
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
@@ -82,4 +89,45 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.pricing,
+.rate {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) 88px;
+}
+.rate {
+  grid-template-columns: minmax(0, 1fr) auto;
+  color: var(--app-text-secondary);
+}
+.currency {
+  position: relative;
+}
+.currency > :global(.anticon) {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--app-text-secondary);
+  font-size: 11px;
+  pointer-events: none;
+}
+.itemGrid :is(.pricing, .rate) .value {
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-text);
+  padding-inline: 11px;
+}
+.itemGrid :is(.pricing, .rate) :is(.value, :global(.ant-input), :global(.ant-select)) {
+  height: 36px;
+  border-radius: 6px;
+}
+.itemGrid :is(.pricing, .rate) :is(.value, .control input) {
+  text-align: start;
+}
+.itemGrid .currency :is(.value, :global(.ant-input), :global(.ant-select)) {
+  padding-inline-end: 28px;
+  cursor: pointer;
 }

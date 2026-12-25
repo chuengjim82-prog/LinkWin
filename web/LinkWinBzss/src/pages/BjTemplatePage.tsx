@@ -5,6 +5,10 @@ import BjServiceFields, { type Serv2Type } from './BjServiceFields'
 import BjInfoDrawer from './BjInfoDrawer'
 import editor from '@shared/components/EditorDrawer.module.css'
 import { saveBjItems } from '@/api/bjItems'
+import { checkItem, itemInput } from '@/api/cgBj'
+import ItemTable from '@/components/cgBj/ItemTable'
+import SaveGuard from '@/components/cgBj/SaveGuard'
+import useInlineEdit from '@/components/cgBj/useInlineEdit'
 import useBjItemEditor from './useBjItemEditor'
 import BjEditor from './BjEditor'
 import { BjItemSheet, type ItemValues } from './BjItemFields'
@@ -37,7 +41,7 @@ type TemplateItem = {
   begQty: number
   endQty: number
   price: number
-  currency: number
+  currency: string
   unit: string
   withTax: boolean
   taxRate: number
@@ -99,6 +103,15 @@ function TemplateEditor({
   const [items, setItems] = useState<TemplateItem[]>([])
   const itemEditor = useBjItemEditor(parentPath, items)
   const itemEditing = itemEditor.row
+  const inline = useInlineEdit<TemplateItem>(async (row, original) => {
+    if (!id) throw new Error('销售报价模板不存在')
+    checkItem(id, row.xsBjTplId, row)
+    const [updated] = await saveBjItems<TemplateItem>(itemApi, row, [
+      { xsBjTplId: id, ...itemInput(row, original) }
+    ])
+    setItems((current) => current.map((item) => (item.id === row.id ? updated : item)))
+    return { updated }
+  })
 
   const loadItems = useCallback(async (templateId: number) => {
     setItems(await loadAll<TemplateItem>(itemApi, { xsBjTplId: String(templateId) }))
@@ -212,13 +225,15 @@ function TemplateEditor({
 
   async function removeItem(row: TemplateItem) {
     if (!id) return
-    try {
-      await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
-      message.success(ui('Message.Deleted'))
-      await loadItems(id)
-    } catch (error) {
-      fail(error, '删除明细失败')
-    }
+    await inline.deleteRow(row.id, async () => {
+      try {
+        await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
+        message.success(ui('Message.Deleted'))
+        setItems((current) => current.filter((item) => item.id !== row.id))
+      } catch (error) {
+        fail(error, '删除明细失败')
+      }
+    })
   }
 
   const blocked = loading || parentFailed || !savedKindId
@@ -314,15 +329,33 @@ function TemplateEditor({
       template={true}
       saved={saved}
       kindName={kinds.find((k) => k.id === savedKindId)?.displayName ?? savedKindId}
-
+      guard={<SaveGuard editor={inline} />}
+      switchView={inline.run}
+      itemTable={
+        <ItemTable
+          key={[saved?.servTypeId, saved?.servNameId].join('-')}
+          blocked={blocked || saving}
+          rows={items}
+          scope={{
+            productId: saved?.servNameId ?? 0,
+            kindId: savedKindId ?? 0,
+            typeId: saved?.servTypeId ?? 0,
+            purchase: false,
+            fees
+          }}
+          editor={inline}
+          edit={itemEditor.edit}
+          remove={removeItem}
+        />
+      }
       items={items}
       products={products}
       types={types}
       fees={fees}
       loading={loading}
-      saving={saving}
+      saving={saving || inline.deletingId != null}
       loadFailed={parentFailed}
-      blocked={blocked || saving}
+      blocked={blocked || saving || inline.deletingId != null}
       retry={() => setRetry((n) => n + 1)}
       back={() => navigate('/bj-templates')}
       openNewItem={itemEditor.add}

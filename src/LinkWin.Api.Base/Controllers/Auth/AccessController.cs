@@ -31,6 +31,16 @@ public sealed class AccessController(IUserRepository repo, ILangTextService text
 
     public record GrantInput(bool Granted,bool IsAdmin,DateTime? BegDate,DateTime? EndDate);
 
+    public record BatchInput(int[] UserIds, bool Granted, bool IsAdmin, DateTime? BegDate, DateTime? EndDate);
+
+    [HttpPut("apps/{id:int:min(1)}/users")]
+    public Task Batch(int id, BatchInput input, CancellationToken ct)
+    {
+        Require(id);
+        return repo.SetMembers(id, input.UserIds, input.Granted
+            ? new AppAccess(id, input.IsAdmin, input.BegDate, input.EndDate) : null, ct);
+    }
+
     [HttpPut("apps/{id:int:min(1)}/users/{uid:int:min(1)}")]
     public Task Save(int id,int uid,GrantInput input)
     {

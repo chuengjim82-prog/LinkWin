@@ -202,6 +202,24 @@
   align-items: center;
   justify-content: center;
 }
+.pull,
+.feedFooter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+.pull {
+  overflow: hidden;
+  overflow-anchor: none;
+}
+.feedFooter {
+  min-height: 48px;
+  padding-bottom: env(safe-area-inset-bottom);
+  flex-wrap: wrap;
+}
 .grid {
   padding-inline: 12px;
 }

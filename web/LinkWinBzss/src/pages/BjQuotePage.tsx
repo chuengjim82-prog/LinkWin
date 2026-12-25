@@ -4,6 +4,10 @@ import type { FeeItem } from '@/components/useFeeName'
 import BjServiceFields, { type Serv2Type } from './BjServiceFields'
 import BjInfoDrawer from './BjInfoDrawer'
 import { saveBjItems } from '@/api/bjItems'
+import { checkItem, itemInput } from '@/api/cgBj'
+import ItemTable from '@/components/cgBj/ItemTable'
+import SaveGuard from '@/components/cgBj/SaveGuard'
+import useInlineEdit from '@/components/cgBj/useInlineEdit'
 import useBjItemEditor from './useBjItemEditor'
 import BjEditor from './BjEditor'
 import { BjItemSheet, type ItemValues } from './BjItemFields'
@@ -54,7 +58,7 @@ type QuoteItem = {
   begQty: number
   endQty: number
   price: number
-  currency: number
+  currency: string
   unit: string
   withTax: boolean
   taxRate: number
@@ -148,6 +152,16 @@ function QuoteEditor({
   const [items, setItems] = useState<QuoteItem[]>([])
   const itemEditor = useBjItemEditor(parentPath, items)
   const itemEditing = itemEditor.row
+  const [reviewTask, setReviewTask] = useState<Promise<boolean>>()
+  const inline = useInlineEdit<QuoteItem>(async (row, original) => {
+    if (!id) throw new Error('销售报价单不存在')
+    checkItem(id, row.xsBjInfoId, row)
+    const [updated] = await saveBjItems<QuoteItem>(itemApi, row, [
+      { xsBjInfoId: id, ...itemInput(row, original) }
+    ])
+    setItems((current) => current.map((item) => (item.id === row.id ? updated : item)))
+    return { updated }
+  })
 
   const loadItems = useCallback(async (quoteId: number) => {
     setItems(await loadAll<QuoteItem>(itemApi, { xsBjInfoId: String(quoteId) }))
@@ -290,8 +304,9 @@ function QuoteEditor({
     }
   }
 
-  async function submitReview() {
-    if (!id || !saved || saving || saved.statusi !== 1) return
+  function submitReview() {
+    if (!id || !saved || saving || reviewTask || inline.deletingId != null || saved.statusi !== 1)
+      return
     const values = saved
     if (
       !values.bjCode?.trim() ||
@@ -310,21 +325,27 @@ function QuoteEditor({
       navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })
       return
     }
-    setSaving(true)
-    try {
-      await api(`${infoApi}/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(bodyFrom(values, 2))
+    const task = inline
+      .leave()
+      .then(async (ok) => {
+        if (!ok || inline.hasChanges()) return false
+        inline.discard()
+        await api(`${infoApi}/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(bodyFrom(values, 2))
+        })
+        const updated = { ...values, statusi: 2, statuss: '待审核' }
+        setSaved(updated)
+        onSaved({ ...updated, id })
+        message.success(ui('Message.Submitted'))
+        return true
       })
-      const updated = { ...values, statusi: 2, statuss: '待审核' }
-      setSaved(updated)
-      onSaved({ ...updated, id })
-      message.success(ui('Message.Submitted'))
-    } catch (error) {
-      fail(error, '提交审核失败')
-    } finally {
-      setSaving(false)
-    }
+      .catch((error: unknown) => {
+        fail(error, '提交审核失败')
+        return false
+      })
+      .finally(() => setReviewTask(undefined))
+    setReviewTask(task)
   }
 
   async function saveItem(values: ItemValues[], keepAdding: boolean) {
@@ -352,14 +373,16 @@ function QuoteEditor({
   }
 
   async function removeItem(row: QuoteItem) {
-    if (!id) return
-    try {
-      await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
-      message.success(ui('Message.Deleted'))
-      await loadItems(id)
-    } catch (error) {
-      fail(error, '删除明细失败')
-    }
+    if (!id || saving || reviewTask) return
+    await inline.deleteRow(row.id, async () => {
+      try {
+        await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
+        setItems((current) => current.filter((item) => item.id !== row.id))
+        message.success(ui('Message.Deleted'))
+      } catch (error) {
+        fail(error, '删除明细失败')
+      }
+    })
   }
 
   const blocked = loading || parentFailed || !savedKindId
@@ -563,14 +586,34 @@ function QuoteEditor({
       kindName={kinds.find((k) => k.id === savedKindId)?.displayName ?? savedKindId}
       extra={facts}
       review={saved?.statusi === 1 ? submitReview : undefined}
+      reviewing={!!reviewTask}
+      guard={<SaveGuard editor={inline} pending={reviewTask} />}
+      switchView={inline.run}
+      itemTable={
+        <ItemTable
+          key={[saved?.servTypeId, saved?.servNameId].join('-')}
+          blocked={blocked || saving || !!reviewTask}
+          rows={items}
+          scope={{
+            productId: saved?.servNameId ?? 0,
+            kindId: savedKindId ?? 0,
+            typeId: saved?.servTypeId ?? 0,
+            purchase: false,
+            fees
+          }}
+          editor={inline}
+          edit={itemEditor.edit}
+          remove={removeItem}
+        />
+      }
       items={items}
       products={products}
       types={types}
       fees={fees}
       loading={loading}
-      saving={saving}
+      saving={saving || !!reviewTask || inline.deletingId != null}
       loadFailed={parentFailed}
-      blocked={blocked || saving}
+      blocked={blocked || saving || !!reviewTask || inline.deletingId != null}
       retry={() => setRetry((n) => n + 1)}
       back={() => navigate('/bj-quotes')}
       openNewItem={itemEditor.add}

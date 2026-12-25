@@ -68,9 +68,7 @@ public partial class UserService
 
     async Task EnsureEmailAvailableAsync(string email, int? excludeUserId = null)
     {
-        if (string.IsNullOrWhiteSpace(email))
-            throw new BusinessException("邮箱不能为空", ApiCodes.BadRequest);
-        if (await _repo.ExistsEmailAsync(email, excludeUserId))
+        if (email.Length > 0 && await _repo.ExistsEmailAsync(email, excludeUserId))
             throw new BusinessException("邮箱已被使用", ApiCodes.BadRequest);
     }
 }

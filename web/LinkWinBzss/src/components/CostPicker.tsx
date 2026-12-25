@@ -64,6 +64,7 @@ export default function CostPicker({ payTypes, service, onClose, onSaved }: Prop
   const label = text('Serv4ItemCost.payType')
   return (
     <FeePicker
+      compact
       title={'新增产品服务费用 · ' + service.servKindDisplayName + ' / ' + service.displayName}
       baseId={servItemId}
       options={options}

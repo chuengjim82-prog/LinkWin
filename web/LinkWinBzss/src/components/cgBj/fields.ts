@@ -19,11 +19,12 @@ type EditableKey =
 export type Field<T extends Row> = {
   key: keyof T & EditableKey
   title: string
+  align?: 'left' | 'center' | 'right'
   width: number
   display?: (row: T) => string
 } & (
   | { kind: 'text' | 'remark'; max: number }
-  | { kind: 'integer' | 'decimal' | 'date' }
+  | { kind: 'integer' | 'decimal' | 'date' | 'currency' }
   | { kind: 'switch' }
   | {
       kind: 'select'
@@ -59,6 +60,7 @@ export function readInput<T extends Row>(row: T, field: Field<T>, input: string)
   if (field.kind === 'switch' || field.kind === 'select') return row
   const text = input.trim()
   if (!text && field.kind !== 'remark') throw new Error('请填写' + field.title)
+  if (field.kind === 'currency') return { ...row, [field.key]: text.toUpperCase() }
   if (field.kind === 'date') return { ...row, [field.key]: text }
   if (field.kind === 'text' || field.kind === 'remark') {
     if (input.length > field.max) throw new Error(`${field.title}不能超过 ${field.max} 个字符`)

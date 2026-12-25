@@ -329,6 +329,33 @@ test('查询失败可重试，删除末页唯一行后回退', async ({ page }) 
   await page.getByRole('button', { name: /新\s*增/ }).click()
   await expect(page.getByRole('dialog').locator('textarea')).toHaveAttribute('rows', '3')
 })
+test('业务侧栏按菜单配置显示目录和子项图标', async ({ page }) => {
+  await page.setViewportSize({ width: 980, height: 900 })
+  const menus = ['UserOutlined', 'User', 'HeartTwoTone'].map((menuIcon, index) => ({
+    id: index + 1,
+    menuIcon,
+    menuName: ['客户管理', '供应商管理', '产品服务'][index],
+    menuUrl: '',
+    children: [
+      {
+        id: index + 10,
+        menuName: '子项' + index,
+        menuIcon: 'StarFilled',
+        menuUrl: ['/home', '/suppliers', '/serv-kinds'][index],
+        children: []
+      }
+    ]
+  }))
+  await page.route('**/base/api/auth/menus**', (route) =>
+    route.fulfill({ json: { code: 0, data: menus } })
+  )
+  await page.goto('/home')
+  const groups = page.locator('.ant-menu-submenu-title')
+  await expect(groups.locator('[data-icon-name="UserOutlined"] .anticon-user')).toHaveCount(2)
+  await expect(groups.locator('[data-icon-name="HeartTwoTone"] .anticon-heart')).toBeVisible()
+  await expect(page.locator('.ant-menu-item .anticon-star').first()).toBeVisible()
+})
+
 test('登录页不请求业务页面模块', async ({ page }) => {
   const requests = []
   page.on('request', (r) => requests.push(r.url()))
@@ -446,6 +473,12 @@ test('按业务类型独立切换产品、子类型和基础服务', async ({ pa
   expect(bar.y + bar.height).toBeLessThanOrEqual(search.y)
   expect(bar.width).toBeCloseTo((await page.locator('#service-catalog').boundingBox()).width, 0)
   const help = page.getByRole('button', { name: '配置说明' })
+  const manage = page.getByRole('button', { name: '管理业务类型' })
+  const gear = await manage.locator('svg').boundingBox()
+  const question = await help.locator('svg').boundingBox()
+  expect(gear.height).toBe(16)
+  expect(question.height).toBe(16)
+  expect(Math.abs(gear.y - question.y)).toBeLessThan(1)
   const picker = page.getByRole('tab', { name: '海运' })
   const top = await picker.boundingBox()
   const link = await help.boundingBox()
@@ -714,6 +747,8 @@ for (const [title, routePath, parentKey] of [
       .click()
     await expect(add).toBeEnabled()
     const last = page.getByRole('button', { name: '编辑明细' }).last()
+    await expect(page.getByRole('list', { name: '报价明细' })).toBeVisible()
+    if (inline) await page.getByRole('button', { name: '表格编辑' }).click()
     await last.scrollIntoViewIfNeeded()
     const scroll = () =>
       inline
@@ -721,9 +756,14 @@ for (const [title, routePath, parentKey] of [
             .getByRole('region', { name: '编辑' + title })
             .locator('.ant-table-wrapper')
             .evaluate((el) => el.parentElement.scrollTop)
-        : page.locator('main').evaluate((el) => el.scrollTop)
+        : page.getByRole('list', { name: '报价明细' }).evaluate((el) => el.scrollTop)
     const top = await scroll()
     expect(top).toBeGreaterThan(0)
+    await expect(back).toBeInViewport()
+    await expect(add).toBeInViewport()
+    expect(
+      await page.locator('main').evaluate((el) => el.scrollHeight - el.clientHeight)
+    ).toBeLessThanOrEqual(1)
     await last.click()
     const editor = sheetEditor(page, '编辑报价明细')
     await expect(editor).toBeVisible()
@@ -1089,10 +1129,20 @@ for (const [title, routePath, parentKey] of [
       const items = lists[path] ?? []
       return ok({ items, total: items.length })
     })
-    if (quote)
-      await page.route('**/base/api/base/currency**', (route) =>
-        route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
-      )
+    await page.route('**/base/api/base/currency**', (route) =>
+      route.fulfill({
+        json: {
+          code: 0,
+          data: {
+            items: [
+              { code: 'CNY', displayName: '人民币' },
+              { code: 'SAR', displayName: '沙特里亚尔' }
+            ],
+            total: 2
+          }
+        }
+      })
+    )
     await page.goto('/' + routePath + '/7')
     const add = page.getByRole('button', { name: '新增报价明细' })
     await add.click()
@@ -1131,6 +1181,7 @@ for (const [title, routePath, parentKey] of [
     expect(itemReads).toBe(beforeAdd)
     await expect(page.getByText('集装箱', { exact: true })).toBeVisible()
     const inline = purchase && page.viewportSize().width >= 768
+    if (inline) await page.getByRole('button', { name: '表格编辑' }).click()
     await page
       .getByRole(inline ? 'row' : 'listitem')
       .filter({ hasText: '报关费' })
@@ -1144,6 +1195,8 @@ for (const [title, routePath, parentKey] of [
     await expect(dialog.getByLabel('业务子类')).toHaveCount(0)
     const beforeEdit = itemReads
     await dialog.getByLabel('单位').fill('箱')
+    await dialog.getByLabel('备注').fill('按箱计费')
+    await dialog.getByLabel('币种', { exact: true }).fill(' cny ')
     await dialog.getByLabel('保存后继续新增').check()
     await dialog.getByRole('button', { name: /^保\s*存$/ }).click()
     await expect(picker.getByText('已选 0 项')).toBeVisible()
@@ -1168,6 +1221,75 @@ for (const [title, routePath, parentKey] of [
       },
       { method: 'PUT', body: { [parentKey]: 7, unit: '箱', feeItemId: 31 } }
     ])
+    if (page.viewportSize().width >= 768) {
+      if (!inline) await page.getByRole('button', { name: '表格编辑' }).click()
+      await expect(page.getByRole('columnheader', { name: '备注', exact: true })).toHaveCount(0)
+      for (const name of ['数量从', '数量至']) {
+        await expect(page.getByRole('columnheader', { name, exact: true })).toHaveCSS(
+          'text-align',
+          'right'
+        )
+      }
+      for (const name of ['单价', '含税', 'VAT', '代缴', '操作']) {
+        await expect(page.getByRole('columnheader', { name, exact: true })).toHaveCSS(
+          'text-align',
+          'center'
+        )
+      }
+      const row = page.getByRole('row').filter({ hasText: '报关费' })
+      const priceCell = row
+        .getByRole('cell')
+        .filter({ has: page.getByRole('button', { name: '编辑单价' }) })
+      await expect(priceCell.getByRole('button', { name: '编辑币种' })).toBeVisible()
+      await expect(row.getByText('%', { exact: true })).toBeVisible()
+      const actionHeader = page.getByRole('columnheader', { name: '操作', exact: true })
+      const actionCell = row.getByRole('cell').last()
+      const originalSize = page.viewportSize()
+      for (const width of [2240, 1091, 980]) {
+        await page.setViewportSize({ ...originalSize, width })
+        await expect
+          .poll(async () => {
+            const price = await priceCell.getByRole('button', { name: '编辑单价' }).boundingBox()
+            const currency = await priceCell.getByRole('button', { name: '编辑币种' }).boundingBox()
+            return (
+              price.width >= 90 && currency.width >= 80 && currency.x - price.x - price.width >= 7
+            )
+          })
+          .toBe(true)
+        for (const cell of [actionHeader, actionCell]) {
+          await expect
+            .poll(async () => Math.round((await cell.boundingBox())?.width ?? 0))
+            .toBe(110)
+        }
+      }
+      await page.setViewportSize(originalSize)
+      await row.getByRole('button', { name: '编辑单价' }).click()
+      await row.getByRole('textbox', { name: '单价' }).fill('58.25')
+      await row.getByRole('textbox', { name: '单价' }).press('Enter')
+      await expect.poll(() => writes.length).toBe(3)
+      expect(writes[2].body.currency).toBe('CNY')
+      const currency = row.getByRole('combobox', { name: '币种' })
+      await row.getByRole('textbox', { name: '币种' }).click()
+      await currency.fill('BAD')
+      await currency.press('Enter')
+      await expect(row.getByRole('alert')).toContainText('币种编码无效')
+      expect(writes).toHaveLength(3)
+      await currency.fill(' sar ')
+      await currency.press('Enter')
+      await expect.poll(() => writes.length).toBe(4)
+      expect(writes[3].body.currency).toBe('SAR')
+      await currency.fill('CN')
+      await page.locator('.ant-select-dropdown:visible').getByText('CNY - 人民币').click()
+      await expect.poll(() => writes.length).toBe(5)
+      expect(writes[4].body.currency).toBe('CNY')
+      await page.getByRole('button', { name: '卡片视图' }).click()
+      await expect(page.getByRole('listitem').filter({ hasText: '报关费' })).toContainText('58.25')
+      expect(writes).toHaveLength(5)
+      expect(writes[2]).toMatchObject({
+        method: 'PUT',
+        body: { [parentKey]: 7, feeItemId: 31, unit: '箱', price: 58.25, remark: '按箱计费' }
+      })
+    }
     await add.click()
     await picker.getByText('全选当前结果').click()
     await expect(picker.getByText('已选 2 项')).toBeVisible()
@@ -2274,7 +2396,18 @@ test('供应商跨屏保留筛选、分页和编辑草稿', async ({ page }, tes
   const drawer = page.getByRole('dialog')
   const code = drawer.getByRole('textbox', { name: '编码' })
   await code.fill('SUP-TEMP')
+  const settings = drawer.getByRole('button', { name: /更多设置（联系信息）/ })
+  await expect(settings).toHaveAttribute('aria-expanded', 'false')
+  await expect(drawer.getByLabel('备注')).toBeVisible()
+  await settings.click()
+  const contact = drawer.getByRole('textbox', { name: '联系人' })
+  await expect(contact).toHaveValue(supplier.contact)
+  await contact.fill('新联系人')
+  await settings.click()
+  await expect(contact).toBeHidden()
   await page.setViewportSize({ width: 768, height: 900 })
+  await settings.click()
+  await expect(contact).toHaveValue('新联系人')
   await expect(code).toHaveValue('SUP-TEMP')
   await drawer.getByRole('button', { name: '返回' }).click()
   await expect(drawer).toBeHidden()
