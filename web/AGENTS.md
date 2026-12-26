@@ -64,7 +64,7 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
 - 桌面端采用高密度 ERP 尺寸规范：正文 `13px`，圆角 `4–6px`，筛选控件与按钮统一 `28px`，表格行高 `32px`（多语言副标题自适应不裁切）、表头 `30px`、分页栏 `36px`，查询区内边距 `6px 10px`。移动端（`< 768px`）保持 `44px` 触控尺寸与卡片布局。
 - 页面的最外层不加留白、圆角、灰底或阴影。并排面板紧贴，用 1px 的 `var(--app-divider)` 分隔，改为上下排列时使用横向分隔线。LinkWinBase 与 LinkWinBzss 首页统一满铺紧凑布局；深色主题和手机端沿用各自布局。
 - 编辑抽屉与弹窗按字段数量自适应：字段超过 6 个的桌面表单启用双列紧凑网格（抽屉宽 `640px`、弹窗宽 `680px`），长文本、复选框组与折叠分组自动通栏。
-- 普通桌面列表传入稳定 `resourceKey` 时，[DataList](./shared/components/DataList/index.tsx) 与 [useListPreferences](./shared/hooks/useListPreferences.ts) 自动持久化列显隐与每页条数（`20 / 50 / 100`）；侧栏保留放大镜搜索图标与密度切换图标，`⌘K / Ctrl K` 搜索弹窗置顶展示最近访问页面。
+- 普通桌面列表传入稳定 `resourceKey` 时，[DataList](./shared/components/DataList/index.tsx) 与 [useListPreferences](./shared/hooks/useListPreferences.ts) 自动持久化列显隐与每页条数（`20 / 50 / 100`）；桌面端将放大镜搜索图标与密度切换图标并排放在顶栏左侧（收起菜单旁，以细竖线与面包屑分隔），移动端留在导航抽屉头部，`⌘K / Ctrl K` 搜索弹窗置顶展示最近访问页面。
 
 ## 新增业务列表
 

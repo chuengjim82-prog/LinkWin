@@ -77,6 +77,12 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     const trigger = button(page, '搜索菜单')
     await expect(trigger).toHaveText('')
     if (!mobile) {
+      const header = page.locator('header')
+      const aside = page.locator('aside')
+      await expect(header.getByRole('button', { name: '搜索菜单' })).toBeVisible()
+      await expect(header.getByRole('button', { name: /菜单布局/ })).toBeVisible()
+      await expect(aside.getByRole('button', { name: '搜索菜单' })).toHaveCount(0)
+      await expect(aside.getByRole('button', { name: /菜单布局/ })).toHaveCount(0)
       await expect(trigger).toHaveAttribute('aria-keyshortcuts', 'Control+k Meta+k')
     }
     await trigger.click()
@@ -265,6 +271,10 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await button(page, /菜单布局/).click()
     await item(page, '宽松布局').click()
     await button(page, '收起菜单').click()
+    await expect(page.locator('header').getByRole('button', { name: '搜索菜单' })).toBeVisible()
+    await expect(page.locator('header').getByRole('button', { name: /菜单布局/ })).toBeVisible()
+    await expect(page.locator('aside').getByRole('button', { name: '搜索菜单' })).toHaveCount(0)
+    await expect(page.locator('aside').getByRole('button', { name: /菜单布局/ })).toHaveCount(0)
     const root = item(page, '基础资料')
     const rail = page.locator('aside .ant-menu-inline-collapsed')
     await root.scrollIntoViewIfNeeded()

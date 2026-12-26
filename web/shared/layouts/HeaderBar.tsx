@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Breadcrumb, Button, Dropdown } from 'antd'
+import { Breadcrumb, Button, Dropdown, Tooltip } from 'antd'
 import {
   DownOutlined,
   LogoutOutlined,
@@ -85,6 +85,7 @@ type HeaderProps = AccountProps &
   ReturnType<typeof useSidebar>['headerProps'] & {
     brand: ReactNode
     trail: string[]
+    menuTools?: ReactNode
   }
 
 export default function HeaderBar({
@@ -95,31 +96,47 @@ export default function HeaderBar({
   onToggleCollapsed,
   brand,
   trail,
+  menuTools,
   name,
   onLogout
 }: HeaderProps) {
   const { label, rtl } = useLanguage()
   const title = label(mobile ? 'Navigation' : collapsed ? 'Expand' : 'Collapse')
+  const navButton = (
+    <Button
+      type="text"
+      className={styles.navButton ?? ''}
+      icon={
+        mobile ? (
+          <MenuOutlined />
+        ) : collapsed !== rtl ? (
+          <MenuUnfoldOutlined />
+        ) : (
+          <MenuFoldOutlined />
+        )
+      }
+      onClick={mobile ? onOpenNavigation : onToggleCollapsed}
+      aria-label={title}
+      title={mobile ? title : undefined}
+      aria-haspopup={mobile ? 'dialog' : undefined}
+      aria-expanded={mobile ? navigationOpen : !collapsed}
+    />
+  )
+  const showDivider = Boolean(!mobile && menuTools && trail.length > 0)
   return (
     <header className={styles.header}>
       <div className={styles.identity}>
-        <Button
-          type="text"
-          icon={
-            mobile ? (
-              <MenuOutlined />
-            ) : collapsed !== rtl ? (
-              <MenuUnfoldOutlined />
-            ) : (
-              <MenuFoldOutlined />
-            )
-          }
-          onClick={mobile ? onOpenNavigation : onToggleCollapsed}
-          aria-label={title}
-          title={title}
-          aria-haspopup={mobile ? 'dialog' : undefined}
-          aria-expanded={mobile ? navigationOpen : !collapsed}
-        />
+        <div className={styles.navGroup}>
+          {mobile ? (
+            navButton
+          ) : (
+            <Tooltip title={title} placement="bottom">
+              <span className={styles.toolItem}>{navButton}</span>
+            </Tooltip>
+          )}
+          {!mobile && menuTools}
+        </div>
+        {showDivider && <span aria-hidden className={styles.divider} />}
         <div className={styles.location}>
           {mobile && brand}
           {trail.length > 0 && (

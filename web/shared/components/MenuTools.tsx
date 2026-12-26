@@ -30,7 +30,7 @@ export interface MenuTarget {
 }
 
 interface MenuToolsProps {
-  presentation?: 'sidebar' | 'rail' | 'icon'
+  presentation?: 'header' | 'icon'
   items: MenuTarget[]
   recentItems?: MenuTarget[] | undefined
   density: MenuDensity
@@ -66,7 +66,8 @@ function MenuSearch({
   const input = useRef<InputRef>(null)
   const listId = useId()
   const trigger = useRef<GetRef<typeof Button>>(null)
-  const shortcut = presentation === 'sidebar' || presentation === 'rail'
+  // 仅桌面顶栏入口启用全局快捷键，避免与抽屉或预览示例重复监听。
+  const shortcut = presentation === 'header'
   const shortcutLabel = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
   const tooltipTitle = shortcut ? `${title} (${shortcutLabel})` : title
 
@@ -117,10 +118,7 @@ function MenuSearch({
 
   return (
     <>
-      <Tooltip
-        title={open ? '' : tooltipTitle}
-        placement={presentation === 'rail' ? (rtl ? 'left' : 'right') : 'bottom'}
-      >
+      <Tooltip title={open ? '' : tooltipTitle} placement="bottom">
         <span className={styles.toolItem}>
           <Button
             type="text"
@@ -259,10 +257,7 @@ export default function MenuTools({
         onNavigate={onNavigate}
         presentation={presentation}
       />
-      <Tooltip
-        title={densityOpen ? '' : title}
-        placement={presentation === 'rail' ? (rtl ? 'left' : 'right') : 'bottom'}
-      >
+      <Tooltip title={densityOpen ? '' : title} placement="bottom">
         <span className={styles.toolItem}>
           <Dropdown
             trigger={['click']}

@@ -75,12 +75,18 @@ export default function Workspace({
           trigger={null}
         >
           <div className={styles.brand}>{brand}</div>
-          <MenuTools {...toolsProps} presentation={collapsed ? 'rail' : 'sidebar'} />
           {navigation}
         </Layout.Sider>
       )}
       <Layout className={styles.main ?? ''}>
-        <HeaderBar {...headerProps} brand={brand} name={name} onLogout={onLogout} trail={trail} />
+        <HeaderBar
+          {...headerProps}
+          brand={brand}
+          name={name}
+          onLogout={onLogout}
+          trail={trail}
+          menuTools={!mobile && <MenuTools {...toolsProps} presentation="header" />}
+        />
         <Layout.Content
           ref={contentRef}
           className={styles.content ?? ''}

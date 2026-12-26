@@ -16,34 +16,10 @@
   color: var(--app-text-secondary);
 }
 
-.tools[data-presentation='sidebar'],
-.tools[data-presentation='rail'] {
-  display: flex;
-  gap: 4px;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--app-divider);
-  color: var(--app-text-secondary);
-}
-.tools[data-presentation='sidebar'] .toolItem {
-  flex: 1;
-  min-width: 0;
-}
-.tools[data-presentation='sidebar'] .toolButton {
-  width: 100%;
-  height: 26px;
-  padding-inline: 0;
-}
-.tools[data-presentation='rail'] {
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px 6px;
-}
-.tools[data-presentation='rail'] .toolItem {
-  width: 100%;
-}
-.tools[data-presentation='rail'] .toolButton {
-  width: 100%;
-  height: 26px;
+.tools[data-presentation='header'] .toolButton {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
   padding-inline: 0;
 }
 .choice {

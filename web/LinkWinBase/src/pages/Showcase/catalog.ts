@@ -412,12 +412,13 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     'MenuTools',
     '菜单搜索与布局',
     '系统与外观',
-    '左侧菜单栏顶部精简为放大镜搜索图标与密度切换图标，悬停显示 Tooltip。弹窗支持最近访问快速跳转与方向键选择，桌面侧栏支持 Ctrl K 或 ⌘ K。',
+    '桌面端位于顶栏左侧（收起菜单旁，以细竖线与面包屑分隔）、移动端位于导航抽屉头部的放大镜搜索图标与密度切换图标，悬停显示 Tooltip。弹窗支持最近访问快速跳转与方向键选择，桌面顶栏支持 Ctrl K 或 ⌘ K。',
     {
       items:
         'MenuTarget[] · 每个入口提供唯一 key、路径 path、名称 label、上级目录 group 和可选的 icon',
       recentItems: 'MenuTarget[] · 最近访问的菜单项，搜索词为空时置顶展示',
-      presentation: "'icon' | 'sidebar' | 'rail' · 图标组、完整侧栏、折叠侧栏。页面内示例使用 icon",
+      presentation:
+        "'icon' | 'header' · 图标组或桌面顶栏紧凑按钮（启用 ⌘ K / Ctrl K）。页面内示例与手机抽屉使用 icon",
       density: "'compact' | 'comfortable' · 紧凑或宽松布局，默认传入 compact",
       onDensityChange: '(density) => void · 切换侧栏行距，由布局层保存偏好',
       onNavigate: '(item) => void · 按 item.key 定位菜单，按 item.path 打开页面'
@@ -538,7 +539,8 @@ function AppLayout() {
           collapsed: 'boolean · 桌面侧栏是否已折叠',
           onToggleCollapsed: '() => void · 展开或折叠桌面侧栏',
           navigationOpen: 'boolean · 手机导航抽屉是否打开',
-          onOpenNavigation: '() => void · 打开手机导航抽屉'
+          onOpenNavigation: '() => void · 打开手机导航抽屉',
+          menuTools: 'ReactNode · 桌面端并排在收起按钮旁的菜单搜索与布局工具，以细竖线与面包屑分隔'
         }
       },
       {

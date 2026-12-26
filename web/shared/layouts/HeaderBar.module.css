@@ -18,15 +18,33 @@
 }
 .identity {
   flex: 1;
-  gap: 8px;
+  gap: 6px;
 }
-.identity > button {
+.navGroup {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.toolItem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.navButton {
   flex: none;
   width: 28px;
   min-width: 28px;
   height: 28px;
+  padding-inline: 0;
   font-size: 15px;
   color: var(--app-text-secondary);
+}
+.divider {
+  flex: none;
+  width: 1px;
+  height: 14px;
+  background: var(--app-divider);
 }
 .location {
   min-width: 0;
@@ -143,7 +161,7 @@
   .identity {
     gap: 5px;
   }
-  .identity > button {
+  .navButton {
     width: 38px;
     min-width: 38px;
     height: 42px;
