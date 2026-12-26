@@ -1,45 +1,19 @@
 import type { CSSProperties } from 'react'
 import type { ConfigProviderProps, ThemeConfig } from 'antd'
-
-const palettes = {
-  light: {
-    background: '#f5f5f5',
-    text: '#1d2129',
-    secondary: '#4e5969',
-    accent: '#4673e8',
-    field: '#ffffff',
-    border: '#e5e6eb',
-    focus: 'rgb(70 115 232 / 16%)',
-    button: '#4673e8',
-    buttonHover: '#3b64d4',
-    onButton: '#ffffff'
-  },
-  dark: {
-    background: '#151f1b',
-    text: '#e8eee7',
-    secondary: '#a2afa4',
-    accent: '#b6cdb1',
-    field: '#1e2c25',
-    border: '#34463b',
-    focus: 'rgb(182 205 177 / 14%)',
-    button: '#b6cdb1',
-    buttonHover: '#c9ddc4',
-    onButton: '#1b3528'
-  }
-}
-type AppPalette = typeof palettes.light
+import { palettes, type AppPalette } from '../theme/palette'
 
 export const loginInputConfig: NonNullable<ConfigProviderProps['input']> = {
   styles: { prefix: { marginInlineEnd: 12, color: 'var(--login-secondary)' } }
 }
 
+// 登录页直接复用统一工作台色板，使浅蓝与深青绿在登录与工作区间保持一致。
 function loginPalette(palette: AppPalette) {
   return {
     '--login-bg': palette.background,
-    '--login-heading': palette.text,
+    '--login-heading': palette.heading,
     '--login-secondary': palette.secondary,
     '--login-accent': palette.accent,
-    '--login-field': palette.field,
+    '--login-field': palette.surface,
     '--login-border': palette.border,
     '--login-focus': palette.focus,
     '--login-button': palette.button,
@@ -89,7 +63,7 @@ function createAppearance(palette: LoginPalette) {
         colorPrimaryHover: palette['--login-button-hover'],
         colorPrimaryActive: palette['--login-button-hover'],
         primaryColor: palette['--login-on-button'],
-        primaryShadow: '0 5px 12px rgb(70 115 232 / 16%)',
+        primaryShadow: `0 5px 12px ${palette['--login-focus']}`,
         colorBgContainerDisabled: palette['--login-button'],
         colorTextDisabled: palette['--login-on-button'],
         colorBorderDisabled: palette['--login-button'],

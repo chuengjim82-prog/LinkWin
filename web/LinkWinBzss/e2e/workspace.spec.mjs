@@ -134,6 +134,10 @@ test('清关授权码跨屏切换保留筛选、分页和编辑草稿', async ({
   await page.setViewportSize({ width: 768, height: 900 })
   await page.goto('/consignee-nos')
   await expect(page.getByText('AUTH-1', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-action="create"]')).toHaveCSS(
+    'background-color',
+    testInfo.project.name === 'narrow' ? 'rgb(107, 216, 199)' : 'rgb(40, 89, 217)'
+  )
   await expect(page.getByRole('columnheader').first()).toHaveText('ID')
   await page.locator('main form input').first().fill('AUTH')
   await page.locator('[data-action="query"]').click()

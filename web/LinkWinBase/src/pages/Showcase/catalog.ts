@@ -439,7 +439,7 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     'ThemeBoundary',
     '主题容器',
     '系统与外观',
-    '统一明暗主题、动效、语言方向和屏幕尺寸。两端共用中性色，应用在 src/theme/palette.ts 里配置操作色。',
+    '统一明暗主题、动效、语言方向和屏幕尺寸。两端共用 shared/theme/palette.ts 的配色，浅色使用蓝色操作色、深色使用青绿色操作色。',
     { children: 'ReactNode · 主题范围内的组件' },
     '<ThemeBoundary><App /></ThemeBoundary>'
   ),

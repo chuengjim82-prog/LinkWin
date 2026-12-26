@@ -22,5 +22,5 @@
 
 ## 样式与主题
 
-- 共用全局样式在 [shared/index.css](../shared/index.css)。Ant Design 的桌面端、移动端和明暗主题由 [ThemeBoundary](./src/components/ThemeBoundary.tsx) 统一应用，配色和组件配置集中在 `src/theme/`。
+- 共用全局样式在 [shared/index.css](../shared/index.css)。Ant Design 的桌面端、移动端和明暗主题由 [ThemeBoundary](./src/components/ThemeBoundary.tsx) 统一应用，配色和组件配置集中在 [shared/theme/](../shared/theme/)（浅色蓝色、深色青绿色）。
 - 修改主题存储键或系统主题解析规则时，同步核对 [主题状态](./src/store/theme.ts) 和 [首屏脚本](./index.html)，确保刷新页面时首屏底色与应用主题一致。

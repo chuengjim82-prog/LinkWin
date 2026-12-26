@@ -1,6 +1,5 @@
 import { theme, type ThemeConfig } from 'antd'
-import { palettes } from '@/theme/palette'
-import type { AppPalette } from './palette'
+import { palettes, type AppPalette } from './palette'
 
 function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): ThemeConfig {
   return {

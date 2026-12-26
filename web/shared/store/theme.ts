@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { palettes } from '@/theme/palette'
-import { paletteVariables } from '../theme/palette'
+import { palettes, paletteVariables } from '../theme/palette'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
