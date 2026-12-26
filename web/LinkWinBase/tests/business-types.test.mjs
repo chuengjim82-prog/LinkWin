@@ -105,20 +105,20 @@ test('用户保存区分未修改授权、选中多个系统和取消全部授�
   }
 })
 
-test('城市信息保留多语言名称、本地名和国家', () => {
+test('城市信息仅提交多语言名称、国家和备注', () => {
   const form = bzssForms.cityToForm()
   assert.throws(() => bzssForms.cityToCreate(form), /请填写国家/)
   const created = bzssForms.cityToCreate({
     ...form,
     names: { zh: '上海', en: 'Shanghai', ar: 'شنغهاي' },
-    nameLc: '上海',
     countryId: '8'
   })
   assert.equal(created.names.en, 'Shanghai')
   assert.equal(created.names.ar, 'شنغهاي')
-  assert.equal(created.nameLc, '上海')
+  assert.deepEqual(Object.keys(created).sort(), ['countryId', 'names', 'remark'])
   assert.equal(created.countryId, 8)
-  assert.equal(created.remark, '')
+  assert.equal(created.remark, null)
+  assert.deepEqual(bzssForms.cityToUpdate(bzssForms.cityToForm(created)), created)
 })
 
 test('应用排序支持留空、新增、编辑回填和清空', () => {
@@ -157,20 +157,43 @@ test('应用密钥编辑保留原值，转换不套用用户密码的省略规�
   assert.equal(authForms.crudInfoToForm().parentId, 0)
 })
 
-test('公司日期保留本地时间，使用后端 DateTime 接受的 ISO 分隔符，注册日期和国家必填', () => {
-  const form = bzssForms.companyToForm({ regDate: '2026-11-13T09:08:07', countryId: 1 })
-  assert.equal(form.regDate.format('YYYY-MM-DD HH:mm:ss'), '2026-11-13 09:08:07')
-  assert.equal(bzssForms.companyToCreate(form).regDate, '2026-11-13T09:08:07')
-  assert.equal(bzssForms.companyToUpdate(form).regDate, '2026-11-13T09:08:07')
+test('公司日期只提交年月日，注册日期可空，有效期至和注册国家必填', () => {
+  const form = bzssForms.companyToForm({
+    regDate: '2026-11-13T00:00:00',
+    expDate: '2030-11-12T00:00:00',
+    countryId: 1,
+    isActived: false
+  })
+  assert.equal(bzssForms.companyToForm().isActived, true)
   for (const convert of [bzssForms.companyToCreate, bzssForms.companyToUpdate]) {
-    assert.throws(() => convert({ ...form, regDate: null }), /请填写注册日期/)
-    assert.throws(() => convert({ ...form, countryId: null }), /请填写国家/)
+    assert.equal(convert(form).regDate, '2026-11-13')
+    assert.equal(convert(form).expDate, '2030-11-12')
+    assert.equal(convert(form).isActived, false)
+    assert.equal(convert({ ...form, regDate: null }).regDate, null)
+    assert.throws(() => convert({ ...form, expDate: null }), /请填写有效期至/)
+    assert.throws(() => convert({ ...form, countryId: null }), /请填写注册国家/)
+    assert.throws(() => convert(bzssForms.companyToForm({ regDate: 'invalid' })), /注册日期无效/)
     assert.equal(convert(form).countryId, 1)
   }
-  assert.throws(
-    () => bzssForms.companyToCreate(bzssForms.companyToForm({ regDate: 'invalid', countryId: 1 })),
-    /请填写注册日期/
-  )
+})
+
+test('国家新增和编辑只提交新字段，保留多语言名称并校验排序', () => {
+  const names = { zh: '中国', en: 'China' }
+  const form = bzssForms.countryToForm({ code2: ' CN ', code3: 'CHN', names, nameLtId: 26 })
+  assert.equal(bzssForms.countryToForm().sortIndex, 0)
+  for (const convert of [bzssForms.countryToCreate, bzssForms.countryToUpdate]) {
+    assert.deepEqual(convert(form), {
+      code2: 'CN',
+      code3: 'CHN',
+      names,
+      sortIndex: 0,
+      remark: null
+    })
+    assert.equal(convert({ ...form, sortIndex: '12' }).sortIndex, 12)
+    for (const sortIndex of [null, '1.5', '2147483648']) {
+      assert.throws(() => convert({ ...form, sortIndex }), /排序/)
+    }
+  }
 })
 
 test('非空数字的清空中间态不能伪装成合法请求；可空关联保留 null', () => {
@@ -312,37 +335,24 @@ test('菜单类型不参与列表关键词搜索，名称搜索保留祖先后�
   assert.deepEqual([...view.visible].sort(), [1, 2])
 })
 
-test('角色关联新增必须选择，编辑保留历史编号且清空不能提交', () => {
-  const empty = authForms.crudRoleCrudToForm()
-  assert.deepEqual(empty, { crudRoleId: null, crudInfoId: null })
-  assert.throws(() => authForms.crudRoleCrudToCreate(empty), /功能角色/)
-  assert.throws(() => authForms.crudRoleCrudToCreate({ crudRoleId: 12, crudInfoId: null }), /功能/)
-  const historical = authForms.crudRoleCrudToForm({ crudRoleId: 0, crudInfoId: 999 })
-  assert.deepEqual(authForms.crudRoleCrudToUpdate(historical), { crudRoleId: 0, crudInfoId: 999 })
-  assert.throws(
-    () => authForms.crudRoleCrudToUpdate({ ...historical, crudRoleId: null }),
-    /功能角色/
-  )
-  for (const prefix of ['crudRoleUser', 'dataRoleUser']) {
-    const toForm = authForms[`${prefix}ToForm`]
-    const toCreate = authForms[`${prefix}ToCreate`]
-    const toUpdate = authForms[`${prefix}ToUpdate`]
-    assert.deepEqual(toForm(), { roleId: null, userId: null })
-    assert.throws(() => toCreate(toForm()), /角色/)
-    assert.throws(() => toCreate({ roleId: 12, userId: null }), /用户/)
-    for (const binding of [
-      { roleId: 0, userId: 999 },
-      { roleId: 999, userId: 0 }
-    ]) {
-      assert.deepEqual(
-        toUpdate(toForm(binding)),
-        prefix === 'crudRoleUser' ? { ...binding, begDate: null, endDate: null } : binding
-      )
-      assert.throws(() => toUpdate({ ...toForm(binding), roleId: null }), /角色/)
-      assert.throws(() => toUpdate({ ...toForm(binding), userId: null }), /用户/)
-    }
-    assert.deepEqual(toCreate({ roleId: 12, userId: 34 }), { roleId: 12, userId: 34 })
+test('数据角色关联新增必须选择，编辑保留历史编号且清空不能提交', () => {
+  const {
+    dataRoleUserToForm: toForm,
+    dataRoleUserToCreate: toCreate,
+    dataRoleUserToUpdate: toUpdate
+  } = authForms
+  assert.deepEqual(toForm(), { roleId: null, userId: null })
+  assert.throws(() => toCreate(toForm()), /角色/)
+  assert.throws(() => toCreate({ roleId: 12, userId: null }), /用户/)
+  for (const binding of [
+    { roleId: 0, userId: 999 },
+    { roleId: 999, userId: 0 }
+  ]) {
+    assert.deepEqual(toUpdate(toForm(binding)), binding)
+    assert.throws(() => toUpdate({ ...toForm(binding), roleId: null }), /角色/)
+    assert.throws(() => toUpdate({ ...toForm(binding), userId: null }), /用户/)
   }
+  assert.deepEqual(toCreate({ roleId: 12, userId: 34 }), { roleId: 12, userId: 34 })
 })
 
 test('角色功能选择器保留真实父子关系、失效父链及空名称，并拒绝不完整数据', async () => {
@@ -432,7 +442,7 @@ for (const resource of Object.values(definitions).filter((value) => value?.field
   test(`${resource.title}：所有数字字段在创建和编辑中检查整数范围并保留空值语义`, () => {
     const initial =
       resource === definitions.companyResource
-        ? resource.toForm({ regDate: '2026-11-13T09:08:07' })
+        ? resource.toForm({ expDate: '2026-11-13' })
         : resource.toForm()
     for (const field of numbers) initial[field.name] = 0
     for (const field of numbers) {
@@ -460,7 +470,7 @@ test('手工数字输入在转成 number 前校验原文，创建和编辑不会
   for (const resource of Object.values(definitions).filter((value) => value?.fields)) {
     const initial =
       resource === definitions.companyResource
-        ? resource.toForm({ regDate: '2026-11-13T09:08:07' })
+        ? resource.toForm({ expDate: '2026-11-13' })
         : resource.toForm()
     const numbers = resource.fields.filter((field) => field.form && field.kind === 'number')
     for (const field of numbers) initial[field.name] = 0

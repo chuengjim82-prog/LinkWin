@@ -20,7 +20,15 @@ public partial class CrudRoleService
             var tree = await repo.OpenHierarchyAsync(session.Transaction);
             var nodes = tree.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, x.AppsId)).ToList();
             var row = existing ? tree.Items.FirstOrDefault(x => x.Id == id)
-                ?? throw new BusinessException("记录不存在", ApiCodes.NotFound) : new CrudRole();
+                ?? throw new BusinessException("记录不存在", ApiCodes.NotFound) : new CrudRole { AppsId = dto!.AppsId };
+            await repo.CheckRoleWrite(session.Transaction, new CrudRole
+            {
+                Id = row.Id, AppsId = row.AppsId, RoleCode = row.RoleCode, IsSystem = row.IsSystem || dto?.IsSystem == true
+            }, dto == null ? "delete" : existing ? "edit" : "create");
+            if (existing && string.Equals(row.RoleCode, CrudRole.AppAdminCode, StringComparison.OrdinalIgnoreCase))
+                throw new BusinessException("应用内置系统管理员角色仅允许调整功能权限");
+            if (string.Equals(dto?.RoleCode?.Trim(), CrudRole.AppAdminCode, StringComparison.OrdinalIgnoreCase))
+                throw new BusinessException("系统管理员编码由应用自动维护");
             if (existing && tree.Items.Any(x => x.Id != id && x.NameLtId == row.NameLtId))
                 throw new BusinessException("多个角色关联同一名称，请先修复关联");
             var area = await repo.NameAreaAsync(session.Transaction, existing ? row.NameLtId : null);

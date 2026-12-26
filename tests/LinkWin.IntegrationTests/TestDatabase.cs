@@ -48,7 +48,9 @@ public sealed class TestDatabase : IAsyncLifetime
         ["SeaOrders:Approvers:0"] = User.UserId.ToString()
     }).Build();
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync() => InitializeAsync(includeFixtures: true);
+
+    public async Task InitializeAsync(bool includeFixtures)
     {
         if (!SqlFactAttribute.Enabled) return;
         await Execute(Local + "Database=master", $"CREATE DATABASE [{name}]");
@@ -56,6 +58,7 @@ public sealed class TestDatabase : IAsyncLifetime
         try
         {
             Orm = FreeSqlFactory.Create(Connection, "tests", false);
+            if (!includeFixtures) return;
             Orm.CodeFirst.SyncStructure(typeof(Bucket), typeof(FileArea), typeof(FileForm), typeof(UploadSession),
                 typeof(UploadChunk), typeof(ConsigneeNo), typeof(LoginLog),
                 typeof(LinkWin.Ent.Bzss.FinsCg.BjTplInfo), typeof(LinkWin.Ent.Bzss.FinsCg.BjTplItem),

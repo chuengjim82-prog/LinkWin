@@ -15,23 +15,35 @@ function requireAttachments() {
 
 const definition = requireAttachments()
 
-type Serv4ItemAttn = { id: number; servItemId: number; attnName: string } & Record<string, unknown>
+type Serv4ItemAttn = {
+  id: number
+  servItemId: number
+  attnType: string
+  names?: Record<string, string | null>
+  displayName?: string
+} & Record<string, unknown>
 
 export function AttnPage() {
   const text = useServiceText()
   const attachments = useRelatedResource('Serv4ItemAttn', definition)
-  const { ui } = useLanguage()
+  const { ui, langCode, defaultCode } = useLanguage()
+  const display = (row: Serv4ItemAttn) =>
+    row.names?.[langCode] ||
+    row.names?.[defaultCode] ||
+    row.names?.zh ||
+    row.displayName ||
+    row.attnType
   return (
     <ServiceItemPage<Serv4ItemAttn>
       label={text('Serv4ItemAttn.Label')}
       resource={attachments}
-      name={(row) => row.attnName}
+      name={display}
       details={(row) => (
         <>
           <div>
             <div className={guide.identity}>
               <PaperClipOutlined className={styles.clip} />
-              <strong dir="auto">{row.attnName}</strong>
+              <strong dir="auto">{display(row)}</strong>
             </div>
             <Tag color="blue" className={styles.format}>
               {String(row.fileType ?? '')}
@@ -39,7 +51,7 @@ export function AttnPage() {
           </div>
           <dl className={common.cardDetails}>
             {attachments.columns
-              .filter((c) => !['attnName', 'fileType', 'sortIndex', 'remark'].includes(c.dataIndex))
+              .filter((c) => !['names', 'fileType', 'sortIndex', 'remark'].includes(c.dataIndex))
               .map(({ dataIndex, title }) => (
                 <div key={dataIndex}>
                   <dt>{title}</dt>
@@ -56,13 +68,18 @@ export function AttnPage() {
         </>
       )}
       savedRow={(id, body, editing) =>
-        typeof body.attnName === 'string' && typeof body.servItemId === 'number'
+        typeof body.attnType === 'string' &&
+        typeof body.servItemId === 'number' &&
+        body.names &&
+        typeof body.names === 'object' &&
+        !Array.isArray(body.names)
           ? {
               ...editing,
               ...body,
               id,
               servItemId: body.servItemId,
-              attnName: body.attnName
+              attnType: body.attnType,
+              names: body.names
             }
           : undefined
       }

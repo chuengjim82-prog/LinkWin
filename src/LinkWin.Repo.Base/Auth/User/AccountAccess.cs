@@ -50,6 +50,8 @@ public static class AccountAccess
         if (expectedGranted.HasValue && expectedGranted.Value != (rows.Count > 0))
             throw new BusinessException("应用授权已发生变化，请刷新列表后重试", ApiCodes.Conflict);
         if (grant?.EndDate?.Date < grant?.BegDate?.Date) throw new BusinessException("授权结束日期不能早于开始日期");
+        if (grant?.IsAdmin == true || rows.Any(x => x.IsAdmin))
+            await SyncAdmin(db, tx, current, uid, appId, grant, changes);
         var now = DateTime.UtcNow;
         var first = rows.FirstOrDefault();
         foreach (var row in rows)
@@ -83,5 +85,29 @@ public static class AccountAccess
             CreatorNic=current.UserNic, CreateTime=now };
         added.Id = checked((int)await db.Insert(added).WithTransaction(tx).ExecuteIdentityAsync());
         changes.Add((null,added));
+    }
+
+    private static async Task SyncAdmin(IFreeSql db, DbTransaction tx, ICurrentUser actor, int uid,
+        int appId, AppAccess? grant, List<(object? Before, object After)> changes)
+    {
+        var roles = await db.Select<CrudRole>().WithTransaction(tx)
+            .Where(r => r.AppsId == appId && !r.IsDeleted && r.RoleCode == CrudRole.AppAdminCode)
+            .ForUpdate().ToListAsync();
+        if (roles.Count != 1 || !roles[0].IsSystem || (grant?.IsAdmin == true && !roles[0].IsActived))
+            throw new BusinessException("请先检查该应用的内置系统管理员角色");
+        var roleId = roles[0].Id;
+        var members = await db.Select<CrudRoleUser>().WithTransaction(tx)
+            .Where(m => !m.IsDeleted && m.CrudRoleId == roleId && m.AuthUserId == uid)
+            .OrderBy(m => m.Id).ForUpdate().ToListAsync();
+        var keep = grant?.IsAdmin == true ? members.FirstOrDefault() : null;
+        foreach (var row in members.Where(m => m != keep))
+            await FunctionWrites.Apply(db, actor, tx, row, true, changes, syncAdmin: true);
+        if (grant?.IsAdmin != true) return;
+        if (keep != null && keep.BegDate == grant.BegDate?.Date && keep.EndDate == grant.EndDate?.Date) return;
+        await FunctionWrites.Apply(db, actor, tx, new CrudRoleUser
+        {
+            Id = keep?.Id ?? 0, CrudRoleId = roleId, AuthUserId = uid,
+            BegDate = grant.BegDate?.Date, EndDate = grant.EndDate?.Date
+        }, false, changes, syncAdmin: true);
     }
 }

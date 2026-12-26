@@ -7,6 +7,9 @@ namespace LinkWin.Repo.Base.Auth;
 
 public partial class DataRoleRepository
 {
+    public Task CheckRoleWrite(DbTransaction tx, DataRole role, string action, int? newMember, int[] resources) =>
+        RoleBoundary.Data(Fsql, tx, Current.UserId, role, action, newMember, resources);
+
     public Task<HierarchySession<DataRole>> OpenHierarchyAsync(DbTransaction tx)
         => HierarchySession<DataRole>.OpenAsync(Fsql, tx, Current);
 

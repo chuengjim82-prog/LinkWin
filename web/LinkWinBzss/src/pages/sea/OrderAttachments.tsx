@@ -1,76 +1,28 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Alert, Button, Empty, Modal, Popconfirm, Space, Spin, Tag, message } from 'antd'
+import { useState, type ReactNode } from 'react'
+import { ReloadOutlined, UploadOutlined } from '@ant-design/icons'
+import { Alert, Button, Empty, Popconfirm, Space, Tag, message } from 'antd'
 import {
   deleteFormFile,
   ensureBucketName,
-  fetchFormFileContent,
   uploadFormFile,
   type UploadOptions
 } from '@/api/formFile'
 import { UploadConfirmDialog } from '@/components/UploadConfirmDialog'
+import useUploadSelection from '@/components/useUploadSelection'
 import { api } from '@/api'
 import { readSession } from '@/session'
-import { isNeedful, needsAudit, newRequestId, post, root, type Detail, type Row } from './model'
-import { downloadAttachment } from './downloadAttachment'
+import {
+  attachmentName,
+  isNeedful,
+  needsAudit,
+  newRequestId,
+  post,
+  root,
+  type Detail,
+  type Row
+} from './model'
+import AttachmentLink from './AttachmentLink'
 import css from './Editor.module.css'
-
-function AttachmentPreview({ id, name, close }: { id: number; name: string; close: () => void }) {
-  const [url, setUrl] = useState('')
-  const [error, setError] = useState('')
-  const pdf = /\.pdf$/i.test(name)
-
-  useEffect(() => {
-    let active = true
-    let objectUrl = ''
-    async function load() {
-      try {
-        const { blob } = await fetchFormFileContent(id)
-        if (pdf && !(await blob.slice(0, 1024).text()).includes('%PDF-'))
-          throw new Error('无法识别 PDF 文件，请检查附件内容')
-        if (!active) return
-        // 文件服务可能返回通用二进制类型，仅允许 PDF 在内嵌窗口中打开。
-        objectUrl = URL.createObjectURL(pdf ? blob.slice(0, blob.size, 'application/pdf') : blob)
-        setUrl(objectUrl)
-      } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : '附件读取失败，请重试')
-      }
-    }
-    // 跳过已卸载的预览，避免开发模式重复挂载时下载两次。
-    queueMicrotask(() => {
-      if (active) void load()
-    })
-    return () => {
-      active = false
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [id, pdf])
-
-  return (
-    <Modal
-      open
-      centered
-      title={<bdi className={css.previewName}>{name}</bdi>}
-      width={pdf ? 960 : 800}
-      onCancel={close}
-      footer={null}
-    >
-      {error ? (
-        <Alert type="error" title={error} />
-      ) : !url ? (
-        <Spin className={css.previewLoading} />
-      ) : pdf ? (
-        <iframe title={name} src={url} className={css.previewPdf} />
-      ) : (
-        <img
-          className={css.previewImage}
-          src={url}
-          alt={name}
-          onError={() => setError('图片加载失败，请检查文件格式或重新上传')}
-        />
-      )}
-    </Modal>
-  )
-}
 
 async function removeUploadedFile(order: Detail, row: Row) {
   // 删除文件前核对最新关联，避免旧编辑页误删已替换或已被引用的文件。
@@ -116,16 +68,17 @@ export default function OrderAttachments(props: Props) {
   const supplement = props.mode === 'detail' && !props.editable
   const readOnly = [8, 9, 99].includes(Number(order.header.Statusi))
   const replaceLabel = supplement ? '补传' : '重新上传'
-  const [selected, setSelected] = useState<Row>()
-  const [preview, setPreview] = useState<{ id: number; name: string }>()
+  const { pick, inputProps, selection, clear } = useUploadSelection<Row>()
   const [progress, setProgress] = useState(0)
   const [staged, setStaged] = useState<{ file: File; id: number }>()
   const [pending, setPending] = useState<{ id: number; removing: boolean }>()
   const rows = order.files.filter(needsAudit)
   const uploaded = (row: Row) => !!row.IsUpload && Number(row.FormFileId) > 0
+  const uploadLabel = (row: Row) => (uploaded(row) ? replaceLabel : '上传')
+  const uploadTitle = (row: Row) => uploadLabel(row) + ' · ' + attachmentName(row)
 
   function closeUpload() {
-    setSelected(undefined)
+    clear()
     setStaged(undefined)
     setProgress(0)
   }
@@ -178,7 +131,12 @@ export default function OrderAttachments(props: Props) {
           attachmentId,
           formFileId
         })
-        if (props.mode !== 'detail') props.onSaved(result.file, result.rowVer)
+        if (props.mode !== 'detail') {
+          props.onSaved(
+            { ...result.file, AttnName: result.file.AttnName || attachmentName(row) },
+            result.rowVer
+          )
+        }
       }
       closeUpload()
       if (props.mode === 'detail') await props.onRefresh()
@@ -203,36 +161,49 @@ export default function OrderAttachments(props: Props) {
         </div>
       )}
       {productChanged && <Alert type="warning" title="产品服务已变更，请先保存修改再操作附件" />}
-      <UploadConfirmDialog
-        open={!!selected}
-        title={
-          selected
-            ? (uploaded(selected) ? replaceLabel : '上传') + ' · ' + selected.AttnName
-            : undefined
-        }
-        uploading={!!pending && !pending.removing}
-        progress={progress}
-        onCancel={closeUpload}
-        onConfirm={(file, options) => {
-          if (selected) void save(selected, { file, options })
-        }}
-      />
-      {preview && <AttachmentPreview {...preview} close={() => setPreview(undefined)} />}
+      <input {...inputProps} />
+      {selection && (
+        <UploadConfirmDialog
+          initialFile={selection.file}
+          title={uploadTitle(selection.target)}
+          uploading={!!pending && !pending.removing}
+          progress={progress}
+          onCancel={closeUpload}
+          onConfirm={(file, options) => void save(selection.target, { file, options })}
+        />
+      )}
       {!rows.length && <Empty description="暂无需要审核的订单附件" />}
       {rows.map((row) => {
         const exists = uploaded(row)
         const reviewed = !!row.IsAudit
         const passed = row.AuditResult === 1
-        const name = String(row.FileNameO || row.FileNameN || row.AttnName).trim()
-        const canPreview = /\.(pdf|jpe?g|png|gif|webp|bmp|svg|avif|ico|apng)$/i.test(name)
         const active = pending?.id === row.Id
         const proof =
-          row.ContainerId != null || ['签收凭证', '还柜凭证'].includes(String(row.AttnName))
+          row.ContainerId != null || ['签收凭证', '还柜凭证'].includes(String(row.AttnType))
+        const uploadProps =
+          readOnly || proof || row.IsQuoted
+            ? null
+            : { disabled: busy || productChanged, onClick: () => pick(row) }
         return (
           <div className={css.attachment} key={Number(row.Id)}>
             <div>
               <Space wrap>
-                <strong>{row.AttnName}</strong>
+                <strong>
+                  {uploadProps ? (
+                    <button
+                      type="button"
+                      className={css.uploadName}
+                      aria-label={uploadTitle(row)}
+                      aria-haspopup="dialog"
+                      title={uploadLabel(row)}
+                      {...uploadProps}
+                    >
+                      {attachmentName(row)}
+                    </button>
+                  ) : (
+                    attachmentName(row)
+                  )}
+                </strong>
                 <Tag color={isNeedful(row) ? 'red' : 'default'}>
                   {isNeedful(row) ? '必传' : '选传'}
                 </Tag>
@@ -245,17 +216,7 @@ export default function OrderAttachments(props: Props) {
               </Space>
               {exists && (
                 <div>
-                  <button
-                    type="button"
-                    className={css.previewLink}
-                    title={canPreview ? '点击预览' : '点击下载'}
-                    onClick={() => {
-                      if (canPreview) setPreview({ id: Number(row.FormFileId), name })
-                      else void downloadAttachment(row)
-                    }}
-                  >
-                    {name}
-                  </button>
+                  <AttachmentLink row={row} />
                 </div>
               )}
               {props.mode === 'detail' && props.renderInfo(row)}
@@ -270,17 +231,35 @@ export default function OrderAttachments(props: Props) {
                   审核
                 </Button>
               )}
-              {readOnly ? null : proof || row.IsQuoted ? (
+              {readOnly ? null : !uploadProps ? (
                 <span>{proof ? '请在货柜中操作' : '已引用'}</span>
               ) : (
                 <>
-                  <Button
-                    disabled={busy || productChanged}
-                    loading={active && !pending?.removing}
-                    onClick={() => setSelected(row)}
-                  >
-                    {exists ? replaceLabel : '上传'}
-                  </Button>
+                  {!exists && (
+                    <Button
+                      {...uploadProps}
+                      loading={active && !pending?.removing}
+                      className={css.uploadIcon}
+                      icon={<UploadOutlined aria-hidden />}
+                      aria-label="上传"
+                      aria-haspopup="dialog"
+                      title={uploadTitle(row)}
+                    />
+                  )}
+                  {(!supplement || exists) && (
+                    <Button
+                      {...uploadProps}
+                      disabled={!exists || uploadProps.disabled}
+                      loading={exists && active && !pending?.removing}
+                      className={supplement ? undefined : css.uploadIcon}
+                      icon={supplement ? undefined : <ReloadOutlined aria-hidden />}
+                      aria-label={replaceLabel}
+                      aria-haspopup="dialog"
+                      title={replaceLabel + ' · ' + attachmentName(row)}
+                    >
+                      {supplement ? replaceLabel : null}
+                    </Button>
+                  )}
                   {exists && !supplement && (
                     <Popconfirm
                       title="确认删除已上传的文件？"

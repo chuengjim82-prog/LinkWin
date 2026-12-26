@@ -1,4 +1,6 @@
+import BackButton from '@shared/components/BackButton'
 import PageDrawer from '@shared/components/PageDrawer'
+import useFilePicker from '@shared/useFilePicker'
 import useSeaText from './useSeaText'
 import { useState, type ReactNode } from 'react'
 import { Alert, Button, Descriptions, Empty, Space, Table, Tabs, Tag, message } from 'antd'
@@ -6,7 +8,9 @@ import { isSeaRow } from '@/types/seaOrder'
 import OrderAttachments from './OrderAttachments'
 import {
   actions,
+  attachmentName,
   canEditOrder,
+  isOrderReview,
   needsAudit,
   requiredAttachments,
   boxActions,
@@ -23,6 +27,7 @@ import {
 } from './model'
 import type { Edit } from './Command'
 import styles from './Sea.module.css'
+import editor from './Editor.module.css'
 
 function printReceipt(d: Detail, b: Row, o: Options) {
   const popup = window.open('', '_blank', 'width=820,height=950')
@@ -83,6 +88,7 @@ export default function DetailDrawer({
   edit,
   close,
   hidden,
+  reviewing,
   syncState,
   onRetry,
   onRefresh,
@@ -93,6 +99,7 @@ export default function DetailDrawer({
   edit: (v: Edit) => void
   close: () => void
   hidden: boolean
+  reviewing: boolean
   syncState?: 'loading' | 'failed'
   onRetry: () => void
   onRefresh: () => Promise<void>
@@ -100,6 +107,7 @@ export default function DetailDrawer({
 }) {
   const { ui, tr } = useSeaText()
   const [savingFile, setSavingFile] = useState(false)
+  const { pick, inputProps } = useFilePicker<Edit>((file, command) => edit({ ...command, file }))
   const h = d.header
   const stage = Number(h.Status1)
   const status = Number(h.Statusi)
@@ -108,7 +116,7 @@ export default function DetailDrawer({
   const [tab, setTab] = useState(
     focus || active
       ? 'boxes'
-      : status === 2 || (status === 30 && stage === 10)
+      : reviewing
         ? 'files'
         : status === 3 || (status === 30 && stage === 20)
           ? 'bill'
@@ -129,14 +137,15 @@ export default function DetailDrawer({
     box?: Row,
     title?: string,
     primary = false,
-    doc?: string
+    doc?: string,
+    size: 'small' | 'medium' = 'small'
   ) {
     return (
       <Button
         disabled={savingFile}
         key={action + (doc || '')}
         type={primary ? 'primary' : 'default'}
-        size="small"
+        size={size}
         danger={[
           'advanceN',
           'cancel',
@@ -146,7 +155,11 @@ export default function DetailDrawer({
           'removeBox',
           'portReturn'
         ].includes(action)}
-        onClick={() => edit({ action, row, box, doc })}
+        onClick={() => {
+          const command = { action, row, box, doc }
+          if (action === 'file') pick(command)
+          else edit(command)
+        }}
       >
         {title || actions[action]}
       </Button>
@@ -216,7 +229,8 @@ export default function DetailDrawer({
   const boxRows = d.boxes
   const uploaded = (r: Row) => !!r.IsUpload && Number(r.FormFileId) > 0
   const files = d.files.filter(needsAudit)
-  const required = [...new Set(requiredAttachments(files).map((row) => String(row.AttnName)))]
+  const uploadedCount = files.filter(uploaded).length
+  const required = [...new Set(requiredAttachments(files).map(attachmentName))]
   const sections = [
     {
       key: 'header',
@@ -335,7 +349,7 @@ export default function DetailDrawer({
     },
     {
       key: 'files',
-      label: '资料 ' + files.filter(uploaded).length + '/' + files.length,
+      label: '资料 ' + uploadedCount + '/' + files.length,
       children: (
         <>
           {!!required.length && <span>审核必需资料 {required.join('、')}</span>}
@@ -346,11 +360,10 @@ export default function DetailDrawer({
             onBusy={setSavingFile}
             editable={open}
             onAudit={
-              o.canApprove && (status === 2 || status === 20 || (status === 30 && stage === 10))
+              o.canApprove && isOrderReview(h)
                 ? (row) => edit({ action: 'auditFile', row })
                 : undefined
             }
-
             onRefresh={onRefresh}
             renderInfo={(row) => (
               <Space wrap size="small">
@@ -402,29 +415,43 @@ export default function DetailDrawer({
       )
     }
   ]
-  return (
-    <PageDrawer
-      open={!hidden}
-      saving={savingFile}
-      size="min(1180px, 98vw)"
-      onClose={close}
-      title={
-        <Space wrap>
-          {h.OrderNo}
-          {syncState === 'loading' && <span role="status">{ui('Message.Loading')}</span>}
-          {!syncState && (
-            <Tag color={statusDef(o, 'OrderStatus', status, h.ServTypeId)?.DisColor}>
-              {statusName(o, 'OrderStatus', status, h.ServTypeId)}
-            </Tag>
-          )}
-          {!syncState && status === 30 && [20, 30, 40].includes(stage) && (
-            <Tag color={statusDef(o, 'OrderStage', stage, h.ServTypeId)?.DisColor}>
-              {statusName(o, 'OrderStage', stage, h.ServTypeId)}
-            </Tag>
-          )}
-        </Space>
-      }
-    >
+  const title = (
+    <Space wrap>
+      <strong>{h.OrderNo}</strong>
+      {syncState === 'loading' && <span role="status">{ui('Message.Loading')}</span>}
+      {!syncState && (
+        <Tag color={statusDef(o, 'OrderStatus', status, h.ServTypeId)?.DisColor}>
+          {statusName(o, 'OrderStatus', status, h.ServTypeId)}
+        </Tag>
+      )}
+      {!syncState && status === 30 && [20, 30, 40].includes(stage) && (
+        <Tag color={statusDef(o, 'OrderStage', stage, h.ServTypeId)?.DisColor}>
+          {statusName(o, 'OrderStage', stage, h.ServTypeId)}
+        </Tag>
+      )}
+    </Space>
+  )
+  const summary = (
+    <Space wrap>
+      <strong>{h.CustomerName}</strong>
+      {h.ServTypeName && <>{h.ServTypeName} · </>}
+      {h.ServName} · {isDelivery(d) ? '清关派送' : '仅清关'} 提单 {d.bill?.WaybillNo || '待录入'}
+    </Space>
+  )
+  const controls = orderActions(d, o.canApprove, o).map((a, i) =>
+    button(
+      a,
+      a === 'edit' ? h : undefined,
+      undefined,
+      a === 'advanceN' ? branchLabel(a, stage) : undefined,
+      i === 0,
+      undefined,
+      reviewing ? 'medium' : 'small'
+    )
+  )
+  const body = (
+    <>
+      <input {...inputProps} />
       {syncState === 'failed' && (
         <Alert
           type="warning"
@@ -448,26 +475,15 @@ export default function DetailDrawer({
         aria-hidden={syncState === 'loading'}
         className={styles.detailBody}
       >
-        <div className={styles.summary}>
-          <Space wrap>
-            <strong>{h.CustomerName}</strong>
-            {h.ServTypeName && <>{h.ServTypeName} · </>}
-            {h.ServName} · {isDelivery(d) ? '清关派送' : '仅清关'} 提单{' '}
-            {d.bill?.WaybillNo || '待录入'}
-          </Space>
-          <Space wrap>
-            {orderActions(d, o.canApprove, o).map((a, i) =>
-              button(
-                a,
-                a === 'edit' ? h : undefined,
-                undefined,
-                a === 'advanceN' ? branchLabel(a, stage) : undefined,
-                i === 0
-              )
-            )}
-          </Space>
-        </div>
+        {!reviewing && (
+          <div className={styles.summary}>
+            {summary}
+            <Space wrap>{controls}</Space>
+          </div>
+        )}
         <Tabs
+          className={reviewing ? styles.reviewTabs : undefined}
+          tabBarGutter={reviewing ? 0 : undefined}
           activeKey={tab}
           onChange={(key) => {
             if (!savingFile) setTab(key)
@@ -475,6 +491,55 @@ export default function DetailDrawer({
           items={sections}
         />
       </div>
+    </>
+  )
+  if (reviewing) {
+    const [primary, ...secondary] = controls
+    return (
+      <section
+        className={editor.editor}
+        aria-label={tr('ReviewOrder', '订单审核', 'Order review', 'مراجعة الطلب')}
+      >
+        <div className={editor.top}>
+          <div className={editor.bar}>
+            <BackButton disabled={savingFile} onClick={close}>
+              {tr('BackToList', '返回列表', 'Back to list', 'العودة إلى القائمة')}
+            </BackButton>
+            <Space wrap className={editor.orderSummary}>
+              {title}
+              {!syncState && summary}
+            </Space>
+          </div>
+        </div>
+        <div className={editor.tabBody}>{body}</div>
+        {!syncState && primary && (
+          <footer className={editor.footer}>
+            <div className={editor.bar}>
+              {files.length > 0 && (
+                <span>
+                  {tr('Uploaded', '已上传', 'Uploaded', 'تم الرفع')} {uploadedCount} /{' '}
+                  {files.length}
+                </span>
+              )}
+              <div className={editor.actions}>
+                {secondary}
+                {primary}
+              </div>
+            </div>
+          </footer>
+        )}
+      </section>
+    )
+  }
+  return (
+    <PageDrawer
+      open={!hidden}
+      saving={savingFile}
+      size="min(1180px, 98vw)"
+      onClose={close}
+      title={title}
+    >
+      {body}
     </PageDrawer>
   )
 }

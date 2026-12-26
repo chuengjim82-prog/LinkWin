@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
-test('订单附件仅选择建单清单，上传后可下载和补传', async ({ page }) => {
+test('订单附件仅选择建单清单，上传后可下载和补传', async ({ page }, testInfo) => {
+  if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
   const reply = (r, data) => r.fulfill({ json: { code: 0, data } })
   await page.route('**/base/api/auth/**', (r) =>
     reply(
@@ -14,12 +15,13 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   const template = {
     Id: 77,
     ServItemAttnId: 11,
+    AttnType: 'TestDocument',
     AttnName: '测试单据',
     IsNeedful: true,
     NeAudit: true,
     NeExtract: false
   }
-  const hidden = { Id: 80, ServItemAttnId: 12, AttnName: '免审资料', NeAudit: false }
+  const hidden = { Id: 80, ServItemAttnId: 12, AttnType: '免审资料', NeAudit: false }
   const files = [
     { ...template, IsUpload: false, FormFileId: 0 },
     { ...hidden, IsUpload: true, FormFileId: 200, FileNameO: 'hidden.pdf' }
@@ -90,6 +92,8 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   )
   await page.goto('/sea-orders')
   await page.getByText('HYATTN', { exact: true }).click()
+  await expect(page).toHaveURL(/\/sea-orders\?review=6$/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '上传资料', exact: true })).toHaveCount(0)
   await expect(page.getByRole('tab', { name: '资料 0/1' })).toBeVisible()
   await expect(page.getByText(/免审资料|hidden\.pdf/)).toHaveCount(0)
@@ -103,12 +107,14 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   await expect(passDialog.locator('.ant-btn-primary')).toBeDisabled()
   await passDialog.locator('.ant-modal-close').click()
   for (let i = 0; i < 2; i++) {
-    await page.getByRole('button', { name: i ? '补传' : '上传', exact: true }).click()
+    const picker = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: i ? '补传 · 测试单据' : '上传', exact: true }).click()
+    await (
+      await picker
+    ).setFiles({ name: 'proof.txt', mimeType: 'text/plain', buffer: Buffer.from('test') })
     const modal = page.locator('.ant-modal')
     await expect(modal).toContainText('测试单据')
-    await modal
-      .locator('input[type=file]')
-      .setInputFiles({ name: 'proof.txt', mimeType: 'text/plain', buffer: Buffer.from('test') })
+    await expect(modal).toContainText('proof.txt')
     await modal.getByRole('button', { name: '开始上传' }).click()
     await expect(modal).toBeHidden()
     await expect(page.getByRole('button', { name: 'proof.txt', exact: true })).toHaveCount(i + 1)
@@ -127,24 +133,61 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
 
   order.Statusi = 20
   order.Status1 = 0
+  const pdfName = '进口提单_20261226_HY261226001_00001234567890123456789.pdf'
+  files[0].AuditResult = 0
+  files[2].FileNameO = pdfName
+  await page.route('**/file/api/file/files/102/content', (r) =>
+    r.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF' })
+  )
   await page.reload()
-  await page.getByText('HYATTN', { exact: true }).click()
   const reviewTab = page.getByRole('tab', { name: '资料 2/2' })
-  await reviewTab.focus()
-  await reviewTab.click()
+  await expect(reviewTab).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(audit).toHaveCount(2)
   await audit.first().click()
   const review = page.getByRole('dialog', { name: '审核附件 · 测试单据' })
+  const confirm = review.getByRole('button', { name: '确认审核' })
+  const memo = review.getByLabel('审核说明')
+  const capture = async (state) => {
+    if (process.env.LW_AUDIT_SCREENSHOTS) {
+      await page.locator('.ant-message-notice').first().waitFor({ state: 'hidden' })
+      await page.screenshot({
+        path: process.env.LW_AUDIT_SCREENSHOTS + '/' + testInfo.project.name + '-' + state + '.png',
+        animations: 'disabled'
+      })
+    }
+  }
+  await confirm.click()
+  await expect(review.getByText('请选择审核结果')).toBeVisible()
   await review.getByRole('radio', { name: '退回' }).check()
-  await review.getByRole('button', { name: '确认审核' }).click()
+  await expect(memo).toHaveAttribute('aria-required', 'true')
+  await memo.fill('  ')
+  await confirm.click()
   await expect(review.getByText('请填写退回原因')).toBeVisible()
-  await review.getByLabel('审核说明').fill('附件不清晰')
-  await review.getByRole('button', { name: '确认审核' }).click()
+  await review.getByRole('radio', { name: '通过' }).check()
+  await expect(review.getByText('请填写退回原因')).toBeHidden()
+  await review.getByRole('radio', { name: '退回' }).check()
+  await memo.fill('附件不清晰')
+  const download = page.waitForEvent('download')
+  await review.getByRole('button', { name: /下载/ }).click()
+  expect((await download).suggestedFilename()).toBe('proof.txt')
+  await capture('return')
+  await confirm.click()
   await expect(page.getByText('已退回', { exact: true })).toBeVisible()
   await expect(audit).toHaveCount(1)
   await audit.click()
+  await expect(review.getByText(pdfName)).toBeVisible()
+  await expect(confirm).toBeInViewport({ ratio: 0.99 })
+  expect(await review.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await capture('open')
   await review.getByRole('radio', { name: '通过' }).check()
-  await review.getByRole('button', { name: '确认审核' }).click()
+  await review.getByRole('button', { name: /预览/ }).click()
+  const preview = page.getByRole('dialog', { name: pdfName })
+  await expect(preview.locator('iframe')).toBeVisible()
+  await preview.locator('.ant-modal-close').click()
+  await expect(review.getByRole('radio', { name: '通过' })).toBeChecked()
+  await capture('pass')
+  await confirm.click()
   await expect(page.getByText('审核通过', { exact: true }).filter({ visible: true })).toHaveCount(2)
   await expect(audit).toHaveCount(0)
 
@@ -152,15 +195,21 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   order.Statusi = 10
   order.Status1 = 0
   await page.reload()
+  await expect(page.getByText('该订单当前不在审核阶段')).toBeVisible()
+  await page.getByRole('button', { name: '返回列表' }).click()
   await page.getByText('HYATTN', { exact: true }).click()
+  await expect(page.getByRole('dialog', { name: /HYATTN/ })).toBeVisible()
   const tab = page.getByRole('tab', { name: '资料 2/2' })
   // 窄屏页签会横向滚动，先让目标进入可视区域。
   await tab.focus()
   await tab.click()
   await expect(tab).toHaveAttribute('aria-selected', 'true')
+  const picker = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: '重新上传', exact: true }).first().click()
   const popup = page.getByRole('dialog', { name: '重新上传 · 测试单据' })
-  await popup.locator('input[type=file]').setInputFiles({
+  await (
+    await picker
+  ).setFiles({
     name: 'new.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('test')
@@ -169,4 +218,85 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   await expect(page.getByRole('button', { name: 'new.pdf' })).toBeVisible()
   await expect(tab).toHaveAttribute('aria-selected', 'true')
   expect(commands[2]).toMatchObject({ orderId: 6, attachmentId: 77, formFileId: 103 })
+})
+
+test('报关单及货柜凭证先选文件，再确认资料类型和货柜', async ({ page }) => {
+  const reply = (route, data) => route.fulfill({ json: { code: 0, data } })
+  await page.route('**/base/api/auth/**', (route) =>
+    reply(
+      route,
+      route.request().url().includes('menus')
+        ? []
+        : { userName: 'test', nickName: '测试', token: 'mock', expiresIn: 3600 }
+    )
+  )
+  const order = { Id: 6, OrderId: 6, OrderNo: 'HYPROOF', Statusi: 30, Status1: 20, RowVer: 'v1' }
+  const documents = ['报关单', '签收凭证', '还柜凭证'].map((AttnType, index) => ({
+    Id: index + 1,
+    AttnType,
+    AttnName: AttnType + '译名'
+  }))
+  const sent = []
+  await page.route('**/file/api/file/**', (route) => {
+    sent.push(route.request().method())
+    return reply(route, {})
+  })
+  await page.route('**/bzss/api/sea-orders/**', (route) => {
+    const path = route.request().url().split('/').at(-1)
+    if (path === 'options')
+      return reply(route, {
+        canApprove: true,
+        customers: [],
+        ports: [],
+        types: [],
+        products: [],
+        fees: [],
+        consignees: [],
+        suppliers: [],
+        statuses: []
+      })
+    if (path === 'search')
+      return reply(route, { primary: [], counts: [], stages: [], items: [order], total: 1 })
+    return reply(route, {
+      header: order,
+      documents,
+      files: [],
+      events: [],
+      costs: [],
+      fees: [],
+      goods: [],
+      parts: [],
+      boxes: [
+        { Id: 1, ContainerNo: 'TEST01', Statusi: 60 },
+        { Id: 2, ContainerNo: 'TEST02', Statusi: 80 }
+      ]
+    })
+  })
+  for (const [type, box] of [
+    ['报关单', ''],
+    ['签收凭证', 'TEST01'],
+    ['还柜凭证', 'TEST02']
+  ]) {
+    if (type !== '还柜凭证') {
+      order.Status1 = box ? 30 : 20
+      await page.goto('/sea-orders')
+      await page.getByText('HYPROOF', { exact: true }).click()
+    }
+    const picker = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: '上传' + type, exact: true }).click()
+    const chooser = await picker
+    const modal = page.locator('.ant-modal')
+    await expect(modal).toHaveCount(0)
+    await chooser.setFiles({
+      name: 'proof.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('test')
+    })
+    await expect(modal).toContainText('proof.pdf')
+    await expect(modal).toContainText(type + '译名')
+    if (box) await expect(modal).toContainText(box)
+    await modal.locator('.ant-modal-close').click()
+    await expect(modal).toBeHidden()
+  }
+  expect(sent).toEqual([])
 })

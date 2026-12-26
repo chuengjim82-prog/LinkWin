@@ -1,6 +1,3 @@
-.grant {
-  padding-inline: 4px;
-}
 .row,
 .tools {
   display: flex;
@@ -9,8 +6,116 @@
   justify-content: space-between;
   flex-wrap: wrap;
 }
+.scopeTabs:global(.ant-segmented) {
+  flex: none;
+  padding: 0;
+  border-block: 1px solid var(--app-divider);
+  border-radius: 0;
+  background: var(--app-surface);
+  color: var(--app-text-secondary);
+}
+.scopeTabs :global(.ant-segmented-thumb) {
+  visibility: hidden;
+}
+.scopeTabs :global(.ant-segmented-item) {
+  min-width: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.scopeTabs :global(.ant-segmented-item + .ant-segmented-item)::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 18px;
+  background: color-mix(in srgb, var(--app-divider) 80%, var(--app-text-secondary));
+}
+.scopeTabs :global(.ant-segmented-item-label) {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0;
+  line-height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.scopeTabs :global(.ant-segmented-item-selected-text) {
+  color: var(--app-primary);
+  background: color-mix(in srgb, var(--app-accent-bg) 48%, transparent);
+}
+.scopeTabs :global(.ant-segmented-item-selected-text .ant-segmented-item-label) {
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .scopeTabs :global(.ant-segmented-item-icon) {
+    display: none;
+  }
+  .scopeTabs :global(.ant-segmented-item-icon) + span {
+    margin-inline-start: 0;
+  }
+}
 .tools {
   margin-block: 12px;
+}
+.drawerBody:global(.ant-drawer-body) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-block: 8px 0;
+}
+.grantTabs,
+.grantTabs :global(.ant-tabs-body-holder),
+.grantTabs :global(.ant-tabs-body),
+.grantTabs :global(.ant-tabs-content-active):has(.features),
+.features {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.grantTabs :global(.ant-tabs-nav) {
+  margin-block-end: 0;
+}
+.grantTabs :global(.ant-tabs-content-active) {
+  overflow-y: auto;
+  min-height: 0;
+}
+.features {
+  overflow: hidden;
+}
+.features .tools {
+  flex: none;
+  margin-block: 10px;
+  gap: 8px 2px;
+}
+.permissionList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block-end: 12px;
+}
+.selectAll,
+.expandTools,
+.pageTitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.expandTools button {
+  padding-inline: 3px;
+}
+.pageTitle {
+  font-weight: 500;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.pageRow {
+  padding: 10px 12px;
+  border-block-start: 1px solid var(--app-divider);
 }
 .path {
   font-size: 13px;
@@ -28,23 +133,74 @@
 .member {
   overflow-wrap: anywhere;
 }
+.group {
+  border: 1px solid var(--ant-color-border-secondary, var(--app-divider));
+  border-radius: 8px;
+  margin-block-end: 10px;
+  overflow: hidden;
+}
+.groupHeader,
+.groupToggle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.groupHeader {
+  padding-inline: 12px;
+  background: var(--ant-color-fill-quaternary, var(--app-table-header));
+}
+.groupToggle {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.count {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  color: var(--app-accent);
+}
+.tree {
+  margin-block-start: 6px;
+  margin-inline-start: 28px;
+}
 .tree > li,
+.tree ul {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.tree > li > ul {
+  display: contents;
+}
+.tree .nested {
+  flex-basis: 100%;
+}
+.tree .nested ul {
+  margin-block-start: 6px;
+  margin-inline-start: 12px;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--app-divider);
+}
+.tree :global(.ant-checkbox-wrapper) {
+  min-height: 26px;
+  align-items: center;
+}
+.tree :global(.ant-checkbox-label) {
+  padding-inline-end: 0;
+}
 .member {
   border-bottom: 1px solid var(--app-divider);
   padding-block: 14px;
-}
-.tree ul {
-  margin-block-start: 8px;
-  margin-inline-start: 10px;
-  padding-inline-start: 18px;
-  border-inline-start: 1px solid var(--app-border);
-}
-.tree ul li {
-  padding-block: 4px;
-}
-.tree code {
-  color: var(--app-text-secondary);
-  font-size: 12px;
 }
 .hint {
   margin-block-end: 12px;
@@ -65,11 +221,20 @@
   line-height: 2;
 }
 @media (max-width: 520px) {
-  .tree code {
-    display: block;
+  .drawerBody:global(.ant-drawer-body) {
+    padding-inline: 12px;
   }
-  .tree ul {
-    padding-inline-start: 10px;
+  .tree {
+    margin-inline-start: 0;
+  }
+  .tree > li {
+    gap: 6px 12px;
+  }
+  .tree :global(.ant-checkbox-wrapper) {
+    min-height: 32px;
+  }
+  .expandTools {
+    gap: 0;
   }
   .row {
     gap: 4px;

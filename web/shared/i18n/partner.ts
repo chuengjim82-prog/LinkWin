@@ -16,14 +16,14 @@ export const partner = {
   'Customer.saleManId': ['业务员', 'Sales representative', 'مندوب المبيعات'],
   'Customer.mercherId': ['跟单员', 'Order coordinator', 'مسؤول متابعة الطلبات'],
   'Customer.LongCity': [
-    '（本地名超过 {limit} 个字符）{name}',
-    '(Local name exceeds {limit} characters) {name}',
-    '(يتجاوز الاسم المحلي {limit} حرفًا) {name}'
+    '（城市中文名超过 {limit} 个字符）{name}',
+    '(Chinese city name exceeds {limit} characters) {name}',
+    '(يتجاوز اسم المدينة بالصينية {limit} حرفًا) {name}'
   ],
   'Customer.CitySearch': [
-    '搜索城市名称或本地名',
-    'Search by city or local name',
-    'ابحث باسم المدينة أو اسمها المحلي'
+    '搜索城市名称或译名',
+    'Search by city name or translation',
+    'ابحث باسم المدينة أو ترجمته'
   ],
   'Customer.ChooseCountry': ['请先选择国家', 'Select a country first', 'اختر الدولة أولًا'],
   'Customer.CityNoMatch': ['未找到匹配的城市', 'No matching cities', 'لا توجد مدن مطابقة'],

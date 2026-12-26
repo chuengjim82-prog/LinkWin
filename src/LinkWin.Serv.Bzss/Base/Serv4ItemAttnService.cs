@@ -1,3 +1,5 @@
+using LinkWin.Core.Localization;
+using LinkWin.Service.Localization;
 using LinkWin.Repository;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Bzss.Base;
@@ -7,42 +9,75 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public partial class Serv4ItemAttnService : IServ4ItemAttnService
+public partial class Serv4ItemAttnService(IServ4ItemAttnRepository repo, ILangTextService texts) : IServ4ItemAttnService
 {
-    private readonly IServ4ItemAttnRepository _repo;
-
-    public Serv4ItemAttnService(IServ4ItemAttnRepository repo)
+    private async Task<List<Serv4ItemAttnDto>> ResolveAsync(List<Serv4ItemAttn> rows, CancellationToken ct)
     {
-        _repo = repo;
+        var items = rows.Adapt<List<Serv4ItemAttnDto>>();
+        await DataNames.ResolveAsync(texts, items, ct, x => x.AttnType);
+        foreach (var item in items.Where(x => x.NameLtId == 0 && !string.IsNullOrWhiteSpace(x.Remark)))
+        {
+            item.DisplayName = item.Remark!;
+            item.Names = new Dictionary<string, string> { ["zh"] = item.Remark! };
+        }
+        return items;
     }
 
     public async Task<Serv4ItemAttnDto?> GetAsync(long id, CancellationToken ct = default)
     {
-        var e = await _repo.GetAsync(id, ct);
-        return e == null ? null : e.Adapt<Serv4ItemAttnDto>();
+        var e = await repo.GetAsync(id, ct);
+        return e == null ? null : (await ResolveAsync([e], ct))[0];
     }
 
     public async Task<PagedResult<Serv4ItemAttnDto>> PageAsync(Serv4ItemAttnQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServItemId, ct);
+        var (total, items) = await repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServItemId, ct);
         return new PagedResult<Serv4ItemAttnDto>
         {
             Total = total,
-            Items = items.Adapt<List<Serv4ItemAttnDto>>()
+            Items = await ResolveAsync(items, ct)
         };
     }
 
-    public Task<long> CreateAsync(Serv4ItemAttnCreateDto dto)
-        => _repo.InsertAsync(dto.Adapt<Serv4ItemAttn>());
+    public Task<long> CreateAsync(Serv4ItemAttnCreateDto dto) => SaveAsync(null, dto);
+    public Task UpdateAsync(long id, Serv4ItemAttnUpdateDto dto) => SaveAsync(id, dto);
 
-    public async Task UpdateAsync(long id, Serv4ItemAttnUpdateDto dto)
+    private async Task<long> SaveAsync(long? id, Serv4ItemAttnCreateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
-        var before = AuditChanges.CaptureBefore(e);
-        dto.Adapt(e);
-        e.Id = id;
-        await _repo.UpdateAsync(e, before);
+        var name = await DataNameChange.PrepareAsync(texts, dto.Names);
+        var result = await texts.InTransactionAsync(async session =>
+        {
+            var tx = session.Transaction;
+            var row = id.HasValue ? await repo.LockAsync(id.Value, tx) : new Serv4ItemAttn();
+            var before = id.HasValue ? AuditChanges.CaptureBefore(row) : null;
+            var area = await repo.AreaAsync(row, tx);
+            dto.Adapt(row);
+            row.AttnType = dto.AttnType.Trim();
+            if (!id.HasValue)
+            {
+                row.NameLtId = await name.ReserveAsync(session, area, row.AttnType, row.SortIndex);
+                await repo.PersistAsync(row, tx);
+            }
+            row.NameLtId = await name.SaveAsync(session, area, row.Id, row.NameLtId, row.AttnType, row.SortIndex);
+            if (id.HasValue) await repo.PersistAsync(row, tx);
+            return (before, row);
+        });
+        AuditChanges.Record(result.before, result.row);
+        return result.row.Id;
     }
 
-    public Task DeleteAsync(long id) => _repo.SoftDeleteAsync(id);
+    public async Task DeleteAsync(long id)
+    {
+        var result = await texts.InTransactionAsync(async session =>
+        {
+            var row = await repo.LockAsync(id, session.Transaction);
+            var before = AuditChanges.CaptureBefore(row);
+            await repo.AreaAsync(row, session.Transaction);
+            if (row.NameLtId is int nameId) await session.DeleteAsync(nameId);
+            row.IsDeleted = true;
+            await repo.PersistAsync(row, session.Transaction);
+            return (before, row);
+        });
+        AuditChanges.Record(result.before, result.row);
+    }
 }

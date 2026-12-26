@@ -39,9 +39,33 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
   const capture = (page, testInfo, name) =>
     page.screenshot({ path: testInfo.outputPath(name + '.png') })
 
+  async function checkSelection(page, parentName, childName, dark = false) {
+    const parent = item(page, parentName)
+    const child = item(page, childName)
+    const blue = 'rgb(70, 115, 232)'
+    const parentColor = dark ? 'rgb(246, 249, 255)' : blue
+    await expect(parent).toHaveCSS('color', parentColor)
+    await expect(parent.locator('.ant-menu-submenu-arrow')).toHaveCSS('color', parentColor)
+    await expect(parent.locator('.ant-menu-item-icon')).toHaveCSS('color', parentColor)
+    await expect(parent).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(child).toHaveCSS('color', dark ? 'rgb(107, 216, 199)' : blue)
+    await expect(child).toHaveCSS(
+      'background-color',
+      dark ? 'rgb(23, 63, 66)' : 'rgb(223, 232, 255)'
+    )
+    await expect(child).toHaveCSS('border-radius', dark ? '5px' : '10px')
+    const indicator = await child.evaluate((el) => getComputedStyle(el, '::before').content)
+    expect(indicator).toBe(dark ? '""' : 'none')
+  }
+
   test('菜单默认紧凑，切换布局保留目录状态，刷新恢复偏好', async ({ page }, testInfo) => {
     const mobile = page.viewportSize().width < 768
     await openWorkspace(page)
+    for (const name of ['首页', '财务资料']) {
+      await expect(item(page, name)).toHaveCSS('margin-block', '1px')
+      await expect(item(page, name)).toHaveCSS('height', '28px')
+    }
+    await expect(item(page, '币种列表')).toHaveCSS('margin-block', '2px')
     await expect(item(page, '城市信息')).toHaveCSS('height', '28px')
     await capture(page, testInfo, 'compact')
     await item(page, '财务资料').click()
@@ -51,6 +75,7 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await capture(page, testInfo, 'density')
     await item(page, '宽松布局').click()
     await expect(item(page, '财务资料')).toHaveAttribute('aria-expanded', 'false')
+    await expect(item(page, '财务资料')).toHaveCSS('margin-block', '4px')
     await expect(item(page, '地区设置')).toHaveCSS('height', '40px')
     await expect(item(page, '国家信息')).toHaveCSS('height', '40px')
     await page.reload()
@@ -113,21 +138,18 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     if (mobile) await openDrawer(page)
     await expect(item(page, '城市信息')).toHaveClass(/ant-menu-item-selected/)
     await expect(item(page, '财务资料')).toHaveAttribute('aria-expanded', 'false')
-    // 选中子级菜单后，一级目录保持与未选中目录一致的颜色、字重和背景，不出现激活态。
-    const inactiveRootStyle = await item(page, '财务资料').evaluate((element) => {
-      const style = getComputedStyle(element)
-      return {
-        color: style.color,
-        fontWeight: style.fontWeight,
-        backgroundColor: style.backgroundColor
-      }
-    })
-    await expect(item(page, '基础资料')).toHaveCSS('color', inactiveRootStyle.color)
-    await expect(item(page, '基础资料')).toHaveCSS('font-weight', inactiveRootStyle.fontWeight)
-    await expect(item(page, '基础资料')).toHaveCSS(
-      'background-color',
-      inactiveRootStyle.backgroundColor
+    const dark = testInfo.project.name === 'narrow'
+    await checkSelection(page, '基础资料', '城市信息', dark)
+    await expect(item(page, '财务资料')).toHaveCSS('font-weight', dark ? '600' : '500')
+    await expect(item(page, '财务资料')).toHaveCSS(
+      'color',
+      dark ? 'rgb(246, 249, 255)' : 'rgb(40, 53, 72)'
     )
+    if (!dark) {
+      await expect(item(page, '首页')).toHaveCSS('font-weight', '500')
+      await expect(item(page, '首页')).toHaveCSS('color', 'rgb(40, 53, 72)')
+      await expect(item(page, '国家信息')).toHaveCSS('color', 'rgb(78, 89, 105)')
+    }
     await capture(page, testInfo, 'selected')
 
     await item(page, '地区设置').click()
@@ -148,23 +170,8 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
   test('切换布局和取消搜索保留当前列表输入', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', '桌面列表与侧栏同时显示')
     await openWorkspace(page)
-    const rootStyleBefore = await item(page, '财务资料').evaluate((element) => {
-      const style = getComputedStyle(element)
-      return {
-        color: style.color,
-        fontWeight: style.fontWeight,
-        backgroundColor: style.backgroundColor
-      }
-    })
     await item(page, '币种列表').click()
-    await expect(item(page, '币种列表')).toHaveCSS('color', 'rgb(24, 112, 204)')
-    await expect(item(page, '币种列表')).toHaveCSS('background-color', 'rgb(238, 246, 255)')
-    await expect(item(page, '财务资料')).toHaveCSS('color', rootStyleBefore.color)
-    await expect(item(page, '财务资料')).toHaveCSS('font-weight', rootStyleBefore.fontWeight)
-    await expect(item(page, '财务资料')).toHaveCSS(
-      'background-color',
-      rootStyleBefore.backgroundColor
-    )
+    await checkSelection(page, '财务资料', '币种列表')
     const keyword = page.getByRole('main').getByRole('textbox', { name: '关键字' })
     await keyword.fill('USD')
     await keyword.press('Enter')
@@ -268,6 +275,18 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
       )
     )
     await page.setViewportSize({ width: 768, height: 720 })
+    const menuList = page.locator('aside .ant-menu-root')
+    const activeThumb = 'rgb(130, 148, 172) rgba(0, 0, 0, 0)'
+    await page.getByRole('main').hover()
+    const idleThumb = await menuList.evaluate((el) => getComputedStyle(el).scrollbarColor)
+    expect(idleThumb).not.toBe(activeThumb)
+    await item(page, '财务资料').hover()
+    await expect(item(page, '财务资料')).toHaveCSS('color', 'rgb(70, 115, 232)')
+    await expect(menuList).toHaveCSS('scrollbar-color', activeThumb)
+    await page.getByRole('main').hover()
+    await expect(menuList).toHaveCSS('scrollbar-color', idleThumb)
+    await item(page, '首页').press('ArrowDown')
+    await expect(menuList).toHaveCSS('scrollbar-color', activeThumb)
     await button(page, /菜单布局/).click()
     await item(page, '宽松布局').click()
     await button(page, '收起菜单').click()
@@ -364,7 +383,7 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await expect(dialog(page)).toHaveCount(0)
     const requests = []
     page.on('request', (r) => {
-      if (/[/]api[/]base[/]currency/.test(r.url())) requests.push(r.method())
+      if (/[/]api[/]basc[/]currencies/.test(r.url())) requests.push(r.method())
     })
     const settings = main.getByRole('button', { name: '列设置', exact: true })
     const remark = main.getByRole('columnheader', { name: '备注' })

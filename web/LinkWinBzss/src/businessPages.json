@@ -1,6 +1,5 @@
 [
-  { "name": "OrderStatusPage", "path": "/order-statuses", "title": "订单状态" },
-  { "name": "ServiceStatusPage", "path": "/serv4-item-statuses", "title": "产品服务状态" },
+  { "name": "Serv5StatusPage", "path": "/serv5-statuses", "title": "业务状态定义" },
   { "name": "FeeItemXPage", "path": "/fee-item-x", "title": "业务收支项目" },
   { "name": "ConsigneeNoPage", "path": "/consignee-nos", "title": "清关授权码" },
   { "name": "SupplierPage", "path": "/suppliers", "title": "供应商信息" },

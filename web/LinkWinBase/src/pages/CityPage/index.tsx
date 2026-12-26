@@ -10,7 +10,7 @@ export default function CityPage() {
       resource={resource}
       columns={desktopColumns}
       cardClassName={styles.card}
-      cardLabel={(row) => row.displayName || row.names?.zh || row.nameLc || String(row.id)}
+      cardLabel={(row) => row.displayName || row.names?.zh || String(row.id)}
       cardContent={(row, actions, columns) => (
         <MobileCards row={row} actions={actions} columns={columns} />
       )}

@@ -181,6 +181,7 @@ return (
       cardTitle: 'string · 移动端标题字段',
       resourceKey: 'string · 当前资源标识，用于持久化桌面列显示偏好（与 usePageSize 共用标识）',
       columnSettings: 'boolean · 由页面管理列和导出时传 false，避免重复设置',
+      actionHeaderExtra: 'ReactNode · 在桌面操作列头追加按钮，手机端可在查询区提供同一入口',
       filters: 'ReactNode · 多条件查询区',
       toolbar: 'ReactNode · 附加操作或状态页签',
       actions: '(row, mobile) => ReactNode · 行级操作',
@@ -189,6 +190,7 @@ return (
     },
     `<DataList
   resourceKey="services"
+  actionHeaderExtra={<button type="button" onClick={showCount}>统计</button>}
   dataSource={[{ id: 1, name: '清关', code: 'HYCG' }]}
   columns={[
     { key: 'name', title: '名称', render: row => row.name },
@@ -269,18 +271,24 @@ return (
   ),
   component(
     'CurrencyInput',
-    '报价币种编码',
+    '币种编码',
     '选择器',
-    '采购和销售的报价明细、模板明细共用。允许输入编码或从列表中选择，提交前校验币种并转为大写。预览仅用本地示例，不写入单据。',
+    '采购和销售的报价明细、模板明细及海运订单的发票、商品共用。可按编码或名称搜索，选中后显示编码，也可直接输入编码。业务页面在保存前校验币种。预览仅使用本地示例。',
     {
       value: 'string · 币种编码，未设置时为空字符串',
       onChange: '(value) => void · 更新当前输入，保留用户尚未完成的编码',
       onSelect: '(code) => void · 选中候选币种，行内编辑可在此触发保存',
-      autoOpen: 'boolean · 点击单元格时直接展开候选项',
+      onFocus: '(event) => void · 输入框获得焦点时触发',
+      open: 'boolean · 受控模式下是否展开候选项',
+      onOpenChange: '(open) => void · 下拉列表展开或收起时触发',
+      allowClear: 'boolean · 显示清空按钮',
+      suffix: 'ReactNode · 输入框尾部图标',
+      popupMatchSelectWidth: 'boolean | number · 传 true 跟随输入框宽度，默认 220 像素',
+      style: 'CSSProperties · 输入框样式',
       disabled: 'boolean · 保存期间禁止编辑'
     },
     `<Form.Item label="币种" name="currency">
-  <CurrencyInput disabled={saving} />
+  <CurrencyInput disabled={saving} allowClear suffix={<DownOutlined />} />
 </Form.Item>`,
     '业务系统'
   ),
@@ -327,7 +335,7 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     '选择器',
     '业务系统专用。监听表单中的 countryId，使用本地数据演示联动。',
     {
-      value: 'string | null · 城市本地名',
+      value: 'string | null · 城市中文原名',
       allowClear: 'boolean · 允许清空',
       onChange: '(name) => void · 选择或清空'
     },
@@ -365,16 +373,26 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     'UploadConfirmDialog',
     '上传确认',
     '图标与文件',
-    '业务系统专用。预览仅模拟选择与确认，不上传文件。',
+    '业务系统先打开系统文件选择框，选好后显示确认弹窗。可重新选文件或拖入替换，点击开始上传才发送。预览仅模拟选择与确认，不上传文件。',
     {
-      open: 'boolean · 是否打开',
+      initialFile: 'File · 首次选中的文件，有文件时才挂载弹窗',
+      title: 'string · 可选的资料名称与操作',
       uploading: 'boolean · 上传状态',
       progress: 'number · 百分比',
       onConfirm: '(file, options) => void · 确认上传',
       onCancel: '() => void · 取消'
     },
-    `<UploadConfirmDialog open={open} uploading={uploading}
-  progress={progress} onConfirm={upload} onCancel={closeDialog} />`,
+    `import useUploadSelection from '@/components/useUploadSelection'
+
+const { pick, inputProps, selection, clear } = useUploadSelection<number>()
+
+<input {...inputProps} />
+<Button onClick={() => pick(row.id)}>上传</Button>
+{selection && (
+  <UploadConfirmDialog initialFile={selection.file} uploading={uploading}
+    progress={progress} onCancel={clear}
+    onConfirm={(file, options) => upload(selection.target, file, options)} />
+)}`,
     '业务系统'
   ),
   component(
@@ -500,6 +518,8 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
           brand: 'ReactNode · 返回首页的链接，内含标志和应用名',
           name: 'string · 当前用户的显示名称',
           trail: 'string[] · 从上级目录到当前页面的路径',
+          onChangePassword:
+            '(values: PasswordChange) => Promise<boolean> · 修改密码后清理当前会话，跳转登录页',
           onLogout: '() => void · 交给当前系统处理退出前检查和会话清理'
         }
       },
@@ -518,7 +538,8 @@ import useSidebar from '@shared/layouts/useSidebar'
 function AppLayout() {
   const sidebar = useSidebar({ menus, location, isMobile, iconFor, onNavigate })
   return (
-    <Workspace appTitle={title} brand={brand} name={name} onLogout={logout}
+    <Workspace appTitle={title} brand={brand} name={name}
+      onChangePassword={changePassword} onLogout={logout}
       sidebar={sidebar} menuStatus={menuStatus} onRetryMenus={reloadMenus}
       trail={sidebar.chain.map(menuLabel)}>
       <Outlet />
@@ -553,13 +574,16 @@ function AppLayout() {
         label: '账号',
         params: {
           name: 'string · 显示名称，首字生成头像',
+          onChangePassword:
+            '(values: PasswordChange) => Promise<boolean> · 仅提交原密码和新密码。成功返回 true，取消返回 false，失败抛出异常。',
           onLogout: '() => void · 由当前系统执行退出流程'
         }
       }
     ],
     `
 <HeaderBar {...sidebar.headerProps} brand={brand}
-  trail={['系统管理', '用户管理']} name={name} onLogout={logout} />`
+  trail={['系统管理', '用户管理']} name={name}
+  onChangePassword={changePassword} onLogout={logout} />`
   ),
   layout(
     'LoginLayout',

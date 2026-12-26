@@ -43,7 +43,7 @@ export interface UserDto {
   id: number
   userName: string
   nickName: string
-  avatar: string
+  avatarId: number
   phone: string
   email: string
   isAdmin: boolean
@@ -69,7 +69,6 @@ export interface UserCreateDto {
   userName: string
   nickName: string
   password: string
-  avatar: string
   phone: string
   email: string
   isAdmin: boolean
@@ -85,7 +84,6 @@ export interface UserUpdateDto {
   userName: string
   nickName: string
   password?: string | null
-  avatar: string
   phone: string
   email: string
   isAdmin: boolean
@@ -150,40 +148,6 @@ export interface AppsInfoUpdateDto {
 }
 
 export type AppsInfoQueryDto = PagedQuery
-
-export interface AppsUserDto {
-  id: number
-  appsId: number | null
-  userId: number | null
-  isAdmin: boolean
-  remark: string | null
-  isDeleted: boolean
-  creatorId: number
-  creatorNic: string
-  createTime: string
-  updaterId: number | null
-  updaterNic: string | null
-  updateTime: string | null
-  deleterId: number | null
-  deleterNic: string | null
-  deleteTime: string | null
-}
-
-export interface AppsUserCreateDto {
-  appsId: number | null
-  userId: number | null
-  isAdmin: boolean
-  remark: string | null
-}
-
-export interface AppsUserUpdateDto {
-  appsId: number | null
-  userId: number | null
-  isAdmin: boolean
-  remark: string | null
-}
-
-export type AppsUserQueryDto = PagedQuery
 
 export interface DataInfoDto {
   id: number
@@ -455,62 +419,6 @@ export interface CrudRoleQueryDto extends PagedQuery {
   all?: boolean
 }
 
-export interface CrudRoleCrudDto {
-  id: number
-  crudRoleId: number
-  crudInfoId: number
-  isDeleted: boolean
-  creatorId: number
-  creatorNic: string
-  createTime: string
-  deleterId: number | null
-  deleterNic: string | null
-  deleteTime: string | null
-}
-
-export interface CrudRoleCrudCreateDto {
-  crudRoleId: number
-  crudInfoId: number
-}
-
-export interface CrudRoleCrudUpdateDto {
-  crudRoleId: number
-  crudInfoId: number
-}
-
-export type CrudRoleCrudQueryDto = PagedQuery
-
-export interface CrudRoleUserDto {
-  id: number
-  roleId: number
-  userId: number
-  begDate?: string | null
-  endDate?: string | null
-  isDeleted: boolean
-  creatorId: number
-  creatorNic: string
-  createTime: string
-  deleterId: number | null
-  deleterNic: string | null
-  deleteTime: string | null
-}
-
-export interface CrudRoleUserCreateDto {
-  roleId: number
-  userId: number
-  begDate?: string | null
-  endDate?: string | null
-}
-
-export interface CrudRoleUserUpdateDto {
-  roleId: number
-  userId: number
-  begDate?: string | null
-  endDate?: string | null
-}
-
-export type CrudRoleUserQueryDto = PagedQuery
-
 export interface DataRoleDto {
   id: number
   appsId: number
@@ -586,43 +494,3 @@ export interface DataRoleUserUpdateDto {
 }
 
 export type DataRoleUserQueryDto = PagedQuery
-
-export interface BaseRoleDto {
-  id: number
-  appsId: number | null
-  roleCode: string | null
-  roleName: string
-  sortIndex: number | null
-  isSystem: boolean
-  remark: string | null
-  isDeleted: boolean
-  creatorId: number
-  creatorNic: string
-  createTime: string
-  updaterId: number | null
-  updaterNic: string | null
-  updateTime: string | null
-  deleterId: number | null
-  deleterNic: string | null
-  deleteTime: string | null
-}
-
-export interface BaseRoleCreateDto {
-  appsId: number | null
-  roleCode: string | null
-  roleName: string
-  sortIndex: number | null
-  isSystem: boolean
-  remark: string | null
-}
-
-export interface BaseRoleUpdateDto {
-  appsId: number | null
-  roleCode: string | null
-  roleName: string
-  sortIndex: number | null
-  isSystem: boolean
-  remark: string | null
-}
-
-export type BaseRoleQueryDto = PagedQuery

@@ -96,7 +96,7 @@ export const resources: ResourceDef[] = [
   {
     key: 'currencies',
     title: '币种',
-    path: '/base/currency',
+    path: '/basc/currencies',
     apiRoot: '/base/api',
     columns: [
       { dataIndex: 'code', title: '代码' },
@@ -105,84 +105,83 @@ export const resources: ResourceDef[] = [
       { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
-      { name: 'code', label: '代码', type: 'text', required: true },
+      { name: 'code', label: '代码', type: 'text', required: true, maxLength: 50 },
       { name: 'names', label: '名称', type: 'text', control: 'multiLang', required: true },
-      { name: 'symbol', label: '符号', type: 'text', required: true },
-      { name: 'remark', label: '备注', type: 'textarea' }
+      { name: 'symbol', label: '符号', type: 'text', required: true, maxLength: 1 },
+      { name: 'remark', label: '备注', type: 'textarea', maxLength: 255 }
     ]
   },
   {
     key: 'companies',
     title: '公司主体',
-    path: '/base/company',
+    path: '/basc/companies',
     apiRoot: '/base/api',
     columns: [
-      { dataIndex: 'cnName', title: '中文名' },
-      { dataIndex: 'enName', title: '英文名' },
-      { dataIndex: 'crNumber', title: '注册号' },
-      { dataIndex: 'legalMan', title: '法人' },
+      { dataIndex: 'code', title: '主体编码' },
+      { dataIndex: 'nameLc', title: '公司名称' },
+      { dataIndex: 'nameEn', title: '英文名称' },
+      { dataIndex: 'crNumber', title: '登记证编号' },
+      { dataIndex: 'legalName', title: '法人姓名' },
+      { dataIndex: 'countryId', title: '注册国家' },
       { dataIndex: 'regDate', title: '注册日期' },
-      { dataIndex: 'countryId', title: '国家' },
-      { dataIndex: 'cityName', title: '城市' },
-      { dataIndex: 'statusS', title: '状态说明' },
-      { dataIndex: 'phone', title: '电话' },
-      { dataIndex: 'email', title: '邮箱' },
+      { dataIndex: 'expDate', title: '有效期至' },
+      { dataIndex: 'isActived', title: '启用' },
       { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
-      { name: 'statusI', label: '状态', type: 'number', required: true },
-      { name: 'statusS', label: '状态说明', type: 'text', required: true },
-      { name: 'cnName', label: '中文名', type: 'text', required: true },
-      { name: 'enName', label: '英文名', type: 'text', required: true },
-      { name: 'crNumber', label: '注册号', type: 'text', required: true },
-      { name: 'legalMan', label: '法人', type: 'text', required: true },
-      { name: 'regDate', label: '注册日期', type: 'date', required: true },
-      { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
-      { name: 'cityName', label: '城市', type: 'text', control: 'city', required: true },
-      { name: 'address', label: '地址', type: 'text', required: true },
-      { name: 'phone', label: '电话', type: 'text', required: true },
-      { name: 'email', label: '邮箱', type: 'text', required: true },
-      { name: 'remark', label: '备注', type: 'textarea' }
+      { name: 'code', label: '主体编码', type: 'text', required: true, maxLength: 50 },
+      { name: 'nameLc', label: '公司名称', type: 'text', required: true, maxLength: 100 },
+      { name: 'nameEn', label: '英文名称', type: 'text', required: true, maxLength: 100 },
+      { name: 'crNumber', label: '登记证编号', type: 'text', required: true, maxLength: 100 },
+      { name: 'legalName', label: '法人姓名', type: 'text', required: true, maxLength: 50 },
+      { name: 'countryId', label: '注册国家', type: 'number', control: 'country', required: true },
+      { name: 'regDate', label: '注册日期', type: 'date' },
+      { name: 'expDate', label: '有效期至', type: 'date', required: true },
+      { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
+      { name: 'remark', label: '备注', type: 'textarea', maxLength: 255 }
     ]
   },
   {
     key: 'countries',
     title: '国家信息',
-    path: '/base/country',
+    path: '/basc/countries',
     apiRoot: '/base/api',
     columns: [
       { dataIndex: 'code2', title: '二字码' },
       { dataIndex: 'code3', title: '三字码' },
       { dataIndex: 'names', title: '名称' },
-      { dataIndex: 'currency', title: '币种' },
-      { dataIndex: 'timeZone', title: '时区' },
+      { dataIndex: 'sortIndex', title: '排序' },
       { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
-      { name: 'code2', label: '二字码', type: 'text', required: true },
-      { name: 'code3', label: '三字码', type: 'text', required: true },
+      { name: 'code2', label: '二字码', type: 'text', maxLength: 50, required: true },
+      { name: 'code3', label: '三字码', type: 'text', maxLength: 50, required: true },
       { name: 'names', label: '名称', type: 'text', control: 'multiLang', required: true },
-      { name: 'currency', label: '币种', type: 'text', required: true },
-      { name: 'timeZone', label: '时区', type: 'number', required: true },
-      { name: 'remark', label: '备注', type: 'textarea' }
+      {
+        name: 'sortIndex',
+        label: '排序',
+        type: 'number',
+        integer: true,
+        required: true,
+        defaultValue: 0
+      },
+      { name: 'remark', label: '备注', type: 'textarea', maxLength: 255 }
     ]
   },
   {
     key: 'cities',
     title: '城市信息',
-    path: '/base/city',
+    path: '/basc/cities',
     apiRoot: '/base/api',
     columns: [
       { dataIndex: 'names', title: '名称' },
-      { dataIndex: 'nameLc', title: '本地名' },
       { dataIndex: 'countryId', title: '国家' },
       { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
       { name: 'names', label: '名称', type: 'text', control: 'multiLang', required: true },
-      { name: 'nameLc', label: '本地名', type: 'text' },
       { name: 'countryId', label: '国家', type: 'number', control: 'country', required: true },
-      { name: 'remark', label: '备注', type: 'textarea' }
+      { name: 'remark', label: '备注', type: 'textarea', maxLength: 255 }
     ]
   },
   {
@@ -191,7 +190,8 @@ export const resources: ResourceDef[] = [
     path: '/base/serv4-item-attn',
     apiRoot: '/bzss/api',
     columns: [
-      { dataIndex: 'attnName', title: '文件名称' },
+      { dataIndex: 'attnType', title: '附件类型' },
+      { dataIndex: 'names', title: '附件名称' },
       { dataIndex: 'fileType', title: '文件类型' },
       { dataIndex: 'sortIndex', title: '排序' },
       { dataIndex: 'isNeedful', title: '是否必须' },
@@ -207,7 +207,8 @@ export const resources: ResourceDef[] = [
         control: 'optionType',
         required: true
       },
-      { name: 'attnName', label: '文件名称', type: 'text', required: true, maxLength: 100 },
+      { name: 'attnType', label: '附件类型', type: 'text', required: true, maxLength: 100 },
+      { name: 'names', label: '附件名称', type: 'text', control: 'multiLang', required: true },
       {
         name: 'fileType',
         label: '文件类型',

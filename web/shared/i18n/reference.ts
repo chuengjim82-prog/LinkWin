@@ -29,12 +29,11 @@ const texts = {
   'Country.code3': ['三字码', 'Three-letter code', 'رمز من ثلاثة أحرف'],
   'Country.names': ['名称', 'Name', 'الاسم'],
   'Country.remark': ['备注', 'Remarks', 'ملاحظات'],
-  'Country.currency': ['币种', 'Currency', 'العملة'],
-  'Country.timeZone': ['时区', 'Time zone', 'المنطقة الزمنية'],
+  'Country.sortIndex': ['排序', 'Sort order', 'الترتيب'],
   'Country.InvalidNumber': [
-    '时区必须是 -2147483648 至 2147483647 之间的整数',
-    'Enter an integer from -2147483648 to 2147483647 for the time zone.',
-    'أدخل عددًا صحيحًا بين ‎-2147483648 و2147483647 للمنطقة الزمنية.'
+    '排序必须是 -2147483648 至 2147483647 之间的整数',
+    'Enter an integer from -2147483648 to 2147483647 for the sort order.',
+    'أدخل عددًا صحيحًا بين ‎-2147483648 و2147483647 للترتيب.'
   ],
   'Country.Search': [
     '搜索国家名称或代码',
@@ -53,7 +52,6 @@ const texts = {
   'City.Manage': ['城市信息管理', 'Manage cities', 'إدارة المدن'],
   'City.names': ['名称', 'Name', 'الاسم'],
   'City.remark': ['备注', 'Remarks', 'ملاحظات'],
-  'City.nameLc': ['本地名', 'Local name', 'الاسم المحلي'],
   'City.countryId': ['国家', 'Country', 'الدولة'],
   'City.InvalidNumber': [
     '国家必须是安全范围内的整数',
@@ -99,10 +97,10 @@ const areas = new Map<
   ['/auth/apps-users', 'AppsUser'],
   ['/auth/apps-infos', 'AppsInfo'],
   ['/auth/apps-menus', 'AppsMenu'],
-  ['/base/company', 'Company'],
-  ['/base/country', 'Country'],
-  ['/base/city', 'City'],
-  ['/base/currency', 'Currency'],
+  ['/basc/companies', 'Company'],
+  ['/basc/countries', 'Country'],
+  ['/basc/cities', 'City'],
+  ['/basc/currencies', 'Currency'],
   ['/base/consignee', 'Consignee'],
   ['/base/customer', 'Customer'],
   ['/base/supplier', 'Supplier'],

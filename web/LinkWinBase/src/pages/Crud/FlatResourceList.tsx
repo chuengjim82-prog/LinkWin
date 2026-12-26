@@ -21,6 +21,7 @@ import searchStyles from '../SingleLineSearch.module.css'
 import listStyles from './RecordCard.module.css'
 type Props<E extends Entity, F extends object, C, U> = {
   resource: ResourceDef<E, F, C, U>
+  inlineLabels?: boolean
   columns: ListColumn<E>[]
   cardLabel: (row: E) => string
   cardContent: (row: E, actions: ReactNode, columns: ListColumn<E>[]) => ReactNode
@@ -29,6 +30,7 @@ type Props<E extends Entity, F extends object, C, U> = {
 
 export default function FlatResourceList<E extends Entity, F extends object, C, U>({
   resource: definition,
+  inlineLabels = false,
   columns,
   cardContent,
   cardLabel,
@@ -96,7 +98,9 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
     setEditor({ id: row?.id ?? null, values: resource.toForm(row), version: 0 })
   }
   async function write(kind: 'save' | 'delete', operation: () => Promise<unknown>) {
-    if (blocked || pending.current || !mounted.current || !isCurrentSession()) return
+    // 抽屉已固定编辑对象，后台关键字查询不应吞掉保存操作。删除仍依赖当前列表。
+    if (kind === 'delete' && blocked) return
+    if (pending.current || !mounted.current || !isCurrentSession()) return
     pending.current = true
     setBusy(kind)
     try {
@@ -228,7 +232,7 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
           }}
         >
           <ResourceEditForm
-            layout="vertical"
+            layout={inlineLabels ? 'drawer' : 'vertical'}
             twoColumn={twoColumnForm}
             key={editor.version}
             formId={formId}

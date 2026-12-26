@@ -56,6 +56,8 @@ public partial class Serv4ItemService : IServ4ItemService
 
     private async Task RequireNoCompositionAsync(int id, System.Data.Common.DbTransaction tx)
     {
+        if (await _repo.HasStatusAsync(id, tx))
+            throw new BusinessException("基础服务已被业务状态定义引用，无法删除、改编码或更换业务类型");
         if (await _repo.HasCompositionAsync(id, tx))
             throw new BusinessException("基础服务已被产品引用，无法删除、改编码或更换业务类型");
     }

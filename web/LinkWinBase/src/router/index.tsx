@@ -1,5 +1,6 @@
 import { lazy } from 'react'
-import { endpointPath, featurePath } from '@/layouts/featureMenus'
+import { endpointPath, featurePath, findMenu } from '@/layouts/featureMenus'
+import { useApp } from '@/store/AppContext'
 import { Navigate, type RouteObject } from 'react-router-dom'
 import { developerPages } from './developerPages'
 import { businessPages } from '@/businessPages'
@@ -12,6 +13,12 @@ const Home = lazy(() => import('@/pages/Home'))
 const Showcase = lazy(() => import('@/pages/Showcase'))
 const CrudPage = lazy(() => import('@/pages/Crud'))
 
+function DeveloperPage({ path, guide }: { path: string; guide: boolean }) {
+  const { menus, menusReady } = useApp()
+  if (!menusReady) return null
+  return findMenu(menus, path) ? <Showcase guide={guide} /> : <Navigate to="/home" replace />
+}
+
 export const routes: RouteObject[] = [
   { path: '/login', element: <Login /> },
   {
@@ -22,7 +29,7 @@ export const routes: RouteObject[] = [
       { path: 'home', element: <Home /> },
       ...developerPages.map((page) => ({
         path: page.menuUrl,
-        element: <Showcase key={page.menuUrl} guide={page.guide} />
+        element: <DeveloperPage key={page.menuUrl} path={page.menuUrl} guide={page.guide} />
       })),
       { path: 'languages', element: <Languages /> },
       ...businessPages.map(({ path, Page }) => ({ path, element: <Page /> })),

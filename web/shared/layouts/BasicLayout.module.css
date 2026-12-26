@@ -22,7 +22,6 @@
   flex: none;
   overflow: hidden;
   height: var(--header-height);
-  border-bottom: 1px solid var(--app-divider);
 }
 .brand a {
   display: flex;
@@ -71,6 +70,14 @@
   scrollbar-color: var(--app-scroll-thumb) transparent;
   scrollbar-width: thin;
 }
+@media (hover: hover) {
+  :global(:root[data-theme='light']) .sider .menu {
+    scrollbar-color: color-mix(in srgb, var(--app-scroll-thumb) 60%, transparent) transparent;
+  }
+  :global(:root[data-theme='light']) .sider:is(:hover, :has(:focus-visible)) .menu {
+    scrollbar-color: var(--app-scroll-thumb-hover) transparent;
+  }
+}
 .menu.menu,
 .menu :global(.ant-menu-sub.ant-menu-inline) {
   background: transparent;
@@ -87,8 +94,27 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 提高权重以覆盖 Ant Design 对 .ant-menu-submenu-selected 的颜色覆写，使一级目录在选中子项时保持原样。 */
-.menu.menu > :global(.ant-menu-submenu) > :global(.ant-menu-submenu-title) {
+/* 一级菜单包含首页这样的独立入口和目录，选中及悬停颜色沿用主题。 */
+:global(:root[data-theme='light']) .menu > :global(.ant-menu-item:not(.ant-menu-item-selected)),
+:global(:root[data-theme='light'])
+  .menu
+  > :global(.ant-menu-submenu)
+  > :global(.ant-menu-submenu-title) {
+  font-weight: 500;
+}
+:global(:root[data-theme='light'])
+  .menu
+  > :global(.ant-menu-item:not(.ant-menu-item-selected, :hover)),
+:global(:root[data-theme='light'])
+  .menu
+  > :global(.ant-menu-submenu:not(.ant-menu-submenu-selected))
+  > :global(.ant-menu-submenu-title:not(:hover)) {
+  color: var(--app-text);
+}
+:global(:root[data-theme='dark'])
+  .menu
+  > :global(.ant-menu-submenu)
+  > :global(.ant-menu-submenu-title) {
   color: var(--app-heading);
   font-weight: 600;
 }
@@ -98,7 +124,15 @@
   > :global(.ant-menu-submenu-title):hover {
   color: var(--app-accent);
 }
-.menu:global(.ant-menu-inline) > :global(.ant-menu-submenu + .ant-menu-submenu) {
+.menu[data-density='compact'] {
+  padding-block-start: 2px;
+}
+.menu[data-density='compact'] > :global(.ant-menu-item),
+.menu[data-density='compact'] > :global(.ant-menu-submenu) > :global(.ant-menu-submenu-title) {
+  margin-block: 1px;
+}
+.menu[data-density='comfortable']:global(.ant-menu-inline)
+  > :global(.ant-menu-submenu + .ant-menu-submenu) {
   margin-block-start: 4px;
 }
 .menu:global(.ant-menu-inline) :global(.ant-menu-item) {
@@ -110,7 +144,9 @@
 .menu:global(.ant-menu-inline) :global(.ant-menu-submenu-title) {
   padding-inline-end: 24px;
 }
-.menu:global(.ant-menu-inline) :global(.ant-menu-item-selected)::before {
+:global(:root[data-theme='dark'])
+  .menu:global(.ant-menu-inline)
+  :global(.ant-menu-item-selected)::before {
   content: '';
   position: absolute;
   inset-inline-start: 0;

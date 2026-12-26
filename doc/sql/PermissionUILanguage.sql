@@ -61,7 +61,7 @@ BEGIN TRY
     ('Page.CrudItem','Root',N'顶级功能接口',N'Top-level endpoint',N'واجهة رئيسية'),
     ('Page.CrudItem','MethodHint',N'请选择方法',N'Select an HTTP method',N'اختر طريقة HTTP'),
     ('Page.CrudItem','Legacy',N'{method}（历史值）',N'{method} (legacy)',N'{method} (قيمة سابقة)'),
-    ('Page.CrudItem','PathHint',N'填写接口模板，例如 /api/base/company/{id}，不含网关前缀和查询参数。',N'Enter a route template such as /api/base/company/{id} without the gateway prefix or query parameters.',N'أدخل قالب المسار مثل /api/base/company/{id} دون بادئة البوابة أو معاملات الاستعلام.'),
+    ('Page.CrudItem','PathHint',N'填写接口模板，例如 /api/basc/companies/{id}，不含网关前缀和查询参数。',N'Enter a route template such as /api/basc/companies/{id} without the gateway prefix or query parameters.',N'أدخل قالب المسار مثل /api/basc/companies/{id} دون بادئة البوابة أو معاملات الاستعلام.'),
     ('Page.CrudItem','ActionHint',N'常用动作包括 query、create、edit、delete。',N'Common actions include query, create, edit and delete.',N'تشمل الإجراءات الشائعة query وcreate وedit وdelete.'),
     ('Page.DataInfo','Title',N'数据资源',N'Data resource',N'مورد بيانات'),
     ('Page.DataInfo','Manage',N'数据资源管理',N'Manage data resources',N'إدارة موارد البيانات'),

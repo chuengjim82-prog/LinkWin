@@ -1,10 +1,11 @@
 import dayjs from 'dayjs'
+import { resolveCurrency } from '@/components/cgBj/currencyCodes'
 import { fields, labels, type Detail, type Row } from './model'
 
 export const tabs = {
   create: '订单信息',
   bill: '提单信息',
-  invoice: '商业发票',
+  invoice: '发票信息',
   box: '货柜明细',
   goods: '商品明细'
 }
@@ -31,8 +32,15 @@ function values(tab: Tab, row: Row) {
       .map((k) => [k, row[k] ?? null])
   )
 }
-export function validate(draft: Draft, locked: boolean, forReview = false) {
+export async function validate(
+  draft: Draft,
+  locked: boolean,
+  forReview: boolean,
+  original?: Detail
+) {
   const seen = new Set<string>()
+  const checkedCurrencies = new Set<string>()
+  const previousCurrencies = new Map(original?.goods.map((row) => [Number(row.Id), row.Currency]))
   for (const tab of Object.keys(tabs) as Tab[]) {
     if (tab === 'create' && locked) continue
     const data = draft[tab]
@@ -40,7 +48,9 @@ export function validate(draft: Draft, locked: boolean, forReview = false) {
     if (forReview && (tab === 'box' || tab === 'goods') && !rows.length)
       return { tab, text: '提交审核前请至少添加一条' + tabs[tab] }
     for (const [index, row] of rows.entries()) {
+      // 保存时允许暂不录入提单和发票，提交时空白页签也要逐项校验。
       if (
+        !forReview &&
         (tab === 'bill' || tab === 'invoice') &&
         !row.OrderId &&
         keys(tab).every((k) => blank(row[k]))
@@ -55,8 +65,21 @@ export function validate(draft: Draft, locked: boolean, forReview = false) {
         if ((k === 'ServTypeId' || k === 'ConsigneeId') && !(Number(row[k]) > 0))
           return error('请选择' + labels[k])
         if (f.endsWith('*') && blank(row[k])) return error('请填写' + labels[k])
-        if (k === 'Currency' && !/^[a-z]{3}$/i.test(String(row[k])))
-          return error('币种须为三位字母代码')
+        if (k === 'Currency') {
+          const code = String(row[k])
+          if (!/^[a-z]{3}$/i.test(code)) return error('币种须为三位字母代码')
+          // 历史币种可能已停用，只对新增或改动的编码查币种表。
+          const previous =
+            tab === 'invoice' ? original?.invoice?.Currency : previousCurrencies.get(Number(row.id))
+          if (previous !== code && !checkedCurrencies.has(code)) {
+            try {
+              await resolveCurrency(code)
+              checkedCurrencies.add(code)
+            } catch (e) {
+              return error(e instanceof Error ? e.message : '币种校验失败，请重试')
+            }
+          }
+        }
         if (k === 'ContainerNo') {
           const no = String(row[k]).replace(/\s/g, '').toUpperCase()
           if (seen.has(no)) return error('柜号重复')

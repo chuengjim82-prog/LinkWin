@@ -20,7 +20,7 @@ public partial class CrudRoleService
         string Name(int id, string code) => names.GetValueOrDefault(id)?.DisplayName ?? code;
         return new
         {
-            rows.Version, rows.Role.IsActived, rows.Users,
+            rows.Version, rows.Role.IsActived, rows.Users, rows.ReadOnlyReason, rows.Assignable,
             Features = rows.Features.Select(f => new { f.Id, f.ParentId, Code = f.CrudCode, Name = Name(f.NameLtId, f.CrudCode) }),
             Menus = rows.Menus.Select(m => new { m.Id, m.ParentId, FeatureId = m.CrudInfoId ?? 0,
                 Name = Name(m.NameLtId, m.MenuCode), m.IsHided, m.AllowAny }),

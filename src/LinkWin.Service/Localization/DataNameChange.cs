@@ -39,7 +39,7 @@ public sealed record DataNameChange(string Chinese, Dictionary<int, string?> Tra
     }
 
     // 主键作为稳定编码，修改业务编码或移动项目时仍沿用原文本。
-    public async Task<int> SaveAsync(ILanguageWriteSession session, int area, int id, int? nameId, string code, int sortIndex)
+    public async Task<int> SaveAsync(ILanguageWriteSession session, int area, long id, int? nameId, string code, int sortIndex)
     {
         var change = new TextChange(area, $"Name.{id}", code, Chinese, Translations, sortIndex);
         if (nameId is not int textId) return await session.CreateAsync(change);

@@ -1,7 +1,7 @@
 using LinkWin.Api.Shared.Services;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Base.Auth;
-using LinkWin.Ent.Base.Base;
+using LinkWin.Ent.Base.Basc;
 using Microsoft.Extensions.Configuration;
 
 namespace LinkWin.IntegrationTests;

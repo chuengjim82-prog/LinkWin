@@ -32,6 +32,11 @@ public partial class UserRepository
         unit.IsolationLevel = IsolationLevel.Serializable;
         var tx = unit.GetOrBeginTransaction();
         await LanguageStore.LockAsync(tx, default, useCurrentDatabase: true);
+        var super = await Fsql.Select<User>().WithTransaction(tx)
+            .AnyAsync(u => u.Id == Current.UserId && u.IsActived && !u.IsDeleted && u.IsAdmin);
+        if (!super && (entity.IsAdmin || grants is { Length: > 0 } || appIds is { Length: > 0 }
+            || (entity.Id != 0 && (grants != null || appIds != null))))
+            throw new BusinessException("管理员身份及应用授权须由超级管理员维护", ApiCodes.Forbidden);
         if (setLanguage && entity.Language is int language)
             await EnsureLanguageAsync(tx, language, default);
         var available = (await Fsql.Select<AppsInfo>().WithTransaction(tx)
@@ -62,6 +67,10 @@ public partial class UserRepository
             var stored = await Fsql.Select<User>().WithTransaction(tx).Where(u => u.Id == entity.Id && !u.IsDeleted)
                 .ForUpdate().FirstAsync() ?? throw new BusinessException("用户已删除");
             if (stored.UpdateTime != entity.UpdateTime) throw new BusinessException("用户已变更，请刷新后重试");
+            if (!super && (stored.IsAdmin || stored.Password != entity.Password ||
+                await Fsql.Select<AppsUser>().WithTransaction(tx)
+                    .AnyAsync(a => a.UserId == stored.Id && !a.IsDeleted && a.IsAdmin)))
+                throw new BusinessException("无权修改管理员或重置密码", ApiCodes.Forbidden);
             if (stored.IsAdmin && stored.IsActived && (!entity.IsAdmin || !entity.IsActived))
                 await AccountAccess.ProtectAdmin(Fsql,tx,entity.Id);
             if (!entity.IsActived || stored.Password != entity.Password || stored.IsAdmin != entity.IsAdmin)
@@ -70,7 +79,8 @@ public partial class UserRepository
             entity.UpdaterNic = Current.UserNic;
             entity.UpdateTime = now;
             var update = Fsql.Update<User>().WithTransaction(tx).SetSource(entity);
-            if (!setLanguage) update.IgnoreColumns(u => u.Language);
+            if (setLanguage) update.IgnoreColumns(u => u.AvatarId);
+            else update.IgnoreColumns(u => new { u.Language, u.AvatarId });
             var count = await update.Where(u => !u.IsDeleted).ExecuteAffrowsAsync();
             if (count != 1) throw new BusinessException("用户不存在或已删除", ApiCodes.NotFound);
         }

@@ -12,6 +12,8 @@ export interface Feature {
   name: string
 }
 export interface RoleGrants {
+  readOnlyReason?: string | null
+  assignable?: number[] | null
   version: string
   isActived: boolean
   features: Feature[]

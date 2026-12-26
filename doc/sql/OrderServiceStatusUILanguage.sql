@@ -16,7 +16,7 @@ BEGIN TRY
         THROW 51002,'Missing administrator or languages',1;
 
     DECLARE @areas TABLE(AreaCode varchar(50) PRIMARY KEY,Title nvarchar(50),AreaId int);
-    INSERT @areas(AreaCode,Title) VALUES ('Page.ServiceStatus',N'产品服务状态页面'),('Page.OrderStatus',N'订单状态页面');
+    INSERT @areas(AreaCode,Title) VALUES ('Page.OrderStatus',N'业务状态定义页面');
     INSERT dbo.tb_Basc_LangArea(AppsId,ParentId,AreaType,AreaCode,AreaName,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT 0,0,1,s.AreaCode,s.Title,0,0,@creator,@nick,@now FROM @areas s
     WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangArea a WHERE a.AppsId=0 AND a.AreaCode=s.AreaCode AND a.IsDeleted=0);
@@ -50,8 +50,8 @@ BEGIN TRY
     ('Page.OrderStatus','Visible',N'显示',N'Visible',N'ظاهر'),
     ('Page.OrderStatus','Finished',N'结束状态',N'Final status',N'حالة نهائية'),
     ('Page.OrderStatus','Remark',N'备注',N'Remarks',N'ملاحظات'),
-    ('Page.OrderStatus','Edit',N'编辑订单状态',N'Edit order status',N'تعديل حالة الطلب'),
-    ('Page.OrderStatus','Create',N'新增订单状态',N'Add order status',N'إضافة حالة طلب'),
+    ('Page.OrderStatus','Edit',N'编辑业务状态定义',N'Edit business status definition',N'تعديل تعريف حالة العمل'),
+    ('Page.OrderStatus','Create',N'新增业务状态定义',N'Add business status definition',N'إضافة تعريف حالة العمل'),
     ('Page.OrderStatus','AllKinds',N'全部业务类型',N'All business types',N'كل أنواع النشاط'),
     ('Page.OrderStatus','AllTypes',N'全部业务子类',N'All business subtypes',N'كل الأنواع الفرعية للنشاط'),
     ('Page.OrderStatus','ChooseKind',N'请先选择业务类型',N'Select a business type first',N'اختر نوع النشاط أولًا'),
@@ -72,22 +72,9 @@ BEGIN TRY
     ('Page.OrderStatus','Hidden',N'隐藏',N'Hidden',N'مخفي'),
     ('Page.OrderStatus','NotFinished',N'非结束状态',N'Not final',N'حالة غير نهائية'),
     ('Page.OrderStatus','LoadFailed',N'加载业务类型失败，请重试',N'Could not load business types. Try again.',N'تعذر تحميل أنواع النشاط. أعد المحاولة.'),
-    ('Page.ServiceStatus','Title',N'产品服务状态',N'Product service statuses',N'حالات خدمات المنتجات'),
-    ('Page.ServiceStatus','Business',N'业务状态',N'Business status',N'الحالة التشغيلية'),
-    ('Page.ServiceStatus','NoMatch',N'未找到匹配的状态',N'No matching statuses',N'لا توجد حالات مطابقة'),
-    ('Page.ServiceStatus','Empty',N'该基础服务暂无状态',N'This service has no statuses',N'لا توجد حالات لهذه الخدمة الأساسية'),
-    ('Page.ServiceStatus','Link',N'产品服务状态 {name}',N'Service status {name}',N'حالة الخدمة {name}'),
-    ('Page.ServiceStatus','Unlink',N'确认解除与「{name}」的关联？',N'Remove the link to “{name}”?',N'هل تريد إلغاء الربط مع «{name}»؟'),
-    ('Page.ServiceStatus','LoadFailed',N'状态加载失败，请重试',N'Could not load statuses. Try again.',N'تعذر تحميل الحالات. أعد المحاولة.'),
-    ('Page.ServiceStatus','Edit',N'编辑产品服务状态',N'Edit product service status',N'تعديل حالة خدمة المنتج'),
-    ('Page.ServiceStatus','Create',N'新增产品服务状态',N'Add product service status',N'إضافة حالة لخدمة المنتج'),
-    ('Page.ServiceStatus','Service',N'基础服务',N'Base service',N'الخدمة الأساسية'),
-    ('Page.ServiceStatus','Choose',N'请选择业务状态',N'Select a business status',N'اختر حالة تشغيلية'),
-    ('Page.ServiceStatus','NoOptions',N'当前基础服务没有可关联的业务状态',N'No business statuses are available to link to this service.',N'لا توجد حالات تشغيلية متاحة للربط بهذه الخدمة.'),
-    ('Page.ServiceStatus','Hint',N'可选择适用于当前业务类型且尚未关联的二级业务状态。',N'Choose an unlinked level 2 status that applies to this business type.',N'اختر حالة تشغيلية غير مرتبطة من المستوى الثاني تنطبق على هذا النوع من النشاط.'),
-    ('Page.ServiceStatus','SubtypeFailed',N'业务子类加载失败，请重试',N'Could not load business subtypes. Try again.',N'تعذر تحميل الأنواع الفرعية للنشاط. أعد المحاولة.'),
-    ('Page.ServiceStatus','Unlinked',N'已解除状态关联',N'Status link removed',N'تم إلغاء ربط الحالة'),
-    ('Page.ServiceStatus','Mismatch',N'状态所属基础服务不匹配，请重试',N'The status belongs to another service. Try again.',N'الحالة مرتبطة بخدمة أخرى. أعد المحاولة.');
+    ('Page.OrderStatus','Service',N'基础服务',N'Base service',N'الخدمة الأساسية'),
+    ('Page.OrderStatus','General',N'通用',N'General',N'عام'),
+    ('Page.OrderStatus','AllServices',N'全部基础服务',N'All base services',N'كل الخدمات الأساسية');
 
     DECLARE @added int,@translated int;
     INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)

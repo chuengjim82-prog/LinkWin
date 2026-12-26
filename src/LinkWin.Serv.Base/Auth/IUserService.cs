@@ -6,6 +6,7 @@ namespace LinkWin.Serv.Base.Auth;
 
 public partial interface IUserService : IService
 {
+    Task SetMyAvatarAsync(int avatarId, CancellationToken ct);
     Task<List<UserAppOptionDto>> AppOptionsAsync(int? userId, CancellationToken ct = default);
     Task<UserDto?> GetAsync(int id, CancellationToken ct = default);
     Task<PagedResult<UserDto>> PageAsync(UserQueryDto q, CancellationToken ct = default);

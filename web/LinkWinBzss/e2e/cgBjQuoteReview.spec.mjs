@@ -25,7 +25,7 @@ test('从详情返回后再改名称，不覆盖详情已读到的待审核状�
     supplierId: 43,
     remark: '详情最新备注'
   })
-  await button(row, '查看明细').click()
+  await button(row, '编辑').click()
   await expect(
     page.getByRole('region', { name: '编辑采购报价单' }).getByText('详情最新备注')
   ).toBeVisible()
@@ -52,7 +52,7 @@ test('详情中的最新状态已移出草稿页签，返回时核对原筛选',
   const row = rowAt(page)
   await expect(button(row, '编辑报价单号')).toHaveText('BJ-SEA-001')
   Object.assign(calls.quotes[0], { statusi: 2, statuss: '待审核' })
-  await button(row, '查看明细').click()
+  await button(row, '编辑').click()
   await expect(
     page.getByRole('region', { name: '编辑采购报价单' }).getByText('待审核')
   ).toBeVisible()
@@ -110,7 +110,7 @@ test('整行自动保存不会顺带改写未编辑的两级备注', async ({ pa
   const row = rowAt(page)
   await button(row, '编辑报价名称').click()
   await field(row, '报价名称').fill('修改名称')
-  await button(row, '查看明细').click()
+  await button(row, '编辑').click()
   await button(row, '编辑单价').click()
   await field(row, '单价').fill('15')
   await field(row, '单价').press('Enter')
@@ -125,7 +125,7 @@ test('已有时间的日期经抽屉改名和行内编辑后不被改写为零�
   calls.quotes[0].quoDate = time
   await page.goto(quotePath)
   const row = rowAt(page)
-  await button(row, '查看明细').click()
+  await button(row, '编辑').click()
   await page.getByRole('button', { name: '编辑报价信息' }).click()
   const dialog = page.getByRole('dialog', { name: '编辑采购报价单' })
   await dialog.getByLabel('报价名称').fill('抽屉只改名称')
@@ -143,7 +143,7 @@ test('完整明细提交时浏览器后退只返回一层，不重复跳转', as
   const calls = await mockQuotes(page)
   await page.goto(quotePath)
   const row = rowAt(page)
-  await button(row, '查看明细').click()
+  await button(row, '编辑').click()
   await button(row, '编辑明细').click()
   const dialog = page.getByRole('dialog', { name: '编辑报价明细' })
   await dialog.getByLabel('单价').fill('123.4')

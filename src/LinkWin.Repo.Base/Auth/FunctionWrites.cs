@@ -25,13 +25,20 @@ internal static class FunctionWrites
     }
 
     internal static async Task<int> Apply<T>(IFreeSql db, ICurrentUser actor, DbTransaction tx, T input,
-        bool delete, List<(object? Before, object After)> changes)
+        bool delete, List<(object? Before, object After)> changes, bool syncAdmin = false)
         where T : class, IAuditEntity<int>, new()
     {
         var id = input.Id;
         var old = id == 0 ? null : await db.Select<T>().WithTransaction(tx)
             .Where(x => x.Id == id && !x.IsDeleted).ForUpdate().FirstAsync();
         if ((delete || id != 0) && old == null) throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        if (!syncAdmin && input is CrudRoleUser target)
+        {
+            var previous = (old as CrudRoleUser)?.CrudRoleId ?? 0;
+            if (await db.Select<CrudRole>().WithTransaction(tx).AnyAsync(r =>
+                (r.Id == previous || r.Id == target.CrudRoleId) && r.RoleCode == CrudRole.AppAdminCode))
+                throw new BusinessException("系统管理员成员请在应用授权中维护", ApiCodes.Forbidden);
+        }
         var now = DateTime.UtcNow;
         if (delete)
         {
@@ -113,7 +120,7 @@ internal static class FunctionWrites
             || row.Action.Length == 0 || !row.ApiPath.StartsWith("/api/", StringComparison.Ordinal)
             || row.ApiPath.Contains('?') || row.ApiPath.Contains("//") || row.ApiPath.Contains('*')
             || row.ApiPath.Replace("{id}", "").IndexOfAny(['{','}','#',' ']) >= 0)
-            throw new BusinessException("请填写请求方法、业务动作和接口模板，例如 /api/base/company/{id}");
+            throw new BusinessException("请填写请求方法、业务动作和接口模板，例如 /api/basc/companies/{id}");
         var funcs = await db.Select<CrudInfo>().WithTransaction(tx).Where(x => !x.IsDeleted).ToListAsync();
         var app = funcs.Find(x => x.Id == row.CrudInfoId)?.AppsId ?? throw new BusinessException("功能不存在");
         var ids = funcs.Where(f => f.AppsId == app).Select(f => f.Id).ToArray();

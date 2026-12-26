@@ -29,7 +29,7 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
                 NickName = "管理员",
                 Password = hash,
                 PwdSalt = salt,
-                Avatar = "",
+                AvatarId = 0,
                 Phone = "",
                 Email = "admin@linkwin.local",
                 IsAdmin = true,
@@ -46,7 +46,7 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
             await SeedMenusAsync(fsql, baseAppId);
 
         await EnsureCountryMenuAsync(fsql, baseAppId);
-        await EnsureCityMenuAsync(fsql, baseAppId);
+        await EnsureCityAndCurrencyMenusAsync(fsql, baseAppId);
         await EnsureServKindMenuAsync(fsql, baseAppId);
         await EnsureCustomerMenuAsync(fsql, baseAppId);
         await EnsureSupplierMenuAsync(fsql, baseAppId);
@@ -75,20 +75,17 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
             ("auth.users", "用户", "User", "/auth/users"),
             ("auth.apps-infos", "应用", "Grid", "/auth/apps-infos"),
             ("auth.apps-users", "应用用户", "Connection", "/auth/apps-users"),
-            ("auth.base-roles", "基础角色", "Key", "/auth/base-roles"),
             ("auth.crud-infos", "功能", "List", "/auth/crud-infos"),
-            ("auth.crud-items", "功能接口", "Tickets", "/auth/crud-items"),
             ("auth.apps-menus", "菜单", "Menu", "/auth/apps-menus"),
             ("auth.crud-roles", "功能角色", "Key", "/auth/crud-roles"),
-            ("auth.crud-role-cruds", "角色功能", "Share", "/auth/crud-role-cruds"),
-            ("auth.crud-role-users", "角色用户", "UserFilled", "/auth/crud-role-users"),
         };
         for (var i = 0; i < auth.Length; i++)
             await AddAsync(fsql, appsId, authId, auth[i].Code, auth[i].Name, AppsMenuType.Menu, auth[i].Icon, auth[i].Path, (i + 1) * 10);
 
-        await AddAsync(fsql, appsId, bassId, "bass.companies", "公司", AppsMenuType.Menu, "Suitcase", "/base/company", 10);
-        await AddAsync(fsql, appsId, bassId, "bass.countries", "国家信息", AppsMenuType.Menu, "GlobalOutlined", "/base/country", 20);
-        await AddAsync(fsql, appsId, bassId, "bass.cities", "城市信息", AppsMenuType.Menu, "CompassOutlined", "/base/city", 25);
+        await AddAsync(fsql, appsId, bassId, "bass.companies", "公司主体", AppsMenuType.Menu, "Suitcase", "/basc/companies", 10);
+        await AddAsync(fsql, appsId, bassId, "bass.countries", "国家信息", AppsMenuType.Menu, "GlobalOutlined", "/basc/countries", 20);
+        await AddAsync(fsql, appsId, bassId, "bass.cities", "城市信息", AppsMenuType.Menu, "CompassOutlined", "/basc/cities", 25);
+        await AddAsync(fsql, appsId, bassId, "bass.currencies", "币种列表", AppsMenuType.Menu, "DollarOutlined", "/basc/currencies", 30);
         await AddAsync(fsql, appsId, bassId, "bass.customers", "客户信息", AppsMenuType.Menu, "TeamOutlined", "/base/customer", 40);
         await AddAsync(fsql, appsId, bassId, "bass.cs-receivers", "客户收货地址", AppsMenuType.Menu, "EnvironmentOutlined", "/base/cs-receiver", 50);
         await AddAsync(fsql, appsId, bassId, "bass.suppliers", "供应商信息", AppsMenuType.Menu, "ShopOutlined", "/base/supplier", 60);
@@ -111,10 +108,10 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
                 .ToOneAsync();
         }
         var bassId = parent?.Id ?? await AddAsync(fsql, appsId, 0, "bass", "基础资料", AppsMenuType.Directory, "Briefcase", null, 20);
-        await EnsureMenuAsync(fsql, appsId, bassId, "bass.countries", "国家信息", "GlobalOutlined", "/base/country", 20);
+        await EnsureMenuAsync(fsql, appsId, bassId, "bass.countries", "国家信息", "GlobalOutlined", "/basc/countries", 20);
     }
 
-    private async Task EnsureCityMenuAsync(IFreeSql fsql, int? appsId)
+    private async Task EnsureCityAndCurrencyMenusAsync(IFreeSql fsql, int? appsId)
     {
         var parent = await fsql.Select<AppsMenu>()
             .Where(x => !x.IsDeleted && x.MenuCode == "bass")
@@ -126,7 +123,8 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
                 .ToOneAsync();
         }
         var bassId = parent?.Id ?? await AddAsync(fsql, appsId, 0, "bass", "基础资料", AppsMenuType.Directory, "Briefcase", null, 20);
-        await EnsureMenuAsync(fsql, appsId, bassId, "bass.cities", "城市信息", "CompassOutlined", "/base/city", 25);
+        await EnsureMenuAsync(fsql, appsId, bassId, "bass.cities", "城市信息", "CompassOutlined", "/basc/cities", 25);
+        await EnsureMenuAsync(fsql, appsId, bassId, "bass.currencies", "币种列表", "DollarOutlined", "/basc/currencies", 30);
     }
 
     private async Task EnsureServKindMenuAsync(IFreeSql fsql, int? appsId)
@@ -228,6 +226,7 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.companies", "公司主体", "BankOutlined", "/companies", 20);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.countries", "国家信息", "GlobalOutlined", "/countries", 30);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.cities", "城市信息", "CompassOutlined", "/cities", 35);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.currencies", "币种列表", "DollarOutlined", "/currencies", 10);
     }
 
     private async Task EnsureBzssServMenusAsync(IFreeSql fsql)
@@ -246,7 +245,7 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-attns", "产品服务附件", "PaperClipOutlined", "/serv4-item-attns", 20);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-items", "费用项目", "AccountBookOutlined", "/fee-items", 30);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-costs", "产品服务费用", "PayCircleOutlined", "/serv4-item-costs", 40);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-statuses", "产品服务状态", "CheckCircleOutlined", "/serv4-item-statuses", 50);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv5-statuses", "业务状态定义", "CheckCircleOutlined", "/serv5-statuses", 45);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-item-x", "业务收支项目", "AccountBookOutlined", "/fee-item-x", 60);
         await fsql.Update<AppsMenu>()
             .Set(x => x.ParentId, parentId)

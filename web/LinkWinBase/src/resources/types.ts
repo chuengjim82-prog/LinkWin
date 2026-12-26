@@ -121,6 +121,7 @@ export interface ResourceDef<E extends Entity, F extends object, C, U> {
   readOnlyReason?: (row: E) => string | undefined
   /** 查询栏提供应用下拉，选中后随查询一起筛选。 */
   queryApps?: boolean
+  createForApp?: (appsId: number) => F
   relations?: {
     languageName?: (row: E) => string | null
     departmentId?: (row: E) => number | null

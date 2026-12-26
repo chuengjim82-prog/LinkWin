@@ -19,6 +19,8 @@ const sources = import.meta.env.DEV
   ? import.meta.glob<string>(
       [
         '../../../../shared/components/**/*.tsx',
+        '../../../../shared/useFilePicker.ts',
+        '../../../../LinkWinBzss/src/components/useUploadSelection.ts',
         '../../../../shared/layouts/{Workspace,HeaderBar,LoginLayout}.tsx',
         '../../components/**/*.tsx',
         '../../../../LinkWinBzss/src/components/cgBj/CurrencyInput.tsx',
@@ -117,7 +119,7 @@ export default function Showcase({ guide }: { guide: boolean }) {
     ) : (
       <p>无需传参，组件从系统上下文读取配置。</p>
     ))
-  const source =
+  const componentSource =
     item &&
     sources &&
     Object.entries(sources).find(
@@ -131,6 +133,15 @@ export default function Showcase({ guide }: { guide: boolean }) {
               : '/LinkWinBzss/'
         )
     )?.[1]
+  const source =
+    componentSource && item?.name === 'UploadConfirmDialog'
+      ? [
+          componentSource,
+          ...Object.entries(sources ?? {})
+            .filter(([path]) => /\/(useUploadSelection|useFilePicker)\.ts$/.test(path))
+            .map(([path, code]) => '// ' + path.split('/').pop() + '\n' + code)
+        ].join('\n\n')
+      : componentSource
   return (
     <section className={styles.page} aria-label={title}>
       <aside className={styles.side}>

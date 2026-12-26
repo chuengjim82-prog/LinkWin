@@ -101,7 +101,7 @@ public sealed class CreatorScope(IConfiguration config, ICurrentUser user) : ICr
         SELECT x.AuthUserId FROM Assignments x JOIN Tree t ON t.Id=x.DeptId
         UNION
         SELECT e.AuthUserId FROM Staff e JOIN Companies c ON e.CompanyId=c.CompanyId
-            JOIN dbo.tb_Base_Company b ON b.Id=c.CompanyId AND b.IsDeleted=0 AND b.Id>0
+            JOIN dbo.tb_Basc_Company b ON b.Id=c.CompanyId AND b.IsDeleted=0 AND b.Id>0
         UNION
         SELECT e.AuthUserId FROM Staff e JOIN @rules r ON r.ScopeType=@scopeEmployees AND r.TargetId=e.Id
         OPTION(MAXRECURSION 32767);

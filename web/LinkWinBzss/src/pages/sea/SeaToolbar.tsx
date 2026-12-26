@@ -1,7 +1,7 @@
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useEffect, useRef, useState } from 'react'
 import { Button, message } from 'antd'
-import { DownloadOutlined, PlusOutlined } from '@ant-design/icons'
+import { DownloadOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import ColumnSettings from '@shared/components/ColumnSettings'
 import { ApiError } from '@/api'
@@ -15,33 +15,23 @@ import styles from './SeaFilters.module.css'
 type Props = {
   options: Options
   query: SeaSearch
-  total?: number
   disabled: boolean
   columns: ReturnType<typeof useSeaColumns>
-  onCreate: () => void
 }
 
 function csv(value: string) {
   return '"' + (/^\s*[=+@-]|^[\t\r\n]/.test(value) ? "'" : '') + value.replaceAll('"', '""') + '"'
 }
 
-export default function SeaToolbar({ options, query, total, disabled, columns, onCreate }: Props) {
+export default function useSeaToolbar({ options, query, disabled, columns }: Props) {
   const can = useFunctionAccess()
-  const { tr, ui, label, t } = useSeaText()
+  const { tr, ui, label } = useSeaText()
   const navigate = useNavigate()
   const [exporting, setExporting] = useState(false)
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [])
   const { visible } = columns
   const byBox = query.scope === 'container'
-  const create = t(
-    'Common.Menu',
-    'bzss.sea-orders.new',
-    tr('Create', '新增海运订单', 'New sea order', 'طلب بحري جديد')
-  )
-  const unit = byBox
-    ? tr('Boxes', '按货柜显示 · 一柜一行', 'One row per container', 'صف لكل حاوية')
-    : tr('Orders', '按订单显示 · 一单一行', 'One row per order', 'صف لكل طلب')
 
   async function download() {
     if (disabled || request.current) return
@@ -98,16 +88,11 @@ export default function SeaToolbar({ options, query, total, disabled, columns, o
 
   return (
     <>
-      <span className={styles.total} title={unit} aria-live="polite">
-        {ui(byBox ? 'Table.Containers' : 'Table.Orders', { count: total ?? '—' })}
-      </span>
       <ColumnSettings
         key={byBox ? 'box' : 'order'}
         fields={columns.keys.map((key) => ({ key, title: label(key) }))}
         visible={visible}
         onChange={columns.change}
-        iconOnly={false}
-        captionClass={styles.toolCaption}
         labels={{
           trigger: tr('ColumnSettings', '列设置', 'Columns', 'الأعمدة'),
           title: tr('VisibleColumns', '显示列', 'Visible columns', 'الأعمدة الظاهرة'),
@@ -117,30 +102,15 @@ export default function SeaToolbar({ options, query, total, disabled, columns, o
       {can('export') && (
         <Button
           type="text"
-
+          size="small"
+          className={styles.download}
           aria-label={ui('Button.Export')}
           title={ui('Button.Export')}
           icon={<DownloadOutlined />}
           onClick={() => void download()}
           loading={exporting}
           disabled={disabled}
-        >
-          <span className={styles.toolCaption}>{ui('Button.Export')}</span>
-        </Button>
-      )}
-      {can('create') && (
-        <Button
-          type="primary"
-          data-action="create"
-
-          aria-label={create}
-          title={create}
-          icon={<PlusOutlined />}
-          onClick={onCreate}
-        >
-          <span className={styles.fullCreate}>{create}</span>
-          <span className={styles.shortCreate}>{ui('Button.Create')}</span>
-        </Button>
+        />
       )}
     </>
   )

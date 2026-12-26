@@ -10,7 +10,7 @@ test('通用列表打开编辑表单并提交多行备注', async ({ page }) => 
       if (url.pathname.endsWith('/refresh'))
         data = { token: 'mock', userName: 'test', nickName: '测试', expiresIn: 3600 }
       if (url.pathname.endsWith('/menus')) data = []
-      if (url.pathname.endsWith('/currency'))
+      if (url.pathname.endsWith('/basc/currencies'))
         data = {
           items: [{ id: 1, code: 'USD', names: { zh: '美元' }, symbol: '$', remark: '初始' }],
           total: 1
@@ -22,7 +22,7 @@ test('通用列表打开编辑表单并提交多行备注', async ({ page }) => 
       return route.fulfill({ json: { code: 0, data } })
     }
   )
-  await page.goto('/#/base/currency')
+  await page.goto('/#/basc/currencies')
   await page.getByRole('button', { name: '编辑', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator('input[lang=zh]')).toHaveValue('美元')

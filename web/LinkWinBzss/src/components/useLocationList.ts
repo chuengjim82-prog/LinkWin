@@ -7,8 +7,8 @@ import { ApiError, api } from '@/api'
 type Localized = { names?: Record<string, string>; displayName?: string }
 
 type LocationRow = {
-  country: Localized & { id: number; cnName: string; enName: string; code2: string; code3: string }
-  city: Localized & { id: number; countryId: number; nameLc: string; nameEn: string }
+  country: Localized & { id: number; code2: string; code3: string }
+  city: { id: number; countryId: number; names: Record<string, string> }
 }
 class LocationError extends Error {
   constructor(
@@ -32,14 +32,13 @@ function isValidRow(kind: LocationKind, row: LocationRow[LocationKind]) {
       'countryId' in row &&
       Number.isSafeInteger(row.countryId) &&
       row.countryId > 0 &&
-      typeof row.nameLc === 'string' &&
-      row.nameLc.trim() !== '' &&
-      typeof row.nameEn === 'string'
+      typeof row.names?.zh === 'string' &&
+      row.names.zh.trim() !== ''
     )
   }
   return (
-    'cnName' in row &&
-    [row.cnName, row.code2, row.code3].every(
+    'code2' in row &&
+    [row.names?.zh || row.displayName, row.code2, row.code3].every(
       (value) => typeof value === 'string' && value.trim() !== ''
     )
   )
@@ -86,7 +85,8 @@ export function useLocationList<K extends LocationKind>(
   const [result, setResult] = useState<{ key: string; rows?: LocationRow[K][]; error?: unknown }>()
   const [attempt, setAttempt] = useState(0)
 
-  const endpoint = '/base/api/base/' + kind + (kind === 'city' ? '?countryId=' + countryId : '')
+  const endpoint =
+    kind === 'city' ? '/base/api/basc/cities?countryId=' + countryId : '/base/api/basc/countries'
   const key = endpoint + ':' + attempt
   useEffect(() => {
     if (!enabled) return

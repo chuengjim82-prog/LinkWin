@@ -113,7 +113,7 @@ test('主题切换保留输入，跟随系统生效，窄屏和文字对比度�
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     await expect(page.getByRole('button', { name: '登录', exact: true })).toHaveCSS(
       'background-color',
-      theme === 'dark' ? 'rgb(107, 216, 199)' : 'rgb(29, 116, 216)'
+      theme === 'dark' ? 'rgb(107, 216, 199)' : 'rgb(70, 115, 232)'
     )
     await expect(userName).toHaveValue('login-review')
     await expect(password).toHaveValue('Mock-password-only!')

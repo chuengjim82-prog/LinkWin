@@ -98,7 +98,12 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
     await files.getByRole('button', { name: ['删除', 'Delete', 'حذف'][index] }).click()
     await expect(page.locator('.ant-modal-confirm-content')).toContainText('单据.pdf')
     await page.keyboard.press('Escape')
+    const initial = page.waitForEvent('filechooser')
     await files.getByRole('button', { name: ['上传文件', 'Upload file', 'رفع ملف'][index] }).click()
+    await (
+      await initial
+    ).setFiles({ name: 'first.txt', mimeType: 'text/plain', buffer: Buffer.from('first') })
+    await expect(dialog.getByText('first.txt')).toBeVisible()
     await dialog.getByRole('combobox').click()
     await page.locator('.ant-select-item-option').filter({ hasText: 'Test-store' }).click()
     const picker = page.waitForEvent('filechooser')

@@ -13,6 +13,8 @@ public record GrantUser(int Id, string Label, bool Enabled);
 public record CrudGrantRows(CrudRole Role, List<CrudInfo> Features, List<AppsMenu> Menus,
     List<CrudRoleCrud> Links, List<CrudRoleUser> Members, List<GrantUser> Users)
 {
+    public string? ReadOnlyReason { get; init; }
+    public HashSet<int>? Assignable { get; init; }
     public string Version => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
     {
         Role.Id, Role.AppsId, Role.RoleCode, Role.IsActived,
@@ -34,7 +36,22 @@ public partial interface ICrudRoleRepository
 
 public partial class CrudRoleRepository
 {
-    public Task<CrudGrantRows> ReadGrants(int roleId, CancellationToken ct) => LoadGrants(roleId, null, ct);
+    public async Task<CrudGrantRows> ReadGrants(int roleId, CancellationToken ct)
+    {
+        var rows = await LoadGrants(roleId, null, ct);
+        try
+        {
+            var ids = await RoleBoundary.Function(Fsql, null, Current.UserId, rows.Role, "grant");
+            return ids == null ? rows : rows with
+            {
+                Assignable = ids, Users = rows.Users.Where(u => u.Id != Current.UserId).ToList()
+            };
+        }
+        catch (BusinessException ex) when (ex.Code == ApiCodes.Forbidden)
+        {
+            return rows with { ReadOnlyReason = ex.Message };
+        }
+    }
 
     private async Task<CrudGrantRows> LoadGrants(int roleId, DbTransaction? tx, CancellationToken ct)
     {
@@ -60,6 +77,7 @@ public partial class CrudRoleRepository
         var tx = unit.GetOrBeginTransaction();
         await LanguageStore.LockAsync(tx, ct, useCurrentDatabase: true);
         var rows = await LoadGrants(roleId, tx, ct);
+        await RoleBoundary.Function(Fsql, tx, Current.UserId, rows.Role, "grant", change);
         if (rows.Version != change.Version)
             throw new BusinessException("角色授权已变更，请重新加载后再保存", ApiCodes.Conflict);
         var links = rows.Links.ToLookup(x => x.CrudInfoId);

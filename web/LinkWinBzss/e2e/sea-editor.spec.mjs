@@ -14,10 +14,17 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('订单附件按需预览图片和 PDF，其他文件直接下载并保留编辑内容', async ({ page }) => {
+  await page.route('**/base/api/basc/currencies**', (route) =>
+    route.fulfill({
+      json: { code: 0, data: { items: [{ code: 'SAR', displayName: '沙币' }], total: 1 } }
+    })
+  )
   const names = ['u=123&fmt=webp.WEBP', 'Invoice.PDF', '表格.xlsx', 'missing.png']
   const files = names.map((FileNameO, i) => ({
     Id: 50 + i,
-    AttnName: 'Doc' + i,
+    AttnType: 'Doc' + i,
+    IsQuoted: i === 1,
+    ContainerId: i === 2 ? 99 : null,
     IsUpload: true,
     NeAudit: true,
     FormFileId: i + 1,
@@ -71,9 +78,44 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
   })
   await page.goto('/sea-orders?edit=6')
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
+  const tabs = page.getByRole('group', { name: '订单资料' })
+  await tabs.waitFor({ state: 'visible', timeout: 20_000 })
+  const buttons = tabs.getByRole('button')
+  await expect(buttons).toHaveCount(6)
+  const mobile = page.viewportSize().width < 768
+  await expect(tabs.locator('.anticon:visible')).toHaveCount(mobile ? 0 : 6)
+  const bounds = await buttons.evaluateAll((items) =>
+    items.map((button) => {
+      const { y, height, width } = button.getBoundingClientRect()
+      return { y, height, width }
+    })
+  )
+  for (const item of bounds) {
+    expect(item.y).toBe(bounds[0].y)
+    expect(item.height).toBe(44)
+    expect(item.width).toBeCloseTo(bounds[0].width, 0)
+  }
+  expect(await tabs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
   await page.getByLabel('备注', { exact: true }).fill('保留我')
-  await click('订单附件')
+  const footer = page.locator('main footer')
+  for (const name of ['提单信息', '发票信息', '货柜明细', '商品明细', '订单信息', '订单附件']) {
+    await click(name)
+    const gap = await footer.evaluate((el) => {
+      const main = el.closest('main')
+      const padding = globalThis.getComputedStyle(main).paddingBottom
+      return (
+        main.getBoundingClientRect().bottom -
+        parseFloat(padding) -
+        el.getBoundingClientRect().bottom
+      )
+    })
+    expect(Math.abs(gap), name).toBeLessThan(1)
+  }
+  await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText(names[2])).toBeVisible()
+  await expect(page.getByRole('button', { name: /重新上传 · Doc[12]/ })).toHaveCount(0)
+  await expect(page.getByText('已引用', { exact: true })).toBeVisible()
+  await expect(page.getByText('请在货柜中操作')).toBeVisible()
   expect(reads).toEqual([])
   const popup = page.getByRole('dialog')
   const downloading = page.waitForEvent('download')
@@ -100,9 +142,20 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
 })
 
 test('整单编辑保留输入、新柜分配、失败重试和二级待确认权限', async ({ page }) => {
+  const viewport = test.info().project.name
+  if (viewport === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
+  const currencies = [
+    { code: 'SAR', displayName: '沙币' },
+    { code: 'CNY', displayName: '人民币' },
+    { code: 'USD', displayName: '美元' },
+    { code: 'EUR', displayName: '欧元', isDeleted: true }
+  ]
+  await page.route('**/base/api/basc/currencies**', (route) =>
+    route.fulfill({ json: { code: 0, data: { items: currencies, total: currencies.length } } })
+  )
   const file = {
     Id: 71,
-    AttnName: 'Invoice',
+    AttnType: 'Invoice',
     NeAudit: true,
     IsNeedful: true,
     IsUpload: false,
@@ -202,7 +255,10 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
         IsUpload: !!body.formFileId,
         FileNameO: body.formFileId ? body.formFileId + '.pdf' : null
       })
-      data = { file, rowVer: 'attachment' + changes.length }
+      data = {
+        file: body.formFileId === 2 ? { ...file, AttnName: '发票Invoice' } : file,
+        rowVer: 'attachment' + changes.length
+      }
     } else if (route === 'save') {
       requests.push(r.request().postDataJSON())
       if (requests.length === 1)
@@ -243,7 +299,10 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
         goods: saved ? [{ ...saved.goods[0].values, Id: 21, ContainerId: 11 }] : [],
         parts: [],
         events: [],
-        files: [file, { Id: 72, AttnName: 'HiddenFile', NeAudit: false }],
+        files: [
+          { ...file, AttnName: '发票Invoice' },
+          { Id: 72, AttnType: 'HiddenFile', NeAudit: false }
+        ],
         costs: [],
         documents: [],
         fees: []
@@ -273,28 +332,53 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await expect(subtype).toContainText('集装箱')
   await page.getByLabel('备注', { exact: true }).fill('订单备注测试')
   await click('提交审核')
-  await expect(page.getByText('提交审核前请上传必传附件：Invoice')).toBeVisible()
+  await expect(page.getByText('提交审核前请上传必传附件：发票Invoice')).toBeVisible()
   expect(reviews).toHaveLength(0)
-  await expect(page.getByText('Invoice', { exact: true })).toBeVisible()
+  await expect(page.getByText('发票Invoice', { exact: true })).toBeVisible()
   await expect(page.getByText('HiddenFile')).toHaveCount(0)
-  async function upload(name, large = false) {
-    await click(name)
-    const popup = page.getByRole('dialog', { name: name + ' · Invoice' })
-    await popup.locator('input[type=file]').setInputFiles({
+  const reupload = page.getByRole('button', { name: '重新上传', exact: true })
+  await expect(reupload.locator('.anticon-reload')).toBeVisible()
+  await expect(reupload).toBeDisabled()
+  const cancelled = page.waitForEvent('filechooser')
+  await click('上传 · 发票Invoice')
+  await (await cancelled).setFiles([])
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  async function upload(name, { byName = true, large = false } = {}) {
+    const title = name + ' · 发票Invoice'
+    const chooser = page.waitForEvent('filechooser')
+    await click(byName ? title : name)
+    const popup = page.getByRole('dialog', { name: title })
+    const picker = await chooser
+    await expect(popup).toHaveCount(0)
+    await picker.setFiles({
       name: 'sample.pdf',
       mimeType: 'application/pdf',
       buffer: large ? Buffer.alloc(2 * 1024 * 1024 + 1) : Buffer.from('test')
     })
+    await expect(popup.getByText('sample.pdf', { exact: true })).toBeVisible()
+    if (uploadId === 0) {
+      const replace = page.waitForEvent('filechooser')
+      await popup.getByText('sample.pdf', { exact: true }).click()
+      await (
+        await replace
+      ).setFiles({ name: 'correct.pdf', mimeType: 'application/pdf', buffer: Buffer.from('test') })
+      await expect(popup.getByText('correct.pdf')).toBeVisible()
+      expect(uploadId).toBe(0)
+    }
     if (large) await expect(popup.getByRole('radio', { name: /分片上传/ })).toBeChecked()
     await click('开始上传')
   }
   await upload('上传')
   await expect(page.getByText('1.pdf')).toBeVisible()
-  await upload('重新上传')
+  await expect(reupload).toBeEnabled()
+  await upload('重新上传', { byName: false })
   await expect(page.getByText('附件更新失败')).toBeVisible()
   await expect(page.getByText('1.pdf')).toBeVisible()
   await click('开始上传')
   await expect(page.getByText('2.pdf')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: '重新上传 · 发票Invoice', exact: true })
+  ).toBeVisible()
   expect(uploadId).toBe(2)
   await click('删除')
   await click('确认删除')
@@ -304,20 +388,27 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await click('删除')
   await click('确认删除')
   await expect(page.getByText('待上传', { exact: true })).toBeVisible()
+  await expect(reupload).toBeDisabled()
+  await expect(page.getByRole('button', { name: '上传 · 发票Invoice', exact: true })).toBeVisible()
   expect(deletions).toEqual([
     ['POST', '2', 2],
     ['POST', '2', 2]
   ])
   expect(changes[2]).toMatchObject({ attachmentId: 71, formFileId: null })
-  await upload('上传', true)
+  await upload('上传', { byName: false, large: true })
   await expect(page.getByText('3.pdf')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: '重新上传 · 发票Invoice', exact: true })
+  ).toBeVisible()
   expect(chunks).toBe(5)
   expect(changes.map((x) => x.formFileId)).toEqual([1, 2, null, 3])
   expect(changes[0]).toMatchObject({ orderId: 6, attachmentId: 71, rowVer: 'v1' })
   expect(changes[2].rowVer).toBe('attachment2')
   await click('订单信息')
   await expect(page.getByLabel('备注', { exact: true })).toHaveValue('订单备注测试')
-  await click('提单信息')
+  await click('提交审核')
+  await expect(page.getByText('请填写提单号', { exact: true })).toBeVisible()
+  expect(reviews).toHaveLength(0)
   const parties = page.getByRole('heading', { name: '收发货人' }).locator('..')
   await expect(parties.locator('.ant-form-item-label')).toHaveText([
     '收货主体*',
@@ -378,24 +469,114 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await carrierInput.fill('S1')
   await choices.click()
   await expect(carrier).toContainText('测试船公司')
-  await click('商业发票')
+  await click('提交审核')
+  await expect(page.getByText('请填写发票号', { exact: true })).toBeVisible()
+  expect(reviews).toHaveLength(0)
   await page.getByLabel('发票号', { exact: true }).fill('INV-123')
-  await page.getByLabel('币种', { exact: true }).fill('usd')
+  await click('提交前检查')
+  await expect(page.getByText('请填写币种', { exact: true })).toBeVisible()
+  const currency = page.getByRole('combobox', { name: '币种', exact: true })
+  await currency.click()
+  await currency.fill('sar')
+  await expect(currency).toHaveValue('SAR')
+  await expect(choices).toHaveText(['SAR - 沙币', 'CNY - 人民币', 'USD - 美元'])
+  await expect
+    .poll(async () => {
+      const input = await currency.boundingBox()
+      const footer = await page.locator('footer').filter({ hasText: '保存修改' }).boundingBox()
+      return input.y + input.height - footer.y
+    })
+    .toBeLessThanOrEqual(0)
+  if (process.env.LW_SEA_CURRENCY_SCREENSHOTS)
+    await page.screenshot({
+      path: process.env.LW_SEA_CURRENCY_SCREENSHOTS + '/' + viewport + '.png'
+    })
+  await currency.fill('人民')
+  await expect(choices).toHaveText(['CNY - 人民币'])
+  await choices.click()
+  await expect(currency).toHaveValue('CNY')
+  await currency.fill('bad')
+  await currency.press('Escape')
+  await click('提交审核')
+  await expect(page.getByText('币种编码无效，请从列表中选择', { exact: true })).toBeVisible()
+  expect(reviews).toHaveLength(0)
+  await currency.fill(' usd ')
+  await currency.press('Escape')
+  await expect(currency).toHaveValue('USD')
   await click('提交审核')
   await expect(page.getByText('提交审核前请至少添加一条货柜明细')).toBeVisible()
   expect(reviews).toHaveLength(0)
   await click('新增货柜')
-  await dialog.getByLabel('柜号', { exact: true }).fill('TEMP01')
+  const boxNumber = dialog.getByLabel('柜号', { exact: true })
+  const saveBox = dialog.getByRole('button', { name: /^保\s*存$/ })
+  await boxNumber.fill('DISCARD')
   await dialog.getByRole('button', { name: '返回', exact: true }).click()
+  await click('新增货柜')
+  await expect(boxNumber).toHaveValue('')
+  await saveBox.click()
+  await expect(dialog.getByText('请填写柜号')).toBeVisible()
+  await boxNumber.fill('TEMP01')
+  await dialog.getByLabel('保存后继续新增').check()
+  await saveBox.click()
+  await expect(boxNumber).toHaveValue('')
+  await boxNumber.fill('temp01')
+  await saveBox.click()
+  await expect(dialog.getByText('柜号重复')).toBeVisible()
+  await dialog.getByRole('button', { name: /^取\s*消$/ }).click()
+  async function checkLineActions(name, field, value) {
+    const edit = page.getByRole('button', { name: '编辑' + name, exact: true })
+    const remove = page.getByRole('button', { name: '删除' + name, exact: true })
+    await expect(edit.locator('.anticon-edit')).toBeVisible()
+    await expect(remove.locator('.anticon-delete')).toBeVisible()
+    await expect(edit).toHaveText('')
+    await expect(remove).toHaveText('')
+    await edit.click()
+    await expect(dialog.getByLabel(field, { exact: true })).toHaveValue(value)
+    await dialog.getByRole('button', { name: '返回', exact: true }).click()
+    await remove.click()
+    await expect(page.getByText('移除此行' + name + '？')).toBeVisible()
+    await page
+      .locator('.ant-popconfirm')
+      .getByRole('button', { name: /^取\s*消$/ })
+      .click()
+    await expect(edit).toBeVisible()
+  }
+  await checkLineActions('货柜', '柜号', 'TEMP01')
   await click('提交审核')
   await expect(page.getByText('提交审核前请至少添加一条商品明细')).toBeVisible()
+  const tabs = page.getByRole('group', { name: '订单资料' })
+  await expect(tabs.getByRole('button', { name: /货柜明细/ })).toHaveText('货柜明细1')
+  const active = tabs.locator('[aria-pressed="true"]')
+  await expect(active).toHaveText('商品明细')
+  await expect(active).toBeInViewport({ ratio: 0.99 })
   expect(reviews).toHaveLength(0)
   await click('新增商品')
-  await dialog.getByLabel('商品名称', { exact: true }).fill('杯子')
+  const goodsName = dialog.getByLabel('商品名称', { exact: true })
+  const saveGoods = dialog.getByRole('button', { name: /^保\s*存$/ })
+  await goodsName.fill('放弃新增')
+  await dialog.getByRole('button', { name: '返回', exact: true }).click()
+  await expect(active).toHaveText('商品明细')
+  await click('新增商品')
+  await saveGoods.click()
+  await expect(dialog.getByText('请填写商品名称')).toBeVisible()
+  await goodsName.fill('杯子')
   await dialog.locator('.ant-select').first().click()
   await page.locator('.ant-select-item-option-content').filter({ hasText: 'TEMP01' }).click()
   await dialog.getByLabel('单价', { exact: true }).fill('15')
-  await click('完成')
+  await expect(dialog.getByLabel('金额', { exact: true })).toHaveValue('15')
+  await dialog.getByLabel('保存后继续新增').check()
+  await saveGoods.click()
+  await expect(goodsName).toHaveValue('')
+  await expect(dialog.getByLabel('行号', { exact: true })).toHaveValue('2')
+  const goodsCurrency = dialog.getByRole('combobox', { name: '币种', exact: true })
+  await expect(goodsCurrency).toHaveValue('USD')
+  await goodsCurrency.fill('沙币')
+  await expect(choices).toHaveText(['SAR - 沙币'])
+  await choices.click()
+  await expect(goodsCurrency).toHaveValue('SAR')
+  await dialog.getByRole('button', { name: /^取\s*消$/ }).click()
+  await expect(active).toHaveText('商品明细1')
+  await checkLineActions('商品', '商品名称', '杯子')
   await click('提单信息')
   await expect(page.getByLabel('提单号', { exact: true })).toHaveValue('BL-123')
   expect(requests).toHaveLength(0)
@@ -469,7 +650,13 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await expect(page.getByText('提交失败，请重试')).toBeVisible()
   await expect(remark).toHaveValue('提交审核前修改')
   await submit.click()
-  await expect(dialog).toBeVisible()
+  await expect(page).toHaveURL(/\/sea-orders\?review=6$/)
+  const reviewPage = page.getByRole('region', { name: '订单审核' })
+  await expect(reviewPage.getByRole('tab', { name: /资料/ })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
+  await expect(dialog).toHaveCount(0)
   expect(reviews).toHaveLength(2)
   expect(reviews[1]).toEqual(reviews[0])
   expect(reviews[1]).toMatchObject({
@@ -477,9 +664,13 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
     rowVer: 'v4',
     values: { Remark: '提交审核前修改', ServTypeId: 2 }
   })
-  await expect(dialog.getByRole('button', { name: '编辑订单' })).toHaveCount(0)
+  await expect(reviewPage.getByRole('button', { name: '编辑订单' })).toHaveCount(0)
+  await reviewPage.getByRole('button', { name: '返回列表' }).click()
+  await expect(page).toHaveURL(/\/sea-orders$/)
+  await expect(dialog).toHaveCount(0)
   status = 30
   await page.goto('/sea-orders?edit=6')
+  await tabs.waitFor({ state: 'visible', timeout: 20_000 })
   await expect(page.getByLabel('备注', { exact: true })).toBeDisabled()
   await expect(submit).toHaveCount(0)
   await click('提单信息')

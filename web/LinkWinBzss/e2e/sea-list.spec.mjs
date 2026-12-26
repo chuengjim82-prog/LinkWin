@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 
-async function openList(page, intercept) {
+async function openList(page, intercept, optionOverrides) {
   const requests = []
   const statuses = [
     [1, 1, 10, '待确认'],
@@ -24,7 +24,8 @@ async function openList(page, intercept) {
     customers: [{ Id: 13, NameCn: '华南商贸' }],
     ports: [{ Id: 42, NameCn: '吉达港' }],
     types: [{ Id: 6, DisplayName: '集装箱' }],
-    products: [{ Id: 25, DisplayName: '海运清派', Parts: 'HYCG,HYPS' }]
+    products: [{ Id: 25, DisplayName: '海运清派', Parts: 'HYCG,HYPS' }],
+    ...optionOverrides
   }
   await page.route('**/base/api/auth/**', (r) =>
     r.fulfill({
@@ -87,7 +88,7 @@ async function openList(page, intercept) {
     })
   })
   await page.goto('/sea-orders')
-  await expect(page.getByText('HY-88', { exact: true })).toBeVisible()
+  await expect(page.getByText('HY-88', { exact: true })).toBeVisible({ timeout: 20000 })
   return requests
 }
 
@@ -111,7 +112,7 @@ test('发布后旧选项缺少父级和服务关联时从状态定义恢复导�
   await page.route('**/bzss/api/sea-orders/options', (r) =>
     r.fulfill({ json: { code: 0, data: { statuses } } })
   )
-  await page.route('**/bzss/api/order/def-status**', (r) =>
+  await page.route('**/bzss/api/base/serv5-status**', (r) =>
     r.fulfill({
       json: {
         code: 0,
@@ -136,6 +137,58 @@ test('发布后旧选项缺少父级和服务关联时从状态定义恢复导�
   await expect
     .poll(() => requests.at(-1))
     .toMatchObject({ status: 8, code: 80, scope: 'container' })
+})
+
+test('按产品组成筛选基础服务状态，保留通用，排除失效服务', async ({ page }) => {
+  await openList(page)
+  const common = {
+    IsActived: true,
+    IsVisibled: true,
+    ServTypeId: 0,
+    ServItemId: 0,
+    Parts: null,
+    ObjectType: 2
+  }
+  const statuses = [
+    { ...common, StatusLevel: 1, Statusi: 4, DisplayName: '执行中' },
+    ...[
+      [40, '清关中', 1, 'HYCG'],
+      [44, '出派中', 2, 'HYPS'],
+      [80, '已还柜', 0, null],
+      [41, '停用项', 3, null]
+    ].map(([Statusi, DisplayName, ServItemId, Parts]) => ({
+      ...common,
+      Statusi,
+      DisplayName,
+      ServItemId,
+      Parts,
+      StatusLevel: 2,
+      ParentStatus: 4
+    }))
+  ]
+  const products = [
+    { Id: 1, DisplayName: '仅清关', Parts: 'HYCG', PartIds: '1' },
+    { Id: 2, DisplayName: '清派', Parts: 'HYCG,HYPS', PartIds: '1,2' }
+  ]
+  await page.route('**/bzss/api/sea-orders/options', (r) =>
+    r.fulfill({ json: { code: 0, data: { statuses, products } } })
+  )
+  await page.reload()
+  const panel = page.getByRole('region', { name: '海运订单查询' })
+  const secondary = panel.getByRole('group', { name: '二级状态' })
+  await expect(secondary.getByText('出派中')).toBeVisible({ timeout: 20000 })
+  await expect(secondary.getByText('停用项')).toHaveCount(0)
+  await panel.getByRole('button', { name: '展开筛选' }).click()
+  for (const product of products) {
+    await panel.locator('.ant-select').nth(3).click()
+    await page
+      .locator('.ant-select-dropdown:visible .ant-select-item-option-content')
+      .filter({ hasText: product.DisplayName })
+      .click()
+    await expect(secondary.getByText('清关中')).toBeVisible()
+    await expect(secondary.getByText('已还柜')).toBeVisible()
+    await expect(secondary.getByText('出派中')).toHaveCount(product.Id === 1 ? 0 : 1)
+  }
 })
 
 test('配置父级与货柜清关，未关联服务也可按柜筛选', async ({ page }) => {
@@ -176,13 +229,52 @@ test('配置父级与货柜清关，未关联服务也可按柜筛选', async ({
   await page.reload()
   const primary = page.getByRole('group', { name: '一级状态' })
   const secondary = page.getByRole('group', { name: '二级状态' })
-  await expect(secondary.getByText('待申报')).toBeVisible()
+  await expect(secondary.getByText('待申报')).toBeVisible({ timeout: 20000 })
   await primary.getByText('执行中').click()
   await expect(secondary.getByText('待申报')).toHaveCount(0)
   await secondary.getByText('清关中').click()
   await expect
     .poll(() => requests.at(-1))
     .toMatchObject({ status: 4, code: 40, scope: 'container' })
+})
+
+test('收起只显示单行单号框，粘贴批量编号后展开保留分行和条件', async ({ page }) => {
+  const requests = await openList(page)
+  const panel = page.getByRole('region', { name: '海运订单查询' })
+  const numbers = panel.getByRole('textbox', { name: /订单号/ })
+  const expand = panel.getByRole('button', { name: '展开筛选' })
+  const form = panel.locator('form')
+  await expect(form.getByRole('textbox')).toHaveCount(1)
+  await expect(numbers).toHaveJSProperty('tagName', 'INPUT')
+  await expect(panel.locator('.ant-picker').first()).toBeHidden()
+  expect((await form.boundingBox()).height).toBeLessThanOrEqual(44)
+  await numbers.fill('HY-88,')
+  await numbers.evaluate((input) => {
+    const clipboardData = new globalThis.DataTransfer()
+    clipboardData.setData('text/plain', 'BL-88\r\nBL-89')
+    input.dispatchEvent(
+      new globalThis.ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData })
+    )
+  })
+  await expect(numbers).toHaveValue('HY-88,BL-88 BL-89')
+  await numbers.press('Enter')
+  await expect.poll(() => requests.at(-1).numbers).toBe('HY-88,BL-88\nBL-89')
+  const count = requests.length
+  await expand.click()
+  await expect(numbers).toHaveJSProperty('tagName', 'TEXTAREA')
+  await expect(numbers).toHaveValue('HY-88,BL-88\nBL-89')
+  await expect(form.locator('textarea')).toHaveCount(2)
+  await expect(form.locator('.ant-picker').first()).toBeVisible()
+  if (page.viewportSize().width >= 768) {
+    for (const width of [1245, 1091, 768, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+      expect((await form.boundingBox()).height).toBeLessThanOrEqual(84)
+      expect(await form.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    }
+  }
+  await panel.getByRole('button', { name: '收起筛选' }).click()
+  await expect(numbers).toHaveValue('HY-88,BL-88 BL-89')
+  expect(requests).toHaveLength(count)
 })
 
 test('组合条件与两级状态同时生效，切换屏宽不丢条件、页码或重复查询', async ({ page }) => {
@@ -193,7 +285,12 @@ test('组合条件与两级状态同时生效，切换屏宽不丢条件、页�
   const primary = panel.getByRole('group', { name: '一级状态' })
   const secondary = panel.getByRole('group', { name: '二级状态' })
   const numbers = panel.getByRole('textbox', { name: /订单号/ })
-  if (mobile) await panel.getByRole('button', { name: '展开筛选' }).click()
+  const containers = panel.getByRole('textbox', { name: '柜号' })
+  const expand = panel.getByRole('button', { name: '展开筛选' })
+  await expect(panel.locator('form [data-action=create]')).toBeVisible()
+  await expect(expand).toHaveAttribute('aria-expanded', 'false')
+  await expect(panel.locator('.ant-select').first()).toBeHidden()
+  await expand.click()
   for (const [index, value] of ['华南商贸', '吉达港', '集装箱', '海运清派'].entries()) {
     await panel.locator('.ant-select').nth(index).click()
     const menu = page.locator('.ant-select-dropdown:visible')
@@ -208,11 +305,22 @@ test('组合条件与两级状态同时生效，切换屏宽不丢条件、页�
   const end = await calendar.nth(13).getAttribute('title')
   await calendar.nth(13).click()
   await expect.poll(() => requests.at(-1)).toMatchObject({ start, end })
-  if (mobile) {
-    await panel.getByRole('button', { name: '收起筛选' }).click()
-    await expect(panel.getByRole('button', { name: '展开筛选' })).toContainText('5')
-  }
-  await numbers.fill('HY-88，BL-88\nBOX-1')
+  const beforeToggle = requests.length
+  await panel.getByRole('button', { name: '收起筛选' }).click()
+  await expect(expand).toContainText('(5)')
+  await expect(panel.locator('.ant-picker').first()).toBeHidden()
+  await expect(panel.locator('.ant-select').first()).toBeHidden()
+  await expand.click()
+  await expect(panel.locator('.ant-select').first()).toContainText('华南商贸')
+  expect(requests).toHaveLength(beforeToggle)
+  await numbers.fill('HY-88，BL-88')
+  await containers.fill('BOX-1')
+  await containers.press('Enter')
+  await containers.pressSequentially('BOX-2')
+  await expect(containers).toHaveValue('BOX-1\nBOX-2')
+  await panel.getByRole('button', { name: '收起筛选' }).click()
+  await expect(expand).toContainText('(6)')
+  await expect(containers).toBeHidden()
   await primary.getByText('执行中').click()
   const filters = {
     customerId: 13,
@@ -221,7 +329,8 @@ test('组合条件与两级状态同时生效，切换屏宽不丢条件、页�
     servNameId: 25,
     start,
     end,
-    numbers: 'HY-88，BL-88\nBOX-1',
+    numbers: 'HY-88，BL-88',
+    containerNumbers: 'BOX-1\nBOX-2',
     status: 30,
     size: 20,
     page: 1
@@ -235,7 +344,8 @@ test('组合条件与两级状态同时生效，切换屏宽不丢条件、页�
   await expect(page.locator('main [data-row-key]')).toHaveCount(2)
   expect(requests.at(-1)).toEqual({ ...filters, scope: 'container', code: 30 })
   await secondary.getByText('出派中').click()
-  await expect(panel.getByText('共 21 柜')).toBeVisible()
+  await expect(page.locator('main .ant-pagination-total-text')).toContainText('21')
+  await expect(panel.getByText('共 21 柜')).toHaveCount(0)
   await page.locator('main .ant-pagination-next').click()
   await expect(page.getByText('BOX-21')).toBeVisible()
   expect(requests.at(-1)).toEqual({ ...filters, scope: 'container', code: 60, page: 2 })
@@ -247,6 +357,7 @@ test('组合条件与两级状态同时生效，切换屏宽不丢条件、页�
     await expect(page.locator('main tr[data-row-key]')).toHaveCount(width < 768 ? 0 : 1)
     await expect(page.getByText('BOX-21')).toBeVisible()
     await expect(numbers).toHaveValue(filters.numbers)
+    await expect(expand).toContainText('(6)')
     await expect(secondary.locator('[aria-pressed=true]')).toContainText('出派中')
     await expect(secondary.locator('[aria-pressed=true]')).toBeInViewport({ ratio: 0.95 })
     expect(await page.locator('main').evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(
@@ -254,10 +365,16 @@ test('组合条件与两级状态同时生效，切换屏宽不丢条件、页�
     )
   }
   expect(requests).toHaveLength(before)
+  await expand.click()
+  await expect(containers).toHaveValue(filters.containerNumbers)
+  await panel.getByRole('button', { name: '收起筛选' }).click()
   await panel.getByRole('button', { name: '重置' }).click()
   await expect.poll(() => requests.at(-1)).toEqual({ status: 30, page: 1, size: 20, scope: 'all' })
   await expect(numbers).toHaveValue('')
-  await expect(panel.getByText('共 1 单')).toBeVisible()
+  await expect(expand).toHaveText('展开')
+  await expand.click()
+  await expect(containers).toHaveValue('')
+  await expect(panel.getByText('共 1 单')).toHaveCount(0)
   await expect(page.getByText('HY-88', { exact: true })).toBeVisible()
 })
 
@@ -275,7 +392,13 @@ test('编号输入遵循后台上限，快速切换可丢弃慢请求，列表�
   const secondary = page.getByRole('group', { name: '二级状态' })
   const initial = requests.length
   const ids = Array.from({ length: 500 }, (_, i) => 'NO' + i).join('，')
+  await page.getByRole('button', { name: '展开筛选' }).click()
+  const containers = page.getByRole('textbox', { name: '柜号' })
+  await containers.fill(ids + ';EXTRA')
+  await expect(page.getByRole('alert')).toContainText('柜号')
+  await expect(page.getByRole('button', { name: '导出' })).toBeDisabled()
   await numbers.fill(ids + '\nEXTRA')
+  await containers.clear()
   await numbers.press('Enter')
   await expect(page.getByRole('alert')).toContainText('500')
   expect(requests).toHaveLength(initial)
@@ -328,7 +451,12 @@ test('订单和货柜分别记忆显示列，导出使用同一筛选及独立�
     return { code: 0, data: { items, total: 501, primary: [], stages: [], counts: [] } }
   })
   const mobile = page.viewportSize().width < 768
-  const columns = page.getByRole('button', { name: '列设置' })
+  const tools = mobile
+    ? page.getByRole('region', { name: '海运订单查询' })
+    : page.getByRole('columnheader', { name: /操作/ })
+  const columns = tools.getByRole('button', { name: '列设置' })
+  await expect(page.getByRole('button', { name: '列设置' })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: '导出' })).toHaveCount(1)
   const secondary = page.getByRole('group', { name: '二级状态' })
   async function selectColumns(name, hide) {
     await columns.click()
@@ -347,7 +475,7 @@ test('订单和货柜分别记忆显示列，导出使用同一筛选及独立�
   }
   async function download(filename) {
     const wait = page.waitForEvent('download')
-    await page.getByRole('button', { name: '导出' }).click()
+    await tools.getByRole('button', { name: '导出' }).click()
     const file = await wait
     expect(file.suggestedFilename()).toBe(filename)
     return readFile(await file.path(), 'utf8')
@@ -360,8 +488,10 @@ test('订单和货柜分别记忆显示列，导出使用同一筛选及独立�
   expect(orderFile).not.toContain('提单号')
   const numbers = page.getByRole('textbox', { name: /订单号/ })
   await numbers.fill('HY-88')
+  await page.getByRole('button', { name: '展开筛选' }).click()
+  await page.getByRole('textbox', { name: '柜号' }).fill('BOX-1;BOX-2')
   await secondary.getByText('待提柜').click()
-  await expect(page.getByText('BOX-2')).toBeVisible()
+  await expect(page.getByText('BOX-2', { exact: true })).toBeVisible()
   await selectColumns('柜型', true)
   const boxFile = await download('海运货柜.csv')
   expect(requests.slice(-2)).toEqual(
@@ -369,6 +499,7 @@ test('订单和货柜分别记忆显示列，导出使用同一筛选及独立�
       page,
       size: 500,
       numbers: 'HY-88',
+      containerNumbers: 'BOX-1;BOX-2',
       scope: 'container',
       code: 30
     }))
@@ -622,6 +753,144 @@ function detailFor(id, status) {
   }
 }
 
+test('待审核订单在主页面审核，返回保留筛选且刷新可重试', async ({ page }, testInfo) => {
+  if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
+  const stage = {
+    ObjectType: 1,
+    Code: 'PendingDocs',
+    IsActived: true,
+    IsVisibled: true,
+    DisplayName: '待审核'
+  }
+  const order = detailFor(88, 2)
+  Object.assign(order.header, {
+    Status1: 20,
+    CustomerName: '华南商贸',
+    ServTypeName: '集装箱',
+    ServName: '清关'
+  })
+  order.bill = { WaybillNo: 'BL-88' }
+  order.files = [
+    {
+      Id: 51,
+      AttnType: 'BL',
+      AttnName: '提单',
+      NeAudit: true,
+      IsNeedful: true,
+      IsUpload: true,
+      IsAudit: true,
+      AuditResult: 1,
+      FormFileId: 61,
+      FileNameO: 'BL-88.pdf'
+    }
+  ]
+  const requests = await openList(page, undefined, {
+    canApprove: true,
+    suppliers: [],
+    statuses: [
+      { ...stage, StatusLevel: 1, Statusi: 2, DisColor: 'orange' },
+      {
+        ...stage,
+        StatusLevel: 2,
+        Statusi: 20,
+        ParentStatus: 2,
+        NxStatusiY: 30,
+        NxStatusiN: 90,
+        CanCancel: true
+      },
+      {
+        ...stage,
+        StatusLevel: 2,
+        Statusi: 90,
+        ParentStatus: 9,
+        Code: 'Canceled',
+        DisplayName: '已取消'
+      }
+    ]
+  })
+  let reads = 0
+  let fail = false
+  await page.route('**/bzss/api/sea-orders/88', (route) => {
+    reads++
+    return route.fulfill({
+      json: fail ? { code: 503, message: '审核资料读取失败' } : { code: 0, data: order }
+    })
+  })
+  await page.route('**/bzss/api/sea-orders/command', (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({
+      orderId: 88,
+      action: 'passDocs',
+      rowVer: 'v2'
+    })
+    order.header.Statusi = 3
+    order.header.Status1 = 30
+    return route.fulfill({ json: { code: 0, data: 88 } })
+  })
+  const search = page.getByRole('textbox', { name: /订单号/ })
+  await search.fill('HY-88')
+  await search.press('Enter')
+  await expect.poll(() => requests.at(-1).numbers).toBe('HY-88')
+  const link = page.getByText('HY-88', { exact: true }).filter({ visible: true })
+  await link.click()
+  const review = page.getByRole('region', { name: '订单审核' })
+  const files = review.getByRole('tab', { name: '资料 1/1' })
+  await expect(page).toHaveURL(/\/sea-orders\?review=88$/)
+  await expect(files).toHaveAttribute('aria-selected', 'true')
+  await expect(files).toBeInViewport({ ratio: 0.99 })
+  await expect(review.getByText('BL-88.pdf')).toBeVisible()
+  const footer = review.locator('footer')
+  const approve = footer.getByRole('button', { name: '资料审核通过' })
+  const cancel = footer.getByRole('button', { name: '取消委托' })
+  await expect(footer).toContainText('已上传 1 / 1')
+  await expect(approve).toBeInViewport({ ratio: 0.99 })
+  await expect(cancel).toBeInViewport({ ratio: 0.99 })
+  expect((await cancel.boundingBox()).x).toBeLessThan((await approve.boundingBox()).x)
+  const bottom = await footer.evaluate((el) => el.getBoundingClientRect().bottom)
+  expect(bottom).toBeGreaterThan(page.viewportSize().height - 24)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(search).toBeHidden()
+  expect(reads).toBe(1)
+  if (process.env.LW_REVIEW_SCREENSHOTS)
+    await page.screenshot({
+      path: process.env.LW_REVIEW_SCREENSHOTS + '/' + testInfo.project.name + '.png',
+      animations: 'disabled'
+    })
+  await review.getByRole('button', { name: '返回列表' }).click()
+  await expect(search).toHaveValue('HY-88')
+  await link.click()
+  await expect(files).toHaveAttribute('aria-selected', 'true')
+  const count = requests.length
+  fail = true
+  await page.reload()
+  await expect(page.getByText('审核资料读取失败')).toBeVisible()
+  fail = false
+  // 清单超过一屏时，翻到末行前后都应能操作整单。
+  order.files = Array.from({ length: 15 }, (_, i) => ({
+    ...order.files[0],
+    Id: 51 + i,
+    FormFileId: 61 + i,
+    FileNameO: 'BL-' + (88 + i) + '.pdf'
+  }))
+  await page.getByRole('button', { name: '重新加载' }).click()
+  await expect(review.getByRole('tab', { name: '资料 15/15' })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
+  const lastFile = review.getByText('BL-102.pdf')
+  await expect(lastFile).not.toBeInViewport()
+  await expect(approve).toBeInViewport({ ratio: 0.99 })
+  await lastFile.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await expect(lastFile).toBeInViewport()
+  await expect(approve).toBeInViewport({ ratio: 0.99 })
+  expect((await lastFile.boundingBox()).y).toBeLessThan((await footer.boundingBox()).y)
+  expect(requests).toHaveLength(count)
+  await approve.click()
+  await page.locator('.ant-modal .ant-btn-primary').click()
+  await expect(page).toHaveURL(/\/sea-orders$/)
+  await expect(link).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 test('命令保存成功后详情暂不可用，失败可重读，不能再次提交旧操作', async ({ page }) => {
   await openList(page)
   let commands = 0
@@ -761,7 +1030,7 @@ test('新筛选结果未返回时不沿用旧条件下的状态计数', async ({
     .getByRole('group', { name: '二级状态' })
     .getByRole('button', { name: /出派中/ })
   await expect(all).toHaveText('全部1')
-  await expect(delivery).toHaveText('出派中21柜')
+  await expect(delivery).toHaveText('出派中21')
   const number = page.getByRole('textbox', { name: /订单号/ })
   await number.fill('HY-NEW')
   await number.press('Enter')
@@ -773,7 +1042,7 @@ test('新筛选结果未返回时不沿用旧条件下的状态计数', async ({
     gate.resolve()
   }
   await expect(all).toHaveText('全部3')
-  await expect(delivery).toHaveText('出派中8柜')
+  await expect(delivery).toHaveText('出派中8')
 })
 
 test('编辑保存后重读失败，返回详情仍需要同步新版本才能操作', async ({ page }) => {
@@ -815,8 +1084,9 @@ test('编辑保存后重读失败，返回详情仍需要同步新版本才能�
   order.header.Statusi = 20
   order.header.RowVer = 'v20'
   await drawer.getByRole('button', { name: '重新读取' }).click()
-  await expect(drawer.getByRole('alert')).toHaveCount(0)
-  await expect(drawer.getByRole('tab', { name: '委托' })).toBeVisible()
+  await expect(page).toHaveURL(/\/sea-orders\?review=88$/)
+  await expect(drawer).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: /资料/ })).toHaveAttribute('aria-selected', 'true')
   await expect(edit).toHaveCount(0)
   expect(saved).toBe(1)
 })

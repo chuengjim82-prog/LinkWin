@@ -305,7 +305,7 @@ erDiagram
 | Id | bigint | 否 | 自增、主键 | — |
 | OrderId | bigint | 否 | — | — |
 | ServItemAttnId | int | 否 | — | — |
-| AttnName | varchar(50) | 否 | — | — |
+| AttnType | varchar(50) | 否 | 附件类型（建单时的模板类型） | — |
 | IsNeedful | bit | 否 | 是否必须 | — |
 | NeAudit | bit | 否 | — | — |
 | NeExtract | bit | 否 | — | — |

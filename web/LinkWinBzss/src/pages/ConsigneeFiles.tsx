@@ -13,6 +13,7 @@ import {
   type UploadOptions
 } from '@/api/formFile'
 import { UploadConfirmDialog } from '@/components/UploadConfirmDialog'
+import useUploadSelection from '@/components/useUploadSelection'
 import { readSession } from '@/session'
 import styles from './ResourcePage.module.css'
 
@@ -67,7 +68,7 @@ export function ConsigneeFiles({
     const key = fileKinds.find((item) => item === code)
     return key ? text(`Consignee.${key}`) : code || text('Consignee.File')
   }
-  const [target, setTarget] = useState<ConsigneeFile | null>(null)
+  const { pick, inputProps, selection, clear } = useUploadSelection<ConsigneeFile>()
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState(0)
   const [preview, setPreview] = useState<Preview | null>(null)
@@ -78,7 +79,8 @@ export function ConsigneeFiles({
   })
 
   async function confirm(file: File, options: UploadOptions) {
-    if (!target || uploading) return
+    if (!selection || uploading) return
+    const { target } = selection
     const previousId = target.formFileId && target.formFileId > 0 ? target.formFileId : 0
     setUploading(true)
     setProgress(0)
@@ -112,7 +114,7 @@ export function ConsigneeFiles({
         }
       }
       message.success(previousId > 0 ? ui('Message.FileUpdated') : ui('Message.Uploaded'))
-      setTarget(null)
+      clear()
       onChanged()
     } catch (error) {
       message.error(fileError(error, ui('Message.UploadFailed')))
@@ -178,6 +180,7 @@ export function ConsigneeFiles({
   return (
     <>
       <div className={styles.fileList} onClick={(event) => event.stopPropagation()}>
+        <input {...inputProps} />
         {ordered.map((file) => {
           const name = fileLabel(file.attnType)
           const upload = text('Consignee.UploadFile', { name })
@@ -194,7 +197,7 @@ export function ConsigneeFiles({
                     className={styles.fileAction}
                     icon={<UploadOutlined />}
                     aria-label={replace}
-                    onClick={() => setTarget(file)}
+                    onClick={() => pick(file)}
                   />
                 </Tooltip>
               )}
@@ -221,7 +224,7 @@ export function ConsigneeFiles({
                     className={styles.fileAction}
                     icon={<UploadOutlined />}
                     aria-label={upload}
-                    onClick={() => setTarget(file)}
+                    onClick={() => pick(file)}
                   />
                 ))}
               <Button
@@ -231,7 +234,7 @@ export function ConsigneeFiles({
                 className={stored ? styles.fileLink : styles.fileName}
                 title={stored ? file.fileNameO || name : upload}
                 aria-label={stored ? text('Consignee.OpenFile', { name }) : upload}
-                onClick={() => (stored ? void openFile(file) : setTarget(file))}
+                onClick={() => (stored ? void openFile(file) : pick(file))}
               >
                 {name}
               </Button>
@@ -239,23 +242,21 @@ export function ConsigneeFiles({
           )
         })}
       </div>
-      <UploadConfirmDialog
-        title={
-          target
-            ? text(
-                (target.formFileId ?? 0) > 0 ? 'Consignee.ReplaceFile' : 'Consignee.UploadFile',
-                { name: fileLabel(target.attnType) }
-              )
-            : undefined
-        }
-        open={target != null}
-        uploading={uploading}
-        progress={progress}
-        onCancel={() => {
-          if (!uploading) setTarget(null)
-        }}
-        onConfirm={(file, options) => void confirm(file, options)}
-      />
+      {selection && (
+        <UploadConfirmDialog
+          title={text(
+            (selection.target.formFileId ?? 0) > 0
+              ? 'Consignee.ReplaceFile'
+              : 'Consignee.UploadFile',
+            { name: fileLabel(selection.target.attnType) }
+          )}
+          initialFile={selection.file}
+          uploading={uploading}
+          progress={progress}
+          onCancel={clear}
+          onConfirm={(file, options) => void confirm(file, options)}
+        />
+      )}
       <Modal
         open={preview != null}
         title={<bdi>{preview?.name}</bdi>}

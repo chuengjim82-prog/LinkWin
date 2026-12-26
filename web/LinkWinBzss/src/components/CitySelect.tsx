@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { Button, Form, Select } from 'antd'
 import { useLocationList } from './useLocationList'
 
-// 城市库允许 100 个字符，但客户和公司的 cityName 只能保存 50 个字符。
+// 客户和公司的 cityName 只能保存 50 个字符。
 const cityNameLimit = 50
 
 type CitySelectProps = {
@@ -25,17 +25,16 @@ export default function CitySelect({ value, ...props }: CitySelectProps) {
   } = useLanguage()
   const options = useMemo(() => {
     if (!rows || !hasCountry) return undefined
-    // 接口只保存本地名。同一国家的同名城市共用一个选项，保留所有译名供搜索。
+    // 地址保存中文原名，切换界面语言不改变提交值。同一国家的同名城市合并搜索词。
     const labels = new Map<string, string>()
     const names = new Map<string, Set<string>>()
     for (const city of rows) {
       if (city.countryId !== countryId) continue
-      const local = city.nameLc
-      const english = city.nameEn.trim()
+      const local = city.names.zh.trim()
+      const english = city.names.en?.trim()
       const aliases = names.get(local) ?? new Set<string>()
-      if (english && english !== local) aliases.add(english)
-      for (const text of Object.values(city.names ?? {})) if (text) aliases.add(text)
-      const title = city.names?.[langCode] || city.names?.[defaultCode] || city.names?.zh || local
+      for (const text of Object.values(city.names)) if (text) aliases.add(text)
+      const title = city.names[langCode] || city.names[defaultCode] || local
       if (!labels.has(local))
         labels.set(local, [title, title === local ? english : local].filter(Boolean).join(' '))
       names.set(local, aliases)

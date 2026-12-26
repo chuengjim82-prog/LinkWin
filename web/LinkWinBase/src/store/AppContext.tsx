@@ -8,6 +8,9 @@ import {
 } from 'react'
 import { message, Spin } from 'antd'
 import { sso } from '@/sso'
+import type { PasswordChange } from '@shared/sso'
+import { getLanguage } from '@shared/i18n/useLanguage'
+import { clearRememberedCredentials } from '@/pages/Login/rememberedCredentials'
 import {
   captureRequestSession,
   clearSession,
@@ -33,6 +36,7 @@ interface AppContextType {
   menuRefreshVersion: number
   refreshMenus: () => void
   login: (user: UserInfo, token: string) => Promise<RequestSession>
+  changePassword: (values: PasswordChange) => Promise<boolean>
   logout: () => Promise<void>
 }
 
@@ -59,10 +63,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [session]
   )
-  const logout = useCallback(async () => {
-    if (!isCurrentSession()) return
+  const finishLogout = useCallback(async () => {
     try {
-      await sso.logout()
       const result = await clearSession(session, () => {
         notifyRecoveryStorage(loginRecovery.clear())
         replaceWithLogin()
@@ -70,9 +72,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (result.error && isCurrentRequestSession(result.session))
         message.error(result.error.message)
     } catch (error: unknown) {
-      if (!(error instanceof StaleSessionError)) message.error('退出失败，请检查网络后重试')
+      if (!(error instanceof StaleSessionError))
+        message.error(getLanguage().ui('Message.LogoutFailed'))
     }
-  }, [session, isCurrentSession])
+  }, [session])
+  const logout = useCallback(async () => {
+    if (!isCurrentSession()) return
+    try {
+      await sso.logout()
+      await finishLogout()
+    } catch {
+      message.error(getLanguage().ui('Message.LogoutFailed'))
+    }
+  }, [finishLogout, isCurrentSession])
+
+  async function changePassword(values: PasswordChange) {
+    if (!isCurrentSession()) return false
+    const { reference } = getLanguage()
+    const userName = await sso.changePassword(values)
+    try {
+      await clearRememberedCredentials(userName)
+    } catch {
+      message.warning(reference.text('Login.Clear'))
+    }
+    await finishLogout()
+    return true
+  }
 
   if (!session.ready) return <Spin fullscreen description="正在读取登录信息" />
 
@@ -89,6 +114,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         menuRefreshVersion,
         refreshMenus,
         login,
+        changePassword,
         logout
       }}
     >

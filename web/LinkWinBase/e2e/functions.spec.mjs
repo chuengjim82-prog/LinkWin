@@ -1,19 +1,46 @@
 import { test, expect } from './helpers/browser.mjs'
-import { installWorkspace, loginWorkspace, noPageOverflow } from './helpers/workspace.mjs'
+import { installWorkspace, loginWorkspace, noPageOverflow, success } from './helpers/workspace.mjs'
+
+test('权限检查仅查询，支持筛选、重新检查和清单缺失提示', async ({ context, page }) => {
+  await installWorkspace(context)
+  const requests = []
+  await page.route('**/auth/crud-infos/check*', (route) => {
+    requests.push(route.request().method())
+    return route.fulfill({
+      json: success({
+        apps: ['BASE', 'BZSS'],
+        issues: [
+          { app: 'BASE', kind: 'duplicate', target: 'GET /api/basc/companies' },
+          { app: 'BZSS', kind: 'unavailable', target: 'Bzss' }
+        ]
+      })
+    })
+  })
+  await loginWorkspace(page)
+  await page.goto('/#/auth/crud-infos')
+  await page.getByRole('button', { name: '权限检查' }).click()
+  const panel = page.getByRole('dialog')
+  await expect(panel.getByText(/接口检查未完成/)).toBeVisible()
+  await expect(panel.getByText('GET /api/basc/companies')).toBeVisible()
+  await panel.getByPlaceholder(/搜索路径/).fill('bzss')
+  await expect(panel.getByText('GET /api/basc/companies')).toHaveCount(0)
+  await panel.getByRole('button', { name: '重新检查' }).click()
+  await expect.poll(() => requests).toEqual(['GET', 'GET'])
+  await noPageOverflow(page)
+})
 
 test('功能权限只隐藏当前菜单被拒绝的操作', async ({ context, page }) => {
   const { menus } = await installWorkspace(context)
-  const company = menus[0].children.find((m) => m.menuUrl === '/base/company')
+  const company = menus[0].children.find((m) => m.menuUrl === '/basc/companies')
   company.deniedActions = ['create', 'delete']
   await loginWorkspace(page)
-  await page.goto('/#/base/company')
+  await page.goto('/#/basc/companies')
   await expect(page.getByRole('button', { name: /编辑/ }).first()).toBeVisible()
   await expect(page.locator('button[data-action="create"]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /删除/ })).toHaveCount(0)
-  await page.goto('/#/auth/crud-role-users')
-  await page.locator('button[data-action="create"]').first().click()
-  const form = page.getByRole('dialog')
-  await expect(form.locator('input[type=date]')).toHaveCount(2)
+  for (const name of ['角色功能', '角色用户']) {
+    await expect(page.getByRole('menuitem', { name, exact: true })).toHaveCount(0)
+  }
   await noPageOverflow(page)
 })
 
@@ -30,7 +57,7 @@ test('功能接口可维护业务动作，功能角色显示多语言名称和�
     crudInfoId: 1,
     method: 'PUT',
     action: 'edit',
-    apiPath: '/api/base/company/{id}',
+    apiPath: '/api/basc/companies/{id}',
     parentId: 0
   })
   await loginWorkspace(page)
@@ -42,7 +69,7 @@ test('功能接口可维护业务动作，功能角色显示多语言名称和�
   await page.getByRole('button', { name: '编辑接口' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel('业务动作')).toHaveValue('edit')
-  await expect(dialog.getByLabel('接口路径')).toHaveValue('/api/base/company/{id}')
+  await expect(dialog.getByLabel('接口路径')).toHaveValue('/api/basc/companies/{id}')
   await dialog.getByLabel('业务动作').fill('update')
   await dialog.locator('.ant-btn-primary').click()
   await expect.poll(() => data.get('/auth/crud-items')[0].action).toBe('update')
@@ -70,7 +97,7 @@ test('功能接口可维护业务动作，功能角色显示多语言名称和�
   await noPageOverflow(page)
 })
 
-test('仅有旧接口入口时不显示独立菜单且不授予功能管理权限', async ({ context, page }) => {
+test('无功能列表权限时不能通过旧接口地址进入', async ({ context, page }) => {
   const { menus, calls } = await installWorkspace(context)
   menus[0].children = menus[0].children.filter((m) => m.menuUrl !== '/auth/crud-infos')
   await loginWorkspace(page)
@@ -82,10 +109,11 @@ test('仅有旧接口入口时不显示独立菜单且不授予功能管理权�
   ).toHaveLength(0)
 })
 
-test('功能树遵守接口菜单的独立操作限制', async ({ context, page }) => {
+test('功能和接口共用功能列表的操作限制', async ({ context, page }) => {
   const { menus } = await installWorkspace(context)
-  menus[0].children.find((m) => m.menuUrl === '/auth/crud-items').deniedActions = [
+  menus[0].children.find((m) => m.menuUrl === '/auth/crud-infos').deniedActions = [
     'create',
+    'edit',
     'update',
     'delete'
   ]
@@ -93,5 +121,5 @@ test('功能树遵守接口菜单的独立操作限制', async ({ context, page 
   await page.goto('/#/auth/crud-infos')
   await expect(page.getByText(/GET\s*\/api\/demo/)).toBeVisible()
   await expect(page.getByRole('button', { name: /新增接口|编辑接口|删除接口/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '新增顶级' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: '新增顶级' })).toHaveCount(0)
 })

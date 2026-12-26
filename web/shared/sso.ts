@@ -6,9 +6,14 @@ export type SessionLanguage = {
 }
 export type LanguageOption = SessionLanguage & { isDefault: boolean }
 export type LanguageResources = Record<string, Record<string, string>>
-type Preference = { languagePreference?: number | null; languageVersion?: string }
+type Preference = {
+  avatarId?: number
+  languagePreference?: number | null
+  languageVersion?: string
+}
 export type Login = Partial<SessionLanguage> &
   Preference & { token: string; userName: string; nickName: string; expiresIn: number }
+export type PasswordChange = { oldPassword: string; newPassword: string }
 type Grant = { id: number; appsCode: string; appsName?: string | null; webUrl?: string | null }
 export type SystemLink = { key: string; name: string; href: string | null }
 type App = 'BASE' | 'BZSS'
@@ -51,6 +56,13 @@ export function sessionLanguage(data: unknown): Partial<SessionLanguage> {
 
 function preferences(value: object): Preference {
   const result: Preference = {}
+  if (
+    'avatarId' in value &&
+    typeof value.avatarId === 'number' &&
+    Number.isSafeInteger(value.avatarId) &&
+    value.avatarId >= 0
+  )
+    result.avatarId = value.avatarId
   if (
     'languagePreference' in value &&
     (value.languagePreference === null || typeof value.languagePreference === 'number')
@@ -101,11 +113,12 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       (_, scheme) => scheme + location.hostname
     )
   }
-  const root =
-    gateway
-      .trim()
-      .replace(/\/+$/, '')
-      .replace(/\/(base\/)?api$/, '') + '/base/api/auth'
+  const origin = gateway
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/(base\/)?api$/, '')
+  const root = origin + '/base/api/auth'
+  const avatarUrl = origin + '/file/api/file/avatar'
   let current: Login | null = null
   let renewAt = 0
   let pending: Promise<Login> | undefined
@@ -165,9 +178,10 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
   ): Promise<unknown> {
     const read =
       path === 'me' || path === 'apps' || path === 'languages' || path === 'language-resources'
-    const preference = path === 'language'
-    const response = await fetch(root + '/' + path, {
-      method: read ? 'GET' : preference ? 'PUT' : 'POST',
+    const upload = path === 'avatar' && body instanceof FormData
+    const preference = path === 'language' || path === 'avatar'
+    const response = await fetch(upload ? avatarUrl : root + '/' + path, {
+      method: read ? 'GET' : preference && !upload ? 'PUT' : 'POST',
       credentials: read || preference ? 'omit' : 'include',
       cache: 'no-store',
       signal:
@@ -175,12 +189,12 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       headers: {
         'X-LinkWin-App': app,
         ...(restoring ? { 'X-LinkWin-Restore': '1' } : {}),
-        ...((read || preference || path === 'logout') && current
+        ...((read || preference || path === 'logout' || path === 'change-password') && current
           ? { Authorization: 'Bearer ' + current.token }
           : {}),
-        ...(body ? { 'Content-Type': 'application/json' } : {})
+        ...(body && !upload ? { 'Content-Type': 'application/json' } : {})
       },
-      body: body ? JSON.stringify(body) : null
+      body: upload ? body : body ? JSON.stringify(body) : null
     })
     const result: unknown = await response.json().catch(() => null)
     const code = isObject(result) && 'code' in result ? result.code : undefined
@@ -268,6 +282,7 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
             ...preferences(me)
           }
           if (
+            next.avatarId !== active.avatarId ||
             next.language !== active.language ||
             next.langCode !== active.langCode ||
             next.langName !== active.langName ||
@@ -416,6 +431,62 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       await request('logout')
       reset()
       announce('logout')
+    },
+    async uploadAvatar(file: File) {
+      const revision = generation
+      if (!(await this.token()) || !current || revision !== generation) throw new Error('请先登录')
+      const body = new FormData()
+      body.append('file', file)
+      const avatarId = await request('avatar', body)
+      if (revision !== generation || !current) throw new Error('会话已变化')
+      if (typeof avatarId !== 'number' || !Number.isSafeInteger(avatarId) || avatarId <= 0)
+        throw new Error('头像文件响应无效')
+      await request('avatar', { avatarId })
+      if (revision !== generation || !current) throw new Error('会话已变化')
+      publish({ ...current, avatarId })
+      channel?.postMessage('change')
+    },
+    async avatarImage(id: number, signal: AbortSignal) {
+      const revision = generation
+      const token = await this.token()
+      if (!token || current?.avatarId !== id || revision !== generation)
+        throw new Error('会话已变化')
+      const response = await fetch(avatarUrl + '/' + id, {
+        signal,
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: { Authorization: 'Bearer ' + token, 'X-LinkWin-App': app }
+      })
+      if (!response.ok || revision !== generation) throw new Error('头像读取失败')
+      const image = await response.blob()
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type))
+        throw new Error('无效的头像')
+      return image
+    },
+    async changePassword({ oldPassword, newPassword }: PasswordChange) {
+      const revision = generation
+      if (!(await this.token()) || !current || revision !== generation)
+        throw new Error('会话已变化')
+      const userName = current.userName
+      try {
+        await request('change-password', { oldPassword, newPassword })
+      } catch (error) {
+        if (
+          revision === generation &&
+          error instanceof Error &&
+          'status' in error &&
+          error.status === 401
+        ) {
+          reset()
+          restartSession()
+        }
+        throw error
+      }
+      if (revision !== generation) throw new Error('会话已变化')
+      // 改密接口已撤销会话并清除刷新 Cookie，无需再次请求退出。
+      reset()
+      announce('logout')
+      return userName
     },
     reset,
     read: () => current,

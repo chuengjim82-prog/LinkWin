@@ -1,9 +1,8 @@
 import styles from './index.module.css'
 import { usePageSize } from '@shared/hooks/useListPreferences'
-import { columns } from './DesktopTable'
+import { presentationFor } from './DesktopTable'
 import { mobileCard } from './MobileCards'
 import { useState } from 'react'
-import { Button } from 'antd'
 import { usePageTitle } from '@/branding'
 import { crudRoleResource } from '@/resources/definitions'
 import type { CrudRoleDto } from '@/types/auth'
@@ -13,29 +12,24 @@ import GrantDrawer from './GrantDrawer'
 export default function CrudRolePage() {
   usePageTitle('功能角色')
   const [size, setSize] = usePageSize('/auth/crud-roles')
-  const [role, setRole] = useState<CrudRoleDto>()
-  const grant = (row: CrudRoleDto) => (
-    <Button
-      className={styles.grant ?? ''}
-      type="link"
-      onClick={(event) => {
-        event.stopPropagation()
-        setRole(row)
-      }}
-    >
-      成员与授权
-    </Button>
-  )
+  const [drawer, setDrawer] = useState<{ role: CrudRoleDto; initialTab: 'features' | 'members' }>()
+  const presentation = presentationFor((role, initialTab) => setDrawer({ role, initialTab }))
   return (
     <>
       <ResourceCrudPage
         resource={crudRoleResource}
         size={size}
         onSizeChange={setSize}
-        extraColumns={columns(grant)}
-        mobileCard={(row, actions) => mobileCard(row, actions, grant)}
+        presentation={presentation}
+        mobileCard={(row, actions) =>
+          mobileCard(
+            row,
+            <footer className={styles.row}>{actions}</footer>,
+            presentation.treeName(row, row.roleName || row.roleCode)
+          )
+        }
       />
-      {role && <GrantDrawer role={role} onClose={() => setRole(undefined)} />}
+      {drawer && <GrantDrawer {...drawer} onClose={() => setDrawer(undefined)} />}
     </>
   )
 }

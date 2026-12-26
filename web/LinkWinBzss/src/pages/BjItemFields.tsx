@@ -31,7 +31,7 @@ function BjItemFields({ row, ...scope }: FeeScope & { row: ItemValues }) {
   const { ui } = useLanguage()
   return (
     <>
-      <BjFeeFields {...scope} current={row.feeItemId} />
+      <BjFeeFields fees={scope.fees} current={row.feeItemId} />
       <Form.Item
         className={editor.toggle}
         label={text('PaidFor')}
@@ -41,14 +41,8 @@ function BjItemFields({ row, ...scope }: FeeScope & { row: ItemValues }) {
         <Switch checkedChildren={ui('Form.Yes')} unCheckedChildren={ui('Form.No')} />
       </Form.Item>
       <h2 className={view.group}>{text('Pricing')}</h2>
-      <Form.Item
-        label={text('Unit')}
-        name="unit"
-        rules={[
-          { required: true, whitespace: true, message: ui('Form.Enter', { name: text('Unit') }) }
-        ]}
-      >
-        <Input maxLength={50} placeholder={text('UnitHint')} />
+      <Form.Item label={text('Unit')} htmlFor="quote-item-unit">
+        <Input id="quote-item-unit" value={row.unit} disabled />
       </Form.Item>
       <Form.Item
         label={text('From')}
@@ -180,7 +174,14 @@ export function BjItemSheet({
         scrollToFirstError={{ focus: true, block: 'center' }}
         onFinish={(values) =>
           void onFinish(
-            [{ ...values, currency: values.currency?.trim().toUpperCase() || '' }],
+            [
+              {
+                ...values,
+                feeItemId: row.feeItemId,
+                unit: row.unit,
+                currency: values.currency?.trim().toUpperCase() || ''
+              }
+            ],
             keepAdding
           )
         }

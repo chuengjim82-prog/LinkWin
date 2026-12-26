@@ -5,7 +5,7 @@ using LinkWin.Core.Dtos;
 using LinkWin.Core.Localization;
 using LinkWin.Dtos.Base.Auth;
 using LinkWin.Ent.Base.Auth;
-using LinkWin.Ent.Base.Base;
+using LinkWin.Ent.Base.Basc;
 using LinkWin.Repo.Base.Auth;
 using LinkWin.Serv.Base.Auth;
 using LinkWin.Service.Localization;
@@ -96,7 +96,7 @@ public class OrganizationTests(TestDatabase db)
         Assert.Equal(dept,link.DeptId);
         dto.CompanyId = int.MaxValue;
         await Assert.ThrowsAsync<BusinessException>(()=>service.Employee(id,dto,version));
-        dto.CompanyId = (int)await orm.Insert(new Company { CnName="测试公司", RegDate=DateTime.Today,
+        dto.CompanyId = (int)await orm.Insert(new Company { Code="TEST", NameLc="测试公司", ExpDate=DateTime.Today,
             CreateTime=DateTime.UtcNow }).ExecuteIdentityAsync();
         dto.EmpName="不应保存";
         dto.Assignments[0].Id=link.Id+100;

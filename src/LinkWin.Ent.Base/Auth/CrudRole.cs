@@ -7,6 +7,8 @@ namespace LinkWin.Ent.Base.Auth;
 [Table(Name = "tb_Auth_CrudRole")]
 public class CrudRole : AuditEntity<int>, IDataNameRow
 {
+    public const string AppAdminCode = "system.admin";
+
     public int AppsId { get; set; }
 
     public int ParentId { get; set; }

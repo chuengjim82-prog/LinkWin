@@ -41,7 +41,9 @@ test('组件展示与手册使用普通数据库菜单，无需管理员或日�
 })
 
 test('已登录时可直接访问组件手册且不会生成虚拟菜单', async ({ context, page }) => {
-  await installWorkspace(context)
+  const { menus } = await installWorkspace(context)
+  // 仅授权手册本身，验证直达页面时不会额外生成“开发管理”分组。
+  menus.push({ ...developerGroup().children[1], parentId: 0 })
   await loginWorkspace(page)
   await page.goto('/#/dev/component-guide')
   await expect(page.getByRole('heading', { name: '组件手册' })).toBeVisible()
@@ -119,13 +121,26 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
   const menuFilter = main.getByRole('textbox', { name: '筛选功能' })
   await menuFilter.fill('资料 国家')
   await menuFilter.press('Enter')
-  await expect(main.locator('span[role=status]')).toHaveText('/base/country')
+  await expect(main.locator('span[role=status]')).toHaveText('/basc/countries')
   await search.fill('CurrencyInput')
   const currency = main.getByRole('combobox', { name: '币种编码' })
   await currency.fill('us')
+  await expect(currency).toHaveValue('US')
   await page.getByText('USD - 美元', { exact: true }).click()
   await expect(currency).toHaveValue('USD')
   await expect(main.getByRole('status')).toHaveText('USD')
+  await currency.fill('沙币')
+  await page.getByText('SAR - 沙币', { exact: true }).click()
+  await expect(currency).toHaveValue('SAR')
+  await search.fill('DataList')
+  const heading = main.getByRole('columnheader', { name: /操作/ })
+  if (page.viewportSize().width >= 768) {
+    await expect(heading.getByRole('button', { name: '列设置' })).toBeVisible()
+    await heading.getByRole('button', { name: '统计' }).click()
+    await expect(page.getByText('匹配服务数 2')).toBeVisible()
+  } else {
+    await expect(main.getByRole('button', { name: '统计' })).toHaveCount(0)
+  }
   await search.fill('ColumnSettings')
   const toggleColumns = main.getByRole('button', { name: '列设置', exact: true })
   await toggleColumns.click()
@@ -149,6 +164,16 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
   await noPageOverflow(page)
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await search.fill('UploadConfirmDialog')
+  const picker = page.waitForEvent('filechooser')
+  await main.getByRole('button', { name: '上传示例文件' }).click()
+  await (
+    await picker
+  ).setFiles({ name: 'example.pdf', mimeType: 'application/pdf', buffer: Buffer.from('test') })
+  const confirmation = page.getByRole('dialog', { name: '文件上传确认' })
+  await expect(confirmation).toContainText('example.pdf')
+  await confirmation.getByRole('button', { name: '模拟确认' }).click()
+  await expect(confirmation).toBeHidden()
   for (const name of [
     'ContinueAdding',
     'FormSection',
@@ -193,6 +218,14 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
     await expect(main.getByRole('tabpanel').locator('pre')).toContainText(
       (name === 'PageErrorBoundary' ? 'class ' : 'function ') + name
     )
+    if (name === 'UploadConfirmDialog') {
+      await expect(main.getByRole('tabpanel').locator('pre')).toContainText(
+        'function useFilePicker'
+      )
+      await expect(main.getByRole('tabpanel').locator('pre')).toContainText(
+        'function useUploadSelection'
+      )
+    }
     await noPageOverflow(page)
   }
   await search.fill('MissingExample')
@@ -200,7 +233,8 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
 })
 
 test('布局接入示意和手册指向同一份共享源码，不触发真实业务操作', async ({ page, context }) => {
-  const { calls } = await installWorkspace(context)
+  const { calls, menus } = await installWorkspace(context)
+  menus.push(developerGroup())
   await loginWorkspace(page)
   await page.goto('/#/dev/components?component=Workspace')
   const main = page.getByRole('main')
@@ -218,7 +252,9 @@ test('布局接入示意和手册指向同一份共享源码，不触发真实�
   const count = calls.length
   for (const [layout, area, parameter] of [
     ['Workspace', '业务内容', 'children'],
+    ['Workspace', '品牌和账号', 'onChangePassword'],
     ['HeaderBar', '当前位置', 'trail'],
+    ['HeaderBar', '账号', 'onChangePassword'],
     ['LoginLayout', '场景配图', 'image']
   ]) {
     await search.fill(layout)

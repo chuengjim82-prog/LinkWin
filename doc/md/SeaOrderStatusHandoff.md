@@ -8,7 +8,7 @@
 
 ## 1. 页面最重要的约定
 
-订单和提单是一件业务。**到清关中为止，按单办理。首次查验或放行时确认完整柜清单，之后每个柜独立办理。** 提单独立存字段，沿用订单的业务阶段。
+订单和提单是一件业务。**待申报及之前按单办理。从清关中开始按货柜独立办理。** 提单独立存字段，沿用订单的业务阶段。
 
 | 页面 | 状态定义 StatusLevel / ObjectType | 当前值存在哪里 | 列表返回字段 | 行单位 |
 |---|---|---|---|---|
@@ -32,8 +32,7 @@ erDiagram
     tb_Base_Serv3Name ||--o{ tb_Order_BaseInfo : ServNameId
     tb_Base_Serv3Name ||--o{ tb_Base_Services : ServNameId
     tb_Base_Serv4Item ||--o{ tb_Base_Services : ServItemId
-    tb_Base_Serv4Item ||--o{ tb_Base_Serv4ItemStatus : ServItemId
-    tb_Order_DefStatus ||--o{ tb_Base_Serv4ItemStatus : DefStatusId
+    tb_Base_Serv4Item |o--o{ tb_Base_Serv5Status : ServItemId
 ```
 
 图表示业务归属。子表 OrderId 对应主表 Id。保存时校验所有关联的柜、发票属于当前订单。
@@ -45,7 +44,7 @@ erDiagram
 | tb_Order_Invoice | 一单一张商业发票，Id 为主键，OrderId 唯一，待确认时可缺 | InvoiceNo、InvoiceDate、Currency、TtlAmount |
 | tb_OdrHy_Container | 一单多柜，查验、运输、暂存、签收、还柜均落在本表 | Id、ContainerNo、SizeType、Statusi、InspectionNo、HoldTime、ReleasedAt、InstructedAt、PickupMode、PickedUpAt、StorageInTime、StorageOutTime、DeliveryStartTime、SignedTime、NeedReturn、ReturnedTime、ReturnedPortTime、ClosedAt、CloseReason、RowVer |
 | tb_OdrHy_GoodsInfo | 多行商品，可关联发票和柜 | InvoiceId、ContainerId、LineNo、GoodsName、HsCode、Quantity、Price、Amount、Currency |
-| tb_Order_ServiceAttn | 建单时从产品包含的基础服务生成附件清单，柜级凭证通过上传轨迹关联 | OrderId、ServItemAttnId、AttnName、FormFileId、IsUpload、NeAudit、IsAudit、AuditResult、NeExtract、IsExtract |
+| tb_Order_ServiceAttn | 建单时从产品包含的基础服务生成附件清单，柜级凭证通过上传轨迹关联 | OrderId、ServItemAttnId、AttnType、FormFileId、IsUpload、NeAudit、IsAudit、AuditResult、NeExtract、IsExtract |
 | tb_Order_ServiceCost | 多笔费用，Direction 1 应收、2 应付 | ContainerId、ServItemCostId、FeeItemId、XsBjItemId、CgBjItemId、SupplierId、Amount、Currency |
 | tb_Order_TrackingInfo | 多次操作，ContainerId 为空表示订单级 | EventCode、FromStatus、ToStatus、OccurredAt、OperatorId、RequestId、BeforeJson、AfterJson |
 | vw_Order_BaseInfoHy | 列表一单一行，柜级查询另联货柜表 | ContainerCount、ReleasedCount、SignedCount、PendingReturnCount、ReturnedCount、ReturnedPortCount、ClosedCount |
@@ -58,14 +57,14 @@ erDiagram
 
 | 表 | 字段和类型 | 用途 |
 |---|---|---|
-| tb_Order_DefStatus | Id int，ServKindId / ServTypeId int | 定义 ID、业务类型和可选子类型。查询取通用或 HY，当前柜级限定 JZX |
-| 同上 | StatusLevel tinyint，ObjectType int，Statusi int，Statuss varchar | 层级、对象、业务数值、稳定文本编码。订单和柜存业务数值，关联表存定义 ID |
+| tb_Base_Serv5Status | Id int，ServKindId / ServTypeId int | 定义 ID、业务类型和可选子类型。查询取通用或 HY，当前柜级限定 JZX |
+| 同上 | StatusLevel tinyint，ObjectType int，Statusi int，Statuss varchar | 层级、对象、业务数值、稳定文本编码。订单和柜存业务数值，ParentId 存一级定义 ID |
 | 同上 | NameLtId int，DisColor varchar，SortIndex tinyint | 多语言文本引用、标签颜色、排序 |
 | 同上 | IsActived / IsVisibled / IsFinished / IsDeleted bit，Remark varchar | 启用、导航可见、终态、软删除、备注。开发库定义表除 Id 外字段允许空值，配置时显式填写标志 |
-| tb_Base_Serv4ItemStatus | Id int，ServItemId int，DefStatusId int，IsDeleted bit，Remark varchar | 基础服务与状态多对多。前四项非空。两表均有创建、更新、删除人及时间 |
-| vw_Base_Serv4ItemStatus | ServItemCode、ServItemActived、ServItemNameLtId、DefServKindId、DefStatusNameLtId、DefStatusIndex 等 | 维护和查询关联。视图有意保留已删除的基础服务和状态，勿在视图中统一过滤 |
+| 同上 | ServItemId int 非空默认 0 | 一级固定通用。二级可指定同业务类型的一个基础服务 |
+| vw_Base_Serv5Status | ServItemCode、ServItemNameLtId、ServItemIndex、ServItemActived | 左连接保留已删除的关联资料 |
 
-业务查询由定义表出发，排除已删除定义，独立汇总有效关联和未删除、启用的基础服务。视图 IsDeleted 指关联行。一级无需关联，不能通过内连接丢掉一级。二级通过基础服务共享，一个状态关联两个服务也只显示一次。配置决定展示范围，动作前置条件和落库逻辑仍由后端校验。
+订单导航和流转读取状态定义。ServItemId 为 0 时适用于所有符合业务类型、子类的产品，非 0 时还须匹配有效基础服务和产品组成。详见[当前状态规则](SeaOrderConfiguredFlow.md)。
 
 ### 一、二级状态对照
 
@@ -114,7 +113,7 @@ erDiagram
 
 接口前缀 `/bzss/api/sea-orders`。GET options 提供配置，POST search 提供列表和计数。GET {id} 取订单详情，POST save 保存编辑内容，POST command 执行业务动作。提交后刷新详情、列表和统计，避免前端单独推进状态。
 
-- **标签来源**。options.statuses 按 StatusLevel、SortIndex、Id 排序。Statuss 映射为 Code。NameLtId 由后端解析成 DisplayName（LinkWinBase 语言区 Order.DefStatus，中、英、阿）。切换语言重取配置和列表。名称依次回退到 Code、数值。行标签匹配层级、对象、数值，优先匹配子类型，再用通用定义。
+- **标签来源**。options.statuses 按 StatusLevel、SortIndex、Id 排序。Statuss 映射为 Code。NameLtId 由后端解析成 DisplayName（LinkWinBase 语言区 Base.Serv5Status，中、英、阿）。切换语言重取配置和列表。名称依次回退到 Code、数值。行标签匹配层级、对象、数值，优先匹配子类型，再用通用定义。
 - **可见性**。两级均要求 IsActived 和 IsVisibled。一级含可见终态。二级包含可见终态，排除无 Parts 的定义。选择子类时保留通用及匹配子类，选择产品时取 products[].Parts 与状态 Parts 的交集，按逗号拆分基础服务代码。切换一级重置二级为全部。
 - **计数**。search 的 primary、stages、counts 各行用数字 Code 和 Qty。这里的 Code 是业务数值，与 options 中的字符串 Code 含义不同。items 为分页数据，total 为当前结果总数。数量为零仍保留可见标签。
 

@@ -19,11 +19,11 @@ const cases = [
   },
   {
     name: '数字字段必须声明后端整数范围',
-    code: "appsUserField.form('userId', '用户', { kind: 'number' }, row => row.userId)"
+    code: "dataRoleUserField.form('userId', '用户', { kind: 'number' }, row => row.userId)"
   },
   {
     name: '整数范围不能使用未知类型',
-    code: "appsUserField.form('userId', '用户', { kind: 'number', numberKind: 'float' }, row => row.userId)"
+    code: "dataRoleUserField.form('userId', '用户', { kind: 'number', numberKind: 'float' }, row => row.userId)"
   },
   {
     name: '菜单新增不能提交任意字符串',
@@ -44,7 +44,7 @@ const cases = [
   },
   {
     name: '数字字段不能使用文本控件',
-    code: "appsUserField.form('userId', '用户', { kind: 'string' }, row => row.userId)"
+    code: "dataRoleUserField.form('userId', '用户', { kind: 'string' }, row => row.userId)"
   },
   {
     name: '字符串字段不能使用关联选择器',
@@ -105,9 +105,9 @@ import { withAll } from './api/crud'
 import { userApi, appsInfoApi, companyApi, appsMenuApi } from './api/entities'
 import { companyToCreate } from './resources/forms/bzss'
 import { AppsMenuType } from './types/auth'
-import type { UserDto, UserCreateDto, AppsInfoUpdateDto, AppsUserDto, AppsMenuCreateDto } from './types/auth'
+import type { UserDto, UserCreateDto, AppsInfoUpdateDto, DataRoleUserDto, AppsMenuCreateDto } from './types/auth'
 import type { CompanyDto } from './types/bzss'
-import type { UserForm, AppsUserForm, AppsMenuForm } from './resources/forms/auth'
+import type { UserForm, DataRoleUserForm, AppsMenuForm } from './resources/forms/auth'
 import type { CompanyForm } from './resources/forms/bzss'
 declare const menuCreate: AppsMenuCreateDto
 declare const menuForm: AppsMenuForm
@@ -119,20 +119,20 @@ declare const userRecord: UserDto
 declare const companyForm: CompanyForm
 declare const appUpdate: AppsInfoUpdateDto
 const field = fieldsFor<UserDto, UserForm>()
-const appsUserField = fieldsFor<AppsUserDto, AppsUserForm>()
+const dataRoleUserField = fieldsFor<DataRoleUserDto, DataRoleUserForm>()
 const userNameField = field.form('userName', '用户名', { kind: 'string' }, row => row.userName)
 const textAreaField: FieldDef<UserDto, UserForm> = { ...userNameField, kind: 'textarea' }
 void textAreaField
 field.form('password', '密码', { kind: 'password' }, () => undefined)
 field.form('remark', '备注', { kind: 'textarea' }, row => row.remark)
 fieldsFor<CompanyDto, CompanyForm>().form('regDate', '注册日期', { kind: 'date' }, row => row.regDate)
-appsUserField.form('userId', '用户', { kind: 'number', numberKind: 'safeInteger', formControl: 'user' }, row => row.userId)
+dataRoleUserField.form('userId', '用户', { kind: 'number', numberKind: 'safeInteger', formControl: 'user' }, row => row.userId)
 const allQuery = { all: true } as const
 withAll(appsMenuApi, allQuery).all()
 userApi.update(1, { ...userCreate, password: null })
 appsMenuApi.all()
 companyApi.create(companyToCreate(companyForm))
-companyApi.create(companyToCreate({ ...companyForm, countryId: '9007199254740991', statusI: '-1' }))
+companyApi.create(companyToCreate({ ...companyForm, countryId: '2147483647', isActived: false }))
 `
 const source = prelude + cases.map(({ code }) => `{ ${code} }`).join('\n')
 const firstLine = prelude.split('\n').length - 1

@@ -1,0 +1,33 @@
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 8px;
+}
+.filters > :last-child {
+  grid-column: 1 / -1;
+}
+.note {
+  color: var(--app-text-secondary);
+  margin: 10px 0;
+  line-height: 1.6;
+}
+.group {
+  margin-block: 20px;
+}
+.group h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-block: 9px;
+  border-block-start: 1px solid var(--app-divider);
+}
+.item code {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 22px;
+}

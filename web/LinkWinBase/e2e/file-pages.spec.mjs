@@ -81,10 +81,13 @@ test('文件服务列表适配、抽屉编辑、按桶筛选与上传', async ({
       await bar.locator('.ant-select').click()
       await page.locator('.ant-select-item-option').filter({ hasText: 'docs' }).click()
       await expect.poll(() => filter).toBe('1')
+      const picker = page.waitForEvent('filechooser')
       await bar.locator('[data-action="create"]').click()
-      await drawer
-        .locator('input[type=file]')
-        .setInputFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('test') })
+      await (
+        await picker
+      ).setFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('test') })
+      await expect(drawer).toContainText('note.txt')
+      expect(uploaded).toBe(false)
       await drawer.locator('button[type=submit]').click()
       await expect.poll(() => uploaded).toBe(true)
     }

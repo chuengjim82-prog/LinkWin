@@ -51,7 +51,24 @@ public sealed class FunctionPermissions
         return matches.All(x => functions[x.Id].Granted);
     }
 
+    // 管理策略只能通过显式授权，不接受未登记路由的默认放行。
+    public bool ExplicitlyAllows(string method, string route)
+    {
+        var path = FunctionRoute.Normalize(route);
+        var verb = method.ToUpperInvariant();
+        if (verb == "HEAD" && !items.Any(x => x.Path == path && x.Method == verb)) verb = "GET";
+        return items.Any(x => x.Path == path && x.Method == verb) && Allows(verb, path);
+    }
+
     public bool Granted(int id) => functions.GetValueOrDefault(id).Granted;
+
+    internal bool AllowsList(string code) => code switch
+    {
+        "company.view" => Allows("GET", Controllers.Basc.CompaniesController.ListRoute),
+        "customer.view" => Allows("GET", "api/base/customer"),
+        "supplier.view" => Allows("GET", "api/base/supplier"),
+        _ => false
+    };
 
     public IEnumerable<object> Routes(int id, bool admin) =>
         items.Where(x => x.Id == id).Select(x => new

@@ -1,5 +1,4 @@
 import useQuoteText from '@/i18n/useQuoteText'
-import { statusTexts } from '@/i18n/statusTexts'
 import { DeniedActions } from '@shared/useFunctionAccess'
 import useDocumentTitle from '@shared/i18n/useDocumentTitle'
 import {
@@ -47,6 +46,8 @@ import { findResource } from '@/resources'
 import { readSession } from '@/session'
 import useLanguage, { getLanguage } from '@shared/i18n/useLanguage'
 import { sso } from '@/sso'
+import type { PasswordChange } from '@shared/sso'
+import { clearRememberedCredentials } from '@/pages/rememberedCredentials'
 import { BeforeLogoutContext } from './beforeLogout'
 
 const HomePage = lazy(() => import('@/pages/HomePage'))
@@ -80,8 +81,7 @@ const appsCode = 'BZSS'
 
 const menuIcons: Record<string, ReactNode> = {
   'sea-orders': <ContainerOutlined />,
-  'order-statuses': <CheckCircleOutlined />,
-  'serv4-item-statuses': <CheckCircleOutlined />,
+  'serv5-statuses': <CheckCircleOutlined />,
   'fee-item-x': <AccountBookOutlined />,
   currencies: <DollarOutlined />,
   companies: <BankOutlined />,
@@ -131,7 +131,7 @@ function iconFor(node: SidebarNode) {
 }
 
 export function Shell() {
-  const { t, menuLabel, ui, base, reference } = useLanguage()
+  const { t, menuLabel, ui, reference } = useLanguage()
   const quoteText = useQuoteText()
   const appTitle = t('Common.Menu', 'AppTitle', reference.text('Log.Bzss'))
   const navigate = useNavigate()
@@ -139,17 +139,35 @@ export function Shell() {
   const beforeLogoutRef = useContext(BeforeLogoutContext)
   const loggingOut = useRef(false)
 
-  async function logout() {
-    if (loggingOut.current) return
+  async function endSession(action: () => Promise<void>) {
+    if (loggingOut.current) return false
     loggingOut.current = true
     try {
-      if (beforeLogoutRef?.current && !(await beforeLogoutRef.current())) return
-      await sso.logout()
+      if (beforeLogoutRef?.current && !(await beforeLogoutRef.current())) return false
+      await action()
       await navigate('/login', { replace: true })
-    } catch {
-      message.error(ui('Message.LogoutFailed'))
+      return true
     } finally {
       loggingOut.current = false
+    }
+  }
+
+  function changePassword(values: PasswordChange) {
+    return endSession(async () => {
+      const userName = await sso.changePassword(values)
+      try {
+        clearRememberedCredentials(userName)
+      } catch {
+        message.warning(reference.text('Login.Clear'))
+      }
+    })
+  }
+
+  async function logout() {
+    try {
+      await endSession(() => sso.logout())
+    } catch {
+      message.error(ui('Message.LogoutFailed'))
     }
   }
 
@@ -244,19 +262,9 @@ export function Shell() {
       ? menuLabel(current)
       : key === 'home'
         ? t('Common.Menu', 'home', reference.text('Home.Title'))
-        : key === 'serv4-item-statuses'
-          ? t(
-              'Common.Menu',
-              'bzss.serv-statuses',
-              t(
-                'Page.ServiceStatus',
-                'Title',
-                statusTexts['ServiceStatus.Title'][base === 'ar' ? 2 : base === 'en' ? 1 : 0]
-              )
-            )
-          : key === 'order-statuses'
-            ? ui('Form.OrderStatus')
-            : fallbackTitle
+        : key === 'serv5-statuses'
+          ? ui('Form.OrderStatus')
+          : fallbackTitle
   useDocumentTitle(title, appTitle)
   if (!session) return <Navigate to="/login" replace />
   return (
@@ -269,6 +277,7 @@ export function Shell() {
         </Link>
       }
       name={session.nickName || session.userName}
+      onChangePassword={changePassword}
       onLogout={() => void logout()}
       sidebar={sidebar}
       menuStatus={menuStatus}

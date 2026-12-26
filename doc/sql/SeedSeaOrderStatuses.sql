@@ -2,9 +2,9 @@
 SET XACT_ABORT ON;
 SET NOCOUNT ON;
 BEGIN TRANSACTION;
-IF DB_NAME() <> 'LinkWinBzss' OR EXISTS (SELECT 1 FROM dbo.tb_Order_DefStatus WITH(TABLOCKX,HOLDLOCK))
-    THROW 51000,'Expected empty LinkWinBzss order status table',1;
-DECLARE @area int=(SELECT Id FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE AreaCode='Order.DefStatus' AND IsDeleted=0 AND AppsId=2);
+IF DB_NAME() <> 'LinkWinBzss' OR EXISTS (SELECT 1 FROM dbo.tb_Base_Serv5Status WITH(TABLOCKX,HOLDLOCK))
+    THROW 51000,'Expected empty LinkWinBzss business status definition table',1;
+DECLARE @area int=(SELECT Id FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE AreaCode='Base.Serv5Status' AND IsDeleted=0 AND AppsId=2);
 IF @area IS NULL OR EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangText WITH(UPDLOCK,HOLDLOCK) WHERE AreaId=@area)
     THROW 51001,'Check status language area',1;
 DECLARE @s TABLE (lvl tinyint,parentValue int,kind int,subtype int,obj int,i int,code varchar(50),y int,n int,
@@ -38,19 +38,19 @@ IF @@ROWCOUNT<>34 THROW 51002,'Incorrect translation count',1;
 DECLARE @level int=1;
 WHILE @level<=2
 BEGIN
- INSERT dbo.tb_Order_DefStatus(ParentId,ServKindId,ServTypeId,StatusLevel,ObjectType,Statusi,Statuss,NxStatusiY,NxStatusiN,
+ INSERT dbo.tb_Base_Serv5Status(ParentId,ServKindId,ServTypeId,StatusLevel,ObjectType,Statusi,Statuss,NxStatusiY,NxStatusiN,
  NameLtId,DisColor,SortIndex,CanCancel,IsVisibled,IsFinished,IsActived,IsDeleted,CreatorId,CreatorNic,CreateTime)
  SELECT ISNULL(p.Id,0),s.kind,s.subtype,s.lvl,s.obj,s.i,s.code,s.y,s.n,t.Id,s.color,s.seq,s.cancel,s.visible,s.finished,s.active,0,1,N'管理员',GETUTCDATE()
  FROM @s s JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=s.textKey
- LEFT JOIN dbo.tb_Order_DefStatus p ON p.StatusLevel=1 AND p.Statusi=s.parentValue
+ LEFT JOIN dbo.tb_Base_Serv5Status p ON p.StatusLevel=1 AND p.Statusi=s.parentValue
  WHERE s.lvl=@level ORDER BY s.seq;
  SET @level+=1;
 END;
-IF (SELECT COUNT(*) FROM dbo.tb_Order_DefStatus)<>17 OR EXISTS(
- SELECT 1 FROM dbo.tb_Order_DefStatus d CROSS APPLY(VALUES(d.NxStatusiY),(d.NxStatusiN)) a(target)
+IF (SELECT COUNT(*) FROM dbo.tb_Base_Serv5Status)<>17 OR EXISTS(
+ SELECT 1 FROM dbo.tb_Base_Serv5Status d CROSS APPLY(VALUES(d.NxStatusiY),(d.NxStatusiN)) a(target)
  WHERE (d.StatusLevel=2 AND d.ParentId=0) OR (a.target<>0 AND NOT EXISTS(
- SELECT 1 FROM dbo.tb_Order_DefStatus e WHERE e.StatusLevel=d.StatusLevel AND e.Statusi=a.target)))
+ SELECT 1 FROM dbo.tb_Base_Serv5Status e WHERE e.StatusLevel=d.StatusLevel AND e.Statusi=a.target)))
  THROW 51003,'Invalid status graph',1;
 COMMIT;
 SELECT d.StatusLevel,COUNT(DISTINCT d.Id) definitions,COUNT(i.Id) translations
-FROM dbo.tb_Order_DefStatus d JOIN LinkWinBase.dbo.tb_Basc_LangTextItem i ON i.LangTextId=d.NameLtId GROUP BY d.StatusLevel;
+FROM dbo.tb_Base_Serv5Status d JOIN LinkWinBase.dbo.tb_Basc_LangTextItem i ON i.LangTextId=d.NameLtId GROUP BY d.StatusLevel;

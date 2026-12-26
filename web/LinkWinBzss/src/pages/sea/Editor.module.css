@@ -1,18 +1,26 @@
+.uploadName,
 .previewLink {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--app-primary);
+  color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
-.previewLink:hover,
-.previewLink:focus-visible {
+.uploadName:disabled {
+  cursor: not-allowed;
+}
+.previewLink,
+.uploadName:enabled:is(:hover, :focus-visible) {
+  color: var(--app-primary);
+}
+.uploadName:enabled:is(:hover, :focus-visible),
+.previewLink:is(:hover, :focus-visible) {
   text-decoration: underline;
 }
-.previewName,
-.previewLink {
+.previewName {
   overflow-wrap: anywhere;
 }
 .previewLoading {
@@ -32,6 +40,10 @@
   height: 72dvh;
   border: 0;
 }
+.group > .bar {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--app-divider);
+}
 .attachment {
   display: flex;
   flex-wrap: wrap;
@@ -41,6 +53,20 @@
   padding-block: 12px;
   border-bottom: 1px solid var(--app-divider);
   overflow-wrap: anywhere;
+}
+.attachment .uploadIcon:enabled {
+  color: var(--app-primary);
+}
+.attachment .uploadIcon {
+  font-size: 16px;
+  min-width: 36px;
+  min-height: 36px;
+}
+@media (max-width: 767px) {
+  .attachment .uploadIcon {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 .attachment > div:first-child {
   min-width: 0;
@@ -63,7 +89,7 @@
 .editor {
   background: var(--app-surface);
   color: var(--app-text);
-  min-height: 100%;
+  flex: 1 0 auto;
   container-type: inline-size;
   --pad: 16px;
   display: flex;
@@ -104,8 +130,59 @@
   border-inline-start: 1px solid var(--app-divider);
   padding-inline-start: 12px;
 }
-.editor .top > div:last-child {
-  padding-bottom: 0;
+.tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  margin-inline: calc(-1 * var(--pad));
+  border-block: 1px solid var(--app-divider);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scroll-thumb) transparent;
+}
+.tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--app-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  outline-offset: -2px;
+}
+.tabs button + button::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  height: 18px;
+  border-inline-start: 1px solid
+    color-mix(in srgb, var(--app-divider) 80%, var(--app-text-secondary));
+}
+.tabs button:enabled:hover:not([aria-pressed='true']) {
+  color: var(--app-primary);
+  background: var(--app-row-hover);
+}
+.tabs button[aria-pressed='true'] {
+  color: var(--app-primary);
+  background: color-mix(in srgb, var(--app-accent-bg) 48%, transparent);
+  font-weight: 600;
+}
+.tabs button:disabled {
+  cursor: not-allowed;
+}
+.tabs b {
+  margin-inline-start: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .group {
   padding: 18px var(--pad) 0;
@@ -118,18 +195,15 @@
   line-height: 18px;
 }
 .grid,
-.more,
 .cardFields {
   display: grid;
   gap: 12px 16px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.more,
 .cardFields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .grid :global(.ant-form-item),
-.more :global(.ant-form-item),
 .cardFields :global(.ant-form-item) {
   margin: 0;
   min-width: 0;
@@ -144,6 +218,7 @@
   display: grid;
   gap: 12px;
 }
+.tabBody,
 .list {
   display: flex;
   flex-direction: column;
@@ -201,24 +276,22 @@
     position: static;
   }
 }
-@media (max-width: 520px) {
-  .more {
-    grid-template-columns: 1fr;
-  }
-}
 @media (max-width: 767px) {
+  .footer {
+    /* 遮住滚动时从工作区底部留白露出的表单内容。 */
+    box-shadow: 0 12px var(--app-bg);
+  }
   .list {
     flex: none;
   }
-}
-@container (max-width:540px) {
-  .editor .top [role='group'] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+  .tabs {
+    scrollbar-width: none;
   }
-  .editor .top [role='group'] button {
-    flex: 1 0 28%;
-    min-height: 40px;
+  .tabs button {
+    font-size: clamp(12px, 3.5cqi, 14px);
+    padding-inline: clamp(0px, 4cqi - 12px, 6px);
+  }
+  .tabs .tabIcon {
+    display: none;
   }
 }

@@ -12,9 +12,6 @@ import type {
   AppsInfoDto,
   AppsInfoCreateDto,
   AppsInfoUpdateDto,
-  AppsUserDto,
-  AppsUserCreateDto,
-  AppsUserUpdateDto,
   DataInfoDto,
   DataInfoCreateDto,
   DataInfoUpdateDto,
@@ -30,21 +27,12 @@ import type {
   CrudRoleDto,
   CrudRoleCreateDto,
   CrudRoleUpdateDto,
-  CrudRoleCrudDto,
-  CrudRoleCrudCreateDto,
-  CrudRoleCrudUpdateDto,
-  CrudRoleUserDto,
-  CrudRoleUserCreateDto,
-  CrudRoleUserUpdateDto,
   DataRoleDto,
   DataRoleCreateDto,
   DataRoleUpdateDto,
   DataRoleUserDto,
   DataRoleUserCreateDto,
-  DataRoleUserUpdateDto,
-  BaseRoleDto,
-  BaseRoleCreateDto,
-  BaseRoleUpdateDto
+  DataRoleUserUpdateDto
 } from '@/types/auth'
 import type {
   DepartmentDto,
@@ -104,7 +92,6 @@ export const userResource = {
       { kind: 'password', required: true, table: false },
       () => undefined
     ),
-    userFields.form('avatar', '头像', { kind: 'string', table: true }, (row) => row.avatar),
     userFields.form('phone', '电话', { kind: 'string', table: true }, (row) => row.phone),
     userFields.form('email', '邮箱', { kind: 'string', table: true }, (row) => row.email),
     userFields.form(
@@ -176,51 +163,6 @@ export const appsInfoResource = {
     appsInfoFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
   ]
 } satisfies ResourceDef<AppsInfoDto, authForms.AppsInfoForm, AppsInfoCreateDto, AppsInfoUpdateDto>
-
-const appsUserFields = fieldsFor<AppsUserDto, authForms.AppsUserForm>()
-export const appsUserResource = {
-  path: '/auth/apps-users',
-  title: '应用用户',
-  api: api.appsUserApi,
-  relations: {
-    appsId: (row) => row.appsId,
-    userId: (row) => row.userId
-  },
-  load: (page, size, keyword) =>
-    api.appsUserApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
-  toForm: authForms.appsUserToForm,
-  toCreate: authForms.appsUserToCreate,
-  toUpdate: authForms.appsUserToUpdate,
-  fields: [
-    appsUserFields.id,
-    appsUserFields.form(
-      'appsId',
-      '应用',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        table: true,
-        nullable: true,
-        formControl: 'app'
-      },
-      (row) => row.appsId
-    ),
-    appsUserFields.form(
-      'userId',
-      '用户',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        table: true,
-        nullable: true,
-        formControl: 'user'
-      },
-      (row) => row.userId
-    ),
-    appsUserFields.form('isAdmin', '管理员', { kind: 'bool', table: true }, (row) => row.isAdmin),
-    appsUserFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
-  ]
-} satisfies ResourceDef<AppsUserDto, authForms.AppsUserForm, AppsUserCreateDto, AppsUserUpdateDto>
 
 const dataInfoFields = fieldsFor<DataInfoDto, authForms.DataInfoForm>()
 export const dataInfoResource = {
@@ -599,8 +541,12 @@ export const crudRoleResource = {
   path: '/auth/crud-roles',
   title: '功能角色',
   api: api.crudRoleApi,
+  queryApps: true,
+  createForApp: (appsId) => ({ ...authForms.crudRoleToForm(), appsId }),
   relations: { appsId: (row) => row.appsId },
   load: () => api.crudRoleApi.all(),
+  readOnlyReason: (row) =>
+    row.roleCode?.toLowerCase() === 'system.admin' ? '内置系统管理员仅允许调整功能权限' : undefined,
   toForm: authForms.crudRoleToForm,
   toCreate: authForms.crudRoleToCreate,
   toUpdate: authForms.crudRoleToUpdate,
@@ -622,8 +568,6 @@ export const crudRoleResource = {
     }
   },
   fields: [
-    crudRoleFields.id,
-    crudRoleFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
     crudRoleFields.form(
       'appsId',
       '应用',
@@ -636,6 +580,8 @@ export const crudRoleResource = {
       },
       (row) => row.appsId
     ),
+    crudRoleFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
+    crudRoleFields.id,
     crudRoleFields.form(
       'parentId',
       '上级',
@@ -670,119 +616,13 @@ export const crudRoleResource = {
   ]
 } satisfies ResourceDef<CrudRoleDto, authForms.CrudRoleForm, CrudRoleCreateDto, CrudRoleUpdateDto>
 
-const crudRoleCrudFields = fieldsFor<CrudRoleCrudDto, authForms.CrudRoleCrudForm>()
-export const crudRoleCrudResource = {
-  path: '/auth/crud-role-cruds',
-  title: '角色功能',
-  api: api.crudRoleCrudApi,
-  load: (page, size, keyword) =>
-    api.crudRoleCrudApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
-  toForm: authForms.crudRoleCrudToForm,
-  toCreate: authForms.crudRoleCrudToCreate,
-  toUpdate: authForms.crudRoleCrudToUpdate,
-  relations: {
-    crudRoleId: (row) => row.crudRoleId,
-    crudInfoId: (row) => row.crudInfoId
-  },
-  fields: [
-    crudRoleCrudFields.id,
-    crudRoleCrudFields.form(
-      'crudRoleId',
-      '功能角色',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        required: true,
-        table: true,
-        formControl: 'crudRole'
-      },
-      (row) => row.crudRoleId
-    ),
-    crudRoleCrudFields.form(
-      'crudInfoId',
-      '功能',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        required: true,
-        table: true,
-        formControl: 'crudInfoId'
-      },
-      (row) => row.crudInfoId
-    )
-  ]
-} satisfies ResourceDef<
-  CrudRoleCrudDto,
-  authForms.CrudRoleCrudForm,
-  CrudRoleCrudCreateDto,
-  CrudRoleCrudUpdateDto
->
-
-const crudRoleUserFields = fieldsFor<CrudRoleUserDto, authForms.CrudRoleUserForm>()
-export const crudRoleUserResource = {
-  path: '/auth/crud-role-users',
-  title: '角色用户',
-  api: api.crudRoleUserApi,
-  load: (page, size, keyword) =>
-    api.crudRoleUserApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
-  toForm: authForms.crudRoleUserToForm,
-  toCreate: authForms.crudRoleUserToCreate,
-  toUpdate: authForms.crudRoleUserToUpdate,
-  relations: {
-    crudRoleId: (row) => row.roleId,
-    userId: (row) => row.userId
-  },
-  fields: [
-    crudRoleUserFields.id,
-    crudRoleUserFields.form(
-      'begDate',
-      '开始日期',
-      { kind: 'string', formControl: 'dateOnly', table: true },
-      (row) => row.begDate?.slice(0, 10)
-    ),
-    crudRoleUserFields.form(
-      'endDate',
-      '结束日期',
-      { kind: 'string', formControl: 'dateOnly', table: true },
-      (row) => row.endDate?.slice(0, 10)
-    ),
-    crudRoleUserFields.form(
-      'roleId',
-      '角色',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        required: true,
-        table: true,
-        formControl: 'crudRole'
-      },
-      (row) => row.roleId
-    ),
-    crudRoleUserFields.form(
-      'userId',
-      '用户',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        required: true,
-        table: true,
-        formControl: 'user'
-      },
-      (row) => row.userId
-    )
-  ]
-} satisfies ResourceDef<
-  CrudRoleUserDto,
-  authForms.CrudRoleUserForm,
-  CrudRoleUserCreateDto,
-  CrudRoleUserUpdateDto
->
-
 const dataRoleFields = fieldsFor<DataRoleDto, authForms.DataRoleForm>()
 export const dataRoleResource = {
   path: '/auth/data-roles',
   title: '数据角色',
   api: api.dataRoleApi,
+  queryApps: true,
+  createForApp: (appsId) => ({ ...authForms.dataRoleToForm(), appsId }),
   relations: { appsId: (row) => row.appsId },
   load: () => api.dataRoleApi.all(),
   toForm: authForms.dataRoleToForm,
@@ -807,7 +647,6 @@ export const dataRoleResource = {
   },
   fields: [
     dataRoleFields.id,
-    dataRoleFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
     dataRoleFields.form(
       'appsId',
       '应用',
@@ -820,6 +659,7 @@ export const dataRoleResource = {
       },
       (row) => row.appsId
     ),
+    dataRoleFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
     dataRoleFields.form(
       'parentId',
       '上级',
@@ -902,62 +742,9 @@ export const dataRoleUserResource = {
   DataRoleUserUpdateDto
 >
 
-const baseRoleFields = fieldsFor<BaseRoleDto, authForms.BaseRoleForm>()
-export const baseRoleResource = {
-  path: '/auth/base-roles',
-  title: '基础角色',
-  api: api.baseRoleApi,
-  relations: { appsId: (row) => row.appsId },
-  load: (page, size, keyword) =>
-    api.baseRoleApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
-  toForm: authForms.baseRoleToForm,
-  toCreate: authForms.baseRoleToCreate,
-  toUpdate: authForms.baseRoleToUpdate,
-  fields: [
-    baseRoleFields.id,
-    baseRoleFields.form(
-      'appsId',
-      '应用',
-      {
-        kind: 'number',
-        numberKind: 'safeInteger',
-        table: true,
-        nullable: true,
-        formControl: 'app'
-      },
-      (row) => row.appsId
-    ),
-    baseRoleFields.form(
-      'roleCode',
-      '角色编码',
-      { kind: 'string', table: true },
-      (row) => row.roleCode
-    ),
-    baseRoleFields.form(
-      'roleName',
-      '角色名称',
-      { kind: 'string', required: true, table: true },
-      (row) => row.roleName
-    ),
-    baseRoleFields.form(
-      'sortIndex',
-      '排序',
-      { kind: 'number', numberKind: 'int32', table: true, nullable: true },
-      (row) => row.sortIndex
-    ),
-    baseRoleFields.form(
-      'isSystem',
-      '系统内置',
-      { kind: 'bool', table: true },
-      (row) => row.isSystem
-    ),
-    baseRoleFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
-  ]
-} satisfies ResourceDef<BaseRoleDto, authForms.BaseRoleForm, BaseRoleCreateDto, BaseRoleUpdateDto>
-
 const companyFields = fieldsFor<CompanyDto, bzssForms.CompanyForm>()
 export const companyResource = {
-  path: '/base/company',
+  path: '/basc/companies',
   title: '公司',
   api: api.companyApi,
   load: (page, size, keyword) =>
@@ -968,84 +755,66 @@ export const companyResource = {
   fields: [
     companyFields.id,
     companyFields.form(
-      'statusI',
-      '状态',
-      { kind: 'number', numberKind: 'int32', required: true, table: true },
-      (row) => row.statusI
+      'code',
+      '主体编码',
+      { kind: 'string', required: true, maxLength: 50, table: true },
+      (row) => row.code
     ),
     companyFields.form(
-      'statusS',
-      '状态说明',
-      { kind: 'string', required: true, table: true },
-      (row) => row.statusS
+      'nameLc',
+      '公司名称',
+      { kind: 'string', required: true, maxLength: 100, table: true },
+      (row) => row.nameLc
     ),
     companyFields.form(
-      'cnName',
-      '中文名',
-      { kind: 'string', required: true, table: true },
-      (row) => row.cnName
-    ),
-    companyFields.form(
-      'enName',
-      '英文名',
-      { kind: 'string', required: true, table: true },
-      (row) => row.enName
+      'nameEn',
+      '英文名称',
+      { kind: 'string', required: true, maxLength: 100, table: true },
+      (row) => row.nameEn
     ),
     companyFields.form(
       'crNumber',
-      '注册号',
-      { kind: 'string', required: true, table: true },
+      '登记证编号',
+      { kind: 'string', required: true, maxLength: 100, table: true },
       (row) => row.crNumber
     ),
     companyFields.form(
-      'legalMan',
-      '法人',
-      { kind: 'string', required: true, table: true },
-      (row) => row.legalMan
+      'legalName',
+      '法人姓名',
+      { kind: 'string', required: true, maxLength: 50, table: true },
+      (row) => row.legalName
+    ),
+    companyFields.form(
+      'countryId',
+      '注册国家',
+      { kind: 'number', numberKind: 'int32', required: true, table: true },
+      (row) => row.countryId
     ),
     companyFields.form(
       'regDate',
       '注册日期',
-      { kind: 'date', required: true, table: true },
+      { kind: 'date', nullable: true, table: true },
       (row) => row.regDate
     ),
     companyFields.form(
-      'countryId',
-      '国家',
-      { kind: 'number', numberKind: 'safeInteger', required: true, table: true },
-      (row) => row.countryId
+      'expDate',
+      '有效期至',
+      { kind: 'date', required: true, table: true },
+      (row) => row.expDate
     ),
+    companyFields.form('isActived', '启用', { kind: 'bool', table: true }, (row) => row.isActived),
     companyFields.form(
-      'cityName',
-      '城市',
-      { kind: 'string', required: true, table: true },
-      (row) => row.cityName
-    ),
-    companyFields.form(
-      'address',
-      '地址',
-      { kind: 'string', required: true, table: true },
-      (row) => row.address
-    ),
-    companyFields.form(
-      'phone',
-      '电话',
-      { kind: 'string', required: true, table: true },
-      (row) => row.phone
-    ),
-    companyFields.form(
-      'email',
-      '邮箱',
-      { kind: 'string', required: true, table: true },
-      (row) => row.email
-    ),
-    companyFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+      'remark',
+      '备注',
+      { kind: 'textarea', nullable: true, maxLength: 255, table: true },
+      (row) => row.remark
+    )
   ]
 } satisfies ResourceDef<CompanyDto, bzssForms.CompanyForm, CompanyCreateDto, CompanyUpdateDto>
 
 const countryFields = fieldsFor<CountryDto, bzssForms.CountryForm>()
 export const countryResource = {
-  path: '/base/country',
+  path: '/basc/countries',
   title: '国家信息',
   api: api.countryApi,
   load: (page, size, keyword) =>
@@ -1058,35 +827,34 @@ export const countryResource = {
     countryFields.form(
       'code2',
       '二字码',
-      { kind: 'string', required: true, table: true },
+      { kind: 'string', required: true, maxLength: 50, table: true },
       (row) => row.code2
     ),
     countryFields.form(
       'code3',
       '三字码',
-      { kind: 'string', required: true, table: true },
+      { kind: 'string', required: true, maxLength: 50, table: true },
       (row) => row.code3
     ),
     countryFields.form('names', '名称', { kind: 'multiLang', table: true }, (row) => row.names),
     countryFields.form(
-      'currency',
-      '币种',
-      { kind: 'string', required: true, table: true },
-      (row) => row.currency
+      'sortIndex',
+      '排序',
+      { kind: 'number', numberKind: 'int32', required: true, table: true },
+      (row) => row.sortIndex
     ),
     countryFields.form(
-      'timeZone',
-      '时区',
-      { kind: 'number', numberKind: 'int32', required: true, table: true },
-      (row) => row.timeZone
-    ),
-    countryFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+      'remark',
+      '备注',
+      { kind: 'textarea', maxLength: 255, table: true },
+      (row) => row.remark
+    )
   ]
 } satisfies ResourceDef<CountryDto, bzssForms.CountryForm, CountryCreateDto, CountryUpdateDto>
 
 const cityFields = fieldsFor<CityDto, bzssForms.CityForm>()
 export const cityResource = {
-  path: '/base/city',
+  path: '/basc/cities',
   title: '城市信息',
   api: api.cityApi,
   load: (page, size, keyword) => api.cityApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
@@ -1096,20 +864,24 @@ export const cityResource = {
   fields: [
     cityFields.id,
     cityFields.form('names', '名称', { kind: 'multiLang', table: true }, (row) => row.names),
-    cityFields.form('nameLc', '本地名', { kind: 'string', table: true }, (row) => row.nameLc),
     cityFields.form(
       'countryId',
       '国家',
-      { kind: 'number', numberKind: 'safeInteger', required: true, table: true },
+      { kind: 'number', numberKind: 'int32', required: true, table: true },
       (row) => row.countryId
     ),
-    cityFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+    cityFields.form(
+      'remark',
+      '备注',
+      { kind: 'textarea', maxLength: 255, table: true },
+      (row) => row.remark
+    )
   ]
 } satisfies ResourceDef<CityDto, bzssForms.CityForm, CityCreateDto, CityUpdateDto>
 
 const currencyFields = fieldsFor<CurrencyDto, bzssForms.CurrencyForm>()
 export const currencyResource = {
-  path: '/base/currency',
+  path: '/basc/currencies',
   title: '币种列表',
   api: api.currencyApi,
   load: (page, size, keyword) =>
@@ -1122,17 +894,22 @@ export const currencyResource = {
     currencyFields.form(
       'code',
       '代码',
-      { kind: 'string', required: true, table: true },
+      { kind: 'string', required: true, maxLength: 50, table: true },
       (row) => row.code
     ),
     currencyFields.form('names', '名称', { kind: 'multiLang', table: true }, (row) => row.names),
     currencyFields.form(
       'symbol',
       '符号',
-      { kind: 'string', required: true, table: true },
+      { kind: 'string', required: true, maxLength: 1, table: true },
       (row) => row.symbol
     ),
-    currencyFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
+    currencyFields.form(
+      'remark',
+      '备注',
+      { kind: 'textarea', maxLength: 255, table: true },
+      (row) => row.remark
+    )
   ]
 } satisfies ResourceDef<CurrencyDto, bzssForms.CurrencyForm, CurrencyCreateDto, CurrencyUpdateDto>
 

@@ -71,7 +71,12 @@ export function saveRememberedCredentials(
   )
 }
 
-export function clearRememberedCredentials() {
+export function clearRememberedCredentials(userName?: string) {
+  if (userName !== undefined) {
+    const { credentials, error } = readRememberedCredentials()
+    if (error) throw new Error(error)
+    if (credentials?.userName.trim().toLowerCase() !== userName.trim().toLowerCase()) return
+  }
   const cleared = Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) =>
     part.toString(16).padStart(8, '0')
   ).join('')

@@ -4,6 +4,7 @@
 }
 .tabs.tabs {
   gap: 20px;
+  border-block-end: 1px solid var(--app-divider);
 }
 .tabs > div:first-child {
   flex: 0 1 auto;

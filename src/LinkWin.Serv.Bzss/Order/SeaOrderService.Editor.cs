@@ -8,8 +8,39 @@ public sealed partial class SeaOrderService
 {
     // The header lock, request replay check and transaction are shared with Execute.
     // Only explicitly removed rows are deleted. Unchanged rows may be omitted.
-    async Task SaveDetails(SeaEditor input, SeaCommand cmd, long id, Row bill, Row invoice, List<Row> boxes)
+    async Task SaveDetails(SeaEditor? input, SeaCommand cmd, long id, Row bill, Row invoice, List<Row> boxes)
     {
+        var forReview = cmd.Action == "confirm";
+        // Multiple goods lines on one container need distinct tracking identifiers.
+        SeaCommand Child(string action) => cmd with { RequestId = Guid.NewGuid(), Action = action };
+
+        // 未修改的提单、发票不会随编辑请求传入，提交时仍要按顺序核对已保存的资料。
+        if (input?.Bill != null)
+        {
+            var data = await PrepareBill(cmd with { Values = input.Bill });
+            await SaveRow(Child("bill"), id, Bill, bill, data);
+        }
+        else if (forReview || bill.Count > 0)
+        {
+            if (forReview) Require(!string.IsNullOrWhiteSpace(bill.Text("WaybillNo")), "请填写提单号");
+            Require(bill.Number("ConsigneeId") > 0, "请选择收货主体");
+        }
+        if (input?.Invoice != null)
+        {
+            var data = Fields(cmd with { Values = input.Invoice }, InvoiceFields);
+            await SaveRow(Child("invoice"), id, Invoice, invoice, data);
+            invoice = data;
+            await db.LinkInvoiceAsync(id, data.Number("Id"));
+        }
+        else if (forReview)
+        {
+            Require(!string.IsNullOrWhiteSpace(invoice.Text("InvoiceNo")), "请填写发票号");
+            var currency = invoice.Text("Currency").Trim();
+            Require(currency.Length > 0, "请填写币种");
+            Require(currency.Length == 3 && currency.All(char.IsAsciiLetter), "币种须为三位字母代码");
+        }
+        if (input == null) return;
+
         var byBox = boxes.ToDictionary(x => x.Number("Id"));
         var byGoods = (await db.LockGoodsAsync(id)).ToDictionary(x => x.Number("Id"));
         var boxIds = byBox.Keys.ToDictionary(k => k);
@@ -29,25 +60,6 @@ public sealed partial class SeaOrderService
             if (key < 0) return new();
             Require(byGoods.ContainsKey(key), "商品不属于本单或已移除");
             return byGoods[key];
-        }
-
-        // Multiple goods lines on one container need distinct tracking identifiers.
-        SeaCommand Child(string action) => cmd with { RequestId = Guid.NewGuid(), Action = action };
-        if (input.Bill != null)
-        {
-            var data = await PrepareBill(cmd with { Values = input.Bill });
-            await SaveRow(Child("bill"), id, Bill, bill, data);
-        }
-        else if (bill.Count > 0)
-        {
-            Require(bill.Number("ConsigneeId") > 0, "请选择收货主体");
-        }
-        if (input.Invoice != null)
-        {
-            var data = Fields(cmd with { Values = input.Invoice }, InvoiceFields);
-            await SaveRow(Child("invoice"), id, Invoice, invoice, data);
-            invoice = data;
-            await db.LinkInvoiceAsync(id, data.Number("Id"));
         }
 
         foreach (var key in input.RemovedGoods)
@@ -72,6 +84,7 @@ public sealed partial class SeaOrderService
             await SaveRow(Child("box"), id, Box, original, data, original.Count == 0 ? null : line.Key);
             boxIds[line.Key] = data.Number("Id");
         }
+        if (forReview) Require(boxIds.Count > 0, "提交审核前请至少添加一条货柜明细");
         foreach (var line in input.Goods)
         {
             var original = GoodsRow(line.Key);

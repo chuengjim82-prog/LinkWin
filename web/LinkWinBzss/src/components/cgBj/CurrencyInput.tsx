@@ -1,10 +1,13 @@
 import useQuoteText from '@/i18n/useQuoteText'
 import useLanguage from '@shared/i18n/useLanguage'
-import { AutoComplete, Button } from 'antd'
+import { AutoComplete, Button, type AutoCompleteProps } from 'antd'
 import { useEffect, useState } from 'react'
 import { currencyOptions } from './currencyCodes'
 
-type Props = {
+type Props = Pick<
+  AutoCompleteProps<string>,
+  'allowClear' | 'suffix' | 'popupMatchSelectWidth' | 'style' | 'onFocus'
+> & {
   value?: string
   onChange?: (value: string) => void
   onSelect?: (value: string) => void
@@ -38,7 +41,7 @@ export default function CurrencyInput(props: Props) {
       {...props}
       placeholder={text('CurrencyHint')}
       defaultActiveFirstOption={false}
-      popupMatchSelectWidth={220}
+      popupMatchSelectWidth={props.popupMatchSelectWidth ?? 220}
       options={options}
       filterOption={(text, option) =>
         !text ||

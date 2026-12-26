@@ -16,10 +16,10 @@ test.beforeEach(async ({ page }) => {
   )
 })
 
-test('订单状态手机分页总数与翻页按钮保持一行', async ({ page }) => {
+test('业务状态定义手机分页总数与翻页按钮保持一行', async ({ page }) => {
   const width = Math.min(page.viewportSize().width, 584)
   await page.setViewportSize({ width, height: 800 })
-  await page.route('**/bzss/api/order/def-status**', (route) => {
+  await page.route('**/bzss/api/base/serv5-status**', (route) => {
     const current = Number(new URL(route.request().url()).searchParams.get('page'))
     const items = Array.from({ length: current === 1 ? 20 : 5 }, (_, i) => {
       const id = (current - 1) * 20 + i + 1
@@ -33,9 +33,9 @@ test('订单状态手机分页总数与翻页按钮保持一行', async ({ page 
     })
     return route.fulfill({ json: { code: 0, data: { items, total: 25 } } })
   })
-  await page.goto('/order-statuses')
+  await page.goto('/serv5-statuses')
   const pager = page.locator('.ant-pagination-simple')
-  await expect(pager.locator('.ant-pagination-total-text')).toContainText('25')
+  await expect(pager.locator('.ant-pagination-total-text')).toContainText('25', { timeout: 20000 })
   await pager.locator('.ant-pagination-next button').click()
   await expect(page.getByText('Test.21', { exact: true })).toBeVisible()
   const total = await pager.locator('.ant-pagination-total-text').boundingBox()
@@ -46,12 +46,12 @@ test('订单状态手机分页总数与翻页按钮保持一行', async ({ page 
   await expect(page.getByText('Test.1', { exact: true })).toBeVisible()
 })
 
-test('订单状态新增、编辑和删除保留当前查询', async ({ page }, testInfo) => {
+test('业务状态定义新增、编辑和删除保留当前查询', async ({ page }, testInfo) => {
   let rows = []
   let rejectSave = true
   const queries = []
   const levels = []
-  await page.route('**/bzss/api/order/def-status**', (route) => {
+  await page.route('**/bzss/api/base/serv5-status**', (route) => {
     const req = route.request()
     if (req.method() === 'GET') {
       const params = new URL(req.url()).searchParams
@@ -69,8 +69,8 @@ test('订单状态新增、编辑和删除保留当前查询', async ({ page }, 
     rows = req.method() === 'DELETE' ? [] : [{ ...req.postDataJSON(), id: 11 }]
     return route.fulfill({ json: { code: 0, data: 11 } })
   })
-  await page.goto('/order-statuses')
-  const search = page.getByRole('textbox', { name: '订单状态关键字' })
+  await page.goto('/serv5-statuses')
+  const search = page.getByRole('textbox', { name: '业务状态定义关键字' })
   await search.fill('Test')
   const level = page.getByRole('combobox', { name: '状态层级' })
   await level.click()
@@ -95,6 +95,7 @@ test('订单状态新增、编辑和删除保留当前查询', async ({ page }, 
           })
           return (
             controls.length === 4 &&
+            Math.abs(centers[0] - centers[1]) < 2 &&
             Math.max(...centers) - Math.min(...centers) < 2 &&
             form.scrollWidth <= form.clientWidth
           )
@@ -104,7 +105,7 @@ test('订单状态新增、编辑和删除保留当前查询', async ({ page }, 
   }
   await search.press('Enter')
   await expect.poll(() => queries.at(-1)).toBe('Test')
-  await page.getByRole('button', { name: '新增订单状态' }).click()
+  await page.getByRole('button', { name: '新增业务状态定义' }).click()
   const form = page.locator('#status-editor')
   await form.getByLabel('状态值').fill('256')
   await form.getByLabel('状态码').fill('Test.Duplicate')
@@ -121,7 +122,7 @@ test('订单状态新增、编辑和删除保留当前查询', async ({ page }, 
   await save.click()
   await expect(page.getByText('测试草稿', { exact: true })).toBeVisible()
   if (testInfo.project.name !== 'desktop') {
-    const card = page.locator('article[data-resource="order-statuses"]')
+    const card = page.locator('article[data-resource="serv5-statuses"]')
     await expect(card.getByText(code)).toBeVisible()
     await expect(card.getByText('状态值 256')).toBeVisible()
     await expect(card.getByText(/全部业务 · 全部子类/)).toBeVisible()
@@ -132,7 +133,7 @@ test('订单状态新增、编辑和删除保留当前查询', async ({ page }, 
     const reads = queries.length
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.setViewportSize({ width: 767, height: 840 })
-    await expect(page.locator('article[data-resource="order-statuses"]')).toBeVisible()
+    await expect(page.locator('article[data-resource="serv5-statuses"]')).toBeVisible()
     await page.setViewportSize({ width: 768, height: 840 })
     await expect(page.getByRole('cell', { name: 'Test.Draft' })).toBeVisible()
     expect(queries).toHaveLength(reads)
@@ -145,6 +146,7 @@ test('订单状态新增、编辑和删除保留当前查询', async ({ page }, 
     canCancel: false,
     servKindId: 0,
     servTypeId: 0,
+    servItemId: 0,
     isFinished: false
   })
   await page.getByRole('button', { name: '编辑' }).click()
@@ -162,4 +164,76 @@ test('订单状态新增、编辑和删除保留当前查询', async ({ page }, 
   await page.getByText('全部状态层级', { exact: true }).click()
   await expect.poll(() => levels.at(-1)).toBeNull()
   expect(queries.at(-1)).toBe('Test')
+})
+
+test('二级状态按基础服务筛选和保存，通用值为 0', async ({ page }) => {
+  let kindFilter, itemFilter, saved
+  const labels = (id, displayName) => ({
+    id,
+    displayName,
+    code: displayName,
+    isActived: true,
+    servKindId: 1
+  })
+  const row = {
+    ...labels(8, '待提柜'),
+    statusLevel: 2,
+    objectType: 2,
+    statusi: 42,
+    statuss: 'PendingPick',
+    names: { zh: '待提柜' },
+    parentId: 4,
+    servItemId: 0,
+    sortIndex: 1
+  }
+  await page.route('**/bzss/api/base/serv*', (route) => {
+    const req = route.request(),
+      url = new URL(req.url())
+    const path = url.pathname.split('/').at(-1)
+    const data =
+      {
+        'serv1-kind': [labels(1, '海运'), labels(2, '空运')],
+        'serv4-item': [
+          { ...labels(2, '派送'), code: 'HYPS' },
+          { ...labels(3, '空运服务'), servKindId: 2 }
+        ],
+        'serv5-status':
+          url.searchParams.get('size') === '200'
+            ? [row, { ...labels(4, '执行中'), statusLevel: 1, statusi: 4 }]
+            : [row]
+      }[path] ?? []
+    if (path === 'serv5-status' && url.searchParams.get('size') !== '200') {
+      kindFilter = url.searchParams.get('servKindId')
+      itemFilter = url.searchParams.get('servItemId')
+    }
+    return route.fulfill({ json: { code: 0, data: { items: data, total: data.length } } })
+  })
+  await page.route('**/bzss/api/base/serv5-status/8', (route) => {
+    saved = route.request().postDataJSON()
+    return route.fulfill({ json: { code: 0, data: null } })
+  })
+  await page.goto('/serv5-statuses')
+  const filter = page.getByRole('tablist', { name: '基础服务' })
+  const choices = page.locator('.ant-select-dropdown:visible .ant-select-item-option-content')
+  await expect(page.getByText('待提柜', { exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(filter.getByRole('tab', { name: '全部' })).toHaveAttribute('aria-selected', 'true')
+  await filter.getByRole('tab', { name: '通用' }).click()
+  await expect.poll(() => itemFilter).toBe('0')
+  await page.getByRole('button', { name: '编辑' }).click()
+  const form = page.locator('#status-editor')
+  await form.getByRole('combobox', { name: '基础服务' }).click()
+  await expect(choices).toHaveText(['通用', '派送'])
+  await choices.filter({ hasText: '派送' }).click()
+  await page.getByRole('button', { name: /^保\s*存$/ }).click()
+  await expect.poll(() => saved?.servItemId).toBe(2)
+  await expect(form).toHaveCount(0)
+  await filter.getByRole('tab', { name: '派送' }).click()
+  await expect.poll(() => itemFilter).toBe('2')
+  expect(kindFilter).toBe('1')
+  await page.getByRole('tab', { name: '空运', exact: true }).click()
+  await expect(filter.getByRole('tab', { name: '全部' })).toHaveAttribute('aria-selected', 'true')
+  await expect(filter.getByRole('tab', { name: '派送' })).toHaveCount(0)
+  await expect(filter.getByRole('tab', { name: '空运服务' })).toBeVisible()
+  await expect.poll(() => kindFilter).toBe('2')
+  expect(itemFilter).toBeNull()
 })

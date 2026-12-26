@@ -61,6 +61,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
   const hasChildren = editingId !== null && Boolean(treeModel?.children.get(editingId)?.length)
   const menu = resource.path === '/auth/apps-menus'
   const app = resource.path === '/auth/apps-infos'
+  const company = resource.path === '/basc/companies'
   const permission = ['/auth/crud-infos', '/auth/crud-items', '/auth/data-infos'].includes(
     resource.path
   )
@@ -219,7 +220,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                       {
                         max: field.maxLength,
                         message:
-                          app || permission
+                          app || permission || company
                             ? reference.text('AppsInfo.MaxLength', {
                                 name: field.label,
                                 max: field.maxLength
@@ -271,9 +272,9 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                           )
                           if (!error) return Promise.resolve()
                           const localized =
-                            resource.path === '/base/country' ||
-                            resource.path === '/base/city' ||
-                            resource.path === '/base/company'
+                            resource.path === '/basc/countries' ||
+                            resource.path === '/basc/cities' ||
+                            company
                           const message =
                             localizedTree || app
                               ? value == null
@@ -288,9 +289,9 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                                 : value == null
                                   ? ui('Form.Enter', { name: field.label })
                                   : reference.text(
-                                      resource.path === '/base/country'
+                                      resource.path === '/basc/countries'
                                         ? 'Country.InvalidNumber'
-                                        : resource.path === '/base/company'
+                                        : company
                                           ? 'Company.InvalidNumber'
                                           : 'City.InvalidNumber'
                                     )

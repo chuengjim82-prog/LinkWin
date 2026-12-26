@@ -102,7 +102,7 @@ internal sealed class PermissionReport
             using var cmd = db.CreateCommand();
             var keys = chunk.Select((id, i) => cmd.Parameters.AddWithValue("@p" + i, id).ParameterName);
             cmd.CommandText = (companies
-                ? "SELECT Id,COALESCE(NULLIF(CnName,''),EnName) FROM dbo.tb_Base_Company WHERE IsDeleted=0 AND Id IN ("
+                ? "SELECT Id,COALESCE(NULLIF(NameLc,''),NameEn) FROM dbo.tb_Basc_Company WHERE IsDeleted=0 AND Id IN ("
                 : "SELECT Id,CONCAT(UserName,N' · ',NickName) FROM dbo.tb_Auth_User WHERE Id IN (")
                 + string.Join(',', keys) + ") ORDER BY Id";
             using var reader = await cmd.ExecuteReaderAsync(ct);

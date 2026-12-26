@@ -1,7 +1,18 @@
 import EditorDrawer from '@shared/components/EditorDrawer'
-import PageDrawer from '@shared/components/PageDrawer'
+import ContinueAdding from '@shared/components/ContinueAdding'
+import drawer from '@shared/components/EditorDrawer.module.css'
 import useLanguage from '@shared/i18n/useLanguage'
 import BackButton from '@shared/components/BackButton'
+import CurrencyInput from '@/components/cgBj/CurrencyInput'
+import {
+  AccountBookOutlined,
+  ContainerOutlined,
+  DownOutlined,
+  FileTextOutlined,
+  PaperClipOutlined,
+  ProductOutlined,
+  ProfileOutlined
+} from '@ant-design/icons'
 import { useRef, useState } from 'react'
 import {
   Alert,
@@ -11,14 +22,13 @@ import {
   Input,
   InputNumber,
   Modal,
-  Popconfirm,
   Select,
   Space,
   Tag,
   message
 } from 'antd'
 import dayjs from 'dayjs'
-import DataList from '@shared/components/DataList'
+import DataList, { ListActions } from '@shared/components/DataList'
 import {
   consigneeFields,
   fields,
@@ -37,12 +47,34 @@ import {
 } from './model'
 import { checks, init, keys, payload, tabs, validate, type Line, type Tab } from './editor'
 import OrderAttachments from './OrderAttachments'
-import styles from './Sea.module.css'
 import css from './Editor.module.css'
 
 const editorTabs = { ...tabs, attachments: '订单附件' }
 type EditorTab = keyof typeof editorTabs
-const tabOrder: EditorTab[] = ['create', 'attachments', 'bill', 'invoice', 'box', 'goods']
+const tabOrder = [
+  ['create', ProfileOutlined],
+  ['attachments', PaperClipOutlined],
+  ['bill', FileTextOutlined],
+  ['invoice', AccountBookOutlined],
+  ['box', ContainerOutlined],
+  ['goods', ProductOutlined]
+] as const
+
+// 提交校验也会切换页签，窄屏下只滚动页签栏，不移动表单。
+function revealTab(button: HTMLButtonElement | null) {
+  const bar = button?.parentElement
+  if (!bar || !button) return
+  const observer = new ResizeObserver(() => {
+    if (bar.scrollWidth <= bar.clientWidth) return
+    const item = button.getBoundingClientRect()
+    const bounds = bar.getBoundingClientRect()
+    if (item.left < bounds.left) bar.scrollLeft += item.left - bounds.left
+    if (item.right > bounds.right) bar.scrollLeft += item.right - bounds.right
+  })
+  observer.observe(bar)
+  observer.observe(button)
+  return () => observer.disconnect()
+}
 
 const groups = {
   create: [
@@ -95,18 +127,31 @@ type Props = {
   close: () => void
   saved: (id: number, action: SaveAction) => void
 }
-function appendLine(draft: ReturnType<typeof init>, t: 'box' | 'goods', id: number) {
-  const rows = draft[t]
-  const line =
-    t === 'box'
-      ? { id }
-      : {
-          id,
-          Quantity: 1,
-          Currency: draft.invoice.Currency || 'SAR',
-          LineNo: 1 + rows.reduce((n, r) => Math.max(n, Number(r.LineNo ?? 0)), 0)
-        }
-  return { ...draft, [t]: [...rows, line] }
+type LineType = 'box' | 'goods'
+function newLine(draft: ReturnType<typeof init>, type: LineType, id: number): Line {
+  if (type === 'box') return { id }
+  return {
+    id,
+    Quantity: 1,
+    Currency: draft.invoice.Currency || 'SAR',
+    LineNo: 1 + draft.goods.reduce((n, r) => Math.max(n, Number(r.LineNo ?? 0)), 0)
+  }
+}
+function lineErrors(type: LineType, row: Line, rows: Line[]): Record<string, string> {
+  const errors: Record<string, string> = {}
+  if (type === 'goods') {
+    if (!String(row.GoodsName ?? '').trim()) errors.GoodsName = '请填写商品名称'
+    if (!/^[a-z]{3}$/i.test(String(row.Currency ?? ''))) errors.Currency = '币种须为三位字母代码'
+  } else {
+    const number = (item: Line) =>
+      String(item.ContainerNo ?? '')
+        .replace(/\s/g, '')
+        .toUpperCase()
+    if (!number(row)) errors.ContainerNo = '请填写柜号'
+    else if (rows.some((item) => item.id !== row.id && number(item) === number(row)))
+      errors.ContainerNo = '柜号重复'
+  }
+  return errors
 }
 export default function OrderEditor({
   d,
@@ -123,22 +168,25 @@ export default function OrderEditor({
   saved
 }: Props) {
   const { ui } = useLanguage()
-  const [draft, setDraft] = useState(() => {
-    const data = init(d)
-    return initialLine === -1 && (initial === 'box' || initial === 'goods')
-      ? appendLine(data, initial, -1)
-      : data
-  })
+  const [draft, setDraft] = useState(() => init(d))
+  const footer = useRef<HTMLElement>(null)
   const [tab, setTab] = useState<EditorTab>(initial)
-  const [detail, setDetail] = useState(initialLine)
+  const [lineDraft, setLineDraft] = useState<Line | undefined>(() => {
+    if ((initial !== 'box' && initial !== 'goods') || initialLine === undefined) return
+    return initialLine === -1
+      ? newLine(draft, initial, -1)
+      : draft[initial].find((row) => row.id === initialLine)
+  })
+  const [keepAdding, setKeepAdding] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false)
-  const [pending, setPending] = useState<SaveAction | 'reload' | 'attachment'>()
+  const [pending, setPending] = useState<SaveAction | 'check' | 'reload' | 'attachment'>()
   const [needsReload, setNeedsReload] = useState(false)
   const busy = pending !== undefined || needsReload
   const canSubmit = d?.header.Statusi === 1 || d?.header.Statusi === 10
   const [requestId, setRequestId] = useState(newRequestId)
   const [error, setError] = useState('')
-  const next = useRef(initialLine === -1 ? -2 : -1)
+  const [nextId, setNextId] = useState(-1)
   const locked = d?.header.Statusi === 30
   const bulk = o.types.find((r) => r.Id === draft.create.ServTypeId)?.Code === 'XZC'
   const summary = checks(draft, bulk)
@@ -155,7 +203,7 @@ export default function OrderEditor({
     })
   }
   function changeTab(t: EditorTab) {
-    setDetail(undefined)
+    openLine()
     setTab(t)
     setError('')
   }
@@ -163,8 +211,7 @@ export default function OrderEditor({
     setDirty(true)
     setError('')
   }
-  function update(row: Row, k: string, value: Value) {
-    mark()
+  function changedRow(row: Row, k: string, value: Value) {
     const updated: Row = { ...row, [k]: value }
     if (k === 'ConsigneeId') Object.assign(updated, consigneeFields(o.consignees, value))
     if (tab === 'goods' && ['Quantity', 'Price'].includes(k)) {
@@ -173,6 +220,11 @@ export default function OrderEditor({
           ? Number((Number(updated.Quantity) * Number(updated.Price)).toFixed(4))
           : null
     }
+    return updated
+  }
+  function update(row: Row, k: string, value: Value) {
+    mark()
+    const updated = changedRow(row, k, value)
     if (tab === 'goods' || tab === 'box') {
       setDraft({
         ...draft,
@@ -180,14 +232,35 @@ export default function OrderEditor({
       })
     } else setDraft({ ...draft, [tab]: updated })
   }
-  function control(row: Row, k: string) {
+  function control(row: Row, k: string, onChange?: (value: Value) => void) {
     const v = row[k]
-    const set = (value: Value) => update(row, k, value ?? null)
+    const set = (value: Value) =>
+      onChange ? onChange(value ?? null) : update(row, k, value ?? null)
     const props = {
       'aria-label': caption(k),
       disabled: busy || (tab === 'create' && locked),
       style: { width: '100%' }
     }
+    if (k === 'Currency')
+      return (
+        <CurrencyInput
+          {...props}
+          allowClear
+          suffix={<DownOutlined aria-hidden />}
+          popupMatchSelectWidth={tab === 'invoice' || onChange ? true : 220}
+          value={String(v ?? '')}
+          onFocus={(event) => {
+            if (tab !== 'invoice' || !footer.current) return
+            // 键盘切换焦点时，浏览器可能把币种输入框留在固定操作栏下方。
+            if (
+              event.target.getBoundingClientRect().bottom >
+              footer.current.getBoundingClientRect().top
+            )
+              event.target.scrollIntoView({ block: 'center', inline: 'nearest' })
+          }}
+          onChange={(code) => set((code ?? '').trim().toUpperCase())}
+        />
+      )
     const options: Row[] | undefined =
       k === 'ContainerId' ? draft.box.map((r) => ({ ...r, Id: r.id })) : source(k, o)
     const reloadIfEmpty = k === 'CustAgentId' || k === 'CarrierId' || k === 'ConsigneeId'
@@ -271,16 +344,14 @@ export default function OrderEditor({
       <Input
         {...props}
         allowClear
-        maxLength={k === 'Currency' ? 3 : 500}
+        maxLength={500}
         placeholder={
           k === 'VatNo' && row.ConsigneeId && !consigneeFields(o.consignees, row.ConsigneeId).VatNo
             ? '未登记税号，可手动填写'
-            : k === 'Currency'
-              ? 'SAR'
-              : '请输入'
+            : '请输入'
         }
         value={String(v ?? '')}
-        onChange={(e) => set(k === 'Currency' ? e.target.value.toUpperCase() : e.target.value)}
+        onChange={(e) => set(e.target.value)}
       />
     )
   }
@@ -296,15 +367,86 @@ export default function OrderEditor({
       </Form.Item>
     )
   }
+  function openLine(row?: Line) {
+    setLineDraft(row)
+    setKeepAdding(false)
+    setErrors({})
+  }
+  function lineDrawer(t: LineType, name: string, row: Line) {
+    const creating = !draft[t].some((item) => item.id === row.id)
+    const formId = 'sea-' + t + '-form'
+    function saveLine() {
+      const issues = lineErrors(t, row, draft[t])
+      setErrors(issues)
+      const invalid = Object.keys(issues)[0]
+      if (invalid) {
+        document
+          .getElementById(formId + '-' + invalid)
+          ?.querySelector('input')
+          ?.focus()
+        return
+      }
+      const updated = {
+        ...draft,
+        [t]: creating
+          ? [...draft[t], row]
+          : draft[t].map((item) => (item.id === row.id ? row : item))
+      }
+      mark()
+      setDraft(updated)
+      if (creating) setNextId(row.id - 1)
+      if (creating && keepAdding) setLineDraft(newLine(updated, t, row.id - 1))
+      else openLine()
+    }
+    return (
+      <EditorDrawer
+        mobileDrawer
+        title={(creating ? '新增' : '编辑') + name}
+        onCancel={() => openLine()}
+        formId={formId}
+        saving={busy}
+        footerStart={
+          creating && (
+            <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={busy} />
+          )
+        }
+      >
+        <Form
+          key={row.id}
+          id={formId}
+          className={drawer.fields}
+          layout="horizontal"
+          labelAlign="start"
+          labelCol={{ flex: '96px' }}
+          wrapperCol={{ flex: 'auto' }}
+          size="large"
+          colon={false}
+          onFinish={saveLine}
+        >
+          {keys(t).map((k) => (
+            <Form.Item
+              id={formId + '-' + k}
+              key={k}
+              label={caption(k)}
+              required={fields[t].includes(k + '*')}
+              validateStatus={errors[k] ? 'error' : undefined}
+              help={errors[k]}
+            >
+              {control(row, k, (value) => {
+                if (errors[k]) setErrors({ ...errors, [k]: '' })
+                setLineDraft({ ...changedRow(row, k, value), id: row.id })
+              })}
+            </Form.Item>
+          ))}
+        </Form>
+      </EditorDrawer>
+    )
+  }
   function list(t: 'box' | 'goods') {
     const rows = draft[t],
       name = t === 'box' ? '货柜' : '商品'
-    const selected = rows.find((r) => r.id === detail)
     function add() {
-      const id = next.current--
-      mark()
-      setDraft(appendLine(draft, t, id))
-      setDetail(id)
+      openLine(newLine(draft, t, nextId))
     }
     function remove(row: Line) {
       if (t === 'box' && draft.goods.some((g) => g.ContainerId === row.id))
@@ -351,31 +493,15 @@ export default function OrderEditor({
             </div>
           )}
           actions={(r) => (
-            <Space size={2}>
-              <Button type="link" size="small" onClick={() => setDetail(r.id)}>
-                {ui('Button.More')}
-              </Button>
-              <Popconfirm title={'移除此行' + name + '？'} onConfirm={() => void remove(r)}>
-                <Button danger size="small" type="link">
-                  移除
-                </Button>
-              </Popconfirm>
-            </Space>
+            <ListActions
+              label={name}
+              edit={() => openLine(r)}
+              deleteHint={'移除' + name}
+              confirm={{ title: '移除此行' + name + '？', onConfirm: () => void remove(r) }}
+            />
           )}
         />
-        <PageDrawer
-          title={name + '明细 · 第 ' + (selected ? rows.indexOf(selected) + 1 : 0) + ' 行'}
-          open={!!selected}
-          onClose={() => setDetail(undefined)}
-          size="min(620px,100vw)"
-          extra={
-            <Button type="primary" onClick={() => setDetail(undefined)}>
-              完成
-            </Button>
-          }
-        >
-          {selected && <div className={css.more}>{keys(t).map((k) => field(selected, k))}</div>}
-        </PageDrawer>
+        {lineDraft && lineDrawer(t, name, lineDraft)}
       </div>
     )
   }
@@ -393,25 +519,39 @@ export default function OrderEditor({
       setPending(undefined)
     }
   }
-  function checkAttachments() {
-    if (!d || draft.create.ServNameId !== d.header.ServNameId) return true
-    const missing = missingRequiredAttachments(d.files)
-    if (!missing.length) return true
-    changeTab('attachments')
-    setError('提交审核前请上传必传附件：' + missing.join('、'))
-    return false
-  }
-  async function save(action: SaveAction) {
-    if (busy || (action === 'submit-review' && (!canSubmit || !checkAttachments()))) return
-    const invalid = validate(draft, locked, action === 'submit-review')
+  async function checkDraft(forReview: boolean) {
+    if (forReview && d && draft.create.ServNameId === d.header.ServNameId) {
+      const missing = missingRequiredAttachments(d.files)
+      if (missing.length) {
+        changeTab('attachments')
+        setError('提交审核前请上传必传附件：' + missing.join('、'))
+        return false
+      }
+    }
+    const invalid = await validate(draft, locked, forReview, d)
     if (invalid) {
       changeTab(invalid.tab)
       setError(invalid.text)
-      return
+      return false
     }
+    return true
+  }
+  async function runAction(action: SaveAction | 'check') {
+    if (busy || (action === 'submit-review' && !canSubmit)) return
     setPending(action)
     setError('')
     try {
+      if (!(await checkDraft(action !== 'save' && canSubmit))) return
+      if (action === 'check') {
+        modal.info({
+          title: '资料核对',
+          content: summary.notes.length
+            ? summary.notes.map((n) => <p key={n}>{n}</p>)
+            : '当前已填资料未发现差异',
+          okText: '返回编辑'
+        })
+        return
+      }
       const id = await post<number>(action, payload(draft, requestId, d))
       message.success(action === 'submit-review' ? '海运订单已提交审核' : '海运订单已保存')
       setDirty(false)
@@ -481,7 +621,7 @@ export default function OrderEditor({
         onCancel={leave}
         error={error}
         submit={
-          <Button type="primary" loading={busy} onClick={() => void save('save')}>
+          <Button type="primary" loading={busy} onClick={() => void runAction('save')}>
             保存订单
           </Button>
         }
@@ -512,28 +652,27 @@ export default function OrderEditor({
             <span>提单 {draft.bill.WaybillNo || '待录入'}</span>
           </Space>
         </div>
-        <div className={styles.nav}>
-          <div className={styles.primary} role="group" aria-label="订单资料">
-            {tabOrder.map((t) => (
-              <button
-                key={t}
-                disabled={pending === 'attachment'}
-                aria-pressed={tab === t}
-                onClick={() => changeTab(t)}
-              >
-                <span>
-                  {editorTabs[t]}
-                  {(t === 'box' || t === 'goods') && draft[t].length > 0 && (
-                    <b>{draft[t].length}</b>
-                  )}
-                </span>
-              </button>
-            ))}
-          </div>
+        <div className={css.tabs} role="group" aria-label="订单资料">
+          {tabOrder.map(([t, Icon]) => (
+            <button
+              type="button"
+              key={t}
+              ref={tab === t ? revealTab : undefined}
+              disabled={pending === 'attachment'}
+              aria-pressed={tab === t}
+              onClick={() => changeTab(t)}
+            >
+              <Icon aria-hidden className={css.tabIcon} />
+              <span>
+                {editorTabs[t]}
+                {(t === 'box' || t === 'goods') && draft[t].length > 0 && <b>{draft[t].length}</b>}
+              </span>
+            </button>
+          ))}
         </div>
       </div>
-      {form}
-      <footer className={css.footer}>
+      <div className={css.tabBody}>{form}</div>
+      <footer ref={footer} className={css.footer}>
         {needsReload && (
           <Alert
             type="warning"
@@ -558,22 +697,8 @@ export default function OrderEditor({
           <div className={css.actions}>
             <Button
               disabled={busy}
-              onClick={() => {
-                if (canSubmit && !checkAttachments()) return
-                const invalid = validate(draft, locked, canSubmit)
-                if (invalid) {
-                  changeTab(invalid.tab)
-                  setError(invalid.text)
-                  return
-                }
-                modal.info({
-                  title: '资料核对',
-                  content: summary.notes.length
-                    ? summary.notes.map((n) => <p key={n}>{n}</p>)
-                    : '当前已填资料未发现差异',
-                  okText: '返回编辑'
-                })
-              }}
+              loading={pending === 'check'}
+              onClick={() => void runAction('check')}
             >
               提交前检查
             </Button>
@@ -581,7 +706,7 @@ export default function OrderEditor({
               type={canSubmit ? 'default' : 'primary'}
               disabled={busy}
               loading={pending === 'save'}
-              onClick={() => void save('save')}
+              onClick={() => void runAction('save')}
             >
               保存修改
             </Button>
@@ -590,7 +715,7 @@ export default function OrderEditor({
                 type="primary"
                 disabled={busy}
                 loading={pending === 'submit-review'}
-                onClick={() => void save('submit-review')}
+                onClick={() => void runAction('submit-review')}
               >
                 提交审核
               </Button>

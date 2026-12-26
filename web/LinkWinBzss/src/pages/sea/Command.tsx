@@ -1,7 +1,11 @@
-import useLanguage from '@shared/i18n/useLanguage'
+import { attachmentName } from './model'
+import AttachmentLink from './AttachmentLink'
+import useSeaText from './useSeaText'
+import useFilePicker from '@shared/useFilePicker'
 import { useState } from 'react'
 import {
   Alert,
+  Button,
   Checkbox,
   DatePicker,
   Form,
@@ -33,7 +37,7 @@ import {
 } from './model'
 import styles from './Sea.module.css'
 
-export type Edit = { action: string; row?: Row; box?: Row; doc?: string }
+export type Edit = { action: string; row?: Row; box?: Row; doc?: string; file?: File }
 type CommandFields = {
   ConsigneeId?: number
   FeeItemId?: number
@@ -59,13 +63,24 @@ export default function Command({
   close: () => void
   saved: (id: number) => void
 }) {
-  const { ui } = useLanguage()
+  const {
+    ui,
+    tr,
+    reference: { text }
+  } = useSeaText()
   const { action: a, row, box, doc } = edit
   const [form] = Form.useForm()
+  const isAudit = a === 'auditFile'
+  const auditResult: unknown = Form.useWatch('AuditResult', form)
+  const returning = isAudit && auditResult === 2
   const [busy, setBusy] = useState(false)
-  const [file, setFile] = useState<File>()
+  const [file, setFile] = useState(edit.file)
   const [requestId] = useState(newRequestId)
   const [uploaded, setUploaded] = useState<number>()
+  const { pick, inputProps } = useFilePicker((next) => {
+    setFile(next)
+    setUploaded(undefined)
+  })
   const [additional, setAdditional] = useState<number[]>([])
   const candidates =
     d && ['inspect', 'release'].includes(a)
@@ -96,7 +111,7 @@ export default function Command({
   }
   if (a === 'file' || a === 'fee' || a === 'goods')
     defaults.ContainerId = row?.ContainerId ?? box?.Id ?? undefined
-  const docs = (d?.documents ?? []).filter((x) => x.AttnName === doc)
+  const docs = (d?.documents ?? []).filter((x) => x.AttnType === doc)
   if (a === 'file' && docs.length === 1) defaults.AttachmentId = docs[0].Id
   if (typeof defaults.IsPaymentVoucher === 'boolean')
     defaults.IsPaymentVoucher = String(defaults.IsPaymentVoucher)
@@ -116,12 +131,6 @@ export default function Command({
           : undefined
   }
   function input(k: string) {
-    if (k === 'AuditResult')
-      return (
-        <Radio.Group options={choices.AuditResult.map(([value, label]) => ({ value, label }))} />
-      )
-    if (k === 'AuditMemo')
-      return <Input.TextArea rows={3} maxLength={255} placeholder="退回时请填写原因" />
     const rows = source(k, o, d)
     if (rows)
       return (
@@ -153,8 +162,8 @@ export default function Command({
           options={docs.map((item) => ({
             value: item.Id,
             label:
-              String(item.AttnName) +
-              (docs.some((x) => x.Id !== item.Id && x.AttnName === item.AttnName)
+              attachmentName(item) +
+              (docs.some((x) => x.Id !== item.Id && x.AttnType === item.AttnType)
                 ? ' · #' + item.ServItemAttnId
                 : '')
           }))}
@@ -202,25 +211,91 @@ export default function Command({
       return <InputNumber min={0} style={{ width: '100%' }} />
     return <Input allowClear maxLength={500} />
   }
+  function renderField(f: string) {
+    const k = f.replace('*', '')
+    if (k === 'AuditResult')
+      return (
+        <Form.Item
+          key={k}
+          name={k}
+          label={tr('AuditResult', labels[k], 'Review decision', 'نتيجة المراجعة')}
+          rules={[
+            {
+              required: true,
+              type: 'enum',
+              enum: choices.AuditResult.map(([value]) => value),
+              message: tr(
+                'ChooseAuditResult',
+                '请选择审核结果',
+                'Select a decision',
+                'اختر نتيجة المراجعة'
+              )
+            }
+          ]}
+        >
+          <Radio.Group className={styles.auditChoices}>
+            <Radio value={1}>{tr('PassFile', '通过', 'Approve', 'قبول')}</Radio>
+            <Radio value={2} className={styles.returnChoice}>
+              {tr('ReturnFile', '退回', 'Return', 'إرجاع')}
+            </Radio>
+          </Radio.Group>
+        </Form.Item>
+      )
+    if (k === 'AuditMemo') {
+      const reason = tr(
+        'ReturnReason',
+        '请填写退回原因',
+        'Enter a reason for returning the file',
+        'أدخل سبب إرجاع الملف'
+      )
+      return (
+        <Form.Item
+          key={k}
+          name={k}
+          label={tr('AuditMemo', labels[k], 'Review notes', 'ملاحظات المراجعة')}
+          rules={returning ? [{ required: true, whitespace: true, message: reason }] : []}
+        >
+          <Input.TextArea
+            rows={3}
+            maxLength={255}
+            placeholder={
+              returning
+                ? reason
+                : tr(
+                    'AuditMemoOptional',
+                    '选填，可补充审核说明',
+                    'Add a note (optional)',
+                    'أضف ملاحظة (اختياري)'
+                  )
+            }
+          />
+        </Form.Item>
+      )
+    }
+    return (
+      <Form.Item
+        key={k}
+        name={k}
+        label={labels[k]}
+        rules={[{ required: f.endsWith('*'), message: '请填写' + labels[k] }]}
+      >
+        {input(k)}
+      </Form.Item>
+    )
+  }
   async function submit() {
     const values: CommandFields | null = await form.validateFields().catch(() => null)
     if (!values || busy) return
-    if (a === 'auditFile') {
-      if (values.AuditResult === 2 && !values.AuditMemo?.trim()) {
-        form.setFields([{ name: 'AuditMemo', errors: ['请填写退回原因'] }])
-        return
-      }
-      values.FormFileId = Number(row?.FormFileId)
-    }
+    if (isAudit) values.FormFileId = Number(row?.FormFileId)
     if (a === 'file' && !file) return message.warning('请选择文件')
     setBusy(true)
     try {
       if (a === 'file' && file && d) {
         const template = docs.find((x) => x.Id === values.AttachmentId)
         if (!template) return message.warning('请选择订单资料')
-        if (['签收凭证', '还柜凭证'].includes(String(template.AttnName)) && !values.ContainerId)
+        if (['签收凭证', '还柜凭证'].includes(String(template.AttnType)) && !values.ContainerId)
           return message.warning('凭证必须选择货柜')
-        if (template.AttnName === '报关单' && values.ContainerId)
+        if (template.AttnType === '报关单' && values.ContainerId)
           return message.warning('报关单属于整票，无需选择货柜')
         const id =
           uploaded ??
@@ -302,14 +377,12 @@ export default function Command({
           {actions[a]}？
         </p>
       )}
-      {a === 'auditFile' && (
-        <p style={{ overflowWrap: 'anywhere' }}>{row?.FileNameO || row?.FileNameN}</p>
-      )}
       <Form
         form={form}
         layout="vertical"
         initialValues={defaults}
         onValuesChange={(changed: CommandFields, all: CommandFields) => {
+          if (changed.AuditResult === 1) form.setFields([{ name: 'AuditMemo', errors: [] }])
           if ('ConsigneeId' in changed)
             form.setFieldsValue(consigneeFields(o.consignees, changed.ConsigneeId))
           if (changed.FeeItemId)
@@ -323,30 +396,20 @@ export default function Command({
             form.setFieldValue('Amount', Number((all.Quantity * price).toFixed(4)))
         }}
       >
-        <div className={styles.form}>
-          {entries.map((f) => {
-            const k = f.replace('*', '')
-            return (
-              <Form.Item
-                key={k}
-                name={k}
-                label={labels[k]}
-                rules={[{ required: f.endsWith('*'), message: '请填写' + labels[k] }]}
-              >
-                {input(k)}
-              </Form.Item>
-            )
-          })}
+        <div className={isAudit ? styles.auditForm : styles.form}>
+          {isAudit && row && <AttachmentLink row={row} showAction />}
+          {entries.map(renderField)}
         </div>
         {a === 'file' && (
-          <input
-            type="file"
-            disabled={busy}
-            onChange={(e) => {
-              setFile(e.target.files?.[0])
-              setUploaded(undefined)
-            }}
-          />
+          <div>
+            <input {...inputProps} disabled={busy} />
+            <Button disabled={busy} onClick={() => pick()}>
+              {text('File.Choose')}
+            </Button>{' '}
+            <bdi aria-live="polite" style={{ overflowWrap: 'anywhere' }}>
+              {file?.name}
+            </bdi>
+          </div>
         )}
         {candidates.length > 0 && (
           <Form.Item label="同一通知另含货柜（可多选，共用本次登记内容）">
@@ -390,16 +453,24 @@ export default function Command({
   return (
     <Modal
       title={
-        actions[a] +
-        (a === 'auditFile' ? ' · ' + row?.AttnName : box ? ' · ' + box.ContainerNo : '')
+        isAudit ? (
+          <span className={styles.auditTitle}>
+            {tr('AuditFile', actions[a], 'Review attachment', 'مراجعة المرفق')} ·{' '}
+            <bdi>{attachmentName(row)}</bdi>
+          </span>
+        ) : (
+          actions[a] + (box ? ' · ' + box.ContainerNo : '')
+        )
       }
-      okText={a === 'auditFile' ? '确认审核' : undefined}
+      okText={
+        isAudit ? tr('ConfirmFileAudit', '确认审核', 'Confirm review', 'تأكيد المراجعة') : undefined
+      }
       open
       onCancel={close}
       onOk={submit}
       confirmLoading={busy}
-      okButtonProps={{ disabled: missing.length > 0 }}
-      width={entries.length > 5 ? 800 : 540}
+      okButtonProps={{ disabled: missing.length > 0, danger: returning }}
+      width={isAudit ? 480 : entries.length > 5 ? 800 : 540}
       mask={{ closable: false }}
       cancelButtonProps={{ disabled: busy }}
       closable={!busy}

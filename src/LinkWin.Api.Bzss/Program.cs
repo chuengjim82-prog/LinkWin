@@ -5,7 +5,6 @@ using LinkWin.Api.Shared.Middlewares;
 using LinkWin.Api.Shared.Services;
 using LinkWin.Repository;
 using LinkWin.Repo.Base.Basc;
-using LinkWin.Repo.Base.Base;
 using LinkWin.Repo.Bzss.Base;
 using Microsoft.Data.SqlClient;
 using LinkWin.Service;

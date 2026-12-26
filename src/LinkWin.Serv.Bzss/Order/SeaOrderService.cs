@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using LinkWin.Core.Localization;
 using LinkWin.Core.Dtos;
 using LinkWin.Dtos.Bzss.Order;
@@ -55,11 +56,18 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
         }
     }
 
+    private static string[] ParseNumbers(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return [];
+        var numbers = Regex.Split(input, @"[\s,，;；、،؛]+")
+            .Where(n => n.Length > 0).Distinct().Take(501).ToArray();
+        if (numbers.Length > 500) throw new BusinessException("每个查询框最多输入 500 个不同编号");
+        return numbers;
+    }
+
     public async Task<object> Search(SeaSearch q, CancellationToken ct = default)
     {
-        var tokens = (q.Numbers ?? "").Split([',', '，', '\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray();
-        if (tokens.Length > 500) throw new BusinessException("每次最多查询 500 个编号");
-        var rows = await db.SearchAsync(q, tokens, ct);
+        var rows = await db.SearchAsync(q, ParseNumbers(q.Numbers), ParseNumbers(q.ContainerNumbers), ct);
         var byBox = q.Scope == "container";
         if (!byBox) await ResolveCatalogAsync(rows["items"], ct, ("ServTypeNameLtId", "ServTypeName"), ("ServNameLtId", "ServName"));
         return new
@@ -69,9 +77,29 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
         };
     }
 
+    private async Task ResolveAttachmentNamesAsync(IReadOnlyList<Row> files, CancellationToken ct = default)
+    {
+        if (files.Count == 0) return;
+        var names = texts == null ? null : await texts.GetDisplayTextsAsync(files.Select(f => (int)f.Number("NameLtId")), ct);
+        foreach (var file in files)
+        {
+            var name = names?.GetValueOrDefault((int)file.Number("NameLtId"));
+            file["AttnName"] = string.IsNullOrWhiteSpace(name) ? file.Text("AttnType") : name;
+            file.Remove("NameLtId");
+        }
+    }
+
+    private async Task<string[]> MissingRequiredNamesAsync(long id)
+    {
+        var files = await db.MissingRequiredDocumentsAsync(id);
+        await ResolveAttachmentNamesAsync(files);
+        return files.Select(file => file.Text("AttnName")).ToArray();
+    }
+
     public Task<object> Detail(long id, CancellationToken ct = default) => db.RunTransactionAsync<object>(async () =>
     {
         var rows = await db.DetailAsync(id, ct);
+        await ResolveAttachmentNamesAsync(rows["files"], ct);
         await ResolveCatalogAsync(rows["header"], ct, ("ServTypeNameLtId", "ServTypeName"), ("ServNameLtId", "ServName"));
         return new
         {
@@ -79,8 +107,8 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
             parts = rows["parts"], bill = rows["bill"].SingleOrDefault(), invoice = rows["invoice"].SingleOrDefault(),
             boxes = rows["boxes"], goods = rows["goods"], files = rows["files"], costs = rows["costs"],
             events = rows["events"], documents = rows["files"].DistinctBy(x => x.Number("ServItemAttnId"))
-                .Select(x => new { Id = x["Id"], ServItemAttnId = x["ServItemAttnId"], AttnName = x["AttnName"],
-                    FileName = x["AttnName"], IsNeedful = x["IsNeedful"], NeAudit = x["NeAudit"], NeExtract = x["NeExtract"] }), fees = rows["fees"]
+                .Select(x => new { Id = x["Id"], ServItemAttnId = x["ServItemAttnId"], AttnType = x["AttnType"],
+                    AttnName = x["AttnName"], FileName = x["AttnType"], IsNeedful = x["IsNeedful"], NeAudit = x["NeAudit"], NeExtract = x["NeExtract"] }), fees = rows["fees"]
         };
     }, ct);
 }

@@ -32,6 +32,44 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
         "demo.txt", "text/plain", new MemoryStream([1, 2, 3]));
 
     [SqlFact]
+    public async Task AvatarUsesConfiguredFolderAndOnlyReadsOwnImages()
+    {
+        await CreateBucket();
+        var files = new FileService(repo, buckets, areas, new LocalObjectStore(root.FullName), db.User);
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+        await Assert.ThrowsAsync<BusinessException>(() => files.UploadAvatarAsync(new MemoryStream(png), default));
+        var area = await areas.InsertAsync(new FileArea
+        {
+            BucketId = (await buckets.FindByNameAsync(bucket))!.Id, AppName = "BASE",
+            AreaName = "Auth", OwnerKey = "User", IsDeleted = false
+        });
+        await Assert.ThrowsAsync<BusinessException>(() => files.UploadAvatarAsync(new MemoryStream(new byte[20]), default));
+        await Assert.ThrowsAsync<BusinessException>(() => files.UploadAvatarAsync(new MemoryStream(new byte[UserAvatar.MaxBytes + 1]), default));
+        var id = await files.UploadAvatarAsync(new MemoryStream(png), default);
+        var record = await repo.GetAsync(id, default);
+        Assert.Equal(area, record!.FileAreaId);
+        Assert.Equal(db.User.UserId, record.OwnerId);
+        var (stream, type) = await files.OpenAvatarAsync(id, default);
+        Assert.Equal("image/png", type);
+        await using (stream)
+        {
+            using var bytes = new MemoryStream();
+            await stream.CopyToAsync(bytes);
+            Assert.Equal(png, bytes.ToArray());
+        }
+        foreach (var (owner, key) in new[] { (db.User.UserId + 1, "User"), (db.User.UserId, "Other") })
+        {
+            var other = await files.UploadAsync(new()
+            {
+                BucketName = bucket, AppName = "BASE", AreaName = "Auth", OwnerKey = key, OwnerId = owner
+            }, "test.png", "image/png", new MemoryStream(png));
+            await Assert.ThrowsAsync<BusinessException>(() => files.OpenAvatarAsync((int)other.Id, default));
+        }
+        await files.DeleteAsync(id, new());
+        await Assert.ThrowsAsync<BusinessException>(() => files.OpenAvatarAsync(id, default));
+    }
+
+    [SqlFact]
     public async Task QueueFailureRollsBackSoftDelete()
     {
         await CreateBucket();

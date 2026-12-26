@@ -27,10 +27,13 @@ public class RbacController : ControllerBase
 
     internal static void RemoveAdminMenus(List<MenuTreeDto> nodes, bool canManageApps)
     {
-        nodes.RemoveAll(x => (x.MenuCode.StartsWith("auth.", StringComparison.OrdinalIgnoreCase)
-            && !(canManageApps && x.MenuCode == "auth.apps-users")) || x.MenuCode is "organization" or "organization.departments" or "organization.employees"
-            || string.Equals(x.MenuCode, "logs", StringComparison.OrdinalIgnoreCase)
-            || x.MenuUrl.StartsWith("/logs/", StringComparison.OrdinalIgnoreCase));
+        nodes.RemoveAll(x => x.MenuCode is "dev" || x.MenuCode.StartsWith("dev.", StringComparison.OrdinalIgnoreCase)
+            || x.MenuUrl.StartsWith("/dev/", StringComparison.OrdinalIgnoreCase)
+            || (x.MenuCode == "auth.apps-users" && !canManageApps)
+            || (!x.IsDirectory && x.CrudInfoId <= 0 && (
+                x.MenuCode.StartsWith("auth.", StringComparison.OrdinalIgnoreCase) && x.MenuCode != "auth.apps-users"
+                || x.MenuCode.StartsWith("organization.", StringComparison.OrdinalIgnoreCase)
+                || x.MenuUrl.StartsWith("/logs/", StringComparison.OrdinalIgnoreCase))));
         foreach (var node in nodes) RemoveAdminMenus(node.Children, canManageApps);
         nodes.RemoveAll(x => (x.MenuCode is "auth" or "accounts") && x.Children.Count == 0);
     }

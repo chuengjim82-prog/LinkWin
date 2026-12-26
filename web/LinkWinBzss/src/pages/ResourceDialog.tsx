@@ -236,7 +236,7 @@ export function ResourceDialog({
     '/base/consignee'
   ].includes(resource.path)
   const twoColumn = resource.fields.length > 6
-  const vertical = Boolean(page) || partner || twoColumn
+  const vertical = Boolean(page) || partner || twoColumn || resource.key === 'serv4-item-attns'
   function renderFields() {
     if (!fieldGroup) return resource.fields.map(renderField)
     const grouped = resource.fields.filter((field) => fieldGroup.names.includes(field.name))
@@ -353,7 +353,7 @@ function normalize(field: FieldDef, value: FormValues[string]) {
   }
   if (field.type === 'date') {
     if (typeof value !== 'string' || value.trim() === '') return null
-    return `${value.trim()}T00:00:00`
+    return value.trim()
   }
   if (typeof value !== 'string' || value.trim() === '') return field.required ? '' : null
   if (field.control === 'city') return value

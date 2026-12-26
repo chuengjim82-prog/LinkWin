@@ -1,5 +1,5 @@
 using LinkWin.Repository;
-using LinkWin.Repo.Base.Base;
+using LinkWin.Repo.Base.Basc;
 using LinkWin.Ent.Bzss.FinsCg;
 using LinkWin.Repo.Bzss.FinsCg;
 using LinkWin.Repo.Bzss.Base;
@@ -14,14 +14,11 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
 {
     private readonly IBjItemRepository _repo = repo;
 
-    private async Task ValidateServicesAsync(BjItem row, bool checkFee)
+    private async Task ValidateServicesAsync(BjItem row)
     {
         var quote = await quotes.GetAsync(row.CgBjInfoId)
             ?? throw new BusinessException("采购报价单不存在", ApiCodes.NotFound);
         await BjServiceType.ValidateProductAsync(products, quote.ServKindId, quote.ServNameId, true);
-        if (checkFee && !await _repo.AllowsFeeAsync(quote.ServKindId, quote.ServTypeId,
-            quote.ServNameId.GetValueOrDefault(), row.FeeItemId))
-            throw new BusinessException("费用项目不适用于当前报价的产品服务");
     }
 
     public async Task<BjItemDto?> GetAsync(int id, CancellationToken ct = default)
@@ -61,6 +58,8 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.CgBjInfoId != e.CgBjInfoId) throw new BusinessException("不能更换明细所属的报价单");
+        if (dto.FeeItemId != e.FeeItemId || dto.Unit != e.Unit)
+            throw new BusinessException("报价明细的费用项目和单位不允许修改");
         if (dto.Currency != e.Currency)
         {
             var codes = await BjCurrency.ResolveAsync(currencies, [dto.Currency]);
@@ -69,10 +68,9 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
                 throw new BusinessException("请选择币种");
         }
         var before = AuditChanges.CaptureBefore(e);
-        var changedFee = dto.FeeItemId != e.FeeItemId;
         dto.Adapt(e);
         e.Id = id;
-        await ValidateServicesAsync(e, changedFee);
+        await ValidateServicesAsync(e);
         await _repo.UpdateAsync(e, before);
     }
 

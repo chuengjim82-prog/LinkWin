@@ -30,7 +30,7 @@ const cardHeaders: Partial<Record<string, CardHeader>> = {
   'fee-items': { name: 'names', badge: 'isActived' },
   'fee-units': { name: 'names', badge: 'isActived' },
   currencies: { name: 'names', suffix: 'symbol', badge: 'code' },
-  companies: { name: 'cnName', subtitle: 'enName', badge: 'statusS' },
+  companies: { name: 'nameLc', subtitle: 'nameEn', badge: 'isActived' },
   countries: { name: 'names' },
   cities: { name: 'names' }
 }
@@ -119,11 +119,13 @@ export function ResourcePage({
     code2: 88,
     code3: 88,
     currency: 88,
-    timeZone: 80,
     sortIndex: 80,
-    statusS: 106,
+    nameEn: 210,
+    nameLc: 210,
+    crNumber: 160,
     regDate: 120,
-    legalMan: 106,
+    expDate: 120,
+    legalName: 130,
     cityName: 120,
     email: 200,
     countryId: 200

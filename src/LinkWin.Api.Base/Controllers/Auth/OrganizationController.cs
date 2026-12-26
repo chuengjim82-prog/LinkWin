@@ -9,6 +9,8 @@ namespace LinkWin.Api.Base.Controllers.Auth;
 public class OrganizationController(IOrganizationService service) : ControllerBase
 {
     [HttpGet]
+    [HttpGet("departments")]
+    [HttpGet("employees")]
     public Task<object> Directory(CancellationToken ct) => service.Directory(ct);
 
     [HttpPost("departments")]

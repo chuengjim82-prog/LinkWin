@@ -4,11 +4,12 @@ import { crudInfoResource, crudItemResource } from '@/resources/definitions'
 import type { ResourcePageProps, ResourceDef } from '@/resources/types'
 import type { CrudInfoForm } from '@/resources/forms/auth'
 import type { CrudInfoDto, CrudItemDto, CrudInfoCreateDto, CrudInfoUpdateDto } from '@/types/auth'
-import { endpointPath, featurePath, findMenu } from '@/layouts/featureMenus'
+import { featurePath, findMenu } from '@/layouts/featureMenus'
 import { useApp } from '@/store/AppContext'
 import ResourceCrudPage from './ResourceCrudPage'
 import { buildTree, validateTreeResult, type TreeModel } from './tree'
 import EndpointTools from './EndpointTools'
+import PermissionCheck from './PermissionCheck'
 
 type Feature = CrudInfoDto & { endpoint?: CrudItemDto; apiTree?: TreeModel<CrudItemDto> }
 type FeatureResource = ResourceDef<Feature, CrudInfoForm, CrudInfoCreateDto, CrudInfoUpdateDto>
@@ -91,25 +92,23 @@ export default function FeaturePage(props: ResourcePageProps) {
     reference: { text }
   } = useLanguage()
   const feature = findMenu(menus, featurePath)
-  const endpoint = findMenu(menus, endpointPath)
   if (!menusReady) return <Spin />
-  if (!feature) return <Result status="403" title={text('CrudItem.NoAccess')} />
-  if (!endpoint || endpoint.deniedActions?.includes('query')) {
-    return <ResourceCrudPage {...props} resource={crudInfoResource} />
-  }
+  if (!feature || feature.deniedActions?.includes('query'))
+    return <Result status="403" title={text('CrudItem.NoAccess')} />
   return (
     <ResourceCrudPage
       {...props}
       resource={combined}
       presentation={{
         actionWidth: 184,
+        toolbarAction: <PermissionCheck />,
         cell,
         actions: (row, defaults, blocked, reload) => (
           <EndpointTools
             featureId={row.id}
             tree={row.apiTree}
             item={row.endpoint}
-            denied={endpoint.deniedActions ?? []}
+            denied={feature.deniedActions ?? []}
             blocked={blocked}
             reload={(id) => reload(id === undefined ? undefined : endpointKey(id))}
           >

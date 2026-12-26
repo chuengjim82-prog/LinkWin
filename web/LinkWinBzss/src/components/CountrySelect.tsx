@@ -8,10 +8,12 @@ export function useCountries(enabled: boolean) {
   const { langCode, defaultCode } = useLanguage()
   const options = useMemo(
     () =>
-      rows?.map(({ id, cnName, enName, code2, code3, names }) => {
-        const title = names?.[langCode] || names?.[defaultCode] || names?.zh || cnName
+      rows?.map(({ id, displayName, code2, code3, names }) => {
+        const title = names?.[langCode] || names?.[defaultCode] || names?.zh || displayName
         const label =
-          [title, title === enName ? cnName : enName].filter(Boolean).join(' ') +
+          [...new Set([title, title === names?.en ? names?.zh : names?.en])]
+            .filter(Boolean)
+            .join(' ') +
           '（' +
           code2 +
           ' / ' +

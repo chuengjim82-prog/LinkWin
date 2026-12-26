@@ -38,10 +38,25 @@ public partial class AppsUserRepository : RepositoryBase<AppsUser, int>, IAppsUs
             new AppAccess(app, entity.IsAdmin, row?.BegDate, row?.EndDate), true, changes, entity);
         unit.Commit();
         foreach (var change in changes) AuditChanges.Record(change.Before, change.After);
-        return create ? ((AppsUser)changes.Single().After).Id : 1;
+        return create ? changes.Select(c => c.After).OfType<AppsUser>().Single().Id : 1;
     }
 
-    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
+    public async Task<int> SoftDeleteAsync(int id)
+    {
+        using var unit = Fsql.CreateUnitOfWork();
+        var tx = unit.GetOrBeginTransaction();
+        await LanguageStore.LockAsync(tx, default, useCurrentDatabase: true);
+        var row = await Fsql.Select<AppsUser>().WithTransaction(tx)
+            .Where(a => a.Id == id && !a.IsDeleted).ForUpdate().FirstAsync();
+        if (row == null) return 0;
+        if (row.AppsId is not int app || row.UserId is not int uid)
+            throw new BusinessException("应用授权数据不完整");
+        var changes = new List<(object? Before, object After)>();
+        await AccountAccess.SetGrant(Fsql, tx, Current, uid, app, null, true, changes);
+        unit.Commit();
+        foreach (var change in changes) AuditChanges.Record(change.Before, change.After);
+        return 1;
+    }
 
     public async Task<(long total, List<AppsUser> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {

@@ -6,8 +6,8 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Base.Auth;
 
-public record GrantRows(List<DataRoleUser> Members, List<DataRoleRule> Rules, List<DataRoleRuleItem> Items,
-    List<DataInfo> Resources, List<int> Users);
+public record GrantRows(DataRole Role, List<DataRoleUser> Members, List<DataRoleRule> Rules, List<DataRoleRuleItem> Items,
+    List<DataInfo> Resources, List<int> Users, string? ReadOnlyReason = null);
 
 public partial interface IDataRoleRepository
 {
@@ -35,7 +35,21 @@ public partial class DataRoleRepository
             .InnerJoin((a,u) => a.UserId == u.Id)
             .Where((a,u) => !a.IsDeleted && a.AppsId == role.AppsId && !u.IsDeleted && u.IsActived)
             .ToListAsync((a,u) => u.Id, ct);
-        return new(members, rules, items, resources, users);
+        var result = new GrantRows(role, members, rules, items, resources, users);
+        if (tx != null) return result;
+        try
+        {
+            var idsAllowed = await RoleBoundary.Data(Fsql, null, Current.UserId, role, "grant", null, []);
+            return idsAllowed == null ? result : result with
+            {
+                Users = users.Where(u => u != Current.UserId).ToList(),
+                Resources = resources.Where(d => d.DataType == 1 || idsAllowed.Contains(d.Id)).ToList()
+            };
+        }
+        catch (BusinessException ex) when (ex.Code == ApiCodes.Forbidden)
+        {
+            return result with { ReadOnlyReason = ex.Message };
+        }
     }
 
     public async Task Change<T>(T row, DbTransaction tx) where T : CreateDeleteFields<int, DateTime>

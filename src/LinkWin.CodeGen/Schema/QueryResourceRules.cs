@@ -5,7 +5,7 @@ public static class QueryResourceRules
 {
     public static bool IsSearchable(ColumnInfo column) =>
         !DtoColumnRules.IsAuditOrPk(column) && !DtoColumnRules.IsSensitive(column)
-        && column.Name is not ("AppSecret" or "Avatar" or "FsOpenId" or "AppKey")
+        && column.Name is not ("AppSecret" or "AvatarId" or "FsOpenId" or "AppKey")
         && column.SqlType is "varchar" or "nvarchar" or "char" or "nchar"
         && column.MaxLength != -1;
 
@@ -13,7 +13,7 @@ public static class QueryResourceRules
         name is "Code2" or "Code3" || name.EndsWith("Code", StringComparison.OrdinalIgnoreCase);
 
     // 生成分页查询时同步保留前端联动和批量回显所需的可选参数。
-    public static bool FilterCountry(TableInfo t) => t.DatabaseName == "LwBase" && t.TableName == "tb_Base_City";
+    public static bool FilterCountry(TableInfo t) => t.DatabaseName == "LwBase" && t.TableName == "tb_Basc_City";
     public static bool FilterIds(TableInfo t) => t.DatabaseName == "LwBzss" && t.TableName is "tb_Base_Customer" or "tb_Base_Supplier";
 
     public static string CountryIdType(TableInfo t) =>

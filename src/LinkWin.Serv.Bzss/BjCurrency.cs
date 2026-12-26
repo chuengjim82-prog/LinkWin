@@ -1,5 +1,5 @@
 using LinkWin.Core.Dtos;
-using LinkWin.Repo.Base.Base;
+using LinkWin.Repo.Base.Basc;
 
 namespace LinkWin.Serv.Bzss;
 

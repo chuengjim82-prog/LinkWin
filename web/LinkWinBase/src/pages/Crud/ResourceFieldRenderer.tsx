@@ -91,7 +91,7 @@ export function renderControl<E, F>(
     return (
       <DatePicker
         aria-label={field.label}
-        showTime
+        format="YYYY-MM-DD"
         style={{ width: '100%' }}
         classNames={{ popup: { root: styles.datePopup ?? '' } }}
         popupAlign={{

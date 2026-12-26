@@ -8,7 +8,9 @@ public class Serv4ItemAttn : NullableTimeAuditEntity<long>
 {
     public long ServItemId { get; set; }
 
-    public string AttnName { get; set; } = "";
+    public string AttnType { get; set; } = "";
+
+    public int? NameLtId { get; set; }
 
     public string FileType { get; set; } = "";
 

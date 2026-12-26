@@ -7,14 +7,11 @@ export const resourcePages = [
   ['/auth/crud-infos', '功能'],
   ['/auth/apps-menus', '菜单'],
   ['/auth/crud-roles', '功能角色'],
-  ['/auth/crud-role-cruds', '角色功能'],
-  ['/auth/crud-role-users', '角色用户'],
   ['/auth/data-roles', '数据角色'],
-  ['/auth/base-roles', '基础角色'],
-  ['/base/company', '公司'],
-  ['/base/country', '国家信息'],
-  ['/base/city', '城市信息'],
-  ['/base/currency', '币种列表'],
+  ['/basc/companies', '公司'],
+  ['/basc/countries', '国家信息'],
+  ['/basc/cities', '城市信息'],
+  ['/basc/currencies', '币种列表'],
   ['/basc/codex', '单据编码']
 ]
 
@@ -44,7 +41,7 @@ function records() {
       id: index + 1,
       userName: `user${String(index + 1).padStart(2, '0')}`,
       nickName: `演示用户 ${index + 1}`,
-      avatar: '',
+      avatarId: 0,
       phone: '010-12345678',
       email: `user${index + 1}@example.test`,
       isAdmin: index === 0,
@@ -160,24 +157,20 @@ function records() {
   result.set('/auth/data-roles', [
     { ...audit, id: 1, appsId: 1, roleName: '演示数据角色', roleCode: 'demo' }
   ])
-  result.set('/auth/crud-role-cruds', [{ ...audit, id: 1, crudRoleId: 1, crudInfoId: 1 }])
-  result.set('/auth/crud-role-users', [{ ...audit, id: 1, roleId: 1, userId: 1 }])
-  result.set('/base/company', [
+  result.set('/basc/companies', [
     {
       ...audit,
       id: 1,
-      statusI: 1,
-      statusS: '正常',
-      enName: 'Demo',
-      cnName: '演示公司',
+      code: 'DEMO',
+      nameEn: 'Demo',
+      nameLc: '演示公司',
       crNumber: 'D001',
-      legalMan: '演示人员',
-      regDate: '2026-01-01T08:00:00',
+      legalName: '演示人员',
+      regDate: '2026-01-01T00:00:00',
+      expDate: '2030-12-31T00:00:00',
       countryId: 1,
-      cityName: '上海',
-      address: '演示地址',
-      phone: '02100000000',
-      email: 'company@example.test'
+      isActived: true,
+      remark: null
     }
   ])
   // 组件手册的部门选择器仍读取字典接口。
@@ -185,7 +178,7 @@ function records() {
     { ...audit, id: 1, deptName: '演示部门', deptCode: 'D01', companyId: null, managerId: null }
   ])
   result.set('/basc/codexs', [])
-  result.set('/base/currency', [
+  result.set('/basc/currencies', [
     { ...audit, id: 1, code: 'CNY', symbol: '¥', names: { zh: '人民币' } }
   ])
   return result
@@ -205,16 +198,14 @@ export async function installWorkspace(context) {
       menuName: '系统维护',
       menuUrl: '',
       menuIcon: 'SettingOutlined',
-      children: [...resourcePages, ['/auth/crud-items', '功能接口']].map(
-        ([path, title], index) => ({
-          id: index + 1,
-          parentId: 1000,
-          menuName: title,
-          menuUrl: path,
-          menuIcon: 'AppstoreOutlined',
-          children: []
-        })
-      )
+      children: resourcePages.map(([path, title], index) => ({
+        id: index + 1,
+        parentId: 1000,
+        menuName: title,
+        menuUrl: path,
+        menuIcon: 'AppstoreOutlined',
+        children: []
+      }))
     }
   ]
   await context.route('**/api/**', async (route) => {

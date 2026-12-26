@@ -5,7 +5,7 @@ using LinkWin.Serv.Base.Basc;
 
 namespace LinkWin.Api.Base.Controllers.Basc;
 
-[ApiController, Authorize, Route("api/basc/parameters/value")]
+[ApiController, Authorize(Policy = "ParameterAdmin"), Route("api/basc/parameters/value")]
 public sealed class ParameterValuesController(IParameterService service) : ControllerBase
 {
     [HttpGet]

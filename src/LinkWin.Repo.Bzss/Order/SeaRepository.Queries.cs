@@ -17,6 +17,18 @@ public sealed partial class SeaRepository
         ) scope
         """;
 
+    const string AttachmentWithTemplate = $"""
+        {AttachmentSource}
+        left join dbo.tb_Base_Serv4ItemAttn t on t.Id=a.ServItemAttnId and t.AttnType=a.AttnType
+        """;
+    const string AttachmentSelect = $"""
+        select a.Id,a.OrderId,scope.ContainerId,a.ServItemAttnId,a.AttnType,t.NameLtId,a.IsNeedful,a.NeAudit,a.NeExtract,
+            a.IsExtract,a.IsAudit,a.IsQuoted,a.FormFileId,a.FileNameO,a.FileNameN,a.IsUpload,a.UploadTime,
+            a.AuditResult,a.AuditerId,a.AuditTime,a.AuditMemo,a.Remark,a.CreatorNic,a.CreateTime
+        from {AttachmentWithTemplate}
+        where a.OrderId=@id and isnull(a.IsDeleted,0)=0
+        """;
+
     const string AdminSql = "select Id from LinkWinBase.dbo.tb_Auth_User where Id=@uid and IsAdmin=1 and IsActived=1 and IsDeleted=0";
     const string Kind = "select Id from dbo.tb_Base_Serv1Kind where Code='HY' and IsDeleted=0 and IsActived=1";
     const string PartsSql = """
@@ -74,23 +86,19 @@ public sealed partial class SeaRepository
             ("consignees", "select Id,Code,NameEn,Address,CustVatNo from dbo.tb_Base_Consignee where IsDeleted=0 and IsActived=1"),
             ("types", $"select Id,Code,NameLtId from dbo.tb_Base_Serv2Type where ServKindId in ({Kind}) and IsDeleted=0 and IsActived=1"),
             ("statuses", $"""
-                select d.Id,d.ParentId,(select p.Statusi from dbo.tb_Order_DefStatus p where p.Id=d.ParentId and p.IsDeleted=0) ParentStatus,
+                select d.Id,d.ParentId,(select p.Statusi from dbo.tb_Base_Serv5Status p where p.Id=d.ParentId and p.IsDeleted=0) ParentStatus,
                        d.NxStatusiY,d.NxStatusiN,d.CanCancel,d.StatusLevel,d.ObjectType,d.Statusi,d.Statuss Code,d.NameLtId,d.DisColor,
-                       d.ServTypeId,d.IsActived,d.IsVisibled,d.IsFinished,links.Parts
-                from dbo.tb_Order_DefStatus d
-                outer apply (
-                    select string_agg(v.ServItemCode,',') Parts
-                    from dbo.vw_Base_Serv4ItemStatus v
-                    join dbo.tb_Base_Serv4Item i on i.Id=v.ServItemId and i.IsDeleted=0
-                    where v.DefStatusId=d.Id and v.IsDeleted=0 and v.ServItemActived=1
-                      and v.ServKindId in ({Kind})
-                ) links
+                       d.ServTypeId,d.ServItemId,d.IsActived,d.IsVisibled,d.IsFinished,i.Code Parts
+                from dbo.tb_Base_Serv5Status d
+                left join dbo.tb_Base_Serv4Item i on i.Id=d.ServItemId and i.ServKindId in ({Kind})
+                    and i.IsDeleted=0 and i.IsActived=1
                 where d.IsDeleted=0 and (d.ServKindId=0 or d.ServKindId in ({Kind}))
                   and d.StatusLevel in (1,2) and d.ObjectType in (1,2) and d.Statusi is not null
                 order by d.StatusLevel,d.SortIndex,d.Id
                 """),
             ("products", $"""
-                select p.Id,p.Code,p.NameLtId,p.IsSale,p.IsActived,string_agg(i.Code,',') Parts
+                select p.Id,p.Code,p.NameLtId,p.IsSale,p.IsActived,string_agg(i.Code,',') Parts,
+                       string_agg(convert(varchar(11),i.Id),',') PartIds
                 from dbo.tb_Base_Serv3Name p
                 left join dbo.tb_Base_Services s on s.ServNameId=p.Id and s.IsDeleted=0 and s.IsActived=1
                 left join dbo.tb_Base_Serv4Item i on i.Id=s.ServItemId and i.IsDeleted=0 and i.IsActived=1
@@ -103,7 +111,7 @@ public sealed partial class SeaRepository
                 where f.IsDeleted=0 and f.IsActived=1 order by f.SortIndex, f.Id
                 """));
 
-    public Task<Dictionary<string, List<Row>>> SearchAsync(SeaSearch q, string[] tokens, CancellationToken ct)
+    public Task<Dictionary<string, List<Row>>> SearchAsync(SeaSearch q, string[] numbers, string[] containerNumbers, CancellationToken ct)
     {
         var args = new Row
         {
@@ -121,14 +129,23 @@ public sealed partial class SeaRepository
             }
         if (q.Start.HasValue) { filter += " and o.OrderDate>=@start"; args["start"] = q.Start.Value.Date; }
         if (q.End.HasValue) { filter += " and o.OrderDate<dateadd(day,1,@end)"; args["end"] = q.End.Value.Date; }
-        var boxFilter = filter;
-        if (tokens.Length > 0)
+        string Parameters(string prefix, string[] values)
         {
-            for (int i = 0; i < tokens.Length; i++) args["n" + i] = tokens[i];
-            var numbers = string.Join(",", tokens.Select((_, i) => "@n" + i));
-            var prefix = $" and (o.OrderNo in ({numbers}) or o.WaybillNo in ({numbers}) or ";
-            filter += prefix + $"exists(select 1 from dbo.tb_OdrHy_Container c where c.OrderId=o.Id and c.IsDeleted=0 and c.ContainerNo in ({numbers})))";
-            boxFilter += prefix + $"c.ContainerNo in ({numbers}))";
+            for (var i = 0; i < values.Length; i++) args[prefix + i] = values[i];
+            return string.Join(",", values.Select((_, i) => "@" + prefix + i));
+        }
+        if (numbers.Length > 0)
+        {
+            var ids = Parameters("n", numbers);
+            filter += $" and (o.OrderNo in ({ids}) or o.WaybillNo in ({ids}))";
+        }
+        var boxFilter = filter;
+        if (containerNumbers.Length > 0)
+        {
+            // 订单只计一次，货柜待办和明细只匹配输入的柜号。
+            var ids = Parameters("box", containerNumbers);
+            filter += $" and exists(select 1 from dbo.tb_OdrHy_Container c where c.OrderId=o.Id and c.IsDeleted=0 and c.ContainerNo in ({ids}))";
+            boxFilter += $" and c.ContainerNo in ({ids})";
         }
         // Group technical workflow states for navigation, retaining raw values for commands.
         const string view = """
@@ -179,7 +196,7 @@ public sealed partial class SeaRepository
             o.ReturnedPortCount,o.ClosedCount,o.ServTypeId,o.Statusi OrderStatus,o.Status1 OrderStage,
             o.ConsigneeName,o.CustomsPortId,o.ArrivedAt,o.OrderDate,
             (select DeadlineAt from dbo.tb_Order_Waybill where OrderId=o.Id and IsDeleted=0) DeadlineAt,
-            (select count(distinct a.AttnName) from {AttachmentSource} where a.OrderId=o.Id and isnull(a.IsDeleted,0)=0
+            (select count(distinct a.AttnType) from {AttachmentSource} where a.OrderId=o.Id and isnull(a.IsDeleted,0)=0
                 and scope.ContainerId is null and a.IsUpload=1 and a.FormFileId>0) DocumentCount
             """;
         // 与视图中的客户名称一致，历史订单也保留已停用或软删除客户的编码。
@@ -215,12 +232,7 @@ public sealed partial class SeaRepository
             ("invoice", $"select {InvoiceColumns} from dbo.{Invoice} where OrderId=@id and IsDeleted=0"),
             ("boxes", $"select {BoxColumns} from dbo.{Box} where OrderId=@id and IsDeleted=0 order by Id"),
             ("goods", $"select {GoodsColumns} from dbo.{Goods} where OrderId=@id and IsDeleted=0 order by [LineNo],Id"),
-            ("files", $"""
-                select a.Id,a.OrderId,scope.ContainerId,a.ServItemAttnId,a.AttnName,a.IsNeedful,a.NeAudit,a.NeExtract,
-                    a.IsExtract,a.IsAudit,a.IsQuoted,a.FormFileId,a.FileNameO,a.FileNameN,a.IsUpload,a.UploadTime,
-                    a.AuditResult,a.AuditerId,a.AuditTime,a.AuditMemo,a.Remark,a.CreatorNic,a.CreateTime
-                from {AttachmentSource} where a.OrderId=@id and isnull(a.IsDeleted,0)=0 order by a.Id
-                """),
+            ("files", AttachmentSelect + " order by a.Id"),
             ("costs", $"""
                 select Id,OrderId,ContainerId,ServItemCostId,Direction,FeeItemId,CustomerId,SupplierId,
                     XsBjItemId,CgBjItemId,Quantity,Unit,UnitPrice,Currency,TaxRate,Amount,Statusi,Remark

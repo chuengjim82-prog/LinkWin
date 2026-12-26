@@ -1,15 +1,17 @@
 import useLanguage from '@shared/i18n/useLanguage'
-import { useEffect, useState } from 'react'
+import useFilePicker from '@shared/useFilePicker'
+import { useState } from 'react'
 import { Button, InputNumber, Modal, Progress, Radio, Space } from 'antd'
-import { FileOutlined, InboxOutlined } from '@ant-design/icons'
+import { FileOutlined } from '@ant-design/icons'
 import type { UploadOptions } from '@/api/formFile'
+import { attachmentFormats } from './useUploadSelection'
 import styles from './UploadConfirmDialog.module.css'
 
 const sizeThreshold = 2 * 1024 * 1024
 
 type Props = {
   title?: string
-  open: boolean
+  initialFile: File
   uploading: boolean
   progress: number
   onConfirm: (file: File, options: UploadOptions) => void
@@ -30,7 +32,7 @@ function formatSize(bytes: number) {
 
 export function UploadConfirmDialog({
   title,
-  open,
+  initialFile,
   uploading,
   progress,
   onConfirm,
@@ -40,29 +42,25 @@ export function UploadConfirmDialog({
     ui,
     reference: { text }
   } = useLanguage()
-  const [file, setFile] = useState<File | null>(null)
-  const [useChunked, setUseChunked] = useState(false)
+  const [file, setFile] = useState(initialFile)
+  const [useChunked, setUseChunked] = useState(initialFile.size > sizeThreshold)
   const [chunkSizeKb, setChunkSizeKb] = useState(512)
   const [dragging, setDragging] = useState(false)
 
-  useEffect(() => {
-    if (!open) return
-    setFile(null)
-    setUseChunked(false)
-    setChunkSizeKb(512)
-    setDragging(false)
-  }, [open])
+  const { pick, inputProps } = useFilePicker(take, attachmentFormats)
 
   function take(next: File) {
+    if (uploading) return
     setFile(next)
     setUseChunked(next.size > sizeThreshold)
+    setChunkSizeKb(512)
   }
 
   return (
     <Modal
       centered
       title={title ?? text('Consignee.UploadTitle')}
-      open={open}
+      open
       width={460}
       mask={{ closable: !uploading }}
       closable={!uploading}
@@ -77,93 +75,72 @@ export function UploadConfirmDialog({
           <Button
             type="primary"
             loading={uploading}
-            disabled={!file}
-            onClick={() => file && onConfirm(file, { useChunked, chunkSizeKb })}
+            onClick={() => onConfirm(file, { useChunked, chunkSizeKb })}
           >
             {text('Consignee.StartUpload')}
           </Button>
         </Space>
       }
     >
-      {file ? (
-        <div className={styles.file}>
-          <FileOutlined className={styles.fileIcon} />
-          <div>
-            <div dir="auto" className={styles.fileName} title={file.name}>
-              {file.name}
-            </div>
-            <div className={styles.meta}>
-              {text('Consignee.Size')} <bdi>{formatSize(file.size)}</bdi> ·{' '}
-              {file.name.split('.').pop()?.toUpperCase() || text('Consignee.File')}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <label
-          className={dragging ? `${styles.drop} ${styles.dropActive}` : styles.drop}
-          onDragEnter={(event) => {
-            event.preventDefault()
-            setDragging(true)
-          }}
-          onDragOver={(event) => event.preventDefault()}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(event) => {
-            event.preventDefault()
-            setDragging(false)
-            const dropped = event.dataTransfer.files[0]
-            if (dropped) take(dropped)
-          }}
-        >
-          <InboxOutlined className={styles.dropIcon} />
-          <span>{text('Consignee.ChooseFile')}</span>
-          <span className={styles.meta}>
-            {text('Consignee.Formats')}{' '}
-            <bdi dir="ltr">
-              .pdf、.doc、.docx、.xls、.xlsx、.jpg、.jpeg、.png、.gif、.webp、.bmp
-            </bdi>
+      <input {...inputProps} disabled={uploading} />
+      <button
+        type="button"
+        disabled={uploading}
+        onClick={() => pick()}
+        className={dragging ? `${styles.file} ${styles.dropActive}` : styles.file}
+        onDragEnter={(event) => {
+          event.preventDefault()
+          setDragging(true)
+        }}
+        onDragOver={(event) => event.preventDefault()}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault()
+          setDragging(false)
+          const dropped = event.dataTransfer.files[0]
+          if (dropped) take(dropped)
+        }}
+      >
+        <FileOutlined className={styles.fileIcon} />
+        <span className={styles.fileInfo}>
+          <span dir="auto" className={styles.fileName} title={file.name}>
+            {file.name}
           </span>
-          <input
-            className={styles.input}
-            type="file"
-            accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp,.bmp,image/*"
-            onChange={(event) => {
-              const selected = event.target.files?.[0]
-              if (selected) take(selected)
-              event.target.value = ''
-            }}
-          />
-        </label>
-      )}
-      {file && (
-        <div className={styles.options}>
-          <Radio.Group
-            value={useChunked ? 'chunked' : 'normal'}
-            disabled={uploading}
-            onChange={(event) => setUseChunked(event.target.value === 'chunked')}
-          >
-            <Radio value="normal">{text('Consignee.Normal')}</Radio>
-            <Radio value="chunked">{text('Consignee.Chunked')}</Radio>
-          </Radio.Group>
-          {useChunked && (
-            <div className={styles.chunk}>
-              <span>{text('Consignee.ChunkSize')}</span>
-              <InputNumber
-                min={64}
-                max={8192}
-                step={64}
-                value={chunkSizeKb}
-                disabled={uploading}
-                onChange={(value) => setChunkSizeKb(Number(value) || 512)}
-              />
-              <span className={styles.meta}>
-                {text('Consignee.ChunkCount', {
-                  count: Math.ceil(file.size / (chunkSizeKb * 1024))
-                })}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+          <span className={styles.meta}>
+            {text('Consignee.Size')} <bdi>{formatSize(file.size)}</bdi> ·{' '}
+            {file.name.split('.').pop()?.toUpperCase() || text('Consignee.File')}
+          </span>
+          {!uploading && <span className={styles.choose}>{text('Consignee.ChooseFile')}</span>}
+        </span>
+      </button>
+      <div className={styles.options}>
+        <Radio.Group
+          value={useChunked ? 'chunked' : 'normal'}
+          disabled={uploading}
+          onChange={(event) => setUseChunked(event.target.value === 'chunked')}
+        >
+          <Radio value="normal">{text('Consignee.Normal')}</Radio>
+          <Radio value="chunked">{text('Consignee.Chunked')}</Radio>
+        </Radio.Group>
+        {useChunked && (
+          <div className={styles.chunk}>
+            <span>{text('Consignee.ChunkSize')}</span>
+            <InputNumber
+              min={64}
+              max={8192}
+              step={64}
+              value={chunkSizeKb}
+              disabled={uploading}
+              onChange={(value) => setChunkSizeKb(Number(value) || 512)}
+            />
+            <span className={styles.meta}>
+              {text('Consignee.ChunkCount', {
+                count: Math.ceil(file.size / (chunkSizeKb * 1024))
+              })}
+            </span>
+          </div>
+        )}
+      </div>
       {uploading && <Progress percent={progress} />}
     </Modal>
   )

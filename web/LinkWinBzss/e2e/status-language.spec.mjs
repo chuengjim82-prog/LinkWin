@@ -15,8 +15,7 @@ for (const langCode of ['en', 'ar']) {
         menus: [],
         languages,
         'language-resources': {
-          'Page.OrderStatus': { Level: 'Custom level' },
-          'Page.ServiceStatus': { Business: 'Custom business status' }
+          'Page.OrderStatus': { Level: 'Custom level', Service: 'Custom base service' }
         }
       }
       return route.fulfill({
@@ -40,22 +39,11 @@ for (const langCode of ['en', 'ar']) {
       statuss: 'Sea.Arrived',
       statusi: 256,
       servKindId: 1,
+      servItemId: 10,
       statusLevel: 2,
       objectType: 2,
       isActived: true,
       sortIndex: 0
-    }
-    const link = {
-      id: 42,
-      servItemId: 10,
-      servKindId: 1,
-      defStatusId: 7,
-      defStatusDisplayName: names.zh,
-      defStatusNames: names,
-      statuss: status.statuss,
-      statusi: 256,
-      objectType: 2,
-      isActived: true
     }
     await page.route('**/bzss/api/**', (route) => {
       const key = new URL(route.request().url()).pathname.split('/').at(-1)
@@ -80,13 +68,11 @@ for (const langCode of ['en', 'ar']) {
               isActived: true
             }
           ],
-          'def-status': [status],
-          'serv4-item-status': [link],
-          'serv4-item-status-view': [link]
+          'serv5-status': [status]
         }[key] ?? []
       return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
     })
-    await page.goto('/order-statuses')
+    await page.goto('/serv5-statuses')
     await expect(page.getByRole('combobox', { name: 'Custom level' })).toBeVisible({
       timeout: 20000
     })
@@ -104,19 +90,10 @@ for (const langCode of ['en', 'ar']) {
       dialog.getByRole('textbox', { name: ar ? 'رمز الحالة' : 'Status code', exact: true })
     ).toHaveValue('Sea.Arrived')
     await expect(dialog.getByRole('combobox', { name: 'Custom level' })).toBeVisible()
+    await expect(dialog.getByRole('combobox', { name: 'Custom base service' })).toBeEnabled()
+    await expect(dialog.getByText(ar ? 'تخليص' : 'Clearance', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: ar ? 'رجوع' : 'Back', exact: true }).click()
     await expect(dialog).toHaveCount(0)
-    await page.goto('/serv4-item-statuses')
-    await expect(
-      page.getByRole('region', { name: ar ? 'حالات خدمات المنتجات' : 'Product service statuses' })
-    ).toBeVisible()
-    await page.getByRole('button', { name: ar ? /تعديل.*وصل/ : /Edit.*Arrived/ }).click()
-    await expect(dialog.getByRole('combobox', { name: 'Custom business status' })).toBeEnabled()
-    await expect(dialog.getByText(new RegExp(names[langCode] + '.*Sea.Arrived'))).toBeVisible()
-    await page.getByRole('button', { name: ar ? 'رجوع' : 'Back', exact: true }).click()
-    await expect(dialog).toHaveCount(0)
-    await page.getByRole('button', { name: ar ? /حذف.*وصل/ : /Delete.*Arrived/ }).click()
-    await expect(page.locator('.ant-popconfirm')).toContainText(names[langCode])
     await expect
       .poll(() =>
         page.evaluate(

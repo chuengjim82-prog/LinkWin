@@ -4,29 +4,25 @@
 }
 .controls {
   display: grid;
-  grid-template-areas:
-    'primary actions'
-    'secondary secondary'
-    'filters filters';
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
 }
+
 .filters {
-  grid-area: filters;
   display: grid;
-  grid-template-columns:
-    minmax(200px, 1.72fr) repeat(4, minmax(102px, 1fr)) minmax(228px, 1.8fr)
-    auto;
-  margin-block-start: 6px;
-  align-items: start;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-block-start: 10px;
+  align-items: center;
+  gap: 8px;
 }
-.extra {
+.filters[data-expanded='true'] {
+  --action-width: minmax(max-content, 1.7fr);
+  grid-template-columns: repeat(2, minmax(0, 1.2fr)) repeat(2, minmax(0, 1fr)) var(--action-width);
+}
+.extra:not([hidden]) {
   display: contents;
 }
 .filters > *,
-.extra > *,
-.filters .dates {
+.extra > * {
   min-width: 0;
 }
 .filters :global(.ant-select),
@@ -34,201 +30,190 @@
   width: 100%;
 }
 .numbers {
+  grid-row: 1 / 3;
+  align-self: stretch;
+}
+.dates {
+  grid-column: -2;
+  grid-row: 1;
+}
+.numbers :global(.ant-input-affix-wrapper) {
+  height: 100%;
+  min-height: 80px;
+  padding-block-end: 20px;
+}
+.numbers textarea.textarea {
+  height: 100%;
   resize: none;
+  scrollbar-width: thin;
+}
+.numbers .count {
+  position: absolute;
+  inset-inline-end: 10px;
+  inset-block-end: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--app-text-secondary);
+  pointer-events: none;
+}
+.numbers :global(.ant-input-out-of-range) .count {
+  color: var(--ant-color-error);
 }
 .buttons,
 .actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+.buttons {
+  justify-content: flex-end;
+  grid-column: -2;
+}
+.filters[data-expanded='true'] .buttons {
+  grid-row: 2;
 }
 .buttons button {
   padding-inline: 8px;
   height: 28px;
   gap: 4px;
 }
-.buttons .more,
-.buttons .resetIcon,
-.actions .shortCreate {
+.buttons .more {
+  padding-inline: 0;
+  gap: 4px;
+}
+.more :global(.anticon) {
+  font-size: 11px;
+}
+.divider {
+  height: 18px;
+  border-inline-start: 1px solid var(--app-divider);
+}
+.buttons .resetIcon {
   display: none;
 }
 .issue {
-  grid-column: 1/-1;
+  grid-column: 1 / -1;
   color: var(--app-warning);
 }
 .actions {
-  grid-area: actions;
   gap: 2px;
-}
-.actions button {
-  padding-inline: 8px;
-  gap: 4px;
-}
-.actions [data-action='create'] {
-  padding-inline: 10px;
   margin-inline-start: 4px;
 }
-.total {
+.download.download {
+  margin-block: -3px;
   color: var(--app-text-secondary);
-  font-size: 12px;
-  line-height: 16px;
-  padding-inline-end: 8px;
-  margin-inline-end: 4px;
-  border-inline-end: 1px solid var(--app-divider);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-@container (max-width: 1110px) {
-  .actions button {
-    padding-inline: 8px;
-  }
-  .filters {
-    column-gap: 6px;
-    grid-template-columns:
-      minmax(184px, 1.7fr) repeat(4, minmax(100px, 1fr)) minmax(246px, 1.8fr)
-      auto;
-  }
-  .buttons button {
-    padding-inline: 8px;
-  }
 }
 @container (max-width: 1000px) {
-  .actions .toolCaption {
-    display: none;
-  }
-  .filters {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-    gap: 8px;
-  }
-  .numbers {
-    grid-column: 1/4;
-  }
-  .filters .dates {
-    grid-area: 1 / 4 / 2 / 6;
-  }
-  .actions .fullCreate {
-    display: none;
-  }
-  .actions .shortCreate {
-    display: inline;
+  .buttons {
+    gap: 6px;
   }
 }
-@container (max-width: 830px) {
-  .controls {
-    grid-template-areas: 'primary' 'secondary' 'filters' 'actions';
-    grid-template-columns: minmax(0, 1fr);
+@container (max-width: 840px) {
+  .filters[data-expanded='true'] {
+    --action-width: 226px;
   }
-  .actions {
-    margin-block-start: 8px;
-    gap: 4px;
-  }
-  .actions .toolCaption,
-  .actions .fullCreate {
-    display: inline;
-  }
-  .actions .shortCreate {
-    display: none;
-  }
-  .total {
-    border: 0;
-    padding: 0;
-    margin-inline-end: auto;
-  }
-}
-@container (max-width: 650px) {
   .buttons .caption {
     display: none;
   }
   .buttons .resetIcon {
     display: inline-flex;
   }
-  .buttons button {
-    width: 36px;
-    padding-inline: 0;
+  .buttons button:not(.more) {
+    padding-inline: 7px;
+  }
+}
+@container (max-width: 680px) {
+  .buttons .createCaption {
+    display: none;
   }
   .filters {
-    column-gap: 5px;
+    gap: 6px;
   }
-  .numbers {
-    grid-column: 1/3;
+  .filters[data-expanded='true'] {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr) repeat(2, minmax(0, 1fr)) 184px;
   }
-  .filters .dates {
-    grid-column: 3/6;
+  .filters .dates,
+  .filters :global(.ant-select) {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .filters :global(.ant-select-content) {
+    margin-inline-end: 2px;
+  }
+  .dates :global(.ant-picker-range-separator) {
+    padding-inline: 2px;
+  }
+  .dates :global(.ant-picker-input) input {
+    font-size: 12px;
+  }
+  .numbers textarea.textarea {
+    padding-inline: 5px 18px;
+    font-size: 13px;
+  }
+  .numbers textarea.textarea:placeholder-shown {
+    padding-inline-end: 5px;
   }
 }
 @media (max-width: 767px) {
   .filters {
-    grid-template-columns: minmax(0, 1fr) auto;
     margin-block-start: 8px;
-    gap: 6px;
+  }
+  .filters[data-expanded='true'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters :global(.ant-select) {
+    padding-inline: 10px;
+    font-size: 14px;
   }
   .numbers {
-    grid-column: 1;
+    grid-row: auto;
   }
-  .buttons {
-    grid-area: 1/2;
-    gap: 4px;
+  .filters[data-expanded='true'] .buttons,
+  .filters .dates {
+    grid-column: 1 / -1;
+    grid-row: auto;
   }
-  .buttons .caption {
-    display: none;
-  }
-  .buttons .resetIcon {
-    display: inline-flex;
+  .filters[data-expanded='true'] .buttons .createCaption {
+    display: inline;
   }
   .buttons button {
-    height: 42px;
-    padding-inline: 0;
-    width: 38px;
+    height: 40px;
   }
-  .buttons .more {
-    display: inline-flex;
-    width: auto;
+  .buttons button:not(.more) {
     min-width: 38px;
-    padding-inline: 7px;
   }
-  .extra {
-    display: none;
-  }
-  .extra[data-expanded='true'],
   .filters .dates {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-column: 1/-1;
-    grid-row: auto;
     gap: 6px;
-  }
-  .actions {
-    margin-block-start: 6px;
-  }
-  .actions button {
-    min-height: 36px;
-  }
-}
-@container (max-width: 520px) {
-  .actions .toolCaption {
-    display: none;
-  }
-  .actions button {
-    padding-inline: 7px;
-  }
-  .actions [data-action='create'] {
-    margin-inline-start: 2px;
-    padding-inline: 10px;
+    padding: 0;
   }
   .filters .dates :global(.ant-picker) {
     padding-inline: 7px;
     min-width: 0;
   }
+  .filters .dates :global(.ant-picker-input) input {
+    font-size: 14px;
+  }
+  .actions button {
+    min-width: 36px;
+    min-height: 36px;
+  }
 }
 @container (max-width: 385px) {
-  .actions .fullCreate {
-    display: none;
-  }
-  .actions .shortCreate {
-    display: inline;
-  }
-  .filters .numbers {
+  .filters > :global(.ant-input-affix-wrapper) {
+    padding-inline: 6px;
     font-size: 13px;
-    padding-inline: 8px;
+  }
+  .buttons .more {
+    font-size: 13px;
+  }
+  .buttons {
+    gap: 4px;
+  }
+}
+@container (max-width: 330px) {
+  .filters[data-expanded='false'] .toggleCaption {
+    display: none;
   }
 }

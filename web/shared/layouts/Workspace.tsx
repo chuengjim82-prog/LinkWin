@@ -3,16 +3,14 @@ import { Button, ConfigProvider, Drawer, Layout, Menu, Spin } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import useLanguage from '../i18n/useLanguage'
 import MenuTools from '../components/MenuTools'
-import HeaderBar from './HeaderBar'
+import HeaderBar, { type AccountProps } from './HeaderBar'
 import type useSidebar from './useSidebar'
 import { WorkspaceMenu, type MenuStatus } from './useSidebar'
 import styles from './BasicLayout.module.css'
 
-interface WorkspaceProps {
+interface WorkspaceProps extends AccountProps {
   appTitle: string
   brand: ReactNode
-  name: string
-  onLogout: () => void
   sidebar: ReturnType<typeof useSidebar>
   menuStatus: MenuStatus
   onRetryMenus: () => void
@@ -26,6 +24,7 @@ export default function Workspace({
   appTitle,
   brand,
   name,
+  onChangePassword,
   onLogout,
   sidebar,
   menuStatus,
@@ -58,7 +57,13 @@ export default function Workspace({
   // 折叠浮层和内联菜单分别挂载，避免退出动画抢走键盘焦点。
   const navigation = empty || (
     <ConfigProvider theme={menuTheme}>
-      <Menu key={sidebar.menuKey} ref={menuRef} className={styles.menu ?? ''} {...menuProps} />
+      <Menu
+        key={sidebar.menuKey}
+        ref={menuRef}
+        className={styles.menu ?? ''}
+        data-density={toolsProps.density}
+        {...menuProps}
+      />
     </ConfigProvider>
   )
 
@@ -81,6 +86,7 @@ export default function Workspace({
           {...headerProps}
           brand={brand}
           name={name}
+          onChangePassword={onChangePassword}
           onLogout={onLogout}
           trail={trail}
           menuTools={!mobile && <MenuTools {...toolsProps} presentation="header" />}

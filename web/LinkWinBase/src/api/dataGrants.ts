@@ -27,6 +27,7 @@ export interface RuleBatch extends Omit<Rule, 'id' | 'dataInfoId'> {
   resources: { dataInfoId: number; expectedRuleId: number }[]
 }
 export interface Grants {
+  readOnlyReason?: string | null
   users: Option[]
   companies: Option[]
   departments: Option[]

@@ -16,7 +16,7 @@ public class User : AuditEntity<int>
 
     public string PwdSalt { get; set; } = "";
 
-    public string Avatar { get; set; } = "";
+    public int AvatarId { get; set; }
 
     public string Phone { get; set; } = "";
 

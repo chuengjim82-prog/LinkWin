@@ -58,8 +58,7 @@ public partial class UsersController
                 active.AppsCode == "BZSS" && (f.Code is "customer.view" or "supplier.view")))
             {
                 bool company = feature.Code == "company.view";
-                var route = "/api/base/" + feature.Code.Split('.')[0];
-                var allowed = admin || permissions.Allows("GET", route);
+                var allowed = admin || permissions.AllowsList(feature.Code);
                 int[]? ids = null;
                 if (!admin && feature.Resource != 0)
                     ids = company ? await CompanyPermissions.Load(config, selected, id, ct)

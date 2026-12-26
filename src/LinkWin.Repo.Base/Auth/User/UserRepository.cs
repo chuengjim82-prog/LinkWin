@@ -42,6 +42,11 @@ public partial class UserRepository : RepositoryBase<User, int>, IUserRepository
         var user = await Fsql.Select<User>().WithTransaction(tx)
             .Where(u => u.Id == id && !u.IsDeleted).ForUpdate().FirstAsync();
         if (user == null) return 0;
+        if (!await Fsql.Select<User>().WithTransaction(tx)
+            .AnyAsync(u => u.Id == Current.UserId && u.IsActived && !u.IsDeleted && u.IsAdmin)
+            && (id == Current.UserId || user.IsAdmin || await Fsql.Select<AppsUser>().WithTransaction(tx)
+                .AnyAsync(a => a.UserId == id && !a.IsDeleted && a.IsAdmin)))
+            throw new BusinessException("无权删除本人或管理员", ApiCodes.Forbidden);
         if (string.Equals(user.UserName.Trim(), "admin", StringComparison.OrdinalIgnoreCase))
             throw new BusinessException("不允许删除 admin 用户", ApiCodes.Forbidden);
 

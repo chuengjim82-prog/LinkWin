@@ -71,11 +71,19 @@ interface Values {
 const required = [{ required: true, message: '请选择' }]
 const errorText = (error: unknown) => (error instanceof Error ? error.message : '操作失败')
 
-export default function GrantDrawer({ role, onClose }: { role: DataRoleDto; onClose: () => void }) {
+export default function GrantDrawer({
+  role,
+  initialTab,
+  onClose
+}: {
+  role: DataRoleDto
+  initialTab: 'rules' | 'members'
+  onClose: () => void
+}) {
   const [data, setData] = useState<Grants>()
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
-  const [members, setMembers] = useState(true)
+  const [members, setMembers] = useState(initialTab === 'members')
   const [editing, setEditing] = useState<Row>()
   const [busy, setBusy] = useState(false)
   const [review, setReview] = useState<RuleBatch>()
@@ -104,7 +112,7 @@ export default function GrantDrawer({ role, onClose }: { role: DataRoleDto; onCl
     setReload((x) => x + 1)
   }
   async function applyBatch() {
-    if (!review || busy) return
+    if (!review || busy || data?.readOnlyReason) return
     setBusy(true)
     try {
       const count = await saveRules(role.id, review)
@@ -118,6 +126,7 @@ export default function GrantDrawer({ role, onClose }: { role: DataRoleDto; onCl
     }
   }
   async function commit(row: Row, remove = false) {
+    if (busy || data?.readOnlyReason) return
     setBusy(true)
     try {
       if (remove) await removeGrant(role.id, row)
@@ -184,13 +193,14 @@ export default function GrantDrawer({ role, onClose }: { role: DataRoleDto; onCl
   return (
     <Drawer
       open
-      width={760}
+      size={760}
       title={role.roleName + ' · 数据授权'}
       onClose={() => {
         if (!busy) onClose()
       }}
     >
       {!role.isActived && <Alert type="warning" message="角色已停用，授权暂不生效" />}
+      {data?.readOnlyReason && <Alert type="info" title={data.readOnlyReason} />}
       {error ? (
         <Alert type="error" message={error} action={<Button onClick={refresh}>重试</Button>} />
       ) : !data ? (
@@ -200,8 +210,8 @@ export default function GrantDrawer({ role, onClose }: { role: DataRoleDto; onCl
           <Tabs
             activeKey={members ? 'members' : 'rules'}
             items={[
-              { key: 'members', label: '角色成员 (' + data.members.length + ')', disabled: busy },
-              { key: 'rules', label: '数据范围 (' + data.rules.length + ')', disabled: busy }
+              { key: 'rules', label: '数据范围 (' + data.rules.length + ')', disabled: busy },
+              { key: 'members', label: '角色成员 (' + data.members.length + ')', disabled: busy }
             ]}
             onChange={(key) => {
               setMembers(key === 'members')
@@ -216,7 +226,7 @@ export default function GrantDrawer({ role, onClose }: { role: DataRoleDto; onCl
             />
           )}
           <Button
-            disabled={busy}
+            disabled={busy || !!data.readOnlyReason}
             type="primary"
             onClick={() =>
               open(
@@ -360,16 +370,17 @@ export default function GrantDrawer({ role, onClose }: { role: DataRoleDto; onCl
                 </div>
               )}
               <Space>
-                <Button disabled={busy} onClick={() => open(row)}>
+                <Button disabled={busy || !!data.readOnlyReason} onClick={() => open(row)}>
                   编辑
                 </Button>
                 <Popconfirm
+                  disabled={busy || !!data.readOnlyReason}
                   title="确定移除此授权？"
                   onConfirm={() => {
                     void commit(row, true)
                   }}
                 >
-                  <Button danger disabled={busy}>
+                  <Button danger disabled={busy || !!data.readOnlyReason}>
                     移除
                   </Button>
                 </Popconfirm>

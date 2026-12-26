@@ -2,7 +2,7 @@ using System.Data.Common;
 using FreeSql;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Base.Auth;
-using LinkWin.Ent.Base.Base;
+using LinkWin.Ent.Base.Basc;
 using LinkWin.Entity;
 using LinkWin.Repository;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +27,11 @@ public sealed class OrganizationRepository([FromKeyedServices(DbKeys.Base)] IFre
     {
         var account = await db.Select<User>().WithTransaction(tx).Where(u=>u.Id==id && !u.IsDeleted).ForUpdate().FirstAsync()
             ?? throw new BusinessException("员工账号不存在");
+        if (!await db.Select<User>().WithTransaction(tx)
+            .AnyAsync(u => u.Id == user.UserId && u.IsAdmin && u.IsActived && !u.IsDeleted)
+            && (id == user.UserId || account.IsAdmin || await db.Select<AppsUser>().WithTransaction(tx)
+                .AnyAsync(a => a.UserId == id && !a.IsDeleted && a.IsAdmin)))
+            throw new BusinessException("无权停用本人或管理员", ApiCodes.Forbidden);
         if (account.IsAdmin && account.IsActived) await AccountAccess.ProtectAdmin(db,tx,id);
         await AccountAccess.Revoke(db,tx,id);
         return account;
@@ -41,11 +46,11 @@ public sealed class OrganizationRepository([FromKeyedServices(DbKeys.Base)] IFre
         var assignments = await db.Select<DeptEmpl>().WithTransaction(tx).Where(x => !x.IsDeleted)
             .OrderBy(x => x.SortIndex).OrderBy(x => x.Id).ToListAsync(ct);
         var companies = await db.Select<Company>().WithTransaction(tx).Where(x => !x.IsDeleted)
-            .ToListAsync(x => new { x.Id, x.CnName, x.EnName }, ct);
+            .ToListAsync(x => new { x.Id, x.NameLc, x.NameEn }, ct);
         var accounts = await db.Select<User>().WithTransaction(tx).Where(x => !x.IsDeleted)
             .ToListAsync(x => new { x.Id, x.UserName, x.NickName }, ct);
         return new(departments, employees, assignments,
-            companies.Select(x => new OrgOption(x.Id, string.IsNullOrWhiteSpace(x.CnName) ? x.EnName : x.CnName)).ToList(),
+            companies.Select(x => new OrgOption(x.Id, string.IsNullOrWhiteSpace(x.NameLc) ? x.NameEn : x.NameLc)).ToList(),
             accounts.Select(x => new OrgOption(x.Id, $"{x.UserName} · {x.NickName}")).ToList());
     }
 

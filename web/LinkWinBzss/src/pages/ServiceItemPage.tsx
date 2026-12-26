@@ -287,7 +287,8 @@ function ServicePanel<T extends ServiceRow>({
     )
   }
   const widths: Record<string, number> = {
-    attnName: 220,
+    names: 220,
+    attnType: 180,
     feeItemId: 240,
     sortIndex: 76,
     remark: 180
@@ -307,6 +308,9 @@ function ServicePanel<T extends ServiceRow>({
             ?.options?.find((option) => option.value === value)?.label ??
           (typeof value === 'number' ? String(value) : '—')
         )
+      if (dataIndex === 'names') return <bdi dir="auto">{name(row)}</bdi>
+      if (dataIndex === 'attnType')
+        return <bdi dir="ltr">{typeof value === 'string' ? value : '—'}</bdi>
       if (dataIndex === 'feeItemId') return name(row)
       if (dataIndex === 'isNecessary')
         return (
@@ -315,7 +319,7 @@ function ServicePanel<T extends ServiceRow>({
           </Tag>
         )
       if (typeof value === 'boolean') return value ? ui('Form.Yes') : ui('Form.No')
-      return String(value ?? '—')
+      return typeof value === 'string' || typeof value === 'number' ? String(value) : '—'
     }
   }))
   return (
@@ -346,7 +350,8 @@ function ServicePanel<T extends ServiceRow>({
             {typeof row.remark === 'string' && row.remark && <p>{row.remark}</p>}
             <footer>
               <small>
-                {text(`${area}.sortIndex`)} {String(row.sortIndex ?? '—')}
+                {text(`${area}.sortIndex`)}{' '}
+                {typeof row.sortIndex === 'number' ? row.sortIndex : '—'}
               </small>
               {buttons}
             </footer>

@@ -19,6 +19,12 @@ public partial class UserService : IUserService
         _languages = languages;
     }
 
+    public Task SetMyAvatarAsync(int avatarId, CancellationToken ct)
+    {
+        if (avatarId <= 0) throw new BusinessException("请选择有效的头像文件");
+        return _repo.SetMyAvatarAsync(avatarId, ct);
+    }
+
     public async Task<UserDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var e = await _repo.GetAsync(id, ct);

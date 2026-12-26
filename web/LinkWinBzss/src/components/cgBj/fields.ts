@@ -15,7 +15,7 @@ export type Choice = {
 
 // 主键、明细所属单据和审核状态均不参与行内编辑。
 type EditableKey =
-  | keyof ItemValues
+  | Exclude<keyof ItemValues, 'unit' | 'feeItemId'>
   | Exclude<keyof PurchaseTemplate | keyof PurchaseQuote, 'id' | 'statusi' | 'statuss'>
 export type Field<T extends Row> = {
   key: keyof T & EditableKey
@@ -38,7 +38,6 @@ export type Field<T extends Row> = {
       retry?: () => void
       pick?: (row: T, value: number) => T
       requiredProduct?: Field<T>
-      requiredUnit?: Field<T>
     }
 )
 

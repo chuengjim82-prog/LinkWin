@@ -15,10 +15,23 @@ public partial class AppsInfosController : ControllerBase
     public AppsInfosController(IAppsInfoService svc) => _svc = svc;
 
     [HttpGet]
-    public Task<PagedResult<AppsInfoDto>> Page([FromQuery] AppsInfoQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
+    public async Task<PagedResult<AppsInfoDto>> Page([FromQuery] AppsInfoQueryDto q)
+    {
+        var page = await _svc.PageAsync(q, HttpContext.RequestAborted);
+        if (!IsSuperAdmin) foreach (var item in page.Items) item.AppSecret = "";
+        return page;
+    }
 
     [HttpGet("{id:int}")]
-    public Task<AppsInfoDto?> Get(int id) => _svc.GetAsync(id, HttpContext.RequestAborted);
+    public async Task<AppsInfoDto?> Get(int id)
+    {
+        var item = await _svc.GetAsync(id, HttpContext.RequestAborted);
+        if (item != null && !IsSuperAdmin) item.AppSecret = "";
+        return item;
+    }
+
+    private bool IsSuperAdmin => HttpContext.Items["grants"] is List<Infrastructure.AppGrant> grants &&
+        grants.Any(g => g.AppsCode == "BASE" && g.IsAdmin);
 
     [HttpPost]
     public Task<int> Create([FromBody] AppsInfoCreateDto dto) => _svc.CreateAsync(dto);

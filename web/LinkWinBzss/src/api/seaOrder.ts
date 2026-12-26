@@ -3,7 +3,7 @@ import { isSeaRow } from '@/types/seaOrder'
 import type { Detail, Options, SeaSearch, SeaSearchResult, StatusDef } from '@/types/seaOrder'
 import type { OrderStatus } from '@/types/orderStatus'
 import { loadAll } from './loadAll'
-import { statusPath } from './orderStatus'
+import { statusPath } from './serv5Status'
 
 export const root = '/bzss/api/sea-orders'
 

@@ -29,7 +29,7 @@ async function fetchPages<T>(
 export function loadAll<T>(path: string, extra?: Record<string, string>, signal?: AbortSignal) {
   // 单据明细必须实时读取，不进入字典缓存。
   if (extra) return fetchPages<T>(path, extra, signal)
-  const minutes = path.endsWith('/currency') ? 30 : path.endsWith('/bj-tpl-infos') ? 2 : 10
+  const minutes = path.endsWith('/basc/currencies') ? 30 : path.endsWith('/bj-tpl-infos') ? 2 : 10
   return optionsCache.get(path, minutes, (sharedSignal) =>
     fetchPages<T>(path, undefined, sharedSignal)
   )

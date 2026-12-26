@@ -1,14 +1,14 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Button, Tooltip } from 'antd'
 import { EditOutlined, EyeOutlined } from '@ant-design/icons'
 import DataList from '@shared/components/DataList'
-import type { Options, SeaSearch } from '@/types/seaOrder'
+import type { Options, SeaFilters as Filters, SeaSearch } from '@/types/seaOrder'
 import { canEditOrder } from './model'
 import { useSeaColumns, type SeaRow } from './listColumns'
 import { useSeaTable } from './DesktopTable'
 import MobileCards from './MobileCards'
 import SeaFilters from './SeaFilters'
-import SeaToolbar from './SeaToolbar'
+import useSeaToolbar from './SeaToolbar'
 import useSeaList from './useSeaList'
 import useSeaText from './useSeaText'
 import styles from './SeaList.module.css'
@@ -38,7 +38,17 @@ export default function SeaOrderList({
     useSeaList(revision, options)
   const columns = useSeaColumns(query.scope)
   const byBox = query.scope === 'container'
-  const actionWidth = byBox && base !== 'zh' ? 132 : 102
+  const actionWidth = base === 'zh' ? 112 : 144
+  const [draft, setDraft] = useState<Filters>({})
+  const pending =
+    (draft.numbers?.trim() || undefined) !== query.numbers ||
+    (draft.containerNumbers?.trim() || undefined) !== query.containerNumbers
+  const tools = useSeaToolbar({
+    options,
+    query,
+    disabled: pending || !optionsReady || !data?.total || syncing || !!error,
+    columns
+  })
   const table = useSeaTable(columns.display, options, onDetail, viewport, actionWidth)
   function changeQuery(next: SeaSearch) {
     onQueryChange()
@@ -85,6 +95,7 @@ export default function SeaOrderList({
     <DataList<SeaRow>
       resourceKey={byBox ? 'sea-containers' : 'sea-orders'}
       columnSettings={false}
+      actionHeaderExtra={<span className={styles.headerTools}>{tools}</span>}
       stickyHeader
       tableViewportRef={viewport}
       focusReturnRef={queryRef}
@@ -96,16 +107,10 @@ export default function SeaOrderList({
           queryRef={queryRef}
           counts={counts}
           onSearch={changeQuery}
-          actions={(pending) => (
-            <SeaToolbar
-              options={options}
-              query={query}
-              total={data?.total}
-              disabled={pending || !optionsReady || !data?.total || syncing || !!error}
-              columns={columns}
-              onCreate={onCreate}
-            />
-          )}
+          onCreate={onCreate}
+          draft={draft}
+          onDraftChange={setDraft}
+          mobileActions={tools}
         />
       }
       dataSource={data?.items ?? []}

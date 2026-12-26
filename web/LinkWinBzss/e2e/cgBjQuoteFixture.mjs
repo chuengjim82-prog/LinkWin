@@ -76,7 +76,7 @@ export async function mockQuotes(page, count = 3) {
         keyword ? suppliers.filter((s) => s.nameCn.includes(keyword)) : suppliers.slice(0, 2)
       )
     }
-    if (target.endsWith('/currency'))
+    if (target.endsWith('/basc/currencies'))
       return list([
         { code: 'CNY', displayName: '人民币' },
         { code: 'USD', displayName: '美元' }

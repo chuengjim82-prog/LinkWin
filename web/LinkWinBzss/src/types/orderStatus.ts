@@ -1,6 +1,7 @@
 export interface StatusInput {
   servKindId: number | null
   servTypeId: number | null
+  servItemId: number
   parentId: number
   nxStatusiY: number
   nxStatusiN: number
@@ -36,4 +37,5 @@ export interface StatusOptions {
   statuses: OrderStatus[]
   kinds: StatusScope[]
   types: (StatusScope & { servKindId: number })[]
+  items: (StatusScope & { servKindId: number })[]
 }

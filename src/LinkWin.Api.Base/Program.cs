@@ -23,7 +23,7 @@ builder.Services.AddLanguages<LinkWin.Service.Localization.LangTextService>(conf
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddLinkWinLogs(config, DbKeys.Base);
 builder.Services.AddScoped<SsoSessions>();
-builder.Services.AddScoped<LinkWin.Repo.Base.Base.CompanyScope>();
+builder.Services.AddScoped<LinkWin.Repo.Base.Basc.CompanyScope>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
 
@@ -40,16 +40,17 @@ builder.Services.AddLinkWinLoginRateLimiter();
 builder.Services.AddLinkWinAuthentication(config, SsoGuard.Validate);
 builder.Services.AddAuthorization(options =>
 {
-    foreach (var policyName in new[] { "LanguageAdmin", "OptionAdmin", "ParameterAdmin", "OrganizationAdmin", "AccountAdmin" })
+    foreach (var policyName in new[] { "LanguageAdmin", "OptionAdmin", "ParameterAdmin", "OrganizationAdmin", "AccountAdmin", "LogsAdmin" })
         options.AddPolicy(policyName, policy => policy.RequireAuthenticatedUser().RequireClaim("app", "BASE")
-        .RequireAssertion(ctx => ctx.Resource is HttpContext http && http.Items["grants"] is List<AppGrant> grants
-            && grants.Any(x => x.AppsCode == "BASE" && x.IsAdmin)));
-    options.AddPolicy("LogsAdmin", policy =>
-        policy.RequireAuthenticatedUser().RequireClaim("app", "BASE").RequireAssertion(ctx =>
-            ctx.Resource is HttpContext http && http.Items["grants"] is List<AppGrant> grants && grants.Any(x => x.IsAdmin)));
+        .RequireAssertion(ctx => ctx.Resource is HttpContext http && FunctionGuard.CanManage(http)));
 });
 
 builder.Services.AddLinkWinCors(config);
+builder.Services.AddHttpClient("permission-catalog", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(4);
+    client.MaxResponseContentBufferSize = 8 * 1024 * 1024;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
 builder.Services.AddLinkWinSwagger("LinkWin.Api.Base");
 builder.Services.AddLinkWinHealthChecks(config, DbKeys.Base);
 
@@ -62,8 +63,8 @@ app.UseLinkWinSwagger();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.Use(SsoGuard.Authorize);
-app.UseAuthorization();
 app.Use(FunctionGuard.Check);
+app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 

@@ -87,6 +87,7 @@ public class LoginController : ControllerBase
         var name = await _languages.GetDisplayTextAsync(grant.NameLtId, HttpContext.RequestAborted) ?? grant.AppsCode;
         HttpContext.Items["log.appName"] = name;
         var result = _svc.Issue(user, session, grant.AppsCode, grant.Id, name);
+        result.AvatarId = grant.AvatarId;
         result.LanguagePreference = grant.Preference;
         result.Language = option.Language;
         result.LangCode = option.LangCode;
@@ -109,14 +110,20 @@ public class LoginController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         Response.Headers["X-Language-Version"] = cache.Version;
+        var profile = ((List<AppGrant>)HttpContext.Items["grants"]!)[0];
         return new { userId = User.FindFirst("sub")!.Value, nickName = User.Identity!.Name,
             appsCode = User.FindFirst("app")!.Value, language.Language, language.LangCode,
-            languagePreference = ((List<AppGrant>)HttpContext.Items["grants"]!)[0].Preference, languageVersion = cache.Version,
+            profile.AvatarId,
+            languagePreference = profile.Preference, languageVersion = cache.Version,
             language.LangName, language.IsFromRtl };
     }
 
     [HttpGet("languages"), Authorize]
     public Task<IReadOnlyList<LanguageOption>> Languages(CancellationToken ct) => _languages.GetLanguagesAsync(ct);
+
+    [HttpPut("avatar"), Authorize]
+    public Task SetAvatar([FromBody] AvatarChangeDto input, [FromServices] IUserService users, CancellationToken ct)
+        => users.SetMyAvatarAsync(input.AvatarId, ct);
 
     [HttpPut("language"), Authorize]
     public async Task<LanguageOption> SetLanguage([FromBody] LanguagePreference input,

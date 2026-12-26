@@ -3,13 +3,23 @@ import { Alert, Button, Drawer, Modal, Space, Spin, Tabs, message } from 'antd'
 import type { CrudRoleDto } from '@/types/auth'
 import { loadGrants, saveGrants, type RoleGrants, type Member } from '@/api/crudGrants'
 import { useApp } from '@/store/AppContext'
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import Members from './Members'
 import FeatureTree from './FeatureTree'
 import { changes } from './grants'
 import styles from './index.module.css'
 
-export default function GrantDrawer({ role, onClose }: { role: CrudRoleDto; onClose: () => void }) {
+export default function GrantDrawer({
+  role,
+  initialTab,
+  onClose
+}: {
+  role: CrudRoleDto
+  initialTab: 'features' | 'members'
+  onClose: () => void
+}) {
   const { isCurrentSession, refreshMenus } = useApp()
+  const can = useFunctionAccess()
   const [data, setData] = useState<RoleGrants>()
   const [checked, setChecked] = useState(new Set<number>())
   const [members, setMembers] = useState<Member[]>([])
@@ -53,7 +63,16 @@ export default function GrantDrawer({ role, onClose }: { role: CrudRoleDto; onCl
     })
   }
   async function save() {
-    if (!delta || !dirty || busy || invalid || !isCurrentSession()) return
+    if (
+      data?.readOnlyReason ||
+      !can('grant') ||
+      !delta ||
+      !dirty ||
+      busy ||
+      invalid ||
+      !isCurrentSession()
+    )
+      return
     setBusy(true)
     try {
       const count = await saveGrants(role.id, delta)
@@ -84,7 +103,11 @@ export default function GrantDrawer({ role, onClose }: { role: CrudRoleDto; onCl
         <Button disabled={busy} onClick={() => discard(onClose)}>
           取消
         </Button>
-        <Button type="primary" disabled={!dirty || invalid || busy} onClick={() => setReview(true)}>
+        <Button
+          type="primary"
+          disabled={!!data?.readOnlyReason || !can('grant') || !dirty || invalid || busy}
+          onClick={() => setReview(true)}
+        >
           核对并保存
         </Button>
       </Space>
@@ -93,7 +116,8 @@ export default function GrantDrawer({ role, onClose }: { role: CrudRoleDto; onCl
   return (
     <Drawer
       open
-      width={760}
+      size={760}
+      classNames={{ body: styles.drawerBody ?? '' }}
       title={'角色授权 · ' + role.roleName}
       onClose={() => discard(onClose)}
       footer={footer}
@@ -113,6 +137,7 @@ export default function GrantDrawer({ role, onClose }: { role: CrudRoleDto; onCl
       }
     >
       {holder}
+      {data?.readOnlyReason && <Alert type="info" title={data.readOnlyReason} />}
       {error && <Alert type="error" message={error} />}
       {!data && !error && <Spin />}
       {data && (
@@ -122,16 +147,27 @@ export default function GrantDrawer({ role, onClose }: { role: CrudRoleDto; onCl
           )}
           {invalid && <Alert type="error" message="成员结束日期不能早于开始日期" />}
           <Tabs
+            className={styles.grantTabs ?? ''}
+            defaultActiveKey={initialTab}
             items={[
               {
                 key: 'features',
-                label: '菜单与操作 (' + checked.size + ')',
+                label: `功能权限（${checked.size}/${data.features.length}）`,
                 children: <FeatureTree data={data} checked={checked} onChange={setChecked} />
               },
               {
                 key: 'members',
                 label: '角色成员 (' + members.length + ')',
-                children: <Members data={data} members={members} onChange={setMembers} />
+                children: (
+                  <Members
+                    data={data}
+                    members={members}
+                    onChange={setMembers}
+                    readOnly={
+                      !!data.readOnlyReason || role.roleCode?.toLowerCase() === 'system.admin'
+                    }
+                  />
+                )
               }
             ]}
           />

@@ -8,9 +8,10 @@ export default function CompanyPage() {
   return (
     <FlatResourceList
       resource={resource}
+      inlineLabels
       columns={desktopColumns}
       cardClassName={styles.card}
-      cardLabel={(row) => row.cnName}
+      cardLabel={(row) => row.nameLc}
       cardContent={(row, actions, columns) => (
         <MobileCards row={row} actions={actions} columns={columns} />
       )}

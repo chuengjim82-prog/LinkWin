@@ -67,7 +67,7 @@ export function languageSwitchTest(test, expect, path) {
           languages: [],
           areas: []
         }
-      if (url.endsWith('/currency')) data = { items: [], total: 0 }
+      if (url.endsWith('/basc/currencies')) data = { items: [], total: 0 }
       await route.fulfill({ json: { code: 0, data } })
     })
     await page.goto(path)
@@ -145,11 +145,11 @@ export function languageSwitchTest(test, expect, path) {
           'Common.Table': { Range: 'Rows {start} to {end} / {count}', Total: 'Records {count}' },
           'Common.Message': { Saved: 'Changes saved' }
         }
-      if (url.endsWith('/currency')) data = { items: [row], total: 1 }
+      if (url.endsWith('/basc/currencies')) data = { items: [row], total: 1 }
       if (request.method() === 'PUT') data = null
       await route.fulfill({ json: { code: 0, data } })
     })
-    await page.goto(base ? '/#/base/currency' : '/currencies')
+    await page.goto(base ? '/#/basc/currencies' : '/currencies')
     const button = (name) => page.getByRole('button', { name })
     await expect(button('Find')).toBeVisible({ timeout: 30000 })
     await expect(page.getByLabel('Keyword')).toBeVisible()
@@ -200,13 +200,13 @@ export function languageSwitchTest(test, expect, path) {
           if (url.endsWith('/auth/language-resources'))
             data = {
               'Page.Country': { code2: 'Alpha-2' },
-              'Page.City': { nameLc: 'الاسم المحلي للمدينة' }
+              'Page.City': { remark: 'ملاحظات المدينة' }
             }
-          if (/\/(country|city)$/.test(url)) data = { items: [], total: 0 }
+          if (/\/(countries|cities)$/.test(url)) data = { items: [], total: 0 }
           await route.fulfill({ json: { code: 0, data } })
         })
         await page.goto(
-          base ? '/#/base/' + (city ? 'city' : 'country') : city ? '/cities' : '/countries'
+          base ? (city ? '/#/basc/cities' : '/#/basc/countries') : city ? '/cities' : '/countries'
         )
         const section = page.getByRole('region', {
           name: city ? 'إدارة المدن' : 'Manage countries'
@@ -220,7 +220,7 @@ export function languageSwitchTest(test, expect, path) {
         ).toBeVisible()
         await expect(
           dialog.getByRole('textbox', {
-            name: city ? 'الاسم المحلي للمدينة' : 'Alpha-2',
+            name: city ? 'ملاحظات المدينة' : 'Alpha-2',
             exact: true
           })
         ).toBeVisible()

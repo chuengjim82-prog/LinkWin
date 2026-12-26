@@ -77,6 +77,17 @@
   padding: 0;
   border: 0;
 }
+.authorizeLink {
+  --action-color: var(--app-grant);
+  --action-hover-color: var(--app-grant-hover);
+  --action-hover-bg: var(--app-grant-bg);
+}
+.roleAddChild {
+  --action-color: var(--app-add-child);
+  --action-hover-color: var(--app-add-child-hover);
+  --action-hover-bg: var(--app-add-child-bg);
+}
+
 .treeName {
   display: inline-flex;
   flex-direction: column;

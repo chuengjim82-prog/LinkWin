@@ -31,13 +31,9 @@ BEGIN TRY
     (@base,'auth.users',N'用户列表',N'Users',N'المستخدمون'),
     (@base,'auth.apps-infos',N'应用管理',N'Applications',N'التطبيقات'),
     (@base,'auth.apps-users',N'应用用户',N'Application Users',N'مستخدمو التطبيقات'),
-    (@base,'auth.base-roles',N'基础角色',N'Base Roles',N'الأدوار الأساسية'),
     (@base,'auth.crud-infos',N'功能列表',N'Functions',N'الوظائف'),
-    (@base,'auth.crud-items',N'功能接口',N'Function APIs',N'واجهات الوظائف'),
     (@base,'auth.apps-menus',N'菜单管理',N'Menus',N'إدارة القوائم'),
     (@base,'auth.crud-roles',N'功能角色',N'Function Roles',N'أدوار الوظائف'),
-    (@base,'auth.crud-role-cruds',N'角色功能',N'Role Functions',N'وظائف الأدوار'),
-    (@base,'auth.crud-role-users',N'角色用户',N'Role Members',N'أعضاء الأدوار'),
     (@base,'bass.companies',N'公司主体',N'Legal Entities',N'الكيانات القانونية'),
     (@base,'file',N'文件服务',N'File Services',N'خدمات الملفات'),
     (@base,'file.buckets',N'存储桶',N'Storage Buckets',N'حاويات التخزين'),
@@ -88,13 +84,12 @@ BEGIN TRY
     (@bzss,'bzss.home',N'首页',N'Home',N'الرئيسية'),
     (@bzss,'bzss.orders',N'订单管理',N'Orders',N'إدارة الطلبات'),
     (@bzss,'bzss.sea-orders',N'海运订单',N'Sea Freight Orders',N'طلبات الشحن البحري'),
-    (@bzss,'bzss.order-statuses',N'订单状态',N'Order Statuses',N'حالات الطلبات'),
+    (@bzss,'bzss.serv5-statuses',N'业务状态定义',N'Business Status Definitions',N'تعريفات حالات الأعمال'),
     (0,'Welcome',N'欢迎，',N'Welcome, ',N'مرحبًا، '),
     (@base,'AppTitle',N'管理工作台',N'Admin Console',N'لوحة الإدارة'),
     (@base,'home.logs',N'日志概览',N'Log Overview',N'نظرة عامة على السجلات'),
     (@bzss,'AppTitle',N'业务系统',N'Operations',N'نظام العمليات'),
-    (@bzss,'bzss.sea-orders.new',N'新增海运订单',N'New Sea Freight Order',N'طلب شحن بحري جديد'),
-    (@bzss,'bzss.serv-statuses',N'产品服务状态',N'Service Statuses',N'حالات الخدمات');
+    (@bzss,'bzss.sea-orders.new',N'新增海运订单',N'New Sea Freight Order',N'طلب شحن بحري جديد');
 
     -- 完成迁移后菜单从 Auth.AppsMenu 读取。仅保留公用入口、应用标题及独立界面文案。
     IF COL_LENGTH('dbo.tb_Auth_AppsMenu','MenuName') IS NULL

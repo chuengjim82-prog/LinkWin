@@ -5,11 +5,12 @@ import type { Member, RoleGrants } from '@/api/crudGrants'
 import styles from './index.module.css'
 
 interface Props {
+  readOnly: boolean
   data: RoleGrants
   members: Member[]
   onChange: (members: Member[]) => void
 }
-export default function Members({ data, members, onChange }: Props) {
+export default function Members({ data, members, onChange, readOnly }: Props) {
   const [users, setUsers] = useState<number[]>([])
   const existing = new Set(members.map((m) => m.userId))
   const accounts = new Map(data.users.map((u) => [u.id, u]))
@@ -19,25 +20,31 @@ export default function Members({ data, members, onChange }: Props) {
   }
   return (
     <>
-      <div className={styles.hint}>
-        添加角色不会开通应用访问权限。起止日期包含当天，留空表示不限。
-      </div>
-      <div className={styles.picker}>
-        <Select
-          mode="multiple"
-          maxTagCount="responsive"
-          optionFilterProp="label"
-          placeholder="按账号或姓名选择成员"
-          value={users}
-          onChange={setUsers}
-          options={data.users
-            .filter((u) => u.enabled && !existing.has(u.id))
-            .map((u) => ({ value: u.id, label: u.label }))}
-        />
-        <Button onClick={add} disabled={!users.length}>
-          添加成员
-        </Button>
-      </div>
+      {!data.readOnlyReason && (
+        <div className={styles.hint}>
+          {readOnly
+            ? '成员及有效期由「应用授权」中的「应用管理员」自动同步。'
+            : '添加角色不会开通应用访问权限。起止日期包含当天，留空表示不限。'}
+        </div>
+      )}
+      {!readOnly && (
+        <div className={styles.picker}>
+          <Select
+            mode="multiple"
+            maxTagCount="responsive"
+            optionFilterProp="label"
+            placeholder="按账号或姓名选择成员"
+            value={users}
+            onChange={setUsers}
+            options={data.users
+              .filter((u) => u.enabled && !existing.has(u.id))
+              .map((u) => ({ value: u.id, label: u.label }))}
+          />
+          <Button onClick={add} disabled={!users.length}>
+            添加成员
+          </Button>
+        </div>
+      )}
       {!members.length && <Empty description="尚未添加成员" />}
       {members.map((m) => {
         const user = accounts.get(m.userId)
@@ -47,19 +54,21 @@ export default function Members({ data, members, onChange }: Props) {
           <div className={styles.member} key={m.userId}>
             <div className={styles.row}>
               <strong>{user?.label ?? '用户 #' + m.userId}</strong>
-              <Button
-                danger
-                type="link"
-                onClick={() => onChange(members.filter((x) => x.userId !== m.userId))}
-              >
-                移除
-              </Button>
+              {!readOnly && (
+                <Button
+                  danger
+                  type="link"
+                  onClick={() => onChange(members.filter((x) => x.userId !== m.userId))}
+                >
+                  移除
+                </Button>
+              )}
             </div>
             <Space wrap>
               {(['begDate', 'endDate'] as const).map((k) => (
                 <DatePicker
                   key={k}
-                  disabled={!user?.enabled}
+                  disabled={readOnly || !user?.enabled}
                   value={m[k] ? dayjs(m[k]) : null}
                   placeholder={k === 'begDate' ? '开始日期' : '结束日期'}
                   onChange={(date) =>

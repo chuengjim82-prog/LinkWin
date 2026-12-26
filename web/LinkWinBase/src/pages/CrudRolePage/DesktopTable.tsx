@@ -1,4 +1,6 @@
 import type { CrudRoleDto } from '@/types/auth'
-export function columns(grant: (row: CrudRoleDto) => React.ReactNode) {
-  return [{ key: 'grants', title: '角色授权', width: 126, render: grant }]
+import { roleActions } from '../Crud/RoleActions'
+
+export function presentationFor(open: (role: CrudRoleDto, tab: 'features' | 'members') => void) {
+  return roleActions('分配功能', 'features', open)
 }

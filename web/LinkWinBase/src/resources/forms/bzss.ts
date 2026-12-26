@@ -19,88 +19,60 @@ import type {
   ProjectUpdateDto
 } from '@/types/bzss'
 
-/** 日期使用 Dayjs 编辑，由转换函数生成接口要求的非空日期字符串。 */
 export interface CompanyForm {
-  statusI: IntegerInputValue
-  statusS: string
-  enName: string
-  cnName: string
+  code: string
+  nameLc: string
+  nameEn: string
   crNumber: string
-  legalMan: string
-  regDate: Dayjs | null
+  legalName: string
   countryId: IntegerInputValue
-  cityName: string
-  address: string
-  phone: string
-  email: string
+  regDate: Dayjs | null
+  expDate: Dayjs | null
+  isActived: boolean
   remark: string
-}
-
-function companyDate(value: Dayjs | null) {
-  if (!value || !value.isValid()) throw new FormValueError('请填写注册日期')
-  return value.format('YYYY-MM-DDTHH:mm:ss')
 }
 
 export function companyToForm(row?: CompanyDto): CompanyForm {
   return {
-    statusI: row?.statusI ?? 0,
-    statusS: row?.statusS ?? '',
-    enName: row?.enName ?? '',
-    cnName: row?.cnName ?? '',
+    code: row?.code ?? '',
+    nameLc: row?.nameLc ?? '',
+    nameEn: row?.nameEn ?? '',
     crNumber: row?.crNumber ?? '',
-    legalMan: row?.legalMan ?? '',
-    regDate: row?.regDate ? dayjs(row.regDate) : null,
+    legalName: row?.legalName ?? '',
     countryId: row?.countryId ?? null,
-    cityName: row?.cityName ?? '',
-    address: row?.address ?? '',
-    phone: row?.phone ?? '',
-    email: row?.email ?? '',
+    regDate: row?.regDate ? dayjs(row.regDate) : null,
+    expDate: row?.expDate ? dayjs(row.expDate) : null,
+    isActived: row?.isActived ?? true,
     remark: row?.remark ?? ''
   }
 }
 
 export function companyToCreate(values: CompanyForm): CompanyCreateDto {
+  if (values.regDate && !values.regDate.isValid()) throw new FormValueError('注册日期无效')
+  if (!values.expDate?.isValid()) throw new FormValueError('请填写有效期至')
   return {
-    statusI: requiredNumber(values.statusI, '状态', 'int32'),
-    statusS: values.statusS,
-    enName: values.enName,
-    cnName: values.cnName,
+    code: values.code,
+    nameLc: values.nameLc,
+    nameEn: values.nameEn,
     crNumber: values.crNumber,
-    legalMan: values.legalMan,
-    regDate: companyDate(values.regDate),
-    countryId: requiredNumber(values.countryId, '国家'),
-    cityName: values.cityName,
-    address: values.address,
-    phone: values.phone,
-    email: values.email,
-    remark: values.remark
+    legalName: values.legalName,
+    countryId: requiredNumber(values.countryId, '注册国家', 'int32'),
+    regDate: values.regDate?.format('YYYY-MM-DD') ?? null,
+    expDate: values.expDate.format('YYYY-MM-DD'),
+    isActived: values.isActived,
+    remark: values.remark || null
   }
 }
 
 export function companyToUpdate(values: CompanyForm): CompanyUpdateDto {
-  return {
-    statusI: requiredNumber(values.statusI, '状态', 'int32'),
-    statusS: values.statusS,
-    enName: values.enName,
-    cnName: values.cnName,
-    crNumber: values.crNumber,
-    legalMan: values.legalMan,
-    regDate: companyDate(values.regDate),
-    countryId: requiredNumber(values.countryId, '国家'),
-    cityName: values.cityName,
-    address: values.address,
-    phone: values.phone,
-    email: values.email,
-    remark: values.remark
-  }
+  return companyToCreate(values)
 }
 
 export interface CountryForm {
   code2: string
   code3: string
   names: Record<string, string>
-  currency: string
-  timeZone: IntegerInputValue
+  sortIndex: IntegerInputValue
   remark: string
 }
 
@@ -109,37 +81,27 @@ export function countryToForm(row?: CountryDto): CountryForm {
     code2: row?.code2 ?? '',
     code3: row?.code3 ?? '',
     names: { ...row?.names },
-    currency: row?.currency ?? '',
-    timeZone: row?.timeZone ?? 0,
+    sortIndex: row?.sortIndex ?? 0,
     remark: row?.remark ?? ''
   }
 }
 
 export function countryToCreate(values: CountryForm): CountryCreateDto {
   return {
-    code2: values.code2,
-    code3: values.code3,
+    code2: values.code2.trim(),
+    code3: values.code3.trim(),
     names: values.names,
-    currency: values.currency,
-    timeZone: requiredNumber(values.timeZone, '时区', 'int32'),
-    remark: values.remark
+    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    remark: values.remark || null
   }
 }
 
 export function countryToUpdate(values: CountryForm): CountryUpdateDto {
-  return {
-    code2: values.code2,
-    code3: values.code3,
-    names: values.names,
-    currency: values.currency,
-    timeZone: requiredNumber(values.timeZone, '时区', 'int32'),
-    remark: values.remark
-  }
+  return countryToCreate(values)
 }
 
 export interface CityForm {
   names: Record<string, string>
-  nameLc: string
   countryId: IntegerInputValue
   remark: string
 }
@@ -147,7 +109,6 @@ export interface CityForm {
 export function cityToForm(row?: CityDto): CityForm {
   return {
     names: { ...row?.names },
-    nameLc: row?.nameLc ?? '',
     countryId: row?.countryId ?? null,
     remark: row?.remark ?? ''
   }
@@ -156,9 +117,8 @@ export function cityToForm(row?: CityDto): CityForm {
 function cityBody(values: CityForm) {
   return {
     names: values.names,
-    nameLc: values.nameLc ?? '',
-    countryId: requiredNumber(values.countryId, '国家'),
-    remark: values.remark
+    countryId: requiredNumber(values.countryId, '国家', 'int32'),
+    remark: values.remark || null
   }
 }
 
@@ -188,20 +148,15 @@ export function currencyToForm(row?: CurrencyDto): CurrencyForm {
 
 export function currencyToCreate(values: CurrencyForm): CurrencyCreateDto {
   return {
-    code: values.code,
+    code: values.code.trim(),
     names: values.names,
-    symbol: values.symbol,
-    remark: values.remark
+    symbol: values.symbol.trim(),
+    remark: values.remark || null
   }
 }
 
 export function currencyToUpdate(values: CurrencyForm): CurrencyUpdateDto {
-  return {
-    code: values.code,
-    names: values.names,
-    symbol: values.symbol,
-    remark: values.remark
-  }
+  return currencyToCreate(values)
 }
 
 export interface ProjectForm {

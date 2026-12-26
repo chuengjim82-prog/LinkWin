@@ -1,4 +1,5 @@
 import useLanguage from '@shared/i18n/useLanguage'
+import useFilePicker from '@shared/useFilePicker'
 import SearchBar from '@shared/components/SearchBar'
 import { useFileList } from '@/hooks/useFileList'
 import DataList from '@shared/components/DataList'
@@ -8,7 +9,7 @@ import useMediaQuery from '@shared/components/useMediaQuery'
 import cardStyles from '../Crud/RecordCard.module.css'
 import { useDesktopColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button, Form, Input, InputNumber, Modal, Progress, Select, Tooltip, message } from 'antd'
 import { CopyOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { usePageTitle } from '@/branding'
@@ -46,7 +47,6 @@ export default function FilesPage() {
   } = useLanguage()
   const [modal, holder] = Modal.useModal()
 
-  const fileInput = useRef<HTMLInputElement>(null)
   function fieldRules(label: string, max: number) {
     return [
       { required: true, message: ui('Form.Enter', { name: label }) },
@@ -60,10 +60,13 @@ export default function FilesPage() {
   const columns = useDesktopColumns()
   const mobile = useMediaQuery('(max-width: 767px)')
 
-  const [open, setOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [percent, setPercent] = useState(0)
   const [file, setFile] = useState<File | null>(null)
+  const { pick, inputProps } = useFilePicker((selected) => {
+    setPercent(0)
+    setFile(selected)
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -116,7 +119,6 @@ export default function FilesPage() {
       if (file.size > DIRECT_LIMIT) await uploadChunked(values, file)
       else await uploadDirect(values, file)
       message.success(text('File.Uploaded'))
-      setOpen(false)
       setFile(null)
       refresh()
     } catch {
@@ -171,6 +173,7 @@ export default function FilesPage() {
   return (
     <section className={cardStyles.page} aria-label={text('File.Manage')}>
       {holder}
+      <input {...inputProps} aria-label={text('File.Item')} disabled={uploading} />
       <DataList<FileRow>
         {...list}
         stickyHeader
@@ -186,11 +189,7 @@ export default function FilesPage() {
                   type="primary"
                   data-action="create"
                   icon={<UploadOutlined aria-hidden />}
-                  onClick={() => {
-                    setPercent(0)
-                    setFile(null)
-                    setOpen(true)
-                  }}
+                  onClick={() => pick()}
                 >
                   {text('File.UploadFile')}
                 </Button>
@@ -257,11 +256,11 @@ export default function FilesPage() {
           <MobileCards row={row} actions={actions} columns={columns} />
         )}
       />
-      {open && (
+      {file && (
         <EditorDrawer
           mobileDrawer
           title={text('File.UploadFile')}
-          onCancel={() => setOpen(false)}
+          onCancel={() => setFile(null)}
           saving={uploading}
           formId="files-editor"
           submit={
@@ -325,19 +324,11 @@ export default function FilesPage() {
             </Form.Item>
             <Form.Item label={text('File.Item')} required>
               <div className={styles.fileInput}>
-                <Button disabled={uploading} onClick={() => fileInput.current?.click()}>
+                <Button disabled={uploading} onClick={() => pick()}>
                   {text('File.Choose')}
                 </Button>
-                <bdi aria-live="polite">{file?.name}</bdi>
+                <bdi aria-live="polite">{file.name}</bdi>
               </div>
-              <input
-                hidden
-                ref={fileInput}
-                aria-label={text('File.Item')}
-                type="file"
-                disabled={uploading}
-                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              />
             </Form.Item>
             {uploading && <Progress percent={percent} />}
           </Form>

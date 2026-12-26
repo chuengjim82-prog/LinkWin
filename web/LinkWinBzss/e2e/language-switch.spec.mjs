@@ -112,7 +112,8 @@ for (const part of ['attns', 'costs', 'components']) {
         {
           id: 3,
           servItemId: 8,
-          attnName: 'Invoice.pdf',
+          attnType: 'Invoice',
+          names: { zh: '发票', en: 'Invoice', ar: 'الفاتورة' },
           fileType: 'PDF',
           sortIndex: 1
         }
@@ -149,7 +150,7 @@ for (const part of ['attns', 'costs', 'components']) {
       if (path.endsWith('/auth/languages')) data = [lang]
       if (path.endsWith('/auth/language-resources'))
         data = {
-          'Page.Serv4ItemAttn': { fileName: 'اسم المستند' },
+          'Page.Serv4ItemAttn': { names: 'اسم المستند' },
           'Page.Serv4ItemCost': { Required: 'مطلوب' },
           'Page.Serv3Name': { Sequence: 'تسلسل التنفيذ' }
         }
@@ -168,9 +169,11 @@ for (const part of ['attns', 'costs', 'components']) {
     await expect(page.getByRole('tab', { name: 'التخليص' })).toBeVisible()
     const edit = page.getByRole('button', { name: /^تعديل/ }).first()
     if (part === 'attns') {
-      await expect(page.getByText('Invoice.pdf', { exact: true })).toBeVisible()
+      await expect(page.getByText('الفاتورة', { exact: true })).toBeVisible()
       await edit.click()
-      await expect(page.getByRole('textbox', { name: 'اسم المستند' })).toHaveValue('Invoice.pdf')
+      await expect(page.getByRole('textbox', { name: /اسم المستند.*العربية/ })).toHaveValue(
+        'الفاتورة'
+      )
     } else {
       await expect(page.getByText('رسوم البيان', { exact: true })).toBeVisible()
       await expect(page.getByText('مطلوب', { exact: true })).toBeVisible()
@@ -195,22 +198,18 @@ for (const [path, endpoint, label] of [
     const common = { id: 1, countryId: 8, contact: 'Jim', phone: '12345', address: '深圳' }
     const company = { ...common, code: 'ABC', nameEn: 'Acme', nameCn: '测试公司' }
     const rows = {
-      country: [
+      countries: [
         {
           id: 8,
-          cnName: '中国',
-          enName: 'China',
           code2: 'CN',
           code3: 'CHN',
           names: { zh: '中国', en: 'China' }
         }
       ],
-      city: [
+      cities: [
         {
           id: 9,
           countryId: 8,
-          nameLc: '深圳',
-          nameEn: 'Shenzhen',
           names: { zh: '深圳', en: 'Shenzhen' }
         }
       ],
@@ -329,7 +328,7 @@ test('提单收件人阿语名称和文件替换保留原始文件名与绑定',
     if (path.endsWith('/auth/languages')) data = [lang]
     if (path.endsWith('/auth/language-resources'))
       data = { 'Page.Consignee': { ConsigneeCR: 'شهادة السجل', RelatedFiles: 'ملفات الشركة' } }
-    if (path.endsWith('/country')) data = { items: [], total: 0 }
+    if (path.endsWith('/countries')) data = { items: [], total: 0 }
     if (path.endsWith('/consignee')) data = { items: [row], total: 1 }
     if (path.endsWith('/buckets')) data = { items: [{ bucketName: 'fixture' }] }
     if (path.endsWith('/files/upload')) {
@@ -365,10 +364,11 @@ test('提单收件人阿语名称和文件替换保留原始文件名与绑定',
   await expect(dialog.getByText('Old.pdf')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
+  const picker = page.waitForEvent('filechooser')
   await button(/^استبدال /).click()
-  await dialog
-    .locator('input[type=file]')
-    .setInputFiles({ name: 'New.pdf', mimeType: 'application/pdf', buffer: Buffer.from('mock') })
+  await (
+    await picker
+  ).setFiles({ name: 'New.pdf', mimeType: 'application/pdf', buffer: Buffer.from('mock') })
   await expect(dialog.getByText('New.pdf')).toBeVisible()
   await dialog.getByRole('button', { name: 'بدء الرفع' }).click()
   await expect.poll(() => writes.length).toBe(3)
@@ -453,10 +453,11 @@ test('清关授权码阿语界面保留原始选项、名称与授权函绑定',
   await expect(dialog.getByText('Old.pdf')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
+  const picker = page.waitForEvent('filechooser')
   await button(/^استبدال /).click()
-  await dialog
-    .locator('input[type=file]')
-    .setInputFiles({ name: 'New.pdf', mimeType: 'application/pdf', buffer: Buffer.from('mock') })
+  await (
+    await picker
+  ).setFiles({ name: 'New.pdf', mimeType: 'application/pdf', buffer: Buffer.from('mock') })
   await expect(dialog.getByText('New.pdf')).toBeVisible()
   await dialog.getByRole('button', { name: 'بدء الرفع' }).click()
   await expect.poll(() => writes.length).toBe(3)

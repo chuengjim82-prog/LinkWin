@@ -1,3 +1,4 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useEffect, useState, useRef } from 'react'
 import { usePageSize } from '@shared/hooks/useListPreferences'
 import { Button, Checkbox, Input, Modal, Popconfirm, Select, Tag, Tree } from 'antd'
@@ -68,6 +69,7 @@ export default function Organization({
     ui,
     reference: { text }
   } = useLanguage()
+  const can = useFunctionAccess()
   usePageTitle(departments ? text('Department.Title') : text('Employee.Title'))
 
   const [data, setData] = useState(empty)
@@ -91,7 +93,7 @@ export default function Organization({
   }
   useEffect(() => {
     const controller = new AbortController()
-    loadDirectory(controller.signal)
+    loadDirectory(controller.signal, departments ? 'departments' : 'employees')
       .then((result) => {
         if (!controller.signal.aborted) setData(result)
       })
@@ -102,7 +104,7 @@ export default function Organization({
         if (!controller.signal.aborted) setBusy(false)
       })
     return () => controller.abort()
-  }, [revision, langCode])
+  }, [revision, langCode, departments])
   const dept = departments
     ? (data.departments.find((d) => d.id === selected) ?? data.departments[0])
     : undefined
@@ -160,7 +162,7 @@ export default function Organization({
             <Button
               size="small"
               icon={<PlusOutlined />}
-              disabled={unavailable}
+              disabled={unavailable || !can('create')}
               onClick={() => newDepartment(0)}
             >
               {text('Department.AddRoot')}
@@ -219,12 +221,16 @@ export default function Organization({
               </Checkbox>
               <Button
                 size="small"
-                disabled={unavailable}
+                disabled={unavailable || !can('edit')}
                 onClick={() => setTarget({ kind: 'department', row: dept, parent: dept.parentId })}
               >
                 {text('Department.Edit')}
               </Button>
-              <Button size="small" disabled={unavailable} onClick={() => newDepartment(dept.id)}>
+              <Button
+                size="small"
+                disabled={unavailable || !can('create')}
+                onClick={() => newDepartment(dept.id)}
+              >
                 {text('Department.Child')}
               </Button>
               <Popconfirm
@@ -233,7 +239,7 @@ export default function Organization({
                 title={text('Department.Delete')}
                 onConfirm={() => void remove(dept)}
               >
-                <Button size="small" disabled={unavailable} danger>
+                <Button size="small" disabled={unavailable || !can('delete')} danger>
                   {ui('Button.Delete')}
                 </Button>
               </Popconfirm>

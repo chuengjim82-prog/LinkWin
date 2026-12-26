@@ -14,6 +14,9 @@ public class CrudGrantTests(TestDatabase db) : IClassFixture<TestDatabase>
             typeof(CrudRoleCrud), typeof(CrudRoleUser));
         var repo = new CrudRoleRepository(orm, db.User);
         var now = DateTime.UtcNow;
+        var actor = await orm.Insert(new User { UserName = "super", IsAdmin = true, IsActived = true, CreateTime = now })
+            .ExecuteIdentityAsync();
+        Assert.Equal(db.User.UserId, (int)actor);
         var user = (int)await orm.Insert(new User { UserName = "member", IsActived = true, CreateTime = now })
             .ExecuteIdentityAsync();
         var role = (int)await orm.Insert(new CrudRole { RoleCode = "ops", AppsId = 2, CreateTime = now })
@@ -41,5 +44,12 @@ public class CrudGrantTests(TestDatabase db) : IClassFixture<TestDatabase>
         Assert.Equal(2, await Save(new(saved.Version, [], [page], [], [user])));
         Assert.Empty((await Load()).Links);
         Assert.Empty((await Load()).Members);
+        var admin = (int)await orm.Insert(new CrudRole { RoleCode = CrudRole.AppAdminCode,
+            IsSystem = true, IsActived = true, AppsId = 2, CreateTime = now }).ExecuteIdentityAsync();
+        var adminRows = await repo.ReadGrants(admin, default);
+        var combined = new CrudGrantChange(adminRows.Version, [page], [], [new(user, null, null)], []);
+        await Assert.ThrowsAsync<BusinessException>(() => repo.SaveGrants(admin, combined, default));
+        Assert.Equal(adminRows.Version, (await repo.ReadGrants(admin, default)).Version);
+        Assert.Equal(1, await repo.SaveGrants(admin, combined with { Members = [] }, default));
     }
 }

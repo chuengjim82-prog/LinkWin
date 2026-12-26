@@ -1,7 +1,14 @@
-import { useMemo, useState, type ReactNode, type Ref } from 'react'
+import { useId, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Button, DatePicker, Input, Select } from 'antd'
-import { FilterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import {
+  DownOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+  UpOutlined
+} from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useMediaQuery from '@shared/components/useMediaQuery'
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
 import type {
@@ -24,18 +31,28 @@ type Props = {
   queryRef: Ref<HTMLButtonElement>
   counts?: Partial<SeaCounts>
   onSearch: (query: SeaSearch) => void
-  actions: (pending: boolean) => ReactNode
+  onCreate: () => void
+  draft: Filters
+  onDraftChange: (value: Filters) => void
+  mobileActions: ReactNode
+}
+
+const maxNumbers = 500
+
+function numberCount(value: string) {
+  return new Set(value.split(/[\s,，;；、،؛]+/).filter(Boolean)).size
 }
 
 function OrderDates({
+  mobile,
   value,
   onChange
 }: {
+  mobile: boolean
   value: Filters
   onChange: (dates: Pick<Filters, 'start' | 'end'>) => void
 }) {
   const { tr, ui, label } = useSeaText()
-  const mobile = useMediaQuery('(max-width: 767px)')
   const start = value.start ? dayjs(value.start) : null
   const end = value.end ? dayjs(value.end) : null
   const format = 'YYYY-MM-DD'
@@ -87,11 +104,15 @@ export default function SeaFilters({
   tabs,
   counts,
   onSearch,
-  actions
+  onCreate,
+  draft,
+  onDraftChange,
+  mobileActions
 }: Props) {
-  const { ui, tr, label } = useSeaText()
-  const narrow = useMediaQuery('(max-width: 374px)')
-  const [draft, setDraft] = useState<Filters>({})
+  const { ui, tr, label, t } = useSeaText()
+  const can = useFunctionAccess()
+  const extraId = useId()
+  const mobile = useMediaQuery('(max-width: 767px)')
   const [expanded, setExpanded] = useState(false)
   // 不在每次编辑批量编号时重新映射完整的客户和口岸清单。
   const choices = useMemo(
@@ -105,22 +126,28 @@ export default function SeaFilters({
     [options]
   )
   const active =
-    choices.filter(([key]) => draft[key] != null).length + Number(!!(draft.start || draft.end))
-  const numbers = draft.numbers?.trim() || undefined
-  const tooMany =
-    numbers &&
-    new Set(
-      numbers
-        .split(/[,，\r\n]/)
-        .map((n) => n.trim())
-        .filter(Boolean)
-    ).size > 500
+    choices.filter(([key]) => draft[key] != null).length +
+    Number(!!(draft.start || draft.end)) +
+    Number(!!draft.containerNumbers?.trim())
+  const fields = [
+    [
+      'numbers',
+      tr('OrderBillNumbers', '订单号 / 提单号', 'Order no. / B/L no.', 'رقم الطلب / البوليصة')
+    ],
+    ['containerNumbers', label('ContainerNo')]
+  ] as const
+  const invalid = fields.filter(([key]) => numberCount(draft[key] ?? '') > maxNumbers)
   const auto = useAutoSearch(() => submit(draft))
+
+  function changeNumbers(key: 'numbers' | 'containerNumbers', value: string) {
+    onDraftChange({ ...draft, [key]: value })
+    auto.schedule(value)
+  }
 
   // 直接点状态时使用当前输入，避免尚未到期的自动查询随后把用户切回旧待办。
   function submit(next: Filters, selection?: SeaSelection) {
     auto.cancel()
-    if (tooMany && next.numbers) return
+    if (invalid.some(([key]) => next[key])) return
     const changed = next.servTypeId !== query.servTypeId || next.servNameId !== query.servNameId
     const status = query.status
     const current: SeaSelection =
@@ -130,6 +157,7 @@ export default function SeaFilters({
     onSearch({
       ...next,
       numbers: next.numbers?.trim() || undefined,
+      containerNumbers: next.containerNumbers?.trim() || undefined,
       ...(selection ?? current),
       page: 1,
       size: query.size
@@ -137,11 +165,11 @@ export default function SeaFilters({
   }
   function apply(part: Filters) {
     const next = { ...draft, ...part }
-    setDraft(next)
+    onDraftChange(next)
     submit(next)
   }
   function reset() {
-    setDraft({})
+    onDraftChange({})
     submit({}, { scope: 'all', status: query.status })
   }
   const strip = {
@@ -150,17 +178,17 @@ export default function SeaFilters({
     selection: query,
     onSelect: (selection: SeaSelection) => submit(draft, selection)
   }
-  const numberLabel = tr(
-    'NumberSearch',
-    '订单号 / 提单号 / 柜号',
-    'Order / B/L / container',
-    'رقم الطلب أو البوليصة أو الحاوية'
+  const create = t(
+    'Common.Menu',
+    'bzss.sea-orders.new',
+    tr('Create', '新增海运订单', 'New sea order', 'طلب بحري جديد')
   )
+
   const hint = tr(
-    'NumberHint',
-    '多个编号用逗号或换行分隔，最多 500 个。按 Shift + Enter 换行。',
-    'Separate up to 500 numbers with commas or line breaks',
-    'افصل بين الأرقام بفاصلة أو سطر جديد، بحد أقصى 500 رقم'
+    'BatchNumberHint',
+    '每框最多 500 个编号，用换行、逗号、分号或空格分隔。',
+    'Up to 500 numbers per field. Separate with line breaks, commas, semicolons or spaces.',
+    'حتى 500 رقم لكل حقل. افصل بينها بأسطر جديدة أو فواصل أو فواصل منقوطة أو مسافات.'
   )
   const toggle = expanded
     ? tr('CollapseFilters', '收起筛选', 'Hide filters', 'إخفاء عوامل التصفية')
@@ -171,40 +199,63 @@ export default function SeaFilters({
       aria-label={tr('Query', '海运订单查询', 'Sea order search', 'البحث في طلبات الشحن البحري')}
     >
       <div className={styles.controls}>
-        <StatusStrip primary {...strip} />
-        <StatusStrip {...strip} />
+        <StatusStrip
+          {...strip}
+          actions={mobile && <div className={styles.actions}>{mobileActions}</div>}
+        />
         <form
           className={styles.filters}
+          data-expanded={expanded}
           onSubmit={(event) => {
             event.preventDefault()
             submit(draft)
           }}
         >
-          <Input.TextArea
-            className={styles.numbers}
-            {...auto.composition}
-            value={draft.numbers ?? ''}
-            onChange={(event) => {
-              setDraft({ ...draft, numbers: event.target.value })
-              auto.schedule(event.target.value)
-            }}
-            onPressEnter={(event) => {
-              if (event.shiftKey || event.nativeEvent.isComposing) return
-              event.preventDefault()
-              submit(draft)
-            }}
-            allowClear
-            autoSize={{ minRows: 1, maxRows: 3 }}
-            aria-label={numberLabel}
-            title={hint}
-            aria-description={hint}
-            aria-invalid={!!tooMany}
-            placeholder={
-              narrow ? tr('ShortNumbers', '订单/提单/柜号', 'Numbers', 'أرقام البحث') : numberLabel
-            }
-            status={tooMany ? 'error' : undefined}
-          />
-          <div className={styles.extra} data-expanded={expanded}>
+          {!expanded && (
+            <Input
+              {...auto.composition}
+              value={draft.numbers?.replace(/[\r\n]/g, ' ') ?? ''}
+              onChange={(event) => changeNumbers('numbers', event.target.value)}
+              onPaste={(event) => {
+                const text = event.clipboardData.getData('text').replace(/\r\n?/g, '\n')
+                if (!text.includes('\n')) return
+                // 单行框会丢失换行分隔符。保留原始批量文本，展开时仍可逐行编辑。
+                event.preventDefault()
+                const input = event.currentTarget
+                const value = draft.numbers ?? ''
+                const start = input.selectionStart ?? value.length
+                const end = input.selectionEnd ?? start
+                changeNumbers('numbers', value.slice(0, start) + text + value.slice(end))
+                const caret = start + text.length
+                queueMicrotask(() => input.setSelectionRange(caret, caret))
+              }}
+              allowClear
+              aria-label={fields[0][1]}
+              placeholder={fields[0][1]}
+              title={hint}
+              aria-description={hint}
+              aria-invalid={invalid.some(([key]) => key === 'numbers')}
+            />
+          )}
+          <div id={extraId} className={styles.extra} hidden={!expanded}>
+            {expanded &&
+              fields.map(([key, name]) => (
+                <div className={styles.numbers} key={key}>
+                  <Input.TextArea
+                    {...auto.composition}
+                    value={draft[key] ?? ''}
+                    onChange={(event) => changeNumbers(key, event.target.value)}
+                    allowClear
+                    count={{ max: maxNumbers, strategy: numberCount, show: true }}
+                    classNames={{ count: styles.count, textarea: styles.textarea }}
+                    aria-label={name}
+                    title={hint}
+                    aria-description={hint}
+                    aria-invalid={invalid.some(([field]) => field === key)}
+                    placeholder={name}
+                  />
+                </div>
+              ))}
             {choices.map(([key, field, rows]) => (
               <Select<number>
                 key={key}
@@ -222,7 +273,7 @@ export default function SeaFilters({
                 options={rows}
               />
             ))}
-            <OrderDates value={draft} onChange={apply} />
+            <OrderDates mobile={mobile} value={draft} onChange={apply} />
           </div>
           <div className={styles.buttons}>
             <Button
@@ -240,30 +291,52 @@ export default function SeaFilters({
               <ReloadOutlined className={styles.resetIcon} />
               <span className={styles.caption}>{ui('Button.Reset')}</span>
             </Button>
+            {can('create') && (
+              <>
+                <span className={styles.divider} aria-hidden />
+                <Button
+                  type="primary"
+                  data-action="create"
+                  htmlType="button"
+                  aria-label={create}
+                  title={create}
+                  icon={<PlusOutlined />}
+                  onClick={onCreate}
+                >
+                  <span className={styles.createCaption}>{ui('Button.Create')}</span>
+                </Button>
+              </>
+            )}
             <Button
               className={styles.more}
+              htmlType="button"
               aria-label={toggle}
+              aria-controls={extraId}
               aria-expanded={expanded}
               title={toggle}
-              type={expanded || active ? 'primary' : 'default'}
-              icon={<FilterOutlined />}
+              type="link"
               onClick={() => setExpanded(!expanded)}
             >
-              {active || null}
+              <span className={styles.toggleCaption}>
+                {ui(expanded ? 'Button.FoldSection' : 'Button.ShowSection')}
+              </span>
+              {!expanded && active ? ' (' + active + ')' : ''}
+              {expanded ? <UpOutlined aria-hidden /> : <DownOutlined aria-hidden />}
             </Button>
           </div>
-          {tooMany && (
+          {invalid.length > 0 && (
             <span className={styles.issue} role="alert">
+              {invalid.map(([, name]) => name).join(' / ')}
+              {' · '}
               {tr(
-                'TooManyNumbers',
-                '每次最多查询 500 个不同编号，请分批查询。',
-                'Search up to 500 distinct numbers at a time.',
-                'يمكن البحث عن 500 رقم مختلف كحد أقصى في كل مرة.'
+                'TooManyBatchNumbers',
+                '每个查询框最多输入 500 个不同编号，请分批查询。',
+                'Search up to 500 distinct numbers per field.',
+                'يمكن البحث عن 500 رقم مختلف لكل حقل.'
               )}
             </span>
           )}
         </form>
-        <div className={styles.actions}>{actions(numbers !== query.numbers)}</div>
       </div>
     </section>
   )

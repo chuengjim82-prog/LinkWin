@@ -8,6 +8,18 @@ namespace LinkWin.Api.Base.Infrastructure;
 
 public static class FunctionGuard
 {
+    public static bool CanManage(HttpContext http)
+    {
+        if (http.User.FindFirst("app")?.Value != "BASE" ||
+            http.Items["grants"] is not List<AppGrant> grants ||
+            !grants.Any(g => g.AppsCode == "BASE")) return false;
+        if (grants.Any(g => g.AppsCode == "BASE" && g.IsAdmin)) return true;
+        return http.GetEndpoint() is RouteEndpoint endpoint &&
+            endpoint.RoutePattern.RawText is string template &&
+            http.Items[typeof(FunctionPermissions)] is FunctionPermissions permissions &&
+            permissions.ExplicitlyAllows(http.Request.Method, template);
+    }
+
     public static async Task Check(HttpContext ctx, RequestDelegate next)
     {
         if (ctx.User.Identity?.IsAuthenticated == true && ctx.GetEndpoint() is RouteEndpoint endpoint
@@ -37,9 +49,9 @@ public static class FunctionGuard
                 ctx.Items[typeof(FunctionPermissions)] = access;
             }
             if (endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>()
-                ?.ControllerTypeInfo.AsType() == typeof(LinkWin.Api.Base.Controllers.Base.CompanyController))
+                ?.ControllerTypeInfo.AsType() == typeof(LinkWin.Api.Base.Controllers.Basc.CompaniesController))
             {
-                var scope = ctx.RequestServices.GetRequiredService<LinkWin.Repo.Base.Base.CompanyScope>();
+                var scope = ctx.RequestServices.GetRequiredService<LinkWin.Repo.Base.Basc.CompanyScope>();
                 scope.Ids = app.IsAdmin ? null : await CompanyPermissions.Load(
                     ctx.RequestServices.GetRequiredService<IConfiguration>(), app.Id,
                     int.Parse(ctx.User.FindFirst("sub")!.Value), ctx.RequestAborted);

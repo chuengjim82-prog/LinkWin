@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <Compile Include="../../src/LinkWin.Api.Base/Validators/CompanyValidators.cs" Link="CompanyValidators.cs" />
     <Compile Include="../../src/LinkWin.Api.Base/Validators/AuthValidators.cs" Link="AuthValidators.cs" />
     <Compile Include="../../src/LinkWin.Api.Base/Infrastructure/FunctionGuard.cs" Link="FunctionGuard.cs" />
     <Compile Include="../../src/LinkWin.Api.Base/Infrastructure/CompanyPermissions.cs" Link="CompanyPermissions.cs" />
-    <Compile Include="../../src/LinkWin.Api.Base/Controllers/Base/CompanyController.cs" Link="CompanyController.cs" />
+    <Compile Include="../../src/LinkWin.Api.Base/Controllers/Basc/CompaniesController.cs" Link="CompaniesController.cs" />
     <Compile Include="../../src/LinkWin.Api.Base/Infrastructure/FunctionPermissions.cs" Link="FunctionPermissions.cs" />
+    <Compile Include="../../src/LinkWin.Api.Base/Infrastructure/PermissionCheck.cs" Link="PermissionCheck.cs" />
     <Compile Include="../../src/LinkWin.Api.Base/Infrastructure/SsoSessions.cs" Link="SsoSessions.cs" />
     <ProjectReference Include="../../src/LinkWin.Api.File/LinkWin.Api.File.csproj" />
     <ProjectReference Include="../../src/LinkWin.Ent.Base/LinkWin.Ent.Base.csproj" />

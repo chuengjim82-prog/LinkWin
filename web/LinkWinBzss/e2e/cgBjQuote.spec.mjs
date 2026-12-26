@@ -176,7 +176,7 @@ test.describe('采购报价单行内编辑', () => {
 })
 
 test.describe('采购报价明细行内编辑', () => {
-  test('明细保存串行接续、关联单位补填和完整请求字段', async ({ page }, testInfo) => {
+  test('明细保存串行接续、费用和单位只读和完整请求字段', async ({ page }, testInfo) => {
     const calls = await mockQuotes(page)
     await page.goto(quotePath + '/1')
     const row = rowAt(page)
@@ -217,26 +217,9 @@ test.describe('采购报价明细行内编辑', () => {
         remark: '按实际计费'
       }
     })
-    await combo(row, '费用项目').click()
-    await choice(page, '运输费').click()
-    await expect(field(row, '单位')).toHaveValue('车')
-    await expect.poll(() => calls.writes.length).toBe(4)
-    await combo(row, '费用项目').click()
-    await choice(page, '装卸费').click()
-    await expect(row.getByRole('alert')).toContainText('补填单位')
-    await expect(field(row, '单位')).toBeFocused()
-    expect(calls.writes).toHaveLength(4)
-    await capture(page, 'quote-unit-' + testInfo.project.name)
-    await field(row, '单位').fill('箱')
-    await field(row, '单位').press('Enter')
-    await expect.poll(() => calls.writes.length).toBe(5)
-    expect(calls.writes.at(-1).body).toMatchObject({
-      cgBjInfoId: 1,
-      feeItemId: 33,
-      unit: '箱',
-      price: 129.355,
-      withTax: true
-    })
+    await expect(row.getByText('票', { exact: true })).toBeVisible()
+    await expect(combo(row, '费用项目')).toHaveCount(0)
+    await expect(field(row, '单位')).toHaveCount(0)
     expect(calls.reads).toHaveLength(1)
   })
 
@@ -245,7 +228,7 @@ test.describe('采购报价明细行内编辑', () => {
     await page.goto(quotePath)
     await page.getByRole('tab', { name: '草稿' }).click()
     await expect.poll(() => calls.searches.at(-1)?.statusi).toBe(1)
-    await button(rowAt(page), '查看明细').click()
+    await button(rowAt(page), '编辑').click()
     await page.waitForURL(quotePath + '/1')
     const row = rowAt(page)
     await button(row, '编辑单价').click()
@@ -275,7 +258,7 @@ test.describe('采购报价明细行内编辑', () => {
   test('送审响应前不返回旧列表，成功后行内保存沿用待审核状态', async ({ page }) => {
     const calls = await mockQuotes(page)
     await page.goto(quotePath)
-    await button(rowAt(page), '查看明细').click()
+    await button(rowAt(page), '编辑').click()
     const wait = Promise.withResolvers()
     calls.wait = wait.promise
     await button(page, '提交审核').click()
@@ -320,9 +303,11 @@ test.describe('采购报价明细行内编辑', () => {
     await button(row, '编辑明细').click()
     const dialog = page.getByRole('dialog', { name: '编辑报价明细' })
     await expect(dialog.getByLabel('单价')).toHaveValue('260.500')
-    await dialog.getByLabel('单位').fill('柜')
+    await expect(dialog.getByLabel('单位')).toBeDisabled()
+    await dialog.getByLabel('备注').fill('修改备注')
     await dialog.getByRole('button', { name: /^保\s*存$/ }).click()
-    await expect(button(row, '编辑单位')).toHaveText('柜')
+    await expect(dialog).toBeHidden()
+    await expect(row.getByText('票', { exact: true })).toBeVisible()
     expect(calls.reads).toHaveLength(1)
     expect(calls.writes.map(({ target }) => target)).toEqual(Array(3).fill(itemApi + '/51'))
   })
@@ -410,7 +395,7 @@ test.describe('采购报价行内编辑的边界处理', () => {
     await expect(row.getByRole('alert')).toContainText('数据不完整')
     await expect(name).toHaveValue('保留名称')
     await button(row, '放弃').click()
-    await button(row, '查看明细').click()
+    await button(row, '编辑').click()
     await button(row, '编辑单价').click()
     await field(row, '单价').fill('30')
     await field(row, '单价').press('Enter')
@@ -443,7 +428,7 @@ test.describe('采购报价行内编辑的边界处理', () => {
     calls.fail = false
     await row.getByRole('button', { name: /重\s*试/ }).click()
     await expect(name).toBeFocused()
-    await button(row, '查看明细').click()
+    await button(row, '编辑').click()
     await expect(page.getByRole('heading', { name: '更新报价名称' })).toBeVisible()
     await button(row, '编辑单价').click()
     await field(row, '单价').fill('65.5')
@@ -506,7 +491,7 @@ test('采购报价删除期间阻止编辑和送审，成功后仅移除对应�
   await expect(button(page, '提交审核')).toBeDisabled()
   await expect(button(rowAt(page, 1), '编辑单价')).toBeDisabled()
   wait.resolve()
-  await expect(button(row, '编辑费用项目')).toHaveText('运输费')
+  await expect(row.getByText('运输费', { exact: true })).toBeVisible()
   await expect(button(page, '提交审核')).toBeEnabled()
   await expect(page.getByText('1 项', { exact: true })).toBeVisible()
   expect(calls.deletes).toEqual([itemApi + '/51'])

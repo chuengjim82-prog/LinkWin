@@ -41,7 +41,7 @@ test('字典中包含空记录时可以原地重新加载产品，不丢报价',
 test('抽屉已请求后退时跨到手机宽度，保存完成后仍回到详情', async ({ page }, info) => {
   const calls = await mockQuotes(page)
   await page.goto(quotePath)
-  await button(rowAt(page), '查看明细').click()
+  await button(rowAt(page), '编辑').click()
   await button(rowAt(page), '编辑明细').click()
   const dialog = page.getByRole('dialog', { name: '编辑报价明细' })
   await dialog.getByLabel('单价').fill('165.88')
@@ -124,7 +124,7 @@ test('完整编辑跨屏后保存失败，保留输入重试，不回填旧单�
   await button(rowAt(page), '编辑明细').click()
   const drawer = page.getByRole('dialog', { name: '编辑报价明细' })
   await drawer.getByLabel('单价').fill('199.375')
-  await drawer.getByLabel('单位').fill('辆')
+  await expect(drawer.getByLabel('单位')).toBeDisabled()
   const wait = Promise.withResolvers()
   calls.wait = wait.promise
   calls.fail = true
@@ -136,7 +136,7 @@ test('完整编辑跨屏后保存失败，保留输入重试，不回填旧单�
   wait.resolve()
   await page.getByText('知道了').click()
   await expect(phone.getByLabel('单价')).toHaveValue('199.375')
-  await expect(phone.getByLabel('单位')).toHaveValue('辆')
+  await expect(phone.getByLabel('单位')).toHaveValue('票')
   await shot(page, 'retry-form-' + info.project.name)
   calls.fail = false
   await save(phone).click()
@@ -186,15 +186,15 @@ test('明细抽屉的费用资料延迟失败时保留输入并原地重试', as
   await page.goto(details)
   await button(rowAt(page), '编辑明细').click()
   const dialog = page.getByRole('dialog', { name: '编辑报价明细' })
-  const value = dialog.getByLabel('单位')
-  await value.fill('改后的单位')
+  const value = dialog.getByLabel('备注')
+  await value.fill('改后的备注')
   waiting.resolve()
   await expect(dialog.getByText(/基础资料加载失败/)).toBeVisible()
-  await expect(value).toHaveValue('改后的单位')
+  await expect(value).toHaveValue('改后的备注')
   await shot(page, 'options-retry-' + info.project.name)
   await button(dialog, '重新加载').click()
   await expect(dialog.getByText(/基础资料加载失败/)).toHaveCount(0)
-  await expect(value).toHaveValue('改后的单位')
+  await expect(value).toHaveValue('改后的备注')
 })
 test('直接点击有明细的业务类型，按 Tab 应进入本行业务子类', async ({ page }) => {
   await mockQuotes(page)

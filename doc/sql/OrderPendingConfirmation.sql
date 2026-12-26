@@ -1,15 +1,17 @@
 -- 合并订单管理状态，保留原有轨迹、语言资源和全部二级状态。
+-- 历史迁移脚本，仅适用旧关联表架构，当前状态定义请使用 SeedSeaOrderStatuses.sql。
+IF COL_LENGTH('dbo.tb_Base_Serv5Status','ServItemId') IS NOT NULL THROW 51009,'Legacy migration only',1;
 SET XACT_ABORT ON;
 SET NOCOUNT ON;
 IF DB_NAME() <> N'LinkWinBzss' THROW 51000, 'Expected LinkWinBzss', 1;
 BEGIN TRY
     BEGIN TRAN;
-    IF NOT EXISTS (SELECT 1 FROM dbo.tb_Order_DefStatus WITH (UPDLOCK,HOLDLOCK)
+    IF NOT EXISTS (SELECT 1 FROM dbo.tb_Base_Serv5Status WITH (UPDLOCK,HOLDLOCK)
         WHERE StatusLevel=1 AND ObjectType=1 AND Statusi=10 AND Statuss='Mgmt.PendingConfirmation'
         AND ServKindId IS NULL AND IsActived=1 AND IsVisibled=1 AND IsDeleted=0)
         THROW 51001, 'Missing active pending confirmation status', 1;
     IF EXISTS (SELECT 1 FROM dbo.tb_Base_Serv4ItemStatus a
-        JOIN dbo.tb_Order_DefStatus d ON d.Id=a.DefStatusId
+        JOIN dbo.tb_Base_Serv5Status d ON d.Id=a.ServStatusId
         WHERE a.IsDeleted=0 AND d.IsDeleted=0 AND d.Statuss='Mgmt.Draft')
         THROW 51002, 'Unexpected draft service links', 1;
 
@@ -28,7 +30,7 @@ BEGIN TRY
 
     UPDATE dbo.tb_Order_BaseInfo SET Statusi=10 WHERE Statusi=0 AND IsDeleted=0;
     DECLARE @orders int=@@ROWCOUNT;
-    UPDATE dbo.tb_Order_DefStatus SET IsDeleted=1,IsActived=0,IsVisibled=0,DeleteTime=SYSUTCDATETIME()
+    UPDATE dbo.tb_Base_Serv5Status SET IsDeleted=1,IsActived=0,IsVisibled=0,DeleteTime=SYSUTCDATETIME()
     WHERE StatusLevel=1 AND ObjectType=1 AND Statusi=0 AND Statuss='Mgmt.Draft'
         AND ServKindId IS NULL AND IsDeleted=0;
     DECLARE @defs int=@@ROWCOUNT;

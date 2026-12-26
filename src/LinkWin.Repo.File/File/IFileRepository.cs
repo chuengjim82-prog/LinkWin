@@ -18,6 +18,7 @@ public interface IFileRepository
     Task<bool> IsDeletedAsync(long id, CancellationToken ct);
     Task<FileDeleteTask?> GetDeleteTaskAsync(long fileId, CancellationToken ct);
     Task<List<long>> DueDeletesAsync(DateTime now, int limit, CancellationToken ct);
+    Task<int> BindAvatarDeleteRouteAsync(long fileId, string routeHash, CancellationToken ct);
     Task<int> FinishDeleteAsync(long fileId);
     Task<int> RetryDeleteAsync(FileDeleteTask task, string reason);
 }

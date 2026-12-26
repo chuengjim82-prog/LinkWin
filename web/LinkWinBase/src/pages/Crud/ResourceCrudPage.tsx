@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button, Empty, Modal, Tabs, Tooltip, message } from 'antd'
 import {
   InboxOutlined,
+  KeyOutlined,
   MinusSquareOutlined,
   PlusOutlined,
   PlusSquareOutlined
@@ -45,8 +46,10 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
 }: {
   resource: ResourceDef<E, F, C, U>
   presentation?: {
+    toolbarAction?: React.ReactNode
     actionWidth: number
-    cell: (row: E, field: string) => React.ReactNode
+    cell?: (row: E, field: string) => React.ReactNode
+    treeName?: (row: E, label: React.ReactNode) => React.ReactNode
     actions: (
       row: E,
       defaults: React.ReactNode,
@@ -114,9 +117,12 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     interactionBlocked,
     viewportRef
   } = useResourceQuery(resource, size)
+  const isMenu = resource.path === '/auth/apps-menus'
+  const isRole = resource.path === '/auth/crud-roles' || resource.path === '/auth/data-roles'
+  const showAppNameOnly = isMenu || isRole
   const appsUserLabel = useAppsUserLabels(
     items,
-    resource.relations?.appsId,
+    showAppNameOnly ? undefined : resource.relations?.appsId,
     resource.relations?.userId
   )
   const departmentLabel = useDepartmentLabels(items, resource.relations?.departmentId)
@@ -177,8 +183,9 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   const setDeleteId = (id: number | null) =>
     setDeleteConfirmation(id === null ? null : { request, id })
   const keywordId = `${resource.path}-keyword`
-  const isMenu = resource.path === '/auth/apps-menus'
-  const drawerEditor = isMenu || resource.path === '/auth/users'
+  const childAfterEdit = isMenu || isRole
+  const textAddChild = childAfterEdit || resource.path === '/auth/crud-infos'
+  const drawerEditor = isMenu || resource.path === '/auth/users' || isRole
   const editFormId = `${resource.path}-edit-form`
 
   useEffect(() => {
@@ -214,7 +221,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     if (node.kind === 'group')
       return field.name === resource.tree?.nameField ? ui('Table.TreeIssue') : null
     const row = node.record
-    const override = presentation?.cell(row, field.name)
+    const override = presentation?.cell?.(row, field.name)
     if (override !== undefined) return override
     const value = field.read(row)
     if (field.kind === 'multiLang' && field.name !== resource.tree?.nameField) {
@@ -227,12 +234,14 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     if (field.formControl === 'language')
       return resource.relations?.languageName?.(row) || reference.text('User.System')
     if (field.name === resource.tree?.nameField) {
+      const name = treeLabel(row, resource.tree)
+      const label = highlight(name)
       const issue =
         node.treeIssue && pageText ? hierarchyIssue(node.treeIssue, reference.text) : node.treeIssue
       return (
         <span className={styles.treeName ?? ''}>
-          <span className={styles.treeNameText ?? ''} title={treeLabel(row, resource.tree)}>
-            {highlight(treeLabel(row, resource.tree))}
+          <span className={styles.treeNameText ?? ''} title={name}>
+            {presentation?.treeName?.(row, label) ?? label}
           </span>
           {issue && (
             <Tooltip title={issue}>
@@ -269,6 +278,10 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     if (field.kind === 'icon')
       return <IconGlyph name={value == null ? undefined : fieldText(value)} />
     if (field.kind === 'date' && value) return dayjs(fieldText(value)).format('YYYY-MM-DD HH:mm')
+    if (showAppNameOnly && field.formControl === 'app') {
+      const app = apps.find((item) => item.id === value)
+      return app?.names?.[langCode]?.trim() || app?.appsName?.trim() || app?.appsCode || '—'
+    }
     if (field.formControl === 'app')
       return appsUserLabel('appsId', resource.relations?.appsId?.(row))
     if (field.formControl === 'user')
@@ -291,7 +304,8 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       (resource.tree.canParent?.(node.record) ?? true) && (
         <Tooltip title={node.treeIssue ? ui('Message.FixTree') : ui('Button.AddChild')}>
           <Button
-            type={isMenu ? 'text' : 'primary'}
+            type={textAddChild ? 'text' : 'primary'}
+            className={isRole ? (styles.roleAddChild ?? '') : ''}
             data-action="create"
             size="small"
             icon={<PlusOutlined />}
@@ -307,12 +321,21 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         disabled={blocked}
         beforeEdit={
           resource.path === '/auth/apps-infos' ? (
-            <a href={'#/auth/apps-users?app=' + node.id}>{reference.text('AppsInfo.Authorize')}</a>
+            <Tooltip title={reference.text('AppsInfo.Authorize')}>
+              <Button
+                type="text"
+                size="small"
+                className={styles.authorizeLink ?? ''}
+                aria-label={reference.text('AppsInfo.Authorize')}
+                href={'#/auth/apps-users?app=' + node.id}
+                icon={<KeyOutlined />}
+              />
+            </Tooltip>
           ) : (
-            !isMenu && addChild
+            !childAfterEdit && addChild
           )
         }
-        afterEdit={isMenu && addChild}
+        afterEdit={childAfterEdit && addChild}
         editHint={reason ?? ui('Button.Edit')}
         deleteHint={
           deleteId === Number(node.id)
@@ -353,6 +376,10 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     width: columnWidth(field),
     render: (node: TreeRow<E>) => renderField(field, node)
   }))
+  if (isRole) {
+    const idIndex = columns.findIndex((column) => column.key === 'id')
+    if (idIndex > 0) columns.unshift(...columns.splice(idIndex, 1))
+  }
 
   if (extraColumns)
     columns.splice(
@@ -363,10 +390,15 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         render: (node: TreeRow<E>) => (node.kind === 'record' ? col.render(node.record) : null)
       }))
     )
+  function newForm() {
+    return query.appsId != null && resource.createForApp
+      ? resource.createForApp(query.appsId)
+      : resource.toForm()
+  }
   function openCreate(parent?: E) {
     if (actionStateRef.current.blocked || !isCurrentSession()) return
     setEditingId(null)
-    const initial = resource.toForm()
+    const initial = newForm()
     const values = resource.tree && parent ? resource.tree.form.child(initial, parent) : initial
     setFormValues(values)
     setFormSession((current) => current + 1)
@@ -407,7 +439,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       if (resource.tree) pendingLocateRef.current = savedId
       message.success(ui('Message.Saved'))
       if (keepAdding) {
-        if (editingId !== null) setFormValues(resource.toForm())
+        if (editingId !== null) setFormValues(newForm())
         setEditingId(null)
         setFormSession((current) => current + 1)
       } else setOpen(false)
@@ -570,6 +602,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
               <>
                 {tree && treeButton(true)}
                 {tree && treeButton(false)}
+                {presentation?.toolbarAction}
                 {createButton}
               </>
             }
@@ -592,6 +625,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
           tree
             ? {
                 expanded: searching ? searchExpandedKeys : expandedKeys,
+                ...(isRole && { expandColumnKey: tree.nameField }),
                 expand: searching ? setSearchExpandedKeys : setExpandedKeys,
                 children: (node) => node.children,
                 groupTitle: (node) => (node.kind === 'group' ? ui('Table.TreeIssue') : undefined)

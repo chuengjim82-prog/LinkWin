@@ -1,7 +1,7 @@
 using FreeSql;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Base.Auth;
-using LinkWin.Ent.Base.Base;
+using LinkWin.Ent.Base.Basc;
 using LinkWin.Repository;
 using LinkWin.Repository.Localization;
 
@@ -30,7 +30,7 @@ public partial class UserRepository
         var empIds = employees.Select(e => e.Id).ToArray();
         var companyIds = employees.Select(e => e.CompanyId).ToArray();
         var companies = await Fsql.Select<Company>().Where(c => !c.IsDeleted && companyIds.Contains(c.Id))
-            .ToListAsync(c => new {c.Id,c.CnName,c.EnName},ct);
+            .ToListAsync(c => new {c.Id,c.NameLc,c.NameEn},ct);
         var positions = await Fsql.Select<DeptEmpl>().Where(a => !a.IsDeleted && a.IsActived && a.IsPrimary && empIds.Contains(a.EmpId)
             && (a.BegDate == null || a.BegDate <= day) && (a.EndDate == null || a.EndDate >= day)).ToListAsync(ct);
         var deptIds = positions.Select(p => p.DeptId).ToArray();
@@ -44,7 +44,7 @@ public partial class UserRepository
             var company = companies.Find(x => x.Id == e?.CompanyId);
             var position = positions.Find(x => x.EmpId == e?.Id);
             var dept = depts.Find(x => x.Id == position?.DeptId);
-            return new UserLinks(id,e?.Id ?? 0,e?.EmpName,string.IsNullOrEmpty(company?.CnName) ? company?.EnName : company.CnName,
+            return new UserLinks(id,e?.Id ?? 0,e?.EmpName,string.IsNullOrEmpty(company?.NameLc) ? company?.NameEn : company.NameLc,
                 dept?.NameLtId,apps.Where(a=>access.Any(g=>g.UserId==id && g.AppsId==a.Id)).Select(a=>(a.AppsCode,a.NameLtId)).ToList());
         }).ToList();
     }

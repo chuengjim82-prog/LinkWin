@@ -1,3 +1,4 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import dayjs from 'dayjs'
 import { useLayoutEffect, useState, useRef } from 'react'
@@ -35,6 +36,8 @@ function groupRevocations(rows: AppMember[]) {
 }
 
 export default function AppAccessPage() {
+  const can = useFunctionAccess()
+
   const {
     reference: { text }
   } = useLanguage()
@@ -46,6 +49,7 @@ export default function AppAccessPage() {
   const all = id === 0
   const [version, setVersion] = useState(0)
   const { apps, rows, ready, failed } = useAppMembers(id, version)
+  const canGrant = ready && can('grant')
   const active = all ? undefined : (apps.find((a) => a.id === id) ?? apps[0])
   const multi = all && apps.length > 1
   const [keyword, setKeyword] = useState('')
@@ -139,7 +143,7 @@ export default function AppAccessPage() {
     }
   }
   const candidates = rows.filter((r) => r.app.id === app?.id && !r.granted && r.editable)
-  const editable = visible.filter((row) => row.editable).map(grantKey)
+  const editable = visible.filter((row) => canGrant && row.editable).map(grantKey)
   const checked = editable.filter((uid) => selected.includes(uid)).length
   function toggle(ids: string[], on: boolean) {
     setSelected((prev) =>
@@ -151,7 +155,7 @@ export default function AppAccessPage() {
       <Checkbox
         aria-label={multi ? row.app.name + ' · ' + row.userName : row.userName}
         checked={selected.includes(grantKey(row))}
-        disabled={!row.editable || !ready}
+        disabled={!canGrant || !row.editable}
         onChange={(e) => toggle([grantKey(row)], e.target.checked)}
       />
     )
@@ -229,7 +233,7 @@ export default function AppAccessPage() {
               {mobile && selectPage}
               <Button
                 danger
-                disabled={!ready || !selected.length}
+                disabled={!canGrant || !selected.length}
                 onClick={() =>
                   setRevoke(
                     rows.filter((r) => r.granted && r.editable && selected.includes(grantKey(r)))
@@ -242,12 +246,12 @@ export default function AppAccessPage() {
               {multi ? (
                 <Dropdown
                   trigger={['click']}
-                  disabled={!ready}
+                  disabled={!canGrant}
                   menu={{
                     items: apps.map((a) => ({ key: a.id, label: a.name, onClick: () => add(a) }))
                   }}
                 >
-                  <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={!ready}>
+                  <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={!canGrant}>
                     {text('AppsUser.Add')}
                   </Button>
                 </Dropdown>
@@ -255,7 +259,7 @@ export default function AppAccessPage() {
                 <Button
                   type="primary"
                   icon={<PlusOutlined aria-hidden />}
-                  disabled={!ready}
+                  disabled={!canGrant}
                   onClick={() => {
                     const target = active ?? apps[0]
                     if (target) add(target)
@@ -302,7 +306,7 @@ export default function AppAccessPage() {
                 icon={<EditOutlined aria-hidden />}
                 className={styles.editAction ?? ''}
                 aria-label={text('AppsUser.Edit')}
-                disabled={!row.editable || !ready}
+                disabled={!canGrant || !row.editable}
                 onClick={() =>
                   setEdit({
                     app: row.app,
@@ -322,7 +326,7 @@ export default function AppAccessPage() {
                 size="small"
                 icon={<DeleteOutlined aria-hidden />}
                 aria-label={text('AppsUser.Remove')}
-                disabled={!row.editable || !ready}
+                disabled={!canGrant || !row.editable}
                 onClick={() => setRevoke([row])}
               />
             </Tooltip>

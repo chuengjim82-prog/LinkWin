@@ -66,29 +66,27 @@ test('旧接口缺少状态时支持重试，待办跟随服务组成和子类',
   const secondary = page.getByRole('group', { name: '二级状态' })
   const tasks = secondary.getByRole('button')
   await expect(primary.getByRole('button')).toHaveText(['全部1', '待确认1', '执行中'])
-  await expect(tasks).toHaveText(['全部1单', '清关中', '待提柜', '出派中', '已还柜'])
+  await expect(tasks).toHaveText(['全部1', '清关中', '待提柜', '出派中', '已还柜'])
   await primary.getByText('待确认').click()
-  await expect(tasks).toHaveText(['全部1单'])
+  await expect(tasks).toHaveText(['全部1'])
   await primary.getByText('全部').click()
   await secondary.getByText('清关中').click()
   await expect.poll(() => query).toMatchObject({ scope: 'order', code: 30 })
   await secondary.getByText('待提柜').click()
   await expect.poll(() => query).toMatchObject({ scope: 'container', code: 30 })
-  if (page.viewportSize().width < 768) {
-    await page.getByRole('button', { name: '展开筛选' }).click()
-  }
+  await page.getByRole('button', { name: '展开筛选' }).click()
   async function filter(key, name) {
     await page.locator('main form .ant-select').nth(key).click()
     await page.locator('.ant-select-item-option-content:visible').filter({ hasText: name }).click()
     await page.locator('[data-action=query]').click()
   }
   await filter(3, '仅清关')
-  await expect(tasks).toHaveText(['全部1单', '清关中', '待提柜'])
+  await expect(tasks).toHaveText(['全部1', '清关中', '待提柜'])
   await expect.poll(() => query.scope).toBe('all')
   await filter(3, '清关派送')
-  await expect(tasks).toHaveText(['全部1单', '清关中', '待提柜', '出派中', '已还柜'])
+  await expect(tasks).toHaveText(['全部1', '清关中', '待提柜', '出派中', '已还柜'])
   await filter(2, '散装船')
-  await expect(tasks).toHaveText(['全部1单', '清关中'])
+  await expect(tasks).toHaveText(['全部1', '清关中'])
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async ({ page }) => {
@@ -324,17 +322,31 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
     const primary = page.getByRole('group', { name: '一级状态' })
     const search = page.locator('main form').first()
     const beforeResize = searches
-    for (const width of [1271, 1920, 2560]) {
+    for (const width of [1091, 1440, 1920, 2560, 1091]) {
       await page.setViewportSize({ width, height: 900 })
       const upper = await primary.boundingBox()
       const lower = await secondary.boundingBox()
       const fields = await search.boundingBox()
-      const add = await page.getByRole('button', { name: '新增海运订单' }).boundingBox()
-      expect(upper.y + upper.height).toBeLessThanOrEqual(lower.y)
+      const add = await search.getByRole('button', { name: '新增海运订单' }).boundingBox()
+      const reset = await search.getByRole('button', { name: '重置' }).boundingBox()
+      const expand = await search.getByRole('button', { name: '展开筛选' }).boundingBox()
+      if (width === 1091) {
+        expect(upper.y + upper.height).toBeLessThanOrEqual(lower.y)
+        expect(upper.width).toBeCloseTo(fields.width, 0)
+        expect(lower.width).toBeCloseTo(fields.width, 0)
+      } else {
+        expect(upper.y + upper.height / 2).toBeCloseTo(lower.y + lower.height / 2, 0)
+        expect(upper.x + upper.width).toBeLessThan(lower.x)
+        expect(lower.x + lower.width).toBeCloseTo(fields.x + fields.width, 0)
+      }
+      for (const group of [primary, secondary]) {
+        expect(await group.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)
+      }
       expect(lower.y + lower.height).toBeLessThanOrEqual(fields.y)
-      expect(add.x).toBeGreaterThanOrEqual(upper.x + upper.width)
-      expect(add.y).toBeLessThan(upper.y + upper.height)
-      expect(fields.y + fields.height).toBeLessThan(210)
+      expect(add.x).toBeGreaterThan(reset.x + reset.width)
+      expect(add.x + add.width).toBeLessThan(expand.x)
+      expect(add.y).toBeCloseTo(reset.y, 0)
+      expect(fields.height).toBeLessThanOrEqual(40)
     }
     expect(searches).toBe(beforeResize)
   }
@@ -344,15 +356,15 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   expect(lastTab.y).toBeCloseTo(firstTab.y, 0)
   if (!mobile) await expect(tabs.last()).toBeInViewport({ ratio: 1 })
   await expect(secondary.getByRole('button')).toHaveText([
-    '全部1单',
+    '全部1',
     '待确认',
     '待审核',
     '待申报',
     '清关中',
-    '查验中1柜',
+    '查验中1',
     '待提柜',
     '暂存中',
-    '出派中1柜',
+    '出派中1',
     '已完成',
     '已签收',
     '已还柜',
@@ -367,6 +379,11 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   ]) {
     await management.getByText(name, { exact: true }).click()
     await expect(tabs).toHaveText(['全部', ...children])
+    if (!mobile) {
+      const upper = await management.boundingBox()
+      const lower = await secondary.boundingBox()
+      expect(upper.y + upper.height / 2).toBeCloseTo(lower.y + lower.height / 2, 0)
+    }
   }
   await management.getByText('全部').click()
   await secondary.getByText('待确认', { exact: true }).click()

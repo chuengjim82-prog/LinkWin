@@ -170,7 +170,7 @@ function QuoteEditor({
     setOptionsFailed(false)
     void Promise.all([
       loadAll<Kind>('/bzss/api/base/serv1-kind'),
-      loadAll<Currency>('/base/api/base/currency'),
+      loadAll<Currency>('/base/api/basc/currencies'),
       loadAll<Template>('/bzss/api/finsxs/bj-tpl-infos'),
       loadAll<Serv2Type>('/bzss/api/base/serv2-type'),
       loadAll<Serv3Name>('/bzss/api/base/serv3-name'),

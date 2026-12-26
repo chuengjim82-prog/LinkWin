@@ -59,16 +59,6 @@
   cursor: default;
 }
 
-.items :global(.ant-table-content) {
-  scrollbar-width: thin;
-  scrollbar-color: var(--app-scroll-thumb) var(--app-scroll-track);
-}
-
-.items :global(.ant-table-content)::-webkit-scrollbar {
-  display: block;
-  height: 8px;
-}
-
 @container (max-width: 220px) {
   .typeRow {
     flex-direction: column;

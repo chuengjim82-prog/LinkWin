@@ -39,6 +39,11 @@ public sealed class FileAreaRepository(IFreeSql db) : FileRepositoryBase<FileAre
             && x.BucketId == bucketId && x.AppName == appName && x.AreaName == areaName && x.OwnerKey == ownerKey)
             .FirstAsync()!;
 
+    public Task<List<FileArea>> FindByOwnerAsync(string appName, string areaName, string ownerKey, CancellationToken ct) =>
+        Db.Select<FileArea>().Where(x => (x.IsDeleted == false || x.IsDeleted == null)
+            && x.AppName == appName && x.AreaName == areaName && x.OwnerKey == ownerKey)
+            .Limit(2).ToListAsync(ct);
+
     public Task<bool> HasFilesAsync(int id) =>
         Db.Select<FileForm>().AnyAsync(x => x.FileAreaId == id && (x.IsDeleted == false || x.IsDeleted == null));
 

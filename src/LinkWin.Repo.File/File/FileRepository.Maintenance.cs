@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 using LinkWin.Ent.File;
 
 namespace LinkWin.Repo.File;
@@ -17,6 +18,10 @@ public sealed partial class FileRepository
         Db.Select<FileDeleteTask>().Where(t => t.NextAttemptUtc <= now)
             .OrderBy(t => t.NextAttemptUtc).OrderBy(t => t.FileId)
             .Limit(limit).ToListAsync(t => t.FileId, ct);
+
+    public Task<int> BindAvatarDeleteRouteAsync(long fileId, string routeHash, CancellationToken ct) =>
+        Db.Update<FileDeleteTask>().Where(t => t.FileId == fileId && t.RouteHash == UserAvatar.PendingDeleteRoute)
+            .Set(t => t.RouteHash, routeHash).ExecuteAffrowsAsync(ct);
 
     public Task<int> FinishDeleteAsync(long fileId) =>
         Db.Delete<FileDeleteTask>().Where(x => x.FileId == fileId).ExecuteAffrowsAsync();

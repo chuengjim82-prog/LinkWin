@@ -56,12 +56,14 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
 | 文字与标题         | `--app-heading`、`--app-text-strong`、`--app-text`、`--app-text-secondary`、`--app-text-placeholder`                                                                |
 | 边框与分隔         | `--app-border`、`--app-divider`                                                                                                                                     |
 | 品牌与交互         | `--app-accent`、`--app-primary`、`--app-accent-bg`、`--app-button`、`--app-button-hover`、`--app-on-button`、`--app-nav-hover`、`--app-nav-selected`、`--app-focus` |
+| 退出、授权与新增子级 | `--app-logout`、`--app-grant`、`--app-grant-hover`、`--app-grant-bg`、`--app-add-child`、`--app-add-child-hover`、`--app-add-child-bg` |
 | 表格、警示与滚动条 | `--app-table-header`、`--app-table-heading`、`--app-row-hover`、`--app-warning`、`--app-scroll-track`、`--app-scroll-thumb`、`--app-scroll-thumb-hover`             |
 
 ## 后台页面布局（方案三 · 紧凑工作台）
 
 - 所有前端的后台页面（含首页与非列表页）复用 [BasicLayout](./shared/layouts/BasicLayout.module.css) 和 [HeaderBar](./shared/layouts/HeaderBar.module.css)。浅色桌面端（宽度 ≥ 768px）使用浅灰蓝侧栏（宽 `200px`、折叠 `52px`）、`44px` 精简顶栏（右侧工具入口图标+Tooltip 化）、白色工作区和中性浅灰表头。内容区四周 `0px`，页面直接铺到顶栏、侧栏与窗口边缘，无需添加列表标记。
-- 桌面端采用高密度 ERP 尺寸规范：正文 `13px`，圆角 `4–6px`，筛选控件与按钮统一 `28px`，表格行高 `32px`（多语言副标题自适应不裁切）、表头 `30px`、分页栏 `36px`，查询区内边距 `6px 10px`。移动端（`< 768px`）保持 `44px` 触控尺寸与卡片布局。
+- 常规控件和菜单使用主题圆角（浅色 `10px`、深色 `5px`），自定义控件可使用 `var(--app-radius)`。浅色主题下，当前目录的文字、图标和箭头随选中项变蓝，选中项使用浅蓝圆角底，左侧不加竖线。
+- 桌面端采用高密度 ERP 尺寸规范，正文 `13px`，筛选控件与按钮统一 `28px`，表格行高 `32px`（多语言副标题自适应不裁切）、表头 `30px`、分页栏 `36px`，查询区内边距 `6px 10px`。移动端（`< 768px`）保持 `44px` 触控尺寸与卡片布局。
 - 页面的最外层不加留白、圆角、灰底或阴影。并排面板紧贴，用 1px 的 `var(--app-divider)` 分隔，改为上下排列时使用横向分隔线。LinkWinBase 与 LinkWinBzss 首页统一满铺紧凑布局；深色主题和手机端沿用各自布局。
 - 编辑抽屉与弹窗按字段数量自适应：字段超过 6 个的桌面表单启用双列紧凑网格（抽屉宽 `640px`、弹窗宽 `680px`），长文本、复选框组与折叠分组自动通栏。
 - 普通桌面列表传入稳定 `resourceKey` 时，[DataList](./shared/components/DataList/index.tsx) 与 [useListPreferences](./shared/hooks/useListPreferences.ts) 自动持久化列显隐与每页条数（`20 / 50 / 100`）；桌面端将放大镜搜索图标与密度切换图标并排放在顶栏左侧（收起菜单旁，以细竖线与面包屑分隔），移动端留在导航抽屉头部，`⌘K / Ctrl K` 搜索弹窗置顶展示最近访问页面。

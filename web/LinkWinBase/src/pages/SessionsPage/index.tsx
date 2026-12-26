@@ -1,3 +1,4 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import { usePageSize } from '@shared/hooks/useListPreferences'
 import { useEffect, useState } from 'react'
@@ -10,6 +11,7 @@ import { columns } from './DesktopTable'
 import { card } from './MobileCards'
 import styles from './index.module.css'
 export default function SessionsPage() {
+  const can = useFunctionAccess()
   const {
     ui,
     base,
@@ -98,7 +100,7 @@ export default function SessionsPage() {
               cancelText={ui('Button.Cancel')}
               onConfirm={() => void revoke(row)}
             >
-              <Button danger size="small" disabled={busy}>
+              <Button danger size="small" disabled={busy || !can('disconnect')}>
                 {text('Session.End')}
               </Button>
             </Popconfirm>

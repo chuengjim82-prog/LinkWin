@@ -1,4 +1,6 @@
 -- 在 LinkWinBzss 手工执行。只补缺失数据，重跑保留已有名称、排序、可见性和关联。
+-- 历史迁移脚本，仅适用旧关联表架构，当前状态定义请使用 SeedSeaOrderStatuses.sql。
+IF COL_LENGTH('dbo.tb_Base_Serv5Status','ServItemId') IS NOT NULL THROW 51009,'Legacy migration only',1;
 SET XACT_ABORT ON;
 SET NOCOUNT ON;
 IF DB_NAME()<>N'LinkWinBzss' THROW 51000,'Expected LinkWinBzss',1;
@@ -19,11 +21,11 @@ BEGIN TRY
   SELECT TOP 1 @creator=Id,@nick=NickName FROM LinkWinBase.dbo.tb_Auth_User WHERE IsAdmin=1 AND IsDeleted=0 AND IsActived=1 ORDER BY Id;
   IF @app IS NULL OR @nick IS NULL OR @en IS NULL OR @ar IS NULL OR @box IS NULL OR @cg IS NULL OR @ps IS NULL
       THROW 51002,'Missing app, language, administrator or sea service',1;
-  DECLARE @area int=(SELECT Id FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE AppsId=@app AND AreaCode='Order.DefStatus' AND IsDeleted=0);
+  DECLARE @area int=(SELECT Id FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE AppsId=@app AND AreaCode='Base.Serv5Status' AND IsDeleted=0);
   IF @area IS NULL
   BEGIN
     INSERT LinkWinBase.dbo.tb_Basc_LangArea(AppsId,ParentId,AreaType,AreaCode,AreaName,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
-    VALUES(@app,0,3,'Order.DefStatus',N'订单状态',0,0,@creator,@nick,@now);
+    VALUES(@app,0,3,'Base.Serv5Status',N'业务状态定义',0,0,@creator,@nick,@now);
     SET @area=SCOPE_IDENTITY();
   END;
   IF NOT EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE Id=@area AND AreaType=3)
@@ -55,16 +57,16 @@ BEGIN TRY
   BEGIN
     DECLARE @old TABLE(Id int PRIMARY KEY,TextId int UNIQUE);
     INSERT @old
-    SELECT d.Id,t.Id FROM dbo.tb_Order_DefStatus d WITH(UPDLOCK,HOLDLOCK)
+    SELECT d.Id,t.Id FROM dbo.tb_Base_Serv5Status d WITH(UPDLOCK,HOLDLOCK)
     JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=d.NameLtId AND t.AreaId=@area AND t.TextCode=d.Statuss
     WHERE d.StatusLevel IN (1,2) AND (d.ServKindId IS NULL OR d.ServKindId=@hy)
       AND d.Statuss IN ('Mgmt.PendingConfirmation','Mgmt.PendingApproval','Mgmt.Confirmed','Mgmt.Rejected','Mgmt.Completed','Mgmt.Cancelled','Sea.PreAlert','Sea.Review','Sea.Declare','Sea.Clearing','Sea.External','Sea.Split','Sea.Closed','Box.Inactive','Box.Pending','Box.Inspect','Box.Hold','Box.Release','Box.Instruct','Box.Booked','Box.Storage','Box.Deliver','Box.ReturnDue','Box.PortReturn','Box.Done','Mgmt.Draft');
-    IF @@ROWCOUNT<>26 OR EXISTS(SELECT 1 FROM dbo.tb_Order_DefStatus WHERE NameLtId IN (SELECT TextId FROM @old) AND Id NOT IN (SELECT Id FROM @old))
+    IF @@ROWCOUNT<>26 OR EXISTS(SELECT 1 FROM dbo.tb_Base_Serv5Status WHERE NameLtId IN (SELECT TextId FROM @old) AND Id NOT IN (SELECT Id FROM @old))
         THROW 51005,'Unexpected legacy status set',1;
-    IF EXISTS(SELECT 1 FROM dbo.tb_Base_Serv4ItemStatus WHERE DefStatusId IN (SELECT Id FROM @old) AND ServItemId NOT IN (@cg,@ps))
+    IF EXISTS(SELECT 1 FROM dbo.tb_Base_Serv4ItemStatus WHERE ServStatusId IN (SELECT Id FROM @old) AND ServItemId NOT IN (@cg,@ps))
         THROW 51006,'Unexpected service links',1;
-    DELETE a FROM dbo.tb_Base_Serv4ItemStatus a JOIN @old x ON x.Id=a.DefStatusId;
-    DELETE d FROM dbo.tb_Order_DefStatus d JOIN @old x ON x.Id=d.Id;
+    DELETE a FROM dbo.tb_Base_Serv4ItemStatus a JOIN @old x ON x.Id=a.ServStatusId;
+    DELETE d FROM dbo.tb_Base_Serv5Status d JOIN @old x ON x.Id=d.Id;
     DELETE i FROM LinkWinBase.dbo.tb_Basc_LangTextItem i JOIN @old x ON x.TextId=i.LangTextId;
     DELETE t FROM LinkWinBase.dbo.tb_Basc_LangText t JOIN @old x ON x.TextId=t.Id;
   END;
@@ -79,24 +81,24 @@ BEGIN TRY
   WHERE NOT EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangTextItem WHERE LangTextId=t.Id AND LanguageId=v.Lang AND IsDeleted=0);
   DECLARE @translations int=@@ROWCOUNT;
 
-  INSERT dbo.tb_Order_DefStatus(ServKindId,ServTypeId,StatusLevel,ObjectType,Statusi,Statuss,NameLtId,DisColor,SortIndex,
+  INSERT dbo.tb_Base_Serv5Status(ServKindId,ServTypeId,StatusLevel,ObjectType,Statusi,Statuss,NameLtId,DisColor,SortIndex,
       IsVisibled,IsFinished,IsActived,IsDeleted,CreatorId,CreatorNic,CreateTime)
   SELECT CASE WHEN L=2 THEN @hy END,CASE WHEN O=2 THEN @box END,L,O,N,Code,t.Id,Color,Idx,Visible,Finished,1,0,@creator,@nick,@now
   FROM @s s JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=s.Code AND t.IsDeleted=0
-  WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Order_DefStatus WITH(UPDLOCK,HOLDLOCK) WHERE Statuss=s.Code AND IsDeleted=0);
+  WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Base_Serv5Status WITH(UPDLOCK,HOLDLOCK) WHERE Statuss=s.Code AND IsDeleted=0);
   DECLARE @defs int=@@ROWCOUNT;
   DECLARE @ids TABLE(Code varchar(50) PRIMARY KEY,Id int);
-  INSERT @ids SELECT s.Code,d.Id FROM @s s JOIN dbo.tb_Order_DefStatus d ON d.Statuss=s.Code AND d.IsDeleted=0
+  INSERT @ids SELECT s.Code,d.Id FROM @s s JOIN dbo.tb_Base_Serv5Status d ON d.Statuss=s.Code AND d.IsDeleted=0
   JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=d.NameLtId AND t.TextCode=s.Code AND t.AreaId=@area AND t.IsDeleted=0
   WHERE d.StatusLevel=s.L AND d.ObjectType=s.O AND d.Statusi=s.N
     AND ((s.L=1 AND d.ServKindId IS NULL) OR (s.L=2 AND d.ServKindId=@hy))
     AND ((s.O=1 AND d.ServTypeId IS NULL) OR (s.O=2 AND d.ServTypeId=@box));
   IF (SELECT COUNT(*) FROM @ids)<>(SELECT COUNT(*) FROM @s) THROW 51004,'Conflicting status definition',1;
-  INSERT dbo.tb_Base_Serv4ItemStatus(ServItemId,DefStatusId,IsDeleted,CreatorId,CreatorNic,CreateTime)
+  INSERT dbo.tb_Base_Serv4ItemStatus(ServItemId,ServStatusId,IsDeleted,CreatorId,CreatorNic,CreateTime)
   SELECT v.ItemId,d.Id,0,@creator,@nick,@now FROM @s s JOIN @ids d ON s.Code=d.Code
   CROSS APPLY (VALUES(@cg,s.CG),(@ps,s.PS)) v(ItemId,Needed)
   WHERE v.Needed=1 AND NOT EXISTS(SELECT 1 FROM dbo.tb_Base_Serv4ItemStatus WITH(UPDLOCK,HOLDLOCK)
-      WHERE ServItemId=v.ItemId AND DefStatusId=d.Id AND IsDeleted=0);
+      WHERE ServItemId=v.ItemId AND ServStatusId=d.Id AND IsDeleted=0);
   DECLARE @links int=@@ROWCOUNT;
   IF @replaceLegacy=1 AND (@defs<>17 OR @texts<>17 OR @translations<>34 OR @links<>17)
       THROW 51007,'Incomplete replacement',1;

@@ -1,32 +1,54 @@
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  overflow: clip;
+}
 .primary,
 .secondary,
 .strip,
 .tabs,
 .tabs button,
+.tabs button > span,
 .arrow {
   display: flex;
   align-items: center;
   min-width: 0;
 }
-.primary {
-  grid-area: primary;
+.primary,
+.secondary {
+  flex: 1 1 max-content;
+  max-width: 100%;
 }
 .secondary {
-  grid-area: secondary;
-  border-block-start: 1px solid var(--app-divider);
-  padding-block-start: 8px;
+  /* 同行时将 99% 的余量留给二级，换行时两组各自铺满。 */
+  flex-grow: 99;
+  position: relative;
 }
-.label {
-  flex: none;
-  margin-inline-end: 16px;
-  color: var(--app-text-secondary);
-  font-size: 13px;
+/* 分隔线绘制在行、列间隙内，超出导航边界的那条自动裁掉。 */
+.secondary::before,
+.secondary::after,
+.secondary .tabs button + button::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.secondary::before {
+  inset-inline: 0;
+  inset-block-start: -8px;
+  border-block-start: 1px solid var(--app-divider);
+}
+.secondary::after {
+  inset-inline-start: -8px;
+  inset-block-start: calc(50% - 9px);
+  height: 18px;
+  border-inline-start: 1px solid var(--app-border);
 }
 .strip {
-  flex: 1;
+  flex: auto;
 }
 .track {
-  flex: 1;
+  flex: auto;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -37,10 +59,10 @@
 }
 .tabs {
   width: max-content;
-  gap: 14px;
+  min-width: 100%;
 }
-.secondary .tabs {
-  gap: 3px;
+.primary .tabs {
+  gap: 6px;
 }
 .strip button {
   border: 0;
@@ -55,12 +77,20 @@
     background-color 140ms;
 }
 .tabs button {
+  flex: 1 0 auto;
   justify-content: center;
-  gap: 5px;
   position: relative;
-  font-size: 15px;
-  padding-inline: 6px;
+  font-size: 14px;
+  padding: 0 1px;
   height: 44px;
+}
+.primary .tabs button {
+  padding-inline: clamp(1px, 1cqi - 9px, 5px);
+}
+.tabs button > span {
+  position: relative;
+  gap: 5px;
+  height: 100%;
 }
 .tabs b {
   min-width: 19px;
@@ -80,10 +110,10 @@
 .tabs button[aria-pressed='true'] {
   font-weight: 600;
 }
-.primary .tabs button[aria-pressed='true']::after {
+.primary .tabs button[aria-pressed='true'] > span::after {
   position: absolute;
   content: '';
-  inset: auto 4px 0;
+  inset: auto 0 0;
   height: 3px;
   border-radius: 3px;
   background: currentColor;
@@ -95,13 +125,22 @@
 .secondary .tabs button {
   font-size: 13px;
   height: 32px;
-  padding-inline: 8px;
-  border-radius: 6px;
 }
-.secondary .tabs button:hover {
+.secondary .tabs button + button::before {
+  inset-inline-start: 0;
+  height: 16px;
+  border-inline-start: 1px solid var(--app-border);
+}
+.secondary .tabs button > span {
+  height: 30px;
+  gap: 4px;
+  padding-inline: clamp(4px, 2cqi - 16px, 8px);
+  border-radius: 15px;
+}
+.secondary .tabs button:hover > span {
   background: var(--app-row-hover);
 }
-.secondary .tabs button[aria-pressed='true'] {
+.secondary .tabs button[aria-pressed='true'] > span {
   background: var(--app-accent-bg);
 }
 .secondary .tabs b {
@@ -109,11 +148,6 @@
   min-width: 0;
   padding: 0;
   color: inherit;
-}
-.secondary .tabs small {
-  font-size: 11px;
-  opacity: 0.85;
-  margin-inline-start: 1px;
 }
 .arrow {
   justify-content: center;
@@ -125,46 +159,14 @@
   cursor: default;
   opacity: 0.35;
 }
-@container (max-width: 1220px) {
-  .secondary .tabs {
-    gap: 1px;
-  }
-  .secondary .tabs button {
-    padding-inline: 6px;
-  }
-}
-@container (max-width: 1150px) {
-  .tabs {
-    gap: 6px;
-  }
-  .tabs button {
-    font-size: 14px;
-    padding-inline: 4px;
-  }
-  .secondary .tabs button {
-    padding-inline: 5px;
-    gap: 4px;
-  }
-  .label {
-    margin-inline-end: 10px;
-  }
-}
-@container (max-width: 1098px) {
-  .label {
-    display: none;
-  }
-}
 @container (max-width: 720px) {
-  .secondary {
-    padding-block-start: 4px;
-  }
   .tabs button {
     height: 40px;
   }
   .secondary .tabs button {
     height: 36px;
     font-size: 14px;
-    padding-inline: 8px;
+    padding-inline: 4px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

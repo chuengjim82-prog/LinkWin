@@ -5,6 +5,7 @@ namespace LinkWin.Repo.Base.Auth;
 
 public partial interface IUserRepository : IRepository
 {
+    Task SetMyAvatarAsync(int avatarId, CancellationToken ct);
     Task SetMyLanguageAsync(int? language, CancellationToken ct);
     Task<User?> GetAsync(int id, CancellationToken ct = default);
     Task<(long total, List<User> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default);

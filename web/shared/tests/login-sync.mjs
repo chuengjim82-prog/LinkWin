@@ -75,6 +75,72 @@ export function loginSyncTests(test, expect, app) {
     await expect(submit(page)).toBeEnabled()
   }
 
+  test('修改密码位于退出登录上方，校验通过后改密并清除旧密码', async ({ page, context }) => {
+    const state = await setup(context)
+    let attempts = 0
+    await page.route('**/api/auth/change-password', async (route) => {
+      const request = route.request()
+      expect(request.method()).toBe('POST')
+      expect(request.headers()['x-linkwin-app']).toBe(app)
+      expect(request.headers().authorization).toBe('Bearer fixture-login')
+      const body = request.postDataJSON()
+      expect(Object.keys(body).sort()).toEqual(['newPassword', 'oldPassword'])
+      expect(body.newPassword).toBe('Mock-next-value')
+      attempts++
+      if (body.oldPassword !== 'Mock-value-primary') {
+        return route.fulfill({ status: 400, json: { code: 400, message: '原密码错误' } })
+      }
+      state.current = null
+      return route.fulfill({ json: { code: 0, data: null } })
+    })
+    await page.goto(loginPath)
+    await signIn(page, 'primary', true)
+    await expect.poll(() => read(page)).toBe('primary')
+    const dialog = page.getByRole('dialog', { name: '修改密码' })
+    const oldPassword = dialog.getByLabel('原密码', { exact: true })
+    const newPassword = dialog.getByLabel('新密码', { exact: true })
+    const confirm = dialog.getByLabel('确认新密码', { exact: true })
+    const save = dialog.getByRole('button', { name: /保\s*存/ })
+    const openDialog = async () => {
+      await account(page).click()
+      const items = page.getByRole('menuitem').filter({ hasText: /修改密码|退出登录/ })
+      await expect(items).toHaveText(['修改密码', '退出登录'])
+      await items.first().click()
+      await expect(oldPassword).toBeFocused()
+    }
+    await openDialog()
+    await oldPassword.fill('Mock-discard')
+    await dialog.getByRole('button', { name: /取\s*消/ }).click()
+    await expect(account(page)).toBeFocused()
+    await openDialog()
+    await expect(oldPassword).toHaveValue('')
+    await oldPassword.fill('Mock-wrong')
+    await newPassword.fill('short')
+    await confirm.fill('short')
+    await save.click()
+    await expect(dialog.getByText('新密码需为 6 至 128 位')).toBeVisible()
+    await newPassword.fill('Mock-wrong')
+    await save.click()
+    await expect(dialog.getByText('新密码不能与原密码相同')).toBeVisible()
+    await newPassword.fill('Mock-next-value')
+    await save.click()
+    await expect(dialog.getByText('两次输入的新密码不一致')).toBeVisible()
+    expect(attempts).toBe(0)
+    await confirm.fill('Mock-next-value')
+    await save.click()
+    await expect(dialog.getByText('原密码错误')).toBeVisible()
+    await expect(newPassword).toHaveValue('Mock-next-value')
+    expect(await read(page)).toBe('primary')
+    await oldPassword.fill('Mock-value-primary')
+    await confirm.press('Enter')
+    await expect(page).toHaveURL((url) => url.href.endsWith(loginPath))
+    await expect(password(page)).toHaveValue('')
+    await expect(remember(page)).not.toBeChecked()
+    expect(await read(page)).toBeNull()
+    expect(attempts).toBe(2)
+    expect(state.logouts).toBe(0)
+  })
+
   test('登录页背景铺满屏幕，表单在桌面靠右、手机居中', async ({ page, context }) => {
     await setup(context)
     await page.goto(loginPath)

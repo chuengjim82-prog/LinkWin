@@ -176,8 +176,16 @@ test('应用授权卡片分页、全选本页及筛选重置', async ({ context,
   await noPageOverflow(page)
 })
 
-test('全部应用按应用和账号勾选并分组撤销', async ({ context, page }) => {
-  await installWorkspace(context)
+test('全部应用按应用和账号勾选并分组撤销', async ({ context, page }, testInfo) => {
+  const { menus } = await installWorkspace(context)
+  menus[0].children.push({
+    id: 700,
+    parentId: menus[0].id,
+    menuName: '应用授权',
+    menuUrl: '/auth/apps-users',
+    menuIcon: 'ApiOutlined',
+    children: []
+  })
   const apps = [
     { id: 1, name: '应用甲' },
     { id: 2, name: '应用乙' }
@@ -210,6 +218,13 @@ test('全部应用按应用和账号勾选并分组撤销', async ({ context, pa
   const select = (name) => page.getByRole('checkbox', { name })
   const batch = page.getByRole('button', { name: /批量撤销/ })
   await expect(batch).toBeDisabled()
+  const activeTab = page.getByRole('tab', { name: '全部应用', selected: true })
+  const addButton = page.getByRole('button', { name: '新增授权', exact: true })
+  await expect(activeTab).toHaveCSS('color', 'rgb(70, 115, 232)')
+  await expect(page.locator('main .ant-tabs-ink-bar')).toHaveCSS('border-radius', '3px')
+  await expect(addButton).toHaveCSS('background-color', 'rgb(70, 115, 232)')
+  await expect(addButton).toHaveCSS('border-radius', '10px')
+  await page.screenshot({ path: testInfo.outputPath('access-theme.png') })
   await select('应用甲 · member5').check()
   if (page.viewportSize().width < 768) {
     const original = page.viewportSize()

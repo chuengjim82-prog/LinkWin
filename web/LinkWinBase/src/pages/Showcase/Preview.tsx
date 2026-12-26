@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { AutoComplete, Button, Form, Input, Select, Space, Switch, Tag, message } from 'antd'
+import { DownOutlined } from '@ant-design/icons'
+import { AutoComplete, Button, Form, Input, Modal, Select, Space, Switch, Tag, message } from 'antd'
+import useFilePicker from '@shared/useFilePicker'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import FormSection from '@shared/components/FormSection'
@@ -23,6 +25,12 @@ import PageErrorBoundary from '@/components/PageErrorBoundary'
 import type { PagedQuery } from '@/types/api'
 import styles from './index.module.css'
 
+const currencies = [
+  { value: 'SAR', label: 'SAR - 沙币' },
+  { value: 'CNY', label: 'CNY - 人民币' },
+  { value: 'USD', label: 'USD - 美元' },
+  { value: 'EUR', label: 'EUR - 欧元' }
+]
 const services = [
   { id: 1, name: '清关', code: 'HYCG' },
   { id: 2, name: '派送', code: 'HYPS' }
@@ -39,6 +47,30 @@ const cities = [
   ['上海', '深圳'],
   ['迪拜', '阿布扎比']
 ]
+function UploadPreview() {
+  const [file, setFile] = useState<File>()
+  const { pick, inputProps } = useFilePicker((next) => setFile(next))
+  return (
+    <>
+      <input {...inputProps} />
+      <Button onClick={() => pick()}>上传示例文件</Button>
+      <Modal
+        open={!!file}
+        title="文件上传确认"
+        okText="模拟确认"
+        onCancel={() => setFile(undefined)}
+        onOk={() => {
+          setFile(undefined)
+          void message.info('演示完成，未上传文件')
+        }}
+      >
+        <Button onClick={() => pick()}>重新选择</Button>{' '}
+        <bdi style={{ overflowWrap: 'anywhere' }}>{file?.name}</bdi>
+      </Modal>
+    </>
+  )
+}
+
 export default function Preview({ name }: { name: string }) {
   const [checked, setChecked] = useState(false)
   const [open, setOpen] = useState(false)
@@ -51,7 +83,7 @@ export default function Preview({ name }: { name: string }) {
   const [density, setDensity] = useState<MenuDensity>('compact')
   const menus = [
     { key: 'users', path: '/auth/users', label: '用户', group: '权限管理' },
-    { key: 'country', path: '/base/country', label: '国家信息', group: '基础资料' }
+    { key: 'country', path: '/basc/countries', label: '国家信息', group: '基础资料' }
   ]
   const rows = services.filter((row) => row.name.includes(text))
   const select = { value: id, onChange: setId }
@@ -119,6 +151,16 @@ export default function Preview({ name }: { name: string }) {
           <DataList
             dataSource={rows}
             resourceKey="demo"
+            actionHeaderExtra={
+              <Button
+                type="link"
+                size="small"
+                aria-label="统计"
+                onClick={() => void message.info('匹配服务数 ' + rows.length)}
+              >
+                统计
+              </Button>
+            }
             actions={(row) => (
               <Button type="link" onClick={() => void message.info(row.name)}>
                 详情
@@ -298,15 +340,17 @@ export default function Preview({ name }: { name: string }) {
           <AutoComplete
             aria-label="币种编码"
             placeholder="选择或输入币种编码"
+            allowClear
+            suffix={<DownOutlined aria-hidden />}
+            defaultActiveFirstOption={false}
             style={{ width: 190, maxWidth: '100%' }}
             value={text}
-            onChange={setText}
-            options={[
-              { value: 'CNY', label: 'CNY - 人民币' },
-              { value: 'USD', label: 'USD - 美元' },
-              { value: 'EUR', label: 'EUR - 欧元' }
-            ]}
-            filterOption={(input, option) => !!option?.label.includes(input.trim().toUpperCase())}
+            onChange={(value) => setText((value ?? '').trim().toUpperCase())}
+            options={currencies}
+            filterOption={(input, option) =>
+              currencies.some((item) => item.value === input) ||
+              !!option?.label.includes(input.trim().toUpperCase())
+            }
           />
           <bdi role="status">{text.trim().toUpperCase()}</bdi>
         </Space>
@@ -355,13 +399,6 @@ export default function Preview({ name }: { name: string }) {
         </Space>
       )
     case 'UploadConfirmDialog':
-      return (
-        <Space wrap>
-          <input aria-label="选择示例文件" type="file" onChange={(e) => setText(e.target.value)} />
-          <Button disabled={!text} onClick={() => void message.info('演示完成，未上传文件')}>
-            模拟确认
-          </Button>
-        </Space>
-      )
+      return <UploadPreview />
   }
 }

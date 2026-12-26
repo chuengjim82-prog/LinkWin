@@ -7,6 +7,9 @@ namespace LinkWin.Repo.Base.Auth;
 
 public partial class CrudRoleRepository
 {
+    public Task CheckRoleWrite(DbTransaction tx, CrudRole role, string action) =>
+        RoleBoundary.Function(Fsql, tx, Current.UserId, role, action);
+
     public Task<HierarchySession<CrudRole>> OpenHierarchyAsync(DbTransaction tx)
         => HierarchySession<CrudRole>.OpenAsync(Fsql, tx, Current);
 

@@ -1,8 +1,7 @@
 import { useFunctionAccess } from '@shared/useFunctionAccess'
-import useQuoteText from '@/i18n/useQuoteText'
 import type { ReactNode, Ref } from 'react'
 import { Button, Popconfirm } from 'antd'
-import { DeleteOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import DataList, { type ListColumn, type ListProps } from '@shared/components/DataList'
 import useLanguage from '@shared/i18n/useLanguage'
 import type { PurchaseTemplate } from '@/types/cgBjTemplate'
@@ -59,7 +58,6 @@ export default function InfoTable<T extends Row>({
   remove
 }: InfoTableProps<T> & { fields: Field<T>[]; status?: ListColumn<T> }) {
   const { ui } = useLanguage()
-  const text = useQuoteText()
   const can = useFunctionAccess()
   const columns = inlineColumns(rows, fields, editor)
   if (status) columns.splice(columns.findIndex((column) => column.key === 'bjName') + 1, 0, status)
@@ -78,17 +76,18 @@ export default function InfoTable<T extends Row>({
         interactionBlocked={loading || syncing || !!error}
         error={error}
         retry={retry}
-        actionWidth={154}
+        actionWidth={112}
         actions={(row) => (
           <InlineActions editor={editor} id={row.id}>
             <Button
               size="small"
-              type="link"
+              type="text"
+              icon={<EditOutlined />}
+              aria-label={ui('Button.Edit')}
+              title={ui('Button.Edit')}
               disabled={editor.deletingId != null}
               onClick={() => details(row.id)}
-            >
-              {text('Details')}
-            </Button>
+            />
             {can('delete') && (
               <Popconfirm title={ui('Button.ConfirmDelete')} onConfirm={() => void remove(row.id)}>
                 <Button

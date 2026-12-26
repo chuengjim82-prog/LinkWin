@@ -2,12 +2,18 @@
 
 本次导入使用《订单状态管理表.xlsx》Sheet1 的 17 条记录。仅适用于空状态库的脚本为 [SeedSeaOrderStatuses.sql](../sql/SeedSeaOrderStatuses.sql)。开发库已导入，原订单及基础服务关联未迁移。
 
+## 业务状态定义
+
+菜单位于「产品服务 → 业务状态定义」，页面地址为 `/serv5-statuses`，接口为 `/bzss/api/base/serv5-status`。定义表和视图分别为 `tb_Base_Serv5Status`、`vw_Base_Serv5Status`，定义表的 `ServItemId` 指向 `tb_Base_Serv4Item.Id`。语言区为 `Base.Serv5Status`。
+
+从旧库升级时，先执行[改名迁移](../sql/Serv5StatusMigration.sql)，再在 LinkWinBzss 执行[合并脚本](../sql/Serv5StatusItem.sql)，最后在 LinkWinBase 执行[页面语言脚本](../sql/OrderServiceStatusUILanguage.sql)。合并脚本只处理空关联表，删除旧表和视图，将原 service-status.* 权限迁至新菜单和接口，保留原角色授权。同步发布 Bzss 和业务前端。
+
 ## 配置
 
 - 一级状态存入 `tb_Order_BaseInfo.Statusi`，二级待办存入 `Status1`，逐柜状态存入 `tb_OdrHy_Container.Statusi`。提单进度随订单头更新。
 - `ParentId` 指向一级定义的主键。Y/N 填同层级的状态值，0 表示无此分支。状态码和状态值按业务类型、子类、层级区分。业务子类 0 表示通用。
 - 定义表支持 int。订单头两个状态列仍为 tinyint，实际流转值限定为 1 至 255。请先建目标状态再配置下一状态。
-- 未绑定基础服务的二级定义按通用待办处理。已绑定的定义按产品所含基础服务匹配。停用的状态不能流转。
+- 一级状态固定通用。二级状态的 ServItemId 为 0 时通用，为正数时只适用于包含该有效基础服务的产品。17 条定义迁移时均为 0。修改前请确认各产品的 Y/N 路径都有可用目标，遇到不适用的目标时提交会被拦截。
 
 ## 调用
 

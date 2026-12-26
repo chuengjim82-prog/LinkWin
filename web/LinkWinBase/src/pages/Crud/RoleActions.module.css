@@ -1,0 +1,24 @@
+.membersButton {
+  composes: authorizeLink from './Crud.module.css';
+}
+.membersButton:global(.ant-btn):not(:disabled) {
+  color: var(--action-color);
+}
+.grant {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--app-accent);
+  cursor: pointer;
+}
+.grant:hover,
+.grant:focus-visible {
+  text-decoration: underline;
+  outline-offset: -2px;
+}

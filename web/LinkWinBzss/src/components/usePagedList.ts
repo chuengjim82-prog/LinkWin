@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { usePageSize } from '@shared/hooks/useListPreferences'
 import { usePagedResult } from '@shared/hooks/usePagedResult'
 import { api, ApiError } from '@/api'
-export function usePagedList<T extends { id: number }>(path: string, filters = '') {
+export function usePagedList<T extends { id: number }>(path: string, filters: string | null = '') {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = usePageSize(path)
@@ -16,6 +16,7 @@ export function usePagedList<T extends { id: number }>(path: string, filters = '
   )
   const fetchPage = useCallback(
     async (q: typeof request, signal: AbortSignal) => {
+      if (q.filters === null) return { items: [], total: 0 }
       const params = new URLSearchParams(q.filters)
       params.set('page', String(q.page))
       params.set('size', String(q.size))

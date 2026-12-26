@@ -9,7 +9,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Auth;
 
-public partial class AppsInfoService(IAppsInfoRepository repo, ILangTextService texts) : IAppsInfoService
+public partial class AppsInfoService(IAppsInfoRepository repo, ILangTextService texts, ICrudRoleRepository roles) : IAppsInfoService
 {
     private async Task<List<AppsInfoDto>> ResolveAsync(List<AppsInfo> rows, CancellationToken ct)
     {
@@ -37,6 +37,13 @@ public partial class AppsInfoService(IAppsInfoRepository repo, ILangTextService 
     private async Task<int> SaveAsync(int? id, AppsInfoCreateDto dto)
     {
         var name = await DataNameChange.PrepareAsync(texts, dto.Names);
+        DataNameChange? adminName = null;
+        if (!id.HasValue)
+        {
+            var translations = (await texts.GetLanguagesAsync()).Where(l => l.LangCode is "en" or "ar")
+                .ToDictionary(l => l.Language, l => (string?)(l.LangCode == "en" ? "System administrator" : "مسؤول النظام"));
+            adminName = new DataNameChange("系统管理员", translations);
+        }
         var result = await texts.InTransactionAsync(async session =>
         {
             var tx = session.Transaction;
@@ -47,10 +54,20 @@ public partial class AppsInfoService(IAppsInfoRepository repo, ILangTextService 
             var area = await repo.NameAreaAsync(tx, row);
             await name.SaveRowAsync(session, area, row, code, row.SortIndex ?? 0,
                 () => repo.InsertAsync(row, tx));
+            HierarchySession<CrudRole>? tree = null;
             if (id.HasValue) await repo.SaveAsync(row, tx);
-            return (before, row);
+            else
+            {
+                tree = await roles.OpenHierarchyAsync(tx);
+                var admin = new CrudRole { AppsId = row.Id, RoleCode = CrudRole.AppAdminCode,
+                    IsSystem = true, IsActived = true, SortIndex = 10, Remark = "" };
+                await adminName!.SaveRowAsync(session, await roles.NameAreaAsync(tx, null), admin,
+                    admin.RoleCode, admin.SortIndex, () => tree.InsertAsync(admin));
+            }
+            return (before, row, tree);
         });
         AuditChanges.Record(result.before, result.row);
+        result.tree?.FlushAudit();
         return result.row.Id;
     }
 

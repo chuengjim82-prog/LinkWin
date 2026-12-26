@@ -10,10 +10,6 @@ import type {
   AppsInfoCreateDto,
   AppsInfoUpdateDto,
   AppsInfoQueryDto,
-  AppsUserDto,
-  AppsUserCreateDto,
-  AppsUserUpdateDto,
-  AppsUserQueryDto,
   DataInfoDto,
   DataInfoCreateDto,
   DataInfoUpdateDto,
@@ -34,14 +30,6 @@ import type {
   CrudRoleCreateDto,
   CrudRoleUpdateDto,
   CrudRoleQueryDto,
-  CrudRoleCrudDto,
-  CrudRoleCrudCreateDto,
-  CrudRoleCrudUpdateDto,
-  CrudRoleCrudQueryDto,
-  CrudRoleUserDto,
-  CrudRoleUserCreateDto,
-  CrudRoleUserUpdateDto,
-  CrudRoleUserQueryDto,
   DataRoleDto,
   DataRoleCreateDto,
   DataRoleUpdateDto,
@@ -49,11 +37,7 @@ import type {
   DataRoleUserDto,
   DataRoleUserCreateDto,
   DataRoleUserUpdateDto,
-  DataRoleUserQueryDto,
-  BaseRoleDto,
-  BaseRoleCreateDto,
-  BaseRoleUpdateDto,
-  BaseRoleQueryDto
+  DataRoleUserQueryDto
 } from '@/types/auth'
 import type {
   DepartmentDto,
@@ -96,12 +80,6 @@ export const appsInfoApi = createCrudApi<
   AppsInfoUpdateDto,
   AppsInfoQueryDto
 >('/auth/apps-infos')
-export const appsUserApi = createCrudApi<
-  AppsUserDto,
-  AppsUserCreateDto,
-  AppsUserUpdateDto,
-  AppsUserQueryDto
->('/auth/apps-users')
 export const dataInfoApi = withAll(
   createCrudApi<DataInfoDto, DataInfoCreateDto, DataInfoUpdateDto, DataInfoQueryDto>(
     '/auth/data-infos'
@@ -132,18 +110,6 @@ export const crudRoleApi = withAll(
   ),
   { all: true }
 )
-export const crudRoleCrudApi = createCrudApi<
-  CrudRoleCrudDto,
-  CrudRoleCrudCreateDto,
-  CrudRoleCrudUpdateDto,
-  CrudRoleCrudQueryDto
->('/auth/crud-role-cruds')
-export const crudRoleUserApi = createCrudApi<
-  CrudRoleUserDto,
-  CrudRoleUserCreateDto,
-  CrudRoleUserUpdateDto,
-  CrudRoleUserQueryDto
->('/auth/crud-role-users')
 export const dataRoleApi = withAll(
   createCrudApi<DataRoleDto, DataRoleCreateDto, DataRoleUpdateDto, DataRoleQueryDto>(
     '/auth/data-roles'
@@ -156,33 +122,27 @@ export const dataRoleUserApi = createCrudApi<
   DataRoleUserUpdateDto,
   DataRoleUserQueryDto
 >('/auth/data-role-users')
-export const baseRoleApi = createCrudApi<
-  BaseRoleDto,
-  BaseRoleCreateDto,
-  BaseRoleUpdateDto,
-  BaseRoleQueryDto
->('/auth/base-roles')
 export const companyApi = createCrudApi<
   CompanyDto,
   CompanyCreateDto,
   CompanyUpdateDto,
   CompanyQueryDto
->('/base/company')
+>('/basc/companies')
 export const countryApi = createCrudApi<
   CountryDto,
   CountryCreateDto,
   CountryUpdateDto,
   CountryQueryDto
->('/base/country')
+>('/basc/countries')
 export const cityApi = createCrudApi<CityDto, CityCreateDto, CityUpdateDto, CityQueryDto>(
-  '/base/city'
+  '/basc/cities'
 )
 export const currencyApi = createCrudApi<
   CurrencyDto,
   CurrencyCreateDto,
   CurrencyUpdateDto,
   CurrencyQueryDto
->('/base/currency')
+>('/basc/currencies')
 
 export const codexApi = createCrudApi<CodexDto, CodexInput, CodexInput, PagedQuery>('/basc/codexs')
 export const projectApi = createCrudApi<

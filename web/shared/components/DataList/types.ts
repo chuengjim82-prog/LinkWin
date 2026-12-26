@@ -43,6 +43,8 @@ export type ListProps<T extends ListRow> = Pick<
     width: number
   }
   actions?: ((row: T, mobile: boolean) => ReactNode) | undefined
+  /** 在桌面表格的操作列标题和内置列设置之后显示。 */
+  actionHeaderExtra?: ReactNode
   actionWidth?: number
   fixedActionWidth?: boolean
   stickyHeader?: boolean
@@ -62,6 +64,7 @@ export type ListProps<T extends ListRow> = Pick<
         expanded: Key[]
         expand: (keys: Key[]) => void
         children: (row: T) => T[] | undefined
+        expandColumnKey?: string
         groupTitle: (row: T) => string | undefined
       }
     | undefined

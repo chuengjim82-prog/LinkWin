@@ -232,19 +232,6 @@ export default function useInlineEdit<T extends Row>(
       })
       return
     }
-    const unit = field.kind === 'select' && field.requiredUnit
-    if (
-      unit &&
-      unit.kind === 'text' &&
-      (!fieldText(updated, unit).trim() || fieldText(updated, unit).length > unit.max)
-    ) {
-      show({
-        ...createDraft({ row: updated, field: unit }),
-        original,
-        error: '请补填单位后保存费用项目'
-      })
-      return
-    }
     show({ ...createDraft({ row: updated, field }), original })
     void commit({ row: updated, field })
   }

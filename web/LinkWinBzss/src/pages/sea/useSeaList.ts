@@ -18,6 +18,7 @@ type Snapshot = {
 
 const filterKeys: (keyof SeaFilters)[] = [
   'numbers',
+  'containerNumbers',
   'customerId',
   'customsPortId',
   'servTypeId',

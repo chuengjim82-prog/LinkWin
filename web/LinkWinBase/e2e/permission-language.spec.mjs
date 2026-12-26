@@ -76,7 +76,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
       await expect(input).toBeVisible()
       if (path === 'crud-items') {
         await expect(input).toHaveValue('/api/orders/{id}')
-        await expect(dialog.getByText(/\/api\/base\/company\/\{id\}/)).toBeVisible()
+        await expect(dialog.getByText(/\/api\/basc\/companies\/\{id\}/)).toBeVisible()
         await expect(
           dialog.getByRole('combobox', {
             name: ['方法', 'HTTP method', 'طريقة HTTP'][index],

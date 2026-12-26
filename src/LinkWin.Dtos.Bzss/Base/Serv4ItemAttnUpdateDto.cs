@@ -1,13 +1,3 @@
 namespace LinkWin.Dtos.Bzss.Base;
 
-public class Serv4ItemAttnUpdateDto
-{
-    public long ServItemId { get; set; }
-    public string AttnName { get; set; } = "";
-    public string FileType { get; set; } = "";
-    public int SortIndex { get; set; }
-    public bool IsNeedful { get; set; } = true;
-    public bool NeAudit { get; set; }
-    public bool NeExtract { get; set; }
-    public string? Remark { get; set; }
-}
+public class Serv4ItemAttnUpdateDto : Serv4ItemAttnCreateDto { }

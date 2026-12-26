@@ -20,7 +20,11 @@ public partial class DataRoleService
             var tree = await repo.OpenHierarchyAsync(session.Transaction);
             var nodes = tree.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, x.AppsId)).ToList();
             var row = existing ? tree.Items.FirstOrDefault(x => x.Id == id)
-                ?? throw new BusinessException("记录不存在", ApiCodes.NotFound) : new DataRole();
+                ?? throw new BusinessException("记录不存在", ApiCodes.NotFound) : new DataRole { AppsId = dto!.AppsId };
+            await repo.CheckRoleWrite(session.Transaction, new DataRole
+            {
+                Id = row.Id, AppsId = row.AppsId, RoleCode = row.RoleCode, IsSystem = row.IsSystem || dto?.IsSystem == true
+            }, dto == null ? "delete" : existing ? "edit" : "create", null, []);
             if (existing && tree.Items.Any(x => x.Id != id && x.NameLtId == row.NameLtId))
                 throw new BusinessException("多个角色关联同一名称，请先修复关联");
             var area = await repo.NameAreaAsync(session.Transaction, existing ? row.NameLtId : null);

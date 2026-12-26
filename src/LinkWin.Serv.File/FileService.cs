@@ -4,7 +4,7 @@ using LinkWin.Repo.File;
 
 namespace LinkWin.Serv.File;
 
-public class FileService : IFileService
+public partial class FileService : IFileService
 {
     private readonly IFileRepository _repo;
     private readonly IBucketRepository _buckets;
@@ -55,15 +55,21 @@ public class FileService : IFileService
         var appName = meta.AppName!.Trim();
         var areaName = meta.AreaName!.Trim();
         var ownerKey = meta.OwnerKey!.Trim();
+        var areaId = await EnsureFileAreaIdAsync(bucket.Id, appName, areaName, ownerKey);
+        return await SaveFileAsync(bucket, areaId, areaName, ownerKey, meta.OwnerId, originalName, contentType, content, ct);
+    }
+
+    private async Task<UploadResultDto> SaveFileAsync(Bucket bucket, int areaId, string areaName, string ownerKey,
+        long ownerId, string originalName, string? contentType, Stream content, CancellationToken ct)
+    {
         var fileNameO = string.IsNullOrWhiteSpace(originalName) ? "file" : Path.GetFileName(originalName);
         var fileNameN = ObjectKeys.NewFileName(fileNameO);
-        var objectKey = ObjectKeys.Build(areaName, ownerKey, meta.OwnerId, fileNameN);
-        var areaId = await EnsureFileAreaIdAsync(bucket.Id, appName, areaName, ownerKey);
+        var objectKey = ObjectKeys.Build(areaName, ownerKey, ownerId, fileNameN);
 
         var entity = new FileForm
         {
             FileAreaId = areaId,
-            OwnerId = meta.OwnerId,
+            OwnerId = ownerId,
             FileNameO = Trim(fileNameO, 100),
             FileNameN = fileNameN,
             FileType = Trim(contentType, 200),
@@ -144,6 +150,8 @@ public class FileService : IFileService
             if (task == null || task.NextAttemptUtc > DateTime.UtcNow) return false;
             try
             {
+                if (task.RouteHash == UserAvatar.PendingDeleteRoute)
+                    await BindAvatarDeleteRouteAsync(task, ct);
                 if (task.RouteHash != RouteHash(task.BucketName))
                     throw new InvalidOperationException("StorageRouteChanged");
                 if (!await _repo.IsDeletedAsync(id, ct))

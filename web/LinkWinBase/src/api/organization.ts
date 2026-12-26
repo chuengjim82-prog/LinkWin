@@ -2,7 +2,8 @@ import { apiGet, apiPost, apiPut, apiDelete } from './request'
 import type { Directory, EmployeeInput, DepartmentInput } from '@/types/organization'
 
 const root = '/auth/organization'
-export const loadDirectory = (signal: AbortSignal) => apiGet<Directory>(root, undefined, signal)
+export const loadDirectory = (signal: AbortSignal, page?: 'departments' | 'employees') =>
+  apiGet<Directory>(page ? root + '/' + page : root, undefined, signal)
 
 export function saveRecord(id: number, data: DepartmentInput | EmployeeInput) {
   const url = root + ('deptCode' in data ? '/departments' : '/employees')

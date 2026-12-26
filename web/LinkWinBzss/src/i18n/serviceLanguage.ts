@@ -80,7 +80,8 @@ const texts = {
   'Serv4ItemAttn.servItemId': ['基础服务', 'Basic service', 'الخدمة الأساسية'],
   'Serv4ItemAttn.sortIndex': ['排序', 'Order', 'الترتيب'],
   'Serv4ItemAttn.remark': ['备注', 'Remarks', 'ملاحظات'],
-  'Serv4ItemAttn.fileName': ['文件名称', 'File name', 'اسم الملف'],
+  'Serv4ItemAttn.attnType': ['附件类型', 'Attachment type', 'نوع المرفق'],
+  'Serv4ItemAttn.names': ['附件名称', 'Attachment name', 'اسم المرفق'],
   'Serv4ItemAttn.fileType': ['文件类型', 'File type', 'نوع الملف'],
   'Serv4ItemAttn.isNeedful': ['是否必须', 'Required', 'إلزامي'],
   'Serv4ItemAttn.neAudit': ['需要审核', 'Review required', 'يتطلب مراجعة'],
@@ -459,8 +460,6 @@ export function useRelatedResource(area: 'Serv4ItemAttn' | 'Serv4ItemCost', reso
   const text = useServiceText()
   return useMemo(() => {
     function label(name: string, fallback: string) {
-      // 文件名称沿用已维护的多语言资源键。
-      if (area === 'Serv4ItemAttn' && name === 'attnName') return text('Serv4ItemAttn.fileName')
       const key = area + '.' + name
       return known(key) ? text(key) : fallback
     }

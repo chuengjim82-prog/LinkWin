@@ -10,9 +10,6 @@ import type {
   AppsInfoDto,
   AppsInfoCreateDto,
   AppsInfoUpdateDto,
-  AppsUserDto,
-  AppsUserCreateDto,
-  AppsUserUpdateDto,
   DataInfoDto,
   DataInfoCreateDto,
   DataInfoUpdateDto,
@@ -28,21 +25,12 @@ import type {
   CrudRoleDto,
   CrudRoleCreateDto,
   CrudRoleUpdateDto,
-  CrudRoleCrudDto,
-  CrudRoleCrudCreateDto,
-  CrudRoleCrudUpdateDto,
-  CrudRoleUserDto,
-  CrudRoleUserCreateDto,
-  CrudRoleUserUpdateDto,
   DataRoleDto,
   DataRoleCreateDto,
   DataRoleUpdateDto,
   DataRoleUserDto,
   DataRoleUserCreateDto,
-  DataRoleUserUpdateDto,
-  BaseRoleDto,
-  BaseRoleCreateDto,
-  BaseRoleUpdateDto
+  DataRoleUserUpdateDto
 } from '@/types/auth'
 
 /** Auth 编辑状态与传输 DTO 分离，数字字段允许暂时清空。 */
@@ -54,7 +42,6 @@ export interface UserForm {
   userName: string
   nickName: string
   password: string
-  avatar: string
   phone: string
   email: string
   isAdmin: boolean
@@ -69,7 +56,6 @@ export function userToForm(row?: UserDto): UserForm {
     userName: row?.userName ?? '',
     nickName: row?.nickName ?? '',
     password: '',
-    avatar: row?.avatar ?? '',
     phone: row?.phone ?? '',
     email: row?.email ?? '',
     isAdmin: row?.isAdmin ?? false,
@@ -87,7 +73,6 @@ export function userToCreate(values: UserForm): UserCreateDto {
     userName: values.userName,
     nickName: values.nickName,
     password: values.password,
-    avatar: values.avatar,
     phone: values.phone,
     email: values.email?.trim() ?? '',
     isAdmin: values.isAdmin,
@@ -105,7 +90,6 @@ export function userToUpdate(values: UserForm): UserUpdateDto {
     userName: values.userName,
     nickName: values.nickName,
     ...(values.password ? { password: values.password } : {}),
-    avatar: values.avatar,
     phone: values.phone,
     email: values.email?.trim() ?? '',
     isAdmin: values.isAdmin,
@@ -156,40 +140,6 @@ export function appsInfoToUpdate(values: AppsInfoForm): AppsInfoUpdateDto {
     appSecret: values.appSecret,
     webUrl: values.webUrl.trim() || null,
     sortIndex: nullableNumber(values.sortIndex, '排序', 'int32'),
-    remark: values.remark
-  }
-}
-
-export interface AppsUserForm {
-  appsId: number | null
-  userId: number | null
-  isAdmin: boolean
-  remark: string
-}
-
-export function appsUserToForm(row?: AppsUserDto): AppsUserForm {
-  return {
-    appsId: row?.appsId ?? null,
-    userId: row?.userId ?? null,
-    isAdmin: row?.isAdmin ?? false,
-    remark: row?.remark ?? ''
-  }
-}
-
-export function appsUserToCreate(values: AppsUserForm): AppsUserCreateDto {
-  return {
-    appsId: nullableNumber(values.appsId, '所属应用'),
-    userId: nullableNumber(values.userId, '用户'),
-    isAdmin: values.isAdmin,
-    remark: values.remark
-  }
-}
-
-export function appsUserToUpdate(values: AppsUserForm): AppsUserUpdateDto {
-  return {
-    appsId: nullableNumber(values.appsId, '所属应用'),
-    userId: nullableNumber(values.userId, '用户'),
-    isAdmin: values.isAdmin,
     remark: values.remark
   }
 }
@@ -462,68 +412,6 @@ export function crudRoleToUpdate(values: CrudRoleForm): CrudRoleUpdateDto {
   }
 }
 
-export interface CrudRoleCrudForm {
-  crudRoleId: number | null
-  crudInfoId: number | null
-}
-
-export function crudRoleCrudToForm(row?: CrudRoleCrudDto): CrudRoleCrudForm {
-  return {
-    crudRoleId: row?.crudRoleId ?? null,
-    crudInfoId: row?.crudInfoId ?? null
-  }
-}
-
-export function crudRoleCrudToCreate(values: CrudRoleCrudForm): CrudRoleCrudCreateDto {
-  return {
-    crudRoleId: requiredNumber(values.crudRoleId, '功能角色'),
-    crudInfoId: requiredNumber(values.crudInfoId, '功能')
-  }
-}
-
-export function crudRoleCrudToUpdate(values: CrudRoleCrudForm): CrudRoleCrudUpdateDto {
-  return {
-    crudRoleId: requiredNumber(values.crudRoleId, '功能角色'),
-    crudInfoId: requiredNumber(values.crudInfoId, '功能')
-  }
-}
-
-export interface CrudRoleUserForm {
-  begDate?: string
-  endDate?: string
-  roleId: number | null
-  userId: number | null
-}
-
-export function crudRoleUserToForm(row?: CrudRoleUserDto): CrudRoleUserForm {
-  return {
-    // 新增必须主动选择；编辑保留包括 0 在内的历史关联编号。
-    ...(row
-      ? { begDate: row.begDate?.slice(0, 10) ?? '', endDate: row.endDate?.slice(0, 10) ?? '' }
-      : {}),
-    roleId: row?.roleId ?? null,
-    userId: row?.userId ?? null
-  }
-}
-
-export function crudRoleUserToCreate(values: CrudRoleUserForm): CrudRoleUserCreateDto {
-  return {
-    ...(values.begDate !== undefined ? { begDate: values.begDate || null } : {}),
-    ...(values.endDate !== undefined ? { endDate: values.endDate || null } : {}),
-    roleId: requiredNumber(values.roleId, '角色'),
-    userId: requiredNumber(values.userId, '用户')
-  }
-}
-
-export function crudRoleUserToUpdate(values: CrudRoleUserForm): CrudRoleUserUpdateDto {
-  return {
-    ...(values.begDate !== undefined ? { begDate: values.begDate || null } : {}),
-    ...(values.endDate !== undefined ? { endDate: values.endDate || null } : {}),
-    roleId: requiredNumber(values.roleId, '角色'),
-    userId: requiredNumber(values.userId, '用户')
-  }
-}
-
 export interface DataRoleForm {
   appsId: number | null
   parentId: number | null | undefined
@@ -599,39 +487,4 @@ export function dataRoleUserToUpdate(values: DataRoleUserForm): DataRoleUserUpda
     roleId: requiredNumber(values.roleId, '角色'),
     userId: requiredNumber(values.userId, '用户')
   }
-}
-
-export interface BaseRoleForm {
-  appsId: number | null
-  roleCode: string
-  roleName: string
-  sortIndex: IntegerInputValue
-  isSystem: boolean
-  remark: string
-}
-
-export function baseRoleToForm(row?: BaseRoleDto): BaseRoleForm {
-  return {
-    appsId: row?.appsId ?? null,
-    roleCode: row?.roleCode ?? '',
-    roleName: row?.roleName ?? '',
-    sortIndex: row?.sortIndex ?? null,
-    isSystem: row?.isSystem ?? false,
-    remark: row?.remark ?? ''
-  }
-}
-
-export function baseRoleToCreate(values: BaseRoleForm): BaseRoleCreateDto {
-  return {
-    appsId: nullableNumber(values.appsId, '应用'),
-    roleCode: values.roleCode,
-    roleName: values.roleName,
-    sortIndex: nullableNumber(values.sortIndex, '排序', 'int32'),
-    isSystem: values.isSystem,
-    remark: values.remark
-  }
-}
-
-export function baseRoleToUpdate(values: BaseRoleForm): BaseRoleUpdateDto {
-  return baseRoleToCreate(values)
 }

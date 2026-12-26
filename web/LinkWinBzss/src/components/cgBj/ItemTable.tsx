@@ -5,7 +5,7 @@ import { Button, Popconfirm } from 'antd'
 import { DeleteOutlined, DownOutlined, EditOutlined } from '@ant-design/icons'
 import DataList from '@shared/components/DataList'
 import useFeeName from '@/components/useFeeName'
-import useQuoteFees, { type FeeScope } from '@/components/useQuoteFees'
+import type { FeeScope } from '@/components/useQuoteFees'
 import type { ItemValues } from '@/types/bjItems'
 import type { Field } from './fields'
 import { inlineColumns, InlineActions } from './InlineCells'
@@ -40,28 +40,9 @@ export default function ItemTable<T extends Item>({
   const { base } = useLanguage()
   const quantityWidth = base === 'zh' ? 82 : 116
   const switchWidth = base === 'zh' ? 64 : 130
-  const unit: Field<T> = {
-    key: 'unit',
-    title: text('Unit'),
-    width: 74,
-    kind: 'text',
-    max: 50
-  }
   const { feeName } = useFeeName()
-  const fees = useQuoteFees(scope)
   const names = new Map(scope.fees.map((f) => [f.id, feeName(f)]))
   const actionsDisabled = blocked || editor.deletingId != null
-  const current = editor.draft?.original
-  const options = fees.options
-  if (current && !options.some((o) => o.value === current.feeItemId)) {
-    const label = names.get(current.feeItemId) || '#' + current.feeItemId
-    options.unshift({
-      value: current.feeItemId,
-      label,
-      searchText: label,
-      unit: current.unit
-    })
-  }
   const currencyField: Field<T> = {
     key: 'currency',
     title: text('Money'),
@@ -69,24 +50,6 @@ export default function ItemTable<T extends Item>({
     kind: 'currency'
   }
   const fields: Field<T>[] = [
-    {
-      key: 'feeItemId',
-      title: text('Fee'),
-      kind: 'select',
-      width: 134,
-      display: (row) => names.get(row.feeItemId) || String(row.feeItemId),
-      options: fees.error ? [] : options,
-      loading: fees.loading,
-      loadError: fees.error,
-      retry: fees.retry,
-      pick: (row, feeItemId) => ({
-        ...row,
-        feeItemId,
-        unit: options.find((o) => o.value === feeItemId)?.unit ?? ''
-      }),
-      requiredUnit: unit
-    },
-    unit,
     { key: 'begQty', title: text('From'), width: quantityWidth, kind: 'integer', align: 'right' },
     { key: 'endQty', title: text('To'), width: quantityWidth, kind: 'integer', align: 'right' },
     {
@@ -104,6 +67,18 @@ export default function ItemTable<T extends Item>({
   ]
   // 仅合并展示，Tab 导航和失焦保存仍按独立字段处理。
   const cells = inlineColumns(rows, fields, editor)
+  // 费用和单位只用于展示，不加入行内编辑的 Tab 顺序。
+  cells.splice(
+    1,
+    0,
+    {
+      key: 'feeItemId',
+      title: text('Fee'),
+      width: 134,
+      render: (row) => names.get(row.feeItemId) || '#' + row.feeItemId
+    },
+    { key: 'unit', title: text('Unit'), width: 74, render: (row) => row.unit }
+  )
   const currency = cells.find((cell) => cell.key === 'currency')
   const currencyDraft = editor.draft?.field.kind === 'currency' ? editor.draft : undefined
   const columns = cells

@@ -29,6 +29,7 @@ public partial class DataRoleService
             .Concat(org.Departments.Select(x => x.NameLtId)), ct);
         return new
         {
+            rows.ReadOnlyReason,
             Members = rows.Members.Select(x => new { x.Id, x.AuthUserId, x.BegDate, x.EndDate }),
             Rules = rows.Rules.Select(x => new
             {
@@ -73,6 +74,9 @@ public partial class DataRoleService
         {
             var tx = session.Transaction;
             var rows = await repo.Grants(role, tx, ct);
+            await repo.CheckRoleWrite(tx, rows.Role, "grant",
+                member && !remove ? grant.AuthUserId : null,
+                member || remove ? [] : batch?.Select(x => x.DataInfoId).ToArray() ?? [grant.DataInfoId]);
             async Task Change<T>(T row) where T : CreateDeleteFields<int, DateTime>
             {
                 var before = row.Id == 0 ? null : AuditChanges.Copy(row);

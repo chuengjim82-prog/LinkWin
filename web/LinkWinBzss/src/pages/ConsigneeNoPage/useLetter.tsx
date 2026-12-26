@@ -7,6 +7,7 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { api, ApiError } from '@/api'
 import { readSession } from '@/session'
 import { UploadConfirmDialog } from '@/components/UploadConfirmDialog'
+import useUploadSelection from '@/components/useUploadSelection'
 import type { Row } from './types'
 import styles from './index.module.css'
 import {
@@ -45,7 +46,7 @@ export function useLetter(syncPage: () => void) {
     reference: { text }
   } = useLanguage()
   const fileError = useFileError()
-  const [letter, setLetter] = useState<Row | null>(null)
+  const { pick, inputProps, selection, clear } = useUploadSelection<Row>()
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState(0)
   const [preview, setPreview] = useState<Preview | null>(null)
@@ -81,7 +82,8 @@ export function useLetter(syncPage: () => void) {
   }
 
   async function uploadLetter(file: File, options: UploadOptions) {
-    if (!letter || uploading) return
+    if (!selection || uploading) return
+    const letter = selection.target
     const previousId = letter.formFileId && letter.formFileId > 0 ? letter.formFileId : 0
     setUploading(true)
     setProgress(0)
@@ -115,7 +117,7 @@ export function useLetter(syncPage: () => void) {
         }
       }
       message.success(ui(previousId > 0 ? 'Message.FileUpdated' : 'Message.Uploaded'))
-      setLetter(null)
+      clear()
       syncPage()
     } catch (error) {
       message.error(fileError(error, ui('Message.UploadFailed')))
@@ -175,7 +177,7 @@ export function useLetter(syncPage: () => void) {
             icon={<UploadOutlined />}
             title={text(stored ? 'ConsigneeNo.ReplaceLetter' : 'ConsigneeNo.UploadLetter')}
             aria-label={text(stored ? 'ConsigneeNo.ReplaceLetter' : 'ConsigneeNo.UploadLetter')}
-            onClick={() => setLetter(row)}
+            onClick={() => pick(row)}
           />
         )}
         {stored ? (
@@ -191,12 +193,7 @@ export function useLetter(syncPage: () => void) {
           </Button>
         ) : (
           canEdit && (
-            <Button
-              type="link"
-              size="small"
-              className={styles.fileName}
-              onClick={() => setLetter(row)}
-            >
+            <Button type="link" size="small" className={styles.fileName} onClick={() => pick(row)}>
               {ui('Button.Upload')}
             </Button>
           )
@@ -207,18 +204,21 @@ export function useLetter(syncPage: () => void) {
 
   const dialogs = (
     <>
-      <UploadConfirmDialog
-        title={text(
-          (letter?.formFileId ?? 0) > 0 ? 'ConsigneeNo.ReplaceLetter' : 'ConsigneeNo.UploadLetter'
-        )}
-        open={letter != null}
-        uploading={uploading}
-        progress={progress}
-        onCancel={() => {
-          if (!uploading) setLetter(null)
-        }}
-        onConfirm={(file, options) => void uploadLetter(file, options)}
-      />
+      <input {...inputProps} />
+      {selection && (
+        <UploadConfirmDialog
+          title={text(
+            (selection.target.formFileId ?? 0) > 0
+              ? 'ConsigneeNo.ReplaceLetter'
+              : 'ConsigneeNo.UploadLetter'
+          )}
+          initialFile={selection.file}
+          uploading={uploading}
+          progress={progress}
+          onCancel={clear}
+          onConfirm={(file, options) => void uploadLetter(file, options)}
+        />
+      )}
       <Modal
         open={preview != null}
         title={<bdi>{preview?.name}</bdi>}

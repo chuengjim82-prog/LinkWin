@@ -23,15 +23,12 @@ function bindResource<E extends Entity, F extends object, C, U>(
 
 export const resources: ResourceRegistration[] = [
   bindResource(definitions.appsInfoResource),
-  bindResource(definitions.baseRoleResource),
   {
     path: definitions.crudInfoResource.path,
     title: definitions.crudInfoResource.title,
     render: (props) => createElement(FeaturePage, props)
   },
-  bindResource(definitions.appsMenuResource),
-  bindResource(definitions.crudRoleCrudResource),
-  bindResource(definitions.crudRoleUserResource)
+  bindResource(definitions.appsMenuResource)
 ]
 
 export function findResource(pathname: string) {

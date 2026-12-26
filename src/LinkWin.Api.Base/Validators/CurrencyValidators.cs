@@ -1,5 +1,5 @@
 using FluentValidation;
-using LinkWin.Dtos.Base.Base;
+using LinkWin.Dtos.Base.Basc;
 
 namespace LinkWin.Api.Base.Validators;
 
@@ -8,7 +8,6 @@ public sealed class CurrencyCreateDtoValidator : AbstractValidator<CurrencyCreat
     public CurrencyCreateDtoValidator()
     {
         RuleFor(x => x.Code).NotEmpty().MaximumLength(50);
-        RuleFor(x => x.Name).MaximumLength(100);
         RuleFor(x => x.Symbol).NotEmpty().MaximumLength(1);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
@@ -19,7 +18,6 @@ public sealed class CurrencyUpdateDtoValidator : AbstractValidator<CurrencyUpdat
     public CurrencyUpdateDtoValidator()
     {
         RuleFor(x => x.Code).NotEmpty().MaximumLength(50);
-        RuleFor(x => x.Name).MaximumLength(100);
         RuleFor(x => x.Symbol).NotEmpty().MaximumLength(1);
         RuleFor(x => x.Remark).MaximumLength(255);
     }

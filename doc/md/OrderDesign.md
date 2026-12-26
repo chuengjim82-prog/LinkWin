@@ -101,7 +101,7 @@ CarrierId 为可空 int，船公司从 vw_Base_SuppShipping 选择，保存时�
 
 ## 6. tb_Order_ServiceAttn · 订单附件
 
-建单时，按 ServNameId 对应的有效基础服务筛选 tb_Base_Serv4ItemAttn。每个有效模板生成一条订单附件，保存 ServItemAttnId、AttnName、NeAudit 和 NeExtract。待上传记录的 FormFileId 为 0，IsUpload、IsAudit、IsExtract、IsQuoted 初始为 0。更换产品时保留已上传及引用的资料，移除不再适用的空行，补齐缺少的模板。
+建单时，按 ServNameId 对应的有效基础服务筛选 tb_Base_Serv4ItemAttn。每个有效模板生成一条订单附件，保存 ServItemAttnId、AttnType、IsNeedful、NeAudit 和 NeExtract。接口按当前语言返回显示名称 AttnName。待上传记录的 FormFileId 为 0，IsUpload、IsAudit、IsExtract、IsQuoted 初始为 0。更换产品时保留已上传及引用的资料，移除不再适用的空行，补齐缺少的模板。
 
 首次上传回填 FormFileId、FileNameO、FileNameN、IsUpload、UploadTime。补传保留旧文件并新增记录。审核更新 IsAudit、AuditResult、AuditerId、AuditTime、AuditMemo。柜级凭证从 tb_Order_TrackingInfo 的 file 事件按 OrderId 和 AfterJson.Id 取得 ContainerId，签收和还柜只接受本柜凭证。
 

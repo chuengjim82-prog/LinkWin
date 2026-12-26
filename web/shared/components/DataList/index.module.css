@@ -260,20 +260,29 @@
   min-height: 36px;
 }
 
-.actions > button {
+.actions > :is(button, :global(a.ant-btn)) {
   display: flex;
   font-weight: 500;
 }
-.actions > :global(button.ant-btn-text:not(:disabled):not(.ant-btn-dangerous)) {
-  color: var(--app-accent);
+.actions
+  > :global(
+    :is(button, a).ant-btn-text:not(:disabled):not(.ant-btn-disabled):not(.ant-btn-dangerous)
+  ) {
+  color: var(--action-color, var(--app-accent));
 }
 .actions
   > :global(button.ant-btn-text.ant-btn-dangerous:not(:disabled):not(:hover):not(:focus-visible)) {
   color: var(--app-text-secondary);
 }
-.actions > button:not(:disabled):not(:global(.ant-btn-dangerous)):is(:hover, :focus-visible) {
-  color: var(--app-primary);
-  background: var(--app-accent-bg);
+.actions
+  > :global(
+    :is(button, a.ant-btn):not(:disabled):not(.ant-btn-disabled):not(.ant-btn-dangerous):is(
+        :hover,
+        :focus-visible
+      )
+  ) {
+  color: var(--action-hover-color, var(--app-primary));
+  background: var(--action-hover-bg, var(--app-accent-bg));
 }
 
 .table :global(.ant-table-tbody > tr.ant-table-row).selectedRow > td:first-child {

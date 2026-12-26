@@ -228,8 +228,8 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
   await directory.hover()
   await popupAccounts.hover()
   await expect(users).toBeVisible()
-  await expect(users).toHaveCSS('color', 'rgb(24, 112, 204)')
-  await expect(users).toHaveCSS('background-color', 'rgb(238, 246, 255)')
+  await expect(users).toHaveCSS('color', 'rgb(70, 115, 232)')
+  await expect(users).toHaveCSS('background-color', 'rgb(223, 232, 255)')
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(users).toBeVisible()
@@ -425,6 +425,8 @@ test('菜单应用页签即时筛选，查询保留应用，重置返回全部',
   const other = page.getByText('待整理菜单', { exact: true })
   await expect(all).toHaveAttribute('aria-selected', 'true')
   await page.getByRole('button', { name: '全部展开' }).click()
+  const rows = page.locator('article[data-row-key], tr[data-row-key]')
+  await expect(rows.getByText('演示应用', { exact: true })).toHaveCount(2)
   await expect(other).toBeVisible()
   await app.click()
   await expect(other).toBeHidden()
@@ -551,8 +553,8 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
   await expect(page.getByText('更新后的菜单', { exact: true })).toBeVisible()
 })
 
-test('远程选择器分页、失败重试、失效值及日期面板正确显示', async ({ page }, testInfo) => {
-  await openResource(page, '/base/company', '公司')
+test('新增公司的注册日期面板在深色主题下完整显示并可选择', async ({ page }, testInfo) => {
+  await openResource(page, '/basc/companies', '公司')
   await page.getByRole('button', { name: '新增', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新增公司' })
   await dialog.getByRole('textbox', { name: '注册日期', exact: true }).click()
@@ -568,77 +570,27 @@ test('远程选择器分页、失败重试、失效值及日期面板正确显�
   )
   await expect(picker).toBeInViewport({ ratio: 1 })
   await picker.locator('.ant-picker-cell-today').click()
+  await expect(picker).toBeHidden()
+  const input = dialog.getByRole('textbox', { name: '注册日期', exact: true })
+  await expect(input).toHaveValue(/^\d{4}-\d{2}-\d{2}$/)
+  await input.click()
   const selectedDateContrast = await colorContrast(
     picker.locator('.ant-picker-cell-selected .ant-picker-cell-inner')
   )
   expect(selectedDateContrast.text).toBeGreaterThanOrEqual(4.5)
-  await expect(picker.getByRole('button', { name: '确定', exact: true })).toBeInViewport({
-    ratio: 1
-  })
+  await expect(picker.locator('.ant-picker-time-panel')).toHaveCount(0)
   await expect(page.getByText('登录成功', { exact: true })).toBeHidden()
   await page.screenshot({ path: testInfo.outputPath('date-picker-dark.png'), fullPage: true })
-  await picker.getByRole('button', { name: '确定', exact: true }).click()
+  await page.keyboard.press('Escape')
   await expect(picker).toBeHidden()
   await expect(dialog.getByRole('textbox', { name: '注册日期', exact: true })).not.toHaveValue('')
   await cancel(dialog)
-  await openResource(page, '/auth/crud-role-users', '角色用户')
-  await page.getByRole('button', { name: '新增', exact: true }).click()
-  const createLink = page.getByRole('dialog', { name: '新增角色用户' })
-  const userSelect = createLink.getByRole('combobox', { name: '用户', exact: true })
-  await userSelect.click()
-  let dropdown = page.locator('.ant-select-dropdown:visible')
-  await dropdown.getByRole('button', { name: '加载更多用户' }).click()
-  await expect(dropdown.getByText('已加载全部 31 个用户')).toBeVisible()
-  await userSelect.fill('user31')
-  await dropdown.getByTitle('user31（31）', { exact: true }).click()
-  await expect(createLink).toContainText('user31（31）')
-  await cancel(createLink)
-  backends.get(page).data.get('/auth/crud-role-users')[0].userId = 999
-  await page.reload()
-  await expect(page.getByText('用户（999，不存在或已删除）')).toBeVisible()
-  await page.getByRole('button', { name: '编辑', exact: true }).first().click()
-  const linked = page.getByRole('dialog', { name: '编辑角色用户' })
-  await expect(linked.getByText('用户不存在或已删除，已保留原值；可清空或重新选择。')).toBeVisible()
-  let failed = false
-  await page.route('**/api/auth/users?*', async (route) => {
-    if (!failed && new URL(route.request().url()).searchParams.get('keyword') === 'user02') {
-      failed = true
-      await route.fulfill({ json: { code: 500, message: '模拟用户列表失败', data: null } })
-    } else await route.fallback()
-  })
-  await linked.getByRole('combobox', { name: '用户', exact: true }).click()
-  await linked.getByRole('combobox', { name: '用户', exact: true }).fill('user02')
-  dropdown = page.locator('.ant-select-dropdown:visible')
-  await expect(page.getByText('模拟用户列表失败')).toBeVisible()
-  await page.getByRole('button', { name: '知道了' }).click()
-  await linked.getByRole('combobox', { name: '用户', exact: true }).click()
-  await dropdown.getByRole('button', { name: '重试', exact: true }).click()
-  await expect(dropdown.getByTitle('user02（2）', { exact: true })).toBeVisible()
-  await expect(dropdown.getByText('已加载全部 1 个用户')).toBeVisible()
-  await linked.getByRole('combobox', { name: '用户', exact: true }).press('Escape')
-  await cancel(linked)
-  // 员工关联已迁至组织管理，在 organization.spec.mjs 验证员工和任职的提交。
-  await openResource(page, '/auth/crud-role-cruds', '角色功能')
-  await page.getByRole('button', { name: '编辑', exact: true }).first().click()
-  const relation = page.getByRole('dialog', { name: '编辑角色功能' })
-  await relation.getByRole('combobox', { name: '功能角色', exact: true }).click()
-  await page
-    .locator('.ant-select-dropdown:visible')
-    .getByText('演示角色（编号：1）', { exact: true })
-    .click()
-  await relation.getByRole('combobox', { name: '功能', exact: true }).click()
-  await page
-    .locator('.ant-select-dropdown:visible')
-    .getByText('演示功能（编号：1）', { exact: true })
-    .click()
-  await assertDialogFits(page, relation)
-  await cancel(relation)
 })
 
 test('日期的月、年、年代面板在深浅主题下完整可见并可选择', async ({ page }, testInfo) => {
   test.setTimeout(60000)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await openResource(page, '/base/company', '公司')
+  await openResource(page, '/basc/companies', '公司')
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme })
     await page.getByRole('button', { name: '编辑', exact: true }).first().click()
@@ -683,16 +635,8 @@ test('日期的月、年、年代面板在深浅主题下完整可见并可选�
     await month.locator('td[title="2044-12"]').click()
     await assertPickerPanelFits(picker.locator('.ant-picker-date-panel'))
     await picker.locator('td[title="2044-12-31"]').click()
-    const timeColumns = picker.locator('.ant-picker-time-panel-column')
-    for (const [column, value] of ['08', '15', '30'].entries()) {
-      await timeColumns.nth(column).getByText(value, { exact: true }).click()
-    }
-    await expect(picker.getByRole('button', { name: '确定', exact: true })).toBeInViewport({
-      ratio: 1
-    })
-    await picker.getByRole('button', { name: '确定', exact: true }).click()
     await expect(picker).toBeHidden()
-    await expect(input).toHaveValue('2044-12-31 08:15:30')
+    await expect(input).toHaveValue('2044-12-31')
     await cancel(dialog)
   }
 })
@@ -909,6 +853,27 @@ test('用户连续新增清空身份与密码', async ({ page }) => {
   await expect(dialog.locator('input[type=password]')).toHaveValue('')
   await expect(dialog.getByLabel('保存后继续新增')).toBeChecked()
   await cancel(dialog)
+})
+
+test('应用授权钥匙保留应用编号和授权入口', async ({ page }) => {
+  await openResource(page, '/auth/apps-infos', '应用')
+  const link = page.getByRole('link', { name: '授权', exact: true }).first()
+  await expect(link).toHaveAttribute('href', '#/auth/apps-users?app=1')
+  await expect(link.locator('.anticon-key')).toBeVisible()
+  await expect(link).toHaveCSS('color', 'rgb(114, 66, 197)')
+  await link.hover()
+  await expect(link).toHaveCSS('background-color', 'rgba(139, 92, 246, 0.12)')
+  await expect(link).toHaveCSS('color', 'rgb(89, 41, 170)')
+  const edit = page.getByRole('button', { name: '编辑', exact: true }).first()
+  const shape = (element) => {
+    const { width, height, borderRadius } =
+      element.ownerDocument.defaultView.getComputedStyle(element)
+    return { width, height, borderRadius }
+  }
+  const hovered = await link.evaluate(shape)
+  await edit.hover()
+  await expect(link).toHaveCSS('color', 'rgb(114, 66, 197)')
+  expect(hovered).toEqual(await edit.evaluate(shape))
 })
 
 test('应用名称编辑保留中文和阿文并提交多语言值', async ({ page }) => {

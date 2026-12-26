@@ -97,7 +97,7 @@ async function mockTemplates(page, count = 2) {
     const target = url.pathname
     const ok = (data) => route.fulfill({ json: { code: 0, data } })
     const list = (items) => ok({ items, total: items.length })
-    if (target.endsWith('/currency'))
+    if (target.endsWith('/basc/currencies'))
       return list([
         { code: 'CNY', displayName: '人民币' },
         { code: 'USD', displayName: '美元' }

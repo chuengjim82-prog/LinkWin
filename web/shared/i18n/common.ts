@@ -37,6 +37,39 @@ export const common = {
   ],
   'Button.SwitchApp': ['切换系统', 'Switch app', 'تبديل التطبيق'],
   'Button.Account': ['账号菜单', 'Account menu', 'قائمة الحساب'],
+  'Form.OldPassword': ['原密码', 'Current password', 'كلمة المرور الحالية'],
+  'Form.NewPassword': ['新密码', 'New password', 'كلمة المرور الجديدة'],
+  'Form.ConfirmPassword': ['确认新密码', 'Confirm new password', 'تأكيد كلمة المرور الجديدة'],
+  'Form.PasswordLength': [
+    '新密码需为 6 至 128 位',
+    'Use 6 to 128 characters.',
+    'استخدم من 6 إلى 128 حرفًا.'
+  ],
+  'Form.PasswordUnchanged': [
+    '新密码不能与原密码相同',
+    'Choose a different password.',
+    'يجب أن تختلف كلمة المرور الجديدة عن الحالية.'
+  ],
+  'Form.PasswordMismatch': [
+    '两次输入的新密码不一致',
+    'The new passwords do not match.',
+    'كلمتا المرور الجديدتان غير متطابقتين.'
+  ],
+  'Form.WrongPassword': [
+    '原密码错误',
+    'Incorrect current password.',
+    'كلمة المرور الحالية غير صحيحة.'
+  ],
+  'Message.PasswordNotice': [
+    '修改后需要重新登录，请先保存未完成的工作。',
+    'Save your work first. You will need to sign in again.',
+    'احفظ عملك أولًا. ستحتاج إلى تسجيل الدخول مجددًا.'
+  ],
+  'Message.PasswordChanged': [
+    '密码已修改，请使用新密码重新登录',
+    'Password changed. Sign in with your new password.',
+    'تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.'
+  ],
   'Message.LogoutFailed': [
     '退出失败，请检查网络后重试',
     'Could not sign out. Check your connection and try again.',
@@ -134,7 +167,7 @@ export const common = {
   ],
   'Form.OptionKind': ['选项类别', 'Option categories', 'فئات الخيارات'],
   'Form.OptionItem': ['选项项目', 'Options', 'الخيارات'],
-  'Form.OrderStatus': ['订单状态', 'Order status', 'حالة الطلب'],
+  'Form.OrderStatus': ['业务状态定义', 'Business status definition', 'تعريف حالة العمل'],
   'Form.Status': ['状态', 'Status', 'الحالة'],
   'Form.DateRange': ['日期范围', 'Date range', 'نطاق التاريخ'],
   'Form.StartDate': ['开始日期', 'Start date', 'تاريخ البدء'],
@@ -253,6 +286,18 @@ export const common = {
     'انقل العناصر الفرعية أو احذفها أولًا.'
   ],
   'Message.FixTree': ['请先修复层级异常', 'Fix the hierarchy first.', 'صحح التسلسل الهرمي أولًا.'],
+  'Button.ChangeAvatar': ['更换头像', 'Change profile photo', 'تغيير الصورة الشخصية'],
+  'Message.AvatarInvalid': [
+    '请选择不超过 2 MB 的 JPG、PNG 或 WebP 图片',
+    'Choose a JPG, PNG or WebP image up to 2 MB',
+    'اختر صورة JPG أو PNG أو WebP بحجم لا يتجاوز 2 ميغابايت'
+  ],
+  'Message.AvatarFailed': [
+    '头像更新失败，请重试',
+    'Could not update your profile photo. Try again.',
+    'تعذر تحديث الصورة الشخصية. حاول مرة أخرى.'
+  ],
+  'Message.AvatarSaved': ['头像已更新', 'Profile photo updated', 'تم تحديث الصورة الشخصية'],
   'Message.Uploaded': ['文件上传成功', 'File uploaded', 'تم رفع الملف'],
   'Message.UploadFailed': ['上传失败', 'Upload failed', 'تعذر الرفع'],
   'Message.FileDeleted': ['文件已删除', 'File deleted', 'تم حذف الملف'],

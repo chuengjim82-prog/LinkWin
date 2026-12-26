@@ -360,7 +360,7 @@ function QuoteList<Row extends ListRecord>({
   const kindId = Form.useWatch('servKindId', form)
   const kinds = useQuoteOptions<Kind>('/bzss/api/base/serv1-kind', text('Kind'))
   const currencies = useQuoteOptions<Currency>(
-    template ? undefined : '/base/api/base/currency',
+    template ? undefined : '/base/api/basc/currencies',
     text('Currency')
   )
   const templates = useQuoteOptions<TemplateOption>(

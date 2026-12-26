@@ -8,7 +8,7 @@ public interface ISeaRepository : IRepository, IAsyncDisposable
     Task<T> RunTransactionAsync<T>(Func<Task<T>> work, CancellationToken ct = default);
     Task<bool> IsAdminAsync();
     Task<Dictionary<string, List<Row>>> OptionsAsync(bool configuredApprover, CancellationToken ct);
-    Task<Dictionary<string, List<Row>>> SearchAsync(SeaSearch q, string[] tokens, CancellationToken ct);
+    Task<Dictionary<string, List<Row>>> SearchAsync(SeaSearch q, string[] numbers, string[] containerNumbers, CancellationToken ct);
     Task<Dictionary<string, List<Row>>> DetailAsync(long id, CancellationToken ct);
     Task<long> Insert(string table, Row fields);
     Task Update(string table, long orderId, long id, Row fields);
@@ -31,7 +31,7 @@ public interface ISeaRepository : IRepository, IAsyncDisposable
     Task<Row> RequireAttachmentAsync(long id, long file);
     Task SyncAttachmentsAsync(long id, long product);
     Task<Row> ReadAttachmentAsync(long id, long attachmentId);
-    Task<string[]> MissingRequiredDocumentsAsync(long id);
+    Task<List<Row>> MissingRequiredDocumentsAsync(long id);
     Task ReviewDocumentsAsync(long id, int result, string reason);
     Task LinkInvoiceAsync(long id, long invoice);
     Task<bool> HasProofAsync(long id, long box, string doc);

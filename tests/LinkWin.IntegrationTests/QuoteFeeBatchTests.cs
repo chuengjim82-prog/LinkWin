@@ -13,9 +13,13 @@ public class QuoteFeeBatchTests(TestDatabase db)
     public async Task FeesMustMatchDirectionKindAndSubtypeAndSaveTogether()
     {
         await db.Sql("""
-            CREATE TABLE dbo.tb_Base_Currency (Code varchar(50), IsDeleted bit);
-            INSERT dbo.tb_Base_Currency VALUES ('CNY',0),('USD',1);
-            ALTER TABLE dbo.tb_Base_Serv3Name ADD IsBuy bit NOT NULL DEFAULT 1;
+            CREATE TABLE dbo.tb_Basc_Currency (Code varchar(50), IsDeleted bit);
+            INSERT dbo.tb_Basc_Currency VALUES ('CNY',0),('USD',1);
+            ALTER TABLE dbo.tb_Base_Serv3Name ADD IsBuy bit NOT NULL DEFAULT 1,
+                SortIndex int NOT NULL DEFAULT 0, Remark nvarchar(255),
+                CreatorId int NOT NULL DEFAULT 1, CreatorNic nvarchar(50), CreateTime datetime NOT NULL DEFAULT GETDATE(),
+                UpdaterId int, UpdaterNic nvarchar(50), UpdateTime datetime,
+                DeleterId int, DeleterNic nvarchar(50), DeleteTime datetime;
             CREATE TABLE dbo.vw_Finis_FeeItemX (
                 ServItemId bigint, FeeItemId int,ServKindId int,ServTypeId int,FeeItemIsActived bit,IsBuy bit,IsSale bit,IsDeleted bit);
             INSERT dbo.vw_Finis_FeeItemX VALUES
@@ -29,7 +33,7 @@ public class QuoteFeeBatchTests(TestDatabase db)
         var items = new BjTplItemRepository(db.Orm, db.User);
         var sales = new LinkWin.Repo.Bzss.FinsXs.BjItemRepository(db.Orm, db.User);
         var products = new Serv3NameRepository(db.Orm, db.User);
-        var currencies = new LinkWin.Repo.Base.Base.CurrencyRepository(db.Orm, db.User);
+        var currencies = new LinkWin.Repo.Base.Basc.CurrencyRepository(db.Orm, db.User);
         var service = new BjTplItemService(items, templates, products, currencies);
         var headers = new BjTplInfoService(templates, items, new Serv2TypeRepository(db.Orm, db.User), products);
         await Assert.ThrowsAsync<BusinessException>(() => headers.CreateAsync(new()
@@ -64,6 +68,13 @@ public class QuoteFeeBatchTests(TestDatabase db)
         Assert.Equal(2, saved.Count);
         Assert.All(saved, row => Assert.True(row.Id > 0));
         Assert.Equal(20, saved.Single(x => x.FeeItemId == 32).Price);
+        var lineId = saved.Single(x => x.FeeItemId == 31).Id;
+        BjTplItemUpdateDto Update(int fee, string unit) => new()
+            { CgBjTplId = id, FeeItemId = fee, Unit = unit, Price = 25, Currency = "CNY" };
+        await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(lineId, Update(32, "票")));
+        await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(lineId, Update(31, "箱")));
+        await service.UpdateAsync(lineId, Update(31, "票"));
+        Assert.Equal(25m, (await service.GetAsync(lineId))!.Price);
         Assert.Equal(2, (await items.PageAsync(1, 20, null, id)).total);
     }
 }

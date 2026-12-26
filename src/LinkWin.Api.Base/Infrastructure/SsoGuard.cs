@@ -41,12 +41,11 @@ public static class SsoGuard
             var code = ctx.User.FindFirst("app")?.Value;
             var action = rest.Value?.TrimEnd('/').ToLowerInvariant();
             var write = !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method);
-            var managesAccess = rest.StartsWithSegments("/apps-users") || rest.StartsWithSegments("/users")
-                || rest.StartsWithSegments("/apps-infos");
+            var managesAccess = rest.StartsWithSegments("/apps-infos");
             var grants = (List<AppGrant>)ctx.Items["grants"]!;
             if ((write && managesAccess && !grants.Any(x => x.IsAdmin))
                 || (action == "/menus" && !string.Equals(ctx.Request.Query["appsCode"], code, StringComparison.OrdinalIgnoreCase))
-                || (code != "BASE" && action is not ("/menus" or "/apps" or "/me" or "/languages" or "/language" or "/language-resources" or "/change-password" or "/logout" or "/refresh" or "/login")))
+                || (code != "BASE" && action is not ("/menus" or "/apps" or "/me" or "/languages" or "/language" or "/language-resources" or "/avatar" or "/change-password" or "/logout" or "/refresh" or "/login")))
             {
                 ctx.Response.StatusCode = 403;
                 return;

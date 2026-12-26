@@ -36,7 +36,13 @@ public sealed partial class SeaOrderService
             }
             else if (value == "")
             {
-                Require(!field.EndsWith('*'), "缺少必填项 " + key);
+                Require(!field.EndsWith('*'), key switch
+                {
+                    "WaybillNo" => "请填写提单号",
+                    "InvoiceNo" => "请填写发票号",
+                    "Currency" => "请填写币种",
+                    _ => "缺少必填项 " + key
+                });
                 data[key] = null;
             }
             else if (key is "CustAgentId" or "CustomerId" or "ServNameId" or "CarrierId" or "OriginPortId" or "DestPortId" or "CustomsPortId" or "YardId" or "ReturnYardId")
@@ -146,7 +152,7 @@ public sealed partial class SeaOrderService
             order.Number("Statusi") == 30 && order.Number("Status1") == 0);
         var original = await db.ReadAttachmentAsync(id, input.AttachmentId);
         Require(original.Number("NeAudit") == 1 && original["ContainerId"] == null &&
-            original.Text("AttnName") is not ("签收凭证" or "还柜凭证"), "请选择本单需要审核的整票附件");
+            original.Text("AttnType") is not ("签收凭证" or "还柜凭证"), "请选择本单需要审核的整票附件");
         Require(original.Number("IsQuoted") == 0, "已引用的附件不可修改");
         var uploaded = original.Number("IsUpload") == 1 && original.Number("FormFileId") > 0;
         Require(uploaded || input.FormFileId != null, "该附件尚未上传");
@@ -164,7 +170,9 @@ public sealed partial class SeaOrderService
         };
         await SaveRow(cmd, id, Attachment, original, data);
         await db.Update(Header, id, id, new());
-        return new { rowVer = (await db.LockOrderAsync(id)).Text("RowVer"), file = await db.ReadAttachmentAsync(id, input.AttachmentId) };
+        var updated = await db.ReadAttachmentAsync(id, input.AttachmentId);
+        await ResolveAttachmentNamesAsync([updated]);
+        return new { rowVer = (await db.LockOrderAsync(id)).Text("RowVer"), file = updated };
     });
 
     public Task<long> SaveEditor(SeaEditor input) => Execute(new SeaCommand(input.RequestId,
@@ -246,7 +254,6 @@ public sealed partial class SeaOrderService
                     Require(cmd.Values.Count == 0, "执行中的订单不可修改委托信息");
                     await TrackChange(cmd, id, null, action, order, new(), "Statusi");
                 }
-                await SaveDetails(editor, cmd, id, bill, invoice, boxes);
                 break;
             case "edit":
                 Require(editable);
@@ -342,7 +349,7 @@ public sealed partial class SeaOrderService
                     var attachmentId = data.Number("AttachmentId");
                     data.Remove("AttachmentId");
                     var original = await db.ReadAttachmentAsync(id, attachmentId);
-                    var doc = original.Text("AttnName");
+                    var doc = original.Text("AttnType");
                     Require(doc is not ("签收凭证" or "还柜凭证") || box != null, "凭证必须选择货柜");
                     Require(doc != "报关单" || box == null, "报关单属于整票");
                     var file = await db.RequireAttachmentAsync(id, data.Number("FormFileId"));
@@ -357,7 +364,7 @@ public sealed partial class SeaOrderService
                     if (original.Number("IsUpload") != 0 || original.Number("FormFileId") != 0 || original.Number("IsQuoted") != 0)
                     {
                         // 多柜或补传时沿用订单创建时的模板快照，保留之前的文件。
-                        foreach (var key in new[] { "ServItemAttnId", "AttnName", "IsNeedful", "NeAudit", "NeExtract" })
+                        foreach (var key in new[] { "ServItemAttnId", "AttnType", "IsNeedful", "NeAudit", "NeExtract" })
                             data[key] = original[key];
                         await SaveRow(cmd, id, Attachment, new(), data, cmd.ContainerId);
                     }
@@ -375,7 +382,7 @@ public sealed partial class SeaOrderService
                     var pass = action == "passDocs";
                     if (pass)
                     {
-                        var missing = await db.MissingRequiredDocumentsAsync(id);
+                        var missing = await MissingRequiredNamesAsync(id);
                         Require(missing.Length == 0, "请补齐必需资料：" + string.Join("、", missing));
                         var data = Fields(cmd, "ClearanceMode* BrokerId");
                         var mode = data.Number("ClearanceMode");
@@ -423,14 +430,20 @@ public sealed partial class SeaOrderService
         }
         if (changes.ContainsKey("ServNameId") && changes.Number("ServNameId") != product)
             await db.SyncAttachmentsAsync(id, changes.Number("ServNameId"));
+        // 按本次产品的附件清单检查，整单提交和直接确认共用同一校验顺序。
+        if (action == "confirm")
+        {
+            var missing = await MissingRequiredNamesAsync(id);
+            Require(missing.Length == 0, "提交审核前请上传必传附件：" + string.Join("、", missing));
+        }
+        if (editor != null || action == "confirm")
+            await SaveDetails(editor, cmd, id, bill, invoice, boxes);
         if (action == "confirm")
         {
             // 编辑器仅提交变更行，按本次增删后的有效明细校验。
             var details = await db.ReadReviewDetailsAsync(id);
             Require(details.Number("HasBox") == 1, "提交审核前请至少添加一条货柜明细");
             Require(details.Number("HasGoods") == 1, "提交审核前请至少添加一条商品明细");
-            var missing = await db.MissingRequiredDocumentsAsync(id);
-            Require(missing.Length == 0, "提交审核前请上传必传附件：" + string.Join("、", missing));
             if (configured) await Advance(cmd, order, boxes, box, changes, true);
         }
         await db.Update(Header, id, id, changes);

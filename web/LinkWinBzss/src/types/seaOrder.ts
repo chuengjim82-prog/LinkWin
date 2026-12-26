@@ -60,11 +60,13 @@ export type StatusDef = {
   IsVisibled: boolean
   IsFinished: boolean
   ServTypeId: number | null
+  ServItemId?: number
   Parts: string | null
 }
 
 export type SeaFilters = {
   numbers?: string
+  containerNumbers?: string
   customerId?: number
   customsPortId?: number
   servTypeId?: number

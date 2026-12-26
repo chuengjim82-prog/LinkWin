@@ -1,6 +1,5 @@
 import { DeniedActions } from '@shared/useFunctionAccess'
-import { Suspense, useEffect, useMemo, useState } from 'react'
-import { navigationMenus } from './featureMenus'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Spin } from 'antd'
 import { HomeOutlined, FolderOutlined, FileTextOutlined } from '@ant-design/icons'
@@ -33,6 +32,7 @@ function SessionLayout() {
   const appTitle = t('Common.Menu', 'AppTitle', reference.text('Home.App'))
   const {
     user,
+    changePassword,
     logout,
     isLoggedIn,
     menus,
@@ -46,9 +46,8 @@ function SessionLayout() {
   const location = useLocation()
   const isMobile = useMediaQuery('(max-width: 767px)')
   const [menuStatus, setMenuStatus] = useState<MenuStatus>('loading')
-  const navigationTree = useMemo(() => navigationMenus(menus), [menus])
   const sidebar = useSidebar({
-    menus: navigationTree,
+    menus,
     location,
     isMobile,
     iconFor,
@@ -104,6 +103,7 @@ function SessionLayout() {
         </Link>
       }
       name={user?.nickName || user?.userName || reference.text('Login.User')}
+      onChangePassword={changePassword}
       onLogout={() => void logout()}
       sidebar={sidebar}
       menuStatus={menuStatus}

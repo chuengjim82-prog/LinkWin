@@ -19,7 +19,6 @@ public class UserUpdateDto
     public string NickName { get; set; } = "";
     /// <summary>留空表示不修改密码</summary>
     public string? Password { get; set; }
-    public string Avatar { get; set; } = "";
     public string Phone { get; set; } = "";
     public string? Email { get; set; }
     public string? FsOpenId { get; set; }

@@ -3,6 +3,10 @@ import type { Detail, Options, Row, StatusDef, Value } from '@/types/seaOrder'
 export type { Detail, Options, Row, StatusDef, Value } from '@/types/seaOrder'
 export { post, root } from '@/api/seaOrder'
 
+export function attachmentName(row?: Row) {
+  return String(row?.AttnName || row?.AttnType || '')
+}
+
 export function needsAudit(row: Row) {
   return row.NeAudit === true || row.NeAudit === 1
 }
@@ -27,9 +31,7 @@ export function missingRequiredAttachments(files: Row[]) {
   )
   return [
     ...new Set(
-      required
-        .filter((row) => !available.has(row.ServItemAttnId ?? row.Id))
-        .map((row) => String(row.AttnName))
+      required.filter((row) => !available.has(row.ServItemAttnId ?? row.Id)).map(attachmentName)
     )
   ]
 }
@@ -42,6 +44,12 @@ export function canEditOrder(status: Value, stage: Value) {
     status === 40 ||
     (status === 30 && (stage === 0 || stage === null))
   )
+}
+
+// 当前待审核，以及原流程的委托审核、资料审核。
+export function isOrderReview(header: Row) {
+  const status = Number(header.Statusi)
+  return status === 2 || status === 20 || (status === 30 && Number(header.Status1) === 10)
 }
 
 export function statusField(s: StatusDef) {
@@ -107,16 +115,19 @@ function partCodes(parts: Value) {
 }
 
 export function statusTabs(o: Options, filters: { servTypeId?: number; servNameId?: number }) {
-  const selected = new Set(
-    partCodes(o.products.find((p) => p.Id === filters.servNameId)?.Parts ?? null)
-  )
+  const product = o.products.find((p) => p.Id === filters.servNameId)
+  const selected = new Set(partCodes(product?.Parts ?? null))
+  const itemIds = new Set(partCodes(product?.PartIds ?? null).map(Number))
   const tabs = new Map<string, StatusDef>()
   for (const s of o.statuses ?? []) {
     if (!s.IsActived || !s.IsVisibled) continue
     if (filters.servTypeId && s.ServTypeId && filters.servTypeId !== s.ServTypeId) continue
     const field = statusField(s)
     if (!field) continue
-    if (
+    if (s.ServItemId) {
+      if (!s.Parts || (filters.servNameId && !itemIds.has(s.ServItemId))) continue
+    } else if (
+      s.ServItemId == null &&
       s.StatusLevel === 2 &&
       (!s.ParentStatus || !!s.Parts) &&
       !partCodes(s.Parts).some((code) => !filters.servNameId || selected.has(code))
@@ -315,7 +326,8 @@ export const labels: Record<string, string> = {
   UnitPrice: '成交单价',
   TaxRate: '税率',
   AttachmentId: '资料类型',
-  AttnName: '资料类型',
+  AttnType: '资料类型',
+  AttnName: '资料名称',
   FileNameO: '文件原名',
   IsUpload: '已上传',
   UploadTime: '上传时间',
@@ -353,7 +365,7 @@ export const fields: Record<string, string> = {
   invoice:
     'InvoiceNo* InvoiceDate Exporter BussType TransType DealDetails Currency* TtlAmount IsPaymentVoucher Remark',
   goods:
-    'GoodsName* LineNo ContainerId GoodsSpec HsCode CountryName SaberNo Unit Quantity Price Amount Currency* NWeight GWeight Measurement Remark',
+    'LineNo GoodsName* ContainerId GoodsSpec HsCode CountryName SaberNo Unit Quantity Price Amount Currency* NWeight GWeight Measurement Remark',
   box: 'ContainerNo* SizeType SealNo Packages GrossWeight Volume DeliveryAddress ReceiverName ReceiverPhone Remark',
   file: 'AttachmentId* ContainerId Remark',
   auditFile: 'AuditResult* AuditMemo',

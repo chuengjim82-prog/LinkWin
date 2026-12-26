@@ -1,8 +1,3 @@
-/* 组件与页面共用的几何尺寸，配色由主题状态写入根节点。 */
-:root {
-  --app-radius: 5px;
-}
-
 *,
 *::before,
 *::after {
@@ -61,6 +56,11 @@ body {
 
 .ant-form-item .ant-form-item-label > label {
   font-weight: 500;
+}
+
+:root[data-theme='light'] .ant-tabs-top > .ant-tabs-nav .ant-tabs-ink-bar {
+  height: 3px;
+  border-radius: 3px;
 }
 .ant-drawer-body,
 .ant-modal-body {
