@@ -16,7 +16,8 @@ export function frontendConfig({
       '**/*.tsbuildinfo',
       'playwright-report/**',
       'test-results/**',
-      '.page-test-*/**'
+      '.page-test-*/**',
+      '.theme-test-*/**'
     ]),
     { linterOptions: { noInlineConfig: true } },
     {
@@ -59,6 +60,24 @@ export function frontendConfig({
             selector:
               'TSIndexSignature[typeAnnotation.typeAnnotation.type=/TSUnknownKeyword|TSAnyKeyword/]',
             message: '不能用宽泛索引签名替代业务类型。'
+          },
+          {
+            selector:
+              'JSXOpeningElement[name.name="ConfigProvider"] > JSXAttribute[name.name="theme"], JSXOpeningElement[name.property.name="ConfigProvider"] > JSXAttribute[name.name="theme"]',
+            message:
+              '禁止在业务前端覆写 ConfigProvider 的 theme；请统一复用 @shared/components/ThemeBoundary 与 @shared/theme/。'
+          },
+          {
+            selector:
+              'CallExpression[callee.object.name="ConfigProvider"][callee.property.name="config"] > ObjectExpression > Property[key.name="theme"], CallExpression[callee.object.property.name="ConfigProvider"][callee.property.name="config"] > ObjectExpression > Property[key.name="theme"]',
+            message:
+              '禁止在 ConfigProvider.config 中覆写全局 theme；静态弹层请通过 holderRender 复用 @shared/components/ThemeBoundary。'
+          },
+          {
+            selector:
+              'ImportDeclaration[source.value=/^@\\/(?:theme(?:\\/|$)|store\\/theme$|components\\/ThemeBoundary$)/]',
+            message:
+              '禁止在业务前端维护本地主题模块；请直接从 @shared/store/theme 或 @shared/components/ThemeBoundary 导入。'
           }
         ]
       }

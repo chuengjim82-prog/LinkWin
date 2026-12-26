@@ -4,7 +4,7 @@ import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icon
 import GuestLanguageSwitch from '../components/GuestLanguageSwitch'
 import ThemeSwitch from '../components/ThemeSwitch'
 import useLanguage from '../i18n/useLanguage'
-import { useTheme } from '@/store/theme'
+import { useTheme } from '../store/theme'
 import { loginAppearances, loginInputConfig } from './loginTheme'
 import styles from './LoginLayout.module.css'
 

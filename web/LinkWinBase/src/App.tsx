@@ -3,7 +3,7 @@ import { HashRouter, useLocation, useRoutes } from 'react-router-dom'
 import { ConfigProvider, Spin } from 'antd'
 import { AppProvider, useApp } from '@/store/AppContext'
 import PageErrorBoundary from '@/components/PageErrorBoundary'
-import ThemeBoundary from '@/components/ThemeBoundary'
+import ThemeBoundary from '@shared/components/ThemeBoundary'
 import { routes } from '@/router'
 
 // 静态消息及确认框独立挂载，由主题边界同步更新已打开的弹层。

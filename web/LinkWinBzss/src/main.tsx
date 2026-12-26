@@ -6,7 +6,7 @@ import { message } from 'antd'
 
 import { createRoot } from 'react-dom/client'
 import { ConfigProvider } from 'antd'
-import ThemeBoundary from '@/components/ThemeBoundary'
+import ThemeBoundary from '@shared/components/ThemeBoundary'
 import { App } from './App'
 import { installErrorNotice } from './errorNotice'
 import '@shared/index.css'

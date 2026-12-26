@@ -32,8 +32,31 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
 
 - 每次提交聚焦一件事，提交说明写清模块、动作和目的，例如“查询栏：统一供应商筛选和重置”。提交前核对暂存差异，不混入其他任务、凭据、业务数据、构建产物或临时测试文件。
 - 评审说明列出影响页面、接口和权限变化、已跑测试、未覆盖风险。改动界面提供关键尺寸截图。检查错误恢复、重复提交、未保存输入、窄屏和明暗主题。修改共用能力时核对两个前端。
-- 在目标项目执行 `npm run check`。修改页面生成器时，两个项目均安装依赖后从任一项目执行 `npm run test:pages`。浏览器回归单独执行 `npm run test:e2e`，模拟接口不能代替真实联调。
+- 在目标项目执行 `npm run check`。修改页面生成器时，两个项目均安装依赖后从任一项目执行 `npm run test:pages`；修改主题检查脚本时执行 `npm run test:theme`。浏览器回归单独执行 `npm run test:e2e`，模拟接口不能代替真实联调。
 - ESLint 零警告。业务系统升级前的存量问题由 `eslint-suppressions.json` 按文件和规则计数，禁止增加配额。修复后用 `npx eslint . --prune-suppressions` 清理失效记录并核对差异。用 `npm run lint:strict` 查看不计基线的完整结果。布局、交互、翻译、日志和评审规范仍要结合测试与人工审查。
+
+## 主题与配色
+
+所有现有及新增前端共用同一套主题实现，统一使用**浅色蓝色、深色青绿色**的操作色方案。唯一事实源位于 [palette.ts](./shared/theme/palette.ts)、[config.ts](./shared/theme/config.ts)、[theme.ts](./shared/store/theme.ts) 和 [ThemeBoundary.tsx](./shared/components/ThemeBoundary.tsx)。
+
+- **入口接入**：各前端入口直接引入 `@shared/index.css`，使用 `@shared/components/ThemeBoundary` 包裹根组件，并配置 `ConfigProvider.config({ holderRender: (children) => <ThemeBoundary>{children}</ThemeBoundary> })` 使静态消息与确认框继承主题；`index.html` 的首屏防闪烁底色与存储键（`linkwin-theme`）须与共享色板和主题状态保持一致。
+- **严禁事项**（由 [ESLint](./scripts/eslint.mjs) 与 `npm run check:theme` 自动拦截）：
+  - 禁止在单个前端内新建 `src/theme/`、`src/store/theme.ts` 或本地 `ThemeBoundary` 转发文件。
+  - 禁止在业务前端代码中覆写 `<ConfigProvider theme={...}>` 或 `ConfigProvider.config({ theme })`（仅 `web/shared/` 维护全局主题；`<ConfigProvider componentDisabled>` 等非主题属性不受限）。
+  - 禁止在 CSS 或 JS `setProperty` 中覆写 `--app-*`、`--ant-*`、`--login-*` 全局主题变量。
+  - 禁止在业务 CSS / TS / TSX 中硬编码颜色（十六进制、`rgb()` / `rgba()` / `hsl()`、样式对象与颜色属性中的具名色值，以及 `var(--xxx, #fallback)` 中的硬编码回退色）。现有少量存量登记在 [theme-baseline.json](./scripts/theme-baseline.json)，只允许减少、禁止新增。
+- **配色选用顺序**：
+  1. CSS Modules 优先使用下表中的 `--app-*` 变量（半透明层次可用 `color-mix(in srgb, var(--app-accent) 16%, transparent)`）。
+  2. TS / TSX 需要动态读取主题色时使用 Ant Design 的 `theme.useToken()`。
+  3. `<Tag>` 等状态标签优先使用 Ant Design 预设语义或色阶名（`success`、`warning`、`error`、`processing`、`default` 或 `blue`、`green`、`orange`、`red`、`cyan`），禁止传入硬编码十六进制色值。
+
+| 用途               | 可用 CSS 变量（由 `shared/theme/palette.ts` 统一注入）                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 页面与表面         | `--app-bg`、`--app-surface`、`--app-elevated`、`--app-sidebar`、`--app-loading-mask`                                                                                |
+| 文字与标题         | `--app-heading`、`--app-text-strong`、`--app-text`、`--app-text-secondary`、`--app-text-placeholder`                                                                |
+| 边框与分隔         | `--app-border`、`--app-divider`                                                                                                                                     |
+| 品牌与交互         | `--app-accent`、`--app-primary`、`--app-accent-bg`、`--app-button`、`--app-button-hover`、`--app-on-button`、`--app-nav-hover`、`--app-nav-selected`、`--app-focus` |
+| 表格、警示与滚动条 | `--app-table-header`、`--app-table-heading`、`--app-row-hover`、`--app-warning`、`--app-scroll-track`、`--app-scroll-thumb`、`--app-scroll-thumb-hover`             |
 
 ## 后台页面布局（方案三）
 
@@ -65,9 +88,9 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
 ```tsx
 import DataList from '@shared/components/DataList'
 
-<DataList
+;<DataList
   dataSource={rows}
-  columns={[{ key: 'name', title: '名称', render: row => row.name }]}
+  columns={[{ key: 'name', title: '名称', render: (row) => row.name }]}
   cardTitle="name"
   onSearch={search}
   onCreate={create}
@@ -86,6 +109,6 @@ import DataList from '@shared/components/DataList'
 
 ## 验证
 
-交付前运行 `npm run build`，依次执行页面结构检查、TypeScript 检查和 Vite 构建。单独检查目录、文件、路由和布局引用可运行 `npm run check:pages`。新增页面检查浅色桌面首屏，确保页面外距不随嵌入组件变化。
+交付前运行 `npm run build`，依次执行页面结构检查、主题一致性检查、TypeScript 检查和 Vite 构建。单独检查目录、文件、路由和布局引用可运行 `npm run check:pages`，单独检查主题接入与硬编码颜色可运行 `npm run check:theme`。新增页面检查浅色桌面首屏，确保页面外距不随嵌入组件变化。
 
 覆盖 767 与 768 像素边界、窄屏、深浅主题、空态、查询、分页和操作入口。切换布局时保留查询、页码、页签和未提交的表单，避免重复请求。树形列表检查展开、收起和父子级操作。按项目约定局部更新，失败时保留输入。修改公共组件时验证所有接入前端的类型、构建和相关回归用例。

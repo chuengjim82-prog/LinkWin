@@ -27,5 +27,5 @@
 
 ## 验证
 
-- `npm run check` 依次执行 ESLint、Prettier、编译期契约检查、Node 测试和生产构建。单独验证字段或 DTO 约束可运行 `npm run check:types`；表单转换、树结构、会话及登录恢复逻辑可运行 `npm test`。
+- `npm run check` 依次执行 ESLint、Prettier、编译期契约检查、Node 测试和生产构建（含页面结构与主题一致性检查）。单独验证主题接入与硬编码颜色可运行 `npm run check:theme`，单独验证字段或 DTO 约束可运行 `npm run check:types`；表单转换、树结构、会话及登录恢复逻辑可运行 `npm test`。
 - 浏览器回归单独运行。登录流程用 `npm run test:login`，完整用例用 `npm run test:e2e`。Playwright 需要可用的 Chromium，并会在 `127.0.0.1:6517` 启动独立的 Vite 测试服务。用例模拟接口响应，真实后端联调需单独验证。
