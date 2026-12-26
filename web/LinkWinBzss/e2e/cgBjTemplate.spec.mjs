@@ -122,7 +122,8 @@ test.describe('采购报价模板行内编辑', () => {
     resolve()
     await expect(tax).toBeFocused()
     await tax.fill('0.13')
-    await tax.press('Tab')
+    // 列顺序为 含税 -> VAT -> 代缴，从税率回退一格验证含税开关焦点与提交。
+    await tax.press('Shift+Tab')
     await expect(row.getByRole('switch', { name: '含税' })).toBeFocused()
     await row.getByRole('switch', { name: '含税' }).click()
     await expect.poll(() => calls.writes.length).toBe(3)
@@ -213,6 +214,8 @@ test.describe('采购报价模板行内编辑', () => {
   })
 
   test('启用页第二页局部更新保留滚动位置，保存失败阻止翻页', async ({ page }) => {
+    // 紧凑行高下 900px 视口可一屏展示 20 行，收窄视口高度以确保列表产生真实滚动。
+    await page.setViewportSize({ width: page.viewportSize().width, height: 600 })
     const calls = await mockTemplates(page, 45)
     await page.goto(path)
     await page.getByRole('tab', { name: '启用', exact: true }).click()

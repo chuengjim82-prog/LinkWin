@@ -79,7 +79,8 @@ export default function Organization({
   const [query, setQuery] = useState('')
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
-  const [size, setSize] = usePageSize(departments ? '/org/departments' : '/org/employees')
+  const resourceKey = departments ? '/auth/departments' : '/auth/employees'
+  const [size, setSize] = usePageSize(resourceKey)
   const [target, setTarget] = useState<Target>()
   const [adding, setAdding] = useState(false)
   const pending = useRef(false)
@@ -248,7 +249,7 @@ export default function Organization({
           </div>
         )}
         <DataList<Employee>
-          resourceKey={departments ? '/auth/departments' : '/auth/employees'}
+          resourceKey={resourceKey}
           loading={busy}
           error={failed ? text('Department.LoadFailed') : null}
           retry={refresh}

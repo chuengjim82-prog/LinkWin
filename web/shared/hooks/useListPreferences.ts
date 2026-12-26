@@ -21,6 +21,9 @@ export function usePageSize(resourceKey?: string, fallback = DEFAULT_PAGE_SIZE) 
     size: readPageSize(resourceKey, fallback)
   }))
   const size = state.key === resourceKey ? state.size : readPageSize(resourceKey, fallback)
+  if (state.key !== resourceKey) {
+    setState({ key: resourceKey, size })
+  }
   const setSize = useCallback(
     (next: number) => {
       if (!isSupportedPageSize(next)) return

@@ -10,8 +10,7 @@ import { useTableViewport } from '../../hooks/useTableViewport'
 import {
   LIST_PAGE_SIZE_OPTIONS,
   readHiddenColumns,
-  writeHiddenColumns,
-  writePageSize
+  writeHiddenColumns
 } from '../../hooks/useListPreferences'
 import DesktopTable from './DesktopTable'
 import MobileCards from './MobileCards'
@@ -72,6 +71,9 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
       ? columns.filter((col) => col.key !== 'id' && !col.fixed)
       : []
   const hidden = view.key === resourceKey ? view.hidden : readHiddenColumns(resourceKey)
+  if (view.key !== resourceKey) {
+    setView({ key: resourceKey, hidden })
+  }
   const checked = configurable.filter((col) => !hidden.includes(col.key))
   const visible = checked.length ? checked : configurable
   const settings =
@@ -203,10 +205,7 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
                 ? ui('Table.Total', { count })
                 : ui('Table.Range', { start: range[0], end: range[1], count })
             }
-            onChange={(next, size) => {
-              if (size !== page.size) writePageSize(resourceKey, size)
-              page.onChange(size === page.size ? next : 1, size)
-            }}
+            onChange={(next, size) => page.onChange(size === page.size ? next : 1, size)}
           />
         ) : null)
       }

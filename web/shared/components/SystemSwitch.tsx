@@ -64,6 +64,7 @@ export default function SystemSwitch({
         icon={<SwapOutlined aria-hidden />}
         className={(iconOnly ? styles.iconOnly : styles.compact) ?? ''}
         aria-haspopup="menu"
+        aria-expanded={open}
         aria-label={title}
         title={iconOnly ? undefined : title}
       >

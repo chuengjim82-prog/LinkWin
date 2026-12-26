@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, memo } from 'react'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Button, DatePicker, Empty, Segmented, Select, Spin } from 'antd'
+import { Alert, Button, DatePicker, Empty, Segmented, Select, Spin, theme } from 'antd'
 import {
   ReloadOutlined,
   ClockCircleOutlined,
@@ -54,6 +54,7 @@ const Report = memo(function Report({
     base,
     reference: { text }
   } = useLanguage()
+  const { token } = theme.useToken()
   const navigate = useNavigate()
   const { data, filter } = snapshot
   const stats = summarize(data.buckets, filter)
@@ -63,18 +64,21 @@ const Report = memo(function Report({
   return (
     <>
       <div className={styles.cards}>
-        {stats.cards.map((c) => (
-          <button key={c.kind} onClick={() => open(c.kind)}>
-            <span>
-              <i style={{ background: c.color }} />
-              {text(`LogDashboard.${c.kind}`)}
-            </span>
-            <strong>
-              {c.total.toLocaleString(base === 'ar' ? 'ar' : base === 'en' ? 'en' : 'zh')}
-            </strong>
-            <Spark color={c.color} values={c.values} />
-          </button>
-        ))}
+        {stats.cards.map((c) => {
+          const color = token[c.color]
+          return (
+            <button key={c.kind} onClick={() => open(c.kind)}>
+              <span>
+                <i style={{ background: color }} />
+                {text(`LogDashboard.${c.kind}`)}
+              </span>
+              <strong>
+                {c.total.toLocaleString(base === 'ar' ? 'ar' : base === 'en' ? 'en' : 'zh')}
+              </strong>
+              <Spark color={color} values={c.values} />
+            </button>
+          )
+        })}
       </div>
       <div className={styles.grid}>
         <Suspense fallback={<Spin />}>

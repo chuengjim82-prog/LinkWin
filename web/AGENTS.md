@@ -39,12 +39,12 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
 
 所有现有及新增前端共用同一套主题实现，统一使用**浅色蓝色、深色青绿色**的操作色方案。唯一事实源位于 [palette.ts](./shared/theme/palette.ts)、[config.ts](./shared/theme/config.ts)、[theme.ts](./shared/store/theme.ts) 和 [ThemeBoundary.tsx](./shared/components/ThemeBoundary.tsx)。
 
-- **入口接入**：各前端入口直接引入 `@shared/index.css`，使用 `@shared/components/ThemeBoundary` 包裹根组件，并配置 `ConfigProvider.config({ holderRender: (children) => <ThemeBoundary>{children}</ThemeBoundary> })` 使静态消息与确认框继承主题；`index.html` 的首屏防闪烁底色与存储键（`linkwin-theme`）须与共享色板和主题状态保持一致。
+- **入口接入**：各前端入口直接引入 `@shared/index.css`，使用 `@shared/components/ThemeBoundary` 包裹根组件，并配置 `ConfigProvider.config({ holderRender: (children) => <ThemeBoundary>{children}</ThemeBoundary> })` 使静态消息与确认框继承主题；`index.html` 的首屏防闪烁底色与存储键（`linkwin-theme`）须与共享色板和主题状态保持一致，且 `<body>` 必须标注唯一 `data-app="<app-id>"` 以隔离各系统的最近访问与列表偏好存储。
 - **严禁事项**（由 [ESLint](./scripts/eslint.mjs) 与 `npm run check:theme` 自动拦截）：
   - 禁止在单个前端内新建 `src/theme/`、`src/store/theme.ts` 或本地 `ThemeBoundary` 转发文件。
   - 禁止在业务前端代码中覆写 `<ConfigProvider theme={...}>` 或 `ConfigProvider.config({ theme })`（仅 `web/shared/` 维护全局主题；`<ConfigProvider componentDisabled>` 等非主题属性不受限）。
   - 禁止在 CSS 或 JS `setProperty` 中覆写 `--app-*`、`--ant-*`、`--login-*` 全局主题变量。
-  - 禁止在业务 CSS / TS / TSX 中硬编码颜色（十六进制、`rgb()` / `rgba()` / `hsl()`、样式对象与颜色属性中的具名色值，以及 `var(--xxx, #fallback)` 中的硬编码回退色）。现有少量存量登记在 [theme-baseline.json](./scripts/theme-baseline.json)，只允许减少、禁止新增。
+  - 禁止在业务及公共组件 CSS / TS / TSX 中硬编码颜色（十六进制、`rgb()` / `rgba()` / `hsl()`、样式对象与颜色属性中的具名色值，以及 `var(--xxx, #fallback)` 中的硬编码回退色）。[theme-baseline.json](./scripts/theme-baseline.json) 存量已清零，禁止新增。
 - **配色选用顺序**：
   1. CSS Modules 优先使用下表中的 `--app-*` 变量（半透明层次可用 `color-mix(in srgb, var(--app-accent) 16%, transparent)`）。
   2. TS / TSX 需要动态读取主题色时使用 Ant Design 的 `theme.useToken()`。

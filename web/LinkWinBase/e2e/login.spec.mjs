@@ -113,7 +113,7 @@ test('主题切换保留输入，跟随系统生效，窄屏和文字对比度�
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     await expect(page.getByRole('button', { name: '登录', exact: true })).toHaveCSS(
       'background-color',
-      theme === 'dark' ? 'rgb(107, 216, 199)' : 'rgb(64, 158, 255)'
+      theme === 'dark' ? 'rgb(107, 216, 199)' : 'rgb(29, 116, 216)'
     )
     await expect(userName).toHaveValue('login-review')
     await expect(password).toHaveValue('Mock-password-only!')
@@ -220,10 +220,10 @@ test('登录和退出时使用统一标题、图标与后台主题', async ({ pa
   await expect(page.getByRole('button', { name: '账号菜单' })).toContainText('界面验收')
   await expect(favicon).toHaveAttribute('href', loginIcon)
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  // 主题状态跨页面保留，后台按钮与深色工作区使用相同文字色。
+  // 主题状态跨页面保留，顶栏工具按钮与深色工作区次要文字色一致。
   await expect(page.getByRole('button', { name: /切换主题/ })).toHaveCSS(
     'color',
-    'rgb(227, 234, 245)'
+    'rgb(172, 187, 208)'
   )
   await logout(page)
   await expect(page).toHaveTitle('用户登录 · 管理工作台')

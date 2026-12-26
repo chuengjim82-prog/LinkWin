@@ -560,6 +560,7 @@ function QuoteEditor({
   if (!id)
     return (
       <BjCreatePage<InfoValues>
+        twoColumn
         title={actionName(ui('Button.Create'), text('SalesQuote'))}
         path="/bj-quotes"
         id="bj-quotes-info"
@@ -650,6 +651,7 @@ function QuoteEditor({
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
+          twoColumn
           title={actionName(ui('Button.Edit'), text('SalesQuote'))}
           onCancel={itemEditor.close}
           saving={saving}

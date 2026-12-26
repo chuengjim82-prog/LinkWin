@@ -62,7 +62,12 @@ export default function ItemTable<T extends Item>({
       unit: current.unit
     })
   }
-  const currencyField: Field<T> = { key: 'currency', title: text('Money'), width: 100, kind: 'currency' }
+  const currencyField: Field<T> = {
+    key: 'currency',
+    title: text('Money'),
+    width: 100,
+    kind: 'currency'
+  }
   const fields: Field<T>[] = [
     {
       key: 'feeItemId',

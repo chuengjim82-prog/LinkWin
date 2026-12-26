@@ -1,4 +1,5 @@
 import useLanguage from '@shared/i18n/useLanguage'
+import { useTheme } from '@shared/store/theme'
 import { useEffect, useRef } from 'react'
 import { Empty, theme } from 'antd'
 import { init, use as registerCharts, type EChartsCoreOption } from 'echarts/core'
@@ -26,7 +27,6 @@ registerCharts([
   LegendComponent,
   CanvasRenderer
 ])
-const palette = ['#3769df', '#119d8a', '#7964cc', '#dc8b2c', '#da566e', '#368bb8']
 type Props = {
   stats: ReturnType<typeof summarize>
   apps: Map<string, string>
@@ -43,13 +43,23 @@ function Chart({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const { token } = theme.useToken()
+  const { resolvedTheme } = useTheme()
+  const dark = resolvedTheme === 'dark'
   useEffect(() => {
     const el = ref.current
     if (!el) return
     const chart = init(el)
     chart.setOption({
       animationDuration: token.motion ? 300 : 0,
-      color: palette,
+      // 深色主色为青绿，第 2 色改用蓝色避免与主色同系混淆。
+      color: [
+        token.colorPrimary,
+        dark ? token.blue6 : token.cyan6,
+        token.purple6,
+        token.orange6,
+        token.red5,
+        dark ? token.gold6 : token.geekblue6
+      ],
       textStyle: { color: token.colorTextSecondary, fontFamily: token.fontFamily },
       tooltip: { confine: true, renderMode: 'richText' },
       ...option
@@ -63,12 +73,14 @@ function Chart({
       observer.disconnect()
       chart.dispose()
     }
-  }, [option, click, token])
+  }, [option, click, token, dark])
   return <div className={styles.chart} ref={ref} role="img" aria-label={title} />
 }
 
 export default function Charts({ stats, apps, open }: Props) {
   const { token } = theme.useToken()
+  const { resolvedTheme } = useTheme()
+  const dark = resolvedTheme === 'dark'
   const {
     base,
     rtl,
@@ -162,7 +174,15 @@ export default function Charts({ stats, apps, open }: Props) {
         'exception',
         text('LogDashboard.Distribution'),
         {
-          color: ['#eb515e', '#ff8766', '#edaf44', '#ae72dd', '#618af1', '#29baa8', '#98a6bd'],
+          color: [
+            token.red5,
+            token.volcano5,
+            token.gold5,
+            token.purple5,
+            token.blue5,
+            token.cyan5,
+            token.colorTextTertiary
+          ],
           legend: {
             ...legend,
             top: 'auto',
@@ -212,7 +232,16 @@ export default function Charts({ stats, apps, open }: Props) {
             itemWidth: 10,
             text: [text('LogDashboard.High'), text('LogDashboard.Low')],
             textStyle: { color: token.colorTextSecondary },
-            inRange: { color: [token.colorFillSecondary, '#99e0cd', '#38c6a3', '#008564'] }
+            // 起始色使用不透明表面 token，避免 ECharts 对半透明色做 RGBA 插值产生低值发灰断层。
+            inRange: {
+              color: [
+                dark ? token.colorBgElevated : token.colorBgLayout,
+                token.cyan2,
+                token.cyan4,
+                token.cyan6,
+                token.cyan8
+              ]
+            }
           },
           series: [
             {
@@ -240,11 +269,29 @@ export default function Charts({ stats, apps, open }: Props) {
               breadcrumb: { show: false },
               label: {
                 formatter: '{b}\n' + text('LogDashboard.Count', { count: '{c}' }),
-                lineHeight: 21
+                lineHeight: 21,
+                color: dark ? token.colorText : token.colorWhite
               },
               levels: [
                 {
-                  color: ['#2959bd', '#356ccb', '#285882', '#137c87', '#5449a1', '#1c7463'],
+                  // Ant Design 深色算法会反转色阶明度，深色使用 4/5 级暗饱和底色以保证浅字对比度。
+                  color: dark
+                    ? [
+                        token.blue4,
+                        token.cyan4,
+                        token.geekblue4,
+                        token.purple4,
+                        token.green4,
+                        token.blue5
+                      ]
+                    : [
+                        token.blue7,
+                        token.blue6,
+                        token.geekblue7,
+                        token.cyan7,
+                        token.purple7,
+                        token.green7
+                      ],
                   itemStyle: { gapWidth: 3, borderColor: token.colorBgContainer }
                 }
               ],
@@ -285,7 +332,9 @@ export default function Charts({ stats, apps, open }: Props) {
               type: 'bar',
               stack: 'changes',
               barMaxWidth: 20,
-              itemStyle: { color: ['#10b981', '#4673ef', '#ef565b', '#ed962a'][i] },
+              itemStyle: {
+                color: [token.green6, token.blue6, token.red5, token.orange5][i]
+              },
               data: changes.map((c) => c.values[i])
             }))
             .filter((s) => s.data.some(Boolean))

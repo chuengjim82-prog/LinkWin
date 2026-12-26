@@ -170,7 +170,7 @@ return (
     'DataList',
     '通用列表',
     '数据展示',
-    '桌面采用高密度表格，操作列表头提供列设置且按 resourceKey 持久化显示列与每页条数（20/50/100）。手机保留全部卡片字段，切换布局不丢失查询。',
+    '桌面采用高密度表格，操作列表头提供列设置且按 resourceKey 持久化显示列；每页条数配合 usePageSize 持久化（20/50/100）。手机保留全部卡片字段，切换布局不丢失查询。',
     {
       dataSource: 'T[] · 每条数据需要唯一 id',
       columns: 'ListColumn<T>[] · 列定义，align 可指定对齐方式',
@@ -179,7 +179,7 @@ return (
       mobileFeed: 'MobileFeedOptions · 手机端传累计数据，支持下拉刷新及滚动加载',
       scrollListOnly: 'boolean · 固定外围工具栏，仅滚动列表内容，不显示分页栏',
       cardTitle: 'string · 移动端标题字段',
-      resourceKey: 'string · 当前资源标识，用于持久化列显示与每页条数偏好',
+      resourceKey: 'string · 当前资源标识，用于持久化桌面列显示偏好（与 usePageSize 共用标识）',
       columnSettings: 'boolean · 由页面管理列和导出时传 false，避免重复设置',
       filters: 'ReactNode · 多条件查询区',
       toolbar: 'ReactNode · 附加操作或状态页签',
@@ -507,7 +507,6 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
         label: '业务内容',
         params: {
           children: 'ReactNode · 页面内容。主从表、编辑层和路由由业务系统提供。',
-          dashboard: 'boolean · 业务首页需要外边距时开启，列表保持贴边',
           contentRef: 'Ref<HTMLElement> · 定位工作区滚动容器',
           onScroll: 'UIEventHandler<HTMLElement> · 记录当前页面的滚动位置'
         }

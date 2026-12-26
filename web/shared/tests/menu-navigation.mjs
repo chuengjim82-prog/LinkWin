@@ -157,8 +157,8 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
       }
     })
     await item(page, '币种列表').click()
-    await expect(item(page, '币种列表')).toHaveCSS('color', 'rgb(64, 158, 255)')
-    await expect(item(page, '币种列表')).toHaveCSS('background-color', 'rgb(224, 241, 255)')
+    await expect(item(page, '币种列表')).toHaveCSS('color', 'rgb(24, 112, 204)')
+    await expect(item(page, '币种列表')).toHaveCSS('background-color', 'rgb(238, 246, 255)')
     await expect(item(page, '财务资料')).toHaveCSS('color', rootStyleBefore.color)
     await expect(item(page, '财务资料')).toHaveCSS('font-weight', rootStyleBefore.fontWeight)
     await expect(item(page, '财务资料')).toHaveCSS(

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,7 +28,7 @@ const VALID_INDEX_HTML = `<!doctype html>
       html[data-theme='dark'] { background: #0d1421; }
     </style>
   </head>
-  <body><div id="root"></div></body>
+  <body data-app="demo"><div id="root"></div></body>
 </html>
 `
 
@@ -49,6 +49,7 @@ for (const app of ['LinkWinBase', 'LinkWinBzss']) {
     const result = checkTheme(root)
     assert.equal(result.app, app)
     assert.ok(result.checkedFiles > 0)
+    assert.equal(result.baselineFiles, 0)
   })
 }
 
@@ -104,8 +105,20 @@ test('拦截本地主题模块、缺失入口接入与首屏底色不一致', (t
 
   writeFileSync(join(root, 'index.html'), VALID_INDEX_HTML.replace('#0d1421', '#000000'))
   assert.throws(() => checkTheme(root, { baselinePath: null }), /首屏深色底色与/)
+  writeFileSync(
+    join(root, 'index.html'),
+    VALID_INDEX_HTML.replace('</style>', '  :root { --app-bg: #f4f6fa; }\n    </style>')
+  )
+  assert.throws(() => checkTheme(root, { baselinePath: null }), /禁止覆写全局主题变量 --app-bg/)
+  writeFileSync(join(root, 'index.html'), VALID_INDEX_HTML.replace(' data-app="demo"', ''))
+  assert.throws(() => checkTheme(root, { baselinePath: null }), /data-app/)
   writeFileSync(join(root, 'index.html'), VALID_INDEX_HTML)
 
+  writeFileSync(
+    join(root, 'src/main.tsx'),
+    VALID_MAIN.replace('<ThemeBoundary>{children}</ThemeBoundary>', 'children')
+  )
+  assert.throws(() => checkTheme(root, { baselinePath: null }), /holderRender.*ThemeBoundary/)
   writeFileSync(join(root, 'src/main.tsx'), 'export const app = null\n')
   assert.throws(() => checkTheme(root, { baselinePath: null }), /未导入 @shared\/index\.css/)
 })
@@ -122,6 +135,9 @@ test('拦截 CSS/TSX 硬编码颜色、覆写全局主题变量及基线超配�
   assert.throws(() => checkTheme(root, { baselinePath: null }), /rgb\(/)
 
   writeFileSync(cssFile, '.a { color: red; }\n')
+  assert.throws(() => checkTheme(root, { baselinePath: null }), /"red"/)
+
+  writeFileSync(cssFile, '.a { --local-bg: red; }\n')
   assert.throws(() => checkTheme(root, { baselinePath: null }), /"red"/)
 
   writeFileSync(cssFile, ':root { --app-accent: var(--app-text); }\n')
@@ -153,6 +169,23 @@ test('拦截 CSS/TSX 硬编码颜色、覆写全局主题变量及基线超配�
   assert.throws(
     () => checkTheme(root, { baselinePath: baselineFile }),
     /请从 web\/scripts\/theme-baseline\.json/
+  )
+})
+
+test('拦截 web/shared 非主题白名单文件中的硬编码颜色', (t) => {
+  const { root, temp } = createFixtureApp(t)
+  const sharedCopy = join(temp, 'shared')
+  const realShared = fileURLToPath(new URL('../shared/', import.meta.url))
+  mkdirSync(join(sharedCopy, 'theme'), { recursive: true })
+  mkdirSync(join(sharedCopy, 'store'), { recursive: true })
+  mkdirSync(join(sharedCopy, 'components'), { recursive: true })
+  cpSync(join(realShared, 'theme/palette.ts'), join(sharedCopy, 'theme/palette.ts'))
+  cpSync(join(realShared, 'store/theme.ts'), join(sharedCopy, 'store/theme.ts'))
+  writeFileSync(join(sharedCopy, 'components/Bad.module.css'), '.box { color: #1677ff; }\n')
+
+  assert.throws(
+    () => checkTheme(root, { baselinePath: null, sharedDir: sharedCopy }),
+    /shared\/components\/Bad\.module\.css.*#1677ff/
   )
 })
 

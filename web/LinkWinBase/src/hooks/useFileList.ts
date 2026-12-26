@@ -28,6 +28,7 @@ export function useFileList<T>(load: (query: Query) => Promise<Page<T>>, storage
     onReset: () => setQuery({ page: 1, size: query.size, keyword: '' })
   }
   const list = {
+    resourceKey: storageKey,
     dataSource: rows,
     selectedId,
     onSelect,

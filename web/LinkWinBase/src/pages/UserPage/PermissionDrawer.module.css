@@ -11,7 +11,7 @@
 }
 .tree span,
 .row code {
-  color: var(--ant-color-text-secondary, #606b7a);
+  color: var(--app-text-secondary);
 }
 .tree li > div {
   color: var(--app-warning);

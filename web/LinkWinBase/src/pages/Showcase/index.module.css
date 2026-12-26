@@ -133,7 +133,7 @@
   background: var(--app-surface);
   padding: 16px;
   border-radius: 8px;
-  box-shadow: 0 2px 10px #10264d0c;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--app-heading) 5%, transparent);
   overflow: auto;
 }
 .stage input {

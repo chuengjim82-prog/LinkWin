@@ -136,7 +136,7 @@ test('清关授权码跨屏切换保留筛选、分页和编辑草稿', async ({
   await expect(page.getByText('AUTH-1', { exact: true })).toBeVisible()
   await expect(page.locator('[data-action="create"]')).toHaveCSS(
     'background-color',
-    testInfo.project.name === 'narrow' ? 'rgb(107, 216, 199)' : 'rgb(64, 158, 255)'
+    testInfo.project.name === 'narrow' ? 'rgb(107, 216, 199)' : 'rgb(29, 116, 216)'
   )
   await expect(page.getByRole('columnheader').first()).toHaveText('ID')
   await page.locator('main form input').first().fill('AUTH')
@@ -752,7 +752,7 @@ for (const [title, routePath, parentKey] of [
     const create = sheetEditor(page, '新增' + title)
     await expect(create).toBeVisible()
     if (page.viewportSize().width >= 768) {
-      await expect(create).toHaveCSS('width', '520px')
+      await expect(create).toHaveCSS('width', '640px')
       await expect(edit).toBeVisible()
     } else await expect(edit).toBeHidden()
     await create.getByRole('button', { name: /取\s*消/ }).click()
@@ -965,7 +965,7 @@ for (const [title, routePath, parentKey] of [
     await expect(page).toHaveURL(path + '/edit')
     const desktop = page.viewportSize().width >= 768
     if (desktop) {
-      await expect(sheetEditor(page, '编辑' + title)).toHaveCSS('width', '520px')
+      await expect(sheetEditor(page, '编辑' + title)).toHaveCSS('width', '640px')
       await expect(page.getByRole('button', { name: '新增报价明细' })).toBeVisible()
     } else await expect(page.getByRole('dialog')).toHaveCount(0)
     const name = page.getByLabel(quote ? '报价名称' : '模板名称')

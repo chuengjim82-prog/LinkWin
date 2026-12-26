@@ -24,6 +24,11 @@
   min-height: 34px;
   color: var(--app-text-secondary);
 }
+@media (max-width: 767px) {
+  .tabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab) {
+    min-height: 44px;
+  }
+}
 .tabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab-btn) {
   position: relative;
   display: flex;

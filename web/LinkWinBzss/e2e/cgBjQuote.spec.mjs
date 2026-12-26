@@ -194,7 +194,8 @@ test.describe('采购报价明细行内编辑', () => {
     wait.resolve()
     await expect(field(row, '税率')).toBeFocused()
     await field(row, '税率').fill('0.13')
-    await field(row, '税率').press('Tab')
+    // 列顺序为 含税 -> VAT -> 代缴，从税率回退一格验证含税开关焦点与提交。
+    await field(row, '税率').press('Shift+Tab')
     const taxed = row.getByRole('switch', { name: '含税' })
     await expect(taxed).toBeFocused()
     await taxed.click()

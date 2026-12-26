@@ -43,7 +43,7 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
     components: {
       Layout: { headerBg: palette.background, siderBg: palette.navigation },
       Button: {
-        controlHeight: mobile ? 32 : 28,
+        controlHeight: mobile ? 40 : 28,
         controlHeightLG: mobile ? 44 : 32,
         controlHeightSM: mobile ? 36 : 24,
         paddingInline: mobile ? 12 : 10,
@@ -130,7 +130,7 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
       Tag: { defaultBg: palette.tableHeader, defaultColor: palette.secondary, borderRadiusSM: 4 },
       Pagination: { itemSizeSM: mobile ? 32 : 24, itemActiveBg: palette.selected },
       Modal: { contentBg: palette.surface, headerBg: palette.surface, titleFontSize: 15 },
-      Drawer: { colorBgElevated: palette.surface, paddingLG: mobile ? 16 : 16 },
+      Drawer: { colorBgElevated: palette.surface, paddingLG: 16 },
       Tooltip: { colorBgSpotlight: palette.text, colorTextLightSolid: palette.background }
     }
   }

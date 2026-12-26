@@ -468,6 +468,11 @@
 .partsHeader button {
   height: 28px;
 }
+@media (max-width: 767px) {
+  .partsHeader button {
+    height: 40px;
+  }
+}
 .partsLoading {
   padding: 32px;
   text-align: center;

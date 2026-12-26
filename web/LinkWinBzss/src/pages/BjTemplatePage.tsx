@@ -332,6 +332,7 @@ function TemplateEditor({
   if (!id)
     return (
       <BjCreatePage<InfoValues>
+        twoColumn
         title={actionName(ui('Button.Create'), text('SalesTemplate'))}
         path="/bj-templates"
         id="bj-templates-info"
@@ -387,6 +388,7 @@ function TemplateEditor({
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
+          twoColumn
           title={actionName(ui('Button.Edit'), text('SalesTemplate'))}
           onCancel={itemEditor.close}
           saving={saving}

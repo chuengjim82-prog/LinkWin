@@ -66,8 +66,9 @@ function MenuSearch({
   const input = useRef<InputRef>(null)
   const listId = useId()
   const trigger = useRef<GetRef<typeof Button>>(null)
-  // 仅桌面顶栏入口启用全局快捷键，避免与抽屉或预览示例重复监听。
-  const shortcut = presentation === 'header'
+  // 仅桌面顶栏入口启用全局快捷键与悬浮 Tooltip；移动端位于导航抽屉内，避免关闭弹窗还原焦点时弹出滞留气泡并抢占抽屉的 Escape 关闭。
+  const showTooltip = presentation === 'header'
+  const shortcut = showTooltip
   const shortcutLabel = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
   const tooltipTitle = shortcut ? `${title} (${shortcutLabel})` : title
 
@@ -118,7 +119,7 @@ function MenuSearch({
 
   return (
     <>
-      <Tooltip title={open ? '' : tooltipTitle} placement="bottom">
+      <Tooltip title={showTooltip && !open ? tooltipTitle : ''} placement="bottom">
         <span className={styles.toolItem}>
           <Button
             type="text"
@@ -126,6 +127,7 @@ function MenuSearch({
             className={styles.toolButton ?? ''}
             aria-keyshortcuts={shortcut ? 'Control+k Meta+k' : undefined}
             icon={<SearchOutlined aria-hidden />}
+            title={showTooltip ? undefined : title}
             aria-label={title}
             aria-haspopup="dialog"
             aria-expanded={open}
@@ -249,6 +251,7 @@ export default function MenuTools({
   ] as const
   const current = density === 'compact' ? choices[0] : choices[1]
   const title = ui('Button.MenuDensity') + ' · ' + current.label
+  const showTooltip = presentation === 'header'
   return (
     <div className={styles.tools} data-presentation={presentation}>
       <MenuSearch
@@ -257,7 +260,7 @@ export default function MenuTools({
         onNavigate={onNavigate}
         presentation={presentation}
       />
-      <Tooltip title={densityOpen ? '' : title} placement="bottom">
+      <Tooltip title={showTooltip && !densityOpen ? title : ''} placement="bottom">
         <span className={styles.toolItem}>
           <Dropdown
             trigger={['click']}
@@ -298,8 +301,10 @@ export default function MenuTools({
               type="text"
               className={styles.toolButton ?? ''}
               icon={<ColumnHeightOutlined aria-hidden />}
+              title={showTooltip ? undefined : title}
               aria-label={title}
               aria-haspopup="menu"
+              aria-expanded={densityOpen}
             />
           </Dropdown>
         </span>

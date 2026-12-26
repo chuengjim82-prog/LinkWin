@@ -36,7 +36,6 @@ function groupRevocations(rows: AppMember[]) {
 
 export default function AppAccessPage() {
   const {
-    ui,
     reference: { text }
   } = useLanguage()
   usePageTitle(text('AppsUser.Title'))
@@ -73,10 +72,16 @@ export default function AppAccessPage() {
       r.granted && (r.userName + ' ' + r.nickName).toLowerCase().includes(keyword.toLowerCase())
   )
   const viewport = useRef<HTMLDivElement>(null)
-  const { page, visible, reload, resetPages } = useLocalPages(ready ? filtered : [], false, () => {
-    setSelected([])
-    setVersion((v) => v + 1)
-  })
+  const { page, visible, reload, resetPages } = useLocalPages(
+    ready ? filtered : [],
+    false,
+    () => {
+      setSelected([])
+      setVersion((v) => v + 1)
+    },
+    20,
+    '/auth/apps-users'
+  )
   const currentPage = page.current
   useLayoutEffect(() => {
     if (mobile && viewport.current) viewport.current.scrollTop = 0
@@ -207,6 +212,7 @@ export default function AppAccessPage() {
         />
       )}
       <DataList<{ id: string; row: AppMember }>
+        resourceKey="/auth/apps-users"
         filters={
           <div className={styles.tools}>
             <SearchBar
@@ -326,33 +332,15 @@ export default function AppAccessPage() {
         tableViewportRef={viewport}
       />
       {revoke.length > 0 && (
-        <Modal
-          centered
-          open
-          title={text('AppsUser.Remove')}
-          okText={text('AppsUser.Remove')}
-          okButtonProps={{ danger: true }}
-          confirmLoading={saving}
-          cancelText={ui('Button.Cancel')}
+        <RevokeConfirmModal
+          revoke={revoke}
+          multiApp={groups.size > 1}
+          saving={saving}
           onCancel={() => {
             if (!saving) setRevoke([])
           }}
-          onOk={() => void save()}
-        >
-          <p>
-            {groups.size > 1
-              ? text('AppsUser.ConfirmMultiple')
-              : text('AppsUser.ConfirmRemove', { app: revoke[0]?.app.name ?? '' })}
-          </p>
-          <ul className={styles.accounts}>
-            {revoke.map((row) => (
-              <li key={grantKey(row)}>
-                {groups.size > 1 && row.app.name + ' · '}
-                {row.userName} · {row.nickName}
-              </li>
-            ))}
-          </ul>
-        </Modal>
+          onConfirm={() => void save()}
+        />
       )}
       {edit && !edit.member && app && (
         <GrantDrawer
@@ -379,6 +367,52 @@ export default function AppAccessPage() {
         />
       )}
     </section>
+  )
+}
+
+function RevokeConfirmModal({
+  revoke,
+  multiApp,
+  saving,
+  onCancel,
+  onConfirm
+}: {
+  revoke: AppMember[]
+  multiApp: boolean
+  saving: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  const {
+    ui,
+    reference: { text }
+  } = useLanguage()
+  return (
+    <Modal
+      centered
+      open
+      title={text('AppsUser.Remove')}
+      okText={text('AppsUser.Remove')}
+      okButtonProps={{ danger: true }}
+      confirmLoading={saving}
+      cancelText={ui('Button.Cancel')}
+      onCancel={onCancel}
+      onOk={onConfirm}
+    >
+      <p>
+        {multiApp
+          ? text('AppsUser.ConfirmMultiple')
+          : text('AppsUser.ConfirmRemove', { app: revoke[0]?.app.name ?? '' })}
+      </p>
+      <ul className={styles.accounts}>
+        {revoke.map((row) => (
+          <li key={grantKey(row)}>
+            {multiApp && row.app.name + ' · '}
+            {row.userName} · {row.nickName}
+          </li>
+        ))}
+      </ul>
+    </Modal>
   )
 }
 

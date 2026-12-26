@@ -41,7 +41,7 @@
 .tree ul {
   margin-inline-start: 8px;
   padding-inline-start: 18px;
-  border-inline-start: 1px solid var(--ant-color-border, #dfe4ea);
+  border-inline-start: 1px solid var(--app-border);
 }
 .tree summary {
   cursor: pointer;
@@ -52,7 +52,7 @@
 }
 .review > div {
   padding-block: 10px;
-  border-bottom: 1px solid var(--ant-color-border-secondary, #e7eaf0);
+  border-bottom: 1px solid var(--app-divider);
 }
 @media (max-width: 520px) {
   .editor {

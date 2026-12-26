@@ -80,6 +80,7 @@ export default function ThemeSwitch({
         icon={current.icon}
         className={(iconOnly ? styles.iconOnly : compactOnNarrow ? styles.compact : '') ?? ''}
         aria-haspopup="menu"
+        aria-expanded={open}
         aria-label={tip}
         title={iconOnly ? undefined : compactOnNarrow ? tip : undefined}
       >

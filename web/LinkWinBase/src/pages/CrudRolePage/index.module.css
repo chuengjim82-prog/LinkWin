@@ -14,7 +14,7 @@
 }
 .path {
   font-size: 13px;
-  color: var(--ant-color-text-secondary, #596579);
+  color: var(--app-text-secondary);
   margin-block-end: 6px;
 }
 .tree,
@@ -30,25 +30,25 @@
 }
 .tree > li,
 .member {
-  border-bottom: 1px solid var(--ant-color-border-secondary, #e7eaf0);
+  border-bottom: 1px solid var(--app-divider);
   padding-block: 14px;
 }
 .tree ul {
   margin-block-start: 8px;
   margin-inline-start: 10px;
   padding-inline-start: 18px;
-  border-inline-start: 1px solid var(--ant-color-border, #dfe4ea);
+  border-inline-start: 1px solid var(--app-border);
 }
 .tree ul li {
   padding-block: 4px;
 }
 .tree code {
-  color: var(--ant-color-text-secondary, #596579);
+  color: var(--app-text-secondary);
   font-size: 12px;
 }
 .hint {
   margin-block-end: 12px;
-  color: var(--ant-color-text-secondary, #596579);
+  color: var(--app-text-secondary);
 }
 .warning {
   color: var(--app-warning);

@@ -135,9 +135,6 @@
     padding-inline: 8px 10px;
     gap: 8px;
   }
-  .identity {
-    gap: 6px;
-  }
   .actions {
     gap: 0;
   }

@@ -1,13 +1,4 @@
 {
-  "LinkWinBase": {
-    "src/pages/CrudRolePage/index.module.css": 5,
-    "src/pages/DataRolePage/index.module.css": 2,
-    "src/pages/Home/Charts.tsx": 26,
-    "src/pages/Home/stats.ts": 5,
-    "src/pages/Showcase/index.module.css": 1,
-    "src/pages/UserPage/PermissionDrawer.module.css": 1
-  },
-  "LinkWinBzss": {
-    "src/pages/sea/DetailDrawer.tsx": 1
-  }
+  "LinkWinBase": {},
+  "LinkWinBzss": {}
 }

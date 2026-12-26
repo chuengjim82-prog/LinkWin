@@ -80,6 +80,7 @@ export default function LanguageSwitcher({ iconOnly = false }: { iconOnly?: bool
         className={(iconOnly ? styles.iconOnly : styles.compact) ?? ''}
         loading={saving}
         aria-haspopup="menu"
+        aria-expanded={open}
         aria-label={title}
         title={iconOnly ? undefined : title}
       >

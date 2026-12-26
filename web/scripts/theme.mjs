@@ -169,6 +169,14 @@ const COLOR_PROP_JS =
   /^(?:color|background|backgroundColor|backgroundImage|border|borderColor|border(?:Top|Right|Bottom|Left|Block|Inline)(?:Start|End)?(?:Color)?|outline|outlineColor|boxShadow|textShadow|fill|stroke|caretColor|accentColor|textDecorationColor|columnRuleColor|scrollbarColor|stopColor|floodColor|lightingColor|shadowColor|cssText)$/
 const SVG_COLOR_ATTR = /^(?:fill|stroke|stopColor|floodColor|lightingColor)$/
 const GLOBAL_THEME_VAR_OVERRIDE = /^--(?:app|ant|login)-/i
+const SHARED_THEME_ALLOWLIST = new Set([
+  'theme/palette.ts',
+  'theme/config.ts',
+  'store/theme.ts',
+  'index.css',
+  'layouts/loginTheme.ts',
+  'layouts/LoginLayout.module.css'
+])
 const FIX_HINT =
   '请改用 web/shared/theme/palette.ts 提供的 --app-* CSS 变量或 Ant Design 的 theme.useToken()，禁止在业务代码中硬编码颜色。'
 
@@ -345,6 +353,9 @@ function inspectCssFile(content, relFile) {
       return
     }
     const hits = findColorLiteralsInCssValue(value, COLOR_PROP_CSS.test(prop))
+    if (prop.startsWith('--') && hits.length === 0 && NAMED_COLORS.has(value.toLowerCase())) {
+      hits.push(value)
+    }
     for (const hit of hits) {
       colorViolations.push({
         file: relFile,
@@ -563,16 +574,43 @@ function checkEntryWiring(ts, root, errors) {
 
   let hasSharedCss = false
   let hasThemeBoundaryImport = false
+  let hasThemeBoundaryJsx = false
   let hasHolderRender = false
+  let hasHolderRenderThemeBoundary = false
+
+  function containsIdentifier(node, name) {
+    let found = false
+    function walk(current) {
+      if (found) return
+      if (ts.isIdentifier(current) && current.text === name) {
+        found = true
+        return
+      }
+      ts.forEachChild(current, walk)
+    }
+    walk(node)
+    return found
+  }
 
   for (const file of existing) {
     const content = readFileSync(file, 'utf8')
     const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true)
+    let boundaryName = 'ThemeBoundary'
     function visit(node) {
       if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
         const spec = node.moduleSpecifier.text
         if (spec === '@shared/index.css') hasSharedCss = true
-        if (spec === '@shared/components/ThemeBoundary') hasThemeBoundaryImport = true
+        if (spec === '@shared/components/ThemeBoundary') {
+          hasThemeBoundaryImport = true
+          if (node.importClause?.name) boundaryName = node.importClause.name.text
+        }
+      }
+      if (
+        (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+        ts.isIdentifier(node.tagName) &&
+        node.tagName.text === boundaryName
+      ) {
+        hasThemeBoundaryJsx = true
       }
       if (
         ts.isCallExpression(node) &&
@@ -589,6 +627,10 @@ function checkEntryWiring(ts, root, errors) {
               propNameText(ts, prop.name) === 'holderRender'
             ) {
               hasHolderRender = true
+              const body = ts.isPropertyAssignment(prop) ? prop.initializer : prop.body
+              if (body && containsIdentifier(body, boundaryName)) {
+                hasHolderRenderThemeBoundary = true
+              }
             }
           }
         }
@@ -601,14 +643,14 @@ function checkEntryWiring(ts, root, errors) {
   if (!hasSharedCss) {
     errors.push('入口文件未导入 @shared/index.css，请在 src/main.tsx 中引入共享全局样式。')
   }
-  if (!hasThemeBoundaryImport) {
+  if (!hasThemeBoundaryImport || !hasThemeBoundaryJsx) {
     errors.push(
-      '入口文件未从 @shared/components/ThemeBoundary 导入 ThemeBoundary，请使用共享主题容器包裹应用。'
+      '入口文件未从 @shared/components/ThemeBoundary 导入并渲染 <ThemeBoundary>，请使用共享主题容器包裹应用。'
     )
   }
-  if (!hasHolderRender) {
+  if (!hasHolderRender || !hasHolderRenderThemeBoundary) {
     errors.push(
-      '入口文件未配置 ConfigProvider.config({ holderRender })，静态消息与确认框可能无法继承统一主题。'
+      '入口文件未在 ConfigProvider.config({ holderRender }) 中使用 ThemeBoundary 包裹静态弹层，静态消息与确认框可能无法继承统一主题。'
     )
   }
 }
@@ -619,6 +661,11 @@ function checkIndexHtml(root, spec, errors) {
   const html = readFileSync(htmlFile, 'utf8')
   const lower = html.toLowerCase()
 
+  if (!/<body\b[^>]*\bdata-app=(["'])([a-z][a-z0-9-]*)\1/i.test(html)) {
+    errors.push(
+      'index.html 的 <body> 缺少有效的 data-app 标识（如 <body data-app="base">），用于隔离各前端系统的最近访问与列表偏好存储。'
+    )
+  }
   if (!html.includes(spec.themeKey)) {
     errors.push(
       `index.html 首屏脚本缺少与 web/shared/store/theme.ts 一致的主题存储键 "${spec.themeKey}"。`
@@ -638,7 +685,8 @@ function checkIndexHtml(root, spec, errors) {
   const allowed = new Set([spec.lightBackground.toLowerCase(), spec.darkBackground.toLowerCase()])
   for (const styleMatch of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
     const css = styleMatch[1] ?? ''
-    const { colorViolations } = inspectCssFile(css, 'index.html')
+    const { colorViolations, structuralErrors } = inspectCssFile(css, 'index.html')
+    errors.push(...structuralErrors)
     for (const violation of colorViolations) {
       const literal = violation.detail.match(/"([^"]+)"/)?.[1]?.toLowerCase()
       if (!literal || !allowed.has(literal)) {
@@ -646,6 +694,34 @@ function checkIndexHtml(root, spec, errors) {
           `index.html <style> 包含未对齐共享色板的颜色：${violation.detail}（仅允许共享底色 ${spec.lightBackground} / ${spec.darkBackground}）。`
         )
       }
+    }
+  }
+}
+
+function checkSharedTheme(ts, sharedDir, errors) {
+  const files = collectFiles(sharedDir).filter((file) => {
+    const ext = extname(file)
+    if (ext !== '.css' && ext !== '.ts' && ext !== '.tsx') return false
+    const rel = toPosix(relative(sharedDir, file))
+    return !SHARED_THEME_ALLOWLIST.has(rel)
+  })
+  for (const file of files) {
+    const rel = `shared/${toPosix(relative(sharedDir, file))}`
+    const content = readFileSync(file, 'utf8')
+    const { colorViolations, structuralErrors } = file.endsWith('.css')
+      ? inspectCssFile(content, rel)
+      : inspectTsFile(ts, content, file, rel)
+    errors.push(...structuralErrors)
+    if (colorViolations.length > 0) {
+      const sample = colorViolations
+        .slice(0, 5)
+        .map((item) => `  - ${item.file}:${item.line} ${item.detail}`)
+        .join('\n')
+      const extra =
+        colorViolations.length > 5 ? `\n  - ... 其余 ${colorViolations.length - 5} 处` : ''
+      errors.push(
+        `${rel} 检测到 ${colorViolations.length} 处硬编码颜色（公共组件目录禁止硬编码颜色）：\n${sample}${extra}\n  ${FIX_HINT}`
+      )
     }
   }
 }
@@ -671,6 +747,7 @@ export function checkTheme(
   checkLocalThemeModules(root, errors)
   checkEntryWiring(ts, root, errors)
   checkIndexHtml(root, spec, errors)
+  checkSharedTheme(ts, sharedDir, errors)
 
   const files = collectFiles(srcDir).filter((file) => {
     const ext = extname(file)

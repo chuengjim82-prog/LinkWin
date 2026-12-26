@@ -20,7 +20,6 @@ interface WorkspaceProps {
   children: ReactNode
   contentRef?: Ref<HTMLElement>
   onScroll?: UIEventHandler<HTMLElement>
-  dashboard?: boolean
 }
 
 export default function Workspace({
@@ -34,8 +33,7 @@ export default function Workspace({
   trail,
   children,
   contentRef,
-  onScroll,
-  dashboard
+  onScroll
 }: WorkspaceProps) {
   const { rtl, ui } = useLanguage()
   const { headerProps, menuProps, menuRef, menuTheme, toolsProps, closeNavigation } = sidebar
@@ -87,12 +85,7 @@ export default function Workspace({
           trail={trail}
           menuTools={!mobile && <MenuTools {...toolsProps} presentation="header" />}
         />
-        <Layout.Content
-          ref={contentRef}
-          className={styles.content ?? ''}
-          data-dashboard={dashboard || undefined}
-          onScroll={onScroll}
-        >
+        <Layout.Content ref={contentRef} className={styles.content ?? ''} onScroll={onScroll}>
           <WorkspaceMenu.Provider value={{ ...sidebar.homeMenu, empty }}>
             {children}
           </WorkspaceMenu.Provider>

@@ -1,12 +1,12 @@
-/** 两个前端工作区共用同一套色板：浅色使用浅蓝色操作色，深色使用青绿色操作色。 */
+/** 两个前端工作区共用同一套色板：浅色使用满足 WCAG AA 对比度的明快浅蓝操作色，深色使用青绿色操作色。 */
 export const palettes = {
   light: {
-    accent: '#409eff',
-    button: '#409eff',
-    buttonHover: '#2b8cf0',
+    accent: '#1870cc',
+    button: '#1d74d8',
+    buttonHover: '#1560b8',
     onButton: '#ffffff',
-    selected: '#e0f1ff',
-    focus: 'rgb(64 158 255 / 18%)',
+    selected: '#eef6ff',
+    focus: 'rgb(29 116 216 / 18%)',
     background: '#f4f6fa',
     surface: '#ffffff',
     elevated: '#ffffff',

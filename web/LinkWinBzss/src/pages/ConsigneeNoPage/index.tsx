@@ -55,6 +55,7 @@ export default function ConsigneeNoPage() {
   return (
     <section className={styles.page} aria-label={text('ConsigneeNo.Manage')}>
       <DataList<Row>
+        resourceKey="consignee-no"
         dataSource={rows}
         columns={columns}
         loading={loading}

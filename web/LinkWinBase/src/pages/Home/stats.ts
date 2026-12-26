@@ -2,11 +2,11 @@ import dayjs from 'dayjs'
 import type { LogBucket, LogKind, DashboardFilter } from '@/api/logs'
 
 export const metrics = [
-  ['login', '#10ad89'],
-  ['access', '#4673ef'],
-  ['operation', '#9065df'],
-  ['exception', '#ee5962'],
-  ['data-change', '#ed962a']
+  ['login', 'cyan'],
+  ['access', 'blue'],
+  ['operation', 'purple'],
+  ['exception', 'red'],
+  ['data-change', 'orange']
 ] as const
 export function period(days: number, custom?: [string, string]) {
   const start = custom

@@ -1,15 +1,17 @@
 import { useCallback, useState } from 'react'
+import { usePageSize } from '../../hooks/useListPreferences'
 import type { ListPage, MobileFeedOptions } from './types'
 
-/** 本地完整数据集。移动端追加展示，桌面端按页切片。 */
+/** 本地完整数据集。移动端追加展示，桌面端按页切片，传入 resourceKey 时持久化每页条数。 */
 export default function useLocalPages<T>(
   rows: T[],
   mobile: boolean,
   refresh: () => void,
-  batch = 20
+  batch = 20,
+  resourceKey?: string
 ) {
   const [number, setNumber] = useState(1)
-  const [size, setSize] = useState(batch)
+  const [size, setSize] = usePageSize(resourceKey, batch)
   const [limit, setLimit] = useState(batch)
   const [resetKey, setResetKey] = useState(0)
   const current = Math.min(number, Math.max(1, Math.ceil(rows.length / size)))

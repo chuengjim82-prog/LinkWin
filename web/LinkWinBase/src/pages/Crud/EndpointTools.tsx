@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ApiOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { Button, Modal, Tooltip, message } from 'antd'
+import dialogStyles from '@shared/components/ResourceDialog.module.css'
 import useLanguage from '@shared/i18n/useLanguage'
 import { crudItemResource } from '@/resources/definitions'
 import type { CrudItemForm } from '@/resources/forms/auth'
@@ -9,7 +10,6 @@ import { FormValueError } from '@/resources/formValues'
 import { useApp } from '@/store/AppContext'
 import ResourceEditForm from './ResourceEditForm'
 import type { TreeModel } from './tree'
-import styles from './Crud.module.css'
 
 type Props = {
   featureId: number
@@ -132,8 +132,8 @@ export default function EndpointTools({
           open
           centered
           width={560}
-          className={styles.editDialog ?? ''}
-          classNames={{ container: styles.dialogContainer ?? '', body: styles.dialogBody ?? '' }}
+          className={dialogStyles.dialog ?? ''}
+          classNames={{ container: dialogStyles.container ?? '', body: dialogStyles.body ?? '' }}
           title={title}
           onCancel={close}
           confirmLoading={saving}

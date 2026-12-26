@@ -46,7 +46,7 @@ function printReceipt(d: Detail, b: Row, o: Options) {
     const line = table.insertRow()
     for (const value of [labels[key], format(row, key, o, d)]) {
       const cell = line.insertCell()
-      cell.style.cssText = 'border:1px solid #444;padding:7px 12px;overflow-wrap:anywhere'
+      cell.style.cssText = 'border:1px solid currentColor;padding:7px 12px;overflow-wrap:anywhere'
       cell.textContent = value
     }
   }

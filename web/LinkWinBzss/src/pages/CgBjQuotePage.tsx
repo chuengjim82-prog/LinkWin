@@ -498,6 +498,7 @@ function QuoteEditor({
       <>
         <SaveGuard editor={inline} form={formSave} />
         <BjCreatePage<InfoValues>
+          twoColumn
           title={actionName(ui('Button.Create'), text('PurchaseQuote'))}
           path="/cg-bj-quotes"
           id="cg-bj-quotes-info"
@@ -590,6 +591,7 @@ function QuoteEditor({
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
+          twoColumn
           title={actionName(ui('Button.Edit'), text('PurchaseQuote'))}
           onCancel={itemEditor.close}
           saving={saving}

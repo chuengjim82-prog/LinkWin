@@ -45,7 +45,7 @@ export default function AreasPage() {
   }
 
   usePageTitle(text('FileArea.Title'))
-  const { list, filters, refresh } = useFileList(loadPage)
+  const { list, filters, refresh } = useFileList(loadPage, '/file/areas')
   const columns = useDesktopColumns()
   const mobile = useMediaQuery('(max-width: 767px)')
   const [keep, setKeep] = useState(false)
