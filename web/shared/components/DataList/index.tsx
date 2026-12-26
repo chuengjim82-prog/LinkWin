@@ -7,6 +7,12 @@ import { Button, Empty, Pagination, Spin } from 'antd'
 import DataListLayout from '../DataListLayout'
 import useMediaQuery from '../useMediaQuery'
 import { useTableViewport } from '../../hooks/useTableViewport'
+import {
+  LIST_PAGE_SIZE_OPTIONS,
+  readHiddenColumns,
+  writeHiddenColumns,
+  writePageSize
+} from '../../hooks/useListPreferences'
 import DesktopTable from './DesktopTable'
 import MobileCards from './MobileCards'
 import MobileFeed from './MobileFeed'
@@ -55,14 +61,17 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
   const pinId = !mobile && !props.tree
   const existingId = columns.find((column) => column.key === 'id')
   const idWidth = existingId?.width ?? 90
-  // 通用显示偏好仅影响当前桌面视图。移动卡片、行内编辑和自定义导出始终由页面持有完整列。
+  // 通用显示偏好仅影响当前桌面视图，并按资源键持久化到本地存储。移动卡片、行内编辑和自定义导出始终由页面持有完整列。
   const { resourceKey } = props
-  const [view, setView] = useState<{ key: string; hidden: string[] }>({ key: '', hidden: [] })
+  const [view, setView] = useState<{ key: string | undefined; hidden: string[] }>(() => ({
+    key: resourceKey,
+    hidden: readHiddenColumns(resourceKey)
+  }))
   const configurable =
     pinId && resourceKey && actions && props.columnSettings !== false
       ? columns.filter((col) => col.key !== 'id' && !col.fixed)
       : []
-  const hidden = view.key === resourceKey ? view.hidden : []
+  const hidden = view.key === resourceKey ? view.hidden : readHiddenColumns(resourceKey)
   const checked = configurable.filter((col) => !hidden.includes(col.key))
   const visible = checked.length ? checked : configurable
   const settings =
@@ -71,12 +80,13 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
         key={resourceKey}
         fields={configurable}
         visible={visible.map((col) => col.key)}
-        onChange={(next) =>
-          setView({
-            key: resourceKey,
-            hidden: configurable.filter((col) => !next.includes(col.key)).map((col) => col.key)
-          })
-        }
+        onChange={(next) => {
+          const nextHidden = configurable
+            .filter((col) => !next.includes(col.key))
+            .map((col) => col.key)
+          writeHiddenColumns(resourceKey, nextHidden)
+          setView({ key: resourceKey, hidden: nextHidden })
+        }}
       />
     ) : null
   const tableColumns: ListColumn<T>[] = pinId
@@ -183,6 +193,7 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
             current={page.current}
             pageSize={page.size}
             total={page.total}
+            pageSizeOptions={[...LIST_PAGE_SIZE_OPTIONS]}
             simple={mobile ? { readOnly: true } : !!page.compact}
             showQuickJumper={!page.compact && !mobile}
             showSizeChanger={!page.compact && !mobile}
@@ -192,7 +203,10 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
                 ? ui('Table.Total', { count })
                 : ui('Table.Range', { start: range[0], end: range[1], count })
             }
-            onChange={(next, size) => page.onChange(size === page.size ? next : 1, size)}
+            onChange={(next, size) => {
+              if (size !== page.size) writePageSize(resourceKey, size)
+              page.onChange(size === page.size ? next : 1, size)
+            }}
           />
         ) : null)
       }

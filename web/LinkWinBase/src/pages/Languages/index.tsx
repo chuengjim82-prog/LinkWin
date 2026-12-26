@@ -1,5 +1,6 @@
 import useLanguageAdmin from './useLanguageAdmin'
 import { usePageTitle } from '@/branding'
+import { usePageSize } from '@shared/hooks/useListPreferences'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Spin, Tag } from 'antd'
 import DataList from '@shared/components/DataList'
@@ -54,7 +55,7 @@ function Configuration({ catalog, reload }: { catalog: LanguageCatalog; reload: 
   const [editing, setEditing] = useState<Language>()
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
-  const [size, setSize] = useState(20)
+  const [size, setSize] = usePageSize('/basc/languages')
   const rows = catalog.languages.filter((l) =>
     [l.langCode, l.lngNameCn, l.lngNameNl].some((v) => v.toLowerCase().includes(keyword))
   )
@@ -62,6 +63,7 @@ function Configuration({ catalog, reload }: { catalog: LanguageCatalog; reload: 
   return (
     <section className={styles.page} aria-label={text('Language.Title')}>
       <DataList<Language>
+        resourceKey="/basc/languages"
         dataSource={rows.slice((current - 1) * size, current * size)}
         stickyHeader
         onSearch={(k) => {

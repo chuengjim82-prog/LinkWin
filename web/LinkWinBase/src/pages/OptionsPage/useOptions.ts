@@ -1,19 +1,22 @@
 import useLanguage from '@shared/i18n/useLanguage'
+import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import { useEffect, useState } from 'react'
 import { loadRows } from '@/api/options'
 import type { Query, Row } from '@/types/options'
 import type { PagedResult } from '@/types/api'
 
-const initial: Query = { page: 1, size: 20, keyword: '' }
 type PageState = PagedResult<Row> & { query: Query; kindId: number | undefined; error: boolean }
 
 // undefined 表示类别列表，0 表示尚未选中类别。
 function usePage(kindId?: number) {
   const { ui } = useLanguage()
-  const [request, setRequest] = useState({ kindId, query: initial })
-  if (request.kindId !== kindId) setRequest({ kindId, query: initial })
+  const storageKey = kindId === undefined ? 'options-kinds' : 'options-items'
+  const makeInitial = (): Query => ({ page: 1, size: readPageSize(storageKey), keyword: '' })
+  const [request, setRequest] = useState(() => ({ kindId, query: makeInitial() }))
+  if (request.kindId !== kindId) setRequest({ kindId, query: makeInitial() })
   const query = request.query
   function setQuery(next: Query) {
+    if (next.size !== query.size) writePageSize(storageKey, next.size)
     setRequest({ kindId, query: next })
   }
   const [page, setPage] = useState<PageState>()

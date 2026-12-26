@@ -221,7 +221,7 @@ test('提单收件人新增抽屉取消后清空，保存后刷新列表', async
   expect(items).toHaveLength(0)
   await add.click()
   const viewport = page.viewportSize()
-  const width = viewport.width >= 768 ? 520 : viewport.width
+  const width = viewport.width >= 768 ? 640 : viewport.width
   const panel = page.locator('.ant-drawer-content-wrapper')
   await expect(panel).toHaveCSS('width', width + 'px')
   await expect
@@ -724,7 +724,7 @@ for (const [title, routePath, parentKey] of [
       const info = path.endsWith('/' + infoPath + '/7')
       if (search || info || path.endsWith('/' + itemPath)) reads.push(path)
       if (path.endsWith('/' + itemPath)) {
-        const items = Array.from({ length: 20 }, (_, i) => ({
+        const items = Array.from({ length: 30 }, (_, i) => ({
           id: i + 1,
           [parentKey]: 7,
           unit: '票',
@@ -1371,7 +1371,7 @@ test('服务新增和编辑适配抽屉和手机页面，支持返回、刷新�
   const editor = sheetEditor(page, '新增产品服务')
   await expect(editor).toBeVisible()
   if (desktop) {
-    await expect(editor).toHaveCSS('width', '520px')
+    await expect(editor).toHaveCSS('width', '640px')
     await expect(page.locator(listRow(page))).toBeVisible()
     await page.mouse.click(100, 180)
     await expect(editor).toBeVisible()
@@ -1849,8 +1849,9 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
     const field = await page.locator('form .ant-input-affix-wrapper').boundingBox()
     const search = await page.locator('[data-action="query"]').boundingBox()
     const add = await page.locator('[data-action="create"]').boundingBox()
-    expect(search.x - field.x - field.width).toBeCloseTo(8, 0)
-    expect(add.x - search.x - search.width).toBeCloseTo(8, 0)
+    const gap = mobile ? 8 : 6
+    expect(search.x - field.x - field.width).toBeCloseTo(gap, 0)
+    expect(add.x - search.x - search.width).toBeCloseTo(gap, 0)
     expect(field.y).toBeCloseTo(add.y, 0)
     if (!mobile && path === 'currencies') {
       const headers = page.getByRole('columnheader')
@@ -1965,7 +1966,7 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
     })
     expect(Math.abs(alignment.offset)).toBeLessThan(1)
     expect(Math.abs(alignment.bottom)).toBeLessThan(1)
-    expect(alignment.height).toBe('3px')
+    expect(alignment.height).toBe('2px')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(panel.getByLabel('关键字').locator('xpath=ancestor::form/..')).toHaveCSS(
       'background-color',
@@ -2082,8 +2083,9 @@ test('费用项目和费用单位空列表可直接新增', async ({ page }) => 
     const field = await panel.locator('.ant-input-affix-wrapper').boundingBox()
     const search = await panel.locator('[data-action="query"]').boundingBox()
     const add = await panel.locator('[data-action="create"]').boundingBox()
-    expect(search.x - field.x - field.width).toBeCloseTo(8, 0)
-    expect(add.x - search.x - search.width).toBeCloseTo(8, 0)
+    const gap = page.viewportSize().width < 768 ? 8 : 6
+    expect(search.x - field.x - field.width).toBeCloseTo(gap, 0)
+    expect(add.x - search.x - search.width).toBeCloseTo(gap, 0)
     expect(field.y).toBeCloseTo(add.y, 0)
     await expect(first).toBeInViewport({ ratio: 0.99 })
     await first.click()

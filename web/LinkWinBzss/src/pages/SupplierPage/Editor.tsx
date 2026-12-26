@@ -79,7 +79,7 @@ export default function Editor(
             expandText={ui('Form.Expand')}
             collapseText={ui('Form.Collapse')}
           >
-            <div className={editor.fields}>{fields}</div>
+            <div className={`${editor.fields} ${editor.twoColumn}`}>{fields}</div>
           </FormSection>
         )
       }}

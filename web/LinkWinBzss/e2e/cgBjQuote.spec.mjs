@@ -329,6 +329,8 @@ test.describe('采购报价明细行内编辑', () => {
 
 test.describe('采购报价行内编辑的边界处理', () => {
   test('第二页改值保留位置，修改当前关键词匹配的结算币种后核对列表', async ({ page }) => {
+    // 紧凑行高下 900px 视口可直接容纳整页 20 行，适当收窄高度以覆盖纵向滚动位置保留。
+    await page.setViewportSize({ width: 1280, height: 600 })
     const calls = await mockQuotes(page, 90)
     await page.goto(quotePath)
     await field(page, '综合关键字').fill('CNY')

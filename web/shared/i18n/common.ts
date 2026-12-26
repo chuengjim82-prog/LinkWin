@@ -7,6 +7,8 @@ export const common = {
   ],
   'Menu.Filter': ['筛选功能', 'Filter tools', 'تصفية الأدوات'],
   'Menu.Shortcuts': ['快捷入口', 'Shortcuts', 'اختصارات'],
+  'Menu.Recent': ['最近访问', 'Recent', 'الأخيرة'],
+  'Menu.All': ['全部菜单', 'All menus', 'كل القوائم'],
   'Menu.Retry': ['重新加载菜单', 'Reload menus', 'إعادة تحميل القوائم'],
   'Menu.Invalid': ['菜单数据格式不正确', 'Invalid menu data', 'بيانات القائمة غير صالحة'],
   'Menu.Failed': ['菜单加载失败', 'Could not load menus', 'تعذّر تحميل القوائم'],

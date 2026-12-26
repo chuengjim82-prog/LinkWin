@@ -31,7 +31,7 @@ import styles from './Crud.module.css'
 import { useCrudRelationOptions } from './useCrudRelationOptions'
 import { hierarchyIssue, localizedMenuType } from './menuType'
 
-import ResourceEditForm from './ResourceEditForm'
+import ResourceEditForm, { countResourceFormFields } from './ResourceEditForm'
 import { useResourceQuery } from './useResourceQuery'
 
 export default function ResourceCrudPage<E extends Entity, F extends object, C, U>({
@@ -449,6 +449,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     }
   }
 
+  const twoColumnForm = countResourceFormFields(resource) > 6
   const editorTitle = actionName(ui(editingId ? 'Button.Edit' : 'Button.Create'), resource.title)
   const closeEditor = () => {
     if (!submittingRef.current) setOpen(false)
@@ -462,6 +463,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
             ? 'vertical'
             : 'horizontal'
       }
+      twoColumn={twoColumnForm}
       key={formSession}
       formId={editFormId}
       resource={resource}
@@ -633,6 +635,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         open && (
           <EditorDrawer
             mobileDrawer
+            width={twoColumnForm ? 640 : 520}
             title={editorTitle}
             onCancel={closeEditor}
             saving={saving}
@@ -659,7 +662,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       ) : (
         <Modal
           open={open}
-          width={560}
+          width={twoColumnForm ? 680 : 560}
           centered
           className={dialog.dialog ?? ''}
           classNames={{ container: dialog.container ?? '', body: dialog.body ?? '' }}

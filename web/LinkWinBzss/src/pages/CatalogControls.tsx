@@ -1,4 +1,5 @@
 import useLanguage from '@shared/i18n/useLanguage'
+import { LIST_PAGE_SIZE_OPTIONS } from '@shared/hooks/useListPreferences'
 import FormSection from '@shared/components/FormSection'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import editor from '@shared/components/EditorDrawer.module.css'
@@ -75,6 +76,7 @@ export function Pager({
       size="small"
       current={query.page}
       pageSize={query.size}
+      pageSizeOptions={[...LIST_PAGE_SIZE_OPTIONS]}
       total={total}
       simple={narrow ? { readOnly: true } : compact}
       showSizeChanger={!compact}
@@ -122,6 +124,20 @@ export function CatalogEditor({
   moreFields?: string[]
 }) {
   const { ui } = useLanguage()
+  const twoColumn = props.resource.fields.length > 6
+  const stacked = [
+    'countries',
+    'cities',
+    'currencies',
+    'suppliers',
+    'customers',
+    'serv4-item-costs'
+  ].includes(props.resource.key ?? '')
+  const formClass = twoColumn
+    ? `${editor.fields} ${editor.twoColumn}`
+    : stacked
+      ? `${editor.fields} ${editor.stacked}`
+      : editor.fields
   return (
     <ResourceDialog
       {...props}
@@ -131,23 +147,20 @@ export function CatalogEditor({
               names: moreFields,
               render: (fields) => (
                 <FormSection title={ui('Form.Settings')}>
-                  <div className={editor.fields}>{fields}</div>
+                  <div
+                    className={
+                      moreFields.length > 3 ? `${editor.fields} ${editor.twoColumn}` : editor.fields
+                    }
+                  >
+                    {fields}
+                  </div>
                 </FormSection>
               )
             }
           : props.fieldGroup
       }
       page={{
-        formClass: [
-          'countries',
-          'cities',
-          'currencies',
-          'suppliers',
-          'customers',
-          'serv4-item-costs'
-        ].includes(props.resource.key ?? '')
-          ? `${editor.fields} ${editor.stacked}`
-          : editor.fields,
+        formClass,
         fieldClass: (field) =>
           field.type === 'bool' && props.resource.key !== 'serv4-item-costs'
             ? editor.toggle
@@ -155,6 +168,7 @@ export function CatalogEditor({
         render: (form, title, saving, formId, error, continueAdding) => (
           <EditorDrawer
             mobileDrawer={mobileDrawer}
+            width={twoColumn ? 640 : 520}
             title={title}
             onCancel={props.onCancel}
             saving={saving}

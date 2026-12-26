@@ -56,7 +56,7 @@ export default function FilesPage() {
 
   usePageTitle(text('File.Title'))
   const [buckets, setBuckets] = useState<Bucket[]>([])
-  const { list, filters, refresh, bucketId, filterBucket } = useFileList(loadPage)
+  const { list, filters, refresh, bucketId, filterBucket } = useFileList(loadPage, '/file/files')
   const columns = useDesktopColumns()
   const mobile = useMediaQuery('(max-width: 767px)')
 

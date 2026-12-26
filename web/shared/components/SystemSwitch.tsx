@@ -1,19 +1,27 @@
 import { useRef, useState } from 'react'
-import { Button, Dropdown, type MenuProps } from 'antd'
+import { Button, Dropdown, Tooltip, type MenuProps } from 'antd'
 import { SwapOutlined } from '@ant-design/icons'
 import type { SystemLink } from '../sso'
 import useLanguage from '../i18n/useLanguage'
 import styles from './ThemeSwitch.module.css'
 
-export default function SystemSwitch({ sso }: { sso: { listApps(): Promise<SystemLink[]> } }) {
+export default function SystemSwitch({
+  sso,
+  iconOnly = false
+}: {
+  sso: { listApps(): Promise<SystemLink[]> }
+  iconOnly?: boolean
+}) {
   const { rtl, label } = useLanguage()
   const [apps, setApps] = useState<SystemLink[]>([])
   const [status, setStatus] = useState(label('Loading'))
+  const [open, setOpen] = useState(false)
   const requestId = useRef(0)
 
-  async function load(open: boolean) {
+  async function load(nextOpen: boolean) {
+    setOpen(nextOpen)
     const id = ++requestId.current
-    if (!open) return
+    if (!nextOpen) return
     setApps([])
     setStatus(label('Loading'))
     try {
@@ -42,23 +50,32 @@ export default function SystemSwitch({ sso }: { sso: { listApps(): Promise<Syste
       }))
     : [{ key: 'status', disabled: true, label: status }]
 
-  return (
+  const title = label('SwitchApp')
+  const control = (
     <Dropdown
       trigger={['click']}
+      open={open}
       placement={rtl ? 'bottomLeft' : 'bottomRight'}
-      onOpenChange={(open) => void load(open)}
+      onOpenChange={(nextOpen) => void load(nextOpen)}
       menu={{ items }}
     >
       <Button
         type="text"
         icon={<SwapOutlined aria-hidden />}
-        className={styles.compact ?? ''}
+        className={(iconOnly ? styles.iconOnly : styles.compact) ?? ''}
         aria-haspopup="menu"
-        aria-label={label('SwitchApp')}
-        title={label('SwitchApp')}
+        aria-label={title}
+        title={iconOnly ? undefined : title}
       >
-        <span className={styles.label}>{label('SwitchApp')}</span>
+        {!iconOnly && <span className={styles.label}>{title}</span>}
       </Button>
     </Dropdown>
+  )
+  return iconOnly ? (
+    <Tooltip title={open ? '' : title} placement="bottom">
+      <span className={styles.tooltipWrap}>{control}</span>
+    </Tooltip>
+  ) : (
+    control
   )
 }

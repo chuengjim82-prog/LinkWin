@@ -1,6 +1,6 @@
 # 编辑抽屉
 
-LinkWinBase 和 LinkWinBzss 都可以通过 `@shared/components` 引入。桌面端默认从右侧打开，宽度为 520px，可通过 `width` 调整。宽度小于 768px 的屏幕使用独立表单和底部操作栏。
+LinkWinBase 和 LinkWinBzss 都可以通过 `@shared/components` 引入。桌面端默认从右侧打开，单列表单宽度为 `520px`，字段超过 6 个时推荐设置 `width={640}` 并在 `<Form>` 上搭配 `styles.twoColumn` 启用双列紧凑网格（多行文本、复选框组与分组块自动通栏）。宽度小于 `768px` 的屏幕自动退回单列触控友好布局。
 
 ```tsx
 import { useId } from 'react'

@@ -14,9 +14,9 @@
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
-  padding: 18px 22px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--app-divider);
 }
 .toolbar > div:first-child {
@@ -29,21 +29,21 @@
 .dates {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 .presets > :global(.ant-select) {
-  width: 142px;
+  width: 132px;
 }
 .dates > :global(.ant-picker) {
-  width: 245px;
+  width: 224px;
   min-width: 0;
 }
 .toolbar h1 {
-  font-size: 21px;
+  font-size: 16px;
   color: var(--app-heading);
   font-weight: 600;
-  margin: 0 0 2px;
+  margin: 0 0 1px;
 }
 .toolbar small {
   display: inline-flex;
@@ -75,7 +75,7 @@
   border: 0;
   font: inherit;
   cursor: pointer;
-  padding: 18px 20px 12px;
+  padding: 10px 14px 8px;
 }
 .cards button:hover {
   background: var(--app-accent-bg);
@@ -88,30 +88,30 @@
 .cards span {
   overflow-wrap: anywhere;
   color: var(--app-text-secondary);
-  font-size: 13px;
+  font-size: 12px;
 }
 .cards i {
   display: inline-block;
-  width: 4px;
-  height: 12px;
+  width: 3px;
+  height: 10px;
   vertical-align: -1px;
-  border-radius: 3px;
-  margin-inline-end: 6px;
+  border-radius: 2px;
+  margin-inline-end: 5px;
 }
 .cards strong {
-  font-size: clamp(20px, 2.3vw, 30px);
+  font-size: clamp(18px, 1.9vw, 24px);
   font-weight: 600;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.4px;
   color: var(--app-heading);
   font-variant-numeric: tabular-nums;
-  margin-top: 6px;
+  margin-top: 3px;
   overflow-wrap: anywhere;
 }
 .cards svg {
   display: block;
   width: 100%;
-  height: 26px;
-  margin-top: 10px;
+  height: 22px;
+  margin-top: 6px;
 }
 @container (width > 850px) {
   .grid > :nth-child(odd) {
@@ -122,16 +122,16 @@
   }
 }
 .panel {
-  padding: 20px 22px;
+  padding: 12px 14px;
 }
 .panel h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
-  margin: 0 0 14px;
+  margin: 0 0 8px;
   color: var(--app-heading);
 }
 .panel button {
@@ -142,17 +142,17 @@
 }
 .panel h2 button {
   color: var(--app-accent);
-  font-size: 13px;
+  font-size: 12px;
   flex: none;
   font-weight: 500;
-  padding: 4px 0;
+  padding: 2px 0;
 }
 .panel h2 button:hover {
   text-decoration: underline;
 }
 .chart,
 .blank {
-  height: 242px;
+  height: 210px;
   min-width: 0;
 }
 .blank {
@@ -163,12 +163,12 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  height: 43px;
+  height: 34px;
   text-align: start;
   color: var(--app-text);
-  border-bottom: 1px solid var(--app-border) !important;
+  border-bottom: 1px solid var(--app-divider) !important;
 }
 .row span,
 .row small {

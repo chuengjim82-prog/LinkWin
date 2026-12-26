@@ -30,22 +30,24 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
       controlOutline: palette.focus,
       fontFamily:
         "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
-      fontSize: 14,
-      borderRadius: 7,
-      borderRadiusLG: 10,
-      borderRadiusSM: 5,
-      controlHeight: mobile ? 44 : 36,
-      controlHeightLG: mobile ? 44 : 40,
-      controlHeightSM: mobile ? 36 : 32,
+      fontSize: mobile ? 14 : 13,
+      borderRadius: 5,
+      borderRadiusLG: 6,
+      borderRadiusSM: 4,
+      controlHeight: mobile ? 44 : 28,
+      controlHeightLG: mobile ? 44 : 32,
+      controlHeightSM: mobile ? 36 : 24,
       boxShadow: palette.shadow,
       boxShadowSecondary: palette.shadow
     },
     components: {
       Layout: { headerBg: palette.background, siderBg: palette.navigation },
       Button: {
-        controlHeight: 32,
-        controlHeightLG: mobile ? 44 : 40,
-        controlHeightSM: mobile ? 36 : 28,
+        controlHeight: mobile ? 32 : 28,
+        controlHeightLG: mobile ? 44 : 32,
+        controlHeightSM: mobile ? 36 : 24,
+        paddingInline: mobile ? 12 : 10,
+        paddingInlineSM: mobile ? 8 : 7,
         colorPrimary: palette.button,
         colorPrimaryHover: palette.buttonHover,
         colorPrimaryActive: palette.buttonHover,
@@ -63,7 +65,8 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
         activeBg: palette.surface,
         hoverBorderColor: palette.accent,
         activeBorderColor: palette.accent,
-        activeShadow: `0 0 0 3px ${palette.focus}`
+        activeShadow: `0 0 0 2px ${palette.focus}`,
+        paddingInline: mobile ? 11 : 8
       },
       InputNumber: { colorBgContainer: palette.surface, activeBorderColor: palette.accent },
       Select: {
@@ -83,9 +86,9 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
       },
       Form: {
         labelColor: palette.text,
-        labelFontSize: 13,
-        verticalLabelPadding: '0 0 8px',
-        itemMarginBottom: 20
+        labelFontSize: mobile ? 13 : 12,
+        verticalLabelPadding: mobile ? '0 0 6px' : '0 0 4px',
+        itemMarginBottom: mobile ? 16 : 12
       },
       Menu: {
         itemBg: 'transparent',
@@ -97,13 +100,13 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
         itemSelectedColor: palette.accent,
         // 选中子菜单时，上级目录保持未激活文字色，避免 Ant Design 默认将其染为主色。
         subMenuItemSelectedColor: palette.secondary,
-        itemHeight: 29,
-        itemBorderRadius: 6,
-        iconSize: 16,
-        collapsedWidth: 64,
-        itemMarginInline: 8,
+        itemHeight: 28,
+        itemBorderRadius: 5,
+        iconSize: 15,
+        collapsedWidth: 52,
+        itemMarginInline: 6,
         itemMarginBlock: 2,
-        iconMarginInlineEnd: 10
+        iconMarginInlineEnd: 8
       },
       Table: {
         headerBg: palette.tableHeader,
@@ -111,14 +114,23 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
         headerSplitColor: palette.divider,
         rowHoverBg: palette.hover,
         borderColor: palette.divider,
-        cellPaddingBlockMD: 6,
-        cellPaddingInlineMD: 12
+        cellPaddingBlockMD: 4,
+        cellPaddingInlineMD: 10,
+        cellPaddingBlockSM: 3,
+        cellPaddingInlineSM: 8,
+        cellFontSizeMD: 13,
+        cellFontSizeSM: 13
       },
-      Tabs: { itemColor: palette.secondary, titleFontSize: 14, horizontalItemGutter: 24 },
-      Tag: { defaultBg: palette.tableHeader, defaultColor: palette.secondary },
-      Pagination: { itemSizeSM: 32, itemActiveBg: palette.selected },
-      Modal: { contentBg: palette.surface, headerBg: palette.surface },
-      Drawer: { colorBgElevated: palette.surface },
+      Tabs: {
+        itemColor: palette.secondary,
+        titleFontSize: 13,
+        horizontalItemGutter: 18,
+        horizontalItemPadding: mobile ? '10px 0' : '6px 0'
+      },
+      Tag: { defaultBg: palette.tableHeader, defaultColor: palette.secondary, borderRadiusSM: 4 },
+      Pagination: { itemSizeSM: mobile ? 32 : 24, itemActiveBg: palette.selected },
+      Modal: { contentBg: palette.surface, headerBg: palette.surface, titleFontSize: 15 },
+      Drawer: { colorBgElevated: palette.surface, paddingLG: mobile ? 16 : 16 },
       Tooltip: { colorBgSpotlight: palette.text, colorTextLightSolid: palette.background }
     }
   }

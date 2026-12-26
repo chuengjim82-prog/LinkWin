@@ -1,10 +1,12 @@
 import useLanguage from '@shared/i18n/useLanguage'
+import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import SearchBar from '@shared/components/SearchBar'
 import useMediaQuery from '@shared/components/useMediaQuery'
 import { useEffect, useState, useRef } from 'react'
 import { PlusOutlined } from '@ant-design/icons'
 import { Button, Empty, Form, Input, InputNumber, Select, Switch, message } from 'antd'
 import EditorDrawer from '@shared/components/EditorDrawer'
+import drawerStyles from '@shared/components/EditorDrawer.module.css'
 import DataList, { ListActions } from '@shared/components/DataList'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import { usePageTitle } from '@/branding'
@@ -34,7 +36,10 @@ export default function ParametersPage() {
   const mobile = useMediaQuery('(max-width: 767px)')
   const narrow = useMediaQuery('(max-width: 420px)')
   usePageTitle(text('Parameter.Title'))
-  const [query, search] = useState(initial)
+  const [query, search] = useState<ParameterQuery>(() => ({
+    ...initial,
+    size: readPageSize('/basc/parameters')
+  }))
   const [keyword, setKeyword] = useState('')
   const [catalog, setCatalog] = useState<{ id: number; name: string }[]>([])
   const apps = catalog.map((a) => ({
@@ -112,6 +117,7 @@ export default function ParametersPage() {
   return (
     <section className={styles.page} aria-label={text('Parameter.Title')}>
       <DataList<ParameterRow>
+        resourceKey="/basc/parameters"
         stickyHeader
         loading={loading}
         interactionBlocked={loading || saving}
@@ -173,12 +179,16 @@ export default function ParametersPage() {
           current: query.page,
           size: query.size,
           total: result?.total ?? 0,
-          onChange: (page, size) => search({ ...query, page, size })
+          onChange: (page, size) => {
+            if (size !== query.size) writePageSize('/basc/parameters', size)
+            search({ ...query, page, size })
+          }
         }}
       />
       {editor !== undefined && (
         <EditorDrawer
           mobileDrawer
+          width={640}
           formId="parameter-editor"
           title={editor ? text('Parameter.Edit') : text('Parameter.Create')}
           onCancel={() => {
@@ -193,6 +203,7 @@ export default function ParametersPage() {
             key={version}
             id="parameter-editor"
             layout="vertical"
+            className={`${drawerStyles.fields} ${drawerStyles.twoColumn}`}
             disabled={saving}
             initialValues={editor ?? { appsId: 0, isSysParam: false, sortIndex: 0 }}
             onFinish={(data) => void write(data)}

@@ -14,9 +14,19 @@ import { parentOptions, type TreeModel } from './tree'
 
 import { renderControl } from './ResourceFieldRenderer'
 
+export function countResourceFormFields<E extends Entity, F extends object, C, U>(
+  resource: ResourceDef<E, F, C, U>
+) {
+  const base = resource.fields.filter(
+    (field) => field.form !== false && field.formName !== undefined
+  ).length
+  return base + (resource.path === '/auth/users' ? 1 : 0)
+}
+
 export default function ResourceEditForm<E extends Entity, F extends object, C, U>({
   formId,
   layout = 'horizontal',
+  twoColumn,
   resource,
   editingId,
   initialValues,
@@ -27,6 +37,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
 }: {
   formId: string
   layout?: 'horizontal' | 'vertical' | 'drawer'
+  twoColumn?: boolean
   resource: ResourceDef<E, F, C, U>
   editingId: number | null
   initialValues: F
@@ -67,27 +78,36 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
     form.resetFields()
   }, [form])
 
+  const useTwoColumn = twoColumn ?? countResourceFormFields(resource) > 6
+  const formClassName =
+    layout === 'drawer'
+      ? useTwoColumn
+        ? `${drawerStyles.fields} ${drawerStyles.twoColumn}`
+        : `${drawerStyles.fields} ${drawerStyles.stacked} ${styles.drawerForm}`
+      : layout === 'vertical'
+        ? useTwoColumn
+          ? `${drawerStyles.fields} ${drawerStyles.twoColumn}`
+          : drawerStyles.fields
+        : useTwoColumn
+          ? `${dialog.form ?? ''} ${dialog.twoColumn ?? ''}`
+          : (dialog.form ?? '')
+
   return (
     <Form<F>
       id={formId}
       form={form}
       initialValues={initialValues}
       clearOnDestroy
-      layout={layout === 'drawer' ? 'vertical' : layout}
-      className={
-        layout === 'drawer'
-          ? `${drawerStyles.fields} ${drawerStyles.stacked} ${styles.drawerForm}`
-          : undefined
-      }
+      layout={layout === 'drawer' || useTwoColumn ? 'vertical' : layout}
+      className={formClassName}
       size="middle"
       scrollToFirstError={{ block: 'center', focus: true }}
       colon={false}
       labelAlign={rtl ? 'right' : 'left'}
-      {...(layout === 'horizontal'
+      {...(layout === 'horizontal' && !useTwoColumn
         ? {
             labelCol: { flex: '96px' },
-            wrapperCol: { flex: 'auto' },
-            className: dialog.form ?? ''
+            wrapperCol: { flex: 'auto' }
           }
         : { disabled: saving })}
       onFinish={(values) => {
@@ -312,9 +332,11 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
           <Form.Item name="employeeId" label={reference.text('User.employeeName')}>
             <EmployeePicker userId={editingId} disabled={!active || saving} />
           </Form.Item>
-          <Form.Item name="grants" noStyle>
-            <UserAppGrants userId={editingId} disabled={!active || saving} />
-          </Form.Item>
+          <div className={drawerStyles.fullSpan}>
+            <Form.Item name="grants" noStyle>
+              <UserAppGrants userId={editingId} disabled={!active || saving} />
+            </Form.Item>
+          </div>
         </>
       )}
     </Form>

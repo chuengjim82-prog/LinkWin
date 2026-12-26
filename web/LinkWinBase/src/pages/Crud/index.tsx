@@ -1,5 +1,6 @@
 import useLanguage from '@shared/i18n/useLanguage'
-import { Fragment, useState } from 'react'
+import { usePageSize } from '@shared/hooks/useListPreferences'
+import { Fragment } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Result } from 'antd'
 import { FileSearchOutlined } from '@ant-design/icons'
@@ -9,7 +10,7 @@ import { findResource } from '@/resources'
 export default function CrudPage() {
   const location = useLocation()
   const resource = findResource(location.pathname)
-  const [size, setSize] = useState(20)
+  const [size, setSize] = usePageSize(resource?.path)
   const { reference } = useLanguage()
   usePageTitle(reference.page(location.pathname)?.manage ?? resource?.title ?? '未找到页面')
   if (!resource)

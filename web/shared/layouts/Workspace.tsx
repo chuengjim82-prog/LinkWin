@@ -69,8 +69,8 @@ export default function Workspace({
       {!mobile && (
         <Layout.Sider
           className={styles.sider ?? ''}
-          width={228}
-          collapsedWidth={64}
+          width={200}
+          collapsedWidth={52}
           collapsed={collapsed}
           trigger={null}
         >

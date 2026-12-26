@@ -4,7 +4,7 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 .bar,
@@ -14,7 +14,7 @@
   container-type: inline-size;
 }
 .bar > :global(.ant-select) {
-  width: min(200px, 26%);
+  width: min(180px, 24%);
   min-width: 0;
 }
 .keyword {
@@ -22,22 +22,29 @@
   min-width: 0;
 }
 .keyword :global(.ant-input-prefix) {
-  margin-inline-end: 8px;
+  margin-inline-end: 6px;
   color: var(--app-text-secondary);
 }
-.bar .keyword {
-  height: 32px;
+.bar .keyword,
+.singleRow .keyword,
+.compact .keyword {
+  height: 28px;
   padding-block: 0;
 }
 .actions {
   flex: none;
   white-space: nowrap;
 }
+.bar .actions > button,
+.singleRow .actions > button,
+.compact .actions > button {
+  height: 28px;
+}
 .bar[data-wrap] {
   flex-wrap: wrap;
 }
 .bar[data-wrap] > :global(.ant-select) {
-  width: clamp(112px, 26%, 200px);
+  width: clamp(112px, 24%, 180px);
 }
 .bar[data-wrap] .keyword {
   /* 同行时由输入框吸收余量，换行后按钮组独占整行。 */
@@ -51,12 +58,6 @@
 .bar[data-wrap] .actions > button {
   flex: 1 0 0;
   min-width: max-content;
-}
-.singleRow .keyword,
-.compact .keyword,
-.singleRow .actions > button,
-.compact .actions > button {
-  min-height: 40px;
 }
 @media (max-width: 767px) {
   .bar,
@@ -75,6 +76,7 @@
   .singleRow .actions > button,
   .compact .actions > button,
   .bar .actions > button {
+    height: auto;
     min-height: 44px;
   }
   .actions > button {
@@ -92,7 +94,12 @@
     display: none;
   }
   .actions > button:has(:global(.ant-btn-icon)) {
-    min-width: 40px;
+    min-width: 28px;
+  }
+  @media (max-width: 767px) {
+    .actions > button:has(:global(.ant-btn-icon)) {
+      min-width: 40px;
+    }
   }
   /* 保留图标按钮的可访问名称。 */
   .actions > button > :global(.ant-btn-icon) + span {

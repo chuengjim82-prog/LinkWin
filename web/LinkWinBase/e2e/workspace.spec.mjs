@@ -249,7 +249,7 @@ test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({
   await expect(filter.getByText('关键字', { exact: true })).toBeHidden()
   await expect(keyword).toHaveAttribute('placeholder', '请输入关键字')
   for (const control of [inputFrame, reset, search])
-    await expect(control).toHaveCSS('height', page.viewportSize().width < 768 ? '44px' : '32px')
+    await expect(control).toHaveCSS('height', page.viewportSize().width < 768 ? '44px' : '28px')
   if (page.viewportSize().width >= 768) {
     const [inputBox, resetBox, searchBox] = await Promise.all(
       [inputFrame, reset, search].map((control) => control.boundingBox())
@@ -467,10 +467,16 @@ test('菜单顶级和子级新增共用抽屉，保留父级联动', async ({ pa
   await expect(drawer.locator('.ant-drawer-footer')).toBeInViewport({ ratio: 1 })
   const appRow = drawer.locator('.ant-form-item-row').first()
   await expect(appRow.locator('.ant-form-item-label')).toHaveText('应用')
-  const label = await appRow.locator('.ant-form-item-label').boundingBox()
-  const control = await appRow.locator('.ant-form-item-control').boundingBox()
-  expect(Math.abs(label.y - control.y)).toBeLessThan(2)
-  expect(label.x + label.width).toBeLessThanOrEqual(control.x + 1)
+  const secondRow = drawer.locator('.ant-form-item-row').nth(1)
+  const firstBox = await appRow.boundingBox()
+  const secondBox = await secondRow.boundingBox()
+  if (page.viewportSize().width >= 768) {
+    // 超过 6 个字段的桌面编辑抽屉采用双列紧凑网格，首行两列并排对齐。
+    expect(Math.abs(firstBox.y - secondBox.y)).toBeLessThan(2)
+    expect(firstBox.x + firstBox.width).toBeLessThanOrEqual(secondBox.x + 1)
+  } else {
+    expect(secondBox.y).toBeGreaterThanOrEqual(firstBox.y + firstBox.height - 1)
+  }
   await expect(drawer.getByRole('checkbox')).toBeVisible()
   await expect(drawer.getByText('目录', { exact: true })).toBeVisible()
   await cancel(drawer)

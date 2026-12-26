@@ -1,4 +1,5 @@
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
+import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import PageDrawer from '@shared/components/PageDrawer'
 import { usePageTitle } from '@/branding'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -278,7 +279,7 @@ function List({
         : {}),
       ...(kind === 'login' && values.get('loginOnly') === 'true' ? { loginOnly: true } : {}),
       page: 1,
-      size: 20,
+      size: readPageSize('logs/' + kind),
       start: range[0].toISOString(),
       end: range[1].toISOString(),
       ...Object.fromEntries(
@@ -515,7 +516,10 @@ function List({
           current: query.page,
           size: query.size,
           total: page.total,
-          onChange: (page, size) => load({ ...query, page, size })
+          onChange: (page, size) => {
+            if (size !== query.size) writePageSize('logs/' + kind, size)
+            load({ ...query, page, size })
+          }
         }}
       />
       <PageDrawer

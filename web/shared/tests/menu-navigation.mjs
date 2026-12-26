@@ -42,7 +42,7 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
   test('菜单默认紧凑，切换布局保留目录状态，刷新恢复偏好', async ({ page }, testInfo) => {
     const mobile = page.viewportSize().width < 768
     await openWorkspace(page)
-    await expect(item(page, '城市信息')).toHaveCSS('height', '29px')
+    await expect(item(page, '城市信息')).toHaveCSS('height', '28px')
     await capture(page, testInfo, 'compact')
     await item(page, '财务资料').click()
     await button(page, /菜单布局.*紧凑布局/).click()
@@ -60,7 +60,7 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await capture(page, testInfo, 'comfortable')
     await button(page, /菜单布局.*宽松布局/).click()
     await item(page, '紧凑布局').click()
-    await expect(item(page, '城市信息')).toHaveCSS('height', '29px')
+    await expect(item(page, '城市信息')).toHaveCSS('height', '28px')
   })
 
   test('搜索只在弹窗匹配可跳转菜单，点击后展开父级并同步选中', async ({ page }, testInfo) => {
@@ -75,9 +75,8 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await item(page, '地区设置').click()
     await item(page, '基础资料').click()
     const trigger = button(page, '搜索菜单')
-    if (mobile) await expect(trigger).toHaveText('')
-    else {
-      await expect(trigger).toContainText('搜索菜单')
+    await expect(trigger).toHaveText('')
+    if (!mobile) {
       await expect(trigger).toHaveAttribute('aria-keyshortcuts', 'Control+k Meta+k')
     }
     await trigger.click()
@@ -127,6 +126,9 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
 
     await item(page, '地区设置').click()
     await trigger.click()
+    // 最近访问过的页面在空关键字时置顶展示。
+    await expect(dialog(page).getByText('最近访问', { exact: true })).toBeVisible()
+    await expect(dialog(page).getByRole('option').first()).toContainText('城市信息')
     await search(page).fill('信息')
     await search(page).press('ArrowDown')
     await expect(dialog(page).getByRole('option', { selected: true })).toContainText('城市信息')
@@ -369,12 +371,15 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await page.setViewportSize({ width: 768, height: 820 })
     await expect(main.getByRole('columnheader').first()).toHaveText('ID')
     await expect(remark).toHaveCount(0)
+    expect(requests).toEqual([])
+    // 刷新页面后保留已持久化的隐藏列偏好。
+    await page.reload()
+    await expect(main.getByRole('columnheader').first()).toHaveText('ID')
+    await expect(remark).toHaveCount(0)
     await settings.click()
     await page.getByRole('button', { name: '显示全部' }).click()
     await expect(remark).toBeVisible()
     await settings.click()
-    await expect(input).toHaveValue('USD')
-    expect(requests).toEqual([])
     await page.keyboard.press('Meta+k')
     await expect(search(page)).toBeFocused()
     await search(page).press('Escape')

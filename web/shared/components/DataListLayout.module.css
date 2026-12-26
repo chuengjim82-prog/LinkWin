@@ -9,7 +9,7 @@
 
 .controlsPanel {
   flex: 0 0 auto;
-  padding: 12px;
+  padding: 6px 10px;
   background: var(--app-surface);
   border-bottom: 1px solid var(--app-divider);
   overflow: clip;
@@ -27,10 +27,11 @@
 
 @media (max-width: 767px) {
   .controlsPanel {
-    border-radius: 10px 10px 0 0;
+    padding: 12px;
+    border-radius: 8px 8px 0 0;
   }
   .tablePanel {
-    border-radius: 10px;
+    border-radius: 8px;
   }
   .controlsPanel + .tablePanel {
     border-start-start-radius: 0;
@@ -50,7 +51,7 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  padding: 8px 12px;
+  padding: 4px 10px;
 }
 
 .toolbarActions {
@@ -111,8 +112,8 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: flex-end;
-  min-height: 54px;
-  padding: 10px 16px;
+  min-height: 36px;
+  padding: 4px 10px;
   border-top: 1px solid var(--app-divider);
 }
 .paginationBar :global(.ant-pagination) {
@@ -120,35 +121,37 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px 0;
+  gap: 6px 0;
   width: 100%;
-  font-size: 13px;
+  font-size: 12px;
 }
 .paginationBar :global(.ant-pagination-total-text) {
   height: auto;
   color: var(--app-text-secondary);
   font-variant-numeric: tabular-nums;
   margin-inline-end: auto;
-  padding-inline-end: 12px;
+  padding-inline-end: 10px;
   white-space: normal;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 .paginationBar :global(.ant-pagination-options) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-inline-start: 8px;
+  gap: 6px;
+  margin-inline-start: 6px;
 }
 .paginationBar :global(.ant-pagination-options-quick-jumper) {
   margin-inline-start: 0;
 }
 @media (max-width: 767px) {
   .paginationBar {
-    padding: 12px;
+    min-height: 48px;
+    padding: 10px 12px;
   }
   .paginationBar :global(.ant-pagination) {
     justify-content: flex-end;
+    font-size: 13px;
   }
   :global(body[data-app='bzss']) .paginationBar :global(.ant-pagination-options) {
     flex-basis: 100%;

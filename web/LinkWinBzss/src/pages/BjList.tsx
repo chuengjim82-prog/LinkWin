@@ -1,5 +1,6 @@
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
+import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import useLanguage from '@shared/i18n/useLanguage'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
 import useMediaQuery from '@shared/components/useMediaQuery'
@@ -344,7 +345,7 @@ function QuoteList<Row extends ListRecord>({
     form
   )
   const advancedCount = (hiddenCounts?.advanced ?? 0) + (desktop ? 0 : (hiddenCounts?.mobile ?? 0))
-  const [query, setQuery] = useState<QuoteQuery>({ page: 1, size: 20 })
+  const [query, setQuery] = useState<QuoteQuery>(() => ({ page: 1, size: readPageSize(path) }))
   const [request, setRequest] = useState<'search' | 'sync'>()
   const loading = request === 'search'
   const [error, setError] = useState('')
@@ -544,6 +545,7 @@ function QuoteList<Row extends ListRecord>({
       : Number(query.isActived)
     : query.statusi
   function changePage(next: number, size: number) {
+    if (size !== query.size) writePageSize(path, size)
     editor.run(() => setQuery({ ...query, size, page: size === query.size ? next : 1 }))
   }
   const textSearch = {

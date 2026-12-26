@@ -11,18 +11,21 @@
   z-index: 100;
   flex: 0 0 var(--header-height);
   justify-content: space-between;
-  padding-inline: 16px 20px;
-  gap: 16px;
+  padding-inline: 10px 14px;
+  gap: 10px;
   background: var(--app-surface);
   border-bottom: 1px solid var(--app-divider);
 }
 .identity {
   flex: 1;
-  gap: 14px;
+  gap: 8px;
 }
 .identity > button {
   flex: none;
-  font-size: 17px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  font-size: 15px;
   color: var(--app-text-secondary);
 }
 .location {
@@ -31,7 +34,7 @@
 }
 .trail {
   overflow: hidden;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--app-text-secondary);
 }
 .trail :global(ol) {
@@ -45,7 +48,7 @@
   white-space: nowrap;
 }
 .trail :global(li:last-child) {
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--app-heading);
 }
@@ -54,35 +57,34 @@
   max-width: 66%;
 }
 .trail :global(.ant-breadcrumb-separator) {
-  margin-inline: 10px;
+  margin-inline: 6px;
   color: var(--app-text-secondary);
-  opacity: 0.6;
+  opacity: 0.55;
 }
 .actions {
   justify-content: flex-end;
-  gap: 4px;
+  gap: 2px;
 }
-.actions > button {
+.actions :global(button.ant-btn) {
   flex-shrink: 0;
-  padding-inline: 9px;
-  font-size: 13px;
+  color: var(--app-text-secondary);
 }
-.actions > button :global(.anticon) {
-  font-size: 16px;
+.actions :global(button.ant-btn .anticon) {
+  font-size: 15px;
 }
 .actions .userMenu {
   flex-shrink: 1;
-  gap: 9px;
-  max-width: 200px;
-  padding-inline: 8px;
-  height: 38px;
-  margin-inline-start: 6px;
+  gap: 6px;
+  max-width: 176px;
+  padding-inline: 6px;
+  height: 30px;
+  margin-inline-start: 4px;
   border: none;
   border-radius: var(--app-radius);
   background: transparent;
   color: var(--app-text);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -93,11 +95,12 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--app-accent-bg);
   color: var(--app-accent);
+  font-size: 12px;
   font-weight: 650;
 }
 .userName {
@@ -111,25 +114,22 @@
 }
 @media (max-width: 1120px) {
   .header {
-    padding-inline: 10px;
+    padding-inline: 8px 10px;
     gap: 8px;
   }
   .identity {
-    gap: 8px;
+    gap: 6px;
   }
   .actions {
     gap: 0;
   }
-  .actions > button {
-    padding-inline: 6px;
-  }
   .actions .userMenu {
-    max-width: 132px;
+    max-width: 128px;
   }
 }
 @media (min-width: 768px) and (max-width: 959px), (max-width: 599px) {
   .actions .userMenu {
-    width: 38px;
+    width: 30px;
     padding: 0;
     justify-content: center;
     margin: 0;
@@ -144,8 +144,11 @@
     gap: 5px;
   }
   .identity > button {
+    width: 38px;
     min-width: 38px;
+    height: 42px;
     min-height: 42px;
+    font-size: 17px;
   }
   .location a {
     display: flex;
@@ -156,7 +159,7 @@
     font-weight: 600;
   }
   .location img {
-    width: 30px;
+    width: 28px;
     flex: none;
   }
   .location a span {
@@ -164,8 +167,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .actions > button {
-    min-height: 42px;
+  .actions .userMenu {
+    height: 38px;
+  }
+  .avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
   }
   .trail,
   .trail :global(li:last-child) {
@@ -185,7 +193,7 @@
   .identity {
     gap: 2px;
   }
-  .actions > button {
+  .actions :global(button.ant-btn) {
     min-width: 36px;
     width: 36px;
     padding-inline: 0;

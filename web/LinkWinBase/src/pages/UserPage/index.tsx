@@ -1,4 +1,5 @@
 import useLanguage from '@shared/i18n/useLanguage'
+import { usePageSize } from '@shared/hooks/useListPreferences'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Alert, Button, Spin } from 'antd'
@@ -32,7 +33,7 @@ export default function UserPage() {
   usePageTitle(text('User.Manage'))
   const [params] = useSearchParams()
   const employee = Number(params.get('employee'))
-  const [size, setSize] = useState(20)
+  const [size, setSize] = usePageSize('/auth/users')
   const [entry, setEntry] = useState<{ id: number; form?: UserForm }>()
   useEffect(() => {
     if (!employee) return

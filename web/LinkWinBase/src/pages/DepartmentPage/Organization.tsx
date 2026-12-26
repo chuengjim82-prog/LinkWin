@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import { usePageSize } from '@shared/hooks/useListPreferences'
 import { Button, Checkbox, Input, Modal, Popconfirm, Select, Tag, Tree } from 'antd'
 import { PlusOutlined, ApartmentOutlined } from '@ant-design/icons'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -78,7 +79,7 @@ export default function Organization({
   const [query, setQuery] = useState('')
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
-  const [size, setSize] = useState(20)
+  const [size, setSize] = usePageSize(departments ? '/org/departments' : '/org/employees')
   const [target, setTarget] = useState<Target>()
   const [adding, setAdding] = useState(false)
   const pending = useRef(false)

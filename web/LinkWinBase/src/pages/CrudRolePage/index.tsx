@@ -1,4 +1,5 @@
 import styles from './index.module.css'
+import { usePageSize } from '@shared/hooks/useListPreferences'
 import { columns } from './DesktopTable'
 import { mobileCard } from './MobileCards'
 import { useState } from 'react'
@@ -11,7 +12,7 @@ import GrantDrawer from './GrantDrawer'
 
 export default function CrudRolePage() {
   usePageTitle('功能角色')
-  const [size, setSize] = useState(20)
+  const [size, setSize] = usePageSize('/auth/crud-roles')
   const [role, setRole] = useState<CrudRoleDto>()
   const grant = (row: CrudRoleDto) => (
     <Button

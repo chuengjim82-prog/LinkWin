@@ -1,5 +1,5 @@
 .layout {
-  --header-height: 58px;
+  --header-height: 44px;
   display: flex;
   flex-direction: row;
   height: 100dvh;
@@ -21,14 +21,15 @@
 .brand {
   flex: none;
   overflow: hidden;
+  border-bottom: 1px solid var(--app-divider);
 }
 .brand a {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
   height: var(--header-height);
-  padding-inline: 18px;
-  font-size: 17px;
+  padding-inline: 12px;
+  font-size: 14px;
   font-weight: 650;
   color: var(--app-heading);
   white-space: nowrap;
@@ -39,7 +40,7 @@
   text-overflow: ellipsis;
 }
 .brand img {
-  width: 39px;
+  width: 26px;
   flex: none;
 }
 .brand a:hover {
@@ -63,8 +64,8 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-block: 6px 20px;
-  scroll-padding-block: 10px;
+  padding-block: 4px 12px;
+  scroll-padding-block: 8px;
   border-inline-end: 0 !important;
   scrollbar-color: var(--app-scroll-thumb) transparent;
   scrollbar-width: thin;
@@ -78,7 +79,7 @@
 }
 .menu :global(.ant-menu-item-icon),
 .menu :global(.ant-menu-submenu-title .anticon) {
-  font-size: 16px;
+  font-size: 15px;
   color: currentColor;
 }
 .menu :global(.ant-menu-title-content) {
@@ -97,22 +98,22 @@
   color: var(--app-accent);
 }
 .menu:global(.ant-menu-inline) > :global(.ant-menu-submenu + .ant-menu-submenu) {
-  margin-block-start: 7px;
+  margin-block-start: 4px;
 }
 .menu:global(.ant-menu-inline) :global(.ant-menu-item) {
-  padding-inline-end: 10px;
+  padding-inline-end: 8px;
 }
 .menu:global(.ant-menu-inline) :global(.ant-menu-submenu-arrow) {
-  inset-inline-end: 12px;
+  inset-inline-end: 10px;
 }
 .menu:global(.ant-menu-inline) :global(.ant-menu-submenu-title) {
-  padding-inline-end: 28px;
+  padding-inline-end: 24px;
 }
 .menu:global(.ant-menu-inline) :global(.ant-menu-item-selected)::before {
   content: '';
   position: absolute;
   inset-inline-start: 0;
-  inset-block: 7px;
+  inset-block: 6px;
   width: 3px;
   height: auto;
   border-radius: 3px;
@@ -120,7 +121,7 @@
 }
 .menu:global(.ant-menu-inline-collapsed)
   :is(:global(.ant-menu-item), :global(.ant-menu-submenu-title)) {
-  padding-inline: 15px;
+  padding-inline: 12px;
 }
 .content {
   display: flex;

@@ -3,7 +3,7 @@
   max-width: 880px;
   margin: 0 auto;
   background: var(--app-surface);
-  border-radius: 10px;
+  border-radius: var(--app-radius);
   border: 1px solid var(--app-divider);
   color: var(--app-heading);
   overflow-wrap: anywhere;
@@ -17,28 +17,28 @@
 .drawerHeading > button + h1,
 .sheet h1 {
   border-inline-start: 1px solid var(--app-divider);
-  padding-inline-start: 12px;
+  padding-inline-start: 10px;
 }
 .sheet > header {
-  min-height: 48px;
+  min-height: 40px;
   border-bottom: 1px solid var(--app-divider);
-  padding-inline: 24px;
+  padding-inline: 16px;
 }
 .sheet h1 {
-  font-size: 19px;
+  font-size: 15px;
   font-weight: 600;
   margin: 0;
   line-height: 1.4;
 }
 .sheetBody {
-  padding: 22px 24px;
+  padding: 14px 16px;
 }
 .drawerTitle {
   min-width: 0;
   overflow-wrap: anywhere;
   line-height: 1.4;
   margin: 0;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
 }
 .drawerBody {
@@ -46,13 +46,13 @@
 }
 .drawerBody p,
 .sheetBody p {
-  margin: 0 0 16px;
+  margin: 0 0 10px;
   color: var(--app-text-secondary);
 }
 .fields {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 .fields > :global(.ant-form-item) {
   min-width: 0;
@@ -63,8 +63,8 @@
 }
 .fields > .toggle {
   background: var(--app-bg);
-  padding: 10px 14px;
-  border-radius: 8px;
+  padding: 6px 10px;
+  border-radius: var(--app-radius);
 }
 .fields.fields > .toggle :global(.ant-form-item-row) {
   display: grid;
@@ -85,9 +85,9 @@
 :is(.sheet, .drawerBody) :global(.ant-checkbox-wrapper) {
   display: flex;
   align-items: center;
-  padding: 12px;
+  padding: 7px 10px;
   border: 1px solid var(--app-divider);
-  border-radius: 8px;
+  border-radius: var(--app-radius);
   margin: 0;
 }
 :is(.sheet, .drawerBody) :global(.ant-checkbox-wrapper-checked) {
@@ -97,11 +97,10 @@
 .actionsBar {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
   justify-content: flex-end;
   align-items: center;
-
-  padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--app-divider);
   background: var(--app-surface);
 }
@@ -109,7 +108,7 @@
   position: sticky;
   bottom: -12px;
   z-index: 5;
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--app-radius) var(--app-radius);
 }
 .actionsBar > :global(.ant-alert) {
   flex: 1 0 100%;
@@ -123,23 +122,28 @@
   }
 }
 .actionsBar button {
-  min-width: 96px;
-  height: 36px;
+  min-width: 72px;
+  height: 28px;
 }
 @media (max-width: 900px) {
   .sheetBody {
-    padding: 20px;
+    padding: 14px 16px;
   }
 }
-@media (max-width: 680px) {
+@media (max-width: 767px) {
   .sheet > header {
+    min-height: 46px;
     padding-inline: 8px 12px;
   }
-  .sheet h1 {
-    font-size: 17px;
+  .sheet h1,
+  .drawerTitle {
+    font-size: 16px;
   }
   .sheetBody {
-    padding: 16px;
+    padding: 14px;
+  }
+  .fields {
+    gap: 14px;
   }
   .fields > .toggle {
     padding: 8px 12px;
@@ -147,8 +151,12 @@
   .fields :global(.ant-form-item-label) {
     padding-bottom: 5px;
   }
+  :is(.sheet, .drawerBody) :global(.ant-checkbox-wrapper) {
+    padding: 10px 12px;
+  }
   .actionsBar {
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    gap: 10px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
   }
   .actionsBar button {
     flex: 1;
@@ -162,16 +170,16 @@
 .fields.fields :global(.ant-form-item-label > label) {
   height: auto;
   min-height: 0;
-  line-height: 22px;
+  line-height: 1.4;
 }
 .fields.fields :global(.ant-form-item-label) {
-  padding: 0 0 6px;
+  padding: 0 0 3px;
 }
 .fields.fields > .toggle :global(.ant-form-item-label) {
   padding: 0;
 }
 .fields.fields > .toggle :global(.ant-form-item-control-input) {
-  min-height: 30px;
+  min-height: 28px;
 }
 .fields.fields > .toggle :global(.ant-form-item-control) {
   max-width: max-content;
@@ -182,36 +190,75 @@
 .fields button[aria-expanded] {
   display: flex;
   justify-content: space-between;
-  height: 44px;
-  font-size: 14px;
+  height: 32px;
+  font-size: 13px;
+}
+@media (max-width: 767px) {
+  .fields button[aria-expanded] {
+    height: 44px;
+    font-size: 14px;
+  }
 }
 .fields :global(.ant-input-number) {
   max-width: 100%;
 }
 .fields > :global(.ant-form-item),
 .fields button[aria-expanded] {
-  scroll-margin-bottom: 88px;
+  scroll-margin-bottom: 72px;
 }
 .fields.fields :global(.ant-checkbox-group) {
   grid-template-columns: 1fr;
 }
-@media (min-width: 681px) {
-  .fields:not(.stacked) > :global(.ant-form-item) :global(.ant-form-item-row) {
+@media (min-width: 768px) {
+  .fields:not(.stacked):not(.twoColumn) > :global(.ant-form-item) :global(.ant-form-item-row) {
     display: grid;
-    grid-template-columns: 100px minmax(0, 1fr);
+    grid-template-columns: 96px minmax(0, 1fr);
     align-items: start;
   }
-  .fields:not(.stacked) > :global(.ant-form-item) :global(.ant-form-item-label) {
-    padding: 7px 8px 7px 0;
+  .fields:not(.stacked):not(.twoColumn) > :global(.ant-form-item) :global(.ant-form-item-label) {
+    padding: 4px 8px 4px 0;
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: start;
   }
-  .fields.fields > .toggle {
+  .fields.fields:not(.twoColumn) > .toggle {
     padding: 0;
     background: transparent;
   }
-  .fields.fields > .toggle :global(.ant-form-item-control-input) {
-    min-height: 40px;
+  .fields.fields:not(.twoColumn) > .toggle :global(.ant-form-item-control-input) {
+    min-height: 28px;
+  }
+  /* 字段较多的桌面表单自动排为双列紧凑网格，长文本与分组块自动通栏。 */
+  .twoColumn {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    align-items: start;
+  }
+  .twoColumn > .fullSpan,
+  .twoColumn > :global(.ant-form-item:has(textarea)),
+  .twoColumn > :global(.ant-form-item:has(.ant-checkbox-group)),
+  .twoColumn > :global(div:not(.ant-form-item)) {
+    grid-column: 1 / -1;
+  }
+  .twoColumn > :global(.ant-form-item) :global(.ant-form-item-row) {
+    display: flex;
+    flex-direction: column;
+  }
+  .twoColumn > :global(.ant-form-item) :global(.ant-form-item-label) {
+    padding: 0 0 3px;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .twoColumn > .toggle :global(.ant-form-item-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .twoColumn > .toggle {
+    align-self: end;
+    min-height: 28px;
+    padding: 3px 10px;
   }
 }

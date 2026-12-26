@@ -1,4 +1,5 @@
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
+import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import PageDrawer from '@shared/components/PageDrawer'
 import { useEffect, useState } from 'react'
 import { Button, Flex, Input, Select, Tag, Empty } from 'antd'
@@ -170,7 +171,12 @@ function TextList({
   const [editing, setEditing] = useState<LangText>()
   const [keyword, setKeyword] = useState('')
   const [missing, setMissing] = useState<number>()
-  const [query, setQuery] = useState({ page: 1, size: 20, keyword: '', missing: 0 })
+  const [query, setQuery] = useState(() => ({
+    page: 1,
+    size: readPageSize('/basc/languages/texts'),
+    keyword: '',
+    missing: 0
+  }))
   const [data, setData] = useState<PagedResult<LangText>>({ total: 0, items: [] })
   const [failed, setFailed] = useState(false)
   const [finished, setFinished] = useState<typeof query>()
@@ -308,7 +314,10 @@ function TextList({
           current: query.page,
           size: query.size,
           total: data.total,
-          onChange: (page, size) => setQuery({ ...query, page, size })
+          onChange: (page, size) => {
+            if (size !== query.size) writePageSize('/basc/languages/texts', size)
+            setQuery({ ...query, page, size })
+          }
         }}
         actions={
           dataArea

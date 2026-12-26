@@ -114,10 +114,11 @@ return (
     'EditorDrawer',
     '编辑抽屉',
     '表单与操作',
-    '桌面从行尾方向打开，手机默认切换为独立表单。保存时保持输入，底部操作区可显示错误和继续新增。',
+    '桌面从行尾方向打开，手机默认切换为独立表单。支持通过 EditorDrawer.module.css 的 twoColumn 在桌面为超过 6 个字段的表单启用双列紧凑网格（长文本与分组自动通栏）。',
     {
       title: 'string · 编辑标题',
       onCancel: '() => void · 退出编辑',
+      width: 'number | string · 桌面宽度，单列默认 520，双列宽表单建议 640',
       formId: 'string · 关联表单并显示保存按钮',
       footerStart: 'ReactNode · 操作栏左侧内容',
       saving: 'boolean · 提交中',
@@ -169,7 +170,7 @@ return (
     'DataList',
     '通用列表',
     '数据展示',
-    '桌面上用操作列表头的设置选择显示列。手机保留全部卡片字段，切换布局不丢失查询。',
+    '桌面采用高密度表格，操作列表头提供列设置且按 resourceKey 持久化显示列与每页条数（20/50/100）。手机保留全部卡片字段，切换布局不丢失查询。',
     {
       dataSource: 'T[] · 每条数据需要唯一 id',
       columns: 'ListColumn<T>[] · 列定义，align 可指定对齐方式',
@@ -178,7 +179,7 @@ return (
       mobileFeed: 'MobileFeedOptions · 手机端传累计数据，支持下拉刷新及滚动加载',
       scrollListOnly: 'boolean · 固定外围工具栏，仅滚动列表内容，不显示分页栏',
       cardTitle: 'string · 移动端标题字段',
-      resourceKey: 'string · 当前资源标识，普通桌面操作列默认提供列设置',
+      resourceKey: 'string · 当前资源标识，用于持久化列显示与每页条数偏好',
       columnSettings: 'boolean · 由页面管理列和导出时传 false，避免重复设置',
       filters: 'ReactNode · 多条件查询区',
       toolbar: 'ReactNode · 附加操作或状态页签',
@@ -411,10 +412,11 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     'MenuTools',
     '菜单搜索与布局',
     '系统与外观',
-    '可用方向键和回车跳转。桌面侧栏支持 Ctrl K 或 ⌘ K，输入和对话框内保留原有快捷键。预览只使用本地菜单。',
+    '左侧菜单栏顶部精简为放大镜搜索图标与密度切换图标，悬停显示 Tooltip。弹窗支持最近访问快速跳转与方向键选择，桌面侧栏支持 Ctrl K 或 ⌘ K。',
     {
       items:
         'MenuTarget[] · 每个入口提供唯一 key、路径 path、名称 label、上级目录 group 和可选的 icon',
+      recentItems: 'MenuTarget[] · 最近访问的菜单项，搜索词为空时置顶展示',
       presentation: "'icon' | 'sidebar' | 'rail' · 图标组、完整侧栏、折叠侧栏。页面内示例使用 icon",
       density: "'compact' | 'comfortable' · 紧凑或宽松布局，默认传入 compact",
       onDensityChange: '(density) => void · 切换侧栏行距，由布局层保存偏好',
@@ -431,9 +433,12 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     'ThemeSwitch',
     '主题切换',
     '系统与外观',
-    '切换整个工作台的显示模式。',
-    { compactOnNarrow: 'boolean · 窄屏显示紧凑按钮' },
-    '<ThemeSwitch compactOnNarrow />'
+    '切换整个工作台的显示模式；工作区顶栏使用 iconOnly 模式配合 Tooltip 去噪。',
+    {
+      compactOnNarrow: 'boolean · 窄屏显示紧凑按钮',
+      iconOnly: 'boolean · 仅显示图标并在悬停时以 Tooltip 展示当前主题'
+    },
+    '<ThemeSwitch iconOnly />'
   ),
   component(
     'ThemeBoundary',
@@ -447,19 +452,22 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     'LanguageSwitcher',
     '语言切换',
     '系统与外观',
-    '在工作台切换语言会更新账号偏好。此处用示例文本模拟切换。',
-    {},
-    '<LanguageSwitcher />'
+    '在工作台切换语言会更新账号偏好。工作区顶栏默认使用 iconOnly 图标模式。',
+    { iconOnly: 'boolean · 仅显示地球图标并以 Tooltip 显示当前语言' },
+    '<LanguageSwitcher iconOnly />'
   ),
   component(
     'SystemSwitch',
     '系统切换',
     '系统与外观',
-    '读取可用系统。示例链接已禁用，避免离开预览。',
-    { sso: '提供 listApps() 方法的单点登录客户端' },
+    '读取可用系统。工作区顶栏默认使用 iconOnly 图标模式。示例链接已禁用，避免离开预览。',
+    {
+      sso: '提供 listApps() 方法的单点登录客户端',
+      iconOnly: 'boolean · 仅显示图标并以 Tooltip 显示说明'
+    },
     `import { sso } from '@/sso'
 
-<SystemSwitch sso={sso} />`
+<SystemSwitch sso={sso} iconOnly />`
   ),
   component(
     'PageErrorBoundary',

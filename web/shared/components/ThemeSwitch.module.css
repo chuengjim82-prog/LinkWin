@@ -1,3 +1,15 @@
+.tooltipWrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.iconOnly {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding-inline: 0;
+  justify-content: center;
+}
 .language {
   display: inline-block;
   max-width: 86px;
@@ -12,7 +24,7 @@
 }
 @media (min-width: 768px) and (max-width: 959px) {
   .compact {
-    width: 32px;
+    width: 28px;
     padding-inline: 0;
     gap: 0;
   }
@@ -28,13 +40,16 @@
   min-width: 96px;
 }
 @media (max-width: 767px) {
-  .compact {
-    min-width: 44px;
+  .compact,
+  .iconOnly {
+    width: 40px;
+    min-width: 40px;
+    height: 42px;
   }
 }
 @media (max-width: 599px) {
   .compact {
-    width: 44px;
+    width: 40px;
     padding-inline: 0;
     gap: 0;
   }

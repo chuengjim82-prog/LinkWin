@@ -3,43 +3,43 @@
   padding-bottom: 0;
 }
 .dialog:global(.ant-modal) .container {
-  --pad: 24px;
+  --pad: 16px;
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - 40px);
   padding: 0;
 }
 .dialog :global(.ant-modal-header) {
-  padding: 18px var(--pad);
+  padding: 10px var(--pad);
   border-bottom: 1px solid var(--app-divider);
   margin: 0;
 }
 .dialog :global(.ant-modal-title) {
   padding-inline-end: 28px;
-  font-size: 17px;
+  font-size: 15px;
   overflow-wrap: anywhere;
 }
 .dialog :global(.ant-modal-close) {
-  top: 16px;
-  inset-inline-end: 16px;
+  top: 8px;
+  inset-inline-end: 10px;
 }
 .dialog:global(.ant-modal) .body {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 20px var(--pad);
+  padding: 12px var(--pad);
 }
 .dialog :global(.ant-modal-footer) {
   margin: 0;
   border-top: 1px solid var(--app-divider);
-  padding: 14px var(--pad);
+  padding: 8px var(--pad);
 }
 .dialog :global(.ant-modal-footer .ant-btn) {
-  min-width: 86px;
-  height: 36px;
+  min-width: 72px;
+  height: 28px;
 }
 .form :global(.ant-form-item) {
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .form :global(.ant-form-item:last-child) {
   margin-bottom: 0;
@@ -50,12 +50,12 @@
 .form :global(.ant-form-item-label) {
   white-space: normal;
   overflow: visible;
-  padding-inline-end: 10px;
+  padding-inline-end: 8px;
 }
 .form :global(.ant-form-item-label > label) {
-  min-height: 34px;
+  min-height: 28px;
   height: auto;
-  line-height: 1.45;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .form :global(.ant-form-item-control) {
@@ -68,7 +68,7 @@
     [role='alert'],
     [role='status']
   ) {
-  font-size: 13px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .form :global(.ant-form-item-control-input-content) > div > [role='alert'] {
@@ -77,6 +77,39 @@
 .form :global(.ant-form-item-control-input-content) > div > [role='status'] {
   color: var(--app-text-secondary);
 }
+@media (min-width: 768px) {
+  /* 字段较多的弹窗在桌面端切换为双列紧凑网格。 */
+  .twoColumn {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    align-items: start;
+  }
+  .twoColumn :global(.ant-form-item) {
+    margin-bottom: 0;
+    min-width: 0;
+  }
+  .twoColumn > .fullSpan,
+  .twoColumn > :global(.ant-form-item:has(textarea)),
+  .twoColumn > :global(.ant-form-item:has(.ant-checkbox-group)),
+  .twoColumn > :global(div:not(.ant-form-item)) {
+    grid-column: 1 / -1;
+  }
+  .twoColumn :global(.ant-form-item-row) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .twoColumn :global(.ant-form-item-label) {
+    flex: none !important;
+    max-width: 100%;
+    padding: 0 0 3px;
+    text-align: start;
+  }
+  .twoColumn :global(.ant-form-item-label > label) {
+    min-height: 0;
+    height: auto;
+  }
+}
 @media (max-width: 767px) {
   .dialog:global(.ant-modal) {
     width: calc(100vw - 16px) !important;
@@ -84,14 +117,27 @@
     margin: 0 auto;
   }
   .dialog:global(.ant-modal) .container {
-    --pad: 16px;
+    --pad: 14px;
     max-height: calc(100dvh - 16px);
   }
+  .dialog :global(.ant-modal-header) {
+    padding: 14px var(--pad);
+  }
+  .dialog :global(.ant-modal-title) {
+    font-size: 16px;
+  }
+  .dialog :global(.ant-modal-close) {
+    top: 12px;
+  }
+  .dialog:global(.ant-modal) .body {
+    padding: 16px var(--pad);
+  }
   .dialog :global(.ant-modal-footer) {
-    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    padding: 12px var(--pad) max(12px, env(safe-area-inset-bottom));
   }
   .dialog :global(.ant-modal-footer .ant-btn) {
     flex: 1;
+    height: auto;
     min-height: 42px;
   }
   .form :global(.ant-form-item-label > label) {

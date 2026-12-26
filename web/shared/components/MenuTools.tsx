@@ -1,10 +1,19 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Button, Dropdown, Empty, Input, Modal, type GetRef, type InputRef } from 'antd'
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react'
+import { Button, Dropdown, Empty, Input, Modal, Tooltip, type GetRef, type InputRef } from 'antd'
 import {
   ArrowLeftOutlined,
   ArrowRightOutlined,
   CheckOutlined,
   ColumnHeightOutlined,
+  HistoryOutlined,
   SearchOutlined
 } from '@ant-design/icons'
 import useLanguage from '../i18n/useLanguage'
@@ -23,6 +32,7 @@ export interface MenuTarget {
 interface MenuToolsProps {
   presentation?: 'sidebar' | 'rail' | 'icon'
   items: MenuTarget[]
+  recentItems?: MenuTarget[] | undefined
   density: MenuDensity
   onDensityChange: (density: MenuDensity) => void
   onNavigate: (item: MenuTarget) => void
@@ -44,9 +54,10 @@ export function searchMenus(items: MenuTarget[], query: string) {
 
 function MenuSearch({
   items,
+  recentItems = [],
   onNavigate,
   presentation
-}: Pick<MenuToolsProps, 'items' | 'onNavigate' | 'presentation'>) {
+}: Pick<MenuToolsProps, 'items' | 'recentItems' | 'onNavigate' | 'presentation'>) {
   const { ui, rtl } = useLanguage()
   const title = ui('Button.SearchMenu')
   const [open, setOpen] = useState(false)
@@ -56,6 +67,9 @@ function MenuSearch({
   const listId = useId()
   const trigger = useRef<GetRef<typeof Button>>(null)
   const shortcut = presentation === 'sidebar' || presentation === 'rail'
+  const shortcutLabel = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
+  const tooltipTitle = shortcut ? `${title} (${shortcutLabel})` : title
+
   useEffect(() => {
     if (!shortcut || open) return
     function onKeyDown(event: KeyboardEvent) {
@@ -83,8 +97,13 @@ function MenuSearch({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [shortcut, open])
+
   const selected = useRef<HTMLDivElement>(null)
-  const results = open ? searchMenus(items, query) : []
+  const trimmed = query.trim()
+  const recent = open && !trimmed ? recentItems : []
+  const recentKeySet = new Set(recent.map((item) => item.key))
+  const others = open && !trimmed ? items.filter((item) => !recentKeySet.has(item.key)) : []
+  const results = open ? (trimmed ? searchMenus(items, query) : [...recent, ...others]) : []
   const active = results[index] ? index : 0
 
   useLayoutEffect(() => {
@@ -98,31 +117,31 @@ function MenuSearch({
 
   return (
     <>
-      <Button
-        type="text"
-        ref={trigger}
-        className={styles.searchTrigger ?? ''}
-        aria-keyshortcuts={shortcut ? 'Control+k Meta+k' : undefined}
-        icon={<SearchOutlined aria-hidden />}
-        title={title}
-        aria-label={title}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => {
-          setQuery('')
-          setIndex(0)
-          setOpen(true)
-        }}
+      <Tooltip
+        title={open ? '' : tooltipTitle}
+        placement={presentation === 'rail' ? (rtl ? 'left' : 'right') : 'bottom'}
       >
-        {presentation === 'sidebar' && (
-          <>
-            <span className={styles.searchLabel}>{title}</span>
-            <kbd aria-hidden>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
-          </>
-        )}
-      </Button>
+        <span className={styles.toolItem}>
+          <Button
+            type="text"
+            ref={trigger}
+            className={styles.toolButton ?? ''}
+            aria-keyshortcuts={shortcut ? 'Control+k Meta+k' : undefined}
+            icon={<SearchOutlined aria-hidden />}
+            aria-label={title}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={() => {
+              setQuery('')
+              setIndex(0)
+              setOpen(true)
+            }}
+          />
+        </span>
+      </Tooltip>
       <Modal
         title={title}
+        width={480}
         open={open}
         footer={null}
         destroyOnHidden
@@ -133,7 +152,7 @@ function MenuSearch({
       >
         <Input
           ref={input}
-          size="large"
+          size="middle"
           prefix={<SearchOutlined aria-hidden />}
           placeholder={ui('Form.MenuSearch')}
           aria-label={title}
@@ -162,33 +181,51 @@ function MenuSearch({
           }}
         />
         <div className={styles.results} id={listId} role="listbox" aria-label={title}>
-          {results.map((item, i) => (
-            <div
-              key={item.key}
-              id={listId + '-' + i}
-              ref={active === i ? selected : null}
-              className={styles.result}
-              role="option"
-              aria-selected={active === i}
-              onClick={() => choose(item)}
-            >
-              {item.icon && (
-                <span className={styles.icon} aria-hidden>
-                  {item.icon}
-                </span>
-              )}
-              <span className={styles.text}>
-                <span>{item.label}</span>
-                {item.group && <small>{item.group}</small>}
-              </span>
-              {active === i &&
-                (rtl ? <ArrowLeftOutlined aria-hidden /> : <ArrowRightOutlined aria-hidden />)}
-            </div>
-          ))}
+          {results.map((item, i) => {
+            const showRecentHeading = !trimmed && recent.length > 0 && i === 0
+            const showAllHeading = !trimmed && recent.length > 0 && i === recent.length
+            const isRecent = !trimmed && i < recent.length
+            return (
+              <Fragment key={item.key}>
+                {showRecentHeading && (
+                  <div className={styles.sectionLabel} role="presentation">
+                    <HistoryOutlined aria-hidden />
+                    <span>{ui('Menu.Recent')}</span>
+                  </div>
+                )}
+                {showAllHeading && (
+                  <div className={styles.sectionLabel} role="presentation">
+                    <span>{ui('Menu.All')}</span>
+                  </div>
+                )}
+                <div
+                  id={listId + '-' + i}
+                  ref={active === i ? selected : null}
+                  className={styles.result}
+                  data-recent={isRecent || undefined}
+                  role="option"
+                  aria-selected={active === i}
+                  onClick={() => choose(item)}
+                >
+                  {item.icon && (
+                    <span className={styles.icon} aria-hidden>
+                      {item.icon}
+                    </span>
+                  )}
+                  <span className={styles.text}>
+                    <span>{item.label}</span>
+                    {item.group && <small>{item.group}</small>}
+                  </span>
+                  {active === i &&
+                    (rtl ? <ArrowLeftOutlined aria-hidden /> : <ArrowRightOutlined aria-hidden />)}
+                </div>
+              </Fragment>
+            )
+          })}
           {!results.length && (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={query.trim() ? ui('Message.NoMenuMatch') : ui('Button.Empty')}
+              description={trimmed ? ui('Message.NoMenuMatch') : ui('Button.Empty')}
             />
           )}
         </div>
@@ -199,6 +236,7 @@ function MenuSearch({
 
 export default function MenuTools({
   items,
+  recentItems,
   density,
   onDensityChange,
   onNavigate,
@@ -206,6 +244,7 @@ export default function MenuTools({
 }: MenuToolsProps) {
   const { ui, rtl } = useLanguage()
   const densityButton = useRef<GetRef<typeof Button>>(null)
+  const [densityOpen, setDensityOpen] = useState(false)
   const choices = [
     { key: 'compact', label: ui('Button.CompactMenu') },
     { key: 'comfortable', label: ui('Button.ComfortableMenu') }
@@ -214,44 +253,62 @@ export default function MenuTools({
   const title = ui('Button.MenuDensity') + ' · ' + current.label
   return (
     <div className={styles.tools} data-presentation={presentation}>
-      <MenuSearch items={items} onNavigate={onNavigate} presentation={presentation} />
-      <Dropdown
-        trigger={['click']}
-        placement={rtl ? 'bottomRight' : 'bottomLeft'}
-        autoFocus
-        menu={{
-          selectable: true,
-          selectedKeys: [density],
-          onKeyDown: (event) => {
-            if (event.key === 'Escape') densityButton.current?.focus({ preventScroll: true })
-          },
-          onClick: ({ key, domEvent }) => {
-            if (domEvent.type === 'keydown') {
-              domEvent.preventDefault()
-              densityButton.current?.focus({ preventScroll: true })
-            }
-            if (key === 'compact' || key === 'comfortable') onDensityChange(key)
-          },
-          items: choices.map(({ key, label }) => ({
-            key,
-            label: (
-              <span className={styles.choice}>
-                {label}
-                {key === density && <CheckOutlined aria-hidden />}
-              </span>
-            )
-          }))
-        }}
+      <MenuSearch
+        items={items}
+        recentItems={recentItems}
+        onNavigate={onNavigate}
+        presentation={presentation}
+      />
+      <Tooltip
+        title={densityOpen ? '' : title}
+        placement={presentation === 'rail' ? (rtl ? 'left' : 'right') : 'bottom'}
       >
-        <Button
-          ref={densityButton}
-          type="text"
-          icon={<ColumnHeightOutlined aria-hidden />}
-          title={title}
-          aria-label={title}
-          aria-haspopup="menu"
-        />
-      </Dropdown>
+        <span className={styles.toolItem}>
+          <Dropdown
+            trigger={['click']}
+            open={densityOpen}
+            onOpenChange={setDensityOpen}
+            placement={rtl ? 'bottomRight' : 'bottomLeft'}
+            autoFocus
+            menu={{
+              selectable: true,
+              selectedKeys: [density],
+              onKeyDown: (event) => {
+                if (event.key === 'Escape') {
+                  setDensityOpen(false)
+                  densityButton.current?.focus({ preventScroll: true })
+                }
+              },
+              onClick: ({ key, domEvent }) => {
+                setDensityOpen(false)
+                if (domEvent.type === 'keydown') {
+                  domEvent.preventDefault()
+                  densityButton.current?.focus({ preventScroll: true })
+                }
+                if (key === 'compact' || key === 'comfortable') onDensityChange(key)
+              },
+              items: choices.map(({ key, label }) => ({
+                key,
+                label: (
+                  <span className={styles.choice}>
+                    {label}
+                    {key === density && <CheckOutlined aria-hidden />}
+                  </span>
+                )
+              }))
+            }}
+          >
+            <Button
+              ref={densityButton}
+              type="text"
+              className={styles.toolButton ?? ''}
+              icon={<ColumnHeightOutlined aria-hidden />}
+              aria-label={title}
+              aria-haspopup="menu"
+            />
+          </Dropdown>
+        </span>
+      </Tooltip>
     </div>
   )
 }

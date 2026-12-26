@@ -235,7 +235,8 @@ export function ResourceDialog({
     '/base/cs-receiver',
     '/base/consignee'
   ].includes(resource.path)
-  const vertical = Boolean(page) || partner
+  const twoColumn = resource.fields.length > 6
+  const vertical = Boolean(page) || partner || twoColumn
   function renderFields() {
     if (!fieldGroup) return resource.fields.map(renderField)
     const grouped = resource.fields.filter((field) => fieldGroup.names.includes(field.name))
@@ -251,6 +252,14 @@ export function ResourceDialog({
     )
   }
 
+  const modalFormClass = [
+    dialog.form,
+    partner ? styles.partnerForm : undefined,
+    twoColumn ? dialog.twoColumn : undefined
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   const form = (
     <Form<FormValues>
       ref={formRef}
@@ -265,10 +274,8 @@ export function ResourceDialog({
       labelAlign="start"
       labelCol={vertical ? undefined : { flex: '96px' }}
       wrapperCol={vertical ? undefined : { flex: 'auto' }}
-      size={page ? 'large' : 'middle'}
-      className={
-        page?.formClass ?? (partner ? [dialog.form, styles.partnerForm].join(' ') : dialog.form)
-      }
+      size="middle"
+      className={page?.formClass ?? modalFormClass}
       onValuesChange={(changed) => {
         if (feeItemOptions && 'servItemId' in changed)
           formRef.current?.setFieldValue('feeItemId', undefined)
@@ -282,9 +289,11 @@ export function ResourceDialog({
     >
       {renderFields()}
       {extraField && (
-        <Form.Item name={extraField.name} noStyle>
-          {extraField.render(saving)}
-        </Form.Item>
+        <div className={twoColumn ? dialog.fullSpan : undefined}>
+          <Form.Item name={extraField.name} noStyle>
+            {extraField.render(saving)}
+          </Form.Item>
+        </div>
       )}
     </Form>
   )
@@ -308,7 +317,7 @@ export function ResourceDialog({
           {buttons}
         </ContinueAdding>
       )}
-      width={560}
+      width={twoColumn ? 680 : 560}
       centered
       className={dialog.dialog}
       classNames={{ container: dialog.container, body: dialog.body }}

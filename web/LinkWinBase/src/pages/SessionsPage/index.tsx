@@ -1,4 +1,5 @@
 import useLanguage from '@shared/i18n/useLanguage'
+import { usePageSize } from '@shared/hooks/useListPreferences'
 import { useEffect, useState } from 'react'
 import { Button, Popconfirm, message } from 'antd'
 import DataList from '@shared/components/DataList'
@@ -27,7 +28,7 @@ export default function SessionsPage() {
   const [busy, setBusy] = useState(true)
   const [failed, setFailed] = useState(false)
   const [page, setPage] = useState(1)
-  const [size, setSize] = useState(20)
+  const [size, setSize] = usePageSize('/auth/sessions')
   useEffect(() => {
     const req = new AbortController()
     sessions(req.signal)
@@ -74,6 +75,7 @@ export default function SessionsPage() {
         </Button>
       </div>
       <DataList<SessionRow>
+        resourceKey="/auth/sessions"
         columns={columns(text, time)}
         cardContent={(row, actions) => card(row, actions, text, time)}
         dataSource={list.slice((actual - 1) * size, actual * size)}

@@ -1,5 +1,6 @@
 import useLanguage from '@shared/i18n/useLanguage'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '@/api'
 import { searchSeaOrders } from '@/api/seaOrder'
@@ -40,7 +41,17 @@ export default function useSeaList(revision: number, options: Options) {
   const navigate = useNavigate()
   const login = useEffectEvent(() => void navigate('/login', { replace: true }))
   const viewport = useRef<HTMLDivElement>(null)
-  const [query, setQuery] = useState<SeaSearch>({ scope: 'all', page: 1, size: 20 })
+  const [query, setQueryState] = useState<SeaSearch>(() => ({
+    scope: 'all',
+    page: 1,
+    size: readPageSize('sea-orders')
+  }))
+  const setQuery = useCallback((next: SeaSearch) => {
+    setQueryState((current) => {
+      if (next.size !== current.size) writePageSize('sea-orders', next.size)
+      return next
+    })
+  }, [])
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [attempt, setAttempt] = useState(0)
   const tabs = statusTabs(options, query)
@@ -107,7 +118,7 @@ export default function useSeaList(revision: number, options: Options) {
         }))
       })
     return () => controller.abort()
-  }, [query, langCode, revision, attempt])
+  }, [query, langCode, revision, attempt, setQuery])
 
   return {
     query,

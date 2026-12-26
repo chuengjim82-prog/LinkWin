@@ -1,22 +1,24 @@
 import { useRef, useState } from 'react'
-import { Button, Dropdown, message, type MenuProps } from 'antd'
+import { Button, Dropdown, Tooltip, message, type MenuProps } from 'antd'
 import { CheckOutlined, GlobalOutlined } from '@ant-design/icons'
 import { sso } from '@/sso'
 import type { LanguageOption } from '../sso'
 import useLanguage from '../i18n/useLanguage'
 import styles from './ThemeSwitch.module.css'
 
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({ iconOnly = false }: { iconOnly?: boolean }) {
   const { label, langName, rtl, preference, language, languages } = useLanguage()
   const [items, setItems] = useState<LanguageOption[]>([])
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [open, setOpen] = useState(false)
   const request = useRef(0)
   const current = preference === undefined ? language : preference
   const title = label('Language') + ' · ' + langName
-  function load(open: boolean) {
+  function load(nextOpen: boolean) {
+    setOpen(nextOpen)
     const revision = ++request.current
-    if (!open) return
+    if (!nextOpen) return
     setItems(languages)
     setFailed(false)
     void sso
@@ -57,8 +59,9 @@ export default function LanguageSwitcher() {
       onClick: () => void change(item.language)
     }))
   ]
-  return (
+  const control = (
     <Dropdown
+      open={open}
       placement={rtl ? 'bottomLeft' : 'bottomRight'}
       trigger={['click']}
       onOpenChange={load}
@@ -74,16 +77,25 @@ export default function LanguageSwitcher() {
       <Button
         type="text"
         icon={<GlobalOutlined aria-hidden />}
-        className={styles.compact ?? ''}
+        className={(iconOnly ? styles.iconOnly : styles.compact) ?? ''}
         loading={saving}
         aria-haspopup="menu"
         aria-label={title}
-        title={title}
+        title={iconOnly ? undefined : title}
       >
-        <span className={styles.language}>
-          <bdi>{langName}</bdi>
-        </span>
+        {!iconOnly && (
+          <span className={styles.language}>
+            <bdi>{langName}</bdi>
+          </span>
+        )}
       </Button>
     </Dropdown>
+  )
+  return iconOnly ? (
+    <Tooltip title={open ? '' : title} placement="bottom">
+      <span className={styles.tooltipWrap}>{control}</span>
+    </Tooltip>
+  ) : (
+    control
   )
 }

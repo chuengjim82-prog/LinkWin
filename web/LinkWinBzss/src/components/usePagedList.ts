@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { usePageSize } from '@shared/hooks/useListPreferences'
 import { usePagedResult } from '@shared/hooks/usePagedResult'
 import { api, ApiError } from '@/api'
 export function usePagedList<T extends { id: number }>(path: string, filters = '') {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const [pageSize, setPageSize] = usePageSize(path)
   const [keyword, setKeyword] = useState('')
   const [version, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion((v) => v + 1), [])

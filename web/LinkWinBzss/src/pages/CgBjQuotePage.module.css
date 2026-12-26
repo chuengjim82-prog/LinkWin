@@ -8,10 +8,10 @@
 }
 
 .filters {
-  --control-height: 36px;
-  --gap: 10px;
+  --control-height: 28px;
+  --gap: 6px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(326px, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(310px, 1fr);
   gap: var(--gap);
   align-items: center;
 }
@@ -26,7 +26,7 @@
 }
 
 .range :global(.ant-picker-prefix) {
-  margin-inline-end: 10px;
+  margin-inline-end: 6px;
   color: var(--app-text);
   white-space: nowrap;
 }
@@ -37,7 +37,7 @@
 
 .codes :global(.ant-input-affix-wrapper) {
   height: calc(2 * var(--control-height) + var(--gap));
-  padding-bottom: 20px;
+  padding-bottom: 16px;
 }
 
 .codes textarea.textarea {
@@ -48,11 +48,11 @@
 
 .codes .count {
   position: absolute;
-  inset-inline-end: 10px;
-  inset-block-end: 4px;
+  inset-inline-end: 8px;
+  inset-block-end: 2px;
   color: var(--app-text-secondary);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 11px;
+  line-height: 14px;
   pointer-events: none;
 }
 
@@ -67,7 +67,7 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -76,18 +76,18 @@
 }
 .keyword :global(.ant-input-prefix) {
   color: var(--app-text-secondary);
-  margin-inline-end: 7px;
+  margin-inline-end: 6px;
 }
 .actions :global(.ant-btn:not(.ant-btn-link)) {
-  padding-inline: 10px;
+  padding-inline: 8px;
 }
 .actions :global(.ant-btn-link) {
   padding-inline: 0;
-  gap: 4px;
+  gap: 3px;
 }
 
 .divider {
-  height: 18px;
+  height: 14px;
   border-inline-start: 1px solid var(--ant-color-border);
 }
 
@@ -106,8 +106,8 @@
 }
 
 .toolbar :global(.ant-tabs-tab) {
-  padding: 5px 6px 10px;
-  font-size: 14px;
+  padding: 4px 4px 6px;
+  font-size: 13px;
   font-weight: 500;
 }
 

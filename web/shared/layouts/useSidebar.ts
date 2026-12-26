@@ -1,4 +1,12 @@
-import { createContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react'
 import { message, type GetRef, type Menu, type MenuProps, type ThemeConfig } from 'antd'
 import type { MenuDensity, MenuTarget } from '../components/MenuTools'
 import useLanguage from '../i18n/useLanguage'
@@ -31,12 +39,43 @@ export const WorkspaceMenu = createContext<{
 }>({ items: [], onNavigate: () => undefined })
 
 const densityKey = 'linkwin-menu-density'
+const maxRecentMenus = 5
 const menuThemes: Record<MenuDensity, ThemeConfig> = {
   compact: {},
   comfortable: {
     components: {
       Menu: { itemHeight: 40, itemMarginBlock: 4, iconMarginInlineEnd: 10 }
     }
+  }
+}
+
+function recentStorageKey() {
+  const scope =
+    typeof document !== 'undefined' && document.body?.dataset?.app
+      ? document.body.dataset.app
+      : 'base'
+  return `linkwin-recent-menus:${scope}`
+}
+
+function readRecentPaths(): string[] {
+  try {
+    const raw = localStorage.getItem(recentStorageKey())
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter((item): item is string => typeof item === 'string' && item.startsWith('/'))
+      .slice(0, maxRecentMenus)
+  } catch {
+    return []
+  }
+}
+
+function writeRecentPaths(paths: string[]) {
+  try {
+    localStorage.setItem(recentStorageKey(), JSON.stringify(paths.slice(0, maxRecentMenus)))
+  } catch {
+    // 浏览器禁用本地存储时仅在当前会话保留最近访问记录。
   }
 }
 
@@ -135,6 +174,8 @@ export default function useSidebar({
   const active = targetFor(currentUrl) ?? targetFor(activePath)
   const selectedKey = active?.key
   const [density, setDensity] = useState(readDensity)
+  const [recentPaths, setRecentPaths] = useState<string[]>(readRecentPaths)
+  const [trackedPath, setTrackedPath] = useState<string | undefined>(undefined)
   const [collapsed, setCollapsed] = useState(false)
   const [drawer, setDrawer] = useState({ mobile: isMobile, open: false })
   const [openKeys, setOpenKeys] = useState(directories)
@@ -145,6 +186,20 @@ export default function useSidebar({
   const [previous, setPrevious] = useState({ menus, directories, selectedKey })
   const menuRef = useRef<GetRef<typeof Menu>>(null)
   const inlineCollapsed = !isMobile && collapsed
+
+  const visitPath = active && active.path !== '/home' ? active.path : undefined
+  if (visitPath && visitPath !== trackedPath) {
+    setTrackedPath(visitPath)
+    if (recentPaths[0] !== visitPath) {
+      setRecentPaths(
+        [visitPath, ...recentPaths.filter((path) => path !== visitPath)].slice(0, maxRecentMenus)
+      )
+    }
+  }
+
+  useEffect(() => {
+    if (recentPaths.length) writeRecentPaths(recentPaths)
+  }, [recentPaths])
 
   if (drawer.mobile !== isMobile) {
     setDrawer({ mobile: isMobile, open: false })
@@ -247,6 +302,15 @@ export default function useSidebar({
     }
   }
 
+  const recentItems: MenuTarget[] = []
+  const seenRecent = new Set<string>()
+  for (const path of recentPaths) {
+    const matched = targetFor(path)
+    if (!matched || matched.path === '/home' || seenRecent.has(matched.key)) continue
+    seenRecent.add(matched.key)
+    recentItems.push(matched)
+  }
+
   return {
     chain: active?.chain ?? [],
     headerProps: {
@@ -267,6 +331,7 @@ export default function useSidebar({
     homeMenu: { items: targets, onNavigate: navigate },
     toolsProps: {
       items: targets,
+      recentItems,
       density,
       onDensityChange: handleDensityChange,
       onNavigate: handleSearchSelect

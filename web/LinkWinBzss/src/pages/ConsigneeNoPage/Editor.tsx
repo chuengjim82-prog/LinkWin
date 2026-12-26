@@ -147,6 +147,7 @@ export default function Editor({
     <EditorDrawer
       mobileDrawer
       showBack
+      width={640}
       title={actionName(ui(editing ? 'Button.Edit' : 'Button.Create'), text('ConsigneeNo.Title'))}
       formId="consignee-no-form"
       saving={saving}
@@ -164,10 +165,9 @@ export default function Editor({
         layout="vertical"
         colon={false}
         labelAlign="start"
-        size="large"
         disabled={saving}
         scrollToFirstError={{ focus: true }}
-        className={drawer.fields + ' ' + drawer.stacked}
+        className={`${drawer.fields} ${drawer.twoColumn}`}
         initialValues={initialValues}
         onFinish={(values) => void save(values)}
       >

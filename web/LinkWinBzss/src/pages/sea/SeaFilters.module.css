@@ -1,6 +1,6 @@
 .panel {
   container-type: inline-size;
-  margin-block-start: -6px;
+  margin-block-start: -2px;
 }
 .controls {
   display: grid;
@@ -9,17 +9,17 @@
     'secondary secondary'
     'filters filters';
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 12px;
+  column-gap: 10px;
 }
 .filters {
   grid-area: filters;
   display: grid;
   grid-template-columns:
-    minmax(200px, 1.72fr) repeat(4, minmax(102px, 1fr)) minmax(244px, 1.85fr)
+    minmax(200px, 1.72fr) repeat(4, minmax(102px, 1fr)) minmax(228px, 1.8fr)
     auto;
-  margin-block-start: 10px;
+  margin-block-start: 6px;
   align-items: start;
-  gap: 8px;
+  gap: 6px;
 }
 .extra {
   display: contents;
@@ -43,9 +43,9 @@
   gap: 6px;
 }
 .buttons button {
-  padding-inline: 11px;
-  height: 36px;
-  gap: 5px;
+  padding-inline: 8px;
+  height: 28px;
+  gap: 4px;
 }
 .buttons .more,
 .buttons .resetIcon,
@@ -61,18 +61,18 @@
   gap: 2px;
 }
 .actions button {
-  padding-inline: 10px;
-  gap: 6px;
+  padding-inline: 8px;
+  gap: 4px;
 }
 .actions [data-action='create'] {
-  padding-inline: 14px;
-  margin-inline-start: 8px;
+  padding-inline: 10px;
+  margin-inline-start: 4px;
 }
 .total {
   color: var(--app-text-secondary);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 16px;
-  padding-inline-end: 12px;
+  padding-inline-end: 8px;
   margin-inline-end: 4px;
   border-inline-end: 1px solid var(--app-divider);
   white-space: nowrap;

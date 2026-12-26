@@ -278,7 +278,6 @@ export function Shell() {
       }}
       trail={title ? [...chain.slice(0, -1).map(menuLabel), title] : []}
       contentRef={content}
-      dashboard={key === 'home'}
       onScroll={(event) => offsets.current.set(pathname, event.currentTarget.scrollTop)}
     >
       <DeniedActions.Provider value={current?.deniedActions}>

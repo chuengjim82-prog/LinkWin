@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { Button, Dropdown, message, type GetRef } from 'antd'
+import { useEffect, useRef, useState } from 'react'
+import { Button, Dropdown, Tooltip, message, type GetRef } from 'antd'
 import { CheckOutlined, DesktopOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons'
 import { isThemeMode, setThemeMode, useTheme } from '../store/theme'
 import useLanguage from '../i18n/useLanguage'
@@ -11,11 +11,18 @@ const themes = [
   { key: 'dark', label: '深色主题', icon: <MoonOutlined aria-hidden /> }
 ] as const
 
-export default function ThemeSwitch({ compactOnNarrow = false }: { compactOnNarrow?: boolean }) {
+export default function ThemeSwitch({
+  compactOnNarrow = false,
+  iconOnly = false
+}: {
+  compactOnNarrow?: boolean
+  iconOnly?: boolean
+}) {
   const { label, rtl, base } = useLanguage()
   const options = themes.map((theme) => ({ ...theme, label: label(theme.key) }))
   const buttonRef = useRef<GetRef<typeof Button>>(null)
   const focusFrameRef = useRef<number | null>(null)
+  const [open, setOpen] = useState(false)
   const { mode } = useTheme()
   const current = options.find((option) => option.key === mode) ?? themes[0]
 
@@ -35,9 +42,12 @@ export default function ThemeSwitch({ compactOnNarrow = false }: { compactOnNarr
     })
   }
 
-  return (
+  const tip = `${label('Theme')}${base === 'zh' ? '，当前' : ' · '}${current.label}`
+  const control = (
     <Dropdown
       autoFocus
+      open={open}
+      onOpenChange={setOpen}
       trigger={['click']}
       placement={rtl ? 'bottomLeft' : 'bottomRight'}
       menu={{
@@ -56,6 +66,7 @@ export default function ThemeSwitch({ compactOnNarrow = false }: { compactOnNarr
           )
         })),
         onClick: ({ key, domEvent }) => {
+          setOpen(false)
           if (isThemeMode(key) && !setThemeMode(key)) {
             message.warning('主题已切换，但浏览器未能保存，下次打开可能恢复默认。')
           }
@@ -67,17 +78,22 @@ export default function ThemeSwitch({ compactOnNarrow = false }: { compactOnNarr
         ref={buttonRef}
         type="text"
         icon={current.icon}
-        className={compactOnNarrow ? (styles.compact ?? '') : ''}
+        className={(iconOnly ? styles.iconOnly : compactOnNarrow ? styles.compact : '') ?? ''}
         aria-haspopup="menu"
-        aria-label={`${label('Theme')}${base === 'zh' ? '，当前' : ' · '}${current.label}`}
-        title={
-          compactOnNarrow
-            ? `${label('Theme')}${base === 'zh' ? '，当前' : ' · '}${current.label}`
-            : undefined
-        }
+        aria-label={tip}
+        title={iconOnly ? undefined : compactOnNarrow ? tip : undefined}
       >
-        <span className={compactOnNarrow ? styles.label : undefined}>{current.label}</span>
+        {!iconOnly && (
+          <span className={compactOnNarrow ? styles.label : undefined}>{current.label}</span>
+        )}
       </Button>
     </Dropdown>
+  )
+  return iconOnly ? (
+    <Tooltip title={open ? '' : tip} placement="bottom">
+      <span className={styles.tooltipWrap}>{control}</span>
+    </Tooltip>
+  ) : (
+    control
   )
 }

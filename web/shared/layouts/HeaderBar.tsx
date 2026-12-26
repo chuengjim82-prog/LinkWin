@@ -134,9 +134,9 @@ export default function HeaderBar({
         </div>
       </div>
       <div className={styles.actions}>
-        <SystemSwitch sso={sso} />
-        <LanguageSwitcher />
-        <ThemeSwitch compactOnNarrow />
+        <SystemSwitch sso={sso} iconOnly />
+        <LanguageSwitcher iconOnly />
+        <ThemeSwitch iconOnly />
         <AccountMenu name={name} onLogout={onLogout} />
       </div>
     </header>

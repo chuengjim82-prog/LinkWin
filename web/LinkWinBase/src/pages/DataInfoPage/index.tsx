@@ -1,5 +1,5 @@
 import useLanguage from '@shared/i18n/useLanguage'
-import { useState } from 'react'
+import { usePageSize } from '@shared/hooks/useListPreferences'
 import { usePageTitle } from '@/branding'
 import { dataInfoResource } from '@/resources/definitions'
 import ResourceCrudPage from '../Crud/ResourceCrudPage'
@@ -12,7 +12,7 @@ export default function DataInfoPage() {
     reference: { text }
   } = useLanguage()
   usePageTitle(text('DataInfo.Manage'))
-  const [size, setSize] = useState(20)
+  const [size, setSize] = usePageSize('/auth/data-infos')
   return (
     <ResourceCrudPage
       resource={{

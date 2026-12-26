@@ -1,6 +1,6 @@
 /* 组件与页面共用的几何尺寸，配色由主题状态写入根节点。 */
 :root {
-  --app-radius: 7px;
+  --app-radius: 5px;
 }
 
 *,
@@ -23,8 +23,15 @@ body {
   background: var(--app-bg);
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  font-size: 14px;
+  font-size: 13px;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (max-width: 767px) {
+  html,
+  body {
+    font-size: 14px;
+  }
 }
 
 #root {
@@ -33,7 +40,7 @@ body {
 
 :focus-visible {
   outline: 2px solid var(--app-accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 ::selection {
@@ -61,7 +68,14 @@ body {
   scrollbar-color: var(--app-scroll-thumb) transparent;
 }
 .ant-drawer .ant-drawer-header {
-  min-height: 56px;
+  min-height: 42px;
+  padding: 8px 16px;
+}
+@media (max-width: 767px) {
+  .ant-drawer .ant-drawer-header {
+    min-height: 48px;
+    padding: 10px 14px;
+  }
 }
 .ant-drawer .ant-drawer-title,
 .ant-modal .ant-modal-title {
