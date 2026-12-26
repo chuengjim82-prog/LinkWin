@@ -25,14 +25,14 @@
   flex-wrap: wrap;
   justify-content: space-between;
   background: var(--app-table-header);
-  padding: 8px 12px;
-  gap: 8px;
+  padding: 14px 16px;
+  gap: 12px;
   overflow-wrap: anywhere;
   border-radius: var(--app-radius);
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 .summary strong {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--app-heading);
 }
 .detailBody :global(.ant-descriptions-item-content) {

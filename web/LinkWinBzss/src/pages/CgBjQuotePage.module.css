@@ -8,10 +8,10 @@
 }
 
 .filters {
-  --control-height: 28px;
-  --gap: 6px;
+  --control-height: 40px;
+  --gap: 10px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(310px, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(326px, 1fr);
   gap: var(--gap);
   align-items: center;
 }
@@ -26,7 +26,7 @@
 }
 
 .range :global(.ant-picker-prefix) {
-  margin-inline-end: 6px;
+  margin-inline-end: 10px;
   color: var(--app-text);
   white-space: nowrap;
 }
@@ -37,7 +37,7 @@
 
 .codes :global(.ant-input-affix-wrapper) {
   height: calc(2 * var(--control-height) + var(--gap));
-  padding-bottom: 16px;
+  padding-bottom: 20px;
 }
 
 .codes textarea.textarea {
@@ -48,11 +48,11 @@
 
 .codes .count {
   position: absolute;
-  inset-inline-end: 8px;
-  inset-block-end: 2px;
+  inset-inline-end: 10px;
+  inset-block-end: 4px;
   color: var(--app-text-secondary);
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 13px;
+  line-height: 18px;
   pointer-events: none;
 }
 
@@ -67,27 +67,23 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .actions :global(.ant-btn) {
   min-height: var(--control-height);
 }
-.keyword :global(.ant-input-prefix) {
-  color: var(--app-text-secondary);
-  margin-inline-end: 6px;
-}
 .actions :global(.ant-btn:not(.ant-btn-link)) {
-  padding-inline: 8px;
+  padding-inline: 10px;
 }
 .actions :global(.ant-btn-link) {
   padding-inline: 0;
-  gap: 3px;
+  gap: 4px;
 }
 
 .divider {
-  height: 14px;
+  height: 18px;
   border-inline-start: 1px solid var(--ant-color-border);
 }
 
@@ -106,8 +102,8 @@
 }
 
 .toolbar :global(.ant-tabs-tab) {
-  padding: 4px 4px 6px;
-  font-size: 13px;
+  padding: 5px 6px 10px;
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -147,7 +143,6 @@
   .actions :global(.ant-btn:not(.ant-btn-link)) {
     padding-inline: 4px;
   }
-  .keyword :global(.ant-input-prefix),
   .actions :global(.ant-btn-icon),
   .divider {
     display: none;

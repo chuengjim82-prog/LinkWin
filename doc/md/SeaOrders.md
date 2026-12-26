@@ -6,7 +6,8 @@
 
 - 发布 LinkWin.Api.Bzss 和 web/LinkWinBzss。页面路径为 /sea-orders，网关接口为 /bzss/api/sea-orders。侧栏及首页读取动态菜单，在 LinkWinBase 先安装 [MenuSeed.sql](../sql/MenuSeed.sql)，再执行 [SeaOrdersMenu.sql](../sql/SeaOrdersMenu.sql)。现有 LinkWinBzss 订单表与视图直接使用，不执行 OrderSchema.sql。
 - BZSS 有效会话可查询和处理海运委托。订单审核及待审核订单退回默认仅管理员可操作。可在 Bzss 配置 SeaOrders:Approvers 数组，追加审核用户 ID。资料审核是独立的作业操作。
-- Bzss 连接需能只读查询同实例 LinkWinBase.dbo.tb_Auth_User 和 LinkWinFile.dbo.vw_File_FormFile。文件通过现有文件服务上传，存储桶必须可用。AppName 为 LinkWin，AreaName 为 bzss，OwnerKey 为 sea-order，OwnerId 为订单 ID。
+- Bzss 连接需能只读查询同实例 LinkWinBase.dbo.tb_Auth_User 和 LinkWinFile.dbo.vw_File_FormFile。文件通过现有文件服务上传，存储桶必须可用。订单附件、报关单及货柜凭证的 AppName 为 `BZSS`，AreaName 为 `Order`，OwnerKey 为 `OdrHy`，OwnerId 为订单 ID。
+- 存储桶中的对象路径为 `Order/OdrHy/{OwnerId}/{FileNameN}`。更改文件夹配置不会自动移动历史文件，需将旧文件复制到新路径并核对后再清理旧路径。
 - 启用客户、供应商、清关口岸和费用项目。HY 下子类型 JZX、XZC 与产品分别选择。仅清关产品包含 HYCG，清派产品同时包含 HYCG 和 HYPS。配置销售产品时确保基础服务启用且排序唯一。已有订单引用的产品保留组成，调整流程新建产品。含其他服务的组合暂不开放建单。
 
 ## 海运查询与索引复查
@@ -21,7 +22,7 @@
 
 在目标 Bzss 数据库运行 [SeaOrderIndexReview.sql](../sql/SeaOrderIndexReview.sql) 查看 10 张表的估算行数、索引键顺序、包含列、筛选条件和统计更新时间。脚本只读，无需作为发布迁移执行。
 
-编辑页的「订单附件」显示本单未删除且 NeAudit=1 的附件。上传使用文件服务的 LinkWin / bzss / sea-order 和订单 ID，随后调用 POST /bzss/api/sea-orders/attachment，在原附件行绑定文件。重新上传替换文件关联并重置审核与提取结果。删除时先核对最新订单版本及文件关联，调用文件服务删除接口。成功后向订单附件接口传 formFileId=null，将原行 FormFileId 和 IsUpload 置为 0，清空文件名及上传时间，保留附件行。已引用附件和货柜凭证不在此页修改。附件操作独立保存并返回新的订单版本，其他页签未保存的输入保留。变更产品服务后需先保存订单刷新清单。
+编辑页的「订单附件」显示本单未删除且 NeAudit=1 的附件。上传使用文件服务的 `BZSS / Order / OdrHy` 和订单 ID，随后调用 POST /bzss/api/sea-orders/attachment，在原附件行绑定文件。重新上传替换文件关联并重置审核与提取结果。删除时先核对最新订单版本及文件关联，调用文件服务删除接口。成功后向订单附件接口传 formFileId=null，将原行 FormFileId 和 IsUpload 置为 0，清空文件名及上传时间，保留附件行。已引用附件和货柜凭证不在此页修改。附件操作独立保存并返回新的订单版本，其他页签未保存的输入保留。变更产品服务后需先保存订单刷新清单。
 
 详情页「资料」支持逐项审核。待审核（Statusi=20）或资料待审核（Statusi=30 且 Status1=10）时，管理员及配置的审核人员可以审核已上传、需要审核且未审核的整票附件。auditFile 命令使用 ItemId 指定附件行并核对 FormFileId，审核结果为 1（通过）或 2（退回，须填写原因）。记录审核人、时间、说明和操作轨迹，不改变整单状态。整票资料审核只处理尚未审核的记录。
 

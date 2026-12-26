@@ -18,15 +18,8 @@ body {
   background: var(--app-bg);
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
-}
-
-@media (max-width: 767px) {
-  html,
-  body {
-    font-size: 14px;
-  }
 }
 
 #root {
@@ -54,6 +47,11 @@ body {
   background: var(--app-button);
 }
 
+/* 保留禁用态和实心按钮原有的图标对比度。 */
+.ant-btn:not(:disabled, .ant-btn-disabled, .ant-btn-variant-solid) .anticon-delete {
+  color: var(--app-delete-icon);
+}
+
 .ant-form-item .ant-form-item-label > label {
   font-weight: 500;
 }
@@ -67,9 +65,13 @@ body {
   scrollbar-width: thin;
   scrollbar-color: var(--app-scroll-thumb) transparent;
 }
+@media (hover: hover) {
+  :root[data-theme='dark'] :is(.ant-drawer-body, .ant-modal-body):hover {
+    scrollbar-color: var(--app-scroll-thumb-hover) transparent;
+  }
+}
 .ant-drawer .ant-drawer-header {
-  min-height: 42px;
-  padding: 8px 16px;
+  min-height: 56px;
 }
 @media (max-width: 767px) {
   .ant-drawer .ant-drawer-header {

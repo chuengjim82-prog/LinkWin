@@ -8,7 +8,7 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
   align-items: center;
 }
 .filters > * {
@@ -55,7 +55,7 @@
 }
 
 .keywordRow > button {
-  min-height: 28px;
+  min-height: 36px;
 }
 @media (max-width: 767px) {
   .rangePopup :global(.ant-picker-panel-container) {

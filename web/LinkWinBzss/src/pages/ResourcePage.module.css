@@ -138,7 +138,6 @@ article[data-resource='consignees'] :is(.fileName, .fileLink) {
 }
 .settings > :global(.ant-btn) {
   justify-content: space-between;
-  height: 36px;
   color: var(--app-text-secondary);
 }
 .settings fieldset {

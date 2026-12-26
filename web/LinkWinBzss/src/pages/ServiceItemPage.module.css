@@ -37,9 +37,9 @@
   display: inline-block;
   vertical-align: middle;
   max-width: 100%;
-  padding-inline: clamp(8px, 4%, 14px);
-  line-height: 24px;
-  border-radius: 12px;
+  padding-inline: clamp(8px, 4%, 16px);
+  line-height: 30px;
+  border-radius: 15px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -65,12 +65,7 @@
   border-radius: 0;
 }
 .panel form > button {
-  min-width: 28px;
-}
-@media (max-width: 767px) {
-  .panel form > button {
-    min-width: 40px;
-  }
+  min-width: 40px;
 }
 .clip {
   color: var(--app-primary);

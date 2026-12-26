@@ -86,7 +86,20 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   await page.route('**/file/api/file/buckets**', (r) =>
     reply(r, { items: [{ bucketName: 'mock' }] })
   )
-  await page.route('**/file/api/file/files/upload', (r) => reply(r, { id: 101 + commands.length }))
+  await page.route('**/file/api/file/files/upload', async (r) => {
+    const request = r.request()
+    const form = await new Response(request.postDataBuffer(), {
+      headers: { 'Content-Type': request.headers()['content-type'] }
+    }).formData()
+    expect(Object.fromEntries(form)).toMatchObject({
+      BucketName: 'mock',
+      AppName: 'BZSS',
+      AreaName: 'Order',
+      OwnerKey: 'OdrHy',
+      OwnerId: '6'
+    })
+    return reply(r, { id: 101 + commands.length })
+  })
   await page.route('**/file/api/file/files/101/content', (r) =>
     r.fulfill({ body: 'test', contentType: 'text/plain' })
   )

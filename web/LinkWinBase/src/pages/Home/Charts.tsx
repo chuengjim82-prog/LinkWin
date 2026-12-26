@@ -51,7 +51,7 @@ function Chart({
     const chart = init(el)
     chart.setOption({
       animationDuration: token.motion ? 300 : 0,
-      // 深色主色为青绿，第 2 色改用蓝色避免与主色同系混淆。
+      // 深色主题下用蓝色区分第二个系列和浅绿色主系列。
       color: [
         token.colorPrimary,
         dark ? token.blue6 : token.cyan6,

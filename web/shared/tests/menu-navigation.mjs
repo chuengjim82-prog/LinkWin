@@ -43,19 +43,22 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     const parent = item(page, parentName)
     const child = item(page, childName)
     const blue = 'rgb(70, 115, 232)'
-    const parentColor = dark ? 'rgb(246, 249, 255)' : blue
+    const parentColor = dark ? 'rgb(182, 205, 177)' : blue
     await expect(parent).toHaveCSS('color', parentColor)
     await expect(parent.locator('.ant-menu-submenu-arrow')).toHaveCSS('color', parentColor)
     await expect(parent.locator('.ant-menu-item-icon')).toHaveCSS('color', parentColor)
     await expect(parent).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-    await expect(child).toHaveCSS('color', dark ? 'rgb(107, 216, 199)' : blue)
+    await expect(child).toHaveCSS('color', parentColor)
     await expect(child).toHaveCSS(
       'background-color',
-      dark ? 'rgb(23, 63, 66)' : 'rgb(223, 232, 255)'
+      dark ? 'rgb(48, 71, 53)' : 'rgb(223, 232, 255)'
     )
     await expect(child).toHaveCSS('border-radius', dark ? '5px' : '10px')
-    const indicator = await child.evaluate((el) => getComputedStyle(el, '::before').content)
-    expect(indicator).toBe(dark ? '""' : 'none')
+    const indicator = await child.evaluate((el) => {
+      const style = getComputedStyle(el, '::before')
+      return style.content === 'none' ? null : style.backgroundColor
+    })
+    expect(indicator).toBe(dark ? 'rgb(234, 148, 47)' : null)
   }
 
   test('菜单默认紧凑，切换布局保留目录状态，刷新恢复偏好', async ({ page }, testInfo) => {
@@ -90,7 +93,8 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
 
   test('搜索只在弹窗匹配可跳转菜单，点击后展开父级并同步选中', async ({ page }, testInfo) => {
     const mobile = page.viewportSize().width < 768
-    if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
+    const dark = testInfo.project.name === 'narrow'
+    if (dark) await page.emulateMedia({ colorScheme: 'dark' })
     await openWorkspace(page, [
       menu(8, 0, '未配置', 'SettingOutlined', ''),
       menu(9, 0, '外部链接', 'GlobalOutlined', '//example.invalid')
@@ -113,6 +117,10 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await trigger.click()
     await expect(search(page)).toBeFocused()
     await expect(dialog(page)).toBeInViewport({ ratio: 1 })
+    await expect(dialog(page).locator('.ant-modal-container')).toHaveCSS(
+      'background-color',
+      dark ? 'rgb(36, 55, 44)' : 'rgb(255, 255, 255)'
+    )
     await expect(dialog(page).getByRole('option')).toHaveCount(4)
     await search(page).fill('无匹配项')
     await expect(dialog(page).getByText('没有匹配的菜单')).toBeVisible()
@@ -138,18 +146,18 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     if (mobile) await openDrawer(page)
     await expect(item(page, '城市信息')).toHaveClass(/ant-menu-item-selected/)
     await expect(item(page, '财务资料')).toHaveAttribute('aria-expanded', 'false')
-    const dark = testInfo.project.name === 'narrow'
     await checkSelection(page, '基础资料', '城市信息', dark)
-    await expect(item(page, '财务资料')).toHaveCSS('font-weight', dark ? '600' : '500')
-    await expect(item(page, '财务资料')).toHaveCSS(
-      'color',
-      dark ? 'rgb(246, 249, 255)' : 'rgb(40, 53, 72)'
-    )
-    if (!dark) {
-      await expect(item(page, '首页')).toHaveCSS('font-weight', '500')
-      await expect(item(page, '首页')).toHaveCSS('color', 'rgb(40, 53, 72)')
-      await expect(item(page, '国家信息')).toHaveCSS('color', 'rgb(78, 89, 105)')
+    for (const name of ['财务资料', '首页']) {
+      await expect(item(page, name)).toHaveCSS('font-weight', '500')
+      await expect(item(page, name)).toHaveCSS(
+        'color',
+        dark ? 'rgb(232, 238, 231)' : 'rgb(40, 53, 72)'
+      )
     }
+    await expect(item(page, '国家信息')).toHaveCSS(
+      'color',
+      dark ? 'rgb(162, 175, 164)' : 'rgb(78, 89, 105)'
+    )
     await capture(page, testInfo, 'selected')
 
     await item(page, '地区设置').click()
@@ -276,6 +284,13 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     )
     await page.setViewportSize({ width: 768, height: 720 })
     const menuList = page.locator('aside .ant-menu-root')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.getByRole('main').hover()
+    await expect(menuList).toHaveCSS('scrollbar-color', 'rgb(64, 83, 71) rgba(0, 0, 0, 0)')
+    await item(page, '财务资料').hover()
+    await expect(menuList).toHaveCSS('scrollbar-color', 'rgb(114, 137, 112) rgba(0, 0, 0, 0)')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     const activeThumb = 'rgb(130, 148, 172) rgba(0, 0, 0, 0)'
     await page.getByRole('main').hover()
     const idleThumb = await menuList.evaluate((el) => getComputedStyle(el).scrollbarColor)

@@ -33,11 +33,11 @@
 }
 .navButton {
   flex: none;
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
   padding-inline: 0;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--app-text-secondary);
 }
 .divider {
@@ -52,7 +52,7 @@
 }
 .trail {
   overflow: hidden;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--app-text-secondary);
 }
 .trail :global(ol) {
@@ -88,20 +88,20 @@
   color: var(--app-text-secondary);
 }
 .actions :global(button.ant-btn .anticon) {
-  font-size: 15px;
+  font-size: 16px;
 }
 .actions .userMenu {
   flex-shrink: 1;
   gap: 6px;
   max-width: 176px;
   padding-inline: 1px 11px;
-  height: 30px;
+  height: 32px;
   border: none;
   border-radius: var(--app-radius);
   background: transparent;
   color: var(--app-text);
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }

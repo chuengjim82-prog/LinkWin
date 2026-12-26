@@ -17,7 +17,6 @@ import {
   Typography
 } from 'antd'
 import DataList, { type ListColumn } from '@shared/components/DataList'
-import { SearchOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import {
   getLog,
@@ -478,7 +477,6 @@ function List({
         <Input
           {...auto.composition}
           allowClear
-          prefix={<SearchOutlined aria-hidden />}
           aria-label={ui('Button.Keyword')}
           placeholder={ui('Button.Keyword')}
           value={draft.keyword ?? ''}

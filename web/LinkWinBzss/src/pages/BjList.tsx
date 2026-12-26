@@ -603,7 +603,6 @@ function QuoteList<Row extends ListRecord>({
         <Form.Item className={search.keyword} name="keyword">
           <Input
             {...textSearch}
-            prefix={<SearchOutlined aria-hidden />}
             aria-label={ui('Form.KeywordAll')}
             placeholder={ui(iconActions ? 'Button.KeywordPlaceholder' : 'Form.KeywordAll')}
             allowClear

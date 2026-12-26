@@ -233,8 +233,8 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(users).toBeVisible()
-  await expect(users).toHaveCSS('color', 'rgb(107, 216, 199)')
-  await expect(users).toHaveCSS('background-color', 'rgb(23, 63, 66)')
+  await expect(users).toHaveCSS('color', 'rgb(182, 205, 177)')
+  await expect(users).toHaveCSS('background-color', 'rgb(48, 71, 53)')
   await page.screenshot({ path: testInfo.outputPath('collapsed-navigation.png'), fullPage: true })
   await noPageOverflow(page)
 })
@@ -243,13 +243,17 @@ test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({
   await openResource(page, '/auth/users', '用户')
   const keyword = page.getByRole('textbox', { name: '关键字' })
   const filter = page.locator('form').filter({ has: keyword })
+  await expect(page.locator('[class*="controlsPanel"]').filter({ has: keyword })).toHaveCSS(
+    'padding',
+    '12px'
+  )
   const inputFrame = filter.locator('.ant-input-affix-wrapper')
   const search = filter.getByRole('button', { name: '查询', exact: true })
   const reset = filter.getByRole('button', { name: '重置', exact: true })
   await expect(filter.getByText('关键字', { exact: true })).toBeHidden()
   await expect(keyword).toHaveAttribute('placeholder', '请输入关键字')
   for (const control of [inputFrame, reset, search])
-    await expect(control).toHaveCSS('height', page.viewportSize().width < 768 ? '44px' : '28px')
+    await expect(control).toHaveCSS('height', page.viewportSize().width < 768 ? '44px' : '40px')
   if (page.viewportSize().width >= 768) {
     const [inputBox, resetBox, searchBox] = await Promise.all(
       [inputFrame, reset, search].map((control) => control.boundingBox())
@@ -779,16 +783,19 @@ test('深色首屏在入口模块加载前后保持一致', async ({ page }, tes
   test.skip(testInfo.project.name !== 'desktop', '首屏脚本只需验证一次')
   await page.addInitScript(() => globalThis.localStorage.setItem('linkwin-theme', 'dark'))
   let entry
-  await page.route('**/src/main.tsx', (route) => {
-    entry = route
-  })
+  await page.route(
+    (url) => url.pathname === '/src/main.tsx',
+    (route) => {
+      entry = route
+    }
+  )
   await page.goto('/?first-paint=1#/login', { waitUntil: 'commit' })
   await expect.poll(() => !!entry).toBe(true)
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(13, 20, 33)')
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(21, 31, 27)')
   await entry.continue()
   await expect(page.getByRole('heading', { name: /^欢迎，/ })).toBeVisible()
-  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(13, 20, 33)')
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(21, 31, 27)')
 })
 
 test('页面模块失败时显示可操作的错误态并能重新加载', async ({ page }, testInfo) => {

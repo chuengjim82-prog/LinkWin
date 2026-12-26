@@ -25,11 +25,17 @@ test('文件夹查询框铺满单行，输入法选词完成后自动查询，�
   const bar = page.locator('main form').filter({ has: input })
   await expect(input).toBeVisible()
   await expect.poll(() => queries.length).toBeGreaterThan(0)
-  const field = await bar.locator('.ant-input-affix-wrapper').boundingBox()
+  const wrapper = bar.locator('.ant-input-affix-wrapper')
+  const height = page.viewportSize().width < 768 ? 44 : 40
+  await expect(wrapper).toHaveCSS('border-radius', '10px')
+  const field = await wrapper.boundingBox()
+  expect(field.height).toBe(height)
   const buttons = await bar.getByRole('button').all()
   expect(buttons).toHaveLength(3)
   for (const button of buttons) {
+    await expect(button).toHaveCSS('border-radius', '10px')
     const rect = await button.boundingBox()
+    expect(rect.height).toBe(height)
     expect(Math.abs(rect.y + rect.height / 2 - field.y - field.height / 2)).toBeLessThan(3)
   }
   const first = await buttons[0].boundingBox()

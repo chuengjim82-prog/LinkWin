@@ -463,7 +463,7 @@ const { pick, inputProps, selection, clear } = useUploadSelection<number>()
     'ThemeBoundary',
     '主题容器',
     '系统与外观',
-    '统一明暗主题、动效、语言方向和屏幕尺寸。两端共用 shared/theme/palette.ts 的配色，浅色使用蓝色操作色、深色使用青绿色操作色。',
+    '统一明暗主题、动效、语言方向和屏幕尺寸。两端共用 shared/theme/palette.ts 的配色，浅色主题使用蓝色，深色主题搭配墨绿背景和浅绿色操作按钮。',
     { children: 'ReactNode · 主题范围内的组件' },
     '<ThemeBoundary><App /></ThemeBoundary>'
   ),

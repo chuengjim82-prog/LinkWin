@@ -21,12 +21,8 @@
 .bucketFilter {
   width: clamp(90px, 24%, 190px);
   min-width: 0;
-  height: 32px;
 }
 @media (max-width: 767px) {
-  .bucketFilter {
-    height: 44px;
-  }
   .filters form :global(.ant-btn) {
     padding-inline: 4px;
     min-width: 36px;

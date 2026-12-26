@@ -140,7 +140,7 @@ test('清关授权码跨屏切换保留筛选、分页和编辑草稿', async ({
   await expect(page.getByText('AUTH-1', { exact: true })).toBeVisible()
   await expect(page.locator('[data-action="create"]')).toHaveCSS(
     'background-color',
-    testInfo.project.name === 'narrow' ? 'rgb(107, 216, 199)' : 'rgb(70, 115, 232)'
+    testInfo.project.name === 'narrow' ? 'rgb(182, 205, 177)' : 'rgb(70, 115, 232)'
   )
   await expect(page.getByRole('columnheader').first()).toHaveText('ID')
   await page.locator('main form input').first().fill('AUTH')
@@ -318,9 +318,12 @@ test('提单收件人查询框填满按钮左侧空间并保持单行', async ({
   const bar = page.locator('main form').filter({ has: page.locator('[data-action="query"]') })
   await expect(bar.getByRole('button')).toHaveCount(3)
   const input = await bar.locator('.ant-input-affix-wrapper').boundingBox()
+  expect(input.height).toBe(page.viewportSize().width < 768 ? 44 : 40)
   const buttons = await bar.getByRole('button').all()
   for (const button of buttons) {
     const box = await button.boundingBox()
+    expect(box.height).toBe(input.height)
+    await expect(button).toHaveCSS('border-radius', '10px')
     expect(box.y).toBeCloseTo(input.y, 0)
   }
   const query = await buttons[0].boundingBox()
@@ -1807,7 +1810,7 @@ test('通用列表新增修改不重复查询，筛选时静默核对当前页',
   await expect(page.getByLabel('关键字')).toHaveValue('BBB')
 })
 
-test('基础资料响应式列表适配深色主题，支持抽屉新增和编辑', async ({ page }) => {
+test('基础资料响应式列表适配深色主题，支持抽屉新增和编辑', async ({ page }, testInfo) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await mockUnitLanguages(page)
   const records = {
@@ -1886,12 +1889,12 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(page.getByLabel('关键字').locator('xpath=ancestor::form/..')).toHaveCSS(
       'background-color',
-      'rgb(21, 30, 46)'
+      'rgb(30, 44, 37)'
     )
     const field = await page.locator('form .ant-input-affix-wrapper').boundingBox()
     const search = await page.locator('[data-action="query"]').boundingBox()
     const add = await page.locator('[data-action="create"]').boundingBox()
-    const gap = mobile ? 8 : 6
+    const gap = 8
     expect(search.x - field.x - field.width).toBeCloseTo(gap, 0)
     expect(add.x - search.x - search.width).toBeCloseTo(gap, 0)
     expect(field.y).toBeCloseTo(add.y, 0)
@@ -1931,6 +1934,16 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
     const drawer = page.locator('.ant-drawer-content-wrapper')
     await page.locator('[data-action="create"]').click()
     await expect(drawer.getByRole('heading', { name: /新增/ })).toBeVisible()
+    await expect(drawer.locator('.ant-drawer-section')).toHaveCSS(
+      'background-color',
+      'rgb(36, 55, 44)'
+    )
+    if (path === 'currencies') {
+      await page.screenshot({
+        path: testInfo.outputPath('drawer-dark.png'),
+        animations: 'disabled'
+      })
+    }
     await drawer.getByRole('button', { name: /取\s*消/ }).click()
     await expect(drawer).toBeHidden()
     await card.getByRole('button', { name: /^编辑/ }).click()
@@ -2008,11 +2021,11 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
     })
     expect(Math.abs(alignment.offset)).toBeLessThan(1)
     expect(Math.abs(alignment.bottom)).toBeLessThan(1)
-    expect(alignment.height).toBe('2px')
+    expect(alignment.height).toBe('3px')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(panel.getByLabel('关键字').locator('xpath=ancestor::form/..')).toHaveCSS(
       'background-color',
-      'rgb(21, 30, 46)'
+      'rgb(30, 44, 37)'
     )
     await expect(panel.locator('table')).toHaveCount(mobile ? 0 : 1)
     await expect(page.locator('[role="tabpanel"]:visible')).toHaveCount(1)
@@ -2035,6 +2048,7 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
   expect(tabs).toHaveLength(2)
   for (const [index, item] of tabs.entries()) {
     const box = await item.boundingBox()
+    expect(box.height).toBe(mobile ? 44 : 46)
     expect(Math.abs(box.width - bounds.width / 2)).toBeLessThan(1)
     expect(Math.abs(box.x - bounds.x - (index * bounds.width) / 2)).toBeLessThan(1)
   }

@@ -225,6 +225,36 @@ test('全部应用按应用和账号勾选并分组撤销', async ({ context, pa
   await expect(addButton).toHaveCSS('background-color', 'rgb(70, 115, 232)')
   await expect(addButton).toHaveCSS('border-radius', '10px')
   await page.screenshot({ path: testInfo.outputPath('access-theme.png') })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  // 页签沿用 Ant Design 深色算法生成的色阶，主按钮使用原色。
+  await expect(activeTab).toHaveCSS('color', 'rgb(158, 177, 153)')
+  await expect(addButton).toHaveCSS('background-color', 'rgb(182, 205, 177)')
+  await expect(addButton).toHaveCSS('color', 'rgb(27, 53, 40)')
+  await expect(addButton).toHaveCSS('border-radius', '10px')
+  await expect(batch).toHaveCSS('border-color', 'rgb(52, 70, 59)')
+  await expect(batch).toHaveCSS('color', 'rgb(150, 169, 155)')
+  const removeIcon = page.locator('main button:not(:disabled) .anticon-delete').first()
+  await expect(removeIcon).toHaveCSS('color', 'rgb(255, 120, 117)')
+  await expect(page.locator('main button:disabled .anticon-delete').first()).not.toHaveCSS(
+    'color',
+    'rgb(255, 120, 117)'
+  )
+  const searchField = page.locator('main form .ant-input-affix-wrapper')
+  await searchField.locator('input').focus()
+  await expect(searchField).toHaveCSS('box-shadow', 'rgba(182, 205, 177, 0.2) 0px 0px 0px 3px')
+  if (page.viewportSize().width >= 768) {
+    await expect(page.locator('aside')).toHaveCSS('background-color', 'rgb(30, 44, 37)')
+    await expect(page.getByRole('columnheader').first()).toHaveCSS(
+      'background-color',
+      'rgb(36, 55, 44)'
+    )
+    const row = page.locator('main tr[data-row-key]').first()
+    await row.hover()
+    await expect(row.locator('td').first()).toHaveCSS('background-color', 'rgb(45, 68, 59)')
+  }
+  await page.screenshot({ path: testInfo.outputPath('access-dark.png') })
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(addButton).toHaveCSS('background-color', 'rgb(70, 115, 232)')
   await select('应用甲 · member5').check()
   if (page.viewportSize().width < 768) {
     const original = page.viewportSize()

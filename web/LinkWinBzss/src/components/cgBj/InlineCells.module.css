@@ -17,18 +17,17 @@
   :global(.ant-table-tbody > tr > td.ant-table-cell):has(
     > :is(.control, .value, .toggle, .pricing, .rate)
   ) {
-  padding: 2px 4px;
+  padding: 5px 6px;
 }
 .value {
   display: block;
   width: 100%;
-  padding: 3px 6px;
+  padding: 5px 6px;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: inherit;
   font: inherit;
-  line-height: 1.35;
   text-align: start;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -111,7 +110,7 @@
   position: absolute;
   inset-block: 1px;
   inset-inline-end: 1px;
-  width: 24px;
+  width: 28px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -126,11 +125,11 @@
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   color: var(--app-text);
-  padding-inline: 8px;
+  padding-inline: 11px;
 }
 .itemGrid :is(.pricing, .rate) :is(.value, :global(.ant-input), :global(.ant-select)) {
-  height: 28px;
-  border-radius: var(--app-radius);
+  height: var(--ant-control-height, 40px);
+  border-radius: 10px;
 }
 .itemGrid .pricing > .value,
 .itemGrid .pricing > .control input {
@@ -140,7 +139,7 @@
   text-align: start;
 }
 .itemGrid .currency :is(.value, :global(.ant-input), :global(.ant-select)) {
-  padding-inline-end: 24px;
+  padding-inline-end: 28px;
   cursor: text;
 }
 

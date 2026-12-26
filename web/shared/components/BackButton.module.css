@@ -2,32 +2,22 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   flex: none;
-  min-height: 28px;
-  padding: 0 6px;
+  min-height: 44px;
+  padding: 0 4px;
   border: none;
-  border-radius: var(--app-radius);
+  border-radius: 6px;
   background: transparent;
   color: var(--app-accent);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 }
 .back :global(.anticon) {
-  font-size: 12px;
-}
-@media (max-width: 767px) {
-  .back {
-    min-height: 44px;
-    padding: 0 4px;
-    font-size: 14px;
-  }
-  .back :global(.anticon) {
-    font-size: 13px;
-  }
+  font-size: 13px;
 }
 .back:dir(rtl) :global(.anticon) {
   transform: rotate(180deg);

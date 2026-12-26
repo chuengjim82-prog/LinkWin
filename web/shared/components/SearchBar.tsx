@@ -66,7 +66,6 @@ export default function SearchBar({
       <Input
         {...auto.composition}
         id={inputId}
-        prefix={compact ? undefined : <SearchOutlined aria-hidden />}
         className={styles.keyword}
         allowClear
         aria-label={label ? ui('Form.KeywordNamed', { name: label }) : text('Keyword')}

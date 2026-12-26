@@ -92,10 +92,14 @@ public sealed partial class SeaRepository
             union all {ContainerServicesSql}
             """, new { cid })).Count != 0;
 
+    private const string OrderFileScope = """
+        f.OwnerId=@id and f.AppName='BZSS' and f.AreaName='Order' and f.OwnerKey='OdrHy' and isnull(f.IsDeleted,0)=0
+        """;
+
     public Task<Row> RequireAttachmentAsync(long id, long file) =>
-        One("""
-            select Id,FileNameO,FileNameN from LinkWinFile.dbo.vw_File_FormFile where Id=@file and OwnerId=@id and OwnerKey='sea-order'
-            and AreaName='bzss' and AppName='LinkWin' and isnull(IsDeleted,0)=0
+        One($"""
+            select f.Id,f.FileNameO,f.FileNameN from LinkWinFile.dbo.vw_File_FormFile f
+            where f.Id=@file and {OrderFileScope}
             """, new { id, file });
 
     // 创建或更换产品时执行。只清理失效的占位行，保留已上传资料和已引用文件。
@@ -153,10 +157,9 @@ public sealed partial class SeaRepository
         var valid = new HashSet<long>();
         if (required.Any(row => row.Number("FileId") > 0))
         {
-            var files = await Query("""
-                select Id from LinkWinFile.dbo.vw_File_FormFile
-                where OwnerId=@id and OwnerKey='sea-order' and AppName='LinkWin'
-                  and AreaName='bzss' and isnull(IsDeleted,0)=0
+            var files = await Query($"""
+                select f.Id from LinkWinFile.dbo.vw_File_FormFile f
+                where {OrderFileScope}
                 """, new { id });
             valid.UnionWith(files.Select(row => row.Number("Id")));
         }
@@ -184,7 +187,7 @@ public sealed partial class SeaRepository
             join LinkWinFile.dbo.vw_File_FormFile f on f.Id=a.FormFileId
             where a.OrderId=@id and isnull(scope.ContainerId,0)=@box and a.AttnType=@doc
             and isnull(a.IsDeleted,0)=0 and a.IsUpload=1 and a.FormFileId>0
-            and f.OwnerKey='sea-order' and f.OwnerId=@id and f.AreaName='bzss' and f.AppName='LinkWin' and isnull(f.IsDeleted,0)=0
+            and {OrderFileScope}
             """, new { id, box, doc })).Count != 0;
 
     public Task<List<Row>> LockGoodsAsync(long id) =>

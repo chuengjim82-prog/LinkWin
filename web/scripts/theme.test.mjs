@@ -25,7 +25,7 @@ const VALID_INDEX_HTML = `<!doctype html>
     </script>
     <style>
       html { background: #f4f6fa; }
-      html[data-theme='dark'] { background: #0d1421; }
+      html[data-theme='dark'] { background: #151f1b; }
     </style>
   </head>
   <body data-app="demo"><div id="root"></div></body>
@@ -103,7 +103,7 @@ test('拦截本地主题模块、缺失入口接入与首屏底色不一致', (t
   assert.throws(() => checkTheme(root, { baselinePath: null }), /src\/store\/theme\.ts/)
   rmSync(join(root, 'src/store'), { recursive: true, force: true })
 
-  writeFileSync(join(root, 'index.html'), VALID_INDEX_HTML.replace('#0d1421', '#000000'))
+  writeFileSync(join(root, 'index.html'), VALID_INDEX_HTML.replace('#151f1b', '#000000'))
   assert.throws(() => checkTheme(root, { baselinePath: null }), /首屏深色底色与/)
   writeFileSync(
     join(root, 'index.html'),

@@ -1,12 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { Alert, Button, Empty, Popconfirm, Space, Tag, message } from 'antd'
-import {
-  deleteFormFile,
-  ensureBucketName,
-  uploadFormFile,
-  type UploadOptions
-} from '@/api/formFile'
+import { deleteFormFile, uploadFormFile, type UploadOptions } from '@/api/formFile'
+import { seaOrderFileTarget } from './attachmentTarget'
 import { UploadConfirmDialog } from '@/components/UploadConfirmDialog'
 import useUploadSelection from '@/components/useUploadSelection'
 import { api } from '@/api'
@@ -103,13 +99,7 @@ export default function OrderAttachments(props: Props) {
         setProgress(0)
         const result = await uploadFormFile(
           file,
-          {
-            bucketName: await ensureBucketName(),
-            appName: 'LinkWin',
-            areaName: 'bzss',
-            ownerKey: 'sea-order',
-            ownerId: orderId
-          },
+          await seaOrderFileTarget(orderId),
           upload.options,
           setProgress
         )

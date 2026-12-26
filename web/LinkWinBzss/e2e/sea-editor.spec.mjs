@@ -178,6 +178,15 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   let chunks = 0
   await page.route('**/file/api/file/uploads/*', (r) => {
     const action = r.request().url().split('/').at(-1)
+    if (action === 'initiate') {
+      expect(r.request().postDataJSON()).toMatchObject({
+        bucketName: 'test',
+        appName: 'BZSS',
+        areaName: 'Order',
+        ownerKey: 'OdrHy',
+        ownerId: 6
+      })
+    }
     if (action === 'chunk') chunks++
     const data =
       action === 'initiate'

@@ -6,7 +6,7 @@ export const loginInputConfig: NonNullable<ConfigProviderProps['input']> = {
   styles: { prefix: { marginInlineEnd: 12, color: 'var(--login-secondary)' } }
 }
 
-// 登录页直接复用统一工作台色板，使浅蓝与深青绿在登录与工作区间保持一致。
+// 登录页与工作台共用同一套明暗色板。
 function loginPalette(palette: AppPalette) {
   return {
     '--login-bg': palette.background,
@@ -34,9 +34,6 @@ function createAppearance(palette: LoginPalette) {
       colorTextPlaceholder: palette['--login-secondary'],
       colorBgContainer: palette['--login-field'],
       colorBorder: palette['--login-border'],
-      controlHeightLG: 54,
-      controlHeight: 32,
-      controlHeightSM: 24,
       borderRadius: 10,
       borderRadiusLG: 10
     },

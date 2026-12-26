@@ -162,14 +162,14 @@
   background: var(--app-surface);
 }
 .heading {
-  margin-bottom: 2px;
-  min-height: 34px;
+  margin-bottom: 4px;
+  min-height: 48px;
 }
 .heading h2 {
   margin: 0;
-  padding-inline-start: 10px;
+  padding-inline-start: 12px;
   border-inline-start: 1px solid var(--app-divider);
-  font-size: 14px;
+  font-size: 16px;
   color: var(--app-heading);
 }
 .heading > button[data-action='create'],
@@ -179,7 +179,7 @@
 .search > :global(.ant-input-affix-wrapper) {
   flex: 1;
   min-width: 0;
-  min-height: 28px;
+  min-height: 40px;
 }
 .search > :global(.ant-input-affix-wrapper):hover:not(:focus-within) {
   border-color: var(--app-border);
@@ -263,13 +263,13 @@
   }
 }
 .switcher {
-  padding: 2px 10px 0;
+  padding: 6px 12px 0;
 }
 .kindTabs {
   display: flex;
   flex: 1;
   min-width: 0;
-  gap: 16px;
+  gap: 20px;
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--app-scroll-thumb) transparent;
@@ -285,7 +285,7 @@
   padding: 0 3px;
   position: relative;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--app-text-secondary);
   cursor: pointer;
   outline-offset: -2px;
@@ -301,16 +301,16 @@
   content: '';
   position: absolute;
   inset: auto 2px 0;
-  height: 2px;
+  height: 3px;
   background: currentColor;
-  border-radius: 2px;
+  border-radius: 3px;
 }
 .switcher .manage {
   flex: none;
   margin-inline-start: auto;
   padding-inline: 4px;
   color: var(--app-text-secondary);
-  font-size: 12px;
+  font-size: 13px;
 }
 @media (max-width: 480px) {
   .kindTabs {
@@ -364,8 +364,8 @@
   max-width: 100%;
   margin-inline: auto;
   padding: 0;
-  line-height: 32px;
-  font-size: 13px;
+  line-height: 44px;
+  font-size: 14px;
   font-weight: 500;
 }
 .catalogTabs :global(.ant-segmented-item-selected-text) {
@@ -386,29 +386,13 @@
 .search > button,
 .heading > button[data-action='create'],
 .switcher button {
-  height: 28px;
+  height: 40px;
 }
 .kinds button:global(.ant-btn-icon-only) {
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
 }
 @media (max-width: 767px) {
-  .search > :global(.ant-input-affix-wrapper) {
-    min-height: 44px;
-  }
-  .search > button,
-  .heading > button[data-action='create'],
-  .switcher button {
-    height: 40px;
-  }
-  .kinds button:global(.ant-btn-icon-only) {
-    width: 40px;
-    height: 40px;
-  }
-  .catalogTabs :global(.ant-segmented-item-label) {
-    line-height: 40px;
-    font-size: 14px;
-  }
   :is(.catalog, .kinds) :global(.ant-pagination.ant-pagination-simple) {
     flex-wrap: nowrap;
   }
@@ -449,20 +433,13 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 10px 12px;
   margin-bottom: 4px;
   font-weight: 600;
   color: var(--app-heading);
   background: var(--app-surface);
 }
-.partsHeader button {
-  height: 28px;
-}
-@media (max-width: 767px) {
-  .partsHeader button {
-    height: 40px;
-  }
-}
+
 .partsLoading {
   padding: 32px;
   text-align: center;

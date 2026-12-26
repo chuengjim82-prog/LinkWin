@@ -17,7 +17,8 @@ import {
   message
 } from 'antd'
 import dayjs from 'dayjs'
-import { ensureBucketName, uploadFormFile } from '@/api/formFile'
+import { uploadFormFile } from '@/api/formFile'
+import { seaOrderFileTarget } from './attachmentTarget'
 import {
   actions,
   missingRequiredAttachments,
@@ -302,13 +303,7 @@ export default function Command({
           (
             await uploadFormFile(
               file,
-              {
-                bucketName: await ensureBucketName(),
-                appName: 'LinkWin',
-                areaName: 'bzss',
-                ownerKey: 'sea-order',
-                ownerId: Number(d.header.Id)
-              },
+              await seaOrderFileTarget(Number(d.header.Id)),
               { useChunked: false, chunkSizeKb: 1024 },
               () => {}
             )

@@ -1,22 +1,13 @@
 .table :global(.ant-table-tbody > tr > td.ant-table-cell) {
-  padding: 3px 10px;
-  height: 32px;
-  font-size: 13px;
-  line-height: 1.35;
-}
-
-.table :global(.ant-table-tbody > tr > td.ant-table-cell small) {
-  font-size: 11px;
-  line-height: 1.3;
+  padding: 6px 12px;
+  height: 46px;
 }
 
 .table :global(.ant-table-thead > tr > th.ant-table-cell) {
-  padding: 5px 10px;
-  height: 30px;
+  padding: 9px 12px;
   color: var(--app-table-heading);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: 13px;
+  font-weight: 550;
   background: var(--app-table-header);
 }
 
@@ -25,7 +16,7 @@
 }
 .table :global(.ant-table-tbody) .identifier {
   color: var(--app-text-secondary);
-  font-size: 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .actionHeading {
@@ -111,8 +102,8 @@
 .horizontalScroll {
   position: relative;
   z-index: 5;
-  flex: 0 0 10px;
-  height: 10px;
+  flex: 0 0 14px;
+  height: 14px;
   overflow-x: auto;
   overflow-y: hidden;
   background: var(--app-scroll-track);
@@ -146,6 +137,11 @@
 .horizontalScroll::-webkit-scrollbar-thumb {
   background: var(--app-scroll-thumb);
   border-radius: 6px;
+}
+@media (hover: hover) {
+  :global(:root[data-theme='dark']) .horizontalScroll:hover {
+    scrollbar-color: var(--app-scroll-thumb-hover) var(--app-scroll-track);
+  }
 }
 
 .loadingMask,
@@ -223,13 +219,9 @@
 }
 .actions {
   display: flex;
-  gap: 2px;
+  gap: 4px;
   align-items: center;
   justify-content: center;
-}
-.table .actions > button {
-  height: 24px;
-  padding-inline: 4px;
 }
 .pull,
 .feedFooter {

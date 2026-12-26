@@ -20,12 +20,12 @@
   padding-inline-start: 10px;
 }
 .sheet > header {
-  min-height: 40px;
+  min-height: 48px;
   border-bottom: 1px solid var(--app-divider);
   padding-inline: 16px;
 }
 .sheet h1 {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   margin: 0;
   line-height: 1.4;
@@ -38,7 +38,7 @@
   overflow-wrap: anywhere;
   line-height: 1.4;
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 .drawerBody {
@@ -52,7 +52,7 @@
 .fields {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
 }
 .fields > :global(.ant-form-item) {
   min-width: 0;
@@ -102,9 +102,9 @@
   align-items: center;
   padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--app-divider);
-  background: var(--app-surface);
 }
 .sheet .actionsBar {
+  background: var(--app-surface);
   position: sticky;
   bottom: -12px;
   z-index: 5;
@@ -123,7 +123,6 @@
 }
 .actionsBar button {
   min-width: 72px;
-  height: 28px;
 }
 @media (max-width: 767px) {
   .sheet > header {
@@ -168,13 +167,13 @@
   line-height: 1.4;
 }
 .fields.fields :global(.ant-form-item-label) {
-  padding: 0 0 3px;
+  padding: 0 0 6px;
 }
 .fields.fields > .toggle :global(.ant-form-item-label) {
   padding: 0;
 }
 .fields.fields > .toggle :global(.ant-form-item-control-input) {
-  min-height: 28px;
+  min-height: var(--ant-control-height, 40px);
 }
 .fields.fields > .toggle :global(.ant-form-item-control) {
   max-width: max-content;
@@ -185,8 +184,8 @@
 .fields button[aria-expanded] {
   display: flex;
   justify-content: space-between;
-  height: 32px;
-  font-size: 13px;
+  height: 40px;
+  font-size: 14px;
 }
 @media (max-width: 767px) {
   .fields button[aria-expanded] {
@@ -221,13 +220,13 @@
     background: transparent;
   }
   .fields.fields:not(.twoColumn) > .toggle :global(.ant-form-item-control-input) {
-    min-height: 28px;
+    min-height: var(--ant-control-height, 40px);
   }
   /* 字段较多的桌面表单自动排为双列紧凑网格，长文本与分组块自动通栏。 */
   .twoColumn {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 14px;
+    gap: 14px 16px;
     align-items: start;
   }
   .twoColumn > .fullSpan,
@@ -241,7 +240,7 @@
     flex-direction: column;
   }
   .twoColumn > :global(.ant-form-item) :global(.ant-form-item-label) {
-    padding: 0 0 3px;
+    padding: 0 0 6px;
     text-align: start;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -253,7 +252,7 @@
   }
   .twoColumn > .toggle {
     align-self: end;
-    min-height: 28px;
+    min-height: var(--ant-control-height, 40px);
     padding: 3px 10px;
   }
 }

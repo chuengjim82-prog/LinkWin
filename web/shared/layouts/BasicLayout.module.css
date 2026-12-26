@@ -1,5 +1,5 @@
 .layout {
-  --header-height: 44px;
+  --header-height: 48px;
   display: flex;
   flex-direction: row;
   height: 100dvh;
@@ -74,7 +74,7 @@
   :global(:root[data-theme='light']) .sider .menu {
     scrollbar-color: color-mix(in srgb, var(--app-scroll-thumb) 60%, transparent) transparent;
   }
-  :global(:root[data-theme='light']) .sider:is(:hover, :has(:focus-visible)) .menu {
+  :global(:root[data-theme]) .sider:is(:hover, :has(:focus-visible)) .menu {
     scrollbar-color: var(--app-scroll-thumb-hover) transparent;
   }
 }
@@ -95,28 +95,15 @@
   text-overflow: ellipsis;
 }
 /* 一级菜单包含首页这样的独立入口和目录，选中及悬停颜色沿用主题。 */
-:global(:root[data-theme='light']) .menu > :global(.ant-menu-item:not(.ant-menu-item-selected)),
-:global(:root[data-theme='light'])
-  .menu
-  > :global(.ant-menu-submenu)
-  > :global(.ant-menu-submenu-title) {
+.menu > :global(.ant-menu-item:not(.ant-menu-item-selected)),
+.menu > :global(.ant-menu-submenu) > :global(.ant-menu-submenu-title) {
   font-weight: 500;
 }
-:global(:root[data-theme='light'])
-  .menu
-  > :global(.ant-menu-item:not(.ant-menu-item-selected, :hover)),
-:global(:root[data-theme='light'])
-  .menu
+.menu > :global(.ant-menu-item:not(.ant-menu-item-selected, :hover)),
+.menu
   > :global(.ant-menu-submenu:not(.ant-menu-submenu-selected))
   > :global(.ant-menu-submenu-title:not(:hover)) {
   color: var(--app-text);
-}
-:global(:root[data-theme='dark'])
-  .menu
-  > :global(.ant-menu-submenu)
-  > :global(.ant-menu-submenu-title) {
-  color: var(--app-heading);
-  font-weight: 600;
 }
 /* 保持已选子项的目录在悬停时与普通目录一致的交互高亮，且不影响禁用目录。 */
 .menu.menu
@@ -154,7 +141,7 @@
   width: 3px;
   height: auto;
   border-radius: 3px;
-  background: var(--app-accent);
+  background: var(--app-menu-indicator);
 }
 .menu:global(.ant-menu-inline-collapsed)
   :is(:global(.ant-menu-item), :global(.ant-menu-submenu-title)) {
@@ -170,6 +157,11 @@
   background: var(--app-surface);
   scrollbar-color: var(--app-scroll-thumb) transparent;
   scrollbar-width: thin;
+}
+@media (hover: hover) {
+  :global(:root[data-theme='dark']) .content:hover {
+    scrollbar-color: var(--app-scroll-thumb-hover) transparent;
+  }
 }
 .drawerBody {
   display: flex;

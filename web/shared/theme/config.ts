@@ -2,6 +2,8 @@ import { theme, type ThemeConfig } from 'antd'
 import { palettes, type AppPalette } from './palette'
 
 function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): ThemeConfig {
+  const controlHeight = mobile ? 44 : 40
+  const field = { borderRadius: 10, borderRadiusLG: 10 }
   return {
     algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
     token: {
@@ -24,30 +26,32 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
       colorBorderSecondary: palette.divider,
       colorFillAlter: palette.tableHeader,
       colorSplit: palette.divider,
-      colorBgMask: dark ? 'rgb(1 7 18 / 57%)' : 'rgb(17 34 66 / 29%)',
+      colorBgMask: dark ? 'rgb(0 0 0 / 57%)' : 'rgb(17 34 66 / 29%)',
       controlItemBgActive: palette.selected,
       controlItemBgHover: palette.hover,
       controlOutline: palette.focus,
+      controlOutlineWidth: dark ? 3 : 2,
       fontFamily:
         "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
-      fontSize: mobile ? 14 : 13,
+      fontSize: 14,
       borderRadius: palette.radius,
       borderRadiusLG: dark ? 6 : 16,
       borderRadiusSM: dark ? 4 : 8,
-      controlHeight: mobile ? 44 : 28,
-      controlHeightLG: mobile ? 44 : 32,
-      controlHeightSM: mobile ? 36 : 24,
+      controlHeight,
+      controlHeightLG: controlHeight,
+      controlHeightSM: mobile ? 36 : 32,
       boxShadow: palette.shadow,
       boxShadowSecondary: palette.shadow
     },
     components: {
       Layout: { headerBg: palette.background, siderBg: palette.navigation },
       Button: {
-        controlHeight: mobile ? 40 : 28,
-        controlHeightLG: mobile ? 44 : 32,
-        controlHeightSM: mobile ? 36 : 24,
-        paddingInline: mobile ? 12 : 10,
-        paddingInlineSM: mobile ? 8 : 7,
+        ...field,
+        ...(dark ? { borderRadiusSM: 8, borderColorDisabled: palette.border } : {}),
+        controlHeight,
+        controlHeightLG: controlHeight,
+        controlHeightSM: mobile ? 36 : 32,
+        ...(mobile ? { paddingInline: 12, paddingInlineSM: 8 } : {}),
         colorPrimary: palette.button,
         colorPrimaryHover: palette.buttonHover,
         colorPrimaryActive: palette.buttonHover,
@@ -60,16 +64,21 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
         textHoverBg: palette.hover
       },
       Input: {
+        ...field,
         colorBgContainer: palette.surface,
         hoverBg: palette.surface,
         activeBg: palette.surface,
         hoverBorderColor: palette.accent,
         activeBorderColor: palette.accent,
-        activeShadow: `0 0 0 2px ${palette.focus}`,
-        paddingInline: mobile ? 11 : 8
+        paddingInline: 11
       },
-      InputNumber: { colorBgContainer: palette.surface, activeBorderColor: palette.accent },
+      InputNumber: {
+        ...field,
+        colorBgContainer: palette.surface,
+        activeBorderColor: palette.accent
+      },
       Select: {
+        ...field,
         selectorBg: palette.surface,
         optionActiveBg: palette.hover,
         optionSelectedBg: palette.selected,
@@ -78,6 +87,7 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
         hoverBorderColor: palette.accent
       },
       DatePicker: {
+        ...field,
         colorBgContainer: palette.surface,
         activeBorderColor: palette.accent,
         colorTextLightSolid: palette.onButton,
@@ -86,9 +96,9 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
       },
       Form: {
         labelColor: palette.text,
-        labelFontSize: mobile ? 13 : 12,
-        verticalLabelPadding: mobile ? '0 0 6px' : '0 0 4px',
-        itemMarginBottom: mobile ? 16 : 12
+        labelFontSize: 13,
+        verticalLabelPadding: mobile ? '0 0 6px' : '0 0 8px',
+        itemMarginBottom: mobile ? 16 : 20
       },
       Menu: {
         itemBg: 'transparent',
@@ -98,7 +108,7 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
         itemHoverBg: palette.hover,
         itemSelectedBg: palette.menuSelected,
         itemSelectedColor: palette.accent,
-        subMenuItemSelectedColor: dark ? palette.secondary : palette.accent,
+        subMenuItemSelectedColor: palette.accent,
         itemHeight: 28,
         itemBorderRadius: palette.radius,
         iconSize: 15,
@@ -111,25 +121,20 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
         headerBg: palette.tableHeader,
         headerColor: palette.tableHeading,
         headerSplitColor: palette.divider,
-        rowHoverBg: palette.hover,
+        rowHoverBg: palette.rowHover,
         borderColor: palette.divider,
-        cellPaddingBlockMD: 4,
-        cellPaddingInlineMD: 10,
-        cellPaddingBlockSM: 3,
-        cellPaddingInlineSM: 8,
-        cellFontSizeMD: 13,
-        cellFontSizeSM: 13
+        cellPaddingBlockMD: 6,
+        cellPaddingInlineMD: 12
       },
       Tabs: {
         itemColor: palette.secondary,
-        titleFontSize: 13,
-        horizontalItemGutter: 18,
-        horizontalItemPadding: mobile ? '10px 0' : '6px 0'
+        titleFontSize: 14,
+        horizontalItemGutter: 24,
+        horizontalItemPadding: mobile ? '10px 0' : '12px 0'
       },
       Tag: { defaultBg: palette.tableHeader, defaultColor: palette.secondary },
-      Pagination: { itemSizeSM: mobile ? 32 : 24, itemActiveBg: palette.selected },
-      Modal: { contentBg: palette.surface, headerBg: palette.surface, titleFontSize: 15 },
-      Drawer: { colorBgElevated: palette.surface, paddingLG: 16 },
+      Pagination: { itemSizeSM: 32, itemActiveBg: palette.selected },
+      Modal: { contentBg: palette.elevated, headerBg: palette.elevated },
       Tooltip: { colorBgSpotlight: palette.text, colorTextLightSolid: palette.background }
     }
   }

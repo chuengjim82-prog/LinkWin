@@ -27,7 +27,15 @@ test('首页只发一次初始统计请求，切换日期取消旧请求且不�
     if (path.endsWith('/logs/dashboard')) {
       const total = ++requests
       if (total === 2) await slow
-      data = { buckets: [{ kind: 'access', hourOffset: 0, total }], recent: [] }
+      data = {
+        buckets: [{ kind: 'access', hourOffset: 0, total }],
+        recent: Array.from({ length: 6 }, (_, id) => ({
+          id: id + 1,
+          createTime: '2026-12-26T20:30:00',
+          category: 'System.Exception',
+          appsCode: 'BASE'
+        }))
+      }
     }
     await route.fulfill({ json: { code: 0, data } })
   })
@@ -38,6 +46,25 @@ test('首页只发一次初始统计请求，切换日期取消旧请求且不�
   const dashboard = page.getByRole('region', { name: '首页' })
   await expect(dashboard.locator('article')).toHaveCount(6)
   const viewport = page.viewportSize()
+  if (viewport.width >= 768) {
+    const toolbar = dashboard.locator('header')
+    await expect(toolbar).toHaveCSS('padding', '12px')
+    await expect(toolbar).toHaveCSS('background-image', /linear-gradient/)
+    for (const selector of ['.ant-select', '.ant-picker', '.ant-btn'])
+      await expect(toolbar.locator(selector)).toHaveCSS('height', '40px')
+    for (const [width, height] of [
+      [1245, 1221],
+      [1440, 1080],
+      [1440, 900]
+    ]) {
+      await page.setViewportSize({ width, height })
+      await expect(dashboard.locator('article time')).toHaveCount(6)
+      await expect
+        .poll(() => page.locator('main').evaluate((el) => el.scrollHeight - el.clientHeight))
+        .toBe(0)
+      await expect(dashboard.locator('article time').last()).toBeInViewport({ ratio: 1 })
+    }
+  }
   const widths = viewport.width >= 768 ? [viewport.width, 1398, 793] : [viewport.width]
   for (const width of widths) {
     await page.setViewportSize({ ...viewport, width })

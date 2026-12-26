@@ -33,10 +33,10 @@
 }
 .cell {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   align-content: center;
   grid-template-columns: minmax(0, 1fr);
-  min-height: 32px;
+  min-height: 46px;
 }
 .cell > div,
 .cell .number,
@@ -50,13 +50,13 @@
 .card :global(.ant-tag) {
   margin-inline-end: 0;
   vertical-align: middle;
-  font-size: 12px;
-  line-height: 18px;
-  border-radius: 4px;
+  font-size: 13px;
+  line-height: 21px;
+  border-radius: 5px;
 }
 .sub {
-  font-size: 11px;
-  line-height: 15px;
+  font-size: 12px;
+  line-height: 18px;
 }
 .progress {
   display: inline-flex;

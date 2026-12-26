@@ -1,7 +1,7 @@
 .trigger.trigger {
-  width: 24px;
-  min-width: 24px;
-  height: 24px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
   margin-block: -3px;
   color: var(--app-text-secondary);
 }

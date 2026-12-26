@@ -175,7 +175,6 @@
 }
 
 .submitButton {
-  height: 54px;
   transition:
     box-shadow 180ms ease,
     transform 180ms ease;
