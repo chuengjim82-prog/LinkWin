@@ -51,7 +51,7 @@ export default function FeeItemsPage({
     const controller = new AbortController()
     setUnits(undefined)
     setFailed(false)
-    loadAll<Unit>('/bzss/api/base/fee-unit', {}, controller.signal)
+    loadAll<Unit>('/bzss/api/finis/fee-unit', {}, controller.signal)
       .then((units) => {
         if (controller.signal.aborted) return
         setUnits(units)

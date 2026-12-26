@@ -40,7 +40,7 @@ export default function ParametersPage() {
   usePageTitle(text('Parameter.Title'))
   const [query, search] = useListState<ParameterQuery>('parameters', () => ({
     ...initial,
-    size: readPageSize('/basc/parameters')
+    size: readPageSize('/basc/parameter')
   }))
   const [keyword, setKeyword] = useState(query.keyword ?? '')
   const catalog = useLookup(languageApi.catalog, ui('Message.AppsFailed'))
@@ -109,7 +109,7 @@ export default function ParametersPage() {
     <section className={styles.page} aria-label={text('Parameter.Title')}>
       {editor === undefined && catalog.failure}
       <DataList<ParameterRow>
-        resourceKey="/basc/parameters"
+        resourceKey="/basc/parameter"
         stickyHeader
         loading={loading}
         interactionBlocked={loading || saving}
@@ -172,7 +172,7 @@ export default function ParametersPage() {
           size: query.size,
           total: result?.total ?? 0,
           onChange: (page, size) => {
-            if (size !== query.size) writePageSize('/basc/parameters', size)
+            if (size !== query.size) writePageSize('/basc/parameter', size)
             search({ ...query, page, size })
           }
         }}

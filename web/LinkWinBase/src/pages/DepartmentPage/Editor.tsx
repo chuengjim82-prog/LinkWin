@@ -154,7 +154,7 @@ function EmployeeFields({ data, row }: { data: Directory; row: Employee | undefi
           />
         </Form.Item>
         {row && !row.authUserId && (
-          <Link to={'/auth/users?employee=' + row.id}>{text('Employee.CreateUser')}</Link>
+          <Link to={'/auth/user?employee=' + row.id}>{text('Employee.CreateUser')}</Link>
         )}
         {row?.authUserId && status === 3 && account === row.authUserId ? (
           <Form.Item name="disableAccount" valuePropName="checked" preserve={false}>

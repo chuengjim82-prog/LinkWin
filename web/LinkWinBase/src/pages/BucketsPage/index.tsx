@@ -38,7 +38,7 @@ export default function BucketsPage() {
   const [modal, holder] = Modal.useModal()
 
   usePageTitle(text('Bucket.Title'))
-  const { list, filters, refresh } = useFileList(loadPage, '/file/buckets')
+  const { list, filters, refresh } = useFileList(loadPage, '/file/bucket')
   const columns = useDesktopColumns()
   const mobile = useMediaQuery('(max-width: 767px)')
   const [keep, setKeep] = useState(false)

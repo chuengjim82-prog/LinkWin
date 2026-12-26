@@ -12,8 +12,8 @@ import {
   validServiceType
 } from './cgBj'
 
-export const infoApi = '/bzss/api/finscg/bj-infos'
-export const itemApi = '/bzss/api/finscg/bj-items'
+export const infoApi = '/bzss/api/finscg/bj-info'
+export const itemApi = '/bzss/api/finscg/bj-item'
 
 export function hasQuoteItems(id: number, signal: AbortSignal) {
   return hasPurchaseItems(itemApi, 'cgBjInfoId', id, signal)

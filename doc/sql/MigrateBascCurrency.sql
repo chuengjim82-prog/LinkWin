@@ -11,7 +11,7 @@ BEGIN TRY
         @LockOwner='Transaction',@LockTimeout=10000;
     IF @lock<0 THROW 51231,'Language configuration busy',1;
     DECLARE @uid int,@nick nvarchar(50),@now datetime=SYSUTCDATETIME(),
-        @old varchar(64)='/api/base/currency',@new varchar(64)='/api/basc/currencies',
+        @old varchar(64)='/api/base/currency',@new varchar(64)='/api/basc/currency',
         @en int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='en' AND IsDeleted=0),
         @ar int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='ar' AND IsDeleted=0);
     SELECT TOP (1) @uid=Id,@nick=NickName FROM dbo.tb_Auth_User WHERE IsAdmin=1 AND IsDeleted=0 AND IsActived=1 ORDER BY Id;
@@ -23,8 +23,8 @@ BEGIN TRY
     JOIN dbo.tb_Auth_AppsMenu m WITH (UPDLOCK,HOLDLOCK) ON m.AppsId=a.Id
     JOIN dbo.tb_Auth_CrudInfo f ON f.Id=m.CrudInfoId AND f.AppsId=a.Id AND f.CrudCode='currency.view' AND f.IsDeleted=0
     WHERE a.IsDeleted=0 AND m.IsDeleted=0 AND m.AllowAny=0 AND
-        ((a.AppsCode='BASE' AND m.MenuCode='bass.currencies' AND m.RoutePath IN ('/base/currency','/basc/currencies'))
-        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.currencies' AND m.RoutePath='/currencies'));
+        ((a.AppsCode='BASE' AND m.MenuCode='bass.currencies' AND m.RoutePath IN ('/base/currency','/basc/currency'))
+        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.currencies' AND m.RoutePath='/currency'));
     IF (SELECT COUNT(*) FROM @apps)<>2 THROW 51233,'Check currency menu bindings',1;
 
     DECLARE @routes TABLE(App varchar(10),Verb varchar(10),Suffix varchar(10),ItemId int UNIQUE,
@@ -55,7 +55,7 @@ BEGIN TRY
         THROW 51235,'Check currency name links',1;
     UPDATE dbo.tb_Basc_LangArea SET AreaCode='Basc.Currency',UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
         WHERE Id=@area AND AreaCode='Base.Currency';
-    UPDATE m SET RoutePath='/basc/currencies',UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
+    UPDATE m SET RoutePath='/basc/currency',UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
     FROM dbo.tb_Auth_AppsMenu m JOIN @apps a ON m.Id=a.MenuId WHERE a.App='BASE' AND m.RoutePath='/base/currency';
     UPDATE i SET ApiPath=@new+r.Suffix,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
     FROM dbo.tb_Auth_CrudItem i JOIN @routes r ON r.ItemId=i.Id WHERE i.ApiPath=@old+r.Suffix;

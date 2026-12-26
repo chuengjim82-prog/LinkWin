@@ -9,5 +9,5 @@ EXEC dbo.usp_LinkWinSeedMenu 'BZSS',NULL,'bzss.orders',
     'FileTextOutlined',NULL,NULL,1;
 EXEC dbo.usp_LinkWinSeedMenu 'BZSS','bzss.orders','bzss.sea-orders',
     N'海运订单',N'Sea Freight Orders',N'طلبات الشحن البحري',
-    'ContainerOutlined','/sea-orders',NULL,1;
+    'ContainerOutlined','/sea-order',NULL,1;
 COMMIT;

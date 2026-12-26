@@ -46,7 +46,7 @@ let bucketName: Promise<string> | undefined
 
 export function ensureBucketName() {
   bucketName ??= api<{ items?: { bucketName?: string }[] }>(
-    '/file/api/file/buckets?page=1&size=20'
+    '/file/api/file/bucket?page=1&size=20'
   ).then((page) => {
     const name = page.items?.find((item) => item.bucketName?.trim())?.bucketName?.trim()
     if (!name) throw new FileRequestError('NoBucket', 400)
@@ -69,21 +69,21 @@ export async function consigneeFileTarget(consigneeId: number): Promise<FormFile
 }
 
 export function deleteFormFile(id: number, deleterNic: string) {
-  return api<unknown>(`/file/api/file/files/${id}/delete`, {
+  return api<unknown>(`/file/api/file/file/${id}/delete`, {
     method: 'POST',
     body: JSON.stringify({ deleterNic })
   })
 }
 
 export function formFileUrl(id: number) {
-  return api<string>(`/file/api/file/files/${id}/url`)
+  return api<string>(`/file/api/file/file/${id}/url`)
 }
 
 export async function fetchFormFileContent(id: number) {
   const headers = new Headers()
   const token = await sso.token()
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  const response = await fetch(resolveUrl(`/file/api/file/files/${id}/content`), { headers })
+  const response = await fetch(resolveUrl(`/file/api/file/file/${id}/content`), { headers })
   if (response.status === 401) {
     clearSession()
     throw new FileRequestError('Expired', 401)
@@ -116,7 +116,7 @@ export async function uploadFormFile(
   form.append('OwnerKey', target.ownerKey)
   form.append('OwnerId', String(target.ownerId))
   form.append('file', file)
-  return send<UploadedFormFile>('/file/api/file/files/upload', form, (loaded, total) => {
+  return send<UploadedFormFile>('/file/api/file/file/upload', form, (loaded, total) => {
     onProgress(total > 0 ? Math.round((loaded / total) * 100) : 0)
   })
 }
@@ -129,7 +129,7 @@ async function uploadInChunks(
 ) {
   const chunkSize = Math.min(Math.max(chunkSizeKb, 64), 8192) * 1024
   const initiated = await api<{ sessionKey: string; totalChunks: number }>(
-    '/file/api/file/uploads/initiate',
+    '/file/api/file/upload/initiate',
     {
       method: 'POST',
       body: JSON.stringify({
@@ -154,13 +154,13 @@ async function uploadInChunks(
     form.append('partNumber', String(part))
     form.append('chunk', blob, file.name)
     const before = sent
-    await send<unknown>('/file/api/file/uploads/chunk', form, (loaded) => {
+    await send<unknown>('/file/api/file/upload/chunk', form, (loaded) => {
       const current = before + loaded
       onProgress(file.size > 0 ? Math.min(99, Math.round((current / file.size) * 100)) : 0)
     })
     sent += blob.size
   }
-  const completed = await api<UploadedFormFile>('/file/api/file/uploads/complete', {
+  const completed = await api<UploadedFormFile>('/file/api/file/upload/complete', {
     method: 'POST',
     body: JSON.stringify({ sessionKey: initiated.sessionKey })
   })

@@ -10,7 +10,7 @@ import {
 for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
   test('用户与授权国际化 ' + langCode, async ({ page, context }) => {
     const workspace = await installWorkspace(context)
-    Object.assign(workspace.data.get('/auth/users')[0], {
+    Object.assign(workspace.data.get('/auth/user')[0], {
       language: 99,
       languageName: '已停用（跟随系统）'
     })
@@ -41,7 +41,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
       })
     )
     const ok = (data) => ({ json: { code: 0, data } })
-    await page.route('**/auth/users/app-options*', (route) =>
+    await page.route('**/auth/user/app-options*', (route) =>
       route.fulfill(ok([{ id: 7, appsName: 'Demo', granted: false }]))
     )
     await page.route('**/auth/access/apps', (route) =>
@@ -69,7 +69,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
       writes.push(route.request().postDataJSON())
       return route.fulfill(ok(null))
     })
-    await page.goto('/?session=ua#/auth/users')
+    await page.goto('/?session=ua#/auth/user')
     const users = page.getByRole('region', {
       name: ['用户管理', 'Manage users', 'إدارة المستخدمين'][index],
       exact: true

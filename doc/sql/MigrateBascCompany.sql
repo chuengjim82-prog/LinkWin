@@ -11,7 +11,7 @@ BEGIN TRY
         @LockOwner='Transaction', @LockTimeout=10000;
     IF @lock<0 THROW 51211, 'Language configuration busy', 1;
     DECLARE @uid int, @nick nvarchar(50), @now datetime=SYSUTCDATETIME(),
-        @old varchar(64)='/api/base/company', @new varchar(64)='/api/basc/companies',
+        @old varchar(64)='/api/base/company', @new varchar(64)='/api/basc/company',
         @en int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='en' AND IsDeleted=0),
         @ar int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='ar' AND IsDeleted=0),
         @area int=(SELECT Id FROM dbo.tb_Basc_LangArea WHERE AppsId=0 AND AreaType=1 AND AreaCode='Page.Company' AND IsDeleted=0);
@@ -24,8 +24,8 @@ BEGIN TRY
     FROM dbo.tb_Auth_AppsInfo a JOIN dbo.tb_Auth_AppsMenu m WITH (UPDLOCK,HOLDLOCK) ON m.AppsId=a.Id
     JOIN dbo.tb_Auth_CrudInfo f ON f.Id=m.CrudInfoId AND f.AppsId=a.Id AND f.CrudCode='company.view' AND f.IsDeleted=0
     WHERE a.IsDeleted=0 AND m.IsDeleted=0 AND m.AllowAny=0 AND
-        ((a.AppsCode='BASE' AND m.MenuCode='bass.companies' AND m.RoutePath IN ('/base/company','/basc/companies'))
-        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.companies' AND m.RoutePath='/companies'));
+        ((a.AppsCode='BASE' AND m.MenuCode='bass.companies' AND m.RoutePath IN ('/base/company','/basc/company'))
+        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.companies' AND m.RoutePath='/company'));
     IF (SELECT COUNT(*) FROM @apps)<>2 THROW 51213,'Check company menu bindings',1;
 
     DECLARE @names TABLE (Code varchar(40) PRIMARY KEY, Zh nvarchar(80), En nvarchar(100), Ar nvarchar(100));
@@ -60,7 +60,7 @@ BEGIN TRY
             AND NOT EXISTS(SELECT 1 FROM @routes r WHERE r.ItemId=i.Id))
         THROW 51215,'Check existing company API mappings',1;
 
-    UPDATE m SET RoutePath='/basc/companies',UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
+    UPDATE m SET RoutePath='/basc/company',UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
     FROM dbo.tb_Auth_AppsMenu m JOIN @apps a ON m.Id=a.MenuId WHERE a.App='BASE' AND m.RoutePath='/base/company';
     UPDATE i SET ApiPath=@new+r.Suffix,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
     FROM dbo.tb_Auth_CrudItem i JOIN @routes r ON r.ItemId=i.Id WHERE i.ApiPath=@old+r.Suffix;

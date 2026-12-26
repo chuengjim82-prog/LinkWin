@@ -63,7 +63,7 @@ test('抽屉已请求后退时跨到手机宽度，保存完成后仍回到详�
 test('新增明细返回错误归属时核对本单明细，不给错误行操作入口', async ({ page }) => {
   const calls = await mockQuotes(page)
   let batches = 0
-  await page.route('**/finscg/bj-items/batch', (r) => {
+  await page.route('**/finscg/bj-item/batch', (r) => {
     batches++
     const [created] = r.request().postDataJSON()
     calls.lines.unshift({ ...created, id: 77 })
@@ -90,7 +90,7 @@ test('回读失败时不能用旧数据继续执行待删除操作，查询后�
   const row = rowAt(page)
   const wait = Promise.withResolvers()
   await page.route(
-    '**/finscg/bj-infos/search',
+    '**/finscg/bj-info/search',
     async (r) => {
       await wait.promise
       return r.fulfill({ json: { code: 400, message: '本次同步失败' } })
@@ -149,14 +149,14 @@ test('批量新增已提交但回读失败，重新加载只读本单且不重�
   let batches = 0
   await page.goto(details)
   await page.getByRole('button', { name: '新增报价明细' }).click()
-  await page.route('**/finscg/bj-items/batch', (r) => {
+  await page.route('**/finscg/bj-item/batch', (r) => {
     batches++
     const [created] = r.request().postDataJSON()
     calls.lines.unshift({ ...created, id: 63 })
     return r.fulfill({ json: { code: 0, data: [] } })
   })
   await page.route(
-    '**/finscg/bj-items?*',
+    '**/finscg/bj-item?*',
     (r) => r.fulfill({ json: { code: 500, message: '明细暂时不可用' } }),
     { times: 1 }
   )
@@ -176,7 +176,7 @@ test('明细抽屉的费用资料延迟失败时保留输入并原地重试', as
   await mockQuotes(page)
   const waiting = Promise.withResolvers()
   await page.route(
-    '**/base/fee-item?*',
+    '**/finis/fee-item?*',
     async (r) => {
       await waiting.promise
       return r.fulfill({ json: { code: 400, message: '模拟服务不可用' } })
@@ -250,7 +250,7 @@ test('报价主表未保存的修改阻止退出且可重试', async ({ page }) 
 })
 test('报价行内保存遇到会话过期会跳转登录页', async ({ page }) => {
   await mockQuotes(page)
-  await page.route('**/finscg/bj-infos/1', (r) =>
+  await page.route('**/finscg/bj-info/1', (r) =>
     r.fulfill({ status: 401, json: { code: 401, message: '过期' } })
   )
   await page.goto(quotePath)
@@ -304,13 +304,13 @@ test('悬停删除后打开确认框，提示不会挡住确认按钮', async ({
   await expect(page.getByRole('tooltip', { name: '删除', exact: true })).toHaveCount(0)
   await shot(page, 'confirm-' + info.project.name)
   await confirm.click()
-  await expect.poll(() => calls.deletes).toEqual(['/bzss/api/finscg/bj-infos/2'])
+  await expect.poll(() => calls.deletes).toEqual(['/bzss/api/finscg/bj-info/2'])
 })
 
 test('连接中断保留单价并给出重试提示，原样重试一次', async ({ page }, info) => {
   const calls = await mockQuotes(page)
   const attempts = []
-  await page.route('**/finscg/bj-items/51', (route) => {
+  await page.route('**/finscg/bj-item/51', (route) => {
     attempts.push(route.request().postDataJSON())
     return attempts.length === 1 ? route.abort('connectionfailed') : route.fallback()
   })

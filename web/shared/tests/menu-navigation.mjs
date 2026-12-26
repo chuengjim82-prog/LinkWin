@@ -511,7 +511,7 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     })
     await openWorkspace(page)
     const remark = '超出列宽的测试备注'.repeat(12)
-    await page.route('**/api/basc/currencies**', (route) =>
+    await page.route('**/api/basc/currency**', (route) =>
       route.fulfill({
         json: {
           code: 0,
@@ -554,7 +554,7 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
   test('桌面列宽拖动、列顺序、返回列表和恢复默认', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', '桌面列表')
     await openWorkspace(page)
-    await page.route('**/api/basc/currencies**', (route) =>
+    await page.route('**/api/basc/currency**', (route) =>
       route.fulfill({
         json: {
           code: 0,
@@ -645,7 +645,7 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await expect(dialog(page)).toHaveCount(0)
     const requests = []
     page.on('request', (r) => {
-      if (/[/]api[/]basc[/]currencies/.test(r.url())) requests.push(r.method())
+      if (/[/]api[/]basc[/]currency/.test(r.url())) requests.push(r.method())
     })
     const settings = main.getByRole('button', { name: '列设置', exact: true })
     const remark = main.getByRole('columnheader', { name: '备注' })

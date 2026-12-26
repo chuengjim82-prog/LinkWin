@@ -73,7 +73,7 @@ export function useQuoteEditor({
   const location = useLocation()
   const idText = location.pathname.split('/')[2]
   const id = idText && idText !== 'new' ? Number(idText) : null
-  const parentPath = '/cg-bj-quotes/' + id
+  const parentPath = '/cg-bj-quote/' + id
   const [optionsState, setOptionsState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const optionsFailed = optionsState === 'failed'
   const [parentFailed, setParentFailed] = useState(false)
@@ -114,11 +114,11 @@ export function useQuoteEditor({
     let cancelled = false
     void Promise.all([
       loadAll<Kind>('/bzss/api/base/serv1-kind'),
-      loadAll<Currency>('/base/api/basc/currencies'),
-      loadAll<Template>('/bzss/api/finscg/bj-tpl-infos'),
+      loadAll<Currency>('/base/api/basc/currency'),
+      loadAll<Template>('/bzss/api/finscg/bj-tpl-info'),
       loadAll<Serv2Type>('/bzss/api/base/serv2-type'),
       loadAll<Serv3Name>('/bzss/api/base/serv3-name'),
-      loadAll<FeeItem>('/bzss/api/base/fee-item')
+      loadAll<FeeItem>('/bzss/api/finis/fee-item')
     ])
       .then(([kindRows, currencyRows, templateRows, typeRows, productRows, feeRows]) => {
         if (cancelled) return
@@ -225,7 +225,7 @@ export function useQuoteEditor({
           const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
           onSaved({ ...listRow, id: created })
           message.success(ui('Message.Added'))
-          return () => void navigate(`/cg-bj-quotes/${created}`, { replace: true })
+          return () => void navigate(`/cg-bj-quote/${created}`, { replace: true })
         }
       },
       (error) => fail(error, ui('Message.SaveFailed'))

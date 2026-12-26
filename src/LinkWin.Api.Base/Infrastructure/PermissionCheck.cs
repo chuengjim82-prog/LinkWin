@@ -13,7 +13,7 @@ internal static class PermissionCheck
             new(method.Trim().ToUpperInvariant(), FunctionRoute.Normalize(path));
         public override string ToString() => $"{Method} {Path}";
         public bool Deferred => Path.StartsWith("/api/finscg/bj-") || Path.StartsWith("/api/finsxs/bj-")
-            || Path == "/api/sea-orders" || Path.StartsWith("/api/sea-orders/");
+            || Path == "/api/sea-order" || Path.StartsWith("/api/sea-order/");
     }
 
     internal record Finding(string App, string Kind, string Target);
@@ -45,10 +45,10 @@ internal static class PermissionCheck
             yield break;
         }
         var known = new HashSet<Route>(local.Where(r => app == "BASE" || r.Path.StartsWith("/api/base/")
-            || r.Path == "/api/basc/companies" || r.Path.StartsWith("/api/basc/companies/")
-            || r.Path == "/api/basc/countries" || r.Path.StartsWith("/api/basc/countries/")
-            || r.Path == "/api/basc/cities" || r.Path.StartsWith("/api/basc/cities/")
-            || r.Path == "/api/basc/currencies" || r.Path.StartsWith("/api/basc/currencies/")));
+            || r.Path == "/api/basc/company" || r.Path.StartsWith("/api/basc/company/")
+            || r.Path == "/api/basc/country" || r.Path.StartsWith("/api/basc/country/")
+            || r.Path == "/api/basc/city" || r.Path.StartsWith("/api/basc/city/")
+            || r.Path == "/api/basc/currency" || r.Path.StartsWith("/api/basc/currency/")));
         if (app == "BASE")
         {
             if (files == null) yield return new(app, "unavailable", "File");
@@ -61,7 +61,7 @@ internal static class PermissionCheck
         }
         foreach (var route in known)
             // 登录用户自助头像与按登录应用解析的选项读取无需分配管理权限。
-            if (!(app == "BASE" && route is { Method: "GET", Path: "/api/basc/options/{id}" }) &&
+            if (!(app == "BASE" && route is { Method: "GET", Path: "/api/basc/option/{id}" }) &&
                 route is not ({ Method: "PUT", Path: "/api/auth/avatar" } or
                     { Method: "POST", Path: "/api/file/avatar" } or { Method: "GET", Path: "/api/file/avatar/{id}" }) &&
                 !route.Deferred && !map.Contains(route) &&

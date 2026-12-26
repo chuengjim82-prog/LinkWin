@@ -360,15 +360,15 @@ function QuoteList<Row extends ListRecord>({
   const kindId = Form.useWatch('servKindId', form)
   const kinds = useQuoteOptions<Kind>('/bzss/api/base/serv1-kind', text('Kind'))
   const currencies = useQuoteOptions<Currency>(
-    template ? undefined : '/base/api/basc/currencies',
+    template ? undefined : '/base/api/basc/currency',
     text('Currency')
   )
   const templates = useQuoteOptions<TemplateOption>(
     template
       ? undefined
       : purchase
-        ? '/bzss/api/finscg/bj-tpl-infos'
-        : '/bzss/api/finsxs/bj-tpl-infos',
+        ? '/bzss/api/finscg/bj-tpl-info'
+        : '/bzss/api/finsxs/bj-tpl-info',
     text('Template')
   )
   const partners = usePartners(

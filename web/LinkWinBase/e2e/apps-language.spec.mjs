@@ -35,10 +35,10 @@ for (const ar of [false, true]) {
         }
       })
     )
-    await page.goto('/?session=localized#/auth/apps-infos')
+    await page.goto('/?session=localized#/auth/apps-info')
     const edit = ar ? 'تعديل' : 'Edit'
     for (const menu of [false, true]) {
-      if (menu) await page.goto('/?session=localized#/auth/apps-menus')
+      if (menu) await page.goto('/?session=localized#/auth/apps-menu')
       const name = menu
         ? ar
           ? 'إدارة القوائم'

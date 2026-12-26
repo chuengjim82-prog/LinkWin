@@ -4,7 +4,7 @@
 
 菜单入口为「订单管理 → 海运订单」。重复执行菜单脚本会复用已有目录，并将旧版一级海运菜单移入该目录。
 
-- 发布 LinkWin.Api.Bzss 和 web/LinkWinBzss。页面路径为 /sea-orders，网关接口为 /bzss/api/sea-orders。侧栏及首页读取动态菜单，在 LinkWinBase 先安装 [MenuSeed.sql](../sql/MenuSeed.sql)，再执行 [SeaOrdersMenu.sql](../sql/SeaOrdersMenu.sql)。现有 LinkWinBzss 订单表与视图直接使用，不执行 OrderSchema.sql。
+- 发布 LinkWin.Api.Bzss 和 web/LinkWinBzss。页面路径为 /sea-order，网关接口为 /bzss/api/sea-order。侧栏及首页读取动态菜单，在 LinkWinBase 先安装 [MenuSeed.sql](../sql/MenuSeed.sql)，再执行 [SeaOrdersMenu.sql](../sql/SeaOrdersMenu.sql)。现有 LinkWinBzss 订单表与视图直接使用，不执行 OrderSchema.sql。
 - BZSS 有效会话可查询和处理海运委托。订单审核及待审核订单退回默认仅管理员可操作。可在 Bzss 配置 SeaOrders:Approvers 数组，追加审核用户 ID。资料审核是独立的作业操作。
 - Bzss 连接需能只读查询同实例 LinkWinBase.dbo.tb_Auth_User 和 LinkWinFile.dbo.vw_File_FormFile。文件通过现有文件服务上传，存储桶必须可用。订单附件、报关单及货柜凭证的 AppName 为 `BZSS`，AreaName 为 `Order`，OwnerKey 为 `OdrHy`，OwnerId 为订单 ID。
 - 文件服务统一使用 `{AppName}/{AreaName}/{OwnerKey}/{OwnerId}/{FileNameN}`，海运订单附件存放在 `BZSS/Order/OdrHy/{OwnerId}/{FileNameN}`。读写和删除只使用新路径。更改文件夹配置不会自动移动历史文件。
@@ -22,7 +22,7 @@
 
 在目标 Bzss 数据库运行 [SeaOrderIndexReview.sql](../sql/SeaOrderIndexReview.sql) 查看 10 张表的估算行数、索引键顺序、包含列、筛选条件和统计更新时间。脚本只读，无需作为发布迁移执行。
 
-编辑页的「订单附件」显示本单未删除且 NeAudit=1 的附件。上传使用文件服务的 `BZSS / Order / OdrHy` 和订单 ID，随后调用 POST /bzss/api/sea-orders/attachment，在原附件行绑定文件。重新上传替换文件关联并重置审核与提取结果。删除时先核对最新订单版本及文件关联，调用文件服务删除接口。成功后向订单附件接口传 formFileId=null，将原行 FormFileId 和 IsUpload 置为 0，清空文件名及上传时间，保留附件行。已引用附件和货柜凭证不在此页修改。附件操作独立保存并返回新的订单版本，其他页签未保存的输入保留。变更产品服务后需先保存订单刷新清单。
+编辑页的「订单附件」显示本单未删除且 NeAudit=1 的附件。上传使用文件服务的 `BZSS / Order / OdrHy` 和订单 ID，随后调用 POST /bzss/api/sea-order/attachment，在原附件行绑定文件。重新上传替换文件关联并重置审核与提取结果。删除时先核对最新订单版本及文件关联，调用文件服务删除接口。成功后向订单附件接口传 formFileId=null，将原行 FormFileId 和 IsUpload 置为 0，清空文件名及上传时间，保留附件行。已引用附件和货柜凭证不在此页修改。附件操作独立保存并返回新的订单版本，其他页签未保存的输入保留。变更产品服务后需先保存订单刷新清单。
 
 详情页「资料」支持逐项审核。待审核（Statusi=20）或资料待审核（Statusi=30 且 Status1=10）时，管理员及配置的审核人员可以审核已上传、需要审核且未审核的整票附件。auditFile 命令使用 ItemId 指定附件行并核对 FormFileId，审核结果为 1（通过）或 2（退回，须填写原因）。记录审核人、时间、说明和操作轨迹，不改变整单状态。整票资料审核只处理尚未审核的记录。
 
@@ -39,13 +39,13 @@
 
 ## 整单编辑
 
-新增抽屉 `/sea-orders/new` 只填写委托信息。保存成功后按接口返回的订单 ID 直接进入 `/sea-orders?edit=订单ID`，默认打开订单信息页签。保存失败时保留输入，可直接重试。编辑页包含订单信息、提单信息、商业发票、货柜明细、商品明细五个页签。待确认和已退回订单可编辑全部资料，执行中尚未提交资料（原始 Status1=0）时仅允许补录后四项。清关中补柜及后续业务操作仍在详情处理。
+新增抽屉 `/sea-order/new` 只填写委托信息。保存成功后按接口返回的订单 ID 直接进入 `/sea-order?edit=订单ID`，默认打开订单信息页签。保存失败时保留输入，可直接重试。编辑页包含订单信息、提单信息、商业发票、货柜明细、商品明细五个页签。待确认和已退回订单可编辑全部资料，执行中尚未提交资料（原始 Status1=0）时仅允许补录后四项。清关中补柜及后续业务操作仍在详情处理。
 
 点击「保存修改」成功后停留在当前编辑页和页签，局部同步订单版本及新增明细的正式 ID。若同步失败，点击「重新读取」获取最新数据即可，无需再次保存。
 
 待确认订单可先只填委托信息。录入提单时须填写提单号并选择收货主体。录入发票时须填写发票号，发票和商品须填写三位币种。分柜商品可沿用同一发票行号，分别填写各柜数量和金额。提交前检查提示未分柜、货量及金额差异，不自动确认。
 
-前后端需要同步更新。`POST /bzss/api/sea-orders/save` 保存变更并写入轨迹。待确认订单在编辑页点击「提交审核」调用 `POST /bzss/api/sea-orders/submit-review`，在同一事务内保存整单修改、将管理状态从 10 更新到 20 并记录轨迹（事件码沿用 `confirm`）。失败时回滚全部变更。新行用临时负数关联，现有行按本单 ID 校验，仅显式移除的行做逻辑删除。订单版本和请求标识用于并发与重试控制。
+前后端需要同步更新。`POST /bzss/api/sea-order/save` 保存变更并写入轨迹。待确认订单在编辑页点击「提交审核」调用 `POST /bzss/api/sea-order/submit-review`，在同一事务内保存整单修改、将管理状态从 10 更新到 20 并记录轨迹（事件码沿用 `confirm`）。失败时回滚全部变更。新行用临时负数关联，现有行按本单 ID 校验，仅显式移除的行做逻辑删除。订单版本和请求标识用于并发与重试控制。
 
 ## 操作
 

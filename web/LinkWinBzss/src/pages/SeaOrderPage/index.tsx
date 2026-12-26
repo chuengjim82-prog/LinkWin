@@ -67,7 +67,7 @@ export default function SeaOrderPage({ creating }: { creating: boolean }) {
   const detailRequest = useRef<AbortController | null>(null)
   useEffect(() => () => detailRequest.current?.abort(), [])
 
-  const back = () => void navigate('/sea-orders', { replace: true })
+  const back = () => void navigate('/sea-order', { replace: true })
   const [loadError, setLoadError] = useState('')
   const [attempt, setAttempt] = useState(0)
   function openReview(id: number, data?: Detail) {
@@ -76,7 +76,7 @@ export default function SeaOrderPage({ creating }: { creating: boolean }) {
     setDrawer(undefined)
     setFocus(undefined)
     setPageData(data)
-    void navigate('/sea-orders?review=' + id, { replace: editing })
+    void navigate('/sea-order?review=' + id, { replace: editing })
   }
 
   async function detail(id: number, cid?: number) {
@@ -146,7 +146,7 @@ export default function SeaOrderPage({ creating }: { creating: boolean }) {
   function openEditor(id: number, tab: Tab = 'create', line?: number) {
     setLoadError('')
     detailRequest.current?.abort()
-    void navigate('/sea-orders?edit=' + id, {
+    void navigate('/sea-order?edit=' + id, {
       replace: creating,
       state: { tab, line, fromDetail: !creating && !!d }
     })
@@ -288,7 +288,7 @@ export default function SeaOrderPage({ creating }: { creating: boolean }) {
               detailRequest.current?.abort()
               setDrawer(undefined)
               setFocus(undefined)
-              void navigate('/sea-orders/new')
+              void navigate('/sea-order/new')
             }}
           />
         )}

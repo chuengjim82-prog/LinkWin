@@ -383,8 +383,8 @@ test('非法存储内容不回填且明确提示，手动登录可修复记忆�
 })
 
 test('会话过期保留账号密码，手动重登恢复业务页面的查询参数和锚点', async ({ page }) => {
-  const target = '/auth/users?keyword=a%20b&page=3#row-7'
-  await page.route('**/api/auth/users?*', (route) =>
+  const target = '/auth/user?keyword=a%20b&page=3#row-7'
+  await page.route('**/api/auth/user?*', (route) =>
     route.fulfill({ json: { code: 0, message: 'ok', data: { total: 0, items: [] } } })
   )
   await seedRemembered(page)
@@ -603,9 +603,9 @@ test('其他标签页先完成登录，旧登录响应不能覆盖新账号的�
 })
 
 test('未登录直接访问旧版 CRUD 页面，登录后恢复查询参数和锚点', async ({ page }) => {
-  const target = '/auth/apps-infos?keyword=a%20b&page=2#row-3'
+  const target = '/auth/apps-info?keyword=a%20b&page=2#row-3'
   await mockSuccessfulLogin(page)
-  await page.route('**/api/auth/apps-infos?*', (route) =>
+  await page.route('**/api/auth/apps-info?*', (route) =>
     route.fulfill({ json: { code: 0, data: { total: 0, items: [] } } })
   )
   await page.goto(`/#${target}`)
@@ -618,7 +618,7 @@ test('未登录直接访问旧版 CRUD 页面，登录后恢复查询参数和�
 
 test('未注册的业务子路径不能借用独立页面的回跳地址', async ({ page }) => {
   await mockSuccessfulLogin(page)
-  await page.goto('/#/auth/users/missing?next=/auth/users')
+  await page.goto('/#/auth/user/missing?next=/auth/user')
   await expect(page).toHaveURL(/#\/login$/)
   await fillLogin(page)
   await page.getByRole('button', { name: '登录', exact: true }).click()

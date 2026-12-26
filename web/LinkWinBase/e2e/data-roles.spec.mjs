@@ -3,9 +3,9 @@ import { installWorkspace, loginWorkspace, noPageOverflow, success } from './hel
 
 test('数据角色按应用筛选，名称打开范围，钥匙打开成员', async ({ context, page }, info) => {
   const { data } = await installWorkspace(context)
-  const apps = data.get('/auth/apps-infos')
+  const apps = data.get('/auth/apps-info')
   apps.push({ ...apps[0], id: 2, appsCode: 'B', appsName: '业务系统', names: { zh: '业务系统' } })
-  const roles = data.get('/auth/data-roles')
+  const roles = data.get('/auth/data-role')
   Object.assign(roles[0], {
     names: { zh: '演示数据角色' },
     isActived: true,
@@ -20,7 +20,7 @@ test('数据角色按应用筛选，名称打开范围，钥匙打开成员', as
     roleName: '客户资料 · 本人',
     names: { zh: '客户资料 · 本人' }
   })
-  await page.route('**/auth/data-roles/2/grants*', (route) =>
+  await page.route('**/auth/data-role/2/grants*', (route) =>
     route.fulfill({
       json: success({
         members: [],
@@ -35,7 +35,7 @@ test('数据角色按应用筛选，名称打开范围，钥匙打开成员', as
     })
   )
   await loginWorkspace(page)
-  await page.goto('/#/auth/data-roles')
+  await page.goto('/#/auth/data-role')
   const tab = (name) => page.getByRole('tab', { name })
   const button = (name) => page.getByRole('button', { name, exact: true })
   await expect(button('演示数据角色')).toBeVisible()

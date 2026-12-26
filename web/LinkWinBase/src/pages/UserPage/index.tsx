@@ -33,7 +33,7 @@ export default function UserPage() {
   usePageTitle(text('User.Manage'))
   const [params] = useSearchParams()
   const employee = Number(params.get('employee'))
-  const [size, setSize] = usePageSize('/auth/users')
+  const [size, setSize] = usePageSize('/auth/user')
   const [entry, setEntry] = useState<{ id: number; form?: UserForm }>()
   useEffect(() => {
     if (!employee) return

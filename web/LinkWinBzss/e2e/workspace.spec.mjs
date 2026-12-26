@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 async function mockPayTypes(page) {
-  await page.route('**/base/api/basc/options/PayFeeType**', (route) =>
+  await page.route('**/base/api/basc/option/PayFeeType**', (route) =>
     route.fulfill({
       json: {
         code: 0,
@@ -18,7 +18,7 @@ async function mockPayTypes(page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/base/api/basc/options/SuppType**', (route) =>
+  await page.route('**/base/api/basc/option/SuppType**', (route) =>
     route.fulfill({
       json: {
         code: 0,
@@ -205,7 +205,7 @@ test('提单收件人新增抽屉取消后清空，保存后刷新列表', async
   if (testInfo.project.name === 'notebook') await page.setViewportSize({ width: 982, height: 1221 })
   const items = []
   const country = { id: 8, names: { zh: '沙特', en: 'Saudi' }, code2: 'SA', code3: 'KSA' }
-  await page.route('**/api/basc/countries**', (route) =>
+  await page.route('**/api/basc/country**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: [country], total: 1 } } })
   )
   await page.route('**/api/base/consignee**', (route) => {
@@ -277,7 +277,7 @@ test('提单收件人手机卡片合并同名字段并保留文件操作', async
       { id: 2, attnType: 'VATCertificate', formFileId: 3 }
     ]
   }
-  await page.route('**/api/basc/countries**', (route) =>
+  await page.route('**/api/basc/country**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   )
   await page.route('**/api/base/consignee**', (route) =>
@@ -317,7 +317,7 @@ test('提单收件人手机卡片合并同名字段并保留文件操作', async
 })
 
 test('提单收件人查询框填满按钮左侧空间并保持单行', async ({ page }) => {
-  await page.route('**/api/{base/consignee,basc/countries}**', (route) =>
+  await page.route('**/api/{base/consignee,basc/country}**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   )
   await page.goto('/consignees')
@@ -344,7 +344,7 @@ test('查询失败可重试，删除末页唯一行后回退', async ({ page }) 
   const refresh = new Promise((resolve) => {
     release = resolve
   })
-  await page.route('**/base/api/basc/currencies**', async (route) => {
+  await page.route('**/base/api/basc/currency**', async (route) => {
     if (failed) {
       failed = false
       return route.fulfill({ json: { code: 500, message: '模拟查询失败' } })
@@ -358,7 +358,7 @@ test('查询失败可重试，删除末页唯一行后回退', async ({ page }) 
     const items = second ? (deleted ? [] : [{ id: 21, code: 'LAST' }]) : [{ id: 1, code: 'FIRST' }]
     return route.fulfill({ json: { code: 0, data: { items, total: deleted ? 20 : 21 } } })
   })
-  await page.goto('/currencies')
+  await page.goto('/currency')
   await page.getByRole('button', { name: '重新加载' }).click()
   await expect(page.getByText('FIRST')).toBeVisible()
   await page.locator('.ant-pagination-next button').click()
@@ -366,7 +366,7 @@ test('查询失败可重试，删除末页唯一行后回退', async ({ page }) 
   await page.getByRole('button', { name: '删除' }).click()
   const reloading = page.waitForRequest((request) => {
     const url = new URL(request.url())
-    return deleted && url.pathname.endsWith('/currencies') && url.searchParams.get('page') === '2'
+    return deleted && url.pathname.endsWith('/currency') && url.searchParams.get('page') === '2'
   })
   await page.locator('.ant-popconfirm .ant-btn-primary').click()
   try {
@@ -421,18 +421,18 @@ test('登录页不请求业务页面模块', async ({ page }) => {
 
 test('公司主体回填注册国家，注册日期可空，重复打开复用国家字典', async ({ page }) => {
   let calls = 0
-  await page.route('**/base/api/basc/countries**', (route) => {
+  await page.route('**/base/api/basc/country**', (route) => {
     calls++
     const items = [{ id: 8, names: { zh: '中国', en: 'China' }, code2: 'CN', code3: 'CHN' }]
     return route.fulfill({ json: { code: 0, data: { items, total: 1 } } })
   })
-  await page.route('**/base/api/basc/companies**', (route) => {
+  await page.route('**/base/api/basc/company**', (route) => {
     const items = [
       { id: 1, countryId: 8, nameLc: '示例公司', regDate: null, expDate: '2030-01-02T00:00:00' }
     ]
     return route.fulfill({ json: { code: 0, data: { items, total: 1 } } })
   })
-  await page.goto('/companies')
+  await page.goto('/company')
   for (let i = 0; i < 2; i++) {
     await page.getByRole('button', { name: /^编辑公司 / }).click()
     const dialog = page.getByRole('dialog')
@@ -464,7 +464,7 @@ test('采购报价按当前页回显供应商，支持远程搜索', async ({ pa
       return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
     }
   )
-  await page.goto('/cg-bj-quotes')
+  await page.goto('/cg-bj-quote')
   await expect(page.getByText('S23-回显供应商').first()).toBeVisible()
   expect(requests.some((q) => q.get('ids') === '23')).toBeTruthy()
   const search = page.getByRole('combobox', { name: '供应商' })
@@ -737,15 +737,15 @@ test('产品组成一次追加多项基础服务并保留已有组成', async ({
 })
 
 for (const [title, routePath, parentKey] of [
-  ['销售报价模板', 'bj-templates', 'xsBjTplId'],
-  ['采购报价模板', 'cg-bj-templates', 'cgBjTplId'],
-  ['销售报价单', 'bj-quotes', 'xsBjInfoId'],
-  ['采购报价单', 'cg-bj-quotes', 'cgBjInfoId']
+  ['销售报价模板', 'bj-template', 'xsBjTplId'],
+  ['采购报价模板', 'cg-bj-template', 'cgBjTplId'],
+  ['销售报价单', 'bj-quote', 'xsBjInfoId'],
+  ['采购报价单', 'cg-bj-quote', 'cgBjInfoId']
 ]) {
   const purchase = parentKey.startsWith('cg')
   const quote = parentKey.endsWith('InfoId')
-  const itemPath = quote ? 'bj-items' : 'bj-tpl-items'
-  const infoPath = quote ? 'bj-infos' : 'bj-tpl-infos'
+  const itemPath = quote ? 'bj-item' : 'bj-tpl-item'
+  const infoPath = quote ? 'bj-info' : 'bj-tpl-info'
   test(title + '返回原页保留筛选且不重查', async ({ page }) => {
     const reads = []
     const row = {
@@ -870,9 +870,7 @@ for (const [title, routePath, parentKey] of [
           isBuy: purchase
         }
       ],
-      'bj-tpl-infos': [
-        { id: 3, bjName: '海运模板', servKindId: 1, servTypeId: 11, servNameId: 21 }
-      ],
+      'bj-tpl-info': [{ id: 3, bjName: '海运模板', servKindId: 1, servTypeId: 11, servNameId: 21 }],
       [purchase ? 'supplier' : 'customer']: [{ id: 2, nameCn: '测试公司', code: 'TEST' }]
     }
     await page.route('**/{bzss,base}/api/**', (route) => {
@@ -1147,7 +1145,7 @@ for (const [title, routePath, parentKey] of [
         { id: 31, displayName: '报关费', names: { zh: '报关费', en: 'Customs fee' } }
       ],
       [itemPath]: [],
-      'bj-tpl-infos': [{ ...kind, id: 3, bjName: '海运模板' }]
+      'bj-tpl-info': [{ ...kind, id: 3, bjName: '海运模板' }]
     }
     await page.route('**/bzss/api/**', (route) => {
       const url = new URL(route.request().url())
@@ -1193,7 +1191,7 @@ for (const [title, routePath, parentKey] of [
       const items = lists[path] ?? []
       return ok({ items, total: items.length })
     })
-    await page.route('**/base/api/basc/currencies**', (route) =>
+    await page.route('**/base/api/basc/currency**', (route) =>
       route.fulfill({
         json: {
           code: 0,
@@ -1788,7 +1786,7 @@ test('通用列表新增修改不重复查询，筛选时静默核对当前页',
   const delayed = Promise.withResolvers()
   await mockUnitLanguages(page)
   let row = { id: 1, code: 'AAA', names: { zh: '原币种' }, symbol: 'A' }
-  await page.route('**/base/api/basc/currencies**', async (route) => {
+  await page.route('**/base/api/basc/currency**', async (route) => {
     const req = route.request()
     if (req.method() !== 'GET') {
       row = { id: 2, ...req.postDataJSON() }
@@ -1798,7 +1796,7 @@ test('通用列表新增修改不重复查询，筛选时静默核对当前页',
     if (row.names.zh === '筛选后修改') await delayed.promise
     return route.fulfill({ json: { code: 0, data: { items: [row], total: 1 } } })
   })
-  await page.goto('/currencies')
+  await page.goto('/currency')
   await expect(page.getByText('原币种')).toBeVisible()
   const initial = reads
   const dialog = page.getByRole('dialog')
@@ -1837,20 +1835,20 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
   await page.emulateMedia({ colorScheme: 'dark' })
   await mockUnitLanguages(page)
   const records = {
-    currencies: { id: 1, names: { zh: '人民币', en: 'Chinese Yuan' }, code: 'CNY', symbol: '¥' },
-    countries: {
+    currency: { id: 1, names: { zh: '人民币', en: 'Chinese Yuan' }, code: 'CNY', symbol: '¥' },
+    country: {
       id: 8,
       names: { zh: '中国', en: 'China', ar: 'الصين' },
       code2: 'CN',
       code3: 'CHN',
       sortIndex: 0
     },
-    cities: {
+    city: {
       id: 2,
       countryId: 8,
       names: { zh: '广州', en: 'Guangzhou' }
     },
-    companies: {
+    company: {
       id: 3,
       code: 'TEST',
       nameLc: '示例公司',
@@ -1867,28 +1865,28 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
   await page.route('**/base/api/{base,basc}/**', (route) => {
     const req = route.request()
     if (req.method() !== 'GET') {
-      if (req.url().includes('/basc/cities/')) {
+      if (req.url().includes('/basc/city/')) {
         const body = req.postDataJSON()
         expect(body).toMatchObject({
           countryId: 8,
-          names: records.cities.names,
+          names: records.city.names,
           remark: '更新备注'
         })
         expect(body).not.toHaveProperty('nameLc')
         expect(body).not.toHaveProperty('nameEn')
       }
-      if (req.url().includes('/basc/countries/')) {
+      if (req.url().includes('/basc/country/')) {
         expect(req.postDataJSON()).toEqual({
           code2: 'CN',
           code3: 'CHN',
-          names: { ...records.countries.names, fr: null },
+          names: { ...records.country.names, fr: null },
           sortIndex: 0,
           remark: '更新备注'
         })
       }
-      if (req.url().includes('/basc/companies/')) {
+      if (req.url().includes('/basc/company/')) {
         expect(req.postDataJSON()).toEqual({
-          ...records.companies,
+          ...records.company,
           id: undefined,
           expDate: '2030-01-02',
           remark: '更新备注'
@@ -1900,10 +1898,10 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
     return route.fulfill({ json: { code: 0, data: { items: [records[key]], total: 1 } } })
   })
   for (const [path, name] of [
-    ['currencies', '人民币'],
-    ['companies', '示例公司'],
-    ['countries', '中国'],
-    ['cities', '广州']
+    ['currency', '人民币'],
+    ['company', '示例公司'],
+    ['country', '中国'],
+    ['city', '广州']
   ]) {
     await page.goto('/' + path)
     const mobile = page.viewportSize().width < 768
@@ -1921,12 +1919,12 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
     expect(search.x - field.x - field.width).toBeCloseTo(gap, 0)
     expect(add.x - search.x - search.width).toBeCloseTo(gap, 0)
     expect(field.y).toBeCloseTo(add.y, 0)
-    if (!mobile && path === 'currencies') {
+    if (!mobile && path === 'currency') {
       const headers = page.getByRole('columnheader')
       await expect(headers.first()).toHaveCSS('border-top-left-radius', '0px')
       await expect(headers.last()).toHaveCSS('border-top-right-radius', '0px')
     }
-    if (mobile && path === 'currencies') {
+    if (mobile && path === 'currency') {
       await expect(card.getByText('符号', { exact: true })).toBeHidden()
       await expect(card.locator('strong + bdi')).toHaveText('¥')
       const code = await card.getByText('CNY', { exact: true }).boundingBox()
@@ -1942,8 +1940,8 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
       }
       await expect(card.locator('dl')).toHaveCount(0)
     }
-    if (path === 'countries') await expect(card.getByText('0', { exact: true })).toBeVisible()
-    if (path === 'cities' || path === 'companies')
+    if (path === 'country') await expect(card.getByText('0', { exact: true })).toBeVisible()
+    if (path === 'city' || path === 'company')
       await expect(card.getByText(/中国 China/)).toBeVisible()
     if (!mobile) await expect(page.getByRole('columnheader', { name: '操作' })).toBeVisible()
     else
@@ -1961,7 +1959,7 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
       'background-color',
       'rgb(36, 55, 44)'
     )
-    if (path === 'currencies') {
+    if (path === 'currency') {
       await page.screenshot({
         path: testInfo.outputPath('drawer-dark.png'),
         animations: 'disabled'
@@ -1970,7 +1968,7 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
     await drawer.getByRole('button', { name: /取\s*消/ }).click()
     await expect(drawer).toBeHidden()
     await card.getByRole('button', { name: /^编辑/ }).click()
-    if (path !== 'companies') {
+    if (path !== 'company') {
       await expect(drawer.locator('input[lang=zh]')).toHaveValue(name)
       await expect(drawer.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
     }
@@ -2013,6 +2011,7 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
     const req = route.request()
     const url = new URL(req.url())
     const unit = url.pathname.includes('/fee-unit')
+    expect(url.pathname).toMatch(/^\/bzss\/api\/finis\/fee-(unit|item)(\/\d+)?$/)
     if (req.method() !== 'GET') {
       const body = req.postDataJSON()
       if (unit) units.splice(1, 1, { ...body, id: 11 })
@@ -2325,8 +2324,8 @@ test('客户信息跨屏保留查询、页码和草稿，切换国家清空城�
   ]
   const reply = (route, items, total = items.length) =>
     route.fulfill({ json: { code: 0, data: { items, total } } })
-  await page.route('**/base/api/basc/countries**', (route) => reply(route, countries))
-  await page.route('**/base/api/basc/cities**', (route) =>
+  await page.route('**/base/api/basc/country**', (route) => reply(route, countries))
+  await page.route('**/base/api/basc/city**', (route) =>
     reply(
       route,
       cities.filter(
@@ -2402,7 +2401,7 @@ test('客户信息跨屏保留查询、页码和草稿，切换国家清空城�
 test('客户信息表格和手机卡片保留编辑和删除入口', async ({ page }) => {
   const customer = { id: 1, code: 'C001', nameCn: '测试客户', address: 'A'.repeat(160) }
   let deleted = false
-  await page.route('**/base/api/basc/countries**', (route) =>
+  await page.route('**/base/api/basc/country**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   )
   await page.route('**/bzss/api/base/customer**', (route) => {
@@ -2462,7 +2461,7 @@ test('供应商跨屏保留筛选、分页和编辑草稿', async ({ page }, tes
     isActived: true
   }
   if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
-  await page.route('**/base/api/basc/countries**', (route) =>
+  await page.route('**/base/api/basc/country**', (route) =>
     route.fulfill({
       json: {
         code: 0,
@@ -2528,7 +2527,7 @@ test('供应商跨屏保留筛选、分页和编辑草稿', async ({ page }, tes
 
 test('供应商类别与关键字组合查询和重置', async ({ page }) => {
   const queries = []
-  await page.route('**/base/api/basc/countries**', (route) =>
+  await page.route('**/base/api/basc/country**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   )
   await page.route('**/bzss/api/**', (route) => {
@@ -2567,7 +2566,7 @@ test('供应商排序新增、编辑和清空后局部重排', async ({ page }) 
   let reads = 0
   const respond = (route, items) =>
     route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
-  await page.route('**/base/api/basc/countries**', (route) =>
+  await page.route('**/base/api/basc/country**', (route) =>
     respond(route, [{ id: 1, names: { zh: '中国', en: 'China' }, code2: 'CN', code3: 'CHN' }])
   )
   await page.route('**/bzss/api/**', (route) => {
@@ -2683,7 +2682,7 @@ test('提单收件人自动查询过程中可打开新增，查询结束不清�
   const waiting = new Promise((resolve) => {
     release = resolve
   })
-  await page.route('**/api/{base/consignee,basc/countries}**', async (route) => {
+  await page.route('**/api/{base/consignee,basc/country}**', async (route) => {
     if (new URL(route.request().url()).searchParams.get('keyword') === 'C001') await waiting
     return route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   })
@@ -2706,7 +2705,7 @@ test('提单收件人自动查询过程中可打开新增，查询结束不清�
 
 test('业务页面模块加载失败后可以重新加载', async ({ page }) => {
   const modulePath = '**/src/pages/ConsigneePage/index.tsx*'
-  await page.route('**/api/basc/countries**', (route) =>
+  await page.route('**/api/basc/country**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   )
   await page.route('**/api/base/consignee**', (route) =>

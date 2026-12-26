@@ -16,7 +16,7 @@ export function notifyRecoveryStorage(result: { storageUnavailable: boolean }) {
 
 export function currentHashTarget() {
   const target = window.location.hash.slice(1)
-  // HashRouter 也接受 #auth/users；与其补齐路径前缀的行为保持一致。
+  // HashRouter 也接受 #auth/user；与其补齐路径前缀的行为保持一致。
   return target.startsWith('/') ? target : `/${target}`
 }
 

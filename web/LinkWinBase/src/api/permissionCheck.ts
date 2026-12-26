@@ -6,4 +6,4 @@ export interface PermissionReport {
 }
 
 export const checkPermissions = (signal: AbortSignal) =>
-  apiGet<PermissionReport>('/auth/crud-infos/check', undefined, signal)
+  apiGet<PermissionReport>('/auth/crud-info/check', undefined, signal)

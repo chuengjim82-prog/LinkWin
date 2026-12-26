@@ -3,7 +3,7 @@ import type { ResourceDef } from '@/resources'
 export const feeUnits: ResourceDef = {
   key: 'fee-units',
   title: '费用单位',
-  path: '/base/fee-unit',
+  path: '/finis/fee-unit',
   columns: [
     { dataIndex: 'names', title: '单位名称' },
     { dataIndex: 'sortIndex', title: '排序' },

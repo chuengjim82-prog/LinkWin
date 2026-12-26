@@ -13,6 +13,7 @@ dotnet test src/LinkWin.sln
 ```powershell
 dotnet test tests/LinkWin.Service.Tests
 dotnet test src/LinkWin.sln --filter "FullyQualifiedName~ApiPipelineTests"
+dotnet test tests/LinkWin.IntegrationTests --filter "FullyQualifiedName~ControllerNamingTests"
 ```
 
 | 项目 | 主要覆盖范围 |
@@ -22,6 +23,8 @@ dotnet test src/LinkWin.sln --filter "FullyQualifiedName~ApiPipelineTests"
 | LinkWin.Service.Tests | 父链循环、跨应用操作、密码校验、本地分片合并和取消 |
 | LinkWin.Api.Shared.Tests | 响应包装、验证错误、文件下载、业务异常和客户端取消 |
 | LinkWin.IntegrationTests | SQL 条件更新、并发删除、收货人授权联查、文件补偿、分片恢复、审计日志重放、海运编辑和状态流转 |
+
+控制器命名测试用模拟表结构在临时目录生成控制器，核对模块、文件名、命名空间、类名、构造函数和路由。测试结束后清理临时文件，无需数据库连接。
 
 ## 包含 SQL Server 的完整验证
 

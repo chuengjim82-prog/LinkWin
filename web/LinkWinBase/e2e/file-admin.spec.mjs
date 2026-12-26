@@ -53,7 +53,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
       const path = url.pathname.split('/').at(-1)
       if (path === 'content') return route.fulfill({ json: { code: 500 } })
       if (path === 'upload') upload = true
-      const items = path === 'buckets' ? [bucket] : path === 'areas' ? [area] : [file]
+      const items = path === 'bucket' ? [bucket] : path === 'area' ? [area] : [file]
       return route.fulfill({
         json: {
           code: 0,
@@ -65,7 +65,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
     const edit = page
       .getByRole('button', { name: ['编辑', 'Edit', 'تعديل'][index], exact: true })
       .first()
-    await page.goto('/?session=storage#/file/buckets')
+    await page.goto('/?session=storage#/file/bucket')
     await expect(
       page.getByRole('region', {
         name: ['存储桶管理', 'Manage buckets', 'إدارة حاويات التخزين'][index]
@@ -77,7 +77,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
     await expect(dialog.getByText(['本地', 'Local', 'محلي'][index], { exact: true })).toBeVisible()
     await noPageOverflow(page)
     await page.keyboard.press('Escape')
-    await page.goto('/?session=storage#/file/areas')
+    await page.goto('/?session=storage#/file/area')
     await expect(
       page.getByRole('region', { name: ['文件夹管理', 'Manage folders', 'إدارة المجلدات'][index] })
     ).toBeVisible()
@@ -85,7 +85,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
     await expect(dialog.getByText('Custom folder editor')).toBeVisible()
     await noPageOverflow(page)
     await page.keyboard.press('Escape')
-    await page.goto('/?session=storage#/file/files')
+    await page.goto('/?session=storage#/file/file')
     const files = page.getByRole('region', {
       name: ['文件管理', 'Manage files', 'إدارة الملفات'][index]
     })

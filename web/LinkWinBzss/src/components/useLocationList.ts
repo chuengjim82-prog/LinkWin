@@ -86,7 +86,7 @@ export function useLocationList<K extends LocationKind>(
   const [attempt, setAttempt] = useState(0)
 
   const endpoint =
-    kind === 'city' ? '/base/api/basc/cities?countryId=' + countryId : '/base/api/basc/countries'
+    kind === 'city' ? '/base/api/basc/city?countryId=' + countryId : '/base/api/basc/country'
   const key = endpoint + ':' + attempt
   useEffect(() => {
     if (!enabled) return

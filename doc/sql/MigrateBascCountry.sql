@@ -11,7 +11,7 @@ BEGIN TRY
         @LockOwner='Transaction', @LockTimeout=10000;
     IF @lock<0 THROW 51221, 'Language configuration busy', 1;
     DECLARE @uid int, @nick nvarchar(50), @now datetime=SYSUTCDATETIME(),
-        @old varchar(64)='/api/base/country', @new varchar(64)='/api/basc/countries',
+        @old varchar(64)='/api/base/country', @new varchar(64)='/api/basc/country',
         @en int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='en' AND IsDeleted=0),
         @ar int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='ar' AND IsDeleted=0),
         @area int=(SELECT Id FROM dbo.tb_Basc_LangArea WHERE AppsId=0 AND AreaType=1 AND AreaCode='Page.Country' AND IsDeleted=0);
@@ -24,8 +24,8 @@ BEGIN TRY
     FROM dbo.tb_Auth_AppsInfo a JOIN dbo.tb_Auth_AppsMenu m WITH (UPDLOCK,HOLDLOCK) ON m.AppsId=a.Id
     JOIN dbo.tb_Auth_CrudInfo f ON f.Id=m.CrudInfoId AND f.AppsId=a.Id AND f.CrudCode='country.view' AND f.IsDeleted=0
     WHERE a.IsDeleted=0 AND m.IsDeleted=0 AND m.AllowAny=0 AND
-        ((a.AppsCode='BASE' AND m.MenuCode='bass.countries' AND m.RoutePath IN ('/base/country','/basc/countries'))
-        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.countries' AND m.RoutePath='/countries'));
+        ((a.AppsCode='BASE' AND m.MenuCode='bass.countries' AND m.RoutePath IN ('/base/country','/basc/country'))
+        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.countries' AND m.RoutePath='/country'));
     IF (SELECT COUNT(*) FROM @apps)<>2 THROW 51223,'Check country menu bindings',1;
 
     DECLARE @names TABLE (Code varchar(40) PRIMARY KEY, Zh nvarchar(80), En nvarchar(100), Ar nvarchar(100));
@@ -76,7 +76,7 @@ BEGIN TRY
     FROM dbo.tb_Basc_LangText t JOIN dbo.tb_Basc_Country c ON c.NameLtId=t.Id
     WHERE c.IsDeleted=0 AND t.AreaId=@data AND t.IsDeleted=0 AND t.SortIndex<>c.SortIndex;
 
-    UPDATE m SET RoutePath='/basc/countries',UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
+    UPDATE m SET RoutePath='/basc/country',UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
     FROM dbo.tb_Auth_AppsMenu m JOIN @apps a ON m.Id=a.MenuId WHERE a.App='BASE' AND m.RoutePath='/base/country';
     UPDATE i SET ApiPath=@new+r.Suffix,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
     FROM dbo.tb_Auth_CrudItem i JOIN @routes r ON r.ItemId=i.Id WHERE i.ApiPath=@old+r.Suffix;

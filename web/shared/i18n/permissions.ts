@@ -80,9 +80,9 @@ export const permissions = {
   'CrudItem.MethodHint': ['请选择方法', 'Select an HTTP method', 'اختر طريقة HTTP'],
   'CrudItem.Legacy': ['{method}（历史值）', '{method} (legacy)', '{method} (قيمة سابقة)'],
   'CrudItem.PathHint': [
-    '填写接口模板，例如 /api/basc/companies/{id}，不含网关前缀和查询参数。',
-    'Enter a route template such as /api/basc/companies/{id} without the gateway prefix or query parameters.',
-    'أدخل قالب المسار مثل /api/basc/companies/{id} دون بادئة البوابة أو معاملات الاستعلام.'
+    '填写接口模板，例如 /api/basc/company/{id}，不含网关前缀和查询参数。',
+    'Enter a route template such as /api/basc/company/{id} without the gateway prefix or query parameters.',
+    'أدخل قالب المسار مثل /api/basc/company/{id} دون بادئة البوابة أو معاملات الاستعلام.'
   ],
   'CrudItem.ActionHint': [
     '常用动作包括 query、create、edit、delete。',

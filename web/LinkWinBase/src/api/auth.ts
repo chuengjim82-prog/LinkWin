@@ -23,7 +23,7 @@ export async function fetchLanguages() {
 
 export async function fetchUserAppOptions(userId: number | null) {
   const items = await apiGet<UserAppOption[], { userId: number }>(
-    '/auth/users/app-options',
+    '/auth/user/app-options',
     userId === null ? undefined : { userId }
   )
   if (

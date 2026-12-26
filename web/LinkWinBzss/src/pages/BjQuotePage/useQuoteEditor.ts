@@ -75,8 +75,8 @@ export type InfoValues = {
   statuss: string
   remark?: string
 }
-export const infoApi = '/bzss/api/finsxs/bj-infos'
-const itemApi = '/bzss/api/finsxs/bj-items'
+export const infoApi = '/bzss/api/finsxs/bj-info'
+const itemApi = '/bzss/api/finsxs/bj-item'
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
 }
@@ -112,7 +112,7 @@ export function useQuoteEditor({
   const location = useLocation()
   const idText = location.pathname.split('/')[2]
   const id = idText && idText !== 'new' ? Number(idText) : null
-  const parentPath = '/bj-quotes/' + id
+  const parentPath = '/bj-quote/' + id
   const [optionsFailed, setOptionsFailed] = useState(false)
   const [parentFailed, setParentFailed] = useState(false)
   const [retry, setRetry] = useState(0)
@@ -156,11 +156,11 @@ export function useQuoteEditor({
     setOptionsFailed(false)
     void Promise.all([
       loadAll<Kind>('/bzss/api/base/serv1-kind'),
-      loadAll<Currency>('/base/api/basc/currencies'),
-      loadAll<Template>('/bzss/api/finsxs/bj-tpl-infos'),
+      loadAll<Currency>('/base/api/basc/currency'),
+      loadAll<Template>('/bzss/api/finsxs/bj-tpl-info'),
       loadAll<Serv2Type>('/bzss/api/base/serv2-type'),
       loadAll<Serv3Name>('/bzss/api/base/serv3-name'),
-      loadAll<FeeItem>('/bzss/api/base/fee-item')
+      loadAll<FeeItem>('/bzss/api/finis/fee-item')
     ])
       .then(([kindRows, currencyRows, templateRows, typeRows, productRows, feeRows]) => {
         if (cancelled) return
@@ -279,7 +279,7 @@ export function useQuoteEditor({
         const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
         onSaved({ ...listRow, id: created })
         message.success(ui('Message.Added'))
-        navigate(`/bj-quotes/${created}`, { replace: true })
+        navigate(`/bj-quote/${created}`, { replace: true })
       }
     } catch (error) {
       fail(error, ui('Message.SaveFailed'))

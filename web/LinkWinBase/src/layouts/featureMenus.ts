@@ -1,7 +1,7 @@
 import type { MenuNode } from '@/types/auth'
 
-export const featurePath = '/auth/crud-infos'
-export const endpointPath = '/auth/crud-items'
+export const featurePath = '/auth/crud-info'
+export const endpointPath = '/auth/crud-item'
 
 export function findMenu(nodes: MenuNode[], path: string): MenuNode | undefined {
   for (const node of nodes) {

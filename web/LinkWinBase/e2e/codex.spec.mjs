@@ -24,7 +24,7 @@ test('单据编码单行查询、编辑和连续新增', async ({ page }) => {
     if (path.endsWith('/auth/menus')) data = []
     if (path.endsWith('/auth/me')) data = { language: 1, langCode: 'zh', langName: '中文' }
 
-    if (path.startsWith('/api/basc/codexs') || path.startsWith('/base/api/basc/codexs')) {
+    if (path.startsWith('/api/basc/codex') || path.startsWith('/base/api/basc/codex')) {
       if (req.method() === 'PUT') {
         Object.assign(rows[0], req.postDataJSON())
         data = null

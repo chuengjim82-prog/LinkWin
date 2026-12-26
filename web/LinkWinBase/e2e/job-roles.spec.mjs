@@ -3,7 +3,7 @@ import { installWorkspace, loginWorkspace, noPageOverflow, success } from './hel
 
 test('功能角色编辑和新增共用抽屉，保留应用和上级', async ({ context, page }) => {
   const { data } = await installWorkspace(context)
-  const roles = data.get('/auth/crud-roles')
+  const roles = data.get('/auth/crud-role')
   Object.assign(roles[0], {
     names: { zh: '演示角色', en: 'Demo role' },
     isActived: true,
@@ -12,7 +12,7 @@ test('功能角色编辑和新增共用抽屉，保留应用和上级', async ({
     sortIndex: 1
   })
   await loginWorkspace(page)
-  await page.goto('/#/auth/crud-roles')
+  await page.goto('/#/auth/crud-role')
   await page.getByRole('tab', { name: '演示应用' }).click()
   const drawer = page.locator('.ant-drawer').getByRole('dialog')
   const footer = drawer.locator('.ant-drawer-footer')
@@ -55,7 +55,7 @@ test('功能角色编辑和新增共用抽屉，保留应用和上级', async ({
 
 test('一级卡片按菜单勾选、筛选编码和独立滚动', async ({ context, page }) => {
   const { data } = await installWorkspace(context)
-  Object.assign(data.get('/auth/crud-roles')[0], {
+  Object.assign(data.get('/auth/crud-role')[0], {
     names: { zh: '演示角色' },
     isActived: true,
     parentId: 0,
@@ -71,7 +71,7 @@ test('一级卡片按菜单勾选、筛选编码和独立滚动', async ({ conte
     { id, parentId: 0, code: 'p' + id + '.view', name: name + ' · 查询' },
     { id: id + 1, parentId: id, code: 'p' + id + '.edit', name: name + ' · 编辑' }
   ])
-  await page.route('**/auth/crud-roles/1/grants*', (route) =>
+  await page.route('**/auth/crud-role/1/grants*', (route) =>
     route.fulfill({
       json: success({
         version: 'v',
@@ -85,7 +85,7 @@ test('一级卡片按菜单勾选、筛选编码和独立滚动', async ({ conte
     })
   )
   await loginWorkspace(page)
-  await page.goto('/#/auth/crud-roles')
+  await page.goto('/#/auth/crud-role')
   await page.getByRole('button', { name: '演示角色' }).click()
   const list = page.getByRole('region', { name: '权限列表' })
   const search = page.getByPlaceholder('搜索菜单、功能或编码')
@@ -130,14 +130,14 @@ test('一级卡片按菜单勾选、筛选编码和独立滚动', async ({ conte
 
 test('按应用分配岗位功能并独立打开成员页签', async ({ context, page }, testInfo) => {
   const { data } = await installWorkspace(context)
-  Object.assign(data.get('/auth/crud-roles')[0], {
+  Object.assign(data.get('/auth/crud-role')[0], {
     names: { zh: '演示角色' },
     isActived: true,
     parentId: 0,
     sortIndex: 1
   })
   let saved
-  await page.route('**/auth/crud-roles/1/grants*', async (route) => {
+  await page.route('**/auth/crud-role/1/grants*', async (route) => {
     if (route.request().method() === 'PUT') {
       saved = route.request().postDataJSON()
       return route.fulfill({ json: success(1) })
@@ -155,7 +155,7 @@ test('按应用分配岗位功能并独立打开成员页签', async ({ context,
     })
   })
   await loginWorkspace(page)
-  await page.goto('/#/auth/crud-roles')
+  await page.goto('/#/auth/crud-role')
   await page.getByRole('tab', { name: '演示应用' }).click()
   await expect(page.getByRole('columnheader', { name: '角色授权' })).toHaveCount(0)
   if (testInfo.project.name === 'desktop') {
@@ -196,7 +196,7 @@ test('按应用分配岗位功能并独立打开成员页签', async ({ context,
 
 test('本人所属角色显示只读原因，不能勾选或维护成员', async ({ context, page }) => {
   await installWorkspace(context)
-  await page.route('**/auth/crud-roles/1/grants*', (route) =>
+  await page.route('**/auth/crud-role/1/grants*', (route) =>
     route.fulfill({
       json: success({
         version: 'v1',
@@ -211,7 +211,7 @@ test('本人所属角色显示只读原因，不能勾选或维护成员', async
     })
   )
   await loginWorkspace(page)
-  await page.goto('/#/auth/crud-roles')
+  await page.goto('/#/auth/crud-role')
   await page.getByRole('tab', { name: '演示应用' }).click()
   await page.getByRole('button', { name: '角色成员' }).click()
   const drawer = page.getByRole('dialog')
@@ -224,13 +224,13 @@ test('本人所属角色显示只读原因，不能勾选或维护成员', async
 
 test('系统管理员成员由应用授权同步，功能仍可勾选', async ({ context, page }) => {
   const { data } = await installWorkspace(context)
-  Object.assign(data.get('/auth/crud-roles')[0], {
+  Object.assign(data.get('/auth/crud-role')[0], {
     roleCode: 'system.admin',
     isSystem: true,
     isActived: true,
     parentId: 0
   })
-  await page.route('**/auth/crud-roles/1/grants*', (route) =>
+  await page.route('**/auth/crud-role/1/grants*', (route) =>
     route.fulfill({
       json: success({
         version: 'v1',
@@ -244,7 +244,7 @@ test('系统管理员成员由应用授权同步，功能仍可勾选', async ({
     })
   )
   await loginWorkspace(page)
-  await page.goto('/#/auth/crud-roles')
+  await page.goto('/#/auth/crud-role')
   await page.getByRole('tab', { name: '演示应用' }).click()
   await page.getByRole('button', { name: '角色成员' }).click()
   const drawer = page.getByRole('dialog')

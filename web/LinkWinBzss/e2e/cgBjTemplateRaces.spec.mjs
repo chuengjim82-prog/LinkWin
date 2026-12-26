@@ -153,7 +153,7 @@ test.describe('采购报价模板异常处理', () => {
   test('修改已保存但同步失败时不重复写入，不接续旧开关操作', async ({ page }) => {
     const calls = await filterByName(page)
     await page.route(
-      '**/finscg/bj-tpl-infos/search',
+      '**/finscg/bj-tpl-info/search',
       (r) => r.fulfill({ json: { code: 500, message: '读取失败' } }),
       { times: 1 }
     )
@@ -209,7 +209,7 @@ test.describe('采购报价模板异常处理', () => {
   test('业务类型锁定结果晚于 Tab 到达时继续聚焦业务子类', async ({ page }) => {
     await mockTemplates(page)
     const wait = Promise.withResolvers()
-    await page.route('**/finscg/bj-tpl-items?*', async (r) => {
+    await page.route('**/finscg/bj-tpl-item?*', async (r) => {
       await wait.promise
       return r.fallback()
     })
@@ -226,7 +226,7 @@ test.describe('采购报价模板异常处理', () => {
 
   test('登录过期时跳转登录页，不能被未保存保护困在原页', async ({ page }) => {
     await mockTemplates(page)
-    await page.route('**/finscg/bj-tpl-items/51', (r) =>
+    await page.route('**/finscg/bj-tpl-item/51', (r) =>
       r.fulfill({ status: 401, json: { code: 401, message: '会话结束' } })
     )
     await page.goto(path + '/1')
@@ -313,9 +313,9 @@ test.describe('采购报价模板行内编辑的外部交互', () => {
   test('采购报价单使用自己的编辑字段，销售菜单不继承采购行内编辑或退出拦截', async ({ page }) => {
     const calls = await mockTemplates(page)
     calls.menus = [
-      ['销售报价模板', '/bj-templates'],
-      ['采购报价单', '/cg-bj-quotes'],
-      ['销售报价单', '/bj-quotes']
+      ['销售报价模板', '/bj-template'],
+      ['采购报价单', '/cg-bj-quote'],
+      ['销售报价单', '/bj-quote']
     ].map(([menuName, menuUrl], index) => ({ id: 3 + index, menuName, menuUrl, children: [] }))
     await page.route('**/bzss/api/**/search', (r) => {
       if (r.request().url().includes(infoApi)) return r.fallback()
@@ -333,7 +333,7 @@ test.describe('采购报价模板行内编辑的外部交互', () => {
     for (const { menuName, menuUrl } of calls.menus) {
       await page.getByRole('menuitem', { name: menuName }).click()
       await expect(page).toHaveURL(menuUrl)
-      if (menuUrl === '/cg-bj-quotes') {
+      if (menuUrl === '/cg-bj-quote') {
         await expect(button(row, '编辑')).toBeVisible()
         await expect(button(row, '编辑模板名称')).toHaveCount(0)
         await button(row, '编辑报价名称').click()

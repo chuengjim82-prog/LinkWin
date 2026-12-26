@@ -454,7 +454,7 @@ test.describe('采购报价模板行内编辑', () => {
   test('明细检查失败时保护业务类型，重试后可修改，空备注不重复写入', async ({ page }) => {
     const calls = await mockTemplates(page)
     await page.route(
-      '**/finscg/bj-tpl-items?*',
+      '**/finscg/bj-tpl-item?*',
       (route) =>
         route.fulfill({
           json: { code: 500, message: '明细检查失败' }

@@ -11,7 +11,7 @@ import GrantDrawer from './GrantDrawer'
 
 export default function DataRolePage() {
   usePageTitle('数据角色')
-  const [size, setSize] = usePageSize('/auth/data-roles')
+  const [size, setSize] = usePageSize('/auth/data-role')
   const [drawer, setDrawer] = useState<{ role: DataRoleDto; initialTab: 'rules' | 'members' }>()
   const presentation = presentationFor((role, initialTab) => setDrawer({ role, initialTab }))
   return (

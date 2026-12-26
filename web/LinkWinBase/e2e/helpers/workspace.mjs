@@ -1,21 +1,21 @@
 import { expect } from './browser.mjs'
 
 export const resourcePages = [
-  ['/auth/users', '用户'],
-  ['/auth/apps-infos', '应用'],
-  ['/auth/data-infos', '数据资源'],
-  ['/auth/crud-infos', '功能'],
-  ['/auth/apps-menus', '菜单'],
-  ['/auth/crud-roles', '功能角色'],
-  ['/auth/data-roles', '数据角色'],
-  ['/basc/companies', '公司'],
-  ['/basc/countries', '国家信息'],
-  ['/basc/cities', '城市信息'],
-  ['/basc/currencies', '币种列表'],
+  ['/auth/user', '用户'],
+  ['/auth/apps-info', '应用'],
+  ['/auth/data-info', '数据资源'],
+  ['/auth/crud-info', '功能'],
+  ['/auth/apps-menu', '菜单'],
+  ['/auth/crud-role', '功能角色'],
+  ['/auth/data-role', '数据角色'],
+  ['/basc/company', '公司'],
+  ['/basc/country', '国家信息'],
+  ['/basc/city', '城市信息'],
+  ['/basc/currency', '币种列表'],
   ['/basc/codex', '单据编码']
 ]
 
-const treePaths = new Set(['crud-infos', 'crud-items', 'apps-menus', 'crud-roles', 'data-roles'])
+const treePaths = new Set(['crud-info', 'crud-item', 'apps-menu', 'crud-role', 'data-role'])
 const audit = {
   parentId: 0,
   sortIndex: 0,
@@ -35,7 +35,7 @@ const audit = {
 function records() {
   const result = new Map(resourcePages.map(([path]) => [path, [{ ...audit, id: 1 }]]))
   result.set(
-    '/auth/users',
+    '/auth/user',
     Array.from({ length: 31 }, (_, index) => ({
       ...audit,
       id: index + 1,
@@ -48,7 +48,7 @@ function records() {
       isActived: true
     }))
   )
-  result.set('/auth/apps-infos', [
+  result.set('/auth/apps-info', [
     {
       ...audit,
       id: 1,
@@ -59,7 +59,7 @@ function records() {
       appSecret: ''
     }
   ])
-  result.set('/auth/data-infos', [
+  result.set('/auth/data-info', [
     {
       ...audit,
       id: 1,
@@ -74,7 +74,7 @@ function records() {
       names: { zh: '演示目录', en: 'Demo feature', ar: 'وظيفة تجريبية' }
     }
   ])
-  result.set('/auth/crud-infos', [
+  result.set('/auth/crud-info', [
     {
       ...audit,
       id: 1,
@@ -89,7 +89,7 @@ function records() {
       names: { zh: '演示功能', en: 'Demo feature', ar: 'وظيفة تجريبية' }
     }
   ])
-  result.set('/auth/crud-items', [
+  result.set('/auth/crud-item', [
     {
       ...audit,
       id: 1,
@@ -100,7 +100,7 @@ function records() {
       action: 'query'
     }
   ])
-  result.set('/auth/apps-menus', [
+  result.set('/auth/apps-menu', [
     {
       ...audit,
       id: 1,
@@ -128,7 +128,7 @@ function records() {
       names: { zh: '用户维护', en: 'User Management', ar: 'إدارة المستخدمين' },
       menuType: 'menu',
       iconName: 'UserOutlined',
-      routePath: '/auth/users',
+      routePath: '/auth/user',
       redirect: '',
       openType: false,
       isHided: false,
@@ -151,13 +151,13 @@ function records() {
       allowAny: false
     }
   ])
-  result.set('/auth/crud-roles', [
+  result.set('/auth/crud-role', [
     { ...audit, id: 1, appsId: 1, roleName: '演示角色', roleCode: 'demo' }
   ])
-  result.set('/auth/data-roles', [
+  result.set('/auth/data-role', [
     { ...audit, id: 1, appsId: 1, roleName: '演示数据角色', roleCode: 'demo' }
   ])
-  result.set('/basc/companies', [
+  result.set('/basc/company', [
     {
       ...audit,
       id: 1,
@@ -177,8 +177,8 @@ function records() {
   result.set('/unit/departments', [
     { ...audit, id: 1, deptName: '演示部门', deptCode: 'D01', companyId: null, managerId: null }
   ])
-  result.set('/basc/codexs', [])
-  result.set('/basc/currencies', [
+  result.set('/basc/codex', [])
+  result.set('/basc/currency', [
     { ...audit, id: 1, code: 'CNY', symbol: '¥', names: { zh: '人民币' } }
   ])
   return result
@@ -275,7 +275,7 @@ export async function installWorkspace(context) {
           ]
         }
       })
-    if (path === '/auth/users/app-options') return route.fulfill({ json: success([]) })
+    if (path === '/auth/user/app-options') return route.fulfill({ json: success([]) })
     if (path === '/auth/menus' && method === 'GET') {
       await route.fulfill({ json: success(menus) })
       return
@@ -314,8 +314,8 @@ export async function installWorkspace(context) {
     } else if (method === 'PUT' && id !== null) {
       const index = rows.findIndex((row) => row.id === id)
       rows[index] = { ...rows[index], ...request.postDataJSON() }
-      if (base === '/auth/crud-infos') rows[index].crudName = rows[index].names.zh
-      if (base === '/auth/apps-menus') rows[index].menuName = rows[index].names.zh
+      if (base === '/auth/crud-info') rows[index].crudName = rows[index].names.zh
+      if (base === '/auth/apps-menu') rows[index].menuName = rows[index].names.zh
       await route.fulfill({ json: success(null) })
     } else if (method === 'DELETE' && id !== null) {
       data.set(

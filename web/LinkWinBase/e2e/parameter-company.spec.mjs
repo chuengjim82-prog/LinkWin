@@ -9,10 +9,10 @@ import {
 test('新增和编辑公司时每个标签与输入框同行', async ({ page, context }, info) => {
   await installWorkspace(context)
   await loginWorkspace(page)
-  await openResource(page, '/basc/companies', '公司')
+  await openResource(page, '/basc/company', '公司')
   for (const action of ['新增', '编辑']) {
     await page.getByRole('button', { name: action, exact: true }).first().click()
-    const form = page.locator('#companies-editor')
+    const form = page.locator('#company-editor')
     await expect(form.locator('label').first()).toContainText('主体编码')
     const misaligned = await form.locator('.ant-form-item-row').evaluateAll((rows) =>
       rows.flatMap((row) => {
@@ -67,7 +67,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
     const reply = (data) => (route) => route.fulfill({ json: { code: 0, data } })
     await page.route('**/language-catalog*', reply({ apps: [{ id: 0, name: '公共模块' }] }))
     await page.route(
-      '**/basc/parameters*',
+      '**/basc/parameter*',
       reply({
         items: [
           {
@@ -83,7 +83,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
         total: 1
       })
     )
-    await page.goto('/?session=settings#/basc/parameters')
+    await page.goto('/?session=settings#/basc/parameter')
     const region = page.getByRole('region', {
       name: ['系统参数', 'System parameters', 'معلمات النظام'][index]
     })
@@ -102,7 +102,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
       dialog.getByLabel(['参数值', 'Parameter value', 'قيمة المعلمة'][index])
     ).toHaveValue('20')
     await page.keyboard.press('Escape')
-    await page.goto('/?session=settings#/basc/companies')
+    await page.goto('/?session=settings#/basc/company')
     const company = page.getByRole('region', {
       name: ['公司管理', 'Manage companies', 'إدارة الشركات'][index]
     })

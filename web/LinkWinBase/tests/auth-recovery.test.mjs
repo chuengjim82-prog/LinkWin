@@ -41,7 +41,7 @@ message.warning = (value) => notices.push(value)
 const location = {
   origin: 'http://127.0.0.1:6670',
   hostname: '127.0.0.1',
-  hash: '#/auth/users?keyword=a%20b&page=3#row-7',
+  hash: '#/auth/user?keyword=a%20b&page=3#row-7',
   replace(value) {
     this.hash = value
   }
@@ -91,7 +91,7 @@ const home = { target: '/home', unavailable: false }
 
 test('所有独立业务页面在直接访问和同账号重新登录后均可恢复完整地址', async (t) => {
   t.after(() => recovery.loginRecovery.clear())
-  assert.ok(businessPages.some((page) => page.path === '/auth/users'))
+  assert.ok(businessPages.some((page) => page.path === '/auth/user'))
   for (const page of businessPages) {
     const target = `${page.path}?keyword=a%20b&page=3#row-7`
     for (const record of [
@@ -109,9 +109,9 @@ test('所有独立业务页面在直接访问和同账号重新登录后均可�
 
 test('独立页面的恢复地址仍需校验原账号和站内路径', async (t) => {
   t.after(() => recovery.loginRecovery.clear())
-  recovery.loginRecovery.save({ reason: 'expired', target: '/auth/users', userName: 'alice' })
+  recovery.loginRecovery.save({ reason: 'expired', target: '/auth/user', userName: 'alice' })
   assert.deepEqual(await prepareLoginDestination('bob', () => true), home)
-  recovery.loginRecovery.save({ reason: 'direct', target: '//example.com/auth/users' })
+  recovery.loginRecovery.save({ reason: 'direct', target: '//example.com/auth/user' })
   assert.deepEqual(await prepareLoginDestination('alice', () => true), {
     ...home,
     unavailable: true
@@ -119,7 +119,7 @@ test('独立页面的恢复地址仍需校验原账号和站内路径', async (t
 })
 
 test('恢复完整站内地址；根路径映射首页且保留参数及锚点', () => {
-  const target = '/auth/users?keyword=a%20b&page=3#row-7'
+  const target = '/auth/user?keyword=a%20b&page=3#row-7'
   assert.deepEqual(destination({ reason: 'direct', target }), { target, unavailable: false })
   assert.deepEqual(destination({ reason: 'direct', target: '/?mode=1#top' }), {
     target: '/home?mode=1#top',
@@ -151,8 +151,8 @@ test('首页地址按路由规则匹配大小写及尾斜线，规范化后保�
 })
 
 test('过期记录仅允许规范用户名相同的账号恢复，未知原账号和换账号回首页', () => {
-  const record = { reason: 'expired', target: '/auth/users', userName: 'alice' }
-  assert.deepEqual(destination(record), { target: '/auth/users', unavailable: false })
+  const record = { reason: 'expired', target: '/auth/user', userName: 'alice' }
+  assert.deepEqual(destination(record), { target: '/auth/user', unavailable: false })
   assert.deepEqual(destination(record, 'bob'), home)
   assert.deepEqual(destination({ ...record, userName: null }), home)
   assert.deepEqual(destination({ ...record, userName: '' }), home)
@@ -164,10 +164,10 @@ test('外部、登录页、未知及解释存在歧义的地址均不可回跳',
     'https://example.com',
     '//example.com',
     '/\\example.com',
-    '/auth/users\n',
+    '/auth/user\n',
     'javascript:alert(1)',
     '/login',
-    '/LOGIN/?next=/auth/users',
+    '/LOGIN/?next=/auth/user',
     '/missing',
     '/homepage',
     '/home/users',
@@ -182,7 +182,7 @@ test('外部、登录页、未知及解释存在歧义的地址均不可回跳',
 test('恢复记录跨页面刷新保留，读取与失败重试不消费，明确清除后不再恢复', () => {
   const storage = memoryStorage()
   const store = recovery.createRecoveryStore(() => storage)
-  const record = { reason: 'expired', target: '/auth/users?page=3', userName: 'alice' }
+  const record = { reason: 'expired', target: '/auth/user?page=3', userName: 'alice' }
   store.save(record)
   const reloaded = recovery.createRecoveryStore(() => storage)
   assert.deepEqual(reloaded.read().state, { kind: 'record', record })
@@ -193,7 +193,7 @@ test('恢复记录跨页面刷新保留，读取与失败重试不消费，明�
 })
 
 test('损坏记录清除但保留损坏状态，直到完成一次目标决策', () => {
-  for (const raw of ['{broken', 'null', '{}', '{"reason":"expired","target":"/auth/users"}']) {
+  for (const raw of ['{broken', 'null', '{}', '{"reason":"expired","target":"/auth/user"}']) {
     const storage = memoryStorage()
     storage.setItem(recovery.LOGIN_RECOVERY_KEY, raw)
     const store = recovery.createRecoveryStore(() => storage)
@@ -209,7 +209,7 @@ test('损坏记录清除但保留损坏状态，直到完成一次目标决策',
 })
 
 test('存储读取或写入失败时报告受限状态，并在本页保存及清除内存记录', () => {
-  const record = { reason: 'direct', target: '/auth/users' }
+  const record = { reason: 'direct', target: '/auth/user' }
   for (const getStorage of [
     () => {
       throw new Error('storage blocked')
@@ -237,7 +237,7 @@ test('写入新记录失败但删除可用时立即移除旧目标，刷新后�
   const storage = memoryStorage()
   storage.setItem(
     recovery.LOGIN_RECOVERY_KEY,
-    JSON.stringify({ reason: 'expired', target: '/auth/users?old=1', userName: 'alice' })
+    JSON.stringify({ reason: 'expired', target: '/auth/user?old=1', userName: 'alice' })
   )
   const store = recovery.createRecoveryStore(() => ({
     ...storage,
@@ -245,7 +245,7 @@ test('写入新记录失败但删除可用时立即移除旧目标，刷新后�
       throw new DOMException('存储容量不足', 'QuotaExceededError')
     }
   }))
-  const record = { reason: 'direct', target: '/auth/apps-infos?new=1' }
+  const record = { reason: 'direct', target: '/auth/apps-info?new=1' }
   assert.equal(store.save(record).storageUnavailable, true)
   assert.deepEqual(store.read().state, { kind: 'record', record })
   assert.equal(storage.getItem(recovery.LOGIN_RECOVERY_KEY), null)
@@ -256,7 +256,7 @@ test('写入及删除曾失败后，清理仍重试删除；恢复存储权限�
   const storage = memoryStorage()
   storage.setItem(
     recovery.LOGIN_RECOVERY_KEY,
-    JSON.stringify({ reason: 'direct', target: '/auth/users?old=1' })
+    JSON.stringify({ reason: 'direct', target: '/auth/user?old=1' })
   )
   let deletionBlocked = true
   const store = recovery.createRecoveryStore(() => ({
@@ -269,7 +269,7 @@ test('写入及删除曾失败后，清理仍重试删除；恢复存储权限�
       storage.removeItem(key)
     }
   }))
-  store.save({ reason: 'direct', target: '/auth/apps-infos?new=1' })
+  store.save({ reason: 'direct', target: '/auth/apps-info?new=1' })
   assert.notEqual(storage.getItem(recovery.LOGIN_RECOVERY_KEY), null)
   deletionBlocked = false
   assert.equal(store.clear().storageUnavailable, true)
@@ -285,7 +285,7 @@ async function beginSession() {
     'old-test-token',
     sessions.captureRequestSession()
   )
-  location.hash = '#/auth/users?keyword=a%20b&page=3#row-7'
+  location.hash = '#/auth/user?keyword=a%20b&page=3#row-7'
   notices.length = 0
 }
 
@@ -332,7 +332,7 @@ for (const transport of ['http', 'business']) {
       kind: 'record',
       record: {
         reason: 'expired',
-        target: '/auth/users?keyword=a%20b&page=3#row-7',
+        target: '/auth/user?keyword=a%20b&page=3#row-7',
         userName: 'alice'
       }
     })
@@ -350,7 +350,7 @@ for (const transport of ['http', 'business']) {
     unauthorized(old.request, transport)
     assert.deepEqual(await old.result, { failed: true })
     assert.equal(sessions.captureRequestSession().record.token, 'old-test-token')
-    assert.equal(location.hash, '#/auth/users?keyword=a%20b&page=3#row-7')
+    assert.equal(location.hash, '#/auth/user?keyword=a%20b&page=3#row-7')
     assert.equal(notices.length, 0)
     assert.equal(recovery.loginRecovery.read().state.kind, 'empty')
   })
@@ -386,22 +386,22 @@ test('未登录请求的空 HTTP 401 不提示网络错误', async () => {
 
 test('守卫记录直接访问；过期记录优先；主动退出后的旧 effect 不得重建记录', async () => {
   await beginSession()
-  redirects.redirectUnauthenticated('/auth/users?keyword=a%20b&page=3#row-7')
+  redirects.redirectUnauthenticated('/auth/user?keyword=a%20b&page=3#row-7')
   assert.equal(recovery.loginRecovery.read().state.record.reason, 'direct')
-  const expired = { reason: 'expired', target: '/auth/users', userName: 'alice' }
+  const expired = { reason: 'expired', target: '/auth/user', userName: 'alice' }
   recovery.loginRecovery.save(expired)
-  location.hash = '#/auth/users'
-  redirects.redirectUnauthenticated('/auth/users')
+  location.hash = '#/auth/user'
+  redirects.redirectUnauthenticated('/auth/user')
   assert.deepEqual(recovery.loginRecovery.read().state.record, expired)
   recovery.loginRecovery.clear()
   redirects.replaceWithLogin()
-  redirects.redirectUnauthenticated('/auth/users')
+  redirects.redirectUnauthenticated('/auth/user')
   assert.equal(recovery.loginRecovery.read().state.kind, 'empty')
 })
 
 test('HashRouter 省略路径前导斜线及空 hash 时仍可进入登录恢复流程', () => {
   for (const [hash, target] of [
-    ['#auth/users?keyword=test#row-1', '/auth/users?keyword=test#row-1'],
+    ['#auth/user?keyword=test#row-1', '/auth/user?keyword=test#row-1'],
     ['', '/'],
     ['#?mode=1', '/?mode=1']
   ]) {
@@ -535,11 +535,11 @@ for (const transport of ['http', 'business']) {
     await new Promise((resolve) => setImmediate(resolve))
     unauthorized(old.request, transport)
     await new Promise((resolve) => setImmediate(resolve))
-    assert.equal(location.hash, '#/auth/users?keyword=a%20b&page=3#row-7')
+    assert.equal(location.hash, '#/auth/user?keyword=a%20b&page=3#row-7')
     await save
     assert.equal((await old.result).failed, true)
     assert.equal(sessions.captureRequestSession().record.user.userName, 'bob')
-    assert.equal(location.hash, '#/auth/users?keyword=a%20b&page=3#row-7')
+    assert.equal(location.hash, '#/auth/user?keyword=a%20b&page=3#row-7')
     assert.equal(recovery.loginRecovery.read().state.kind, 'empty')
     assert.equal(notices.length, 0)
   })

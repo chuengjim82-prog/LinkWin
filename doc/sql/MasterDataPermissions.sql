@@ -78,11 +78,19 @@ INSERT @resources VALUES
 ('fee-link','fee-item-x',0,NULL),
 ('fee-link','fee-item-x-view',1,'fee-item-x-view.lookup');
 DECLARE @routes TABLE(Module varchar(40),Permission varchar(50),Verb varchar(10),Act varchar(20),ApiPath varchar(180),PRIMARY KEY(Verb,ApiPath));
+WITH paths AS (
+    SELECT Module,ReadOnlyApi,LookupCode,
+        CASE WHEN Module IN ('country','city','currency') THEN '/api/basc/'
+             WHEN Module IN ('fee','fee-link') THEN '/api/finis/'
+             ELSE '/api/base/' END + Segment AS ApiPath
+    FROM @resources
+)
 INSERT @routes
 SELECT r.Module,CASE WHEN v.Op='view' AND r.LookupCode IS NOT NULL THEN r.LookupCode ELSE CONCAT(r.Module,'.',v.Op) END,
-    v.Verb,v.Act,CONCAT(IIF(r.Module IN ('country','city','currency'),'/api/basc/','/api/base/'),r.Segment,v.Suffix)
-FROM @resources r CROSS JOIN @verbs v WHERE v.Op='view' OR r.ReadOnlyApi=0;
-INSERT @routes SELECT Module,Module+'.view','GET','query',IIF(Module IN ('country','city','currency'),'/api/basc/','/api/base/')+Segment+'/{id}' FROM @resources;
+    v.Verb,v.Act,r.ApiPath+v.Suffix
+FROM paths r CROSS JOIN @verbs v WHERE v.Op='view' OR r.ReadOnlyApi=0
+UNION ALL
+SELECT Module,Module+'.view','GET','query',ApiPath+'/{id}' FROM paths;
 INSERT @routes VALUES
 ('consignee','consignee.edit','PUT','edit','/api/base/consignee/files/{id}'),
 ('consignee-no','consignee-no.edit','PUT','edit','/api/base/consignee-no/{id}/file'),
@@ -90,8 +98,8 @@ INSERT @routes VALUES
 ('service','service.view','GET','query','/api/base/services/expand'),
 ('service','service.create','POST','create','/api/base/services/append/{id}'),
 ('service-cost','service-cost.create','POST','create','/api/base/serv4-item-cost/batch'),
-('fee-link','fee-link.create','POST','create','/api/base/fee-item-x/batch'),
-('fee-link','fee-link.view','GET','query','/api/base/fee-item-x-view/choices');
+('fee-link','fee-link.create','POST','create','/api/finis/fee-item-x/batch'),
+('fee-link','fee-link.view','GET','query','/api/finis/fee-item-x-view/choices');
 
 DECLARE @defs TABLE(AppId int,Module varchar(40),Code varchar(50),Seq int,Zh nvarchar(120),En nvarchar(150),Ar nvarchar(150),Func int,PRIMARY KEY(AppId,Code));
 INSERT @defs(AppId,Module,Code,Seq,Zh,En,Ar)

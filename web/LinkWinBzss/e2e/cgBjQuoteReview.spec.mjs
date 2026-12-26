@@ -162,7 +162,7 @@ test('完整明细提交时浏览器后退只返回一层，不重复跳转', as
 test('异常明细归属不允许开启编辑、删除或审核，可重新读取', async ({ page }) => {
   const calls = await mockQuotes(page)
   let bad = true
-  await page.route('**/finscg/bj-items?*', (r) =>
+  await page.route('**/finscg/bj-item?*', (r) =>
     bad
       ? r.fulfill({
           json: { code: 0, data: { items: [{ ...calls.lines[0], cgBjInfoId: 2 }], total: 1 } }
@@ -344,7 +344,7 @@ test('报价模板缺少业务子类数据时不会误清已有子类', async ({
 test('明细总数和实际内容矛盾时不解锁模板或业务类型', async ({ page }) => {
   const calls = await mockQuotes(page)
   await page.route(
-    '**/finscg/bj-items?*',
+    '**/finscg/bj-item?*',
     (r) => r.fulfill({ json: { code: 0, data: { items: [calls.lines[0]], total: 0 } } }),
     { times: 1 }
   )
@@ -385,7 +385,7 @@ test('切回保存失败的原格继续修改会取消筛选计时器', async ({
 test('新增后详情先返回，不取消或重复发起列表同步', async ({ page }) => {
   const calls = await mockQuotes(page)
   const wait = Promise.withResolvers()
-  await page.route('**/finscg/bj-infos', (r) => {
+  await page.route('**/finscg/bj-info', (r) => {
     const input = r.request().postDataJSON()
     calls.quotes.unshift({ ...input, id: 22, statuss: '草稿' })
     calls.waitForSearch = wait.promise
@@ -428,7 +428,7 @@ test('下拉选择已提交后马上跳转其他报价页，失败保留供应�
   await button(row, '放弃').click()
   await expect(button(row, '编辑供应商')).toHaveText('S041-启航国际物流')
   await page.getByRole('menuitem', { name: '采购报价模板' }).click()
-  await expect(page).toHaveURL('/cg-bj-templates')
+  await expect(page).toHaveURL('/cg-bj-template')
   await expect(button(row, '编辑模板名称')).toBeVisible()
   expect(calls.writes).toHaveLength(1)
 })

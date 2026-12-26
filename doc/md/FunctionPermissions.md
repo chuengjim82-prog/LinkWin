@@ -37,8 +37,8 @@
 ### 应用授权与通用读取接口
 
 - 「应用授权」页面地址仍为 `/auth/apps-users`，读写统一经 `/api/auth/access/apps` 及其下级接口。已移除旧的 `/api/auth/apps-users` 和 `/api/auth/base-roles` 两组独立 CRUD 接口，保留原表和数据。
-- `GET /api/basc/options/{kindCode}` 是登录后的公共选项查询。应用由登录身份确定，优先取本应用的类别，再回退到公共类别。此方法和路径免于未映射提示，已有显式映射仍生效。
-- `GET /api/basc/parameters/value` 返回参数原值，要求管理后台身份和系统参数查询权限 `settings.parameters.view`。已有环境执行 [ParameterValuePermission.sql](../sql/ParameterValuePermission.sql) 并重启新版 Base API。旧版外部客户端如依赖这两个已移除的 CRUD 入口或跨应用读取参数，需同步调整。
+- `GET /api/basc/option/{kindCode}` 是登录后的公共选项查询。应用由登录身份确定，优先取本应用的类别，再回退到公共类别。此方法和路径免于未映射提示，已有显式映射仍生效。
+- `GET /api/basc/parameter/value` 返回参数原值，要求管理后台身份和系统参数查询权限 `settings.parameters.view`。已有环境执行 [ParameterValuePermission.sql](../sql/ParameterValuePermission.sql) 并重启新版 Base API。旧版外部客户端如依赖这两个已移除的 CRUD 入口或跨应用读取参数，需同步调整。
 
 账号、组织、语言、选项、参数和日志管理策略要求 BASE 登录。非超级管理员必须命中已登记且获授权的接口，删除映射不能放开这些管理策略。应用密钥对非超级管理员隐藏，应用配置写入、授予超级管理员和重置其他账号密码仍由超级管理员处理。应用授权另需具备目标应用的管理资格。授予角色功能、调整角色成员和维护权限映射可以改变其他账号的访问范围，仅应分配给受信任的管理人员。
 
@@ -46,7 +46,7 @@
 
 已配置公司功能的库在调整为 `tb_Basc_Company` 新结构后执行 [MigrateBascCompany.sql](../sql/MigrateBascCompany.sql)。该脚本原位更新菜单路由、功能名称、接口和页面译文，保留原菜单及功能 ID、角色绑定和数据范围。与新版 API、两个前端同步切换。
 
-用 [CompanyPermissions.sql](../sql/CompanyPermissions.sql) 配置 BASE 和 BZSS 两套公司功能。BASE 对应菜单 `/basc/companies`，BZSS 对应 `/companies`，两者调用同一组 Base API。脚本不创建角色。管理员按应用和岗位配置角色，在「分配功能」中选择功能，核对后再添加成员。
+用 [CompanyPermissions.sql](../sql/CompanyPermissions.sql) 配置 BASE 和 BZSS 两套公司功能。BASE 对应菜单 `/basc/company`，BZSS 对应 `/company`，两者调用同一组 Base API。脚本不创建角色。管理员按应用和岗位配置角色，在「分配功能」中选择功能，核对后再添加成员。
 
 在「账号管理 → 应用授权」确认账号能进入相应应用。以下组合仅作示例，角色名称和权限可按职责调整。
 
@@ -67,11 +67,11 @@
 
 | 功能 | 方法 | 接口路径 | 业务动作 |
 | --- | --- | --- | --- |
-| company.view | GET | /api/basc/companies | query |
-| company.view | GET | /api/basc/companies/{id} | query |
-| company.create | POST | /api/basc/companies | create |
-| company.edit | PUT | /api/basc/companies/{id} | edit |
-| company.delete | DELETE | /api/basc/companies/{id} | delete |
+| company.view | GET | /api/basc/company | query |
+| company.view | GET | /api/basc/company/{id} | query |
+| company.create | POST | /api/basc/company | create |
+| company.edit | PUT | /api/basc/company/{id} | edit |
+| company.delete | DELETE | /api/basc/company/{id} | delete |
 
 ### 功能列表和接口权限
 
@@ -91,9 +91,9 @@
 在 LinkWinBase 中执行 [MasterDataPermissions.sql](../sql/MasterDataPermissions.sql)。首次初始化会检查普通账号和已有绑定，发生冲突时中止。脚本不会给用户分配角色。重复执行只校验配置，不会恢复已撤销的授权。
 
 - BASE 和 BZSS 分别配置国家、城市、币种。BZSS 另含客户、供应商、客户收件人、收货人、清关授权码、产品服务、服务资料、服务成本、产品服务状态、费用项目和业务收支项目。
-- [国家迁移脚本](../sql/MigrateBascCountry.sql) 保留两端的功能和授权 ID。BASE 菜单使用 /basc/countries，BZSS 保留 /countries。两端共用 Base 服务的 /api/basc/countries。列表 GET 使用 country.lookup，详情 GET 使用 country.view，写入沿用 country.create、country.edit 和 country.delete。
-- [城市迁移脚本](../sql/MigrateBascCity.sql) 保留两端的功能和授权 ID。BASE 菜单使用 /basc/cities，BZSS 保留 /cities。两端共用 Base 服务的 /api/basc/cities。列表 GET 使用 city.lookup，可按 countryId 筛选。详情 GET 使用 city.view，写入沿用 city.create、city.edit 和 city.delete。
-- [币种迁移脚本](../sql/MigrateBascCurrency.sql) 将 BASE 菜单改为 /basc/currencies，BZSS 沿用 /currencies。两端复用 Base 服务的 /api/basc/currencies。列表、详情分别绑定 currency.lookup、currency.view，新增、编辑和删除沿用 currency.create、currency.edit、currency.delete。
+- [国家迁移脚本](../sql/MigrateBascCountry.sql) 保留两端的功能和授权 ID。BASE 菜单使用 /basc/country，BZSS 保留 /country。两端共用 Base 服务的 /api/basc/country。列表 GET 使用 country.lookup，详情 GET 使用 country.view，写入沿用 country.create、country.edit 和 country.delete。
+- [城市迁移脚本](../sql/MigrateBascCity.sql) 保留两端的功能和授权 ID。BASE 菜单使用 /basc/city，BZSS 保留 /city。两端共用 Base 服务的 /api/basc/city。列表 GET 使用 city.lookup，可按 countryId 筛选。详情 GET 使用 city.view，写入沿用 city.create、city.edit 和 city.delete。
+- [币种迁移脚本](../sql/MigrateBascCurrency.sql) 将 BASE 菜单改为 /basc/currency，BZSS 沿用 /currency。两端复用 Base 服务的 /api/basc/currency。列表、详情分别绑定 currency.lookup、currency.view，新增、编辑和删除沿用 currency.create、currency.edit、currency.delete。
 - 每个菜单的查询、新增、编辑、删除对应四个功能编码。以客户维护岗位为例，可勾选 `customer.view`、`customer.create` 和 `customer.edit`，删除需另授 `customer.delete`。脚本不生成角色或角色功能关联。
 - `.lookup` 允许读取对应的列表接口，不会单独开放目标菜单。列表返回的字段与原接口一致，字段权限留待后续统一维护。
 - 报价、海运订单暂未接入。后续给普通账号开放这些页面时，需核对它们复用的客户、供应商、币种、产品服务及费用等列表权限。

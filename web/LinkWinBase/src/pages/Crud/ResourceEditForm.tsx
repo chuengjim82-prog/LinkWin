@@ -20,7 +20,7 @@ export function countResourceFormFields<E extends Entity, F extends object, C, U
   const base = resource.fields.filter(
     (field) => field.form !== false && field.formName !== undefined
   ).length
-  return base + (resource.path === '/auth/users' ? 1 : 0)
+  return base + (resource.path === '/auth/user' ? 1 : 0)
 }
 
 export default function ResourceEditForm<E extends Entity, F extends object, C, U>({
@@ -61,10 +61,10 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
     [treeModel, editingId, appsId]
   )
   const hasChildren = editingId !== null && Boolean(treeModel?.children.get(editingId)?.length)
-  const menu = resource.path === '/auth/apps-menus'
-  const app = resource.path === '/auth/apps-infos'
-  const company = resource.path === '/basc/companies'
-  const permission = ['/auth/crud-infos', '/auth/crud-items', '/auth/data-infos'].includes(
+  const menu = resource.path === '/auth/apps-menu'
+  const app = resource.path === '/auth/apps-info'
+  const company = resource.path === '/basc/company'
+  const permission = ['/auth/crud-info', '/auth/crud-item', '/auth/data-info'].includes(
     resource.path
   )
   const localizedTree = menu || permission
@@ -168,11 +168,11 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
               />
             )
           const hint =
-            resource.path === '/auth/crud-items' && field.name === 'apiPath'
+            resource.path === '/auth/crud-item' && field.name === 'apiPath'
               ? reference.text('CrudItem.PathHint')
-              : resource.path === '/auth/crud-items' && field.name === 'action'
+              : resource.path === '/auth/crud-item' && field.name === 'action'
                 ? reference.text('CrudItem.ActionHint')
-                : resource.path === '/auth/crud-infos' && field.name === 'dataInfoId'
+                : resource.path === '/auth/crud-info' && field.name === 'dataInfoId'
                   ? reference.text('CrudInfo.ResourceHint')
                   : undefined
           const isParent = Boolean(treeModel && field.name === 'parentId')
@@ -275,8 +275,8 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                           )
                           if (!error) return Promise.resolve()
                           const localized =
-                            resource.path === '/basc/countries' ||
-                            resource.path === '/basc/cities' ||
+                            resource.path === '/basc/country' ||
+                            resource.path === '/basc/city' ||
                             company
                           const message =
                             localizedTree || app
@@ -292,7 +292,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                                 : value == null
                                   ? ui('Form.Enter', { name: field.label })
                                   : reference.text(
-                                      resource.path === '/basc/countries'
+                                      resource.path === '/basc/country'
                                         ? 'Country.InvalidNumber'
                                         : company
                                           ? 'Company.InvalidNumber'
@@ -331,7 +331,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
             </Form.Item>
           )
         })}
-      {resource.path === '/auth/users' && (
+      {resource.path === '/auth/user' && (
         <>
           <Form.Item name="employeeId" label={reference.text('User.employeeName')}>
             <EmployeePicker userId={editingId} disabled={!active || saving} />

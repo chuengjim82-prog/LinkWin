@@ -57,7 +57,7 @@ export interface PermissionReport {
 }
 export function inspectPermissions(id: number, appId: number | undefined, signal: AbortSignal) {
   return apiGet<PermissionReport, { appId: number } | undefined>(
-    '/auth/users/' + id + '/permissions',
+    '/auth/user/' + id + '/permissions',
     appId ? { appId } : undefined,
     signal
   )

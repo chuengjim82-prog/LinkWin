@@ -9,14 +9,14 @@ BEGIN TRY
     EXEC @lock=sys.sp_getapplock @Resource='LinkWin.LanguageAdmin',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000;
     IF @lock<0 THROW 51601,'Language configuration busy',1;
     IF NOT EXISTS(SELECT 1 FROM dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK)
-        WHERE AppsId=@app AND MenuCode='auth.crud-infos' AND RoutePath='/auth/crud-infos' AND IsDeleted=0 AND IsHided=0)
+        WHERE AppsId=@app AND MenuCode='auth.crud-infos' AND RoutePath='/auth/crud-info' AND IsDeleted=0 AND IsHided=0)
         THROW 51602,'Feature menu missing',1;
     SET @id=(SELECT Id FROM dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK)
         WHERE AppsId=@app AND MenuCode='auth.crud-items' AND IsDeleted=0);
     IF @id IS NOT NULL
     BEGIN
         SELECT @text=NameLtId FROM dbo.tb_Auth_AppsMenu WHERE Id=@id
-            AND RoutePath='/auth/crud-items' AND ISNULL(CrudInfoId,0)=0;
+            AND RoutePath='/auth/crud-item' AND ISNULL(CrudInfoId,0)=0;
         IF @text IS NULL OR EXISTS(SELECT 1 FROM dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK)
             WHERE IsDeleted=0 AND (ParentId=@id OR (NameLtId=@text AND Id<>@id)))
             THROW 51603,'Menu changed, linked or in use',1;

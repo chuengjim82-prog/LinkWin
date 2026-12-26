@@ -17,7 +17,7 @@ import { dateText, useQuoteEditor } from './useQuoteEditor'
 import { quoteFeeScope } from '@/components/Quote/useQuoteFees'
 
 export default function CgBjQuotePage() {
-  const path = '/cg-bj-quotes'
+  const path = '/cg-bj-quote'
   return (
     <BjList<Quote>
       inline={{ Table: QuoteTable, save: saveQuoteRow }}
@@ -292,7 +292,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
         <BjCreatePage<InfoValues>
           twoColumn
           title={actionName(ui('Button.Create'), text('PurchaseQuote'))}
-          path="/cg-bj-quotes"
+          path="/cg-bj-quote"
           id="cg-bj-quotes-info"
           initialValues={saved}
           form={form}
@@ -337,7 +337,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
       loadFailed={parentFailed}
       blocked={blocked || saving || !!reviewTask || inline.deletingId != null}
       retry={retryParent}
-      back={() => void navigate('/cg-bj-quotes')}
+      back={() => void navigate('/cg-bj-quote')}
       openNewItem={itemEditor.add}
       setItemEditing={itemEditor.edit}
       removeItem={removeItem}

@@ -93,7 +93,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   const columnWidth = (field: FieldDef<E, F>) =>
     field.name === resource.tree?.nameField ? 300 : field.name === 'id' ? 90 : 160
   const actionWidth =
-    presentation?.actionWidth ?? (resource.tree || resource.path === '/auth/apps-infos' ? 150 : 112)
+    presentation?.actionWidth ?? (resource.tree || resource.path === '/auth/apps-info' ? 150 : 112)
   const {
     query,
     setQuery,
@@ -118,8 +118,8 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     viewportRef
   } = useResourceQuery(resource, size)
   const [searchKeyword, setSearchKeyword] = useState(query.keyword)
-  const isMenu = resource.path === '/auth/apps-menus'
-  const isRole = resource.path === '/auth/crud-roles' || resource.path === '/auth/data-roles'
+  const isMenu = resource.path === '/auth/apps-menu'
+  const isRole = resource.path === '/auth/crud-role' || resource.path === '/auth/data-role'
   const showAppNameOnly = resource.queryApps
   const appsUserLabel = useAppsUserLabels(
     items,
@@ -185,8 +185,8 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     setDeleteConfirmation(id === null ? null : { request, id })
   const keywordId = `${resource.path}-keyword`
   const childAfterEdit = isMenu || isRole
-  const textAddChild = childAfterEdit || resource.path === '/auth/crud-infos'
-  const drawerEditor = isMenu || resource.path === '/auth/users' || isRole
+  const textAddChild = childAfterEdit || resource.path === '/auth/crud-info'
+  const drawerEditor = isMenu || resource.path === '/auth/user' || isRole
   const editFormId = `${resource.path}-edit-form`
 
   useEffect(() => {
@@ -321,7 +321,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         edit={() => openEdit(node.record)}
         disabled={blocked}
         beforeEdit={
-          resource.path === '/auth/apps-infos' ? (
+          resource.path === '/auth/apps-info' ? (
             <Tooltip title={reference.text('AppsInfo.Authorize')}>
               <Button
                 type="text"

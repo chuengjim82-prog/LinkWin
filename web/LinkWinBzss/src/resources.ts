@@ -94,9 +94,9 @@ export const serv4Items = serviceCatalog('基础服务', '/base/serv4-item')
 
 export const resources: ResourceDef[] = [
   {
-    key: 'currencies',
+    key: 'currency',
     title: '币种',
-    path: '/basc/currencies',
+    path: '/basc/currency',
     apiRoot: '/base/api',
     columns: [
       { dataIndex: 'code', title: '代码' },
@@ -112,9 +112,9 @@ export const resources: ResourceDef[] = [
     ]
   },
   {
-    key: 'companies',
+    key: 'company',
     title: '公司主体',
-    path: '/basc/companies',
+    path: '/basc/company',
     apiRoot: '/base/api',
     columns: [
       { dataIndex: 'code', title: '主体编码' },
@@ -142,9 +142,9 @@ export const resources: ResourceDef[] = [
     ]
   },
   {
-    key: 'countries',
+    key: 'country',
     title: '国家信息',
-    path: '/basc/countries',
+    path: '/basc/country',
     apiRoot: '/base/api',
     columns: [
       { dataIndex: 'code2', title: '二字码' },
@@ -169,9 +169,9 @@ export const resources: ResourceDef[] = [
     ]
   },
   {
-    key: 'cities',
+    key: 'city',
     title: '城市信息',
-    path: '/basc/cities',
+    path: '/basc/city',
     apiRoot: '/base/api',
     columns: [
       { dataIndex: 'names', title: '名称' },
@@ -227,7 +227,7 @@ export const resources: ResourceDef[] = [
   {
     key: 'fee-items',
     title: '费用项目',
-    path: '/base/fee-item',
+    path: '/finis/fee-item',
     apiRoot: '/bzss/api',
     columns: [
       { dataIndex: 'names', title: '项目名称' },

@@ -27,11 +27,11 @@ INSERT @apps
 SELECT a.Id,a.AppsCode,m.Id,ISNULL(m.CrudInfoId,0),m.AllowAny
 FROM dbo.tb_Auth_AppsInfo a JOIN dbo.tb_Auth_AppsMenu m WITH(UPDLOCK,HOLDLOCK) ON m.AppsId=a.Id
 WHERE a.IsDeleted=0 AND m.IsDeleted=0 AND
- ((a.AppsCode='BASE' AND m.MenuCode='bass.companies' AND m.RoutePath='/basc/companies') OR
-  (a.AppsCode='BZSS' AND m.MenuCode='bzss.companies' AND m.RoutePath='/companies'));
+ ((a.AppsCode='BASE' AND m.MenuCode='bass.companies' AND m.RoutePath='/basc/company') OR
+  (a.AppsCode='BZSS' AND m.MenuCode='bzss.companies' AND m.RoutePath='/company'));
 IF (SELECT COUNT(*) FROM @apps)<>2 THROW 51203,'Check company menus',1;
 
-DECLARE @path varchar(100)='/api/basc/companies',@app int,@tag varchar(10),@menu int,@bound int,@public bit,
+DECLARE @path varchar(100)='/api/basc/company',@app int,@tag varchar(10),@menu int,@bound int,@public bit,
     @seq int,@code varchar(40),@verb varchar(10),@action varchar(20),@suffix varchar(20),
     @zh nvarchar(50),@english nvarchar(80),@arabic nvarchar(80),@page int,@func int,@text int;
 WHILE EXISTS(SELECT 1 FROM @apps)

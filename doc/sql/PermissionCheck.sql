@@ -5,7 +5,7 @@ IF DB_NAME()<>N'LinkWinBase' THROW 51820,'Expected LinkWinBase',1;
 BEGIN TRY
 BEGIN TRAN;
 DECLARE @app int=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BASE' AND IsDeleted=0),
-    @path varchar(100)='/api/auth/crud-infos/check';
+    @path varchar(100)='/api/auth/crud-info/check';
 DECLARE @id int=(SELECT Id FROM dbo.tb_Auth_CrudInfo WITH(UPDLOCK,HOLDLOCK)
     WHERE AppsId=@app AND CrudCode='auth.crud-infos.view' AND IsDeleted=0);
 IF @id IS NULL THROW 51821,'Missing feature list permission',1;

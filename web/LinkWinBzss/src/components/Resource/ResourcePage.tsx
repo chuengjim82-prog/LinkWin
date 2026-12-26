@@ -29,10 +29,10 @@ export type CardHeader = {
 const cardHeaders: Partial<Record<string, CardHeader>> = {
   'fee-items': { name: 'names', badge: 'isActived' },
   'fee-units': { name: 'names', badge: 'isActived' },
-  currencies: { name: 'names', suffix: 'symbol', badge: 'code' },
-  companies: { name: 'nameLc', subtitle: 'nameEn', badge: 'isActived' },
-  countries: { name: 'names' },
-  cities: { name: 'names' }
+  currency: { name: 'names', suffix: 'symbol', badge: 'code' },
+  company: { name: 'nameLc', subtitle: 'nameEn', badge: 'isActived' },
+  country: { name: 'names' },
+  city: { name: 'names' }
 }
 
 export type ExtraColumn = {

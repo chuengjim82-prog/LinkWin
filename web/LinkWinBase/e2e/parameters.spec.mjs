@@ -32,7 +32,7 @@ test('系统参数查询栏单行铺满、内置保护和普通参数增删', as
           { id: 2, name: '业务系统' }
         ]
       }
-    if (path.includes('/basc/parameters')) {
+    if (path.includes('/basc/parameter')) {
       const id = Number(path.split('/').at(-1))
       if (req.method() === 'POST') {
         rows.push({ ...req.postDataJSON(), id: 2 })
@@ -55,7 +55,7 @@ test('系统参数查询栏单行铺满、内置保护和普通参数增删', as
     }
     await route.fulfill({ json: { code: 0, data } })
   })
-  await page.goto('/#/basc/parameters')
+  await page.goto('/#/basc/parameter')
   const dialog = page.locator('.ant-drawer').getByRole('dialog')
   const del = page.getByRole('button', { name: '删除参数' })
   await expect(del).toBeDisabled({ timeout: 20000 })

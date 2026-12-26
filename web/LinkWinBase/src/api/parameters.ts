@@ -13,7 +13,7 @@ export type ParameterForm = {
 }
 export type ParameterRow = ParameterForm & { id: number }
 export type ParameterQuery = { page: number; size: number; keyword: string }
-const path = '/basc/parameters'
+const path = '/basc/parameter'
 export const parameters = {
   list: (query: ParameterQuery, signal?: AbortSignal) =>
     apiGet<PagedResult<ParameterRow>, ParameterQuery>(path, query, signal),

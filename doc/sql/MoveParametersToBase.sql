@@ -26,7 +26,7 @@ BEGIN TRY
  CREATE UNIQUE INDEX UX_Parameter_AppsCode ON dbo.tb_Basc_Parameter(AppsId,ParamCode) WHERE IsDeleted=0;
  CREATE INDEX IX_Parameter_List ON dbo.tb_Basc_Parameter(IsDeleted,SortIndex,Id);
  UPDATE dbo.tb_Auth_AppsMenu SET AppsId=@base,ParentId=@parent,MenuCode='settings.parameters',
-    RoutePath='/basc/parameters',SortIndex=30
+    RoutePath='/basc/parameter',SortIndex=30
  WHERE AppsId=@bz AND MenuCode='bzss.parameters' AND IsDeleted=0;
  IF @@ROWCOUNT<>1 THROW 51002,N'系统参数菜单异常',1;
  UPDATE m SET IsHided=1 FROM dbo.tb_Auth_AppsMenu m

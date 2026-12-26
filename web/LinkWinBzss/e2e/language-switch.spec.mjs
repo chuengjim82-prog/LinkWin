@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { languageSwitchTest } from '../../shared/tests/language-switch.mjs'
 
-languageSwitchTest(test, expect, '/currencies')
+languageSwitchTest(test, expect, '/currency')
 
 test('四级服务目录切换语言保留业务类型、分类和输入', async ({ page }) => {
   const languages = [
@@ -340,10 +340,10 @@ test('提单收件人阿语名称和文件替换保留原始文件名与绑定',
     if (path.endsWith('/auth/languages')) data = [lang]
     if (path.endsWith('/auth/language-resources'))
       data = { 'Page.Consignee': { ConsigneeCR: 'شهادة السجل', RelatedFiles: 'ملفات الشركة' } }
-    if (path.endsWith('/countries')) data = { items: [], total: 0 }
+    if (path.endsWith('/country')) data = { items: [], total: 0 }
     if (path.endsWith('/consignee')) data = { items: [row], total: 1 }
-    if (path.endsWith('/buckets')) data = { items: [{ bucketName: 'fixture' }] }
-    if (path.endsWith('/files/upload')) {
+    if (path.endsWith('/bucket')) data = { items: [{ bucketName: 'fixture' }] }
+    if (path.endsWith('/file/upload')) {
       await expectConsigneeUpload(req, row.id)
       writes.push('upload')
       data = { id: 14, fileNameO: 'New.pdf', fileNameN: 'stored.pdf' }
@@ -439,8 +439,8 @@ test('清关授权码阿语界面保留原始选项、名称与授权函绑定',
     if (path.endsWith('/supp-cust-port'))
       data = { items: [{ id: 3, code: 'P', nameEn: 'Jeddah', nameLc: 'جدة' }], total: 1 }
     if (path.endsWith('/consignee-no/9')) writes.push(req.postDataJSON())
-    if (path.endsWith('/buckets')) data = { items: [{ bucketName: 'fixture' }] }
-    if (path.endsWith('/files/upload')) {
+    if (path.endsWith('/bucket')) data = { items: [{ bucketName: 'fixture' }] }
+    if (path.endsWith('/file/upload')) {
       await expectConsigneeUpload(req, row.consigneeId)
       writes.push('upload')
       data = { id: 14, fileNameO: 'New.pdf', fileNameN: 'stored.pdf' }

@@ -40,7 +40,7 @@ public class CompanyScopeTests(TestDatabase db) : IClassFixture<TestDatabase>
         var job = await Add(new CrudRole { AppsId = app, IsActived = true, CreateTime = today });
         var membership = await Add(new CrudRoleUser { CrudRoleId = job, AuthUserId = uid, CreateTime = today });
         await Add(new CrudRoleCrud { CrudRoleId = job, CrudInfoId = feature, CreateTime = today });
-        const string list = CompaniesController.ListRoute;
+        const string list = CompanyController.ListRoute;
         const string detail = list + "/{id:int}";
         // 给测试账号全部公司操作，单独验证数据范围拦截。
         foreach (var (verb, route) in new[] { ("GET", list), ("GET", detail), ("PUT", detail),
@@ -57,7 +57,7 @@ public class CompanyScopeTests(TestDatabase db) : IClassFixture<TestDatabase>
             ctx.Request.Method = method;
             ctx.Request.Path = "/" + list + (id.HasValue ? "/" + id : "");
             if (id.HasValue) ctx.Request.RouteValues["id"] = id.Value.ToString();
-            var action = new ControllerActionDescriptor { ControllerTypeInfo = typeof(CompaniesController).GetTypeInfo() };
+            var action = new ControllerActionDescriptor { ControllerTypeInfo = typeof(CompanyController).GetTypeInfo() };
             ctx.SetEndpoint(new RouteEndpoint(_ => Task.CompletedTask,
                 RoutePatternFactory.Parse(id.HasValue ? detail : list), 0, new EndpointMetadataCollection(action), "companies"));
             await FunctionGuard.Check(ctx, async c =>

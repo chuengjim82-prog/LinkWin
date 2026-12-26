@@ -16,9 +16,9 @@ const legacy = {
     explicit:
       'LoginPage HomePage SeaOrderPage FeesPage AttnPage CostPage ServicesPage ConsigneePage BjQuotePage BjTemplatePage CgBjQuotePage CgBjTemplatePage',
     resources:
-      'currencies companies countries cities serv4-item-attns fee-items serv4-item-costs customer-receivers consignees',
+      'currency company country city serv4-item-attns fee-items serv4-item-costs customer-receivers consignees',
     reserved:
-      'login home bj-templates cg-bj-templates cg-bj-quotes bj-quotes sea-orders sea-orders/new serv-kinds'
+      'login home bj-template cg-bj-template cg-bj-quote bj-quote sea-order sea-order/new serv-kinds'
   }
 }
 const required = ['index.tsx', 'DesktopTable.tsx', 'MobileCards.tsx', 'index.module.css']
@@ -78,7 +78,7 @@ function validateRoutes({ routes, reserved, app }) {
     ensure(!names.has(name.toLowerCase()), '页面名重复：' + name)
     ensure(
       !paths.has(path) &&
-        !(app === 'LinkWinBzss' && /^\/(?:cg-)?bj-(quotes|templates)\//.test(path)),
+        !(app === 'LinkWinBzss' && /^\/(?:cg-)?bj-(quote|template)\//.test(path)),
       '路由已存在：' + path
     )
     names.add(name.toLowerCase())

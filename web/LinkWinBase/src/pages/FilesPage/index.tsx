@@ -62,7 +62,7 @@ export default function FilesPage() {
   usePageTitle(text('File.Title'))
   const lookup = useLookup(listBuckets, ui('Message.BucketsFailed'))
   const buckets = lookup.data ?? []
-  const { list, filters, refresh, bucketId, filterBucket } = useFileList(loadPage, '/file/files')
+  const { list, filters, refresh, bucketId, filterBucket } = useFileList(loadPage, '/file/file')
   const columns = useDesktopColumns()
   const mobile = useMediaQuery('(max-width: 767px)')
 

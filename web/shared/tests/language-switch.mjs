@@ -67,7 +67,7 @@ export function languageSwitchTest(test, expect, path) {
           languages: [],
           areas: []
         }
-      if (url.endsWith('/basc/currencies')) data = { items: [], total: 0 }
+      if (url.endsWith('/basc/currency')) data = { items: [], total: 0 }
       await route.fulfill({ json: { code: 0, data } })
     })
     await page.goto(path)
@@ -145,11 +145,11 @@ export function languageSwitchTest(test, expect, path) {
           'Common.Table': { Range: 'Rows {start} to {end} / {count}', Total: 'Records {count}' },
           'Common.Message': { Saved: 'Changes saved' }
         }
-      if (url.endsWith('/basc/currencies')) data = { items: [row], total: 1 }
+      if (url.endsWith('/basc/currency')) data = { items: [row], total: 1 }
       if (request.method() === 'PUT') data = null
       await route.fulfill({ json: { code: 0, data } })
     })
-    await page.goto(base ? '/#/basc/currencies' : '/currencies')
+    await page.goto(base ? '/#/basc/currency' : '/currency')
     const button = (name) => page.getByRole('button', { name })
     await expect(button('Find')).toBeVisible({ timeout: 30000 })
     await expect(page.getByLabel('Keyword')).toBeVisible()
@@ -206,7 +206,7 @@ export function languageSwitchTest(test, expect, path) {
           await route.fulfill({ json: { code: 0, data } })
         })
         await page.goto(
-          base ? (city ? '/#/basc/cities' : '/#/basc/countries') : city ? '/cities' : '/countries'
+          base ? (city ? '/#/basc/city' : '/#/basc/country') : city ? '/city' : '/country'
         )
         const section = page.getByRole('region', {
           name: city ? 'إدارة المدن' : 'Manage countries'
@@ -254,14 +254,14 @@ export function languageSwitchTest(test, expect, path) {
             'Page.FeeItem': { feeUnitId: 'وحدة القياس' }
           }
         if (url.endsWith('/language-catalog')) data = { apps: [{ id: 0, name: '公共' }] }
-        if (url.endsWith('/option-kinds'))
+        if (url.endsWith('/option-kind'))
           data = {
             items: [
               { id: 1, appsId: 0, kindCode: 'K', names: { zh: '样例', en: 'Sample' }, sortIndex: 1 }
             ],
             total: 1
           }
-        if (url.endsWith('/option-items'))
+        if (url.endsWith('/option-item'))
           data = {
             items: [
               { id: 2, kindId: 1, itemCode: 'X', names: { zh: '数据', en: 'Data' }, sortIndex: 1 }
@@ -271,7 +271,7 @@ export function languageSwitchTest(test, expect, path) {
         if (/\/(fee-unit|fee-item|SuppType)$/.test(url)) data = { items: [], total: 0 }
         await route.fulfill({ json: { code: 0, data } })
       })
-      await page.goto(options ? '/#/basc/options' : '/fee-items')
+      await page.goto(options ? '/#/basc/option' : '/fee-items')
       const dialog = page.getByRole('dialog')
       if (options) {
         if (page.viewportSize().width < 768)

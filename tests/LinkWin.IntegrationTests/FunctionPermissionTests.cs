@@ -21,7 +21,7 @@ public class FunctionPermissionTests(TestDatabase db) : IClassFixture<TestDataba
         ctx.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("app","BASE")], "test"));
         ctx.Request.Method = "GET";
         ctx.SetEndpoint(new RouteEndpoint(_ => Task.CompletedTask,
-            RoutePatternFactory.Parse("api/auth/users"),0,EndpointMetadataCollection.Empty,"users"));
+            RoutePatternFactory.Parse("api/auth/user"),0,EndpointMetadataCollection.Empty,"users"));
         ctx.Items["grants"] = new List<AppGrant> { new("BASE","BASE",false,1,null,AppAdmin:true) };
         ctx.Items[typeof(FunctionPermissions)] = new FunctionPermissions();
         Assert.False(FunctionGuard.CanManage(ctx));
@@ -55,15 +55,15 @@ public class FunctionPermissionTests(TestDatabase db) : IClassFixture<TestDataba
         var memberId = await members.InsertAsync(member);
         await Assert.ThrowsAsync<BusinessException>(() => members.InsertAsync(new CrudRoleUser { AuthUserId=uid, CrudRoleId=role }));
         await Assert.ThrowsAsync<BusinessException>(() => grants.InsertAsync(new CrudRoleCrud { CrudRoleId=role, CrudInfoId=other }));
-        await items.InsertAsync(new CrudItem { CrudInfoId=page, Method="GET", ApiPath="/api/basc/companies", Action="query" });
+        await items.InsertAsync(new CrudItem { CrudInfoId=page, Method="GET", ApiPath="/api/basc/company", Action="query" });
         var pageGrant = await grants.InsertAsync(new CrudRoleCrud { CrudRoleId=role, CrudInfoId=page });
-        var item = new CrudItem { CrudInfoId=edit, Method="put", ApiPath="/api/basc/companies/{id:int}", Action="Edit" };
+        var item = new CrudItem { CrudInfoId=edit, Method="put", ApiPath="/api/basc/company/{id:int}", Action="Edit" };
         await items.InsertAsync(item);
         await items.InsertAsync(new CrudItem { CrudInfoId=delete, Method="DELETE", ApiPath=item.ApiPath, Action="delete" });
         await Assert.ThrowsAsync<BusinessException>(() => items.InsertAsync(new CrudItem {
-            CrudInfoId=page, Method="PUT", ApiPath="/api/basc/companies/{key}", Action="update" }));
+            CrudInfoId=page, Method="PUT", ApiPath="/api/basc/company/{key}", Action="update" }));
         Task<FunctionPermissions> Read() => FunctionPermissions.Load(config,1,uid,default);
-        const string route = "api/Basc/companies/{key:int}";
+        const string route = "api/Basc/company/{key:int}";
         using var services = new ServiceCollection().AddSingleton<IConfiguration>(config).BuildServiceProvider();
         async Task<int> Invoke(bool forwarded, string method = "PUT")
         {
@@ -71,7 +71,7 @@ public class FunctionPermissionTests(TestDatabase db) : IClassFixture<TestDataba
             ctx.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("app","BASE"), new Claim("sub",uid.ToString())], "test"));
             ctx.Items["grants"] = new List<AppGrant> { new("BASE","BASE",false,1,null) };
             ctx.Request.Method = forwarded ? "GET" : method;
-            ctx.Request.Path = forwarded ? "/api/auth/me" : "/api/basc/companies/3";
+            ctx.Request.Path = forwarded ? "/api/auth/me" : "/api/basc/company/3";
             ctx.SetEndpoint(new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse(
                 forwarded ? "api/auth/me" : route),0,EndpointMetadataCollection.Empty,"test"));
             if (forwarded)

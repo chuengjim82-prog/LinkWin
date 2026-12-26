@@ -1,6 +1,6 @@
-const path = '/cg-bj-templates'
-const infoApi = '/bzss/api/finscg/bj-tpl-infos'
-const itemApi = '/bzss/api/finscg/bj-tpl-items'
+const path = '/cg-bj-template'
+const infoApi = '/bzss/api/finscg/bj-tpl-info'
+const itemApi = '/bzss/api/finscg/bj-tpl-item'
 const choice = (page, name) =>
   page.locator('.ant-select-dropdown:visible').getByText(name, { exact: true })
 const rowAt = (page, index = 0) =>
@@ -97,7 +97,7 @@ async function mockTemplates(page, count = 2) {
     const target = url.pathname
     const ok = (data) => route.fulfill({ json: { code: 0, data } })
     const list = (items) => ok({ items, total: items.length })
-    if (target.endsWith('/basc/currencies'))
+    if (target.endsWith('/basc/currency'))
       return list([
         { code: 'CNY', displayName: '人民币' },
         { code: 'USD', displayName: '美元' }

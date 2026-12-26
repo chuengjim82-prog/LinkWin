@@ -8,7 +8,7 @@ for (const [profile, deniedActions] of [
 ]) {
   test('公司权限 · ' + profile, async ({ page, context }) => {
     const { menus } = await installWorkspace(context)
-    const company = menus[0].children.find((item) => item.menuUrl === '/basc/companies')
+    const company = menus[0].children.find((item) => item.menuUrl === '/basc/company')
     company.deniedActions = deniedActions
     await loginWorkspace(page)
     await page.goto('/#' + company.menuUrl)

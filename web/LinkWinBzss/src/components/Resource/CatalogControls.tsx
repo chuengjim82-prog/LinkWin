@@ -126,9 +126,9 @@ export function CatalogEditor({
   const { ui } = useLanguage()
   const twoColumn = props.resource.fields.length > 6
   const stacked = [
-    'countries',
-    'cities',
-    'currencies',
+    'country',
+    'city',
+    'currency',
     'suppliers',
     'customers',
     'serv4-item-costs'

@@ -70,24 +70,24 @@ const ResourcePage = lazy(() =>
 const appsCode = 'BZSS'
 
 const menuIcons: Record<string, ReactNode> = {
-  'sea-orders': <ContainerOutlined />,
+  'sea-order': <ContainerOutlined />,
   'serv5-statuses': <CheckCircleOutlined />,
   'fee-item-x': <AccountBookOutlined />,
-  currencies: <DollarOutlined />,
-  companies: <BankOutlined />,
-  countries: <GlobalOutlined />,
-  cities: <CompassOutlined />,
+  currency: <DollarOutlined />,
+  company: <BankOutlined />,
+  country: <GlobalOutlined />,
+  city: <CompassOutlined />,
   'serv-kinds': <TagsOutlined />,
   'serv4-item-attns': <PaperClipOutlined />,
   'fee-items': <AccountBookOutlined />,
   'serv4-item-costs': <PayCircleOutlined />,
   customers: <TeamOutlined />,
-  'bj-templates': <FileTextOutlined />,
-  'cg-bj-templates': <FileTextOutlined />,
-  'bj-quotes': <FileDoneOutlined />,
+  'bj-template': <FileTextOutlined />,
+  'cg-bj-template': <FileTextOutlined />,
+  'bj-quote': <FileDoneOutlined />,
   consignees: <IdcardOutlined />,
   'consignee-nos': <SafetyCertificateOutlined />,
-  'cg-bj-quotes': <FileDoneOutlined />,
+  'cg-bj-quote': <FileDoneOutlined />,
   'customer-receivers': <EnvironmentOutlined />,
   suppliers: <ShopOutlined />
 }
@@ -183,9 +183,9 @@ export function Shell() {
   const [menus, setMenus] = useState<SidebarNode[]>([])
   const [menuStatus, setMenuStatus] = useState<MenuStatus>('loading')
   const [menuRevision, setMenuRevision] = useState(0)
-  const creatingSeaOrder = location.pathname === '/sea-orders/new'
-  const menuPath = creatingSeaOrder ? '/sea-orders' : location.pathname
-  const activePath = menuPath.match(/^\/(?:cg-)?bj-(?:quotes|templates)(?=\/)/)?.[0] ?? menuPath
+  const creatingSeaOrder = location.pathname === '/sea-order/new'
+  const menuPath = creatingSeaOrder ? '/sea-order' : location.pathname
+  const activePath = menuPath.match(/^\/(?:cg-)?bj-(?:quote|template)(?=\/)/)?.[0] ?? menuPath
   const sidebar = useSidebar({
     account: session?.userName ?? '',
     menus,
@@ -222,13 +222,13 @@ export function Shell() {
   const resource = findResource(key)
   const businessPage = businessPages.find((page) => page.path === menuPath)
   const BusinessPage = businessPage?.Page
-  const templatePage = key === 'bj-templates' || key.startsWith('bj-templates/')
-  const cgTemplatePage = key === 'cg-bj-templates' || key.startsWith('cg-bj-templates/')
-  const cgQuotePage = key === 'cg-bj-quotes' || key.startsWith('cg-bj-quotes/')
-  const quotePage = key === 'bj-quotes' || key.startsWith('bj-quotes/')
+  const templatePage = key === 'bj-template' || key.startsWith('bj-template/')
+  const cgTemplatePage = key === 'cg-bj-template' || key.startsWith('cg-bj-template/')
+  const cgQuotePage = key === 'cg-bj-quote' || key.startsWith('cg-bj-quote/')
+  const quotePage = key === 'bj-quote' || key.startsWith('bj-quote/')
   const consigneePage = key === 'consignees'
   const fallbackTitle =
-    key === 'sea-orders'
+    key === 'sea-order'
       ? creatingSeaOrder
         ? '新增海运订单'
         : '海运订单管理'
@@ -296,7 +296,7 @@ export function Shell() {
                 <BjTemplatePage />
               ) : consigneePage ? (
                 <ConsigneePage />
-              ) : key === 'sea-orders' ? (
+              ) : key === 'sea-order' ? (
                 <SeaOrderPage creating={creatingSeaOrder} />
               ) : key === 'fee-items' && resource ? (
                 <FeesPage resource={resource} />

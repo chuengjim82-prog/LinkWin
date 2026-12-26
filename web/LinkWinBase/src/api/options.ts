@@ -2,7 +2,7 @@ import { apiGet, apiPost, apiPut, apiDelete } from './request'
 import type { PagedResult } from '@/types/api'
 import type { Row, Query, Kind, Item } from '@/types/options'
 
-const endpoint = (kind: boolean) => (kind ? '/basc/option-kinds' : '/basc/option-items')
+const endpoint = (kind: boolean) => (kind ? '/basc/option-kind' : '/basc/option-item')
 
 export function loadRows(query: Query, kindId?: number) {
   const params = { ...query, kindId }

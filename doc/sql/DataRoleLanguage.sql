@@ -24,7 +24,7 @@ BEGIN TRY
         OR NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangArea WHERE AppsId=0 AND AreaCode='Auth.DataRole' AND IsDeleted=0 AND AreaType=3)
         THROW 51004,'Conflicting Auth.DataRole area',1;
     EXEC dbo.usp_LinkWinSeedMenu 'BASE','auth','auth.data-roles',N'数据角色',N'Data Roles',N'أدوار البيانات',
-        'DatabaseOutlined','/auth/data-roles',56,0;
+        'DatabaseOutlined','/auth/data-role',56,0;
     COMMIT;
     SELECT Id,AppsId,AreaCode,AreaName,AreaType FROM dbo.tb_Basc_LangArea
         WHERE AppsId=0 AND AreaCode='Auth.DataRole' AND IsDeleted=0;

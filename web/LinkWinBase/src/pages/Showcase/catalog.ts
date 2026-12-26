@@ -309,7 +309,7 @@ return (
       types: 'Named[] · 业务子类',
       products: 'Named[] · 产品服务'
     },
-    `<BjResults title="销售报价" resourceKey="/bj-quotes" purchase={false} template={false}
+    `<BjResults title="销售报价" resourceKey="/bj-quote" purchase={false} template={false}
   dataSource={rows} kinds={kinds} types={types} products={products} partnerName={partnerName}
   onEdit={openDetail} onDelete={removeQuote} />`,
     '业务系统'

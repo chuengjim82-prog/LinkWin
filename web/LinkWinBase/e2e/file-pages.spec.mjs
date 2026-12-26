@@ -18,7 +18,7 @@ test('文件服务列表适配、抽屉编辑、按桶筛选与上传', async ({
     ownerKey: 'customer'
   }
   const file = { id: 1, bucketName: 'docs', fileNameO: '合同.pdf', fileSize: 4096 }
-  const rows = { buckets: bucket, areas: area, 'form-file-vw': file }
+  const rows = { bucket, area, 'form-file-vw': file }
   let filter,
     uploaded = false
   await page.route('**/api/**', async (route) => {
@@ -31,7 +31,7 @@ test('文件服务列表适配、抽屉编辑、按桶筛选与上传', async ({
       data = { token: 'fixture', expiresIn: 900, userName: 'demo', nickName: '测试' }
     if (path.endsWith('/menus')) data = []
     if (path.endsWith('/me')) data = { language: 1, langCode: 'zh', langName: '中文' }
-    if (path.endsWith('/api/file/buckets/list')) data = [bucket]
+    if (path.endsWith('/api/file/bucket/list')) data = [bucket]
     for (const [name, row] of Object.entries(rows)) {
       if (path.endsWith('/api/file/' + name)) {
         data = { items: [row], total: 1 }
@@ -40,15 +40,15 @@ test('文件服务列表适配、抽屉编辑、按桶筛选与上传', async ({
       if (path.endsWith('/api/file/' + name + '/1') && req.method() === 'PUT')
         Object.assign(row, req.postDataJSON())
     }
-    if (path.endsWith('/api/file/files/upload'))
+    if (path.endsWith('/api/file/file/upload'))
       uploaded = req.postDataBuffer().includes('note.txt') && req.postDataBuffer().includes('docs')
     await route.fulfill({ json: { code: 0, data } })
   })
   const mobile = page.viewportSize().width < 768
   for (const [name, row] of [
-    ['buckets', bucket],
-    ['areas', area],
-    ['files', file]
+    ['bucket', bucket],
+    ['area', area],
+    ['file', file]
   ]) {
     await page.goto('/#/file/' + name)
     const list = page.locator('section[aria-label$="管理"]').last()

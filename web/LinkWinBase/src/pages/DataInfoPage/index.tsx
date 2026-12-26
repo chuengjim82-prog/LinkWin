@@ -12,7 +12,7 @@ export default function DataInfoPage() {
     reference: { text }
   } = useLanguage()
   usePageTitle(text('DataInfo.Manage'))
-  const [size, setSize] = usePageSize('/auth/data-infos')
+  const [size, setSize] = usePageSize('/auth/data-info')
   return (
     <ResourceCrudPage
       resource={{

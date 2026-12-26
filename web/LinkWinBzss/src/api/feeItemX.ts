@@ -3,7 +3,7 @@ import { loadAll } from './loadAll'
 import type { FeeItem } from '@/components/useFeeName'
 import type { FeeItemX, FeeItemXInput } from '@/types/feeItemX'
 
-const path = '/bzss/api/base/fee-item-x'
+const path = '/bzss/api/finis/fee-item-x'
 export const viewPath = path + '-view'
 export type Choice = FeeItem &
   Pick<FeeItemX, 'feeUnitDisplayName' | 'feeUnitNames' | 'isSale' | 'isBuy'> & {

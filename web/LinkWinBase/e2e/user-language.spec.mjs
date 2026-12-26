@@ -25,8 +25,8 @@ test('默认语言显示本名，编辑时只提交语言 ID，跟随系统提�
       if (path.endsWith('/refresh'))
         data = { token: 'mock', userName: 'test', nickName: '测试', expiresIn: 3600, ...options[0] }
       if (path.endsWith('/auth/languages')) data = options
-      if (path.endsWith('/auth/users')) data = { items: [user], total: 1 }
-      if (path.endsWith('/auth/users/7')) {
+      if (path.endsWith('/auth/user')) data = { items: [user], total: 1 }
+      if (path.endsWith('/auth/user/7')) {
         data = user
         if (req.method() === 'PUT') {
           const body = req.postDataJSON()
@@ -39,7 +39,7 @@ test('默认语言显示本名，编辑时只提交语言 ID，跟随系统提�
       return route.fulfill({ json: { code: 0, data } })
     }
   )
-  await page.goto('/#/auth/users')
+  await page.goto('/#/auth/user')
   const users = page.getByRole('region', { name: 'Manage users' })
   await expect(users.getByText('English', { exact: true })).toBeVisible({ timeout: 20000 })
   for (const [label, expected] of [

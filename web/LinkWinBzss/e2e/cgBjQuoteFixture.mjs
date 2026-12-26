@@ -1,8 +1,8 @@
 import { mockTemplates } from './cgBjTemplateFixture.mjs'
 
-export const quotePath = '/cg-bj-quotes'
-export const infoApi = '/bzss/api/finscg/bj-infos'
-export const itemApi = '/bzss/api/finscg/bj-items'
+export const quotePath = '/cg-bj-quote'
+export const infoApi = '/bzss/api/finscg/bj-info'
+export const itemApi = '/bzss/api/finscg/bj-item'
 
 export async function mockQuotes(page, count = 3) {
   const calls = await mockTemplates(page)
@@ -76,12 +76,12 @@ export async function mockQuotes(page, count = 3) {
         keyword ? suppliers.filter((s) => s.nameCn.includes(keyword)) : suppliers.slice(0, 2)
       )
     }
-    if (target.endsWith('/basc/currencies'))
+    if (target.endsWith('/basc/currency'))
       return list([
         { code: 'CNY', displayName: '人民币' },
         { code: 'USD', displayName: '美元' }
       ])
-    if (target.endsWith('/bj-tpl-infos')) return list(calls.templates)
+    if (target.endsWith('/bj-tpl-info')) return list(calls.templates)
     if (target === infoApi + '/search') {
       const query = request.postDataJSON()
       calls.searches.push(query)

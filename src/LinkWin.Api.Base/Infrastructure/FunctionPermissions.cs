@@ -64,7 +64,7 @@ public sealed class FunctionPermissions
 
     internal bool AllowsList(string code) => code switch
     {
-        "company.view" => Allows("GET", Controllers.Basc.CompaniesController.ListRoute),
+        "company.view" => Allows("GET", Controllers.Basc.CompanyController.ListRoute),
         "customer.view" => Allows("GET", "api/base/customer"),
         "supplier.view" => Allows("GET", "api/base/supplier"),
         _ => false

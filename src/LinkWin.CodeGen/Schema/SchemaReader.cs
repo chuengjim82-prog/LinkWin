@@ -39,7 +39,7 @@ ORDER BY c.column_id;";
             {
                 DatabaseName = databaseName,
                 TableName = t,
-                Module = ParseModule(t),
+                ControllerModule = ParseModule(t),
                 EntityName = ParseEntityName(t)
             };
             using (var cmd = new SqlCommand(ColumnsSql, conn))
@@ -67,14 +67,13 @@ ORDER BY c.column_id;";
     // tb_Auth_User → "Auth"
     public static string ParseModule(string tableName)
     {
-        if (tableName is "tb_Finis_FeeItem" or "tb_Finis_FeeUnit") return "Base";
         var parts = tableName.Split('_');
         if (parts.Length < 3) throw new InvalidOperationException($"表名 {tableName} 不符合 tb_<Module>_<Entity> 规则");
         return parts[1];
     }
 
     // tb_Auth_MenuRoleMenu → "MenuRoleMenu"
-    static string ParseEntityName(string tableName)
+    public static string ParseEntityName(string tableName)
     {
         var idx = tableName.IndexOf('_');
         idx = tableName.IndexOf('_', idx + 1);

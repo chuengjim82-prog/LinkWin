@@ -7,15 +7,15 @@ import {
 } from './helpers/workspace.mjs'
 
 const pages = [
-  ['crud-infos', '功能管理', 'Manage features', 'إدارة الوظائف', 'crudCode'],
-  ['crud-items', '功能管理', 'Manage features', 'إدارة الوظائف', 'apiPath'],
-  ['data-infos', '数据资源管理', 'Manage data resources', 'إدارة موارد البيانات', 'dataCode']
+  ['crud-info', '功能管理', 'Manage features', 'إدارة الوظائف', 'crudCode'],
+  ['crud-item', '功能管理', 'Manage features', 'إدارة الوظائف', 'apiPath'],
+  ['data-info', '数据资源管理', 'Manage data resources', 'إدارة موارد البيانات', 'dataCode']
 ]
 
 for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
   test('权限页面国际化 ' + langCode, async ({ page, context }) => {
     const { data } = await installWorkspace(context)
-    Object.assign(data.get('/auth/crud-items')[0], {
+    Object.assign(data.get('/auth/crud-item')[0], {
       crudInfoId: 1,
       method: 'GET',
       action: 'query',
@@ -56,7 +56,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
       await noPageOverflow(page)
       await region
         .getByRole('button', {
-          name: (path === 'crud-items'
+          name: (path === 'crud-item'
             ? ['编辑接口', 'Edit endpoint', 'تعديل الواجهة']
             : ['编辑', 'Edit', 'تعديل'])[index],
           exact: true
@@ -74,9 +74,9 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
         exact: true
       })
       await expect(input).toBeVisible()
-      if (path === 'crud-items') {
+      if (path === 'crud-item') {
         await expect(input).toHaveValue('/api/orders/{id}')
-        await expect(dialog.getByText(/\/api\/basc\/companies\/\{id\}/)).toBeVisible()
+        await expect(dialog.getByText(/\/api\/basc\/company\/\{id\}/)).toBeVisible()
         await expect(
           dialog.getByRole('combobox', {
             name: ['方法', 'HTTP method', 'طريقة HTTP'][index],
@@ -85,7 +85,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
         ).toBeVisible()
       } else {
         await expect(dialog.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
-        if (path === 'crud-infos')
+        if (path === 'crud-info')
           await expect(
             dialog.getByText(
               [

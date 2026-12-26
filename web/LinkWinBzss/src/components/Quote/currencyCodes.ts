@@ -5,7 +5,7 @@ import { currencyOption } from './quoteOptions'
 type Currency = { code: string; displayName: string; isDeleted?: boolean }
 
 export async function currencyOptions() {
-  const rows = await loadAll<Currency>('/base/api/basc/currencies')
+  const rows = await loadAll<Currency>('/base/api/basc/currency')
   return rows.filter((row) => !row.isDeleted && row.code).map(currencyOption)
 }
 

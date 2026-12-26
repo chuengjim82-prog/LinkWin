@@ -184,18 +184,18 @@ article[data-resource='consignees'] :is(.fileName, .fileLink) {
   color: var(--app-text-secondary);
 }
 
-.page article[data-resource='currencies'] {
+.page article[data-resource='currency'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 12px;
   padding-block: 8px;
 }
-.page article[data-resource='currencies'] > div {
+.page article[data-resource='currency'] > div {
   justify-content: flex-start;
   gap: 12px;
 }
-.page article[data-resource='currencies'] .cardBadge {
+.page article[data-resource='currency'] .cardBadge {
   order: -1;
   width: 56px;
   padding: 3px 4px;
@@ -204,28 +204,28 @@ article[data-resource='consignees'] :is(.fileName, .fileLink) {
   font-weight: 600;
   letter-spacing: 0.4px;
 }
-.page article[data-resource='currencies'] > footer {
+.page article[data-resource='currency'] > footer {
   grid-area: 1 / 2;
   margin: 0;
 }
-.page article[data-resource='currencies'] > p {
+.page article[data-resource='currency'] > p {
   grid-column: 1 / -1;
   margin-block: 2px 6px;
   margin-inline-start: 68px;
 }
 @media (max-width: 480px) {
-  .page article[data-resource='currencies'],
-  .page article[data-resource='currencies'] > div {
+  .page article[data-resource='currency'],
+  .page article[data-resource='currency'] > div {
     gap: 6px;
   }
-  .page article[data-resource='currencies'] .cardBadge {
+  .page article[data-resource='currency'] .cardBadge {
     width: 44px;
     font-size: 12px;
   }
-  .page article[data-resource='currencies'] > p {
+  .page article[data-resource='currency'] > p {
     margin-inline-start: 50px;
   }
-  .page article[data-resource='currencies'] footer button {
+  .page article[data-resource='currency'] footer button {
     padding-inline: 4px;
     gap: 3px;
   }

@@ -17,7 +17,7 @@ type SupplierType = {
 class SupplierListChanged extends Error {}
 async function loadSupplierTypeItems(signal: AbortSignal) {
   signal.throwIfAborted()
-  const items = await loadAll<SupplierType>('/base/api/basc/options/SuppType', undefined, signal)
+  const items = await loadAll<SupplierType>('/base/api/basc/option/SuppType', undefined, signal)
   if (new Set(items.map((item) => item.id)).size !== items.length) throw new SupplierListChanged()
   const codes = new Set<string>()
   return items.filter((item) => {

@@ -23,7 +23,7 @@ public sealed class ScaffoldPlan
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
             using var writer = new StreamWriter(stream);
-            writer.Write(source);
+            writer.Write(source.ReplaceLineEndings("\n"));
         }
         return true;
     }

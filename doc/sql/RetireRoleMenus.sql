@@ -26,7 +26,7 @@ BEGIN
                   AND CrudInfoId=@view AND IsDeleted=0 AND IsHided=0)
        OR EXISTS(SELECT 1 FROM (VALUES(@view,'GET'),(@grantId,'PUT')) v(Id,Verb)
                  WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Auth_CrudItem WHERE CrudInfoId=v.Id AND Method=v.Verb
-                                  AND ApiPath='/api/auth/crud-roles/{id}/grants' AND IsDeleted=0))
+                                  AND ApiPath='/api/auth/crud-role/{id}/grants' AND IsDeleted=0))
         THROW 51802,'Unified menu or grants API unavailable',1;
     IF EXISTS(SELECT 1 FROM dbo.tb_Auth_CrudRoleCrud g WITH(UPDLOCK,HOLDLOCK)
               JOIN @old o ON o.Id=g.CrudInfoId JOIN dbo.tb_Auth_CrudRole r ON r.Id=g.CrudRoleId

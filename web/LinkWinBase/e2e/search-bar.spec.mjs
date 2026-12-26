@@ -7,7 +7,7 @@ test('文件夹查询框铺满单行，输入法选词完成后自动查询，�
     id: 921,
     parentId: 1000,
     menuName: '文件夹',
-    menuUrl: '/file/areas',
+    menuUrl: '/file/area',
     menuIcon: '',
     children: []
   })
@@ -18,14 +18,14 @@ test('文件夹查询框铺满单行，输入法选词完成后自动查询，�
   })
   await page.route('**/api/file/**', async (route) => {
     const url = new URL(route.request().url())
-    if (url.pathname.endsWith('/areas')) queries.push(url.searchParams.get('keyword') || '')
+    if (url.pathname.endsWith('/area')) queries.push(url.searchParams.get('keyword') || '')
     if (url.searchParams.get('keyword') === '文件') await slow
     return route.fulfill({
       json: { code: 0, data: url.pathname.endsWith('/list') ? [] : { items: [], total: 0 } }
     })
   })
   await loginWorkspace(page)
-  await page.goto('/#/file/areas')
+  await page.goto('/#/file/area')
   const input = page.getByRole('textbox', { name: '关键字' })
   const bar = page.locator('main form').filter({ has: input })
   await expect(input).toBeVisible()

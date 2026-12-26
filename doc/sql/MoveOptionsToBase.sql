@@ -30,7 +30,7 @@ BEGIN TRY
           WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText t JOIN dbo.tb_Basc_LangArea a ON a.Id=t.AreaId
           WHERE t.Id=v.NameLtId AND t.IsDeleted=0 AND a.AppsId=0 AND a.AreaCode=v.Code AND a.IsDeleted=0))
     THROW 51004,N'名称关联异常',1;
- UPDATE dbo.tb_Auth_AppsMenu SET AppsId=@base, ParentId=@parent, MenuCode='settings.options', RoutePath='/basc/options', SortIndex=20
+ UPDATE dbo.tb_Auth_AppsMenu SET AppsId=@base, ParentId=@parent, MenuCode='settings.options', RoutePath='/basc/option', SortIndex=20
  WHERE AppsId=@bz AND MenuCode='bzss.options' AND IsDeleted=0;
  IF @@ROWCOUNT<>1 THROW 51005,N'选项菜单异常',1;
  EXEC LinkWinBzss.sys.sp_rename 'dbo.tb_Basc_OptionItem','archive_Basc_OptionItem','OBJECT';

@@ -120,7 +120,7 @@ internal static class FunctionWrites
             || row.Action.Length == 0 || !row.ApiPath.StartsWith("/api/", StringComparison.Ordinal)
             || row.ApiPath.Contains('?') || row.ApiPath.Contains("//") || row.ApiPath.Contains('*')
             || row.ApiPath.Replace("{id}", "").IndexOfAny(['{','}','#',' ']) >= 0)
-            throw new BusinessException("请填写请求方法、业务动作和接口模板，例如 /api/basc/companies/{id}");
+            throw new BusinessException("请填写请求方法、业务动作和接口模板，例如 /api/basc/company/{id}");
         var funcs = await db.Select<CrudInfo>().WithTransaction(tx).Where(x => !x.IsDeleted).ToListAsync();
         var app = funcs.Find(x => x.Id == row.CrudInfoId)?.AppsId ?? throw new BusinessException("功能不存在");
         var ids = funcs.Where(f => f.AppsId == app).Select(f => f.Id).ToArray();

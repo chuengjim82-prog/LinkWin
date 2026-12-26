@@ -5,7 +5,7 @@ import type { OrderStatus } from '@/types/orderStatus'
 import { loadAll } from './loadAll'
 import { statusPath } from './serv5Status'
 
-export const root = '/bzss/api/sea-orders'
+export const root = '/bzss/api/sea-order'
 
 export function post<T>(name: string, data: object, signal?: AbortSignal) {
   return api<T>(root + '/' + name, { method: 'POST', body: JSON.stringify(data), signal })

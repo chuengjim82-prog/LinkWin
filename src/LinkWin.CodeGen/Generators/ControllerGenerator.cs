@@ -10,11 +10,11 @@ public class ControllerGenerator
 
     public void Generate(TableInfo t, ScaffoldPlan plan)
     {
-        var dir = Path.Combine(ApiProjectPath, "Controllers", t.Module);
+        var dir = Path.Combine(ApiProjectPath, "Controllers", t.ControllerModule);
         var controller = Naming.ControllerName(t);
         var file = Path.Combine(dir, $"{controller}.cs");
 
-        var moduleLower = t.Module.ToLowerInvariant();
+        var moduleLower = t.ControllerModule.ToLowerInvariant();
         var resource = Naming.ResourceName(t);
         var idType = TypeMapper.IdClrType(t);
         var idRoute = TypeMapper.IdRouteConstraint(idType);
@@ -26,7 +26,7 @@ public class ControllerGenerator
         sb.AppendLine($"using {Target.DtosNamespace}.{t.Module};");
         sb.AppendLine($"using {Target.ServiceNamespace}.{t.Module};");
         sb.AppendLine();
-        sb.AppendLine($"namespace {Target.ApiNamespace}.Controllers.{t.Module};");
+        sb.AppendLine($"namespace {Target.ApiNamespace}.Controllers.{t.ControllerModule};");
         sb.AppendLine();
         sb.AppendLine("[ApiController]");
         sb.AppendLine($"[Route(\"api/{moduleLower}/{resource}\")]");

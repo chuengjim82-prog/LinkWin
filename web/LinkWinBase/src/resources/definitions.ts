@@ -62,7 +62,7 @@ import type {
 
 const userFields = fieldsFor<UserDto, authForms.UserForm>()
 export const userResource = {
-  path: '/auth/users',
+  path: '/auth/user',
   title: '用户',
   api: api.userApi,
   relations: { languageName: (row) => row.languageName },
@@ -114,7 +114,7 @@ export const userResource = {
 
 const appsInfoFields = fieldsFor<AppsInfoDto, authForms.AppsInfoForm>()
 export const appsInfoResource = {
-  path: '/auth/apps-infos',
+  path: '/auth/apps-info',
   title: '应用',
   api: api.appsInfoApi,
   load: (page, size, keyword) =>
@@ -166,7 +166,7 @@ export const appsInfoResource = {
 
 const dataInfoFields = fieldsFor<DataInfoDto, authForms.DataInfoForm>()
 export const dataInfoResource = {
-  path: '/auth/data-infos',
+  path: '/auth/data-info',
   title: '数据资源',
   api: api.dataInfoApi,
   readOnlyReason: (row) => (row.isSystem ? '系统预设资源只读' : undefined),
@@ -252,7 +252,7 @@ export const dataInfoResource = {
 
 const crudInfoFields = fieldsFor<CrudInfoDto, authForms.CrudInfoForm>()
 export const crudInfoResource = {
-  path: '/auth/crud-infos',
+  path: '/auth/crud-info',
   title: '功能',
   api: api.crudInfoApi,
   queryApps: true,
@@ -340,7 +340,7 @@ export const crudInfoResource = {
 
 const crudItemFields = fieldsFor<CrudItemDto, authForms.CrudItemForm>()
 export const crudItemResource = {
-  path: '/auth/crud-items',
+  path: '/auth/crud-item',
   title: '功能接口',
   api: api.crudItemApi,
   relations: { crudId: (row) => row.crudInfoId },
@@ -412,7 +412,7 @@ export const crudItemResource = {
 
 const appsMenuFields = fieldsFor<AppsMenuDto, authForms.AppsMenuForm>()
 export const appsMenuResource = {
-  path: '/auth/apps-menus',
+  path: '/auth/apps-menu',
   title: '菜单',
   api: api.appsMenuApi,
   queryApps: true,
@@ -540,7 +540,7 @@ export const appsMenuResource = {
 
 const crudRoleFields = fieldsFor<CrudRoleDto, authForms.CrudRoleForm>()
 export const crudRoleResource = {
-  path: '/auth/crud-roles',
+  path: '/auth/crud-role',
   title: '功能角色',
   api: api.crudRoleApi,
   queryApps: true,
@@ -620,7 +620,7 @@ export const crudRoleResource = {
 
 const dataRoleFields = fieldsFor<DataRoleDto, authForms.DataRoleForm>()
 export const dataRoleResource = {
-  path: '/auth/data-roles',
+  path: '/auth/data-role',
   title: '数据角色',
   api: api.dataRoleApi,
   queryApps: true,
@@ -746,7 +746,7 @@ export const dataRoleUserResource = {
 
 const companyFields = fieldsFor<CompanyDto, bzssForms.CompanyForm>()
 export const companyResource = {
-  path: '/basc/companies',
+  path: '/basc/company',
   title: '公司',
   api: api.companyApi,
   load: (page, size, keyword) =>
@@ -816,7 +816,7 @@ export const companyResource = {
 
 const countryFields = fieldsFor<CountryDto, bzssForms.CountryForm>()
 export const countryResource = {
-  path: '/basc/countries',
+  path: '/basc/country',
   title: '国家信息',
   api: api.countryApi,
   load: (page, size, keyword) =>
@@ -856,7 +856,7 @@ export const countryResource = {
 
 const cityFields = fieldsFor<CityDto, bzssForms.CityForm>()
 export const cityResource = {
-  path: '/basc/cities',
+  path: '/basc/city',
   title: '城市信息',
   api: api.cityApi,
   load: (page, size, keyword) => api.cityApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
@@ -883,7 +883,7 @@ export const cityResource = {
 
 const currencyFields = fieldsFor<CurrencyDto, bzssForms.CurrencyForm>()
 export const currencyResource = {
-  path: '/basc/currencies',
+  path: '/basc/currency',
   title: '币种列表',
   api: api.currencyApi,
   load: (page, size, keyword) =>

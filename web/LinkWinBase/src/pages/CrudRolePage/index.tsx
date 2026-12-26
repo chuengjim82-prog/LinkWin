@@ -11,7 +11,7 @@ import GrantDrawer from './GrantDrawer'
 
 export default function CrudRolePage() {
   usePageTitle('功能角色')
-  const [size, setSize] = usePageSize('/auth/crud-roles')
+  const [size, setSize] = usePageSize('/auth/crud-role')
   const [drawer, setDrawer] = useState<{ role: CrudRoleDto; initialTab: 'features' | 'members' }>()
   const presentation = presentationFor((role, initialTab) => setDrawer({ role, initialTab }))
   return (

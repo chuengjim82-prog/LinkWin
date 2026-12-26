@@ -12,8 +12,8 @@ import {
 import type { PurchaseTemplate, PurchaseTemplateItem } from '@/types/cgBjTemplate'
 import { saveBjItems } from './bjItems'
 
-export const infoApi = '/bzss/api/finscg/bj-tpl-infos'
-export const itemApi = '/bzss/api/finscg/bj-tpl-items'
+export const infoApi = '/bzss/api/finscg/bj-tpl-info'
+export const itemApi = '/bzss/api/finscg/bj-tpl-item'
 
 export function hasTemplateItems(id: number, signal: AbortSignal) {
   return hasPurchaseItems(itemApi, 'cgBjTplId', id, signal)

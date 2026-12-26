@@ -1,6 +1,6 @@
 # 海运订单页面开发交接｜订单与状态表
 
-2026-12-20 · LinkWinBzss.dbo · [本地海运订单](http://127.0.0.1:6680/sea-orders)
+2026-12-20 · LinkWinBzss.dbo · [本地海运订单](http://127.0.0.1:6680/sea-order)
 
 > 给接手开发的聊天。先读本文，再按需查 [8 张业务表逐字段字典、类型和索引](OrderStructure.md) 和 [清关、清派流程](OrderHyUI.md)。沿用现有表和接口，无需重新建表或执行初始化脚本。旧截图仅参考布局，标签以当前配置为准。
 
@@ -111,7 +111,7 @@ erDiagram
 
 ## 5. 页面接口和计数
 
-接口前缀 `/bzss/api/sea-orders`。GET options 提供配置，POST search 提供列表和计数。GET {id} 取订单详情，POST save 保存编辑内容，POST command 执行业务动作。提交后刷新详情、列表和统计，避免前端单独推进状态。
+接口前缀 `/bzss/api/sea-order`。GET options 提供配置，POST search 提供列表和计数。GET {id} 取订单详情，POST save 保存编辑内容，POST command 执行业务动作。提交后刷新详情、列表和统计，避免前端单独推进状态。
 
 - **标签来源**。options.statuses 按 StatusLevel、SortIndex、Id 排序。Statuss 映射为 Code。NameLtId 由后端解析成 DisplayName（LinkWinBase 语言区 Base.Serv5Status，中、英、阿）。切换语言重取配置和列表。名称依次回退到 Code、数值。行标签匹配层级、对象、数值，优先匹配子类型，再用通用定义。
 - **可见性**。两级均要求 IsActived 和 IsVisibled。一级含可见终态。二级包含可见终态，排除无 Parts 的定义。选择子类时保留通用及匹配子类，选择产品时取 products[].Parts 与状态 Parts 的交集，按逗号拆分基础服务代码。切换一级重置二级为全部。

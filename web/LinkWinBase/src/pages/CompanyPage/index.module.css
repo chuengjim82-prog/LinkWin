@@ -5,10 +5,10 @@
 .card > header > bdi {
   flex-basis: 100%;
 }
-:global(#companies-editor .ant-form-item-row) {
+:global(#company-editor .ant-form-item-row) {
   grid-template-columns: clamp(108px, 36%, 140px) minmax(0, 1fr);
 }
-:global(#companies-editor .ant-form-item-label) {
+:global(#company-editor .ant-form-item-label) {
   display: flex;
   align-items: center;
   min-height: var(--ant-control-height);

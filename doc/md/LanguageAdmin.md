@@ -101,17 +101,17 @@ Base 和 Bzss 顶栏显示当前生效语言。选择具体语言保存用户偏
 
 使用 [MoveOptionsToBase.sql](../sql/MoveOptionsToBase.sql) 一次性将业务库的两张选项表移到 LinkWinBase。原表改名归档。迁移时暂停旧接口写入，同时更新 Base、Bzss 的前后端。旧的选项语言回填脚本不再适用。
 
-选项管理入口为管理后台「系统设置 → 选项管理」。BASE 管理员通过 /base/api/basc/option-kinds 和 /base/api/basc/option-items 管理。类别 AppsId 为 0 时公共，其他值对应应用主键。未删除的类别在所属应用内 KindCode 唯一。项目通过 KindId 继承归属。已有类别保留 BZSS 归属。两个列表按 SortIndex、Id 排序。
+选项管理入口为管理后台「系统设置 → 选项管理」。BASE 管理员通过 /base/api/basc/option-kind 和 /base/api/basc/option-item 管理。类别 AppsId 为 0 时公共，其他值对应应用主键。未删除的类别在所属应用内 KindCode 唯一。项目通过 KindId 继承归属。已有类别保留 BZSS 归属。两个列表按 SortIndex、Id 排序。
 
 两个公共数据模块 Basc.OptionKind 和 Basc.OptionItem 沿用原模块主键、语言文本及译文。NameLtId 关联 tb_Basc_LangText.Id。新增时同一事务内先创建临时文本，再写入选项、更新文本编码为 Name.{主键}。编辑和移动保留名称关联，前端提交 names 字典，zh 必填，每种语言最多 250 字符。未提交的译文保持不变，传 null 清空。删除同步软删除名称和译文，类别下有项目时禁止删除。
 
-业务系统调用 /base/api/basc/options/{kindCode}，后端根据登录应用优先查找专属类别，无匹配才使用公共类别。供应商类别使用 SuppType，保存 ItemCode。管理端使用 options.spec.mjs，业务端使用 workspace.spec.mjs 的供应商用例验证。
+业务系统调用 /base/api/basc/option/{kindCode}，后端根据登录应用优先查找专属类别，无匹配才使用公共类别。供应商类别使用 SuppType，保存 ItemCode。管理端使用 options.spec.mjs，业务端使用 workspace.spec.mjs 的供应商用例验证。
 
 ## 费用单位与费用项目
 
 LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段 NameLtId 关联 LinkWinBase 的 tb_Basc_LangText.Id。两个数据模块分别为 BZSS 下的 Finis.FeeUnit 和 Finis.FeeItem，AreaType 均为 3。两张表不再保存 NameCn、NameEn、NameAR。
 
-`/bzss/api/base/fee-unit` 与 `/bzss/api/base/fee-item` 返回 nameLtId、names、displayName。保存提交 names 字典，zh 必填，每种语言最多 250 个字符，未提交的译文保留，null 清除译文。新增在同一事务内先创建文本，再插入业务行并将编码定为 Name.{主键}。编辑沿用关联，删除同步软删除文本和译文。
+`/bzss/api/finis/fee-unit` 与 `/bzss/api/finis/fee-item` 返回 nameLtId、names、displayName。保存提交 names 字典，zh 必填，每种语言最多 250 个字符，未提交的译文保留，null 清除译文。新增在同一事务内先创建文本，再插入业务行并将编码定为 Name.{主键}。编辑沿用关联，删除同步软删除文本和译文。
 
 费用项目仍保存 FeeUnitId，新增和编辑校验单位是否启用。已有费用项目引用时禁止删除单位。列表支持按项目和单位的原文或译文搜索。销售、采购报价及模板以 FeeItemId 保存关联。vw_Base_Serv4ItemCost 提供 FeeItemNameLtId 和 FeeUnitNameLtId，服务端批量解析项目与单位名称。海运订单选择费用时记录当时的单位名称，历史单据不重写。
 
@@ -209,7 +209,7 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 ## 数据资源
 
-在 LinkWinBase 安装 `doc/sql/MenuSeed.sql` 后执行 `doc/sql/DataInfoLanguage.sql`。脚本初始化公共数据模块 `Auth.DataInfo` 和管理后台菜单 `auth.data-infos`。页面路径为 `/auth/data-infos`，Base 接口为 `/api/auth/data-infos`，沿用 AccountAdmin 策略。
+在 LinkWinBase 安装 `doc/sql/MenuSeed.sql` 后执行 `doc/sql/DataInfoLanguage.sql`。脚本初始化公共数据模块 `Auth.DataInfo` 和管理后台菜单 `auth.data-infos`。页面路径为 `/auth/data-info`，Base 接口为 `/api/auth/data-info`，沿用 AccountAdmin 策略。
 
 资源按应用组织，编码在应用内唯一。目录（DataType=1）可包含目录和数据资源（DataType=2），数据资源不能有下级。名称使用 NameLtId，中文必填，可按译文搜索。系统预设节点只读。有效功能或数据角色规则引用的节点不能删除或更改应用、类型和编码。
 
@@ -227,7 +227,7 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 在 LinkWinBase 执行 [PermissionUILanguage.sql](../sql/PermissionUILanguage.sql)，补齐 `Page.CrudInfo`、`Page.CrudItem` 和 `Page.DataInfo` 三个公共前端模块。重复执行保留已有译文。前端回退文案见 `web/shared/i18n/permissions.ts`。
 
-维护译文时请保留 `{name}`、`{id}` 和 `{method}`。路径说明中的 `/api/basc/companies/{id}` 为接口模板示例。HTTP 方法、业务动作编码和接口路径按原值提交。
+维护译文时请保留 `{name}`、`{id}` 和 `{method}`。路径说明中的 `/api/basc/company/{id}` 为接口模板示例。HTTP 方法、业务动作编码和接口路径按原值提交。
 
 ## 基础服务附件
 

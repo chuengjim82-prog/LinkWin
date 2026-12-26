@@ -12,7 +12,7 @@ import { type InfoValues, infoApi, useQuoteEditor } from './useQuoteEditor'
 import { quoteFeeScope } from '@/components/Quote/useQuoteFees'
 
 export default function BjQuotePage() {
-  const path = '/bj-quotes'
+  const path = '/bj-quote'
   return (
     <BjList purchase={false} template={false} infoApi={infoApi} path={path} editor={QuoteEditor} />
   )
@@ -277,7 +277,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
       <BjCreatePage<InfoValues>
         twoColumn
         title={actionName(ui('Button.Create'), text('SalesQuote'))}
-        path="/bj-quotes"
+        path="/bj-quote"
         id="bj-quotes-info"
         initialValues={saved}
         form={form}
@@ -321,7 +321,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
       loadFailed={parentFailed}
       blocked={blocked || saving || !!reviewTask || inline.deletingId != null}
       retry={() => setRetry((n) => n + 1)}
-      back={() => navigate('/bj-quotes')}
+      back={() => navigate('/bj-quote')}
       openNewItem={itemEditor.add}
       setItemEditing={itemEditor.edit}
       removeItem={removeItem}

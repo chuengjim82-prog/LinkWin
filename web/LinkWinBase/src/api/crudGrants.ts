@@ -36,7 +36,7 @@ export interface Changes {
   members: Member[]
   removeUsers: number[]
 }
-const path = (id: number) => '/auth/crud-roles/' + id + '/grants'
+const path = (id: number) => '/auth/crud-role/' + id + '/grants'
 export const loadGrants = (id: number, signal: AbortSignal) =>
   apiGet<RoleGrants>(path(id), undefined, signal)
 export const saveGrants = (id: number, data: Changes) => apiPut<number, Changes>(path(id), data)

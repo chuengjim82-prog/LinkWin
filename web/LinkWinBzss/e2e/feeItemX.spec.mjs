@@ -27,6 +27,9 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
   await page.route('**/bzss/api/**', (route) => {
     const req = route.request()
     const url = new URL(req.url())
+    if (url.pathname.includes('/fee-item-x')) {
+      expect(url.pathname).toMatch(/^\/bzss\/api\/finis\/fee-item-x(-view)?(\/|$)/)
+    }
     const path = url.pathname.split('/').at(-1)
     const ok = (data) => route.fulfill({ json: { code: 0, data } })
     const type = Number(url.searchParams.get('servTypeId'))

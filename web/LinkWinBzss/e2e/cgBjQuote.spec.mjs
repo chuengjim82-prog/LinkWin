@@ -365,7 +365,7 @@ test.describe('采购报价行内编辑的边界处理', () => {
   test('明细检查失败时可重试，不能用切换模板来绕过类型锁定', async ({ page }) => {
     const calls = await mockQuotes(page)
     let checks = 0
-    await page.route('**/finscg/bj-items?*', (route) => {
+    await page.route('**/finscg/bj-item?*', (route) => {
       checks++
       if (checks === 1) return route.fulfill({ json: { code: 400, message: '暂不能检查明细' } })
       return route.fallback()
@@ -608,7 +608,7 @@ test('采购报价在没有编辑入口时仍能按查询权限进入明细', as
   await expect(card.getByRole('button', { name: /编辑|删除/ })).toHaveCount(0)
   await expect(page.locator('main [data-action=create]:visible')).toHaveCount(0)
   await card.getByRole('button', { name: '查看明细' }).click()
-  await expect(page).toHaveURL(/cg-bj-quotes\/1$/)
+  await expect(page).toHaveURL(/cg-bj-quote\/1$/)
   await expect(page.getByRole('heading', { name: '海运进口到港报价' })).toBeVisible()
   await expect(page.getByText('报关费', { exact: true })).toBeVisible()
   await expect(

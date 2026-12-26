@@ -27,7 +27,7 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
     { ...hidden, IsUpload: true, FormFileId: 200, FileNameO: 'hidden.pdf' }
   ]
   const commands = []
-  await page.route('**/bzss/api/sea-orders/**', (r) => {
+  await page.route('**/bzss/api/sea-order/**', (r) => {
     const path = r.request().url().split('/').at(-1)
     if (path === 'options')
       return reply(r, {
@@ -83,10 +83,10 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
       parts: []
     })
   })
-  await page.route('**/file/api/file/buckets**', (r) =>
+  await page.route('**/file/api/file/bucket**', (r) =>
     reply(r, { items: [{ bucketName: 'mock' }] })
   )
-  await page.route('**/file/api/file/files/upload', async (r) => {
+  await page.route('**/file/api/file/file/upload', async (r) => {
     const request = r.request()
     const form = await new Response(request.postDataBuffer(), {
       headers: { 'Content-Type': request.headers()['content-type'] }
@@ -100,12 +100,12 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
     })
     return reply(r, { id: 101 + commands.length })
   })
-  await page.route('**/file/api/file/files/101/content', (r) =>
+  await page.route('**/file/api/file/file/101/content', (r) =>
     r.fulfill({ body: 'test', contentType: 'text/plain' })
   )
-  await page.goto('/sea-orders')
+  await page.goto('/sea-order')
   await page.getByText('HYATTN', { exact: true }).click()
-  await expect(page).toHaveURL(/\/sea-orders\?review=6$/)
+  await expect(page).toHaveURL(/\/sea-order\?review=6$/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '上传资料', exact: true })).toHaveCount(0)
   await expect(page.getByRole('tab', { name: '资料 0/1' })).toBeVisible()
@@ -150,7 +150,7 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   const pdfName = '进口提单_20261226_HY261226001_00001234567890123456789.pdf'
   files[0].AuditResult = 0
   files[2].FileNameO = pdfName
-  await page.route('**/file/api/file/files/102/content', (r) =>
+  await page.route('**/file/api/file/file/102/content', (r) =>
     r.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF' })
   )
   await page.reload()
@@ -255,7 +255,7 @@ test('报关单及货柜凭证先选文件，再确认资料类型和货柜', as
     sent.push(route.request().method())
     return reply(route, {})
   })
-  await page.route('**/bzss/api/sea-orders/**', (route) => {
+  await page.route('**/bzss/api/sea-order/**', (route) => {
     const path = route.request().url().split('/').at(-1)
     if (path === 'options')
       return reply(route, {
@@ -293,7 +293,7 @@ test('报关单及货柜凭证先选文件，再确认资料类型和货柜', as
   ]) {
     if (type !== '还柜凭证') {
       order.Status1 = box ? 30 : 20
-      await page.goto('/sea-orders')
+      await page.goto('/sea-order')
       await page.getByText('HYPROOF', { exact: true }).click()
     }
     const picker = page.waitForEvent('filechooser')

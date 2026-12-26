@@ -440,7 +440,7 @@ test('员工创建账号时预填工号与员工资料', async ({ context, page 
     })
   )
   await loginWorkspace(page)
-  await page.goto('/#/auth/users?employee=12')
+  await page.goto('/#/auth/user?employee=12')
   await expect(page.locator('input[value="E012"]')).toBeVisible()
   await expect(page.locator('input[value="employee@example.com"]')).toBeVisible()
   await noPageOverflow(page)

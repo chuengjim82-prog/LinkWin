@@ -54,7 +54,7 @@ function fail(error: unknown, fallback: string) {
 }
 
 export default function CgBjTemplatePage() {
-  const path = '/cg-bj-templates'
+  const path = '/cg-bj-template'
   return (
     <BjList<Template>
       inline={{ Table: TemplateTable, save: saveTemplateRow }}
@@ -81,7 +81,7 @@ function TemplateEditor({
   const idText = location.pathname.split('/')[2]
   const id = idText && idText !== 'new' ? Number(idText) : null
   const [saved, setSaved] = useState<InfoValues>()
-  const templatePath = '/cg-bj-templates/' + id
+  const templatePath = '/cg-bj-template/' + id
   const [optionsState, setOptionsState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [optionsRetry, setOptionsRetry] = useState(0)
   const savedKindId = saved?.servKindId
@@ -114,7 +114,7 @@ function TemplateEditor({
       loadAll<Kind>('/bzss/api/base/serv1-kind'),
       loadAll<Serv2Type>('/bzss/api/base/serv2-type'),
       loadAll<Serv3Name>('/bzss/api/base/serv3-name'),
-      loadAll<FeeItem>('/bzss/api/base/fee-item')
+      loadAll<FeeItem>('/bzss/api/finis/fee-item')
     ])
       .then(([kindRows, typeRows, productRows, feeRows]) => {
         if (cancelled) return
@@ -180,7 +180,7 @@ function TemplateEditor({
           const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
           onSaved({ ...body, id: created })
           message.success(ui('Message.Added'))
-          return () => void navigate(`/cg-bj-templates/${created}`, { replace: true })
+          return () => void navigate(`/cg-bj-template/${created}`, { replace: true })
         }
       },
       (error) => fail(error, ui('Message.SaveFailed'))
@@ -219,7 +219,7 @@ function TemplateEditor({
     })
   }
 
-  const back = () => navigate('/cg-bj-templates')
+  const back = () => navigate('/cg-bj-template')
   const kindName = kinds.find((k) => k.id === savedKindId)?.displayName ?? savedKindId
   const blocked = loading || loadFailed || !savedKindId
   const retryOptions = () => setOptionsRetry((n) => n + 1)
@@ -318,7 +318,7 @@ function TemplateEditor({
         <BjCreatePage<InfoValues>
           twoColumn
           title={actionName(ui('Button.Create'), text('PurchaseTemplate'))}
-          path="/cg-bj-templates"
+          path="/cg-bj-template"
           id="purchase-template-info"
           initialValues={saved ?? { isActived: true }}
           saving={saving}

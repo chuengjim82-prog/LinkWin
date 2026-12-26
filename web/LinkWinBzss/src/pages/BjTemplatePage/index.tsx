@@ -57,14 +57,14 @@ type InfoValues = {
   isActived: boolean
   remark?: string
 }
-const infoApi = '/bzss/api/finsxs/bj-tpl-infos'
-const itemApi = '/bzss/api/finsxs/bj-tpl-items'
+const infoApi = '/bzss/api/finsxs/bj-tpl-info'
+const itemApi = '/bzss/api/finsxs/bj-tpl-item'
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
 }
 
 export default function BjTemplatePage() {
-  const path = '/bj-templates'
+  const path = '/bj-template'
   return (
     <BjList
       purchase={false}
@@ -87,7 +87,7 @@ function TemplateEditor({
   const location = useLocation()
   const idText = location.pathname.split('/')[2]
   const id = idText && idText !== 'new' ? Number(idText) : null
-  const parentPath = '/bj-templates/' + id
+  const parentPath = '/bj-template/' + id
   const [optionsFailed, setOptionsFailed] = useState(false)
   const [parentFailed, setParentFailed] = useState(false)
   const [retry, setRetry] = useState(0)
@@ -126,7 +126,7 @@ function TemplateEditor({
       loadAll<Kind>('/bzss/api/base/serv1-kind'),
       loadAll<Serv2Type>('/bzss/api/base/serv2-type'),
       loadAll<Serv3Name>('/bzss/api/base/serv3-name'),
-      loadAll<FeeItem>('/bzss/api/base/fee-item')
+      loadAll<FeeItem>('/bzss/api/finis/fee-item')
     ])
       .then(([kindRows, typeRows, productRows, feeRows]) => {
         if (cancelled) return
@@ -192,7 +192,7 @@ function TemplateEditor({
         const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
         onSaved({ ...body, id: created })
         message.success(ui('Message.Added'))
-        navigate(`/bj-templates/${created}`, { replace: true })
+        navigate(`/bj-template/${created}`, { replace: true })
       }
     } catch (error) {
       fail(error, ui('Message.SaveFailed'))
@@ -335,7 +335,7 @@ function TemplateEditor({
       <BjCreatePage<InfoValues>
         twoColumn
         title={actionName(ui('Button.Create'), text('SalesTemplate'))}
-        path="/bj-templates"
+        path="/bj-template"
         id="bj-templates-info"
         initialValues={saved}
         form={form}
@@ -376,7 +376,7 @@ function TemplateEditor({
       loadFailed={parentFailed}
       blocked={blocked || saving || inline.deletingId != null}
       retry={() => setRetry((n) => n + 1)}
-      back={() => navigate('/bj-templates')}
+      back={() => navigate('/bj-template')}
       openNewItem={itemEditor.add}
       setItemEditing={itemEditor.edit}
       removeItem={removeItem}

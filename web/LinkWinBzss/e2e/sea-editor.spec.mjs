@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('订单附件按需预览图片和 PDF，其他文件直接下载并保留编辑内容', async ({ page }) => {
-  await page.route('**/base/api/basc/currencies**', (route) =>
+  await page.route('**/base/api/basc/currency**', (route) =>
     route.fulfill({
       json: { code: 0, data: { items: [{ code: 'SAR', displayName: '沙币' }], total: 1 } }
     })
@@ -31,7 +31,7 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
     FileNameO
   }))
   const reads = []
-  await page.route('**/bzss/api/sea-orders/**', (route) => {
+  await page.route('**/bzss/api/sea-order/**', (route) => {
     const path = route.request().url().split('/').at(-1)
     const data =
       path === 'options'
@@ -65,7 +65,7 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
   const webp = await page.evaluate(
     () => globalThis.document.createElement('canvas').toDataURL('image/webp').split(',')[1]
   )
-  await page.route('**/file/api/file/files/*/content', (route) => {
+  await page.route('**/file/api/file/file/*/content', (route) => {
     const id = route.request().url().split('/').at(-2)
     reads.push(id)
     if (id === '1')
@@ -76,7 +76,7 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
       return route.fulfill({ contentType: 'application/octet-stream', body: 'sample spreadsheet' })
     return route.fulfill({ status: 404, json: { code: 404, message: '文件已失效' } })
   })
-  await page.goto('/sea-orders?edit=6')
+  await page.goto('/sea-order?edit=6')
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const tabs = page.getByRole('group', { name: '订单资料' })
   await tabs.waitFor({ state: 'visible', timeout: 20_000 })
@@ -150,7 +150,7 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
     { code: 'USD', displayName: '美元' },
     { code: 'EUR', displayName: '欧元', isDeleted: true }
   ]
-  await page.route('**/base/api/basc/currencies**', (route) =>
+  await page.route('**/base/api/basc/currency**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: currencies, total: currencies.length } } })
   )
   const file = {
@@ -164,7 +164,7 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   const changes = []
   let uploadId = 0
   const deletions = []
-  await page.route('**/file/api/file/files/*/delete', (route) => {
+  await page.route('**/file/api/file/file/*/delete', (route) => {
     deletions.push([
       route.request().method(),
       route.request().url().split('/').at(-2),
@@ -176,7 +176,7 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   })
   let rejectBinding = true
   let chunks = 0
-  await page.route('**/file/api/file/uploads/*', (r) => {
+  await page.route('**/file/api/file/upload/*', (r) => {
     const action = r.request().url().split('/').at(-1)
     if (action === 'initiate') {
       expect(r.request().postDataJSON()).toMatchObject({
@@ -196,17 +196,17 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
           : null
     return r.fulfill({ json: { code: 0, data } })
   })
-  await page.route('**/file/api/file/buckets**', (r) =>
+  await page.route('**/file/api/file/bucket**', (r) =>
     r.fulfill({ json: { code: 0, data: { items: [{ bucketName: 'test' }] } } })
   )
-  await page.route('**/file/api/file/files/upload', (r) =>
+  await page.route('**/file/api/file/file/upload', (r) =>
     r.fulfill({ json: { code: 0, data: { id: ++uploadId } } })
   )
   const requests = []
   const reviews = []
   let status = 10
   let failNextRead = false
-  await page.route('**/bzss/api/sea-orders/**', (r) => {
+  await page.route('**/bzss/api/sea-order/**', (r) => {
     const route = r.request().url().split('/').at(-1)
     let data
     if (route === 'options')
@@ -321,7 +321,7 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   })
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await page.goto('/sea-orders')
+  await page.goto('/sea-order')
   await click('编辑')
   const input = page.getByRole('combobox', { name: '业务子类' })
   const subtype = page.locator('.ant-select').filter({ has: input })
@@ -599,7 +599,7 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   const saveButton = page.getByRole('button', { name: '保存修改' })
   await expect(page.getByText('海运订单已保存')).toBeVisible()
   await expect(saveButton).toBeEnabled()
-  await expect(page).toHaveURL(/\/sea-orders\?edit=6$/)
+  await expect(page).toHaveURL(/\/sea-order\?edit=6$/)
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('未保存', { exact: true })).toHaveCount(0)
   await expect(page.getByLabel('提单号', { exact: true })).toHaveValue('BL-123')
@@ -663,7 +663,7 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await expect(page.getByText('提交失败，请重试')).toBeVisible()
   await expect(remark).toHaveValue('提交审核前修改')
   await submit.click()
-  await expect(page).toHaveURL(/\/sea-orders\?review=6$/)
+  await expect(page).toHaveURL(/\/sea-order\?review=6$/)
   const reviewPage = page.getByRole('region', { name: '订单审核' })
   await expect(reviewPage.getByRole('tab', { name: /资料/ })).toHaveAttribute(
     'aria-selected',
@@ -679,10 +679,10 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   })
   await expect(reviewPage.getByRole('button', { name: '编辑订单' })).toHaveCount(0)
   await reviewPage.getByRole('button', { name: '返回列表' }).click()
-  await expect(page).toHaveURL(/\/sea-orders$/)
+  await expect(page).toHaveURL(/\/sea-order$/)
   await expect(dialog).toHaveCount(0)
   status = 30
-  await page.goto('/sea-orders?edit=6')
+  await page.goto('/sea-order?edit=6')
   await tabs.waitFor({ state: 'visible', timeout: 20_000 })
   await expect(page.getByLabel('备注', { exact: true })).toBeDisabled()
   await expect(submit).toHaveCount(0)

@@ -40,17 +40,17 @@ beforeEach(() => {
 })
 
 test('按应用和资源键读写隐藏列，清空全部时移除存储项', () => {
-  assert.deepEqual(readHiddenColumns('/auth/users'), [])
-  writeHiddenColumns('/auth/users', ['remark', 'email'])
-  assert.deepEqual(readHiddenColumns('/auth/users'), ['remark', 'email'])
+  assert.deepEqual(readHiddenColumns('/auth/user'), [])
+  writeHiddenColumns('/auth/user', ['remark', 'email'])
+  assert.deepEqual(readHiddenColumns('/auth/user'), ['remark', 'email'])
 
   globalThis.document.body.dataset = { app: 'bzss' }
-  assert.deepEqual(readHiddenColumns('/auth/users'), [])
-  writeHiddenColumns('/auth/users', ['code'])
-  assert.deepEqual(readHiddenColumns('/auth/users'), ['code'])
+  assert.deepEqual(readHiddenColumns('/auth/user'), [])
+  writeHiddenColumns('/auth/user', ['code'])
+  assert.deepEqual(readHiddenColumns('/auth/user'), ['code'])
 
-  writeHiddenColumns('/auth/users', [])
-  assert.equal(storage.has('linkwin-list-columns:bzss:/auth/users'), false)
+  writeHiddenColumns('/auth/user', [])
+  assert.equal(storage.has('linkwin-list-columns:bzss:/auth/user'), false)
 })
 
 test('按资源键读写每页条数并过滤非法值', () => {

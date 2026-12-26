@@ -44,7 +44,7 @@ test('选项管理按应用筛选，类别和项目沿用原语言文本', async
           { id: 2, name: '业务系统' }
         ]
       }
-    if (path.endsWith('/option-kinds')) {
+    if (path.endsWith('/option-kind')) {
       const app = url.searchParams.get('appsId')
       const rows = kinds.filter((r) => app === null || String(r.appsId) === app)
       const size = Number(url.searchParams.get('size'))
@@ -52,7 +52,7 @@ test('选项管理按应用筛选，类别和项目沿用原语言文本', async
       reads.push(path)
       data = { items: rows.slice(start, start + size), total: rows.length }
     }
-    if (path.endsWith('/option-items')) {
+    if (path.endsWith('/option-item')) {
       reads.push(path)
       const rows = items.filter((i) => i.kindId === Number(url.searchParams.get('kindId')))
       data = { items: rows, total: rows.length }
@@ -60,11 +60,11 @@ test('选项管理按应用筛选，类别和项目沿用原语言文本', async
     if (req.method() === 'PUT') {
       const body = req.postDataJSON()
       writes.push(body)
-      Object.assign(path.endsWith('/option-kinds/2') ? kinds[1] : items[0], body)
+      Object.assign(path.endsWith('/option-kind/2') ? kinds[1] : items[0], body)
     }
     await route.fulfill({ json: { code: 0, data } })
   })
-  await page.goto('/#/basc/options')
+  await page.goto('/#/basc/option')
   const left = page.getByRole('region', { name: '选项类别' })
   await expect(left.getByText('公共类别').first()).toBeVisible({ timeout: 20000 })
   if (test.info().project.name === 'desktop') {

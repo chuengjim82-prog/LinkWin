@@ -24,7 +24,7 @@ BEGIN TRY
         OR NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangArea WHERE AppsId=0 AND AreaCode='Auth.DataInfo' AND IsDeleted=0 AND AreaType=3)
         THROW 51004,'Conflicting Auth.DataInfo area',1;
     EXEC dbo.usp_LinkWinSeedMenu 'BASE','auth','auth.data-infos',N'数据资源',N'Data Resources',N'موارد البيانات',
-        'DatabaseOutlined','/auth/data-infos',55,0;
+        'DatabaseOutlined','/auth/data-info',55,0;
     COMMIT;
     SELECT Id,AppsId,AreaCode,AreaName,AreaType FROM dbo.tb_Basc_LangArea
         WHERE AppsId=0 AND AreaCode='Auth.DataInfo' AND IsDeleted=0;

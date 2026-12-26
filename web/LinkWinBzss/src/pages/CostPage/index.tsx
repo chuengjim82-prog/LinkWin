@@ -58,7 +58,7 @@ export default function CostPage() {
   useEffect(() => {
     const ctrl = new AbortController()
     loadAll<FeeItem & { itemCode: string }>(
-      '/base/api/basc/options/PayFeeType',
+      '/base/api/basc/option/PayFeeType',
       undefined,
       ctrl.signal
     )

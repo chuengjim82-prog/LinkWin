@@ -6,12 +6,12 @@ test('并发请求合并，过期和写入后重读', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 100 })
   const cache = new OptionCache()
   let calls = 0
-  const get = () => cache.get('/cities?countryId=1', 1, async () => ++calls)
+  const get = () => cache.get('/city?countryId=1', 1, async () => ++calls)
   assert.deepEqual(await Promise.all([get(), get()]), [1, 1])
   assert.equal(await get(), 1)
   t.mock.timers.tick(60001)
   assert.equal(await get(), 2)
-  cache.invalidate('/cities/42')
+  cache.invalidate('/city/42')
   assert.equal(await get(), 3)
 })
 test('失败后可重试，会话清空后丢弃在途响应', async () => {

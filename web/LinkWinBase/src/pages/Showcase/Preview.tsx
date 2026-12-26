@@ -48,8 +48,8 @@ const cities = [
   ['迪拜', '阿布扎比']
 ]
 const menus: MenuTarget[] = [
-  { key: 'users', path: '/auth/users', label: '用户', group: '权限管理' },
-  { key: 'country', path: '/basc/countries', label: '国家信息', group: '基础资料' }
+  { key: 'users', path: '/auth/user', label: '用户', group: '权限管理' },
+  { key: 'country', path: '/basc/country', label: '国家信息', group: '基础资料' }
 ]
 
 function UploadPreview() {

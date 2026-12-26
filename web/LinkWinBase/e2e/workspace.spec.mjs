@@ -112,7 +112,7 @@ test('品牌、主题、首页及导航在深浅模式和窄屏下保持一致',
     await page.screenshot({ path: testInfo.outputPath('navigation-dark.png'), fullPage: true })
     await drawer.getByRole('menuitem', { name: '用户', exact: true }).click()
     await expect(drawer).toBeHidden()
-    await expect(page).toHaveURL(/#\/auth\/users$/)
+    await expect(page).toHaveURL(/#\/auth\/user$/)
   } else {
     await page.getByRole('button', { name: '收起菜单' }).click()
     await page.getByRole('button', { name: '展开菜单' }).click()
@@ -155,7 +155,7 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
       }
     ]
   })
-  await openResource(page, '/auth/users', '用户')
+  await openResource(page, '/auth/user', '用户')
   await page.reload()
   const directory = page.getByRole('menuitem', { name: '系统维护', exact: true })
   const accounts = page.getByRole('menuitem', { name: '账号管理', exact: true })
@@ -187,7 +187,7 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
   await directory.hover()
   await popupAccounts.hover()
   await page.getByRole('menuitem', { name: '应用', exact: true }).click()
-  await expect(page).toHaveURL(/#\/auth\/apps-infos$/)
+  await expect(page).toHaveURL(/#\/auth\/apps-info$/)
   await expect(popups).toHaveCount(0)
   await page.getByRole('button', { name: '展开菜单' }).click()
   await expect(accounts).toHaveAttribute('aria-expanded', 'true')
@@ -209,7 +209,7 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
   await popupAccounts.press('ArrowRight')
   await expect(users).toBeFocused()
   await users.press('Enter')
-  await expect(page).toHaveURL(/#\/auth\/users$/)
+  await expect(page).toHaveURL(/#\/auth\/user$/)
   await expect(popups).toHaveCount(0)
   await expect(directory).toBeFocused()
 
@@ -240,7 +240,7 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
 })
 
 test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({ page, context }, testInfo) => {
-  await openResource(page, '/auth/users', '用户')
+  await openResource(page, '/auth/user', '用户')
   const keyword = page.getByRole('textbox', { name: '关键字' })
   const filter = page.locator('form').filter({ has: keyword })
   await expect(page.locator('[class*="controlsPanel"]').filter({ has: keyword })).toHaveCSS(
@@ -327,7 +327,7 @@ test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({
 })
 
 test('新增校验、保存保护、编辑和删除保留原有行为', async ({ page }) => {
-  await openResource(page, '/auth/users', '用户')
+  await openResource(page, '/auth/user', '用户')
   await page.getByRole('button', { name: '新增', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新增用户' })
   await dialog.getByRole('button', { name: /保\s*存/ }).click()
@@ -340,7 +340,7 @@ test('新增校验、保存保护、编辑和删除保留原有行为', async ({
   await dialog.locator('input[type=password]').fill('Mock-created-password!')
   await dialog.getByRole('textbox', { name: '邮箱', exact: true }).fill('new@example.test')
   const pending = []
-  await page.route('**/api/auth/users', async (route) => {
+  await page.route('**/api/auth/user', async (route) => {
     if (route.request().method() === 'POST') pending.push(route)
     else await route.fallback()
   })
@@ -360,7 +360,7 @@ test('新增校验、保存保护、编辑和删除保留原有行为', async ({
   // 释放到同一个模拟后端保存，避免只返回成功却没有新增数据的假阳性。
   await pending[0].fallback()
   await expect(dialog).toBeHidden()
-  expect(backends.get(page).data.get('/auth/users')).toEqual(
+  expect(backends.get(page).data.get('/auth/user')).toEqual(
     expect.arrayContaining([expect.objectContaining(createdValues)])
   )
   await page.getByRole('textbox', { name: '关键字' }).fill('created-user')
@@ -393,8 +393,8 @@ test('新增校验、保存保护、编辑和删除保留原有行为', async ({
   await edit.getByRole('textbox', { name: '邮箱', exact: true }).fill('   ')
   await edit.getByRole('button', { name: /保\s*存/ }).click()
   await expect(edit).toBeHidden()
-  await expect.poll(() => backends.get(page).data.get('/auth/users')[0].nickName).toBe('已更新昵称')
-  expect(backends.get(page).data.get('/auth/users')[0].email).toBe('')
+  await expect.poll(() => backends.get(page).data.get('/auth/user')[0].nickName).toBe('已更新昵称')
+  expect(backends.get(page).data.get('/auth/user')[0].email).toBe('')
   await row.getByRole('button', { name: '删除', exact: true }).click()
   const confirmation = page.locator('.ant-popconfirm')
   await expect(confirmation.getByText('确认删除？')).toBeVisible()
@@ -406,9 +406,7 @@ test('权限管理树列表的展开、收起和新增顶级都在查询栏内',
   test.setTimeout(90000)
   for (const [path, title] of resourcePages) {
     if (
-      !['/auth/data-infos', '/auth/crud-infos', '/auth/crud-roles', '/auth/data-roles'].includes(
-        path
-      )
+      !['/auth/data-info', '/auth/crud-info', '/auth/crud-role', '/auth/data-role'].includes(path)
     )
       continue
     await openResource(page, path, title)
@@ -423,7 +421,7 @@ test('权限管理树列表的展开、收起和新增顶级都在查询栏内',
 })
 
 test('菜单应用页签即时筛选，查询保留应用，重置返回全部', async ({ page }) => {
-  await openResource(page, '/auth/apps-menus', '菜单')
+  await openResource(page, '/auth/apps-menu', '菜单')
   const all = page.getByRole('tab', { name: '全部应用' })
   const app = page.getByRole('tab', { name: '演示应用' })
   const other = page.getByText('待整理菜单', { exact: true })
@@ -446,7 +444,7 @@ test('菜单应用页签即时筛选，查询保留应用，重置返回全部',
 test('菜单顶级和子级新增共用抽屉，保留父级联动', async ({ page }) => {
   if (page.viewportSize().width >= 1153) await page.setViewportSize({ width: 1153, height: 900 })
   else await page.setViewportSize({ width: 369, height: 844 })
-  await openResource(page, '/auth/apps-menus', '菜单')
+  await openResource(page, '/auth/apps-menu', '菜单')
   const bar = page.locator('form').filter({ has: page.getByRole('button', { name: '新增顶级' }) })
   await expect(bar).toBeVisible()
   if (page.viewportSize().width >= 1153) {
@@ -496,7 +494,7 @@ test('菜单顶级和子级新增共用抽屉，保留父级联动', async ({ pa
 })
 
 test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({ page }, testInfo) => {
-  await openResource(page, '/auth/apps-menus', '菜单')
+  await openResource(page, '/auth/apps-menu', '菜单')
   if (page.viewportSize().width >= 768)
     await expect(page.getByRole('columnheader').first()).toHaveText('菜单名称')
   await page.getByRole('button', { name: '全部展开' }).click()
@@ -543,7 +541,7 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
   await expect(inner).toBeHidden()
   await expect(outer.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
   const saving = page.waitForRequest(
-    (r) => r.method() === 'PUT' && r.url().includes('/auth/apps-menus/')
+    (r) => r.method() === 'PUT' && r.url().includes('/auth/apps-menu/')
   )
   await outer.getByRole('textbox', { name: '菜单名称 · 中文', exact: true }).fill('更新后的菜单')
   await outer.getByRole('button', { name: /保\s*存/ }).click()
@@ -558,7 +556,7 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
 })
 
 test('新增公司的注册日期面板在深色主题下完整显示并可选择', async ({ page }, testInfo) => {
-  await openResource(page, '/basc/companies', '公司')
+  await openResource(page, '/basc/company', '公司')
   await page.getByRole('button', { name: '新增', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新增公司' })
   await dialog.getByRole('textbox', { name: '注册日期', exact: true }).click()
@@ -594,7 +592,7 @@ test('新增公司的注册日期面板在深色主题下完整显示并可选�
 test('日期的月、年、年代面板在深浅主题下完整可见并可选择', async ({ page }, testInfo) => {
   test.setTimeout(60000)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await openResource(page, '/basc/companies', '公司')
+  await openResource(page, '/basc/company', '公司')
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme })
     await page.getByRole('button', { name: '编辑', exact: true }).first().click()
@@ -647,10 +645,10 @@ test('日期的月、年、年代面板在深浅主题下完整可见并可选�
 
 test('列表失败与加载遮罩保持筛选和重试可达', async ({ page }, testInfo) => {
   let pending
-  await page.route('**/api/auth/users?*', (route) => {
+  await page.route('**/api/auth/user?*', (route) => {
     pending = route
   })
-  await page.goto('/#/auth/users')
+  await page.goto('/#/auth/user')
   await expect(page.getByText('正在加载中')).toBeVisible()
   await expect(page.getByRole('button', { name: '新增', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: '查询', exact: true })).toBeEnabled()
@@ -670,7 +668,7 @@ test('列表失败与加载遮罩保持筛选和重试可达', async ({ page }, 
 
 test('跨越导航断点不会卸载编辑表单或丢失输入', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', '断点用例仅运行一次')
-  await openResource(page, '/auth/users', '用户')
+  await openResource(page, '/auth/user', '用户')
   await page.getByRole('button', { name: '新增', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新增用户' })
   await dialog.getByRole('textbox', { name: '用户名', exact: true }).fill('断点保留')
@@ -753,12 +751,12 @@ test('已注册资源及编辑表单在深浅主题下完整呈现', async ({ pa
     for (const [path, title] of resourcePages) {
       await openResource(page, path, title)
       const managed = [
-        '/auth/users',
-        '/auth/apps-infos',
-        '/auth/data-infos',
-        '/auth/crud-infos',
-        '/auth/crud-items',
-        '/auth/apps-menus'
+        '/auth/user',
+        '/auth/apps-info',
+        '/auth/data-info',
+        '/auth/crud-info',
+        '/auth/crud-item',
+        '/auth/apps-menu'
       ]
       await expect(page).toHaveTitle(`${title}${managed.includes(path) ? '管理' : ''} · 管理后台`)
       await expect(
@@ -769,7 +767,7 @@ test('已注册资源及编辑表单在深浅主题下完整呈现', async ({ pa
       const dialog = page.getByRole('dialog', { name: `新增${title}`, exact: true })
       if (
         path.startsWith('/base/') ||
-        ['/auth/apps-menus', '/auth/users', '/basc/codex'].includes(path)
+        ['/auth/apps-menu', '/auth/user', '/basc/codex'].includes(path)
       ) {
         await assertDrawerFits(dialog)
       } else await assertDialogFits(page, dialog)
@@ -801,7 +799,7 @@ test('深色首屏在入口模块加载前后保持一致', async ({ page }, tes
 test('页面模块失败时显示可操作的错误态并能重新加载', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', '模块失败检查只需运行一次')
   await page.route('**/src/pages/UserPage/index.tsx*', (route) => route.abort())
-  await page.goto('/#/auth/users')
+  await page.goto('/#/auth/user')
   await expect(page.getByRole('heading', { name: '页面加载失败' })).toBeVisible()
   // 原生按钮作为错误边界的恢复入口，不能依赖失败模块。
   await expect(page.getByRole('button', { name: '重新加载', exact: true })).toBeVisible()
@@ -817,11 +815,11 @@ test('页面模块失败时显示可操作的错误态并能重新加载', async
 
 test('系统授权按需加载，收起后保留选择并显示数量', async ({ page }) => {
   let reads = 0
-  await page.route('**/auth/users/app-options*', (route) => {
+  await page.route('**/auth/user/app-options*', (route) => {
     reads++
     return route.fulfill({ json: success([{ id: 5, appsName: '业务系统', granted: false }]) })
   })
-  await openResource(page, '/auth/users', '用户')
+  await openResource(page, '/auth/user', '用户')
   await page.getByRole('button', { name: '新增', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新增用户' })
   const toggle = dialog.getByRole('button', { name: /系统授权/ })
@@ -840,7 +838,7 @@ test('系统授权按需加载，收起后保留选择并显示数量', async ({
 })
 
 test('用户连续新增清空身份与密码', async ({ page }) => {
-  await openResource(page, '/auth/users', '用户')
+  await openResource(page, '/auth/user', '用户')
   await page.getByRole('button', { name: '新增', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新增用户' })
   const name = dialog.getByRole('textbox', { name: '用户名', exact: true })
@@ -854,7 +852,7 @@ test('用户连续新增清空身份与密码', async ({ page }) => {
   expect(
     backends
       .get(page)
-      .data.get('/auth/users')
+      .data.get('/auth/user')
       .find((row) => row.userName === 'another-user')
   ).toMatchObject({ email: '', isActived: true })
   await expect(dialog.locator('input[type=password]')).toHaveValue('')
@@ -863,7 +861,7 @@ test('用户连续新增清空身份与密码', async ({ page }) => {
 })
 
 test('应用授权钥匙保留应用编号和授权入口', async ({ page }) => {
-  await openResource(page, '/auth/apps-infos', '应用')
+  await openResource(page, '/auth/apps-info', '应用')
   const link = page.getByRole('link', { name: '授权', exact: true }).first()
   await expect(link).toHaveAttribute('href', '#/auth/apps-users?app=1')
   await expect(link.locator('.anticon-key')).toBeVisible()
@@ -884,7 +882,7 @@ test('应用授权钥匙保留应用编号和授权入口', async ({ page }) => 
 })
 
 test('应用名称编辑保留中文和阿文并提交多语言值', async ({ page }) => {
-  await openResource(page, '/auth/apps-infos', '应用')
+  await openResource(page, '/auth/apps-info', '应用')
   await page.getByRole('button', { name: '编辑', exact: true }).first().click()
   const modal = page.getByRole('dialog', { name: '编辑应用' })
   await expect(modal.locator('input[lang=zh]')).toHaveValue('演示应用')
@@ -892,7 +890,7 @@ test('应用名称编辑保留中文和阿文并提交多语言值', async ({ pa
   await modal.locator('input[lang=en]').fill('Demo app')
   await modal.locator('input[type=password]').fill('test-only')
   const saving = page.waitForRequest(
-    (r) => r.method() === 'PUT' && r.url().includes('/auth/apps-infos/')
+    (r) => r.method() === 'PUT' && r.url().includes('/auth/apps-info/')
   )
   await modal.locator('.ant-btn-primary').click()
   const body = (await saving).postDataJSON()
@@ -902,7 +900,7 @@ test('应用名称编辑保留中文和阿文并提交多语言值', async ({ pa
 })
 
 test('功能树支持译文搜索和多语言编辑，保留已有资源关联', async ({ page }) => {
-  await openResource(page, '/auth/crud-infos', '功能')
+  await openResource(page, '/auth/crud-info', '功能')
   const keyword = page.getByRole('textbox', { name: '关键字' })
   for (const value of ['not found', 'Demo feature', 'وظيفة تجريبية']) {
     await keyword.fill(value)
@@ -917,7 +915,7 @@ test('功能树支持译文搜索和多语言编辑，保留已有资源关联',
   await expect(modal.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
   await modal.locator('input[lang=en]').fill('New name')
   const saving = page.waitForRequest(
-    (r) => r.method() === 'PUT' && r.url().includes('/auth/crud-infos/')
+    (r) => r.method() === 'PUT' && r.url().includes('/auth/crud-info/')
   )
   await modal.locator('.ant-btn-primary').click()
   const body = (await saving).postDataJSON()
@@ -933,7 +931,7 @@ test('功能树支持译文搜索和多语言编辑，保留已有资源关联',
 })
 
 test('数据资源树支持译文搜索和多语言编辑，保留目录类型', async ({ page }) => {
-  await openResource(page, '/auth/data-infos', '数据资源')
+  await openResource(page, '/auth/data-info', '数据资源')
   const keyword = page.getByRole('textbox', { name: '关键字' })
   for (const value of ['not found', 'Demo feature', 'وظيفة تجريبية']) {
     await keyword.fill(value)
@@ -948,7 +946,7 @@ test('数据资源树支持译文搜索和多语言编辑，保留目录类型',
   await expect(modal.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
   await modal.locator('input[lang=en]').fill('New name')
   const saving = page.waitForRequest(
-    (r) => r.method() === 'PUT' && r.url().includes('/auth/data-infos/')
+    (r) => r.method() === 'PUT' && r.url().includes('/auth/data-info/')
   )
   await modal.locator('.ant-btn-primary').click()
   const body = (await saving).postDataJSON()

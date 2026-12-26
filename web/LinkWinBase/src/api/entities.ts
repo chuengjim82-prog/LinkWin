@@ -72,47 +72,47 @@ import type {
   ProjectQueryDto
 } from '@/types/bzss'
 export const userApi = createCrudApi<UserDto, UserCreateDto, UserUpdateDto, UserQueryDto>(
-  '/auth/users'
+  '/auth/user'
 )
 export const appsInfoApi = createCrudApi<
   AppsInfoDto,
   AppsInfoCreateDto,
   AppsInfoUpdateDto,
   AppsInfoQueryDto
->('/auth/apps-infos')
+>('/auth/apps-info')
 export const dataInfoApi = withAll(
   createCrudApi<DataInfoDto, DataInfoCreateDto, DataInfoUpdateDto, DataInfoQueryDto>(
-    '/auth/data-infos'
+    '/auth/data-info'
   ),
   { all: true }
 )
 export const crudInfoApi = withAll(
   createCrudApi<CrudInfoDto, CrudInfoCreateDto, CrudInfoUpdateDto, CrudInfoQueryDto>(
-    '/auth/crud-infos'
+    '/auth/crud-info'
   ),
   { all: true }
 )
 export const crudItemApi = withAll(
   createCrudApi<CrudItemDto, CrudItemCreateDto, CrudItemUpdateDto, CrudItemQueryDto>(
-    '/auth/crud-items'
+    '/auth/crud-item'
   ),
   { all: true }
 )
 export const appsMenuApi = withAll(
   createCrudApi<AppsMenuDto, AppsMenuCreateDto, AppsMenuUpdateDto, AppsMenuQueryDto>(
-    '/auth/apps-menus'
+    '/auth/apps-menu'
   ),
   { all: true }
 )
 export const crudRoleApi = withAll(
   createCrudApi<CrudRoleDto, CrudRoleCreateDto, CrudRoleUpdateDto, CrudRoleQueryDto>(
-    '/auth/crud-roles'
+    '/auth/crud-role'
   ),
   { all: true }
 )
 export const dataRoleApi = withAll(
   createCrudApi<DataRoleDto, DataRoleCreateDto, DataRoleUpdateDto, DataRoleQueryDto>(
-    '/auth/data-roles'
+    '/auth/data-role'
   ),
   { all: true }
 )
@@ -127,24 +127,24 @@ export const companyApi = createCrudApi<
   CompanyCreateDto,
   CompanyUpdateDto,
   CompanyQueryDto
->('/basc/companies')
+>('/basc/company')
 export const countryApi = createCrudApi<
   CountryDto,
   CountryCreateDto,
   CountryUpdateDto,
   CountryQueryDto
->('/basc/countries')
+>('/basc/country')
 export const cityApi = createCrudApi<CityDto, CityCreateDto, CityUpdateDto, CityQueryDto>(
-  '/basc/cities'
+  '/basc/city'
 )
 export const currencyApi = createCrudApi<
   CurrencyDto,
   CurrencyCreateDto,
   CurrencyUpdateDto,
   CurrencyQueryDto
->('/basc/currencies')
+>('/basc/currency')
 
-export const codexApi = createCrudApi<CodexDto, CodexInput, CodexInput, PagedQuery>('/basc/codexs')
+export const codexApi = createCrudApi<CodexDto, CodexInput, CodexInput, PagedQuery>('/basc/codex')
 export const projectApi = createCrudApi<
   ProjectDto,
   ProjectCreateDto,

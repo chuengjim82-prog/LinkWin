@@ -5,4 +5,4 @@ using LinkWin.Serv.Logs;
 namespace LinkWin.Api.Base.Controllers.Logs;
 
 [Route("api/logs/operation")]
-public sealed class OperationLogController(ILogService logs) : LogsController<OperationLog>(logs) { }
+public sealed class OperationLogController(ILogService logs) : LogController<OperationLog>(logs) { }

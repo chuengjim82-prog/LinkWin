@@ -1,15 +1,15 @@
 import { test, expect } from '@playwright/test'
 
 const records = {
-  countries: {
+  country: {
     code2: 'CN',
     code3: 'CHN',
     names: { zh: '中国', en: 'China' },
     sortIndex: 0
   },
-  cities: { names: { zh: '上海', en: 'Shanghai' }, countryId: 1 },
-  currencies: { code: 'USD', names: { zh: '美元', en: 'US dollar' }, symbol: '$' },
-  companies: {
+  city: { names: { zh: '上海', en: 'Shanghai' }, countryId: 1 },
+  currency: { code: 'USD', names: { zh: '美元', en: 'US dollar' }, symbol: '$' },
+  company: {
     code: 'COMPANY1',
     nameLc: '示例公司',
     nameEn: 'Demo',
@@ -54,15 +54,15 @@ test('基础资料列表切换布局保留查询，抽屉编辑保存及新增�
       if (url.pathname.endsWith(path)) data = { items: [row], total: 1 }
       if (url.pathname.endsWith(path + '/1') && req.method() === 'PUT') {
         const body = req.postDataJSON()
-        if (name === 'countries') {
-          expect(body).toEqual({ ...records.countries, sortIndex: 12, remark: name + '备注' })
+        if (name === 'country') {
+          expect(body).toEqual({ ...records.country, sortIndex: 12, remark: name + '备注' })
         }
-        if (name === 'cities' || name === 'currencies') {
+        if (name === 'city' || name === 'currency') {
           expect(body).toEqual({ ...records[name], remark: name + '备注' })
         }
-        if (name === 'companies') {
+        if (name === 'company') {
           expect(body).toEqual({
-            ...records.companies,
+            ...records.company,
             expDate: '2030-01-02',
             remark: name + '备注'
           })
@@ -98,14 +98,14 @@ test('基础资料列表切换布局保留查询，抽屉编辑保存及新增�
     const drawer = page.locator('.ant-drawer').getByRole('dialog')
     await expect(drawer).toBeVisible()
     await expect(drawer.getByRole('checkbox')).toHaveCount(0)
-    if (name === 'countries') {
+    if (name === 'country') {
       await expect(drawer.locator('input[lang=en]')).toHaveValue('China')
       const sort = drawer.getByRole('spinbutton')
       await expect(sort).toHaveValue('0')
       await sort.fill('12')
     }
     await drawer.locator('textarea').fill(name + '备注')
-    if (name === 'countries' && !mobile) {
+    if (name === 'country' && !mobile) {
       for (const width of [767, 768, 1440]) {
         await page.setViewportSize({ width, height: 900 })
         await expect(list.locator('article')).toHaveCount(width < 768 ? 1 : 0)

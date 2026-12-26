@@ -20,43 +20,43 @@ function query(params: Record<string, string | number | undefined>) {
 }
 
 export function pageBuckets(page: number, size: number, keyword: string, signal?: AbortSignal) {
-  return fileGet<Page<Bucket>>(`/api/file/buckets${query({ page, size, keyword })}`, signal)
+  return fileGet<Page<Bucket>>(`/api/file/bucket${query({ page, size, keyword })}`, signal)
 }
 
 export function listBuckets(signal?: AbortSignal) {
-  return fileGet<Bucket[]>('/api/file/buckets/list', signal)
+  return fileGet<Bucket[]>('/api/file/bucket/list', signal)
 }
 
 export function createBucket(body: BucketSave) {
-  return filePost<unknown, BucketSave>('/api/file/buckets', body)
+  return filePost<unknown, BucketSave>('/api/file/bucket', body)
 }
 
 export function updateBucket(id: number, body: BucketSave) {
-  return filePut<unknown, BucketSave>(`/api/file/buckets/${id}`, body)
+  return filePut<unknown, BucketSave>(`/api/file/bucket/${id}`, body)
 }
 
 export function deactivateBucket(id: number) {
-  return filePut<unknown, undefined>(`/api/file/buckets/${id}/deactivate`, undefined)
+  return filePut<unknown, undefined>(`/api/file/bucket/${id}/deactivate`, undefined)
 }
 
 export function deleteBucket(id: number) {
-  return fileDelete<unknown>(`/api/file/buckets/${id}`)
+  return fileDelete<unknown>(`/api/file/bucket/${id}`)
 }
 
 export function pageAreas(page: number, size: number, keyword: string, signal?: AbortSignal) {
-  return fileGet<Page<FileArea>>(`/api/file/areas${query({ page, size, keyword })}`, signal)
+  return fileGet<Page<FileArea>>(`/api/file/area${query({ page, size, keyword })}`, signal)
 }
 
 export function createArea(body: FileAreaSave) {
-  return filePost<unknown, FileAreaSave>('/api/file/areas', body)
+  return filePost<unknown, FileAreaSave>('/api/file/area', body)
 }
 
 export function updateArea(id: number, body: FileAreaSave) {
-  return filePut<unknown, FileAreaSave>(`/api/file/areas/${id}`, body)
+  return filePut<unknown, FileAreaSave>(`/api/file/area/${id}`, body)
 }
 
 export function deleteArea(id: number) {
-  return fileDelete<unknown>(`/api/file/areas/${id}`)
+  return fileDelete<unknown>(`/api/file/area/${id}`)
 }
 
 export function pageFiles(
@@ -80,11 +80,11 @@ export function uploadFile(meta: UploadMeta, file: File) {
   body.append('ownerKey', meta.ownerKey)
   body.append('ownerId', String(meta.ownerId))
   body.append('file', file)
-  return filePost<unknown, FormData>('/api/file/files/upload', body)
+  return filePost<unknown, FormData>('/api/file/file/upload', body)
 }
 
 export function initiateUpload(meta: UploadMeta, file: File, chunkSize: number) {
-  return filePost<UploadSession, object>('/api/file/uploads/initiate', {
+  return filePost<UploadSession, object>('/api/file/upload/initiate', {
     ...meta,
     fileName: file.name,
     fileSize: file.size,
@@ -98,21 +98,21 @@ export function uploadChunk(sessionKey: string, partNumber: number, chunk: Blob,
   body.append('sessionKey', sessionKey)
   body.append('partNumber', String(partNumber))
   body.append('chunk', chunk, fileName)
-  return filePost<unknown, FormData>('/api/file/uploads/chunk', body)
+  return filePost<unknown, FormData>('/api/file/upload/chunk', body)
 }
 
 export function completeUpload(sessionKey: string) {
-  return filePost<unknown, { sessionKey: string }>('/api/file/uploads/complete', { sessionKey })
+  return filePost<unknown, { sessionKey: string }>('/api/file/upload/complete', { sessionKey })
 }
 
 export function abortUpload(sessionKey: string) {
-  return filePost<unknown, { sessionKey: string }>('/api/file/uploads/abort', { sessionKey })
+  return filePost<unknown, { sessionKey: string }>('/api/file/upload/abort', { sessionKey })
 }
 
 export function deleteFile(id: number, deleterNic: string) {
-  return filePost<unknown, { deleterNic: string }>(`/api/file/files/${id}/delete`, { deleterNic })
+  return filePost<unknown, { deleterNic: string }>(`/api/file/file/${id}/delete`, { deleterNic })
 }
 
 export function downloadFile(id: number, fallback: string) {
-  return fileDownload(`/api/file/files/${id}/content`, fallback)
+  return fileDownload(`/api/file/file/${id}/content`, fallback)
 }

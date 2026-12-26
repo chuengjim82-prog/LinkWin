@@ -38,7 +38,7 @@ export interface Grants {
   rules: Rule[]
 }
 
-const path = (id: number) => '/auth/data-roles/' + id
+const path = (id: number) => '/auth/data-role/' + id
 export const loadGrants = (id: number, signal: AbortSignal) =>
   apiGet<Grants>(path(id) + '/grants', undefined, signal)
 export function saveGrant(id: number, data: Member | Rule) {

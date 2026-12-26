@@ -49,7 +49,7 @@ public static class FunctionGuard
                 ctx.Items[typeof(FunctionPermissions)] = access;
             }
             if (endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>()
-                ?.ControllerTypeInfo.AsType() == typeof(LinkWin.Api.Base.Controllers.Basc.CompaniesController))
+                ?.ControllerTypeInfo.AsType() == typeof(LinkWin.Api.Base.Controllers.Basc.CompanyController))
             {
                 var scope = ctx.RequestServices.GetRequiredService<LinkWin.Repo.Base.Basc.CompanyScope>();
                 scope.Ids = app.IsAdmin ? null : await CompanyPermissions.Load(
