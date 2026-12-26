@@ -75,6 +75,23 @@ export function loginSyncTests(test, expect, app) {
     await expect(submit(page)).toBeEnabled()
   }
 
+  test('登录页背景铺满屏幕，表单在桌面靠右、手机居中', async ({ page, context }) => {
+    await setup(context)
+    await page.goto(loginPath)
+    await expect(submit(page)).toBeVisible()
+    const cover = page.locator('main aside img')
+    await expect.poll(() => cover.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0)
+    const { width, height } = page.viewportSize()
+    const image = await cover.boundingBox()
+    expect(image.width).toBeGreaterThanOrEqual(width)
+    expect(image.height).toBeGreaterThanOrEqual(height)
+    const form = await page.locator('main form').boundingBox()
+    if (width > 860) expect(form.x).toBeGreaterThan(width / 2)
+    else expect(Math.abs(form.x + form.width / 2 - width / 2)).toBeLessThan(2)
+    await user(page).press('Enter')
+    await expect(password(page)).toBeFocused()
+  })
+
   test('手动登录后退出和刷新仍可回填，取消记住后不再回填', async ({ page, context }) => {
     const state = await setup(context)
     await page.goto(loginPath)

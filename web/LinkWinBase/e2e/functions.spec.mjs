@@ -37,9 +37,61 @@ test('功能接口可维护业务动作，功能角色显示多语言名称和�
   await page.goto('/#/auth/crud-roles')
   await expect(page.getByText('运营专员', { exact: true }).first()).toBeVisible()
   await page.goto('/#/auth/crud-items')
-  await page.getByRole('button', { name: /编辑/ }).first().click()
+  await expect(page).toHaveURL(/#\/auth\/crud-infos$/)
+  await expect(page.getByText('功能接口', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: '编辑接口' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel('业务动作')).toHaveValue('edit')
   await expect(dialog.getByLabel('接口路径')).toHaveValue('/api/base/company/{id}')
+  await dialog.getByLabel('业务动作').fill('update')
+  await dialog.locator('.ant-btn-primary').click()
+  await expect.poll(() => data.get('/auth/crud-items')[0].action).toBe('update')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: '删除接口' }).click()
+  await page.getByRole('dialog').locator('.ant-btn-dangerous').click()
+  await expect(page.getByRole('button', { name: '编辑接口' })).toHaveCount(0)
+  expect(data.get('/auth/crud-infos')).toHaveLength(1)
+  await page.getByRole('button', { name: '新增接口' }).click()
+  await dialog.getByRole('combobox', { name: '方法' }).click()
+  await page.locator('.ant-select-item-option-content').filter({ hasText: /^GET$/ }).click()
+  await dialog.getByLabel('业务动作').fill('query')
+  await dialog.getByLabel('接口路径').fill('/api/base/example')
+  await dialog.locator('.ant-btn-primary').click()
+  await expect
+    .poll(() => data.get('/auth/crud-items')[0])
+    .toMatchObject({
+      crudInfoId: 1,
+      parentId: 0,
+      method: 'GET',
+      action: 'query',
+      apiPath: '/api/base/example'
+    })
+  await expect(page.getByRole('button', { name: '编辑接口' })).toBeVisible()
   await noPageOverflow(page)
+})
+
+test('仅有旧接口入口时不显示独立菜单且不授予功能管理权限', async ({ context, page }) => {
+  const { menus, calls } = await installWorkspace(context)
+  menus[0].children = menus[0].children.filter((m) => m.menuUrl !== '/auth/crud-infos')
+  await loginWorkspace(page)
+  await expect(page.getByText('功能接口', { exact: true })).toHaveCount(0)
+  await page.goto('/#/auth/crud-items')
+  await expect(page.getByText('无功能列表访问权限')).toBeVisible()
+  expect(
+    calls.filter((c) => ['/auth/crud-infos', '/auth/crud-items'].includes(c.path))
+  ).toHaveLength(0)
+})
+
+test('功能树遵守接口菜单的独立操作限制', async ({ context, page }) => {
+  const { menus } = await installWorkspace(context)
+  menus[0].children.find((m) => m.menuUrl === '/auth/crud-items').deniedActions = [
+    'create',
+    'update',
+    'delete'
+  ]
+  await loginWorkspace(page)
+  await page.goto('/#/auth/crud-infos')
+  await expect(page.getByText(/GET\s*\/api\/demo/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /新增接口|编辑接口|删除接口/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '新增顶级' })).toBeEnabled()
 })

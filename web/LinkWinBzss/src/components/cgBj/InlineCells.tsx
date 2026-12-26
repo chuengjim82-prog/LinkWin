@@ -60,6 +60,11 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
 
   function keyDown(event: KeyboardEvent) {
     if (!current || event.nativeEvent.isComposing || event.keyCode === 229) return
+    if (field.kind === 'currency' && event.key === 'ArrowDown' && !edit.open) {
+      event.preventDefault()
+      editor.dropdown(true)
+      return
+    }
     // 方向键选中候选项后，交给下拉框处理回车确认。
     if (field.kind === 'currency' && event.key === 'Enter' && event.target instanceof HTMLElement) {
       const active = event.target.getAttribute('aria-activedescendant')
@@ -94,7 +99,10 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
       return (
         <CurrencyInput
           {...common}
-          autoOpen={via === 'click'}
+          open={!!edit.open && !saving}
+          onOpenChange={(open) => {
+            if (!open) editor.dropdown(false)
+          }}
           value={value}
           onChange={editor.change}
           onSelect={(code) => {
@@ -199,7 +207,13 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
         }
       }}
       onClickCapture={(event) => {
-        if (current) return
+        if (current) {
+          if (field.kind === 'currency' && event.target instanceof HTMLInputElement) {
+            event.target.select()
+            editor.dropdown(false)
+          }
+          return
+        }
         event.preventDefault()
         event.stopPropagation()
         const clear =

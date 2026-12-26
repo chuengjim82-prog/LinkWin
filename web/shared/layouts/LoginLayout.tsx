@@ -1,18 +1,11 @@
 import { useId, useRef } from 'react'
-import {
-  Alert,
-  Button,
-  Checkbox,
-  ConfigProvider,
-  Form,
-  Input,
-  type InputRef,
-  type ThemeConfig
-} from 'antd'
+import { Alert, Button, Checkbox, ConfigProvider, Form, Input, type InputRef } from 'antd'
 import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icons'
 import GuestLanguageSwitch from '../components/GuestLanguageSwitch'
 import ThemeSwitch from '../components/ThemeSwitch'
 import useLanguage from '../i18n/useLanguage'
+import { useTheme } from '@/store/theme'
+import { loginAppearances, loginInputConfig } from './loginTheme'
 import styles from './LoginLayout.module.css'
 
 interface Credentials {
@@ -22,7 +15,8 @@ interface Credentials {
 
 interface LoginProps {
   appTitle: string
-  emblem: string
+  caption?: string
+  centeredImage?: boolean
   image: string
   initial: Credentials | null
   loading: boolean
@@ -35,19 +29,11 @@ interface LoginProps {
   autoFocus?: boolean
 }
 
-const loginTheme: ThemeConfig = {
-  token: { controlHeightLG: 46, borderRadiusLG: 8 },
-  components: {
-    Input: { inputFontSizeLG: 15, paddingInlineLG: 14 },
-    Button: { controlHeightLG: 46, contentFontSizeLG: 15, fontWeight: 550 },
-    Form: { itemMarginBottom: 22, labelFontSize: 14, verticalLabelPadding: '0 0 8px' }
-  }
-}
-
 // 仅处理展示和表单交互。会话恢复、跨标签同步和密码记忆仍由各系统管理。
 export default function LoginLayout({
   appTitle,
-  emblem,
+  caption,
+  centeredImage,
   image,
   initial,
   loading,
@@ -65,26 +51,58 @@ export default function LoginLayout({
   const input = useRef<InputRef>(null)
   const hint = useId()
   const title = useId()
+  const { resolvedTheme } = useTheme()
+  const appearance = loginAppearances[resolvedTheme]
   return (
-    <ConfigProvider theme={loginTheme}>
-      <main className={styles.page}>
+    <ConfigProvider theme={appearance.theme} input={loginInputConfig}>
+      <main className={styles.container} style={appearance.style}>
+        <aside className={styles.visual} aria-label={appTitle}>
+          <img
+            className={styles.visualImage}
+            src={image}
+            data-centered={centeredImage}
+            alt=""
+            fetchPriority="high"
+          />
+          <div className={styles.visualShade} />
+          <div className={styles.visualCopy}>
+            <span className={styles.visualLine} aria-hidden="true" />
+            <p className={styles.visualTitle}>
+              {text('Login.Slogan1')}
+              <br />
+              {text('Login.Slogan2')}
+            </p>
+            <div className={styles.visualCaption}>
+              <span>{caption ?? appTitle}</span>
+              <span className={styles.visualSpark} aria-hidden="true">
+                ✳
+              </span>
+            </div>
+          </div>
+        </aside>
         <div className={styles.panel}>
           <header className={styles.header}>
-            <div className={styles.brand} dir="ltr">
-              <img src={emblem} alt="" />
-              <span>LinkWin</span>
-            </div>
-            <div className={styles.preferences}>
-              <GuestLanguageSwitch />
-              <ThemeSwitch compactOnNarrow />
-            </div>
+            <GuestLanguageSwitch />
+            <ThemeSwitch />
           </header>
-          <section className={styles.login} aria-labelledby={title}>
-            <p className={styles.context}>{appTitle}</p>
-            <h1 id={title}>{text('Login.SignIn')}</h1>
-            {storageError && <Alert type="error" showIcon title={text('Login.Storage')} />}
+          <section className={styles.formWrap} aria-labelledby={title}>
+            <div className={styles.formHeading}>
+              <h1 id={title} className={styles.formTitle}>
+                {text('Login.SignIn')}
+              </h1>
+              <p className={styles.formDescription}>{appTitle}</p>
+            </div>
+            {storageError && (
+              <Alert
+                className={styles.storageAlert ?? ''}
+                type="error"
+                showIcon
+                title={text('Login.Storage')}
+              />
+            )}
             <Form<Credentials>
               name="login"
+              className={styles.form ?? ''}
               layout="vertical"
               requiredMark={false}
               initialValues={initial ?? { userName: '', password: '' }}
@@ -92,17 +110,18 @@ export default function LoginLayout({
               scrollToFirstError={{ focus: true }}
             >
               <Form.Item
-                label={text('Login.User')}
+                label={<span className={styles.label}>{text('Login.User')}</span>}
                 name="userName"
                 rules={[{ required: true, message: text('Login.EnterUser') }]}
               >
                 <Input
                   size="large"
+                  className={styles.input ?? ''}
                   prefix={<UserOutlined aria-hidden />}
                   placeholder={text('Login.EnterUser')}
                   autoComplete="username"
-                  autoCapitalize="none"
                   autoFocus={autoFocus}
+                  autoCapitalize="none"
                   spellCheck={false}
                   onPressEnter={(event) => {
                     if (event.nativeEvent.isComposing) return
@@ -112,19 +131,20 @@ export default function LoginLayout({
                 />
               </Form.Item>
               <Form.Item
-                label={text('Login.Password')}
+                label={<span className={styles.label}>{text('Login.Password')}</span>}
                 name="password"
                 rules={[{ required: true, message: text('Login.EnterPassword') }]}
               >
                 <Input.Password
                   size="large"
                   ref={input}
+                  className={styles.input ?? ''}
                   prefix={<LockOutlined aria-hidden />}
                   placeholder={text('Login.EnterPassword')}
                   autoComplete="current-password"
                 />
               </Form.Item>
-              <div className={styles.remember}>
+              <div className={styles.rememberRow}>
                 <Checkbox
                   checked={remember}
                   disabled={clearing}
@@ -133,31 +153,38 @@ export default function LoginLayout({
                 >
                   {text('Login.Remember')}
                 </Checkbox>
-                <span id={hint}>{text('Login.Warning')}</span>
+                <span id={hint} className={styles.rememberHint}>
+                  {text('Login.Warning')}
+                </span>
               </div>
-              {warning && <Alert type="warning" showIcon title={text(warning)} />}
-              <Button
-                size="large"
-                className={styles.submit ?? ''}
-                type="primary"
-                htmlType="submit"
-                loading={loading}
-                disabled={loading}
-                aria-busy={loading}
-                block
-              >
-                {loading ? text('Login.Busy') : text('Login.SignIn')}
-                {!loading && <ArrowRightOutlined aria-hidden />}
-              </Button>
+              {warning && (
+                <Alert
+                  className={styles.rememberAlert ?? ''}
+                  type="warning"
+                  showIcon
+                  title={text(warning)}
+                />
+              )}
+              <Form.Item className={styles.submitItem ?? ''}>
+                <Button
+                  size="large"
+                  className={styles.submitButton ?? ''}
+                  type="primary"
+                  htmlType="submit"
+                  loading={loading}
+                  disabled={loading}
+                  aria-busy={loading}
+                  block
+                >
+                  <span>{loading ? text('Login.Busy') : text('Login.SignIn')}</span>
+                  {!loading && (
+                    <ArrowRightOutlined className={styles.submitArrow ?? ''} aria-hidden />
+                  )}
+                </Button>
+              </Form.Item>
             </Form>
           </section>
         </div>
-        <aside className={styles.visual} aria-hidden="true">
-          <img src={image} alt="" fetchPriority="high" />
-          <div className={styles.caption}>
-            <span>{text('Login.Slogan1')}</span> <span>{text('Login.Slogan2')}</span>
-          </div>
-        </aside>
       </main>
     </ConfigProvider>
   )

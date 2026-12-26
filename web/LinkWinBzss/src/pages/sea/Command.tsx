@@ -16,7 +16,7 @@ import dayjs from 'dayjs'
 import { ensureBucketName, uploadFormFile } from '@/api/formFile'
 import {
   actions,
-  requiredAttachments,
+  missingRequiredAttachments,
   newRequestId,
   boxActions,
   choices,
@@ -82,22 +82,7 @@ export default function Command({
           ' DeliveryStartTime*' +
           (box?.Statusi === 55 ? ' StorageOutTime*' : '')
         : fields[a] || ''
-  const required = a === 'passDocs' && d ? requiredAttachments(d.files) : []
-  const available = new Set(
-    required
-      .filter(
-        (row) =>
-          row.IsUpload && Number(row.FormFileId) > 0 && (!row.IsAudit || row.AuditResult === 1)
-      )
-      .map((row) => row.ServItemAttnId ?? row.Id)
-  )
-  const missing = [
-    ...new Set(
-      required
-        .filter((row) => !available.has(row.ServItemAttnId ?? row.Id))
-        .map((row) => String(row.AttnName))
-    )
-  ]
+  const missing = a === 'passDocs' && d ? missingRequiredAttachments(d.files) : []
   const entries = spec.split(' ').filter(Boolean)
   const split = box?.Statusi === 0 && ['inspect', 'release', 'sign'].includes(a)
   const defaults: Record<string, unknown> = {

@@ -421,16 +421,18 @@ public sealed partial class SeaOrderService
                     await OperateBox(cmd, target, boxes, bill, delivery, stage, changes);
                 break;
         }
+        if (changes.ContainsKey("ServNameId") && changes.Number("ServNameId") != product)
+            await db.SyncAttachmentsAsync(id, changes.Number("ServNameId"));
         if (action == "confirm")
         {
-            if (configured) await Advance(cmd, order, boxes, box, changes, true);
             // 编辑器仅提交变更行，按本次增删后的有效明细校验。
             var details = await db.ReadReviewDetailsAsync(id);
             Require(details.Number("HasBox") == 1, "提交审核前请至少添加一条货柜明细");
             Require(details.Number("HasGoods") == 1, "提交审核前请至少添加一条商品明细");
+            var missing = await db.MissingRequiredDocumentsAsync(id);
+            Require(missing.Length == 0, "提交审核前请上传必传附件：" + string.Join("、", missing));
+            if (configured) await Advance(cmd, order, boxes, box, changes, true);
         }
-        if (changes.ContainsKey("ServNameId") && changes.Number("ServNameId") != product)
-            await db.SyncAttachmentsAsync(id, changes.Number("ServNameId"));
         await db.Update(Header, id, id, changes);
         if (changes.Count > 0) await TrackChange(cmd, id, null, action, order, changes,
             configured && changes.ContainsKey("Status1") ? "Status1" : changes.ContainsKey("Statusi") ? "Statusi" : "Status1");

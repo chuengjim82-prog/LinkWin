@@ -13,6 +13,9 @@ namespace LinkWin.IntegrationTests;
 [Collection(nameof(TestDatabase))]
 public class SeaOrderTests(TestDatabase db)
 {
+    private Task SetBillRequired(long id, bool required) =>
+        db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET IsNeedful={(required ? 1 : 0)} WHERE OrderId={id} AND ServItemAttnId=11");
+
     [SqlFact]
     public async Task ConfiguredFlowWaitsForEveryContainer()
     {
@@ -57,12 +60,19 @@ public class SeaOrderTests(TestDatabase db)
                 Assert.Equal(stage, h.GetProperty("Status1").GetInt32());
             }
             await Check(1,10);
+            var blocked = await Command("confirm");
+            var missingSubmit = await Assert.ThrowsAsync<BusinessException>(() => service.Execute(blocked));
+            Assert.Contains("必传附件：Bill", missingSubmit.Message);
+            await Check(1,10);
+            await SetBillRequired(id, false);
             await service.Execute(await Command("confirm"));
             await Check(2,20);
             await service.Execute(await Command("advanceN"));
             await Check(9,90);
             id = await service.SaveEditor(Draft("BL-FLOW-Y"));
+            await SetBillRequired(id, false);
             await service.Execute(await Command("confirm"));
+            await SetBillRequired(id, true);
             var review = (await Command("passDocs")) with { Values = Values(new { ClearanceMode = 1 }) };
             var missing = await Assert.ThrowsAsync<BusinessException>(() => service.Execute(review));
             Assert.Contains("Bill", missing.Message);
@@ -414,6 +424,7 @@ public class SeaOrderTests(TestDatabase db)
         await Update(1);
         await Assert.ThrowsAsync<BusinessException>(() => Update(0));
         await Assert.ThrowsAsync<BusinessException>(() => Update(999));
+        await SetBillRequired(id, false);
         await service.Execute(new SeaCommand(Guid.NewGuid(), "confirm", id,
             header.GetProperty("RowVer").GetString(), null, null, null, new()));
     }
@@ -467,7 +478,12 @@ public class SeaOrderTests(TestDatabase db)
         var unchanged = await Detail();
         Assert.Empty(unchanged.GetProperty("boxes").EnumerateArray());
         Assert.Equal(10, unchanged.GetProperty("header").GetProperty("Statusi").GetInt32());
-        Assert.Equal(id, await service.SubmitForReview(withBoxes with { Goods = draft.Goods }));
+        var complete = withBoxes with { Goods = draft.Goods };
+        var missingFile = await Assert.ThrowsAsync<BusinessException>(() => service.SubmitForReview(complete));
+        Assert.Contains("必传附件：Bill", missingFile.Message);
+        Assert.Empty((await Detail()).GetProperty("boxes").EnumerateArray());
+        await SetBillRequired(id, false);
+        Assert.Equal(id, await service.SubmitForReview(complete));
     }
 
     [SqlFact]
@@ -495,6 +511,7 @@ public class SeaOrderTests(TestDatabase db)
         var unchanged = await Detail();
         Assert.Equal(10, unchanged.GetProperty("header").GetProperty("Statusi").GetInt32());
         Assert.Equal("BL-REVIEW", unchanged.GetProperty("bill").GetProperty("WaybillNo").GetString());
+        await SetBillRequired(id, false);
         Assert.Equal(id, await service.SubmitForReview(review));
         Assert.Equal(id, await service.SubmitForReview(review));
         var after = await Detail();
@@ -593,6 +610,7 @@ public class SeaOrderTests(TestDatabase db)
                 null, null, action == "confirm" ? null : Key(i),
                 Values(new { FormFileId = 100 + i, AuditResult = result, AuditMemo = memo }));
         await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("auditFile", 0, 1)));
+        await SetBillRequired(id, false);
         await service.Execute(Command("confirm", 0, 1));
         detail = await Detail();
         await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("auditFile", 0, 1)));
@@ -638,7 +656,9 @@ public class SeaOrderTests(TestDatabase db)
         Assert.Equal(10, pending.GetProperty("Statusi").GetInt32());
         await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("approve", pending)));
         await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("submit", pending)));
+        await SetBillRequired(id, false);
         await service.Execute(Command("confirm", pending));
+        await SetBillRequired(id, true);
         Assert.Equal(20, (await Header()).GetProperty("Statusi").GetInt32());
         await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("approve", pending)));
         await service.Execute(Command("approve", await Header()));

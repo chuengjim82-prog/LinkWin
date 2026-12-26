@@ -25,6 +25,7 @@ import {
   labels,
   statusName,
   statusDef,
+  missingRequiredAttachments,
   newRequestId,
   option,
   post,
@@ -392,8 +393,16 @@ export default function OrderEditor({
       setPending(undefined)
     }
   }
+  function checkAttachments() {
+    if (!d || draft.create.ServNameId !== d.header.ServNameId) return true
+    const missing = missingRequiredAttachments(d.files)
+    if (!missing.length) return true
+    changeTab('attachments')
+    setError('提交审核前请上传必传附件：' + missing.join('、'))
+    return false
+  }
   async function save(action: SaveAction) {
-    if (busy || (action === 'submit-review' && !canSubmit)) return
+    if (busy || (action === 'submit-review' && (!canSubmit || !checkAttachments()))) return
     const invalid = validate(draft, locked, action === 'submit-review')
     if (invalid) {
       changeTab(invalid.tab)
@@ -550,6 +559,7 @@ export default function OrderEditor({
             <Button
               disabled={busy}
               onClick={() => {
+                if (canSubmit && !checkAttachments()) return
                 const invalid = validate(draft, locked, canSubmit)
                 if (invalid) {
                   changeTab(invalid.tab)

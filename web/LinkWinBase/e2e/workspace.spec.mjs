@@ -400,13 +400,9 @@ test('权限管理树列表的展开、收起和新增顶级都在查询栏内',
   test.setTimeout(90000)
   for (const [path, title] of resourcePages) {
     if (
-      ![
-        '/auth/data-infos',
-        '/auth/crud-infos',
-        '/auth/crud-items',
-        '/auth/crud-roles',
-        '/auth/data-roles'
-      ].includes(path)
+      !['/auth/data-infos', '/auth/crud-infos', '/auth/crud-roles', '/auth/data-roles'].includes(
+        path
+      )
     )
       continue
     await openResource(page, path, title)

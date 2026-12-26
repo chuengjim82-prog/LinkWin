@@ -1,5 +1,6 @@
 import { createElement, type ReactElement } from 'react'
 import ResourceCrudPage from './pages/Crud/ResourceCrudPage'
+import FeaturePage from './pages/Crud/FeaturePage'
 import type { Entity, ResourceDef, ResourcePageProps } from './resources/types'
 import * as definitions from './resources/definitions'
 
@@ -23,8 +24,11 @@ function bindResource<E extends Entity, F extends object, C, U>(
 export const resources: ResourceRegistration[] = [
   bindResource(definitions.appsInfoResource),
   bindResource(definitions.baseRoleResource),
-  bindResource(definitions.crudInfoResource),
-  bindResource(definitions.crudItemResource),
+  {
+    path: definitions.crudInfoResource.path,
+    title: definitions.crudInfoResource.title,
+    render: (props) => createElement(FeaturePage, props)
+  },
   bindResource(definitions.appsMenuResource),
   bindResource(definitions.crudRoleCrudResource),
   bindResource(definitions.crudRoleUserResource)

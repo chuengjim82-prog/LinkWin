@@ -8,7 +8,7 @@ import {
 
 const pages = [
   ['crud-infos', '功能管理', 'Manage features', 'إدارة الوظائف', 'crudCode'],
-  ['crud-items', '功能接口管理', 'Manage feature endpoints', 'إدارة واجهات الوظائف', 'apiPath'],
+  ['crud-items', '功能管理', 'Manage features', 'إدارة الوظائف', 'apiPath'],
   ['data-infos', '数据资源管理', 'Manage data resources', 'إدارة موارد البيانات', 'dataCode']
 ]
 
@@ -55,7 +55,12 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
       await expect(page.locator('html')).toHaveAttribute('dir', index === 2 ? 'rtl' : 'ltr')
       await noPageOverflow(page)
       await region
-        .getByRole('button', { name: ['编辑', 'Edit', 'تعديل'][index], exact: true })
+        .getByRole('button', {
+          name: (path === 'crud-items'
+            ? ['编辑接口', 'Edit endpoint', 'تعديل الواجهة']
+            : ['编辑', 'Edit', 'تعديل'])[index],
+          exact: true
+        })
         .first()
         .click()
       const dialog = page.getByRole('dialog').first()

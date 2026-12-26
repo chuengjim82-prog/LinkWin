@@ -5,7 +5,6 @@ export const resourcePages = [
   ['/auth/apps-infos', '应用'],
   ['/auth/data-infos', '数据资源'],
   ['/auth/crud-infos', '功能'],
-  ['/auth/crud-items', '功能接口'],
   ['/auth/apps-menus', '菜单'],
   ['/auth/crud-roles', '功能角色'],
   ['/auth/crud-role-cruds', '角色功能'],
@@ -94,7 +93,15 @@ function records() {
     }
   ])
   result.set('/auth/crud-items', [
-    { ...audit, id: 1, crudId: 1, apiPath: '/demo', httpMethod: 'GET' }
+    {
+      ...audit,
+      id: 1,
+      crudInfoId: 1,
+      parentId: 0,
+      apiPath: '/api/demo',
+      method: 'GET',
+      action: 'query'
+    }
   ])
   result.set('/auth/apps-menus', [
     {
@@ -198,14 +205,16 @@ export async function installWorkspace(context) {
       menuName: '系统维护',
       menuUrl: '',
       menuIcon: 'SettingOutlined',
-      children: resourcePages.map(([path, title], index) => ({
-        id: index + 1,
-        parentId: 1000,
-        menuName: title,
-        menuUrl: path,
-        menuIcon: 'AppstoreOutlined',
-        children: []
-      }))
+      children: [...resourcePages, ['/auth/crud-items', '功能接口']].map(
+        ([path, title], index) => ({
+          id: index + 1,
+          parentId: 1000,
+          menuName: title,
+          menuUrl: path,
+          menuIcon: 'AppstoreOutlined',
+          children: []
+        })
+      )
     }
   ]
   await context.route('**/api/**', async (route) => {

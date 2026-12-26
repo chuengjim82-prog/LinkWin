@@ -223,6 +223,11 @@ export const homeLogs = {
   ],
   'Login.Slogan1': ['让工作，', 'Keep work', 'أنجز عملك'],
   'Login.Slogan2': ['从容有序。', 'organized.', 'بهدوء ونظام.'],
+  'Login.Caption': [
+    '权限与组织管理',
+    'Permissions and organization',
+    'إدارة الصلاحيات والهيكل التنظيمي'
+  ],
   'Login.Unavailable': [
     '原页面不可用，已返回首页',
     'The original page is unavailable. Returned to Home.',

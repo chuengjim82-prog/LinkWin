@@ -106,14 +106,20 @@
 .currency {
   position: relative;
 }
-.currency > :global(.anticon) {
+.currency > button[aria-expanded] {
   position: absolute;
-  inset-inline-end: 10px;
-  top: 50%;
-  transform: translateY(-50%);
+  inset-block: 1px;
+  inset-inline-end: 1px;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   color: var(--app-text-secondary);
   font-size: 11px;
-  pointer-events: none;
+}
+.currency > button[aria-expanded]:hover {
+  color: var(--app-accent);
 }
 .itemGrid :is(.pricing, .rate) .value {
   border: 1px solid var(--app-border);
@@ -125,12 +131,16 @@
   height: 36px;
   border-radius: 6px;
 }
-.itemGrid :is(.pricing, .rate) :is(.value, .control input) {
+.itemGrid .pricing > .value,
+.itemGrid .pricing > .control input {
+  text-align: right;
+}
+.itemGrid :is(.currency, .rate) :is(.value, .control input) {
   text-align: start;
 }
 .itemGrid .currency :is(.value, :global(.ant-input), :global(.ant-select)) {
   padding-inline-end: 28px;
-  cursor: pointer;
+  cursor: text;
 }
 
 .grid :global(.ant-table-tbody > tr.ant-table-row):has(.control) > td {

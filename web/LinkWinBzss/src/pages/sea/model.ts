@@ -15,6 +15,25 @@ export function requiredAttachments(files: Row[]) {
   return files.filter((row) => needsAudit(row) && isNeedful(row) && row.ContainerId == null)
 }
 
+export function missingRequiredAttachments(files: Row[]) {
+  const required = requiredAttachments(files)
+  const available = new Set(
+    required
+      .filter(
+        (row) =>
+          row.IsUpload && Number(row.FormFileId) > 0 && (!row.IsAudit || row.AuditResult === 1)
+      )
+      .map((row) => row.ServItemAttnId ?? row.Id)
+  )
+  return [
+    ...new Set(
+      required
+        .filter((row) => !available.has(row.ServItemAttnId ?? row.Id))
+        .map((row) => String(row.AttnName))
+    )
+  ]
+}
+
 // 列表保留数据库的空 Status1，详情和命令按 0 读取。用原始管理状态判断编辑权限。
 export function canEditOrder(status: Value, stage: Value) {
   return (

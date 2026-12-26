@@ -62,6 +62,7 @@ export default function ItemTable<T extends Item>({
       unit: current.unit
     })
   }
+  const currencyField: Field<T> = { key: 'currency', title: text('Money'), width: 100, kind: 'currency' }
   const fields: Field<T>[] = [
     {
       key: 'feeItemId',
@@ -91,14 +92,15 @@ export default function ItemTable<T extends Item>({
       kind: 'decimal',
       display: (row) => (Number.isFinite(row.price) ? priceFormat.format(row.price) : '—')
     },
-    { key: 'currency', title: text('Money'), width: 100, kind: 'currency', align: 'right' },
-    { key: 'taxRate', title: text('TaxRate'), width: 120, kind: 'decimal', align: 'right' },
+    currencyField,
     { key: 'withTax', title: text('WithTax'), width: switchWidth, kind: 'switch', align: 'center' },
+    { key: 'taxRate', title: text('TaxRate'), width: 120, kind: 'decimal', align: 'right' },
     { key: 'isPayOn', title: text('PaidFor'), width: switchWidth, kind: 'switch', align: 'center' }
   ]
   // 仅合并展示，Tab 导航和失焦保存仍按独立字段处理。
   const cells = inlineColumns(rows, fields, editor)
   const currency = cells.find((cell) => cell.key === 'currency')
+  const currencyDraft = editor.draft?.field.kind === 'currency' ? editor.draft : undefined
   const columns = cells
     .filter((cell) => cell !== currency)
     .map((cell) => {
@@ -112,7 +114,19 @@ export default function ItemTable<T extends Item>({
               {cell.render(row)}
               <div className={styles.currency}>
                 {currency.render(row)}
-                <DownOutlined aria-hidden />
+                <button
+                  type="button"
+                  aria-label="展开币种列表"
+                  aria-expanded={currencyDraft?.row.id === row.id && !!currencyDraft.open}
+                  disabled={actionsDisabled || editor.draft?.saving}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    if (currencyDraft?.row.id === row.id) editor.dropdown(!currencyDraft.open)
+                    else editor.start(row, currencyField, 'dropdown')
+                  }}
+                >
+                  <DownOutlined aria-hidden />
+                </button>
               </div>
             </div>
           )

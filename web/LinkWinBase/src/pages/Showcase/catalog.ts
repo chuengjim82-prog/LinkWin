@@ -561,7 +561,7 @@ function AppLayout() {
         label: '品牌和标题',
         params: {
           appTitle: 'string · 当前语言的系统名',
-          emblem: 'string · 品牌标志的资源地址'
+          caption: 'string · 背景图说明，默认使用系统名'
         }
       },
       {
@@ -581,12 +581,13 @@ function AppLayout() {
       {
         label: '场景配图',
         params: {
-          image: 'string · 当前系统的图片地址。手机端改为横幅，低高度窗口隐藏配图。'
+          image: 'string · 全屏背景图片地址',
+          centeredImage: 'boolean · 使用居中构图，适合货轮背景'
         }
       }
     ],
     `
-<LoginLayout appTitle={title} emblem={mark} image={cover} initial={null}
+<LoginLayout appTitle={title} caption={caption} image={cover} initial={null}
   loading={loading} remember={remember} clearing={clearing} warning={null}
   onRemember={setRemember} onSubmit={submitLogin} />`
   )

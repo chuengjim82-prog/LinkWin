@@ -7,7 +7,7 @@ import type { LoginRequest } from '@/types/auth'
 import { useApp } from '@/store/AppContext'
 import { sessionLanguage } from '@shared/sso'
 import { sso } from '@/sso'
-import { appEmblem, usePageTitle } from '@/branding'
+import { usePageTitle } from '@/branding'
 // Unsplash: https://unsplash.com/photos/BQSsGu0he24
 import port from '@/assets/login-port.jpg'
 import type { LoginDestination } from '@/auth/recovery'
@@ -150,7 +150,7 @@ export default function Login() {
     <LoginLayout
       appTitle={text('Home.App')}
       image={port}
-      emblem={appEmblem}
+      caption={text('Login.Caption')}
       initial={remembered.credentials}
       loading={loading}
       remember={rememberPassword}

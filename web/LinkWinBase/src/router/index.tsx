@@ -1,4 +1,5 @@
 import { lazy } from 'react'
+import { endpointPath, featurePath } from '@/layouts/featureMenus'
 import { Navigate, type RouteObject } from 'react-router-dom'
 import { developerPages } from './developerPages'
 import { businessPages } from '@/businessPages'
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
       { path: 'logs/operation', element: <Logs kind="operation" /> },
       { path: 'logs/exception', element: <Logs kind="exception" /> },
       { path: 'logs/data-change', element: <Logs kind="data-change" /> },
+      { path: endpointPath, element: <Navigate to={featurePath} replace /> },
       { path: '*', element: <CrudPage /> }
     ]
   }

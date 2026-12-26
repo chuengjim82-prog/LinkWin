@@ -3,7 +3,7 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { resolveCurrency } from './currencyCodes'
 import { fieldText, readInput, type Field, type Row } from './fields'
 
-type Activation = 'click' | 'tab' | 'shiftTab' | 'clear'
+type Activation = 'dropdown' | 'click' | 'tab' | 'shiftTab' | 'clear'
 type Target<T extends Row> = { row: T; field: Field<T>; via?: Activation }
 type SaveResult<T> = { updated: T; refreshed?: readonly T[] }
 type Draft<T extends Row> = Target<T> & {
@@ -58,7 +58,7 @@ function createDraft<T extends Row>({ row, field, via }: Target<T>): Draft<T> {
     field,
     input: createInput(fieldText(row, field)),
     via,
-    open: field.kind === 'select' && via === 'click'
+    open: via === 'dropdown' || (field.kind === 'select' && via === 'click')
   }
 }
 
@@ -98,7 +98,8 @@ export default function useInlineEdit<T extends Row>(
 
   function dropdown(open: boolean) {
     const edit = active.current
-    if (edit && !edit.saving && edit.field.kind === 'select') show({ ...edit, open })
+    if (edit && !edit.saving && (edit.field.kind === 'select' || edit.field.kind === 'currency'))
+      show({ ...edit, open })
   }
 
   function enter(target?: Target<T>) {

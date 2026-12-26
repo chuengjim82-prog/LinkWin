@@ -100,7 +100,14 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
 })
 
 test('整单编辑保留输入、新柜分配、失败重试和二级待确认权限', async ({ page }) => {
-  const file = { Id: 71, AttnName: 'Invoice', NeAudit: true, IsUpload: false, FormFileId: 0 }
+  const file = {
+    Id: 71,
+    AttnName: 'Invoice',
+    NeAudit: true,
+    IsNeedful: true,
+    IsUpload: false,
+    FormFileId: 0
+  }
   const changes = []
   let uploadId = 0
   const deletions = []
@@ -265,7 +272,9 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await input.press('Enter')
   await expect(subtype).toContainText('集装箱')
   await page.getByLabel('备注', { exact: true }).fill('订单备注测试')
-  await click('订单附件')
+  await click('提交审核')
+  await expect(page.getByText('提交审核前请上传必传附件：Invoice')).toBeVisible()
+  expect(reviews).toHaveLength(0)
   await expect(page.getByText('Invoice', { exact: true })).toBeVisible()
   await expect(page.getByText('HiddenFile')).toHaveCount(0)
   async function upload(name, large = false) {

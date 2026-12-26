@@ -28,6 +28,7 @@ interface AppContextType {
   session: RequestSession
   isCurrentSession: () => boolean
   menus: MenuNode[]
+  menusReady: boolean
   setMenus: (menus: MenuNode[]) => void
   menuRefreshVersion: number
   refreshMenus: () => void
@@ -83,6 +84,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         session,
         isCurrentSession,
         menus: navigation?.session === session ? navigation.menus : [],
+        menusReady: navigation?.session === session,
         setMenus,
         menuRefreshVersion,
         refreshMenus,

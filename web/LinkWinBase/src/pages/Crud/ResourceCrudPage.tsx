@@ -36,6 +36,7 @@ import { useResourceQuery } from './useResourceQuery'
 
 export default function ResourceCrudPage<E extends Entity, F extends object, C, U>({
   resource: definition,
+  presentation,
   extraColumns,
   mobileCard,
   initialCreate,
@@ -43,6 +44,16 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   onSizeChange
 }: {
   resource: ResourceDef<E, F, C, U>
+  presentation?: {
+    actionWidth: number
+    cell: (row: E, field: string) => React.ReactNode
+    actions: (
+      row: E,
+      defaults: React.ReactNode,
+      blocked: boolean,
+      reload: (id?: number) => void
+    ) => React.ReactNode
+  }
   extraColumns?: {
     key: string
     title: string
@@ -78,7 +89,8 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     )
   const columnWidth = (field: FieldDef<E, F>) =>
     field.name === resource.tree?.nameField ? 300 : field.name === 'id' ? 90 : 160
-  const actionWidth = resource.tree || resource.path === '/auth/apps-infos' ? 150 : 112
+  const actionWidth =
+    presentation?.actionWidth ?? (resource.tree || resource.path === '/auth/apps-infos' ? 150 : 112)
   const {
     query,
     setQuery,
@@ -202,6 +214,8 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     if (node.kind === 'group')
       return field.name === resource.tree?.nameField ? ui('Table.TreeIssue') : null
     const row = node.record
+    const override = presentation?.cell(row, field.name)
+    if (override !== undefined) return override
     const value = field.read(row)
     if (field.kind === 'multiLang' && field.name !== resource.tree?.nameField) {
       const names: Record<string, string> = {}
@@ -287,7 +301,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
           />
         </Tooltip>
       )
-    return (
+    const defaults = (
       <ListActions
         edit={() => openEdit(node.record)}
         disabled={blocked}
@@ -324,6 +338,12 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         }}
       />
     )
+    if (!presentation) return defaults
+    return presentation.actions(node.record, defaults, blocked || !!node.treeIssue, (id) => {
+      if (!mountedRef.current || !isCurrentSession()) return
+      pendingLocateRef.current = id ?? null
+      setReloadVersion((current) => current + 1)
+    })
   }
   const rows: TreeRow<E>[] =
     view?.roots ?? items.map((record) => ({ kind: 'record', id: record.id, record }))

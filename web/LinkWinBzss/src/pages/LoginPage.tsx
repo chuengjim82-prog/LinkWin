@@ -1,4 +1,3 @@
-import appEmblem from '@/assets/lw-mark.svg'
 import LoginLayout from '@shared/layouts/LoginLayout'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useRef, useState } from 'react'
@@ -128,7 +127,7 @@ export function LoginPage() {
     <LoginLayout
       appTitle={text('Log.Bzss')}
       image={cargoShip}
-      emblem={appEmblem}
+      centeredImage
       initial={remembered.credentials}
       loading={loading}
       remember={rememberPassword}

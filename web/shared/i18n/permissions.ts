@@ -60,6 +60,14 @@ export const permissions = {
     'Data resource not found (ID: {id})',
     'مورد البيانات غير موجود (المعرّف: {id})'
   ],
+  'CrudItem.Add': ['新增接口', 'Add endpoint', 'إضافة واجهة'],
+  'CrudItem.Edit': ['编辑接口', 'Edit endpoint', 'تعديل الواجهة'],
+  'CrudItem.Remove': ['删除接口', 'Delete endpoint', 'حذف الواجهة'],
+  'CrudItem.NoAccess': [
+    '无功能列表访问权限',
+    'No access to the feature list',
+    'لا تملك صلاحية عرض الوظائف'
+  ],
   'CrudItem.Title': ['功能接口', 'Feature endpoint', 'واجهة وظيفة'],
   'CrudItem.Manage': ['功能接口管理', 'Manage feature endpoints', 'إدارة واجهات الوظائف'],
   'CrudItem.crudInfoId': ['功能', 'Feature', 'الوظيفة'],

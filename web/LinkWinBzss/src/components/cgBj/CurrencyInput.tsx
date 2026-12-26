@@ -9,10 +9,11 @@ type Props = {
   onChange?: (value: string) => void
   onSelect?: (value: string) => void
   disabled?: boolean
-  autoOpen?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export default function CurrencyInput({ autoOpen, ...props }: Props) {
+export default function CurrencyInput(props: Props) {
   const text = useQuoteText()
   const { ui } = useLanguage()
   const [options, setOptions] = useState<Awaited<ReturnType<typeof currencyOptions>>>()
@@ -36,8 +37,6 @@ export default function CurrencyInput({ autoOpen, ...props }: Props) {
     <AutoComplete
       {...props}
       placeholder={text('CurrencyHint')}
-      defaultOpen={autoOpen}
-      autoFocus={autoOpen}
       defaultActiveFirstOption={false}
       popupMatchSelectWidth={220}
       options={options}
