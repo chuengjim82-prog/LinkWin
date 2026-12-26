@@ -18,7 +18,8 @@ type Entry = {
 const componentPaths: Record<string, string> = {
   ListActions: 'DataList',
   IconGlyph: 'icons/IconGlyph',
-  CurrencyInput: 'cgBj/CurrencyInput'
+  CurrencyInput: 'Quote/CurrencyInput',
+  BjResults: 'Quote/BjResults'
 }
 
 function component(
@@ -114,7 +115,7 @@ return (
     'EditorDrawer',
     '编辑抽屉',
     '表单与操作',
-    '桌面从行尾方向打开，手机默认切换为独立表单。支持通过 EditorDrawer.module.css 的 twoColumn 在桌面为超过 6 个字段的表单启用双列紧凑网格（长文本与分组自动通栏）。',
+    '桌面从行尾方向打开，手机默认切换为独立表单，操作栏贴住可视区域底部。支持通过 EditorDrawer.module.css 的 twoColumn 在桌面为超过 6 个字段的表单启用双列紧凑网格（长文本与分组自动通栏）。',
     {
       title: 'string · 编辑标题',
       onCancel: '() => void · 退出编辑',
@@ -399,16 +400,20 @@ const { pick, inputProps, selection, clear } = useUploadSelection<number>()
     'MenuDirectory',
     '工作台功能目录',
     '系统与外观',
-    '按授权目录排列入口，支持多词筛选和回车打开第一项。预览只显示路径。',
+    '按授权目录排列入口，支持多词筛选和回车打开第一项。星标与菜单搜索共用收藏记录。预览仅在本地模拟收藏和跳转。',
     {
       title: 'string · 区域名称',
       welcome: 'string · 工作台标题',
       empty: 'ReactNode · 菜单加载中或加载失败时的占位和重试操作',
       items: 'MenuTarget[] · 当前账号可访问的入口',
+      favorites: 'MenuTarget[] · 已收藏的菜单',
+      recentItems: 'MenuTarget[] · 最近访问的菜单',
+      onFavorite: '(item) => void · 收藏或取消收藏',
       onNavigate: '(item) => void · 打开选中的入口'
     },
     `<MenuDirectory title="首页" welcome="欢迎，林悦"
-  items={[{ key: 'users', path: '/auth/users', label: '用户', group: '系统管理' }]}
+  items={items} favorites={favorites} recentItems={recentItems}
+  onFavorite={toggleFavorite}
   onNavigate={item => openPage(item.path)} />`
   ),
   component(
@@ -430,11 +435,13 @@ const { pick, inputProps, selection, clear } = useUploadSelection<number>()
     'MenuTools',
     '菜单搜索与布局',
     '系统与外观',
-    '桌面端位于顶栏左侧（收起菜单旁，以细竖线与面包屑分隔）、移动端位于导航抽屉头部的放大镜搜索图标与密度切换图标，悬停显示 Tooltip。弹窗支持最近访问快速跳转与方向键选择，桌面顶栏支持 Ctrl K 或 ⌘ K。',
+    '点击桌面顶栏或手机导航抽屉里的放大镜打开搜索，桌面也可用 Ctrl+K 或 ⌘K。未输入关键词时依次显示我的收藏、最近访问和全部菜单，同一菜单只出现一次。点击星标可直接收藏或取消收藏，方向键选择后按回车跳转。',
     {
       items:
         'MenuTarget[] · 每个入口提供唯一 key、路径 path、名称 label、上级目录 group 和可选的 icon',
-      recentItems: 'MenuTarget[] · 最近访问的菜单项，搜索词为空时置顶展示',
+      favorites: 'MenuTarget[] · 已收藏的菜单，与工作台功能目录共用',
+      recentItems: 'MenuTarget[] · 最近访问的菜单，排除已在收藏区展示的入口',
+      onFavorite: '(item) => void · 切换收藏状态，传入后显示星标，首页除外',
       presentation:
         "'icon' | 'header' · 图标组或桌面顶栏紧凑按钮（启用 ⌘ K / Ctrl K）。页面内示例与手机抽屉使用 icon",
       density: "'compact' | 'comfortable' · 紧凑或宽松布局，默认传入 compact",
@@ -442,7 +449,8 @@ const { pick, inputProps, selection, clear } = useUploadSelection<number>()
       onNavigate: '(item) => void · 按 item.key 定位菜单，按 item.path 打开页面'
     },
     `<MenuTools
-  items={[{ key: 'users', path: '/auth/users', label: '用户', group: '权限管理' }]}
+  items={items} favorites={favorites} recentItems={recentItems}
+  onFavorite={toggleFavorite}
   density={density}
   onDensityChange={setDensity}
   onNavigate={item => openPage(item.path)}
@@ -494,8 +502,7 @@ const { pick, inputProps, selection, clear } = useUploadSelection<number>()
     '系统与外观',
     '子页面渲染异常时显示恢复入口。预览展示正常状态。',
     { resetKey: 'string · 改变时清除异常状态', children: 'ReactNode · 受保护的内容' },
-    '<PageErrorBoundary resetKey={location.key}><Outlet /></PageErrorBoundary>',
-    '基础系统'
+    '<PageErrorBoundary resetKey={location.key}><Outlet /></PageErrorBoundary>'
   ),
   layout(
     'Workspace',
@@ -508,7 +515,7 @@ const { pick, inputProps, selection, clear } = useUploadSelection<number>()
           sidebar:
             'useSidebar 的返回值 · 传入已授权菜单、当前地址、图标和导航回调。详情页用 activePath 指向父列表。',
           menuStatus: "'loading' | 'ready' | 'failed' · 区分加载中、空菜单和请求失败",
-          onRetryMenus: '() => void · 仅重新获取菜单，保留已打开的页面'
+          onRetryMenus: '() => void · 仅重新获取菜单，保留当前页面'
         }
       },
       {
@@ -536,7 +543,10 @@ const { pick, inputProps, selection, clear } = useUploadSelection<number>()
 import useSidebar from '@shared/layouts/useSidebar'
 
 function AppLayout() {
-  const sidebar = useSidebar({ menus, location, isMobile, iconFor, onNavigate })
+  const sidebar = useSidebar({
+    account: user.userName, menus, location, isMobile, iconFor,
+    onNavigate: (path) => navigate(path)
+  })
   return (
     <Workspace appTitle={title} brand={brand} name={name}
       onChangePassword={changePassword} onLogout={logout}
@@ -588,12 +598,13 @@ function AppLayout() {
   layout(
     'LoginLayout',
     '登录页布局',
-    '登录页只负责表单呈现，账号验证和密码记忆由各应用负责。点击示意图查看可配置区域，示例不收集或提交账号信息。',
+    '宽度达到 768px 时使用桌面照片布局，更窄时使用手机渐变布局。两端共用表单，切换时保留输入。账号验证和密码记忆由各应用负责。点击示意图查看可配置区域，示例不收集或提交账号信息。',
     [
       {
         label: '品牌和标题',
         params: {
           appTitle: 'string · 当前语言的系统名',
+          logo: 'string · 与工作台共用的品牌图标地址',
           caption: 'string · 背景图说明，默认使用系统名'
         }
       },
@@ -608,19 +619,19 @@ function AppLayout() {
           clearing: 'boolean · 清除记录期间禁用复选框',
           warning: '提示键或 null · 保留输入并提示记录异常',
           storageError: 'boolean · 浏览器禁止会话存储时显示提示',
-          autoFocus: 'boolean · 是否自动聚焦用户名'
+          autoFocus: 'boolean · 仅在使用鼠标等精细指针的桌面端自动聚焦用户名'
         }
       },
       {
         label: '场景配图',
         params: {
-          image: 'string · 全屏背景图片地址',
+          image: 'string · 仅桌面布局加载的全屏背景图片地址',
           centeredImage: 'boolean · 使用居中构图，适合货轮背景'
         }
       }
     ],
     `
-<LoginLayout appTitle={title} caption={caption} image={cover} initial={null}
+<LoginLayout appTitle={title} logo={mark} caption={caption} image={cover} initial={null}
   loading={loading} remember={remember} clearing={clearing} warning={null}
   onRemember={setRemember} onSubmit={submitLogin} />`
   )

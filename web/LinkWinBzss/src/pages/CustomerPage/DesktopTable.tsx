@@ -1,9 +1,9 @@
 import { Tag } from 'antd'
 import type { ListColumn } from '@shared/components/DataList'
 import useLanguage from '@shared/i18n/useLanguage'
-import type { ResourceRow } from '../ResourcePage'
+import type { ResourceRow } from '@/components/Resource/ResourcePage'
 import { partnerNames } from '@/components/partnerNames'
-import styles from '../ResourcePage.module.css'
+import styles from '@/components/Resource/ResourcePage.module.css'
 
 export function useCustomerColumns() {
   const { ui, base, reference } = useLanguage()

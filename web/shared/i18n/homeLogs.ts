@@ -120,7 +120,7 @@ export const homeLogs = {
     'Loading log overview…',
     'جارٍ تحميل نظرة عامة على السجلات…'
   ],
-  'Home.App': ['管理工作台', 'Administration', 'لوحة الإدارة'],
+  'Home.App': ['管理后台', 'Administration', 'لوحة الإدارة'],
   'LogDashboard.Title': ['日志概览', 'Log overview', 'نظرة عامة على السجلات'],
   'LogDashboard.login': ['登录次数', 'Sign-ins', 'مرات تسجيل الدخول'],
   'LogDashboard.access': ['访问次数', 'Requests', 'الطلبات'],
@@ -223,6 +223,7 @@ export const homeLogs = {
   ],
   'Login.Slogan1': ['让工作，', 'Keep work', 'أنجز عملك'],
   'Login.Slogan2': ['从容有序。', 'organized.', 'بهدوء ونظام.'],
+  'Login.BzssCaption': ['海运 · 空运 · 陆运', 'Sea · Air · Land', 'بحري · جوي · بري'],
   'Login.Caption': [
     '权限与组织管理',
     'Permissions and organization',

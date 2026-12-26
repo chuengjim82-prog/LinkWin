@@ -42,33 +42,27 @@ public partial class FileService : IFileService
 
     public async Task<string> GetUrlAsync(long id, CancellationToken ct = default)
     {
-        var file = await RequireFileAsync(id, ct);
-        var area = await RequireAreaAsync(file.FileAreaId, ct);
-        var bucket = await RequireBucketAsync(area.BucketId, ct);
-        return ObjectKeys.PublicUrl(bucket.BindDomain, ObjectKeys.Build(area.AreaName, area.OwnerKey, file.OwnerId, file.FileNameN));
+        var (_, bucket, objectKey) = await OpenAsync(id, ct);
+        return ObjectKeys.PublicUrl(bucket.BindDomain, objectKey);
     }
 
     public async Task<UploadResultDto> UploadAsync(UploadFileDto meta, string originalName, string? contentType, Stream content, CancellationToken ct = default)
     {
         var bucket = await RequireBucketByNameAsync(meta.BucketName);
-        ValidateOwner(meta.AppName, meta.AreaName, meta.OwnerKey, meta.OwnerId);
-        var appName = meta.AppName!.Trim();
-        var areaName = meta.AreaName!.Trim();
-        var ownerKey = meta.OwnerKey!.Trim();
-        var areaId = await EnsureFileAreaIdAsync(bucket.Id, appName, areaName, ownerKey);
-        return await SaveFileAsync(bucket, areaId, areaName, ownerKey, meta.OwnerId, originalName, contentType, content, ct);
+        var area = await ResolveAreaAsync(bucket.Id, meta.AppName, meta.AreaName, meta.OwnerKey, meta.OwnerId, create: true);
+        return await SaveFileAsync(bucket, area, meta.OwnerId, originalName, contentType, content, ct);
     }
 
-    private async Task<UploadResultDto> SaveFileAsync(Bucket bucket, int areaId, string areaName, string ownerKey,
+    private async Task<UploadResultDto> SaveFileAsync(Bucket bucket, FileArea area,
         long ownerId, string originalName, string? contentType, Stream content, CancellationToken ct)
     {
         var fileNameO = string.IsNullOrWhiteSpace(originalName) ? "file" : Path.GetFileName(originalName);
         var fileNameN = ObjectKeys.NewFileName(fileNameO);
-        var objectKey = ObjectKeys.Build(areaName, ownerKey, ownerId, fileNameN);
+        var objectKey = ObjectKeys.Build(area, ownerId, fileNameN);
 
         var entity = new FileForm
         {
-            FileAreaId = areaId,
+            FileAreaId = area.Id,
             OwnerId = ownerId,
             FileNameO = Trim(fileNameO, 100),
             FileNameN = fileNameN,
@@ -110,7 +104,7 @@ public partial class FileService : IFileService
         var file = await RequireFileAsync(id, ct);
         var area = await RequireAreaAsync(file.FileAreaId, ct);
         var bucket = await RequireBucketAsync(area.BucketId, ct);
-        var objectKey = ObjectKeys.Build(area.AreaName, area.OwnerKey, file.OwnerId, file.FileNameN);
+        var objectKey = ObjectKeys.Build(area, file.OwnerId, file.FileNameN);
         return (file, bucket, objectKey);
     }
 
@@ -129,7 +123,7 @@ public partial class FileService : IFileService
                 {
                     FileId = id,
                     BucketName = bucket.BucketName!,
-                    ObjectKey = ObjectKeys.Build(area.AreaName, area.OwnerKey, file.OwnerId, file.FileNameN),
+                    ObjectKey = ObjectKeys.Build(area, file.OwnerId, file.FileNameN),
                     RouteHash = RouteHash(bucket.BucketName!)
                 };
             }
@@ -185,10 +179,16 @@ public partial class FileService : IFileService
         return bucket;
     }
 
-    internal async Task<int> EnsureFileAreaIdAsync(int bucketId, string appName, string areaName, string ownerKey)
+    internal async Task<FileArea> ResolveAreaAsync(int bucketId, string? appName, string? areaName, string? ownerKey,
+        long ownerId, bool create)
     {
+        appName = ObjectKeyRules.RequireDirectory(appName, "AppName", 50);
+        areaName = ObjectKeyRules.RequireDirectory(areaName, "AreaName", 50);
+        ownerKey = ObjectKeyRules.RequireDirectory(ownerKey, "OwnerKey", 100);
+        if (ownerId == 0) throw new BusinessException("OwnerId 不能为 0");
+        // SQL 匹配可能忽略大小写，对象存储区分大小写，读写都以文件夹配置为准。
         var existing = await _areas.FindAsync(bucketId, appName, areaName, ownerKey);
-        if (existing != null) return existing.Id;
+        if (existing != null) return existing;
 
         var entity = new FileArea
         {
@@ -201,9 +201,12 @@ public partial class FileService : IFileService
             CreatorNic = FitVarchar(_operator.UserNic, 50),
             CreateTime = DateTime.UtcNow
         };
-        var id = await _areas.InsertAsync(entity);
-        if (id <= 0) throw new BusinessException("保存文件归属失败");
-        return id;
+        if (create)
+        {
+            entity.Id = await _areas.InsertAsync(entity);
+            if (entity.Id <= 0) throw new BusinessException("保存文件归属失败");
+        }
+        return entity;
     }
 
     internal async Task<FileForm> RequireFileAsync(long id, CancellationToken ct = default) =>
@@ -223,24 +226,6 @@ public partial class FileService : IFileService
         if (bucket == null || string.IsNullOrEmpty(bucket.BucketName))
             throw new BusinessException("文件对应的存储桶不存在", ApiCodes.NotFound);
         return bucket;
-    }
-
-    internal static void ValidateOwner(string? appName, string? areaName, string? ownerKey, long ownerId)
-    {
-        if (string.IsNullOrWhiteSpace(appName)) throw new BusinessException("AppName 不能为空");
-        if (string.IsNullOrWhiteSpace(areaName)) throw new BusinessException("AreaName 不能为空");
-        if (string.IsNullOrWhiteSpace(ownerKey)) throw new BusinessException("OwnerKey 不能为空");
-        if (ownerId == 0) throw new BusinessException("OwnerId 不能为 0");
-        if (GbkLength(appName.Trim()) > 50) throw new BusinessException("AppName 不能超过 50 个字节");
-        if (GbkLength(areaName.Trim()) > 50) throw new BusinessException("AreaName 不能超过 50 个字节");
-        if (GbkLength(ownerKey.Trim()) > 100) throw new BusinessException("OwnerKey 不能超过 100 个字节");
-    }
-
-    private static int GbkLength(string value)
-    {
-        var size = 0;
-        foreach (var ch in value) size += ch <= 0x7f ? 1 : 2;
-        return size;
     }
 
     private static string FitVarchar(string? value, int maxBytes)
@@ -267,13 +252,7 @@ public partial class FileService : IFileService
 
     private static FileDto Map(FormFileVw file, Bucket? bucket)
     {
-        string? objectKey = null;
-        string? url = null;
-        if (file.AreaName != null && file.OwnerKey != null && file.OwnerId != null && file.FileNameN != null)
-        {
-            objectKey = $"{file.AreaName}/{file.OwnerKey}/{file.OwnerId}/{file.FileNameN}";
-            url = ObjectKeys.PublicUrl(bucket?.BindDomain, objectKey);
-        }
+        var objectKey = ObjectKeys.TryBuild(file.AppName, file.AreaName, file.OwnerKey, file.OwnerId, file.FileNameN);
 
         return new FileDto
         {
@@ -295,7 +274,7 @@ public partial class FileService : IFileService
             DeleterNic = file.DeleterNic,
             DeleteTime = file.DeleteTime,
             ObjectKey = objectKey,
-            FileUrl = url
+            FileUrl = objectKey == null ? null : ObjectKeys.PublicUrl(bucket?.BindDomain, objectKey)
         };
     }
 }

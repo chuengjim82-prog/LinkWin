@@ -1,3 +1,4 @@
+import { useListState } from '@shared/hooks/ListHistory'
 import { useState } from 'react'
 import { message } from 'antd'
 import { api } from '@/api'
@@ -5,7 +6,7 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { usePagedList } from '@/components/usePagedList'
 import { useCountries } from '@/components/CountrySelect'
 import { useSupplierTypes } from '@/components/useSupplierTypes'
-import { servicePageAfterSave } from '../serviceList'
+import { servicePageAfterSave } from '@/components/Resource/serviceList'
 import { supplierDefinition } from './Editor'
 import type { ComponentProps } from 'react'
 import type Editor from './Editor'
@@ -30,9 +31,7 @@ const path = '/bzss/api' + supplierDefinition.path
 
 export function useSuppliers() {
   const { ui, reference } = useLanguage()
-  const [draft, setDraft] = useState('')
-  const [typeDraft, setTypeDraft] = useState<string>()
-  const [suppType, setSuppType] = useState<string>()
+  const [suppType, setSuppType] = useListState<string | undefined>('supplier-category', undefined)
   const [editing, setEditing] = useState<Supplier | null>()
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const types = useSupplierTypes(true)
@@ -41,13 +40,13 @@ export function useSuppliers() {
     path,
     suppType ? new URLSearchParams({ suppType }).toString() : ''
   )
+  const [draft, setDraft] = useState(list.keyword)
   function search(keyword: string, category: string | undefined) {
     list.setPage(1)
     list.setKeyword(keyword.trim())
     setSuppType(category)
   }
   function reset() {
-    setTypeDraft(undefined)
     search('', undefined)
   }
   async function remove(row: Supplier) {
@@ -131,8 +130,8 @@ export function useSuppliers() {
   return {
     draft,
     setDraft,
-    typeDraft,
-    setTypeDraft,
+    typeDraft: suppType,
+    setTypeDraft: (value: string | undefined) => search(draft, value),
     editing,
     setEditing,
     selectedId,

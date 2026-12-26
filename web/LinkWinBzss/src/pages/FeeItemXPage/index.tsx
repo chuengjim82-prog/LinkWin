@@ -1,9 +1,9 @@
 import { Empty, message } from 'antd'
 import DataList, { ListActions } from '@shared/components/DataList'
 import type { FeeItemX } from '@/types/feeItemX'
-import { ServiceCatalog } from '../ServiceItemPage'
-import type { ServiceItem } from '../serviceItemCatalog'
-import guide from '../ServicesPage.module.css'
+import { ServiceCatalog } from '@/components/Service/ServiceItemPage'
+import type { ServiceItem } from '@/components/Service/serviceItemCatalog'
+import guide from '@/components/Service/ServicesPage.module.css'
 import styles from './index.module.css'
 import { feeColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
@@ -67,6 +67,7 @@ function FeePanel({
         interactionBlocked={blocked}
         retry={list.refresh}
         searchLabel="费用项目"
+        defaultKeyword={list.keyword}
         onSearch={(keyword) => {
           list.setPage(1)
           list.setKeyword(keyword)

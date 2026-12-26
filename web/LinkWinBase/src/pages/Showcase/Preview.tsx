@@ -12,7 +12,7 @@ import MultiLangInput from '@shared/components/MultiLangInput'
 import MultiLangText from '@shared/components/MultiLangText'
 import MenuDirectory from '@shared/components/MenuDirectory'
 import ColumnSettings from '@shared/components/ColumnSettings'
-import MenuTools, { type MenuDensity } from '@shared/components/MenuTools'
+import MenuTools, { type MenuDensity, type MenuTarget } from '@shared/components/MenuTools'
 import ThemeBoundary from '@shared/components/ThemeBoundary'
 import ThemeSwitch from '@shared/components/ThemeSwitch'
 import SystemSwitch from '@shared/components/SystemSwitch'
@@ -21,7 +21,7 @@ import IconPicker from '@/components/IconPicker'
 import RemoteEntitySelect from '@/components/RemoteEntitySelect'
 import DepartmentSelect from '@/components/DepartmentSelect'
 import UserSelect from '@/components/UserSelect'
-import PageErrorBoundary from '@/components/PageErrorBoundary'
+import PageErrorBoundary from '@shared/components/PageErrorBoundary'
 import type { PagedQuery } from '@/types/api'
 import styles from './index.module.css'
 
@@ -47,6 +47,11 @@ const cities = [
   ['上海', '深圳'],
   ['迪拜', '阿布扎比']
 ]
+const menus: MenuTarget[] = [
+  { key: 'users', path: '/auth/users', label: '用户', group: '权限管理' },
+  { key: 'country', path: '/basc/countries', label: '国家信息', group: '基础资料' }
+]
+
 function UploadPreview() {
   const [file, setFile] = useState<File>()
   const { pick, inputProps } = useFilePicker((next) => setFile(next))
@@ -81,10 +86,17 @@ export default function Preview({ name }: { name: string }) {
   const [language, setLanguage] = useState('zh')
   const [visible, setVisible] = useState(['name', 'code'])
   const [density, setDensity] = useState<MenuDensity>('compact')
-  const menus = [
-    { key: 'users', path: '/auth/users', label: '用户', group: '权限管理' },
-    { key: 'country', path: '/basc/countries', label: '国家信息', group: '基础资料' }
-  ]
+  const [favorites, setFavorites] = useState<MenuTarget[]>([])
+  const menuProps = {
+    items: menus,
+    favorites,
+    recentItems: menus.slice(1),
+    onFavorite: (item: MenuTarget) =>
+      setFavorites((current) =>
+        current.includes(item) ? current.filter((entry) => entry !== item) : [item, ...current]
+      ),
+    onNavigate: (item: MenuTarget) => setText(item.path)
+  }
   const rows = services.filter((row) => row.name.includes(text))
   const select = { value: id, onChange: setId }
   const close = () => setOpen(false)
@@ -225,12 +237,7 @@ export default function Preview({ name }: { name: string }) {
     case 'MenuDirectory':
       return (
         <>
-          <MenuDirectory
-            title="首页"
-            welcome="欢迎，林悦"
-            items={menus}
-            onNavigate={(item) => setText(item.path)}
-          />
+          <MenuDirectory title="首页" welcome="欢迎，林悦" {...menuProps} />
           <span role="status">{text}</span>
         </>
       )
@@ -255,12 +262,7 @@ export default function Preview({ name }: { name: string }) {
     case 'MenuTools':
       return (
         <Space wrap>
-          <MenuTools
-            items={menus}
-            density={density}
-            onDensityChange={setDensity}
-            onNavigate={(item) => setText(item.path)}
-          />
+          <MenuTools {...menuProps} density={density} onDensityChange={setDensity} />
           <span role="status">
             {density === 'compact' ? '紧凑布局' : '宽松布局'}
             {text && ' · ' + text}

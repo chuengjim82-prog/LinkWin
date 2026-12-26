@@ -1,3 +1,4 @@
+import { useListState } from '@shared/hooks/ListHistory'
 import { useStatusLanguage } from './options'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -8,10 +9,10 @@ import { deleteStatus, loadScopes, statusPath } from '@/api/serv5Status'
 import type { OrderStatus, StatusOptions } from '@/types/orderStatus'
 export default function useOrderStatuses() {
   const { ui, text } = useStatusLanguage()
-  const [level, setLevel] = useState(0)
-  const [itemId, setItemId] = useState<number>()
+  const [level, setLevel] = useListState('status-level', 0)
+  const [itemId, setItemId] = useListState<number | undefined>('status-item', undefined)
   const [options, setOptions] = useState<StatusOptions>()
-  const [selectedKind, setKindId] = useState<number>()
+  const [selectedKind, setKindId] = useListState<number | undefined>('status-kind', undefined)
   const kindId =
     options?.kinds.find((kind) => kind.id === selectedKind)?.id ?? options?.kinds[0]?.id
   const items = options?.items.filter((item) => item.servKindId === kindId) ?? []

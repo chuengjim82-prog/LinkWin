@@ -4,7 +4,7 @@ import type { ResourceDef } from '@/resources'
 import useLanguage from '@shared/i18n/useLanguage'
 import { partnerNames } from '@/components/partnerNames'
 import { Tag } from 'antd'
-import styles from '../ResourcePage.module.css'
+import styles from '@/components/Resource/ResourcePage.module.css'
 
 export function useColumns(
   resource: ResourceDef,

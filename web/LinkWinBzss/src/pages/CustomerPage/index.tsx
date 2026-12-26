@@ -1,4 +1,4 @@
-import { ResourcePage } from '../ResourcePage'
+import { ResourcePage } from '@/components/Resource/ResourcePage'
 import { customerDefinition } from './Editor'
 import { useCustomerColumns } from './DesktopTable'
 import MobileCards from './MobileCards'

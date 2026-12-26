@@ -86,7 +86,7 @@ BEGIN TRY
     (@bzss,'bzss.sea-orders',N'海运订单',N'Sea Freight Orders',N'طلبات الشحن البحري'),
     (@bzss,'bzss.serv5-statuses',N'业务状态定义',N'Business Status Definitions',N'تعريفات حالات الأعمال'),
     (0,'Welcome',N'欢迎，',N'Welcome, ',N'مرحبًا، '),
-    (@base,'AppTitle',N'管理工作台',N'Admin Console',N'لوحة الإدارة'),
+    (@base,'AppTitle',N'管理后台',N'Admin Console',N'لوحة الإدارة'),
     (@base,'home.logs',N'日志概览',N'Log Overview',N'نظرة عامة على السجلات'),
     (@bzss,'AppTitle',N'业务系统',N'Operations',N'نظام العمليات'),
     (@bzss,'bzss.sea-orders.new',N'新增海运订单',N'New Sea Freight Order',N'طلب شحن بحري جديد');

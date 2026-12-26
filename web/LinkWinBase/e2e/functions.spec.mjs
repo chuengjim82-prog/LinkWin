@@ -1,6 +1,71 @@
 import { test, expect } from './helpers/browser.mjs'
 import { installWorkspace, loginWorkspace, noPageOverflow, success } from './helpers/workspace.mjs'
 
+test('功能列表按应用筛选功能和接口，支持关键字、重置和新增默认应用', async ({
+  context,
+  page
+}, testInfo) => {
+  const { data } = await installWorkspace(context)
+  data.set('/auth/apps-infos', [
+    { id: 1, appsCode: 'BASE', appsName: '管理后台' },
+    { id: 2, appsCode: 'BZSS', appsName: '业务系统' },
+    { id: 3, appsCode: 'FINS', appsName: '财务系统' }
+  ])
+  const features = data.get('/auth/crud-infos')
+  features.push({
+    ...features[0],
+    id: 2,
+    appsId: 2,
+    dataInfoId: 0,
+    crudName: '订单管理',
+    names: { zh: '订单管理' },
+    crudCode: 'orders'
+  })
+  const endpoints = data.get('/auth/crud-items')
+  endpoints.push({ ...endpoints[0], id: 2, crudInfoId: 2, apiPath: '/api/orders' })
+  await loginWorkspace(page)
+  await page.goto('/#/auth/crud-infos')
+  const all = page.getByRole('tab', { name: '全部应用' })
+  const app = page.getByRole('tab', { name: '业务系统' })
+  const demo = page.getByText('演示功能', { exact: true })
+  const demoApi = page.getByText(/GET\s*\/api\/demo/)
+  const orders = page.getByText('订单管理', { exact: true })
+  const ordersApi = page.getByText(/GET\s*\/api\/orders/)
+  await expect(all).toHaveAttribute('aria-selected', 'true')
+  await expect(demoApi).toBeVisible()
+  await expect(ordersApi).toBeVisible()
+  await page.getByRole('tab', { name: '财务系统' }).click()
+  await expect(demo).toBeHidden()
+  await expect(orders).toBeHidden()
+  await app.click()
+  await expect(demo).toBeHidden()
+  await expect(demoApi).toBeHidden()
+  await expect(orders).toBeVisible()
+  await expect(ordersApi).toBeVisible()
+  await noPageOverflow(page)
+  await expect(page.getByText('登录成功', { exact: true })).toBeHidden()
+  await page.screenshot({ path: testInfo.outputPath('feature-app-tabs.png') })
+  await page.getByRole('button', { name: '新增顶级' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('业务系统（2）')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  const keyword = page.getByRole('textbox', { name: '关键字' })
+  await keyword.fill('/api/demo')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(app).toHaveAttribute('aria-selected', 'true')
+  await expect(orders).toBeHidden()
+  await expect(demoApi).toBeHidden()
+  await page.getByRole('tab', { name: '管理后台' }).click()
+  await expect(demo).toBeVisible()
+  await expect(demoApi).toBeVisible()
+  await expect(keyword).toHaveValue('/api/demo')
+  await page.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(all).toHaveAttribute('aria-selected', 'true')
+  await expect(keyword).toHaveValue('')
+  await expect(ordersApi).toBeVisible()
+})
+
 test('权限检查仅查询，支持筛选、重新检查和清单缺失提示', async ({ context, page }) => {
   await installWorkspace(context)
   const requests = []

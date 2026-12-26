@@ -7,7 +7,7 @@
 - 发布 LinkWin.Api.Bzss 和 web/LinkWinBzss。页面路径为 /sea-orders，网关接口为 /bzss/api/sea-orders。侧栏及首页读取动态菜单，在 LinkWinBase 先安装 [MenuSeed.sql](../sql/MenuSeed.sql)，再执行 [SeaOrdersMenu.sql](../sql/SeaOrdersMenu.sql)。现有 LinkWinBzss 订单表与视图直接使用，不执行 OrderSchema.sql。
 - BZSS 有效会话可查询和处理海运委托。订单审核及待审核订单退回默认仅管理员可操作。可在 Bzss 配置 SeaOrders:Approvers 数组，追加审核用户 ID。资料审核是独立的作业操作。
 - Bzss 连接需能只读查询同实例 LinkWinBase.dbo.tb_Auth_User 和 LinkWinFile.dbo.vw_File_FormFile。文件通过现有文件服务上传，存储桶必须可用。订单附件、报关单及货柜凭证的 AppName 为 `BZSS`，AreaName 为 `Order`，OwnerKey 为 `OdrHy`，OwnerId 为订单 ID。
-- 存储桶中的对象路径为 `Order/OdrHy/{OwnerId}/{FileNameN}`。更改文件夹配置不会自动移动历史文件，需将旧文件复制到新路径并核对后再清理旧路径。
+- 文件服务统一使用 `{AppName}/{AreaName}/{OwnerKey}/{OwnerId}/{FileNameN}`，海运订单附件存放在 `BZSS/Order/OdrHy/{OwnerId}/{FileNameN}`。读写和删除只使用新路径。更改文件夹配置不会自动移动历史文件。
 - 启用客户、供应商、清关口岸和费用项目。HY 下子类型 JZX、XZC 与产品分别选择。仅清关产品包含 HYCG，清派产品同时包含 HYCG 和 HYPS。配置销售产品时确保基础服务启用且排序唯一。已有订单引用的产品保留组成，调整流程新建产品。含其他服务的组合暂不开放建单。
 
 ## 海运查询与索引复查

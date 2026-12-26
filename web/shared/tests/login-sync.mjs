@@ -141,21 +141,96 @@ export function loginSyncTests(test, expect, app) {
     expect(state.logouts).toBe(0)
   })
 
-  test('登录页背景铺满屏幕，表单在桌面靠右、手机居中', async ({ page, context }) => {
+  test('登录页桌面照片铺满，手机独立布局和控件尺寸', async ({ page, context }) => {
     await setup(context)
     await page.goto(loginPath)
     await expect(submit(page)).toBeVisible()
     const cover = page.locator('main aside img')
-    await expect.poll(() => cover.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0)
     const { width, height } = page.viewportSize()
-    const image = await cover.boundingBox()
-    expect(image.width).toBeGreaterThanOrEqual(width)
-    expect(image.height).toBeGreaterThanOrEqual(height)
+    const heading = page.getByRole('heading', { level: 1 })
+    await expect(heading).toHaveText(app === 'BASE' ? '管理后台' : '业务系统')
+    await expect
+      .poll(() => heading.locator('img').evaluate((img) => img.naturalWidth))
+      .toBeGreaterThan(0)
+    await expect(page.locator('main section')).toHaveCSS(
+      'border-radius',
+      width < 768 ? '0px' : '16px'
+    )
+    for (const field of [user(page), password(page)]) {
+      await expect(field.locator('..')).toHaveCSS('height', width < 768 ? '48px' : '46px')
+    }
+    await expect(submit(page)).toHaveCSS('height', '48px')
+    if (width < 768) await expect(user(page)).not.toBeFocused()
+    else if (app === 'BZSS') await expect(user(page)).toBeFocused()
+    if (width >= 768) {
+      await expect.poll(() => cover.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0)
+      const image = await cover.boundingBox()
+      expect(image.width).toBeGreaterThanOrEqual(width)
+      expect(image.height).toBeGreaterThanOrEqual(height)
+    } else {
+      await expect(cover).toHaveCount(0)
+      const mark = await heading.locator('img').boundingBox()
+      expect(Math.abs(mark.x + mark.width / 2 - width / 2)).toBeLessThan(2)
+    }
     const form = await page.locator('main form').boundingBox()
     if (width > 860) expect(form.x).toBeGreaterThan(width / 2)
     else expect(Math.abs(form.x + form.width / 2 - width / 2)).toBeLessThan(2)
     await user(page).press('Enter')
     await expect(password(page)).toBeFocused()
+  })
+
+  test('登录页跨越断点时保留账号和密码', async ({ page, context }) => {
+    await setup(context)
+    await page.goto(loginPath)
+    await user(page).fill('test-user')
+    await password(page).fill('test-only')
+    for (const width of [767, 768, 390]) {
+      await page.setViewportSize({ width, height: 640 })
+      await expect(page.locator('main aside')).toHaveCount(width >= 768 ? 1 : 0)
+      await expect(user(page)).toHaveValue('test-user')
+      await expect(password(page)).toHaveValue('test-only')
+    }
+  })
+
+  test('登录页切换语言时标题完整，阿拉伯语表单和标语分居两侧', async ({
+    page,
+    context
+  }, testInfo) => {
+    await setup(context)
+    if (app === 'BZSS') await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto(loginPath)
+    await expect(submit(page)).toBeVisible()
+    const { width } = page.viewportSize()
+    const heading = page.getByRole('heading', { level: 1 })
+    const card = page.locator('main section')
+    const slogan = page.locator('main aside p')
+    for (const [lang, label, name] of [
+      ['zh', '中文', app === 'BASE' ? '管理后台' : '业务系统'],
+      ['en', 'English', app === 'BASE' ? 'Administration' : 'Business System'],
+      ['ar', 'العربية', app === 'BASE' ? 'لوحة الإدارة' : 'نظام الأعمال']
+    ]) {
+      if (lang !== 'zh') {
+        await page.locator('main header button[aria-haspopup="menu"]').first().click()
+        await page.getByRole('menuitem', { name: label, exact: true }).click()
+      }
+      await expect(heading).toHaveText(name)
+      if (app === 'BASE') await expect(page).toHaveTitle(new RegExp(' · ' + name + '$'))
+      await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr')
+      expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(width)
+      if (width > 860) {
+        const text = await slogan.boundingBox()
+        const panel = await card.boundingBox()
+        if (lang === 'ar') expect(panel.x + panel.width).toBeLessThan(text.x)
+        else expect(text.x + text.width).toBeLessThan(panel.x)
+      } else {
+        await expect(slogan).toBeHidden()
+        await expect(page.locator('button[type="submit"]')).toBeInViewport({ ratio: 1 })
+      }
+      await page.screenshot({
+        path: testInfo.outputPath('login-' + lang + '.png'),
+        animations: 'disabled'
+      })
+    }
   })
 
   test('手动登录后退出和刷新仍可回填，取消记住后不再回填', async ({ page, context }) => {

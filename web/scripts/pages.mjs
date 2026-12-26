@@ -6,16 +6,15 @@ import { pathToFileURL } from 'node:url'
 const legacy = {
   LinkWinBase: {
     dirs: 'Crud Home Languages Login Logs Services Showcase',
-    files: '',
     resources:
       'user appsInfo crudInfo crudItem appsMenu crudRole company country city currency',
     reserved:
       'login home languages lang-texts logs/login logs/access logs/operation logs/exception logs/data-change dev/components dev/component-guide'
   },
   LinkWinBzss: {
-    dirs: 'sea',
-    files:
-      'AttnPage BjCreatePage BjEditor BjInfoDrawer BjItemFields BjList BjQuotePage BjServiceFields BjTemplatePage CatalogControls CgBjQuotePage CgBjTemplatePage ConsigneeFiles ConsigneePage CostPage FeeItemsPage FeesPage FeeUnitsPage HomePage LoginPage ResourceDialog ResourcePage ServiceItemPage ServicesPage ServiceTabs SuppTypeSelect',
+    // 已有的显式路由包含登录、首页、复合表单和共用列表。新业务页统一通过清单注册。
+    explicit:
+      'LoginPage HomePage SeaOrderPage FeesPage AttnPage CostPage ServicesPage ConsigneePage BjQuotePage BjTemplatePage CgBjQuotePage CgBjTemplatePage',
     resources:
       'currencies companies countries cities serv4-item-attns fee-items serv4-item-costs customer-receivers consignees',
     reserved:
@@ -143,27 +142,29 @@ export function check(root) {
   const p = project(root)
   validateRoutes(p)
   const ts = p.require('typescript')
+  const explicit = new Set(p.rules.explicit?.split(' '))
+  const owners = new Map()
+  let count = p.routes.length
   for (const entry of readdirSync(p.dir, { withFileTypes: true })) {
     const n = entry.name
     if (!entry.isDirectory()) {
-      if (/\.[jt]sx?$/.test(n))
-        ensure(
-          (n.endsWith('.tsx') && p.rules.files.split(' ').includes(n.slice(0, -4))) ||
-            ([
-              'feeUnitResource.ts',
-              'loginTheme.ts',
-              'rememberedCredentials.ts',
-              'serviceItemCatalog.ts',
-              'serviceList.ts',
-              'useBjItemEditor.ts'
-            ].includes(n) &&
-              p.app === 'LinkWinBzss'),
-          '禁止新增单文件页面：' + n
-        )
+      const loose = /\.[jt]sx?$/.test(n) || (p.app === 'LinkWinBzss' && n.endsWith('.css'))
+      ensure(!loose, '禁止新增单文件页面：' + n)
       continue
     }
-    if (p.rules.dirs.split(' ').includes(n) || !readdirSync(join(p.dir, n)).length) continue
+    if (p.rules.dirs?.split(' ').includes(n) || !readdirSync(join(p.dir, n)).length) continue
     ensure(validName.test(n), '新增业务页面目录必须使用 XxxPage：' + n)
+    if (explicit.has(n)) {
+      const file = join(p.dir, n, 'index.tsx')
+      ensure(existsSync(file) && inspect(ts, file).hasDefault, n + ' 需要默认导出的 index.tsx')
+      const login = n === 'LoginPage'
+      const owner = join(root, 'src', login ? 'App.tsx' : 'layouts/Shell.tsx')
+      const specifier = (login ? './pages/' : '@/pages/') + n
+      if (!owners.has(owner)) owners.set(owner, inspect(ts, owner).imports)
+      ensure(owners.get(owner).has(specifier), '找不到页面入口引用：' + n)
+      count++
+      continue
+    }
     ensure(
       p.routes.some((r) => r.name === n),
       '页面未注册：' + n
@@ -205,7 +206,7 @@ export function check(root) {
     }
     ensure(main.imports.has('./index.module.css'), name + ' 入口需引用 index.module.css')
   }
-  return p.routes.length
+  return count
 }
 
 export async function generate(root, input, path, title) {

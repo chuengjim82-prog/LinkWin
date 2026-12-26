@@ -31,8 +31,8 @@
   font-size: 13px;
 }
 .cardActions button:global(.ant-btn) {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   font-size: 16px;
 }
 .period {

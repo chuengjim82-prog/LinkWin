@@ -12,9 +12,14 @@ test('文件夹查询框铺满单行，输入法选词完成后自动查询，�
     children: []
   })
   const queries = []
-  await page.route('**/api/file/**', (route) => {
+  let release
+  const slow = new Promise((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/file/**', async (route) => {
     const url = new URL(route.request().url())
     if (url.pathname.endsWith('/areas')) queries.push(url.searchParams.get('keyword') || '')
+    if (url.searchParams.get('keyword') === '文件') await slow
     return route.fulfill({
       json: { code: 0, data: url.pathname.endsWith('/list') ? [] : { items: [], total: 0 } }
     })
@@ -49,6 +54,13 @@ test('文件夹查询框铺满单行，输入法选词完成后自动查询，�
   await input.fill('文件')
   await input.dispatchEvent('compositionend')
   await expect.poll(() => queries.at(-1)).toBe('文件')
+  try {
+    await input.fill('文件夹')
+    await bar.dispatchEvent('submit')
+    await expect.poll(() => queries.at(-1)).toBe('文件夹')
+  } finally {
+    release()
+  }
   await input.fill('')
   await expect.poll(() => queries.at(-1)).toBe('')
 })

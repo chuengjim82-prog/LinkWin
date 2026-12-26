@@ -1,15 +1,8 @@
-import {
-  createContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode
-} from 'react'
+import { createContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { message, type GetRef, type Menu, type MenuProps, type ThemeConfig } from 'antd'
 import type { MenuDensity, MenuTarget } from '../components/MenuTools'
 import useLanguage from '../i18n/useLanguage'
+import useMenuHistory from './useMenuHistory'
 
 export interface SidebarNode {
   deniedActions?: string[]
@@ -23,6 +16,7 @@ export interface SidebarNode {
 
 interface SidebarOptions {
   menus: SidebarNode[]
+  account: string
   location: { pathname: string; search: string; hash: string }
   activePath?: string
   isMobile: boolean
@@ -33,49 +27,21 @@ interface SidebarOptions {
 export type MenuStatus = 'loading' | 'ready' | 'failed'
 
 export const WorkspaceMenu = createContext<{
+  onFavorite?: (item: MenuTarget) => void
+  favorites?: MenuTarget[]
+  recentItems?: MenuTarget[]
   empty?: ReactNode
   items: MenuTarget[]
   onNavigate: (item: MenuTarget) => void
 }>({ items: [], onNavigate: () => undefined })
 
 const densityKey = 'linkwin-menu-density'
-const maxRecentMenus = 5
 const menuThemes: Record<MenuDensity, ThemeConfig> = {
   compact: {},
   comfortable: {
     components: {
       Menu: { itemHeight: 40, itemMarginBlock: 4, iconMarginInlineEnd: 10 }
     }
-  }
-}
-
-function recentStorageKey() {
-  const scope =
-    typeof document !== 'undefined' && document.body?.dataset?.app
-      ? document.body.dataset.app
-      : 'base'
-  return `linkwin-recent-menus:${scope}`
-}
-
-function readRecentPaths(): string[] {
-  try {
-    const raw = localStorage.getItem(recentStorageKey())
-    if (!raw) return []
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed
-      .filter((item): item is string => typeof item === 'string' && item.startsWith('/'))
-      .slice(0, maxRecentMenus)
-  } catch {
-    return []
-  }
-}
-
-function writeRecentPaths(paths: string[]) {
-  try {
-    localStorage.setItem(recentStorageKey(), JSON.stringify(paths.slice(0, maxRecentMenus)))
-  } catch {
-    // 浏览器禁用本地存储时仅在当前会话保留最近访问记录。
   }
 }
 
@@ -150,6 +116,7 @@ function buildMenu(
 }
 
 export default function useSidebar({
+  account,
   menus,
   location,
   activePath = location.pathname,
@@ -172,10 +139,13 @@ export default function useSidebar({
   // 优先匹配带查询参数的菜单，详情页和列表自身的筛选仍沿用所属菜单。
   const currentUrl = location.pathname + location.search + location.hash
   const active = targetFor(currentUrl) ?? targetFor(activePath)
+  const { recentItems, favorites, toggleFavorite } = useMenuHistory(
+    account,
+    active?.path,
+    targetFor
+  )
   const selectedKey = active?.key
   const [density, setDensity] = useState(readDensity)
-  const [recentPaths, setRecentPaths] = useState<string[]>(readRecentPaths)
-  const [trackedPath, setTrackedPath] = useState<string | undefined>(undefined)
   const [collapsed, setCollapsed] = useState(false)
   const [drawer, setDrawer] = useState({ mobile: isMobile, open: false })
   const [openKeys, setOpenKeys] = useState(directories)
@@ -186,20 +156,6 @@ export default function useSidebar({
   const [previous, setPrevious] = useState({ menus, directories, selectedKey })
   const menuRef = useRef<GetRef<typeof Menu>>(null)
   const inlineCollapsed = !isMobile && collapsed
-
-  const visitPath = active && active.path !== '/home' ? active.path : undefined
-  if (visitPath && visitPath !== trackedPath) {
-    setTrackedPath(visitPath)
-    if (recentPaths[0] !== visitPath) {
-      setRecentPaths(
-        [visitPath, ...recentPaths.filter((path) => path !== visitPath)].slice(0, maxRecentMenus)
-      )
-    }
-  }
-
-  useEffect(() => {
-    if (recentPaths.length) writeRecentPaths(recentPaths)
-  }, [recentPaths])
 
   if (drawer.mobile !== isMobile) {
     setDrawer({ mobile: isMobile, open: false })
@@ -242,7 +198,9 @@ export default function useSidebar({
     setDrawer({ mobile: isMobile, open: false })
   }
 
-  function navigate({ key, path }: MenuTarget) {
+  function navigate(item: MenuTarget) {
+    if (!targets.some((target) => target === item)) return
+    const { key, path } = item
     if (targetFor(path)?.key !== key) {
       setPreferredKeys((current) => new Map(current).set(path, key))
     }
@@ -302,15 +260,7 @@ export default function useSidebar({
     }
   }
 
-  const recentItems: MenuTarget[] = []
-  const seenRecent = new Set<string>()
-  for (const path of recentPaths) {
-    const matched = targetFor(path)
-    if (!matched || matched.path === '/home' || seenRecent.has(matched.key)) continue
-    seenRecent.add(matched.key)
-    recentItems.push(matched)
-  }
-
+  const menuEntries = { items: targets, favorites, recentItems, onFavorite: toggleFavorite }
   return {
     chain: active?.chain ?? [],
     headerProps: {
@@ -328,10 +278,9 @@ export default function useSidebar({
     menuKey: inlineCollapsed ? 'collapsed-' + popupRevision : 'inline',
     menuRef,
     menuTheme: menuThemes[density],
-    homeMenu: { items: targets, onNavigate: navigate },
+    homeMenu: { ...menuEntries, onNavigate: navigate },
     toolsProps: {
-      items: targets,
-      recentItems,
+      ...menuEntries,
       density,
       onDensityChange: handleDensityChange,
       onNavigate: handleSearchSelect

@@ -49,6 +49,7 @@ export type ListProps<T extends ListRow> = Pick<
   fixedActionWidth?: boolean
   stickyHeader?: boolean
   scrollListOnly?: boolean
+  defaultKeyword?: string
   onSearch?: (keyword: string) => void
   onCreate?: () => void
   searchLabel?: string

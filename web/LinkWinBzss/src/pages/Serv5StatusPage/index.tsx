@@ -4,9 +4,9 @@ import { Select } from 'antd'
 import SearchBar from '@shared/components/SearchBar'
 import DataList from '@shared/components/DataList'
 import type { OrderStatus, StatusScope } from '@/types/orderStatus'
-import { ServiceTabs } from '../ServiceTabs'
-import guide from '../ServicesPage.module.css'
-import tabs from '../ServiceItemPage.module.css'
+import { ServiceTabs } from '@/components/Service/ServiceTabs'
+import guide from '@/components/Service/ServicesPage.module.css'
+import tabs from '@/components/Service/ServiceItemPage.module.css'
 import Editor from './Editor'
 import MobileCards from './MobileCards'
 import { useStatusColumns } from './DesktopTable'
@@ -16,7 +16,6 @@ import styles from './index.module.css'
 export default function Serv5StatusPage() {
   const { ui, text, levels, name } = useStatusLanguage()
   const queryRef = useRef<HTMLButtonElement>(null)
-  const [draft, setDraft] = useState('')
   const {
     list,
     level,
@@ -34,6 +33,7 @@ export default function Serv5StatusPage() {
     setAttempt,
     handleDelete
   } = useOrderStatuses()
+  const [draft, setDraft] = useState(list.keyword)
   const loading = list.loading || (!options && !error)
   function search(keyword: string) {
     list.setPage(1)

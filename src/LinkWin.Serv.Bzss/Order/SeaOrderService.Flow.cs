@@ -10,6 +10,8 @@ public sealed partial class SeaOrderService
     // ParentId references the definition key. Both branch targets are values within the current level.
     sealed class Flow(List<Row> rows)
     {
+        public Row Pending() => Find(2, 10);
+
         public Row Find(long level, long value)
         {
             var row = rows.FirstOrDefault(x => x.Number("StatusLevel") == level && x.Number("Statusi") == value
@@ -72,9 +74,24 @@ public sealed partial class SeaOrderService
             return;
         }
         var flow = new Flow(rows);
-        var start = flow.Find(2, 10);
+        var start = flow.Pending();
         data["Statusi"] = flow.Parent(start);
         data["Status1"] = start.Number("Statusi");
+    }
+
+    // 退回资料是撤回到提交前的整单状态。待审核的 N 分支仍用于取消委托。
+    async Task ReturnToPending(Row order, Row changes)
+    {
+        var flow = new Flow(await db.ReadFlowAsync(order.Number("ServKindId"),
+            order.Number("ServTypeId"), order.Number("ServNameId")));
+        var pending = flow.Pending();
+        var review = flow.Next(pending, true);
+        var parent = flow.Parent(pending);
+        Require(parent == 1 && pending.Number("ObjectType") == 1 && review.Number("ObjectType") == 1
+            && review.Number("IsFinished") == 0 && flow.Parent(review) == order.Number("Statusi")
+            && review.Number("Statusi") == order.Number("Status1"), "请核对待确认和待审核的状态配置");
+        changes["Statusi"] = parent;
+        changes["Status1"] = pending.Number("Statusi");
     }
 
     async Task Advance(SeaCommand cmd, Row order, List<Row> boxes, Row? box, Row changes, bool yes)

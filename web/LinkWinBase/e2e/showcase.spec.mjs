@@ -83,7 +83,7 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
     await expect(main).toHaveCSS('padding', '0px')
     await noPageOverflow(page)
     await page.setViewportSize({ width: 767, height: 900 })
-    await expect(main).toHaveCSS('padding', '12px')
+    await expect(main).toHaveCSS('padding', '0px')
     await noPageOverflow(page)
     await page.setViewportSize(viewport)
   }
@@ -158,6 +158,13 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
   await main.getByRole('button', { name: '搜索菜单' }).click()
   const menuSearch = page.getByRole('combobox', { name: '搜索菜单' })
   await menuSearch.fill('权限')
+  const popup = page.getByRole('dialog', { name: '搜索菜单' })
+  await popup.getByRole('button', { name: '收藏 · 用户', exact: true }).click()
+  await expect(popup.getByRole('button', { name: '取消收藏 · 用户' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
+  await expect(menuSearch).toHaveValue('权限')
   await menuSearch.press('Enter')
   await expect(main.getByRole('status')).toHaveText('宽松布局 · /auth/users')
   await expect(page).toHaveURL(/#\/dev\/components/)
@@ -207,6 +214,12 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
     'UploadConfirmDialog'
   ]) {
     await search.fill(name)
+    if (name === 'CurrencyInput' || name === 'BjResults') {
+      await main.getByRole('tab', { name: '使用示例' }).click()
+      await expect(main.getByRole('tabpanel').locator('pre')).toContainText(
+        '@/components/Quote/' + name
+      )
+    }
     if (process.env.SHOWCASE_PRODUCTION === '1') {
       await expect(main.getByRole('tab', { name: '源码' })).toHaveCount(0)
       await main.getByRole('tab', { name: '使用示例' }).click()

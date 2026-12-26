@@ -56,7 +56,7 @@ public partial class UserRepository
             UPDATE f SET IsDeleted = 1, DeleterId = @id, DeleterNic = @nick, DeleteTime = @now
             OUTPUT inserted.Id, b.BucketName,
                 CASE WHEN NULLIF(TRIM(inserted.FileNameN), '') IS NOT NULL THEN
-                    CONCAT(a.AreaName, '/', a.OwnerKey, '/', inserted.OwnerId, '/', inserted.FileNameN) END
+                    CONCAT(TRIM(a.AppName), '/', TRIM(a.AreaName), '/', TRIM(a.OwnerKey), '/', inserted.OwnerId, '/', inserted.FileNameN) END
                 INTO @removed
             FROM LinkWinFile.dbo.tb_File_FormFile f
             JOIN LinkWinFile.dbo.tb_File_FileArea a ON a.Id = f.FileAreaId

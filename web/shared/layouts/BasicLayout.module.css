@@ -172,10 +172,6 @@
   .layout {
     --header-height: 56px;
   }
-  .content:not(:has(> [data-full-bleed])) {
-    padding: 12px;
-    background: var(--app-bg);
-  }
 }
 
 .feedback {

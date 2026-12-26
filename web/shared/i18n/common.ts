@@ -7,6 +7,9 @@ export const common = {
   ],
   'Menu.Filter': ['筛选功能', 'Filter tools', 'تصفية الأدوات'],
   'Menu.Shortcuts': ['快捷入口', 'Shortcuts', 'اختصارات'],
+  'Menu.Favorites': ['我的收藏', 'Favorites', 'المفضلة'],
+  'Menu.Pin': ['收藏', 'Add to favorites', 'إضافة إلى المفضلة'],
+  'Menu.Unpin': ['取消收藏', 'Remove from favorites', 'إزالة من المفضلة'],
   'Menu.Recent': ['最近访问', 'Recent', 'الأخيرة'],
   'Menu.All': ['全部菜单', 'All menus', 'كل القوائم'],
   'Menu.Retry': ['重新加载菜单', 'Reload menus', 'إعادة تحميل القوائم'],
@@ -237,6 +240,17 @@ export const common = {
   'Fee.Purchase': ['采购', 'Purchasing', 'مشتريات'],
   'Fee.NoMatch': ['没有匹配的费用项目', 'No matching fees', 'لا توجد رسوم مطابقة'],
   'Table.Columns': ['列设置', 'Columns', 'الأعمدة'],
+  'Table.Restore': ['恢复默认', 'Reset columns', 'استعادة الافتراضي'],
+  'Table.Move': [
+    '拖动或用上下键移动列',
+    'Drag or use arrow keys to move column',
+    'اسحب أو استخدم الأسهم لتحريك العمود'
+  ],
+  'Table.Resize': [
+    '拖动调整列宽，双击还原',
+    'Drag to resize, double-click to reset',
+    'اسحب لتغيير العرض أو انقر مرتين لاستعادته'
+  ],
   'Table.Visible': ['显示列', 'Visible columns', 'الأعمدة الظاهرة'],
   'Table.ShowAll': ['显示全部', 'Show all', 'عرض الكل'],
   'Table.Scroll': ['表格横向滚动', 'Scroll table horizontally', 'تمرير الجدول أفقيًا'],
@@ -262,6 +276,23 @@ export const common = {
     'تعذر الحفظ. أعد المحاولة.'
   ],
   'Message.LoadFailed': ['加载失败', 'Could not load', 'تعذر التحميل'],
+  'Message.PageFailed': ['页面加载失败', 'Page could not load', 'تعذر تحميل الصفحة'],
+  'Message.PageRecovery': [
+    '请检查网络连接，然后重新加载页面。',
+    'Check your connection and reload the page.',
+    'تحقق من اتصال الشبكة ثم أعد تحميل الصفحة.'
+  ],
+  'Message.AppsFailed': ['应用列表加载失败', 'Could not load applications', 'تعذر تحميل التطبيقات'],
+  'Message.BucketsFailed': [
+    '存储桶列表加载失败',
+    'Could not load buckets',
+    'تعذر تحميل حاويات التخزين'
+  ],
+  'Message.DiscardChanges': [
+    '放弃未保存的修改？',
+    'Discard unsaved changes?',
+    'هل تريد تجاهل التغييرات غير المحفوظة؟'
+  ],
   'Message.LoadRetry': [
     '数据加载失败，请重试',
     'Could not load data. Try again.',
@@ -302,6 +333,11 @@ export const common = {
   'Message.UploadFailed': ['上传失败', 'Upload failed', 'تعذر الرفع'],
   'Message.FileDeleted': ['文件已删除', 'File deleted', 'تم حذف الملف'],
   'Message.FileUpdated': ['文件已更新', 'File updated', 'تم تحديث الملف'],
+  'Message.CopyManual': [
+    '请按 Ctrl+C 或 ⌘C 复制所选文字',
+    'Press Ctrl+C or ⌘C to copy the selection',
+    'اضغط Ctrl+C أو ⌘C لنسخ النص المحدد'
+  ],
   'Message.Copied': ['已复制', 'Copied', 'تم النسخ'],
   'Message.OperationFailed': ['操作失败', 'Operation failed', 'فشلت العملية']
 } as const

@@ -11,8 +11,8 @@ import useUploadSelection from '@/components/useUploadSelection'
 import type { Row } from './types'
 import styles from './index.module.css'
 import {
+  consigneeFileTarget,
   deleteFormFile,
-  ensureBucketName,
   fetchFormFileContent,
   uploadFormFile,
   type UploadOptions
@@ -88,16 +88,9 @@ export function useLetter(syncPage: () => void) {
     setUploading(true)
     setProgress(0)
     try {
-      const bucketName = await ensureBucketName()
       const uploaded = await uploadFormFile(
         file,
-        {
-          bucketName,
-          appName: 'LinkWin',
-          areaName: 'base',
-          ownerKey: 'consignee',
-          ownerId: letter.consigneeId
-        },
+        await consigneeFileTarget(letter.consigneeId),
         options,
         setProgress
       )

@@ -179,11 +179,7 @@ export default function AppAccessPage() {
       : 'AppsUser.NoUsers'
   )
   return (
-    <section
-      className={styles.page}
-      data-full-bleed={mobile || undefined}
-      aria-label={text('AppsUser.Manage')}
-    >
+    <section className={styles.page} aria-label={text('AppsUser.Manage')}>
       {apps.length > 0 && (
         <Tabs
           className={crudStyles.appTabs ?? ''}

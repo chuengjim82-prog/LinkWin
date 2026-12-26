@@ -138,6 +138,7 @@ test('清关授权码跨屏切换保留筛选、分页和编辑草稿', async ({
   await page.setViewportSize({ width: 768, height: 900 })
   await page.goto('/consignee-nos')
   await expect(page.getByText('AUTH-1', { exact: true })).toBeVisible()
+  await expect(page.getByRole('main')).toHaveCSS('padding', '0px')
   await expect(page.locator('[data-action="create"]')).toHaveCSS(
     'background-color',
     testInfo.project.name === 'narrow' ? 'rgb(182, 205, 177)' : 'rgb(70, 115, 232)'
@@ -152,6 +153,7 @@ test('清关授权码跨屏切换保留筛选、分页和编辑草稿', async ({
   await page.setViewportSize(mobile)
   const card = page.getByRole('article', { name: 'AUTH-41' })
   await expect(card).toBeVisible()
+  await expect(page.getByRole('main')).toHaveCSS('padding', '0px')
   await expect(page.locator('main table')).toHaveCount(0)
   await expect(card.getByRole('button', { name: '上传授权函' })).toBeVisible()
   expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
@@ -233,6 +235,10 @@ test('提单收件人新增抽屉取消后清空，保存后刷新列表', async
     .toBe(viewport.width - width)
   await drawer.getByLabel('编码').fill('temp')
   await drawer.getByRole('button', { name: /取\s*消/ }).click()
+  await page
+    .locator('.ant-modal-confirm')
+    .getByRole('button', { name: /放\s*弃/ })
+    .click()
   await expect(drawer).toBeHidden()
   await add.click()
   await expect(drawer.getByLabel('编码')).toHaveValue('')
@@ -243,7 +249,7 @@ test('提单收件人新增抽屉取消后清空，保存后刷新列表', async
   await drawer.locator('textarea#address').fill(address)
   await drawer.locator('.ant-select').click()
   await page.locator('.ant-select-item-option').filter({ hasText: 'Saudi' }).click()
-  await drawer.getByRole('button', { name: /保\s*存/ }).click()
+  await drawer.locator('textarea#address').press('Meta+s')
   await expect(drawer).toBeHidden()
   await expect(page.locator(listRow(page)).getByText('Consignee One')).toBeVisible()
   expect(items).toHaveLength(1)
@@ -334,7 +340,11 @@ test('提单收件人查询框填满按钮左侧空间并保持单行', async ({
 test('查询失败可重试，删除末页唯一行后回退', async ({ page }) => {
   let failed = true,
     deleted = false
-  await page.route('**/base/api/basc/currencies**', (route) => {
+  let release
+  const refresh = new Promise((resolve) => {
+    release = resolve
+  })
+  await page.route('**/base/api/basc/currencies**', async (route) => {
     if (failed) {
       failed = false
       return route.fulfill({ json: { code: 500, message: '模拟查询失败' } })
@@ -344,6 +354,7 @@ test('查询失败可重试，删除末页唯一行后回退', async ({ page }) 
       return route.fulfill({ json: { code: 0 } })
     }
     const second = new URL(route.request().url()).searchParams.get('page') === '2'
+    if (second && deleted) await refresh
     const items = second ? (deleted ? [] : [{ id: 21, code: 'LAST' }]) : [{ id: 1, code: 'FIRST' }]
     return route.fulfill({ json: { code: 0, data: { items, total: deleted ? 20 : 21 } } })
   })
@@ -353,7 +364,17 @@ test('查询失败可重试，删除末页唯一行后回退', async ({ page }) 
   await page.locator('.ant-pagination-next button').click()
   await expect(page.getByText('LAST')).toBeVisible()
   await page.getByRole('button', { name: '删除' }).click()
+  const reloading = page.waitForRequest((request) => {
+    const url = new URL(request.url())
+    return deleted && url.pathname.endsWith('/currencies') && url.searchParams.get('page') === '2'
+  })
   await page.locator('.ant-popconfirm .ant-btn-primary').click()
+  try {
+    await reloading
+    await expect(page.getByText('LAST')).toBeVisible()
+  } finally {
+    release()
+  }
   await expect(page.getByText('FIRST')).toBeVisible()
   await page.getByRole('button', { name: /新\s*增/ }).click()
   await expect(page.getByRole('dialog').locator('textarea')).toHaveAttribute('rows', '3')
@@ -393,7 +414,9 @@ test('登录页不请求业务页面模块', async ({ page }) => {
   )
   await page.goto('/login')
   await expect(page.getByPlaceholder('请输入密码')).toBeVisible()
-  expect(requests.some((url) => /\/(Shell|ResourcePage|CgBjQuotePage)\.tsx/.test(url))).toBe(false)
+  expect(requests.some((url) => /\/(Shell|ResourcePage|CgBjQuotePage\/index)\.tsx/.test(url))).toBe(
+    false
+  )
 })
 
 test('公司主体回填注册国家，注册日期可空，重复打开复用国家字典', async ({ page }) => {
@@ -2522,6 +2545,7 @@ test('供应商类别与关键字组合查询和重置', async ({ page }) => {
   const select = form.getByRole('combobox', { name: '供应商类别' })
   await select.click()
   await page.locator('.ant-select-item-option').filter({ hasText: '运输公司' }).click()
+  await expect.poll(() => queries.at(-1)).toMatchObject({ suppType: 'TRUCK', page: '1' })
   const input = form.getByLabel('关键字')
   await input.fill('华南')
   const field = await input.boundingBox()
@@ -2678,4 +2702,20 @@ test('提单收件人自动查询过程中可打开新增，查询结束不清�
   await expect(page.getByRole('dialog').getByLabel('编码')).toHaveValue('C002')
   await page.getByRole('dialog').getByRole('button', { name: '取消' }).click()
   await expect(keyword).toHaveValue('C001')
+})
+
+test('业务页面模块加载失败后可以重新加载', async ({ page }) => {
+  const modulePath = '**/src/pages/ConsigneePage/index.tsx*'
+  await page.route('**/api/basc/countries**', (route) =>
+    route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
+  )
+  await page.route('**/api/base/consignee**', (route) =>
+    route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
+  )
+  await page.route(modulePath, (route) => route.abort())
+  await page.goto('/consignees')
+  await expect(page.getByRole('heading', { name: '页面加载失败' })).toBeVisible()
+  await page.unroute(modulePath)
+  await page.getByRole('button', { name: '重新加载', exact: true }).click()
+  await expect(page.locator('main [data-action="create"]')).toBeVisible()
 })

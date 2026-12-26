@@ -56,7 +56,40 @@
   grid-template-columns: repeat(auto-fill, minmax(min(176px, 100%), 1fr));
   gap: 3px 10px;
 }
-.items button {
+.entry {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: var(--app-radius);
+}
+.entry:hover {
+  background: var(--app-row-hover);
+}
+.pin {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--app-radius);
+  border: none;
+  background: transparent;
+  color: var(--app-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.pin:hover,
+.pin:focus-visible,
+.pin[aria-pressed='true'] {
+  color: var(--app-accent);
+}
+.pin:hover {
+  background: var(--app-accent-bg);
+}
+.items .link {
+  min-width: 0;
+  flex: 1;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   text-align: start;
@@ -74,7 +107,7 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.items button:is(:hover, :focus-visible) {
+.items .link:is(:hover, :focus-visible) {
   background: var(--app-row-hover);
   color: var(--app-accent);
 }
@@ -89,22 +122,22 @@
   line-height: 1;
   font-size: 14px;
 }
-.items button > :global(.anticon) {
+.items .link > :global(.anticon) {
   color: var(--app-text-secondary);
   opacity: 0.52;
   font-size: 12px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .items button > :global(.anticon) {
+  .items .link > :global(.anticon) {
     transition:
       transform 0.16s ease,
       opacity 0.16s;
   }
-  .items button:is(:hover, :focus-visible) > :global(.anticon) {
+  .items .link:is(:hover, :focus-visible) > :global(.anticon) {
     transform: translateX(3px);
     opacity: 1;
   }
-  .items button:dir(rtl):is(:hover, :focus-visible) > :global(.anticon) {
+  .items .link:dir(rtl):is(:hover, :focus-visible) > :global(.anticon) {
     transform: translateX(-3px);
   }
 }
@@ -120,12 +153,16 @@
     gap: 4px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .items button {
+  .pin {
+    height: 44px;
+    width: 40px;
+  }
+  .items .link {
     min-height: 44px;
     padding-inline: 4px;
     gap: 7px;
   }
-  .items button > :global(.anticon) {
+  .items .link > :global(.anticon) {
     display: none;
   }
 }
@@ -133,7 +170,7 @@
   .items {
     grid-template-columns: minmax(0, 1fr);
   }
-  .items button > :global(.anticon) {
+  .items .link > :global(.anticon) {
     display: inline-flex;
   }
 }

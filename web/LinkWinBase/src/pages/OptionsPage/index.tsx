@@ -1,5 +1,6 @@
+import { useLookup } from '@/hooks/useLookup'
 import useLanguage from '@shared/i18n/useLanguage'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef } from 'react'
 import { Empty, Select } from 'antd'
 import BackButton from '@shared/components/BackButton'
 import SearchBar from '@shared/components/SearchBar'
@@ -8,7 +9,7 @@ import useMediaQuery from '@shared/components/useMediaQuery'
 import MultiLangText from '@shared/components/MultiLangText'
 import { deleteOption } from '@/api/options'
 import { languageApi } from '@/api/language'
-import type { Choice, EditTarget, Row } from '@/types/options'
+import type { EditTarget, Row } from '@/types/options'
 import { usePageTitle } from '@/branding'
 import { desktopColumns, usePanelWidth } from './DesktopTable'
 import MobileCards from './MobileCards'
@@ -26,30 +27,22 @@ export default function OptionsPage() {
   const { ref: setLeft, width: leftWidth } = usePanelWidth()
   const { ref: setRight, width: rightWidth } = usePanelWidth()
   const [detail, setDetail] = useState(false)
-  const [catalog, setApps] = useState<Choice[]>([])
-  const apps = catalog.map((a) => (a.value ? a : { ...a, label: text('Options.Public') }))
+  const catalog = useLookup(languageApi.catalog, ui('Message.AppsFailed'))
+  const apps = (catalog.data?.apps ?? []).map((a) => ({
+    value: a.id,
+    label: a.id ? a.name : text('Options.Public')
+  }))
   const [editor, open] = useState<EditTarget>()
   const { kinds, items, current, choose, changeKinds } = useOptions()
   const { appsId } = kinds.query
   const appName = (id: number) => apps.find((a) => a.value === id)?.label ?? String(id)
-  useEffect(() => {
-    let active = true
-    languageApi
-      .catalog()
-      .then((c) => {
-        if (active) setApps(c.apps.map((a) => ({ value: a.id, label: a.name })))
-      })
-      .catch(() => undefined)
-    return () => {
-      active = false
-    }
-  }, [])
   const [draft, setDraft] = useState('')
   const queryRef = useRef<HTMLButtonElement>(null)
   const appFilter = (
     <Select
       aria-label={ui('Form.FilterApp')}
       className={styles.appFilter ?? ''}
+      loading={catalog.loading}
       popupMatchSelectWidth={170}
       allowClear
       placeholder={ui('Form.AllApps')}
@@ -140,6 +133,7 @@ export default function OptionsPage() {
         className={styles.panel}
         aria-label={ui('Form.OptionKind')}
       >
+        {!editor && catalog.failure}
         {list(true)}
       </section>
       {showItems ? (
@@ -164,6 +158,7 @@ export default function OptionsPage() {
       )}
       {editor && (
         <Editor
+          lookupError={catalog.failure}
           target={editor}
           apps={apps}
           appsId={appsId ?? 0}

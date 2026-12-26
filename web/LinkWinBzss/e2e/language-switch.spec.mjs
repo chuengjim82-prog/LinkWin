@@ -301,6 +301,18 @@ for (const [path, endpoint, label] of [
   })
 }
 
+async function expectConsigneeUpload(request, ownerId) {
+  const form = await new Response(request.postDataBuffer(), {
+    headers: { 'Content-Type': request.headers()['content-type'] }
+  }).formData()
+  expect(Object.fromEntries(form)).toMatchObject({
+    AppName: 'BZSS',
+    AreaName: 'Base',
+    OwnerKey: 'Consignee',
+    OwnerId: String(ownerId)
+  })
+}
+
 test('提单收件人阿语名称和文件替换保留原始文件名与绑定', async ({ page }) => {
   const lang = {
     language: 3,
@@ -332,6 +344,7 @@ test('提单收件人阿语名称和文件替换保留原始文件名与绑定',
     if (path.endsWith('/consignee')) data = { items: [row], total: 1 }
     if (path.endsWith('/buckets')) data = { items: [{ bucketName: 'fixture' }] }
     if (path.endsWith('/files/upload')) {
+      await expectConsigneeUpload(req, row.id)
       writes.push('upload')
       data = { id: 14, fileNameO: 'New.pdf', fileNameN: 'stored.pdf' }
     }
@@ -428,6 +441,7 @@ test('清关授权码阿语界面保留原始选项、名称与授权函绑定',
     if (path.endsWith('/consignee-no/9')) writes.push(req.postDataJSON())
     if (path.endsWith('/buckets')) data = { items: [{ bucketName: 'fixture' }] }
     if (path.endsWith('/files/upload')) {
+      await expectConsigneeUpload(req, row.consigneeId)
       writes.push('upload')
       data = { id: 14, fileNameO: 'New.pdf', fileNameN: 'stored.pdf' }
     }

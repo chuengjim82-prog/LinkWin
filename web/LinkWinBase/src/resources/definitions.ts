@@ -255,6 +255,8 @@ export const crudInfoResource = {
   path: '/auth/crud-infos',
   title: '功能',
   api: api.crudInfoApi,
+  queryApps: true,
+  createForApp: (appsId) => ({ ...authForms.crudInfoToForm(), appsId }),
   relations: { dataInfoId: (row) => row.dataInfoId || null, appsId: (row) => row.appsId },
   load: () => api.crudInfoApi.all(),
   toForm: authForms.crudInfoToForm,

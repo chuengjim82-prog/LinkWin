@@ -46,10 +46,14 @@
     linear-gradient(180deg, rgb(17 38 63 / 15%), transparent 65%);
 }
 
+.visualShade:dir(rtl) {
+  transform: scaleX(-1);
+}
+
 .visualCopy {
   position: absolute;
   bottom: 9%;
-  left: 7%;
+  inset-inline-start: 7%;
   width: min(35vw, 420px);
   animation: contentEnter 850ms 150ms ease-out both;
 }
@@ -63,7 +67,7 @@
 }
 
 .visualTitle {
-  font-size: clamp(36px, 4vw, 60px);
+  font-size: clamp(32px, 3.5vw, 52px);
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: 4px;
@@ -100,7 +104,7 @@
   top: 20px;
   inset-inline-end: 24px;
   border-radius: 10px;
-  background: rgb(14 33 58 / 62%);
+  background: rgb(14 33 58 / 48%);
   backdrop-filter: blur(10px);
 }
 
@@ -111,96 +115,46 @@
 
 .formWrap {
   padding: 42px;
-  border: 1px solid rgb(255 255 255 / 32%);
-  border-radius: 22px;
+  border: 1px solid rgb(255 255 255 / 34%);
+  border-radius: 16px;
   background: var(--login-bg);
-  background: color-mix(in srgb, var(--login-bg) 93%, transparent);
-  box-shadow: 0 24px 72px rgb(8 26 46 / 24%);
-  backdrop-filter: blur(18px);
+  box-shadow: 0 16px 48px rgb(8 26 46 / 16%);
   animation: contentEnter 700ms 120ms ease-out both;
+}
+
+:global(:root[data-theme='dark']) .formWrap {
+  border-color: color-mix(in srgb, var(--login-accent) 24%, transparent);
+}
+
+/* 无法模糊背景照片时保留实色底，避免灯光干扰小字。 */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .formWrap {
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--login-field) 85%, transparent),
+      color-mix(in srgb, var(--login-bg) 74%, transparent)
+    );
+    -webkit-backdrop-filter: blur(26px) saturate(112%);
+    backdrop-filter: blur(26px) saturate(112%);
+  }
 }
 
 .formHeading {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 38px;
-}
-
-.formTitle {
-  color: var(--login-secondary);
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 1px;
-}
-
-.formDescription {
-  margin-top: 0;
-  color: var(--login-heading);
-  font-size: 34px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: 1px;
-}
-
-.storageAlert {
-  margin-bottom: 24px;
-}
-
-.label {
-  font-weight: 500;
-}
-
-.rememberRow {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 12px;
+  margin-bottom: 32px;
+  color: var(--login-heading);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
-.rememberHint {
-  color: var(--login-secondary);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.rememberAlert {
-  margin-top: 16px;
-}
-
-.form .submitItem {
-  margin-top: 24px;
-  margin-bottom: 0;
-}
-
-.submitButton {
-  transition:
-    box-shadow 180ms ease,
-    transform 180ms ease;
-}
-
-.submitButton:not(:disabled):hover {
-  box-shadow: 0 7px 18px color-mix(in srgb, var(--login-button) 24%, transparent);
-  transform: translateY(-1px);
-}
-
-.submitButton:not(:disabled):active {
-  box-shadow: none;
-  transform: translateY(0);
-}
-
-.submitButton:disabled {
-  opacity: 0.7;
-}
-
-.submitArrow {
-  font-size: 14px;
-  transition: transform 180ms ease;
-}
-
-.submitButton:hover .submitArrow {
-  transform: translateX(4px);
+.formHeading img {
+  flex: none;
+  width: 1.65em;
+  aspect-ratio: 440 / 234;
 }
 
 @keyframes contentEnter {
@@ -232,13 +186,13 @@
     padding-inline: 4vw;
   }
   .visualCopy {
-    left: 4vw;
+    inset-inline-start: 4vw;
   }
 }
 
 @media (max-width: 860px) {
   .container {
-    padding: 72px 16px 36px;
+    padding: 72px 16px 24px;
   }
   .visualCopy {
     display: none;
@@ -257,15 +211,11 @@
     inset-inline-end: 16px;
   }
   .formWrap {
-    padding: 32px clamp(18px, 6vw, 36px);
+    padding: clamp(24px, 7vw, 32px) clamp(16px, 5vw, 32px);
   }
   .formHeading {
-    margin-bottom: 28px;
-  }
-  .formTitle {
-    font-size: 16px;
-  }
-  .formDescription {
+    gap: 10px;
+    margin-bottom: 24px;
     font-size: clamp(22px, 7vw, 28px);
   }
 }
@@ -276,17 +226,9 @@
   .formWrap {
     animation: none;
   }
-  .form .input,
-  .submitButton,
-  .submitArrow {
-    transition: none;
-  }
-  .submitButton:hover,
-  .submitButton:hover .submitArrow {
-    transform: none;
-  }
 }
 
-:global(html:not([lang^='zh'])) .visualTitle {
+:global(html:not([lang^='zh'])) .visualTitle,
+:global(html:not([lang^='zh'])) .visualCaption {
   letter-spacing: normal;
 }

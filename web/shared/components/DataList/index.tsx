@@ -1,5 +1,11 @@
+import { useListScroll } from '../../hooks/ListHistory'
 import useLanguage from '../../i18n/useLanguage'
 import { useImperativeHandle, useRef, useState } from 'react'
+import {
+  readColumnLayout,
+  writeColumnLayout,
+  type ColumnLayout
+} from '../../hooks/listPreferencesStore'
 import ColumnSettings from '../ColumnSettings'
 import SearchBar from '../SearchBar'
 import ListActions from './ListActions'
@@ -62,17 +68,39 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
   const idWidth = existingId?.width ?? 90
   // 通用显示偏好仅影响当前桌面视图，并按资源键持久化到本地存储。移动卡片、行内编辑和自定义导出始终由页面持有完整列。
   const { resourceKey } = props
-  const [view, setView] = useState<{ key: string | undefined; hidden: string[] }>(() => ({
-    key: resourceKey,
-    hidden: readHiddenColumns(resourceKey)
-  }))
-  const configurable =
+  function readView() {
+    return {
+      key: resourceKey,
+      hidden: readHiddenColumns(resourceKey),
+      layout: readColumnLayout(resourceKey)
+    }
+  }
+  const [saved, setView] = useState(readView)
+  const view = saved.key === resourceKey ? saved : readView()
+  if (saved.key !== resourceKey) setView(view)
+  const [preview, setPreview] = useState<{ resource: string; key: string; width: number }>()
+  const { hidden, layout } = view
+  const available =
     pinId && resourceKey && actions && props.columnSettings !== false
       ? columns.filter((col) => col.key !== 'id' && !col.fixed)
       : []
-  const hidden = view.key === resourceKey ? view.hidden : readHiddenColumns(resourceKey)
-  if (view.key !== resourceKey) {
-    setView({ key: resourceKey, hidden })
+  const ranks = new Map(layout.order.map((key, i) => [key, i]))
+  const configurable = available
+    .slice()
+    .sort((a, b) => (ranks.get(a.key) ?? Infinity) - (ranks.get(b.key) ?? Infinity))
+  function updateLayout(next: ColumnLayout) {
+    if (!resourceKey) return
+    writeColumnLayout(resourceKey, next)
+    setView({ ...view, layout: next })
+  }
+  function resizeColumn(key: string, width: number | undefined, commit: boolean) {
+    if (!resourceKey) return
+    setPreview(!commit && width !== undefined ? { resource: resourceKey, key, width } : undefined)
+    if (!commit) return
+    const widths = { ...layout.widths }
+    if (width === undefined) delete widths[key]
+    else widths[key] = width
+    updateLayout({ ...layout, widths })
   }
   const checked = configurable.filter((col) => !hidden.includes(col.key))
   const visible = checked.length ? checked : configurable
@@ -81,16 +109,39 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
       <ColumnSettings
         key={resourceKey}
         fields={configurable}
+        layout={{
+          customized: layout.order.length > 0 || Object.keys(layout.widths).length > 0,
+          move: (from, to) => {
+            if (from === to) return
+            const order = configurable.map((col) => col.key)
+            const index = order.indexOf(to)
+            if (index < 0 || !order.includes(from)) return
+            order.splice(order.indexOf(from), 1)
+            order.splice(index, 0, from)
+            updateLayout({ ...layout, order })
+          },
+          reset: () => {
+            writeHiddenColumns(resourceKey, [])
+            writeColumnLayout(resourceKey, { order: [], widths: {} })
+            setView({ key: resourceKey, hidden: [], layout: { order: [], widths: {} } })
+          }
+        }}
         visible={visible.map((col) => col.key)}
         onChange={(next) => {
           const nextHidden = configurable
             .filter((col) => !next.includes(col.key))
             .map((col) => col.key)
           writeHiddenColumns(resourceKey, nextHidden)
-          setView({ key: resourceKey, hidden: nextHidden })
+          setView({ ...view, hidden: nextHidden })
         }}
       />
     ) : null
+  const widths =
+    preview && preview.resource === resourceKey
+      ? { ...layout.widths, [preview.key]: preview.width }
+      : layout.widths
+  const manual = !!settings && visible.some((col) => Object.hasOwn(widths, col.key))
+  const ordered = configurable.values()
   const tableColumns: ListColumn<T>[] = pinId
     ? [
         {
@@ -100,13 +151,23 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
           width: idWidth,
           render: existingId?.render ?? ((row) => row.id)
         },
-        ...columns.filter(
-          (column) => column.key !== 'id' && (!settings || column.fixed || visible.includes(column))
-        )
+        ...columns
+          .filter((col) => col.key !== 'id')
+          .map((col) => {
+            if (!settings || col.fixed) return col
+            const next = ordered.next().value ?? col
+            return next
+          })
+          .filter((col) => !settings || col.fixed || visible.includes(col))
+          .map((col) =>
+            manual && !col.fixed && Object.hasOwn(widths, col.key)
+              ? { ...col, width: widths[col.key] }
+              : col
+          )
       ]
     : columns
   const columnsWidth =
-    props.tableWidth && visible.length === configurable.length
+    !manual && props.tableWidth && visible.length === configurable.length
       ? props.tableWidth + (pinId && !existingId ? idWidth : 0)
       : tableColumns.reduce((sum, col) => sum + (col.width ?? 160), actions ? actionWidth : 0)
   const tableWidth = columnsWidth + (props.selectionColumn?.width ?? 0)
@@ -114,6 +175,23 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
     mobile ? 0 : tableWidth,
     dataSource
   )
+  // 用户指定过宽度的列不再参与剩余空间分配。固定列保持原始宽度。
+  const flexible = manual
+    ? tableColumns.filter((col) => !col.fixed && !Object.hasOwn(widths, col.key))
+    : []
+  const baseWidth = flexible.reduce((sum, col) => sum + (col.width ?? 160), 0)
+  const extra = Math.max(0, bodyWidth - tableWidth)
+  const fitted =
+    manual && extra > 0
+      ? tableColumns.map((col) => {
+          const width = col.width ?? 160
+          return {
+            ...col,
+            width: baseWidth && flexible.includes(col) ? width + (extra * width) / baseWidth : width
+          }
+        })
+      : tableColumns
+  useListScroll(viewportRef, resourceKey, !loading && !error, mobile)
   useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(
     tableViewportRef,
     () => viewportRef.current,
@@ -134,6 +212,7 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
         (onSearch ? (
           <SearchBar
             compact
+            defaultKeyword={props.defaultKeyword}
             onSearch={onSearch}
             onCreate={onCreate}
             label={searchLabel ?? ''}
@@ -163,8 +242,10 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
         ) : (
           <DesktopTable
             {...props}
-            columns={tableColumns}
+            columns={fitted}
             settings={settings}
+            resizeColumn={settings ? resizeColumn : undefined}
+            {...(manual ? { fixedActionWidth: false } : {})}
             actions={actions}
             viewport={viewportRef}
             bodyWidth={bodyWidth}
@@ -211,7 +292,13 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
       }
       loadingOverlay={
         loading ? (
-          <div className={styles.loadingMask} role="status" aria-live="polite" tabIndex={-1}>
+          <div
+            className={styles.loadingMask}
+            data-refresh={!!dataSource.length}
+            role="status"
+            aria-live="polite"
+            tabIndex={-1}
+          >
             <Spin size="large" />
             <span>{ui('Message.Loading')}</span>
           </div>

@@ -1,0 +1,299 @@
+.uploadName,
+.previewLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.uploadName:disabled {
+  cursor: not-allowed;
+}
+.previewLink,
+.uploadName:enabled:is(:hover, :focus-visible) {
+  color: var(--app-primary);
+}
+.uploadName:enabled:is(:hover, :focus-visible),
+.previewLink:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+.previewName {
+  overflow-wrap: anywhere;
+}
+.previewLoading {
+  display: block;
+  padding-block: 48px;
+}
+.previewImage {
+  display: block;
+  max-width: 100%;
+  max-height: 72dvh;
+  margin-inline: auto;
+  object-fit: contain;
+}
+.previewPdf {
+  display: block;
+  width: 100%;
+  height: 72dvh;
+  border: 0;
+}
+.group > .bar {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--app-divider);
+}
+.attachment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--app-divider);
+  overflow-wrap: anywhere;
+}
+.attachment .uploadIcon:enabled {
+  color: var(--app-primary);
+}
+.attachment .uploadIcon,
+.attachment .deleteIcon {
+  font-size: 16px;
+  min-width: 36px;
+  min-height: 36px;
+}
+@media (max-width: 767px) {
+  .attachment .uploadIcon,
+  .attachment .deleteIcon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+.attachment > div:first-child {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+.attachment > div:first-child > div + div {
+  margin-top: 4px;
+  color: var(--app-text-secondary);
+}
+.createForm {
+  container-type: inline-size;
+  --pad: 0px;
+}
+.createForm .group:first-child {
+  padding-top: 0;
+}
+.createForm .grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.editor {
+  background: var(--app-surface);
+  color: var(--app-text);
+  flex: 1 0 auto;
+  container-type: inline-size;
+  --pad: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.top,
+.footer {
+  position: sticky;
+  background: var(--app-surface);
+  z-index: 5;
+  padding-inline: var(--pad);
+}
+.top {
+  top: 0;
+  padding-top: 12px;
+}
+.bar,
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  color: var(--app-text-secondary);
+}
+.bar strong {
+  color: var(--app-text);
+  font-size: 16px;
+}
+.top .bar {
+  min-height: 48px;
+  margin-bottom: 4px;
+}
+.orderSummary {
+  flex: 1;
+  min-width: 0;
+  border-inline-start: 1px solid var(--app-divider);
+  padding-inline-start: 12px;
+}
+.tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  margin-inline: calc(-1 * var(--pad));
+  border-block: 1px solid var(--app-divider);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scroll-thumb) transparent;
+}
+.tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--app-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  outline-offset: -2px;
+}
+.tabs button + button::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  height: 18px;
+  border-inline-start: 1px solid
+    color-mix(in srgb, var(--app-divider) 80%, var(--app-text-secondary));
+}
+.tabs button:enabled:hover:not([aria-pressed='true']) {
+  color: var(--app-primary);
+  background: var(--app-row-hover);
+}
+.tabs button[aria-pressed='true'] {
+  color: var(--app-primary);
+  background: color-mix(in srgb, var(--app-accent-bg) 48%, transparent);
+  font-weight: 600;
+}
+.tabs button:disabled {
+  cursor: not-allowed;
+}
+.tabs b {
+  margin-inline-start: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.group {
+  padding: 18px var(--pad) 0;
+}
+.group h3 {
+  font-size: 15px;
+  border-inline-start: 3px solid var(--app-primary);
+  padding-inline-start: 8px;
+  margin: 0 0 14px;
+  line-height: 18px;
+}
+.grid,
+.cardFields {
+  display: grid;
+  gap: 12px 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cardFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grid :global(.ant-form-item),
+.cardFields :global(.ant-form-item) {
+  margin: 0;
+  min-width: 0;
+}
+.wide,
+.cardFields > div:first-child {
+  grid-column: 1/-1;
+}
+.card {
+  width: 100%;
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+}
+.tabBody,
+.list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 0 auto;
+}
+.strip {
+  background: var(--app-surface);
+  padding: 12px var(--pad);
+}
+.footer {
+  bottom: 0;
+  border-top: 1px solid var(--app-border);
+  padding-block: 12px;
+  margin-top: 20px;
+  display: grid;
+  gap: 8px;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+@container (max-width:850px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:540px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .top,
+  .footer,
+  .group,
+  .strip {
+    --pad: 10px;
+  }
+  .bar {
+    font-size: 13px;
+  }
+  .actions {
+    width: 100%;
+    gap: 6px;
+  }
+  .actions > button {
+    flex: 1 0 auto;
+    padding-inline: 6px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .top {
+    position: static;
+  }
+}
+@media (max-width: 767px) {
+  .footer {
+    /* 遮住滚动时从工作区底部留白露出的表单内容。 */
+    box-shadow: 0 12px var(--app-bg);
+  }
+  .list {
+    flex: none;
+  }
+  .tabs {
+    scrollbar-width: none;
+  }
+  .tabs button {
+    font-size: clamp(12px, 3.5cqi, 14px);
+    padding-inline: clamp(0px, 4cqi - 12px, 6px);
+  }
+  .tabs .tabIcon {
+    display: none;
+  }
+}

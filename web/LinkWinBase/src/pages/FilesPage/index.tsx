@@ -1,3 +1,5 @@
+import { useEditGuard } from '@shared/hooks/useEditGuard'
+import { useLookup } from '@/hooks/useLookup'
 import useLanguage from '@shared/i18n/useLanguage'
 import useFilePicker from '@shared/useFilePicker'
 import SearchBar from '@shared/components/SearchBar'
@@ -9,7 +11,7 @@ import useMediaQuery from '@shared/components/useMediaQuery'
 import cardStyles from '../Crud/RecordCard.module.css'
 import { useDesktopColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button, Form, Input, InputNumber, Modal, Progress, Select, Tooltip, message } from 'antd'
 import { CopyOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { usePageTitle } from '@/branding'
@@ -25,19 +27,22 @@ import {
   uploadChunk,
   uploadFile
 } from '@/api/file'
-import type { Bucket, FileRow, UploadMeta } from '@/types/file'
+import type { FileRow, UploadMeta } from '@/types/file'
 import styles from './index.module.css'
 
 const DIRECT_LIMIT = 8 * 1024 * 1024
 const CHUNK_SIZE = 2 * 1024 * 1024
 
-function loadPage(request: {
-  page: number
-  size: number
-  keyword: string
-  bucketId?: number | undefined
-}) {
-  return pageFiles(request.page, request.size, request.keyword, request.bucketId)
+function loadPage(
+  request: {
+    page: number
+    size: number
+    keyword: string
+    bucketId?: number | undefined
+  },
+  signal: AbortSignal
+) {
+  return pageFiles(request.page, request.size, request.keyword, request.bucketId, signal)
 }
 
 export default function FilesPage() {
@@ -55,7 +60,8 @@ export default function FilesPage() {
   }
 
   usePageTitle(text('File.Title'))
-  const [buckets, setBuckets] = useState<Bucket[]>([])
+  const lookup = useLookup(listBuckets, ui('Message.BucketsFailed'))
+  const buckets = lookup.data ?? []
   const { list, filters, refresh, bucketId, filterBucket } = useFileList(loadPage, '/file/files')
   const columns = useDesktopColumns()
   const mobile = useMediaQuery('(max-width: 767px)')
@@ -63,24 +69,12 @@ export default function FilesPage() {
   const [uploading, setUploading] = useState(false)
   const [percent, setPercent] = useState(0)
   const [file, setFile] = useState<File | null>(null)
+  const guard = useEditGuard(() => setFile(null), !!file)
+  const pending = useRef(false)
   const { pick, inputProps } = useFilePicker((selected) => {
     setPercent(0)
     setFile(selected)
   })
-
-  useEffect(() => {
-    let cancelled = false
-    listBuckets()
-      .then((data) => {
-        if (!cancelled) setBuckets(data)
-      })
-      .catch(() => {
-        if (!cancelled) setBuckets([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   async function uploadDirect(meta: UploadMeta, selected: File) {
     setPercent(40)
@@ -113,6 +107,8 @@ export default function FilesPage() {
       message.warning(text('File.Choose'))
       return
     }
+    if (pending.current) return
+    pending.current = true
     setUploading(true)
     setPercent(0)
     try {
@@ -124,6 +120,7 @@ export default function FilesPage() {
     } catch {
       // 请求拦截器已提示失败。
     } finally {
+      pending.current = false
       setUploading(false)
     }
   }
@@ -174,6 +171,7 @@ export default function FilesPage() {
     <section className={cardStyles.page} aria-label={text('File.Manage')}>
       {holder}
       <input {...inputProps} aria-label={text('File.Item')} disabled={uploading} />
+      {!file && lookup.failure}
       <DataList<FileRow>
         {...list}
         stickyHeader
@@ -200,6 +198,7 @@ export default function FilesPage() {
                 aria-label={text('File.Filter')}
                 allowClear
                 placeholder={ui('Form.AllBuckets')}
+                loading={lookup.loading}
                 value={bucketId}
                 options={buckets.map((b) => ({ value: b.id, label: b.bucketName ?? String(b.id) }))}
                 onChange={filterBucket}
@@ -260,7 +259,9 @@ export default function FilesPage() {
         <EditorDrawer
           mobileDrawer
           title={text('File.UploadFile')}
-          onCancel={() => setFile(null)}
+          onCancel={() => {
+            if (!pending.current) guard.cancel()
+          }}
           saving={uploading}
           formId="files-editor"
           submit={
@@ -269,7 +270,9 @@ export default function FilesPage() {
             </Button>
           }
         >
+          {lookup.failure}
           <Form<UploadMeta>
+            onValuesChange={guard.mark}
             id="files-editor"
             disabled={uploading}
             onFinish={(values) => void submit(values)}

@@ -136,7 +136,7 @@ erDiagram
 
 ### 接手时从这些文件开始
 
-- [列表与导航](../../web/LinkWinBzss/src/pages/sea/SeaOrders.tsx) · [状态匹配与过滤](../../web/LinkWinBzss/src/pages/sea/model.ts)
+- [列表与导航](../../web/LinkWinBzss/src/pages/SeaOrderPage/index.tsx) · [状态匹配与过滤](../../web/LinkWinBzss/src/pages/SeaOrderPage/model.ts)
 - [配置与统计 SQL](../../src/LinkWin.Repo.Bzss/Order/SeaRepository.Queries.cs) · [多语言解析](../../src/LinkWin.Serv.Bzss/Order/SeaOrderService.cs)
 - [订单动作](../../src/LinkWin.Serv.Bzss/Order/SeaOrderService.Commands.cs) · [分柜及结柜](../../src/LinkWin.Serv.Bzss/Order/SeaOrderService.Containers.cs)
 - [后端测试](../../tests/LinkWin.IntegrationTests/SeaOrderTests.cs) · [列表测试](../../web/LinkWinBzss/e2e/sea.spec.mjs) · [编辑测试](../../web/LinkWinBzss/e2e/sea-editor.spec.mjs)

@@ -1,3 +1,4 @@
+import { useEditGuard } from '@shared/hooks/useEditGuard'
 import useLanguage from '@shared/i18n/useLanguage'
 import SearchBar from '@shared/components/SearchBar'
 import { useFileList } from '@/hooks/useFileList'
@@ -8,8 +9,8 @@ import ContinueAdding from '@shared/components/ContinueAdding'
 import cardStyles from '../Crud/RecordCard.module.css'
 import { useDesktopColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
-import { useState } from 'react'
-import { Button, Form, Input, InputNumber, Modal, Select, Tooltip, message } from 'antd'
+import { useRef, useState } from 'react'
+import { Alert, Button, Form, Input, InputNumber, Modal, Select, Tooltip, message } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { usePageTitle } from '@/branding'
 import { createArea, deleteArea, listBuckets, pageAreas, updateArea } from '@/api/file'
@@ -17,13 +18,16 @@ import type { Bucket, FileArea, FileAreaSave } from '@/types/file'
 import styles from './index.module.css'
 import { textBytes } from '@/resources/file'
 
-function loadPage(request: {
-  page: number
-  size: number
-  keyword: string
-  bucketId?: number | undefined
-}) {
-  return pageAreas(request.page, request.size, request.keyword)
+function loadPage(
+  request: {
+    page: number
+    size: number
+    keyword: string
+    bucketId?: number | undefined
+  },
+  signal: AbortSignal
+) {
+  return pageAreas(request.page, request.size, request.keyword, signal)
 }
 
 export default function AreasPage() {
@@ -54,16 +58,25 @@ export default function AreasPage() {
   const [editing, setEditing] = useState<FileArea | null>(null)
   const [buckets, setBuckets] = useState<Bucket[]>([])
   const [formKey, setFormKey] = useState(0)
+  const guard = useEditGuard(() => setOpen(false), formKey)
+  const locked = useRef(false)
   const [initial, setInitial] = useState<Partial<FileAreaSave>>()
 
+  const [failed, setFailed] = useState(false)
+  const [loadingBuckets, setLoadingBuckets] = useState(false)
   async function loadBuckets() {
+    setLoadingBuckets(true)
     try {
       const items = await listBuckets()
+      setFailed(false)
       setBuckets(items)
       return items
     } catch {
+      setFailed(true)
       setBuckets([])
       return []
+    } finally {
+      setLoadingBuckets(false)
     }
   }
 
@@ -99,10 +112,13 @@ export default function AreasPage() {
   }
 
   async function save(values: FileAreaSave) {
+    if (locked.current) return
+    locked.current = true
     setSaving(true)
     try {
       if (editing) await updateArea(editing.id, values)
       else await createArea(values)
+      guard.clear()
       if (!editing && keep) setFormKey((key) => key + 1)
       else setOpen(false)
       message.success(editing ? ui('Message.SavedShort') : ui('Message.Created'))
@@ -110,6 +126,7 @@ export default function AreasPage() {
     } catch {
       // 请求拦截器已提示失败。
     } finally {
+      locked.current = false
       setSaving(false)
     }
   }
@@ -199,16 +216,30 @@ export default function AreasPage() {
         <EditorDrawer
           mobileDrawer
           title={editing ? text('FileArea.Edit') : text('FileArea.Create')}
-          onCancel={() => setOpen(false)}
+          onCancel={() => {
+            if (!locked.current) guard.cancel()
+          }}
           saving={saving}
           formId="areas-editor"
           footerStart={
             !editing && <ContinueAdding checked={keep} onChange={setKeep} disabled={saving} />
           }
         >
+          {failed && (
+            <Alert
+              type="warning"
+              title={ui('Message.BucketsFailed')}
+              action={
+                <Button loading={loadingBuckets} onClick={() => void loadBuckets()}>
+                  {ui('Button.TryAgain')}
+                </Button>
+              }
+            />
+          )}
           <Form<FileAreaSave>
             id="areas-editor"
             key={formKey}
+            onValuesChange={guard.mark}
             layout="vertical"
             initialValues={initial ?? {}}
             disabled={saving}
@@ -219,7 +250,11 @@ export default function AreasPage() {
               label={text('Bucket.Title')}
               rules={[{ required: true, message: text('Bucket.Select') }]}
             >
-              <Select options={bucketOptions} placeholder={text('Bucket.Select')} />
+              <Select
+                loading={loadingBuckets}
+                options={bucketOptions}
+                placeholder={text('Bucket.Select')}
+              />
             </Form.Item>
             <Form.Item name="appName" label={ui('Form.App')} rules={[byteRule(ui('Form.App'), 50)]}>
               <Input />

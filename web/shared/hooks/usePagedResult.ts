@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 type Page<T> = { items: T[]; total: number }
 // 查询条件不变时，request 和 load 必须保持引用稳定。
 export function usePagedResult<Q extends { page: number; size: number }, T>(
@@ -14,11 +14,16 @@ export function usePagedResult<Q extends { page: number; size: number }, T>(
   }>()
   const [revision, setRevision] = useState(0)
   // 同一查询保存后可直接替换分页数据，或保留原结果直到后台请求结束。
-  function syncPage(data?: Page<T>) {
-    if (data)
-      setResult((current) => (current?.request === request ? { request, data, revision } : current))
-    else setRevision((value) => value + 1)
-  }
+  const syncPage = useCallback(
+    (data?: Page<T>) => {
+      if (data)
+        setResult((current) =>
+          current?.request === request ? { request, data, revision } : current
+        )
+      else setRevision((value) => value + 1)
+    },
+    [request, revision]
+  )
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -50,7 +55,7 @@ export function usePagedResult<Q extends { page: number; size: number }, T>(
     syncing: !!current && current.revision !== revision,
     rows: current?.data?.items ?? [],
     total: current?.data?.total ?? 0,
-    loading: !current,
-    error: current?.error
+    loading: !current || (!!current.error && current.revision !== revision),
+    error: current?.revision === revision ? current.error : undefined
   }
 }

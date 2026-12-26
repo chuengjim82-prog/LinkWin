@@ -374,6 +374,13 @@ public sealed partial class SeaOrderService
             case "sendDocs":
                 Require(status == 30 && stage == 0 && bill.Text("WaybillNo") != "", "请先录入提单");
                 changes["Status1"] = 10; break;
+            case "returnDocs":
+                Require(status == 2 && cmd.ContainerId == null && cmd.ItemId == null && await CanApprove(),
+                    "无审核权限或订单已不在待审核状态");
+                Require(cmd.Values.GetValueOrDefault("Reason").ValueKind == JsonValueKind.String
+                    && reason.Length is > 0 and <= 500, "请填写退回原因，最多 500 字");
+                await ReturnToPending(order, changes);
+                break;
             case "passDocs":
             case "rejectDocs":
                 {

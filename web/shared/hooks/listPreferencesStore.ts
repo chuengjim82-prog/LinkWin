@@ -66,3 +66,53 @@ export function writePageSize(resourceKey: string | undefined, size: number) {
     // 浏览器禁用本地存储时忽略持久化失败。
   }
 }
+
+export type ColumnLayout = { order: string[]; widths: Record<string, number> }
+export const minColumnWidth = 72
+export const maxColumnWidth = 1200
+function layoutKey(key: string) {
+  return 'linkwin-list-layout:' + appScope() + ':' + key
+}
+
+export function readColumnLayout(key?: string): ColumnLayout {
+  const empty = { order: [], widths: {} }
+  if (!key) return empty
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(layoutKey(key)) ?? 'null')
+    if (!raw || typeof raw !== 'object') return empty
+    const order =
+      'order' in raw && Array.isArray(raw.order)
+        ? raw.order.filter((k): k is string => typeof k === 'string' && !!k)
+        : []
+    const widths: Record<string, number> = Object.create(null)
+    if (
+      'widths' in raw &&
+      raw.widths &&
+      typeof raw.widths === 'object' &&
+      !Array.isArray(raw.widths)
+    ) {
+      for (const [name, value] of Object.entries(raw.widths)) {
+        if (
+          typeof value === 'number' &&
+          Number.isInteger(value) &&
+          value >= minColumnWidth &&
+          value <= maxColumnWidth
+        )
+          widths[name] = value
+      }
+    }
+    return { order: [...new Set(order)], widths }
+  } catch {
+    return empty
+  }
+}
+
+export function writeColumnLayout(key: string, layout: ColumnLayout) {
+  try {
+    if (layout.order.length || Object.keys(layout.widths).length)
+      localStorage.setItem(layoutKey(key), JSON.stringify(layout))
+    else localStorage.removeItem(layoutKey(key))
+  } catch {
+    // 禁止本地存储时，仍保留本次页面中的设置。
+  }
+}

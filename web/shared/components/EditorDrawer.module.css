@@ -106,7 +106,7 @@
 .sheet .actionsBar {
   background: var(--app-surface);
   position: sticky;
-  bottom: -12px;
+  bottom: 0;
   z-index: 5;
   border-radius: 0 0 var(--app-radius) var(--app-radius);
 }

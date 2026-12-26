@@ -1,3 +1,4 @@
+import { useEditGuard } from '@shared/hooks/useEditGuard'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { usePageSize } from '@shared/hooks/useListPreferences'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -58,7 +59,6 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
   usePageTitle(resource.title)
   const { isCurrentSession } = useApp()
   const [size, setSize] = usePageSize(definition.path)
-  const [keyword, setKeyword] = useState('')
   const {
     query,
     setQuery,
@@ -73,7 +73,9 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
     interactionBlocked,
     request
   } = useResourceQuery(resource, size)
+  const [keyword, setKeyword] = useState(query.keyword)
   const [editor, setEditor] = useState<{ id: number | null; values: F; version: number }>()
+  const guard = useEditGuard(() => setEditor(undefined), editor?.version)
   const [keepAdding, setKeepAdding] = useState(false)
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
   const [confirmation, setConfirmation] = useState<{ id: number; request: typeof request }>()
@@ -107,6 +109,7 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
       await operation()
       if (!mounted.current || !isCurrentSession()) return
       if (kind === 'save') {
+        guard.clear()
         setEditor((current) =>
           keepAdding && current?.id === null
             ? { id: null, values: resource.toForm(), version: current.version + 1 }
@@ -228,13 +231,14 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
             )
           }
           onCancel={() => {
-            if (!pending.current) setEditor(undefined)
+            if (!pending.current) guard.cancel()
           }}
         >
           <ResourceEditForm
             layout={inlineLabels ? 'drawer' : 'vertical'}
             twoColumn={twoColumnForm}
             key={editor.version}
+            onEdited={guard.mark}
             formId={formId}
             resource={resource}
             editingId={editor.id}

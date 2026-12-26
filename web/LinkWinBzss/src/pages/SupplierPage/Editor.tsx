@@ -1,4 +1,4 @@
-import { CatalogEditor } from '../CatalogControls'
+import { CatalogEditor } from '@/components/Resource/CatalogControls'
 import type { ComponentProps } from 'react'
 import type { ResourceDef } from '@/resources'
 import useLanguage from '@shared/i18n/useLanguage'

@@ -1,3 +1,4 @@
+import { useEditGuard } from '@shared/hooks/useEditGuard'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useRef, useState } from 'react'
 import { Form, Input, InputNumber, Select, message } from 'antd'
@@ -8,6 +9,7 @@ import { loadRows, saveOption } from '@/api/options'
 import type { Choice, EditTarget, Kind, Item, Row } from '@/types/options'
 
 type Props = {
+  lookupError: React.ReactNode
   target: EditTarget
   apps: Choice[]
   appsId: number
@@ -33,6 +35,7 @@ function label(row: Row, appName: Props['appName'], langCode: string, defaultCod
 }
 
 export default function Editor({
+  lookupError,
   target,
   apps,
   appsId,
@@ -58,6 +61,7 @@ export default function Editor({
   const locked = useRef(false)
   const [keep, setKeep] = useState(false)
   const [version, reset] = useState(0)
+  const guard = useEditGuard(onCancel, version)
   const [choices, setChoices] = useState<Row[]>()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
@@ -92,6 +96,7 @@ export default function Editor({
       const code =
         'kindCode' in data ? { kindCode: data.kindCode.trim() } : { itemCode: data.itemCode.trim() }
       const names = { ...row?.names, ...data.names }
+      guard.clear()
       onSaved({ ...row, ...data, ...code, names, id })
       message.success(ui('Message.Saved'))
       if (!row && keep) {
@@ -120,11 +125,15 @@ export default function Editor({
       mobileDrawer
       formId="option-editor"
       saving={saving}
-      onCancel={onCancel}
+      onCancel={() => {
+        if (!locked.current) guard.cancel()
+      }}
       footerStart={!row && <ContinueAdding checked={keep} onChange={setKeep} disabled={saving} />}
     >
+      {kind && lookupError}
       <Form<Kind | Item>
         key={version}
+        onValuesChange={guard.mark}
         id="option-editor"
         layout="vertical"
         disabled={saving}

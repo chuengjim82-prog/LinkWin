@@ -23,8 +23,8 @@ const sources = import.meta.env.DEV
         '../../../../LinkWinBzss/src/components/useUploadSelection.ts',
         '../../../../shared/layouts/{Workspace,HeaderBar,LoginLayout}.tsx',
         '../../components/**/*.tsx',
-        '../../../../LinkWinBzss/src/components/cgBj/CurrencyInput.tsx',
-        '../../../../LinkWinBzss/src/components/{CountrySelect,CitySelect,UploadConfirmDialog,BjResults}.tsx'
+        '../../../../LinkWinBzss/src/components/Quote/{CurrencyInput,BjResults}.tsx',
+        '../../../../LinkWinBzss/src/components/{CountrySelect,CitySelect,UploadConfirmDialog}.tsx'
       ],
       { query: '?raw', import: 'default', eager: true }
     )

@@ -12,7 +12,8 @@ function writer<T extends { id: number }>(path: string) {
   }
 }
 export const languageApi = {
-  catalog: () => apiGet<LanguageCatalog>('/basc/language-catalog'),
+  catalog: (signal?: AbortSignal) =>
+    apiGet<LanguageCatalog>('/basc/language-catalog', undefined, signal),
   texts: (query: TextQuery) => apiGet<PagedResult<LangText>, TextQuery>('/basc/lang-texts', query),
   language: writer<Language>('/basc/languages'),
   area: writer<LangArea>('/basc/lang-areas'),

@@ -199,8 +199,11 @@ export async function apiDelete<T>(url: string): Promise<T> {
   return res.data.data
 }
 
-export async function fileGet<T>(url: string): Promise<T> {
-  const res = await fileRequest.get<ApiResponse<T>, Response<T, never, never>, never, never>(url)
+export async function fileGet<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const res = await fileRequest.get<ApiResponse<T>, Response<T, never, never>, never, never>(
+    url,
+    signal ? { signal } : {}
+  )
   return res.data.data
 }
 

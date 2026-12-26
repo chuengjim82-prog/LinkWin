@@ -1,0 +1,407 @@
+import EditorDrawer from '@shared/components/EditorDrawer'
+import ContinueAdding from '@shared/components/ContinueAdding'
+import drawer from '@shared/components/EditorDrawer.module.css'
+import useLanguage from '@shared/i18n/useLanguage'
+import CurrencyInput from '@/components/Quote/CurrencyInput'
+import { DownOutlined } from '@ant-design/icons'
+import { useState, type RefObject } from 'react'
+import { Button, DatePicker, Form, Input, InputNumber, Select, message } from 'antd'
+import dayjs from 'dayjs'
+import DataList, { ListActions } from '@shared/components/DataList'
+import {
+  consigneeFields,
+  fields,
+  labels,
+  option,
+  source,
+  type Detail,
+  type Options,
+  type Row,
+  type Value
+} from './model'
+import { checks, init, keys, type Line, type Tab } from './editor'
+import css from './Editor.module.css'
+
+const main = {
+  box: ['ContainerNo', 'SizeType', 'SealNo', 'Packages', 'GrossWeight', 'Volume'],
+  goods: ['GoodsName', 'ContainerId', 'Quantity', 'Price', 'Amount', 'Currency']
+}
+const numeric =
+  'Packages LineNo Quantity Price Amount TtlAmount GrossWeight GWeight NWeight Measurement Volume'.split(
+    ' '
+  )
+const caption = (k: string) =>
+  labels[k] +
+  (['GrossWeight', 'NWeight', 'GWeight'].includes(k)
+    ? ' (kg)'
+    : ['Volume', 'Measurement'].includes(k)
+      ? ' (m³)'
+      : '')
+type LineType = 'box' | 'goods'
+function newLine(draft: ReturnType<typeof init>, type: LineType, id: number): Line {
+  if (type === 'box') return { id }
+  return {
+    id,
+    Quantity: 1,
+    Currency: draft.invoice.Currency || 'SAR',
+    LineNo: 1 + draft.goods.reduce((n, r) => Math.max(n, Number(r.LineNo ?? 0)), 0)
+  }
+}
+function lineErrors(type: LineType, row: Line, rows: Line[]): Record<string, string> {
+  const errors: Record<string, string> = {}
+  if (type === 'goods') {
+    if (!String(row.GoodsName ?? '').trim()) errors.GoodsName = '请填写商品名称'
+    if (!/^[a-z]{3}$/i.test(String(row.Currency ?? ''))) errors.Currency = '币种须为三位字母代码'
+  } else {
+    const number = (item: Line) =>
+      String(item.ContainerNo ?? '')
+        .replace(/\s/g, '')
+        .toUpperCase()
+    if (!number(row)) errors.ContainerNo = '请填写柜号'
+    else if (rows.some((item) => item.id !== row.id && number(item) === number(row)))
+      errors.ContainerNo = '柜号重复'
+  }
+  return errors
+}
+
+type OrderFields = {
+  d?: Detail
+  o: Options
+  loadingOptions: boolean
+  onReloadOptions: () => void
+  initial: Tab
+  initialLine?: number
+  draft: ReturnType<typeof init>
+  setDraft: (value: ReturnType<typeof init>) => void
+  tab: Tab | 'attachments'
+  footer: RefObject<HTMLElement | null>
+  busy: boolean
+  locked: boolean
+  bulk: boolean
+  summary: ReturnType<typeof checks>
+  mark: () => void
+}
+export function useOrderFields({
+  d,
+  o,
+  loadingOptions,
+  onReloadOptions,
+  initial,
+  initialLine,
+  draft,
+  setDraft,
+  tab,
+  footer,
+  busy,
+  locked,
+  bulk,
+  summary,
+  mark
+}: OrderFields) {
+  const { ui } = useLanguage()
+  const [lineDraft, setLineDraft] = useState<Line | undefined>(() => {
+    if ((initial !== 'box' && initial !== 'goods') || initialLine === undefined) return
+    return initialLine === -1
+      ? newLine(draft, initial, -1)
+      : draft[initial].find((row) => row.id === initialLine)
+  })
+  const [keepAdding, setKeepAdding] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [nextId, setNextId] = useState(-1)
+  function textPlaceholder(row: Row, k: string) {
+    return k === 'VatNo' && row.ConsigneeId && !consigneeFields(o.consignees, row.ConsigneeId).VatNo
+      ? '未登记税号，可手动填写'
+      : '请输入'
+  }
+  function changedRow(row: Row, k: string, value: Value) {
+    const updated: Row = { ...row, [k]: value }
+    if (k === 'ConsigneeId') Object.assign(updated, consigneeFields(o.consignees, value))
+    if (tab === 'goods' && ['Quantity', 'Price'].includes(k)) {
+      updated.Amount =
+        updated.Quantity != null && updated.Price != null
+          ? Number((Number(updated.Quantity) * Number(updated.Price)).toFixed(4))
+          : null
+    }
+    return updated
+  }
+  function update(row: Row, k: string, value: Value) {
+    mark()
+    const updated = changedRow(row, k, value)
+    if (tab === 'goods' || tab === 'box') {
+      setDraft({
+        ...draft,
+        [tab]: draft[tab].map((r) => (r.id === row.id ? { ...updated, id: r.id } : r))
+      })
+    } else setDraft({ ...draft, [tab]: updated })
+  }
+  function control(row: Row, k: string, onChange?: (value: Value) => void) {
+    const v = row[k]
+    const set = (value: Value) =>
+      onChange ? onChange(value ?? null) : update(row, k, value ?? null)
+    const props = {
+      'aria-label': caption(k),
+      disabled: busy || (tab === 'create' && locked),
+      style: { width: '100%' }
+    }
+    if (k === 'Currency')
+      return (
+        <CurrencyInput
+          {...props}
+          allowClear
+          suffix={<DownOutlined aria-hidden />}
+          popupMatchSelectWidth={tab === 'invoice' || onChange ? true : 220}
+          value={String(v ?? '')}
+          onFocus={(event) => {
+            if (tab !== 'invoice' || !footer.current) return
+            // 键盘切换焦点时，浏览器可能把币种输入框留在固定操作栏下方。
+            if (
+              event.target.getBoundingClientRect().bottom >
+              footer.current.getBoundingClientRect().top
+            )
+              event.target.scrollIntoView({ block: 'center', inline: 'nearest' })
+          }}
+          onChange={(code) => set((code ?? '').trim().toUpperCase())}
+        />
+      )
+    const options: Row[] | undefined =
+      k === 'ContainerId' ? draft.box.map((r) => ({ ...r, Id: r.id })) : source(k, o)
+    const reloadIfEmpty = k === 'CustAgentId' || k === 'CarrierId' || k === 'ConsigneeId'
+    if (options)
+      return (
+        <Select
+          {...props}
+          allowClear
+          loading={reloadIfEmpty && loadingOptions}
+          onOpenChange={(open) => {
+            if (open && reloadIfEmpty && !options.length && !loadingOptions) onReloadOptions()
+          }}
+          showSearch={{ optionFilterProp: 'label' }}
+          placeholder={k === 'ContainerId' ? (bulk ? '无需分柜' : '待分柜') : ui('Form.Select')}
+          value={
+            (k === 'ServTypeId' || k === 'ConsigneeId') && v === 0 ? undefined : (v ?? undefined)
+          }
+          onChange={set}
+          onSelect={(id) => {
+            // 再次选择同一主体时 Select 不触发 onChange，只补空白税号。
+            if (k !== 'ConsigneeId' || id !== v || row.VatNo) return
+            const { VatNo } = consigneeFields(o.consignees, id)
+            if (VatNo) update(row, 'VatNo', VatNo)
+          }}
+          options={options.map((r) => ({
+            ...option(r),
+            disabled:
+              k === 'ServNameId' &&
+              (!r.IsSale || !r.IsActived || !String(r.Parts).split(',').includes('HYCG'))
+          }))}
+        />
+      )
+    if (k === 'IsPaymentVoucher')
+      return (
+        <Select
+          {...props}
+          allowClear
+          value={v == null ? undefined : String(v)}
+          onChange={(x) => set(x == null ? null : x === 'true')}
+          options={[
+            { label: '是', value: 'true' },
+            { label: '否', value: 'false' }
+          ]}
+        />
+      )
+    const time = k.endsWith('At') || k === 'ETD' || k === 'ETA'
+    if (time || k.endsWith('Date'))
+      return (
+        <DatePicker
+          {...props}
+          value={v ? dayjs(String(v)) : null}
+          showTime={time}
+          format={time ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD'}
+          onChange={(x) => set(x ? x.format(time ? 'YYYY-MM-DDTHH:mm:ss' : 'YYYY-MM-DD') : null)}
+        />
+      )
+    if (numeric.includes(k) || k.endsWith('Id')) {
+      const integer = k.endsWith('Id') || k === 'Packages' || k === 'LineNo'
+      return (
+        <InputNumber
+          {...props}
+          min={integer ? 1 : 0}
+          max={k === 'OriginPortId' || k === 'DestPortId' ? 2147483647 : undefined}
+          controls={false}
+          precision={integer ? 0 : undefined}
+          value={v == null ? null : Number(v)}
+          onChange={set}
+        />
+      )
+    }
+    if (k === 'Remark')
+      return (
+        <Input.TextArea
+          {...props}
+          autoSize={{ minRows: 2, maxRows: 5 }}
+          value={String(v ?? '')}
+          onChange={(e) => set(e.target.value)}
+        />
+      )
+    return (
+      <Input
+        {...props}
+        allowClear
+        maxLength={500}
+        placeholder={textPlaceholder(row, k)}
+        value={String(v ?? '')}
+        onChange={(e) => set(e.target.value)}
+      />
+    )
+  }
+  function field(row: Row, k: string) {
+    return (
+      <Form.Item
+        key={k}
+        className={k === 'Remark' ? css.wide : undefined}
+        label={caption(k)}
+        required={fields[tab].includes(k + '*')}
+      >
+        {control(row, k)}
+      </Form.Item>
+    )
+  }
+  function openLine(row?: Line) {
+    setLineDraft(row)
+    setKeepAdding(false)
+    setErrors({})
+  }
+  function lineDrawer(t: LineType, name: string, row: Line) {
+    const creating = !draft[t].some((item) => item.id === row.id)
+    const formId = 'sea-' + t + '-form'
+    function saveLine() {
+      const issues = lineErrors(t, row, draft[t])
+      setErrors(issues)
+      const invalid = Object.keys(issues)[0]
+      if (invalid) {
+        document
+          .getElementById(formId + '-' + invalid)
+          ?.querySelector('input')
+          ?.focus()
+        return
+      }
+      const updated = {
+        ...draft,
+        [t]: creating
+          ? [...draft[t], row]
+          : draft[t].map((item) => (item.id === row.id ? row : item))
+      }
+      mark()
+      setDraft(updated)
+      if (creating) setNextId(row.id - 1)
+      if (creating && keepAdding) setLineDraft(newLine(updated, t, row.id - 1))
+      else openLine()
+    }
+    return (
+      <EditorDrawer
+        mobileDrawer
+        title={(creating ? '新增' : '编辑') + name}
+        onCancel={() => openLine()}
+        formId={formId}
+        saving={busy}
+        footerStart={
+          creating && (
+            <ContinueAdding checked={keepAdding} onChange={setKeepAdding} disabled={busy} />
+          )
+        }
+      >
+        <Form
+          key={row.id}
+          id={formId}
+          className={drawer.fields}
+          layout="horizontal"
+          labelAlign="start"
+          labelCol={{ flex: '96px' }}
+          wrapperCol={{ flex: 'auto' }}
+          size="large"
+          colon={false}
+          onFinish={saveLine}
+        >
+          {keys(t).map((k) => (
+            <Form.Item
+              id={formId + '-' + k}
+              key={k}
+              label={caption(k)}
+              required={fields[t].includes(k + '*')}
+              validateStatus={errors[k] ? 'error' : undefined}
+              help={errors[k]}
+            >
+              {control(row, k, (value) => {
+                if (errors[k]) setErrors({ ...errors, [k]: '' })
+                setLineDraft({ ...changedRow(row, k, value), id: row.id })
+              })}
+            </Form.Item>
+          ))}
+        </Form>
+      </EditorDrawer>
+    )
+  }
+  function list(t: 'box' | 'goods') {
+    const rows = draft[t],
+      name = t === 'box' ? '货柜' : '商品'
+    function add() {
+      openLine(newLine(draft, t, nextId))
+    }
+    function remove(row: Line) {
+      if (t === 'box' && draft.goods.some((g) => g.ContainerId === row.id))
+        return message.warning('请先重新分配该柜的商品')
+      if (
+        t === 'box' &&
+        [...(d?.files ?? []), ...(d?.costs ?? [])].some((r) => r.ContainerId === row.id)
+      )
+        return message.warning('该柜已有附件或费用')
+      mark()
+      setDraft({ ...draft, [t]: rows.filter((r) => r.id !== row.id) })
+    }
+    return (
+      <div className={css.list}>
+        <div className={css.strip}>
+          <span>
+            {t === 'box'
+              ? bulk
+                ? '散装船无需分柜'
+                : summary.boxes
+              : '商品合计 ' + (summary.amount || '—')}
+          </span>
+          <Button type="primary" onClick={add}>
+            {ui('Button.Create')}
+            {name}
+          </Button>
+        </div>
+        <DataList<Line>
+          key={t}
+          dataSource={rows}
+          columns={[
+            { key: 'id', title: '序号', width: 56, render: (r) => rows.indexOf(r) + 1 },
+            ...main[t].map((k) => ({
+              key: k,
+              title: caption(k),
+              width: ['ContainerNo', 'GoodsName', 'ContainerId'].includes(k) ? 195 : 125,
+              render: (r: Line) => control(r, k)
+            }))
+          ]}
+          cardContent={(row, buttons) => (
+            <div className={css.card}>
+              <div className={css.cardFields}>{main[t].map((k) => field(row, k))}</div>
+              {buttons}
+            </div>
+          )}
+          actions={(r) => (
+            <ListActions
+              label={name}
+              edit={() => openLine(r)}
+              deleteHint={'移除' + name}
+              confirm={{ title: '移除此行' + name + '？', onConfirm: () => void remove(r) }}
+            />
+          )}
+        />
+        {lineDraft && lineDrawer(t, name, lineDraft)}
+      </div>
+    )
+  }
+  return { openLine, field, list }
+}

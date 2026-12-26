@@ -11,7 +11,11 @@ export function useFeeItems(id: number | undefined, kindId: number) {
   const { ui } = useLanguage()
   const filters = new URLSearchParams({ servKindId: String(kindId) })
   if (id !== undefined) filters.set('servTypeId', String(id))
-  const list = usePagedList<FeeItemX>(viewPath, filters.toString())
+  const list = usePagedList<FeeItemX>(
+    viewPath,
+    filters.toString(),
+    viewPath + '?' + filters.toString()
+  )
   const [editing, setEditing] = useState<FeeItemX | null>()
   const navigate = useNavigate()
   async function handleDelete(row: FeeItemX) {

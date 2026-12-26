@@ -1,3 +1,4 @@
+import { useListState } from '@shared/hooks/ListHistory'
 import { useEffect, useMemo, useRef, useState, type Key } from 'react'
 import type { Entity, ResourceDef } from '@/resources/types'
 import { useApp } from '@/store/AppContext'
@@ -16,11 +17,14 @@ export function useResourceQuery<E extends Entity, F extends object, C, U>(
 ) {
   const { isCurrentSession } = useApp()
   const [treeModel, setTreeModel] = useState<TreeModel<E>>()
-  const [query, setQuery] = useState<{ page: number; keyword: string; appsId: number | null }>({
-    page: 1,
-    keyword: '',
-    appsId: null
-  })
+  const [query, setQuery] = useListState<{ page: number; keyword: string; appsId: number | null }>(
+    'crud:' + resource.path,
+    {
+      page: 1,
+      keyword: '',
+      appsId: null
+    }
+  )
   const [reloadVersion, setReloadVersion] = useState(0)
   const [expandedKeys, setExpandedKeys] = useState<Key[]>([])
   const [searchExpansion, setSearchExpansion] = useState<{
@@ -62,8 +66,11 @@ export function useResourceQuery<E extends Entity, F extends object, C, U>(
   const interactionBlocked = loading || loadFailed
   const viewportRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    let cancelled = false
     if (viewportRef.current) viewportRef.current.scrollTop = 0
+  }, [requestPage, requestSize, requestKeyword])
+  useEffect(() => {
+    let cancelled = false
+
     const pending = request.load(request.page, request.size, request.keyword)
     pending
       .then((result) => {
@@ -111,7 +118,7 @@ export function useResourceQuery<E extends Entity, F extends object, C, U>(
       // 后发查询、重置或翻页会清理前次请求，旧结果不能覆盖当前筛选。
       cancelled = true
     }
-  }, [request, viewportRef, isCurrentSession])
+  }, [request, viewportRef, isCurrentSession, setQuery])
 
   useEffect(() => {
     if (locatedId === null || loading || !view?.visible.has(locatedId)) return

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ListColumn } from '@shared/components/DataList'
 import PartnerCard from '@/components/PartnerCard'
-import type { ResourceRow } from '../ResourcePage'
+import type { ResourceRow } from '@/components/Resource/ResourcePage'
 export default function MobileCards({
   row,
   buttons,

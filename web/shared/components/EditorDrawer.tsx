@@ -44,7 +44,13 @@ export default function EditorDrawer({
   const primary =
     submit ??
     (formId && (
-      <Button type="primary" htmlType="submit" form={formId} loading={saving}>
+      <Button
+        aria-keyshortcuts="Control+S Meta+S"
+        type="primary"
+        htmlType="submit"
+        form={formId}
+        loading={saving}
+      >
         {label('Save')}
       </Button>
     ))
@@ -80,7 +86,23 @@ export default function EditorDrawer({
       </PageDrawer>
     )
   return (
-    <section aria-label={title} className={styles.sheet}>
+    <section
+      data-editor-sheet=""
+      onKeyDown={(event) => {
+        if (
+          event.key === 'Escape' &&
+          !event.nativeEvent.isComposing &&
+          !event.defaultPrevented &&
+          event.currentTarget.contains(event.target as Node) &&
+          !event.currentTarget.querySelector('[role="combobox"][aria-expanded="true"]')
+        ) {
+          event.stopPropagation()
+          back()
+        }
+      }}
+      aria-label={title}
+      className={styles.sheet}
+    >
       <header>
         <BackButton disabled={saving} onClick={back}>
           {label('Back')}

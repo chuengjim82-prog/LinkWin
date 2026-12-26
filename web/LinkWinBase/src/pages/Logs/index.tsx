@@ -400,7 +400,10 @@ function List({
         placeholder={title}
         allowClear
         value={draft[key] || undefined}
-        onChange={(v) => update(key, v)}
+        onChange={(v) => {
+          update(key, v)
+          auto.schedule('')
+        }}
         options={options.map(([value = '', label = '']) => ({ value, label }))}
       />
     )
@@ -429,11 +432,18 @@ function List({
           if (v?.[0] && v[1]) {
             update('loginSlot')
             setRange([v[0], v[1]])
+            auto.schedule('')
           }
         }}
       />
       {kind === 'login' && draft.loginSlot && (
-        <Tag closable onClose={() => update('loginSlot')}>
+        <Tag
+          closable
+          onClose={() => {
+            update('loginSlot')
+            auto.schedule('')
+          }}
+        >
           {range[0].add(Number(draft.loginSlot), 'hour').format('ddd HH:00')}
         </Tag>
       )}
@@ -477,6 +487,7 @@ function List({
         <Input
           {...auto.composition}
           allowClear
+          aria-keyshortcuts="/"
           aria-label={ui('Button.Keyword')}
           placeholder={ui('Button.Keyword')}
           value={draft.keyword ?? ''}

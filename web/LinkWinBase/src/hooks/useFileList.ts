@@ -1,3 +1,4 @@
+import { useListState } from '@shared/hooks/ListHistory'
 import useLanguage from '@shared/i18n/useLanguage'
 import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import { useState, useCallback } from 'react'
@@ -6,18 +7,21 @@ import type { Page } from '@/types/file'
 
 type Query = { page: number; size: number; keyword: string; bucketId?: number | undefined }
 
-export function useFileList<T>(load: (query: Query) => Promise<Page<T>>, storageKey = 'file-list') {
+export function useFileList<T>(
+  load: (query: Query, signal: AbortSignal) => Promise<Page<T>>,
+  storageKey = 'file-list'
+) {
   const { ui } = useLanguage()
-  const [query, setQuery] = useState<Query>(() => ({
+  const [query, setQuery] = useListState<Query>('files:' + storageKey, () => ({
     page: 1,
     size: readPageSize(storageKey),
     keyword: ''
   }))
   const [selectedId, onSelect] = useState<number | null>(null)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(query.keyword)
   const pageChange = useCallback(
     (page: number) => setQuery((current) => ({ ...current, page })),
-    []
+    [setQuery]
   )
   const { rows, total, loading, error, syncPage } = usePagedResult(query, load, pageChange)
   const filters = {

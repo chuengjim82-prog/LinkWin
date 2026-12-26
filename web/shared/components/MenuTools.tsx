@@ -14,7 +14,9 @@ import {
   CheckOutlined,
   ColumnHeightOutlined,
   HistoryOutlined,
-  SearchOutlined
+  SearchOutlined,
+  StarFilled,
+  StarOutlined
 } from '@ant-design/icons'
 import useLanguage from '../i18n/useLanguage'
 import styles from './MenuTools.module.css'
@@ -29,13 +31,18 @@ export interface MenuTarget {
   icon?: ReactNode
 }
 
-interface MenuToolsProps {
+interface MenuSearchProps {
   presentation?: 'header' | 'icon'
   items: MenuTarget[]
-  recentItems?: MenuTarget[] | undefined
+  recentItems?: MenuTarget[]
+  favorites?: MenuTarget[]
+  onFavorite?: (item: MenuTarget) => void
+  onNavigate: (item: MenuTarget) => void
+}
+
+interface MenuToolsProps extends MenuSearchProps {
   density: MenuDensity
   onDensityChange: (density: MenuDensity) => void
-  onNavigate: (item: MenuTarget) => void
 }
 
 export function searchMenus(items: MenuTarget[], query: string) {
@@ -52,12 +59,41 @@ export function searchMenus(items: MenuTarget[], query: string) {
   )
 }
 
+type MenuSection = 'Menu.Favorites' | 'Menu.Recent' | 'Menu.All'
+
+function menuResults(
+  items: MenuTarget[],
+  query: string,
+  favorites: MenuTarget[],
+  recent: MenuTarget[]
+) {
+  if (query) return searchMenus(items, query).map((item) => ({ item, heading: undefined }))
+  // 同一路径可以挂在不同目录，按菜单 key 去重，保留各自的跳转入口。
+  const remaining = new Map(items.map((item) => [item.key, item]))
+  const results: { item: MenuTarget; heading: MenuSection | undefined }[] = []
+  function append(section: MenuSection, entries: MenuTarget[]) {
+    const start = results.length
+    for (const entry of entries) {
+      const item = remaining.get(entry.key)
+      if (!item) continue
+      remaining.delete(entry.key)
+      results.push({ item, heading: results.length === start ? section : undefined })
+    }
+  }
+  append('Menu.Favorites', favorites)
+  append('Menu.Recent', recent)
+  append('Menu.All', items)
+  return results
+}
+
 function MenuSearch({
   items,
   recentItems = [],
+  favorites = [],
+  onFavorite,
   onNavigate,
   presentation
-}: Pick<MenuToolsProps, 'items' | 'recentItems' | 'onNavigate' | 'presentation'>) {
+}: MenuSearchProps) {
   const { ui, rtl } = useLanguage()
   const title = ui('Button.SearchMenu')
   const [open, setOpen] = useState(false)
@@ -102,14 +138,16 @@ function MenuSearch({
 
   const selected = useRef<HTMLDivElement>(null)
   const trimmed = query.trim()
-  const recent = open && !trimmed ? recentItems : []
-  const recentKeySet = new Set(recent.map((item) => item.key))
-  const others = open && !trimmed ? items.filter((item) => !recentKeySet.has(item.key)) : []
-  const results = open ? (trimmed ? searchMenus(items, query) : [...recent, ...others]) : []
+  const saved = new Set(favorites.map((item) => item.path))
+  const results = open ? menuResults(items, trimmed, favorites, recentItems) : []
   const active = results[index] ? index : 0
 
   useLayoutEffect(() => {
-    if (open) selected.current?.scrollIntoView({ block: 'nearest' })
+    const row = selected.current
+    if (!open || !row) return
+    // 回到首项时一并露出分组标题。
+    if (active === 0 && row.parentElement) row.parentElement.scrollTop = 0
+    else row.scrollIntoView({ block: 'nearest' })
   }, [open, query, active])
 
   function choose(item: MenuTarget) {
@@ -175,49 +213,70 @@ function MenuSearch({
               setIndex((active + step + results.length) % results.length)
             } else if (event.key === 'Enter') {
               event.preventDefault()
-              const item = results[active]
-              if (item) choose(item)
+              const result = results[active]
+              if (result) choose(result.item)
             }
           }}
         />
         <div className={styles.results} id={listId} role="listbox" aria-label={title}>
-          {results.map((item, i) => {
-            const showRecentHeading = !trimmed && recent.length > 0 && i === 0
-            const showAllHeading = !trimmed && recent.length > 0 && i === recent.length
-            const isRecent = !trimmed && i < recent.length
+          {results.map(({ item, heading }, i) => {
+            const favorite = saved.has(item.path)
+            const action = ui(favorite ? 'Menu.Unpin' : 'Menu.Pin')
             return (
               <Fragment key={item.key}>
-                {showRecentHeading && (
+                {heading && (
                   <div className={styles.sectionLabel} role="presentation">
-                    <HistoryOutlined aria-hidden />
-                    <span>{ui('Menu.Recent')}</span>
-                  </div>
-                )}
-                {showAllHeading && (
-                  <div className={styles.sectionLabel} role="presentation">
-                    <span>{ui('Menu.All')}</span>
+                    {heading === 'Menu.Favorites' && <StarFilled aria-hidden />}
+                    {heading === 'Menu.Recent' && <HistoryOutlined aria-hidden />}
+                    <span>{ui(heading)}</span>
                   </div>
                 )}
                 <div
-                  id={listId + '-' + i}
                   ref={active === i ? selected : null}
                   className={styles.result}
-                  data-recent={isRecent || undefined}
-                  role="option"
-                  aria-selected={active === i}
-                  onClick={() => choose(item)}
+                  data-active={active === i || undefined}
                 >
-                  {item.icon && (
-                    <span className={styles.icon} aria-hidden>
-                      {item.icon}
+                  <div
+                    id={listId + '-' + i}
+                    className={styles.option}
+                    role="option"
+                    aria-selected={active === i}
+                    onClick={() => choose(item)}
+                  >
+                    {item.icon && (
+                      <span className={styles.icon} aria-hidden>
+                        {item.icon}
+                      </span>
+                    )}
+                    <span className={styles.text}>
+                      <span>{item.label}</span>
+                      {item.group && <small>{item.group}</small>}
                     </span>
+                    {active === i &&
+                      (rtl ? (
+                        <ArrowLeftOutlined aria-hidden />
+                      ) : (
+                        <ArrowRightOutlined aria-hidden />
+                      ))}
+                  </div>
+                  {onFavorite && item.path !== '/home' && (
+                    <button
+                      type="button"
+                      className={styles.pin}
+                      title={action}
+                      aria-label={action + ' · ' + item.label}
+                      aria-pressed={favorite}
+                      tabIndex={active === i ? 0 : -1}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        onFavorite(item)
+                        if (!trimmed) setIndex(0)
+                        input.current?.focus({ preventScroll: true })
+                      }}
+                    >
+                      {favorite ? <StarFilled aria-hidden /> : <StarOutlined aria-hidden />}
+                    </button>
                   )}
-                  <span className={styles.text}>
-                    <span>{item.label}</span>
-                    {item.group && <small>{item.group}</small>}
-                  </span>
-                  {active === i &&
-                    (rtl ? <ArrowLeftOutlined aria-hidden /> : <ArrowRightOutlined aria-hidden />)}
                 </div>
               </Fragment>
             )
@@ -235,12 +294,10 @@ function MenuSearch({
 }
 
 export default function MenuTools({
-  items,
-  recentItems,
   density,
   onDensityChange,
-  onNavigate,
-  presentation = 'icon'
+  presentation = 'icon',
+  ...searchProps
 }: MenuToolsProps) {
   const { ui, rtl } = useLanguage()
   const densityButton = useRef<GetRef<typeof Button>>(null)
@@ -254,12 +311,7 @@ export default function MenuTools({
   const showTooltip = presentation === 'header'
   return (
     <div className={styles.tools} data-presentation={presentation}>
-      <MenuSearch
-        items={items}
-        recentItems={recentItems}
-        onNavigate={onNavigate}
-        presentation={presentation}
-      />
+      <MenuSearch {...searchProps} presentation={presentation} />
       <Tooltip title={showTooltip && !densityOpen ? title : ''} placement="bottom">
         <span className={styles.toolItem}>
           <Dropdown

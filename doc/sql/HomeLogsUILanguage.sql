@@ -130,7 +130,7 @@ BEGIN TRY
     ('Page.Home','Title',N'首页',N'Home',N'الرئيسية'),
     ('Page.Home','Welcome',N'欢迎，{name}',N'Welcome, {name}',N'مرحبًا، {name}'),
     ('Page.Home','Loading',N'正在加载日志概览…',N'Loading log overview…',N'جارٍ تحميل نظرة عامة على السجلات…'),
-    ('Page.Home','App',N'管理工作台',N'Administration',N'لوحة الإدارة'),
+    ('Page.Home','App',N'管理后台',N'Administration',N'لوحة الإدارة'),
     ('Page.LogDashboard','Title',N'日志概览',N'Log overview',N'نظرة عامة على السجلات'),
     ('Page.LogDashboard','login',N'登录次数',N'Sign-ins',N'مرات تسجيل الدخول'),
     ('Page.LogDashboard','access',N'访问次数',N'Requests',N'الطلبات'),

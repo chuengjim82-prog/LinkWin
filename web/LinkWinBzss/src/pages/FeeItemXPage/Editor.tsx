@@ -16,8 +16,8 @@ import {
 } from '@/api/feeItemX'
 import type { FeeItemX } from '@/types/feeItemX'
 import useFeeName from '@/components/useFeeName'
-import { typeLabel, type ServiceItem } from '../serviceItemCatalog'
-import FeePicker from './FeePicker'
+import { typeLabel, type ServiceItem } from '@/components/Service/serviceItemCatalog'
+import FeePicker from '@/components/Service/FeePicker'
 import local from './index.module.css'
 
 type Values = {

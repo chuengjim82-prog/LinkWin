@@ -318,3 +318,67 @@
   width: 36px;
   height: 36px;
 }
+
+.grip {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  z-index: 1;
+}
+.grip::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 1px;
+  inset-block: 22%;
+  width: 1px;
+  background: var(--app-divider);
+}
+.grip:is(:hover, :active, :focus-visible)::after {
+  inset-block: 0;
+  width: 3px;
+  background: var(--app-accent);
+}
+
+/* 短请求不闪动遮罩，加载期间由布局继续拦截旧数据操作。 */
+.loadingMask[data-refresh='true'] {
+  animation: revealLoading 130ms 180ms both;
+}
+@keyframes revealLoading {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.copyCell:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+.copyButton {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--app-divider);
+  border-radius: 6px;
+  background: var(--app-surface);
+  color: var(--app-text-secondary);
+  cursor: pointer;
+  font-size: 14px;
+  user-select: none;
+}
+.copyButton:is(:hover, :focus-visible) {
+  color: var(--app-accent);
+  border-color: var(--app-accent);
+}

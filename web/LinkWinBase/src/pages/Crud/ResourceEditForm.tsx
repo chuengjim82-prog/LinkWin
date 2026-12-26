@@ -31,6 +31,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
   editingId,
   initialValues,
   treeModel,
+  onEdited,
   onSubmit,
   active,
   saving
@@ -42,6 +43,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
   editingId: number | null
   initialValues: F
   treeModel: TreeModel<E> | undefined
+  onEdited: () => void
   onSubmit: (values: F) => Promise<void>
   active: boolean
   saving: boolean
@@ -117,6 +119,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
         void onSubmit(menu ? { ...initialValues, ...values } : values)
       }}
       onValuesChange={(changed: Partial<F>, values: F) => {
+        onEdited()
         const binding = resource.tree?.form
         const defaultBinding = binding?.defaultFromParent
         if (

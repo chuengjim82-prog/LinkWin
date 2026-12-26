@@ -53,6 +53,26 @@ for (const app of ['LinkWinBase', 'LinkWinBzss']) {
     writeFileSync(flat, 'export default () => null')
     assert.throws(() => check(root), /禁止新增单文件/)
     rmSync(flat)
+    if (app === 'LinkWinBzss') {
+      for (const name of ['AttnPage.tsx', 'serviceList.ts', 'FeesPage.module.css']) {
+        const loose = join(pages, name)
+        writeFileSync(loose, '')
+        assert.throws(() => check(root), /禁止新增单文件/)
+        rmSync(loose)
+      }
+      const folder = join(pages, 'AttnPage')
+      mkdirSync(folder)
+      const entry = join(folder, 'index.tsx')
+      writeFileSync(entry, 'export function AttnPage() {}')
+      assert.throws(() => check(root), /需要默认导出/)
+      writeFileSync(entry, 'export default function AttnPage() {}')
+      mkdirSync(join(src, 'layouts'))
+      const shell = join(src, 'layouts/Shell.tsx')
+      writeFileSync(shell, '')
+      assert.throws(() => check(root), /找不到页面入口引用/)
+      writeFileSync(shell, "const AttnPage = lazy(() => import('@/pages/AttnPage'))")
+      assert.equal(check(root), 3)
+    }
     rmSync(mobile)
     assert.throws(() => check(root), /缺少有效文件 MobileCards/)
   })

@@ -58,6 +58,16 @@ export function ensureBucketName() {
   })
 }
 
+export async function consigneeFileTarget(consigneeId: number): Promise<FormFileTarget> {
+  return {
+    bucketName: await ensureBucketName(),
+    appName: 'BZSS',
+    areaName: 'Base',
+    ownerKey: 'Consignee',
+    ownerId: consigneeId
+  }
+}
+
 export function deleteFormFile(id: number, deleterNic: string) {
   return api<unknown>(`/file/api/file/files/${id}/delete`, {
     method: 'POST',

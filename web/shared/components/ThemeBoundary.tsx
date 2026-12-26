@@ -31,6 +31,7 @@ export default function ThemeBoundary({ children }: PropsWithChildren) {
       direction={rtl ? 'rtl' : 'ltr'}
       theme={theme}
       form={{
+        scrollToFirstError: { block: 'center', focus: true },
         requiredMark: (label, { required }) =>
           required ? (
             <>

@@ -22,6 +22,82 @@
       "count": 1
     }
   },
+  "src/components/Quote/BjCreatePage.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    }
+  },
+  "src/components/Quote/BjEditor.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/components/Quote/BjServiceFields.tsx": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "src/components/Quote/useBjItemEditor.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    }
+  },
+  "src/components/Resource/CatalogControls.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/Resource/ResourceDialog.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-restricted-types": {
+      "count": 1
+    }
+  },
+  "src/components/Resource/ResourcePage.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "@typescript-eslint/no-restricted-types": {
+      "count": 1
+    }
+  },
+  "src/components/Service/ServiceItemPage.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "@typescript-eslint/no-restricted-types": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
   "src/components/useLocationList.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
@@ -43,7 +119,7 @@
       "count": 1
     }
   },
-  "src/pages/AttnPage.tsx": {
+  "src/pages/AttnPage/index.tsx": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
     },
@@ -51,48 +127,26 @@
       "count": 1
     }
   },
-  "src/pages/BjCreatePage.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1
-    }
-  },
-  "src/pages/BjEditor.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    }
-  },
-  "src/pages/BjQuotePage.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
+  "src/pages/BjQuotePage/index.tsx": {
     "@typescript-eslint/no-misused-promises": {
       "count": 5
     },
     "@typescript-eslint/no-unsafe-argument": {
       "count": 4
-    },
+    }
+  },
+  "src/pages/BjQuotePage/useQuoteEditor.ts": {
     "react-hooks/set-state-in-effect": {
+      "count": 2
+    },
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-floating-promises": {
       "count": 2
     }
   },
-  "src/pages/BjServiceFields.tsx": {
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "src/pages/BjTemplatePage.tsx": {
+  "src/pages/BjTemplatePage/index.tsx": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
@@ -103,12 +157,7 @@
       "count": 2
     }
   },
-  "src/pages/CatalogControls.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
-  "src/pages/CgBjTemplatePage.tsx": {
+  "src/pages/CgBjTemplatePage/index.tsx": {
     "@typescript-eslint/no-misused-promises": {
       "count": 5
     },
@@ -116,7 +165,7 @@
       "count": 2
     }
   },
-  "src/pages/ConsigneeFiles.tsx": {
+  "src/pages/ConsigneePage/ConsigneeFiles.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
@@ -127,7 +176,7 @@
       "count": 1
     }
   },
-  "src/pages/CostPage.tsx": {
+  "src/pages/CostPage/index.tsx": {
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
@@ -138,7 +187,7 @@
       "count": 1
     }
   },
-  "src/pages/FeeItemsPage.tsx": {
+  "src/pages/FeesPage/FeeItemsPage.tsx": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
@@ -146,72 +195,7 @@
       "count": 1
     }
   },
-  "src/pages/ResourceDialog.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-restricted-types": {
-      "count": 1
-    }
-  },
-  "src/pages/ResourcePage.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
-    "@typescript-eslint/no-restricted-types": {
-      "count": 1
-    }
-  },
-  "src/pages/ServiceItemPage.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
-    "@typescript-eslint/no-restricted-types": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "src/pages/ServicesPage.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
-    "@typescript-eslint/no-base-to-string": {
-      "count": 4
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 6
-    },
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-restricted-types": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 3
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 3
-    }
-  },
-  "src/pages/sea/Command.tsx": {
+  "src/pages/SeaOrderPage/Command.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
@@ -228,7 +212,7 @@
       "count": 1
     }
   },
-  "src/pages/sea/editor.ts": {
+  "src/pages/SeaOrderPage/editor.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 6
     },
@@ -239,14 +223,62 @@
       "count": 3
     }
   },
-  "src/pages/useBjItemEditor.ts": {
+  "src/pages/ServicesPage/Composition.tsx": {
+    "@typescript-eslint/no-restricted-types": {
+      "count": 1
+    },
     "@typescript-eslint/no-floating-promises": {
-      "count": 4
+      "count": 3
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    },
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    }
+  },
+  "src/pages/ServicesPage/TypePanel.tsx": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    },
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-base-to-string": {
+      "count": 3
+    },
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "src/pages/ServicesPage/catalog.ts": {
+    "@typescript-eslint/no-restricted-types": {
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 2
     },
     "@typescript-eslint/no-unsafe-member-access": {
+      "count": 3
+    },
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "src/pages/ServicesPage/index.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    },
+    "@typescript-eslint/no-floating-promises": {
       "count": 1
     }
   }

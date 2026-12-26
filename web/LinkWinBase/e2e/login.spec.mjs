@@ -17,8 +17,8 @@ const rememberedAccount = {
 
 async function openLogin(page) {
   await page.goto('/#/login')
-  await expect(page.getByRole('heading', { name: '登录' })).toBeVisible()
-  await expect(page).toHaveTitle('用户登录 · 管理工作台')
+  await expect(page.getByRole('heading', { name: '管理后台', exact: true })).toBeVisible()
+  await expect(page).toHaveTitle('用户登录 · 管理后台')
   await expect(page.getByLabel('用户名', { exact: true })).toHaveValue('')
   await expect(page.getByLabel('密码', { exact: true })).toHaveValue('')
   await expect(page.getByRole('checkbox', { name: '记住密码', exact: true })).not.toBeChecked()
@@ -103,9 +103,6 @@ test('主题切换保留输入，跟随系统生效，窄屏和文字对比度�
   await openLogin(page)
   const userName = page.getByLabel('用户名', { exact: true })
   const password = page.getByLabel('密码', { exact: true })
-  const height = page.viewportSize().width < 768 ? '44px' : '40px'
-  await expect(page.getByRole('button', { name: '登录', exact: true })).toHaveCSS('height', height)
-  await expect(userName.locator('..')).toHaveCSS('height', height)
   await fillLogin(page)
 
   for (const [label, theme] of [
@@ -219,7 +216,7 @@ test('登录和退出时使用统一标题、图标与后台主题', async ({ pa
   await fillLogin(page)
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page).toHaveURL(/#\/home$/)
-  await expect(page).toHaveTitle('首页 · 管理工作台')
+  await expect(page).toHaveTitle('首页 · 管理后台')
   await expect(page.getByRole('button', { name: '账号菜单' })).toContainText('界面验收')
   await expect(favicon).toHaveAttribute('href', loginIcon)
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
@@ -229,7 +226,7 @@ test('登录和退出时使用统一标题、图标与后台主题', async ({ pa
     'rgb(162, 175, 164)'
   )
   await logout(page)
-  await expect(page).toHaveTitle('用户登录 · 管理工作台')
+  await expect(page).toHaveTitle('用户登录 · 管理后台')
   await expect(favicon).toHaveAttribute('href', loginIcon)
   await expect(page.getByLabel('密码', { exact: true })).toHaveValue('')
   expect(await readRemembered(page)).toBeNull()

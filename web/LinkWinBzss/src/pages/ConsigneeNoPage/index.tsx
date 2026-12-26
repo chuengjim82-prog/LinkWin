@@ -18,7 +18,6 @@ export default function ConsigneeNoPage() {
     reference: { text }
   } = useLanguage()
   const queryButtonRef = useRef<HTMLButtonElement>(null)
-  const [draft, setDraft] = useState('')
   const {
     rows,
     total,
@@ -26,6 +25,7 @@ export default function ConsigneeNoPage() {
     pageSize,
     setPage,
     setPageSize,
+    keyword,
     setKeyword,
     loading,
     error,
@@ -33,6 +33,7 @@ export default function ConsigneeNoPage() {
     syncPage,
     syncing
   } = usePagedList<Row>('/bzss/api/base/consignee-no')
+  const [draft, setDraft] = useState(keyword)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editing, setEditing] = useState<Row | null | undefined>(undefined)
 

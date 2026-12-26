@@ -1,3 +1,4 @@
+import { useEditGuard } from '@shared/hooks/useEditGuard'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import dialog from '@shared/components/ResourceDialog.module.css'
 import { featureTypes, resourceTypes } from './permissionTypes'
@@ -80,7 +81,6 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       }
     : definition
   const { refreshMenus, isCurrentSession } = useApp()
-  const [searchKeyword, setSearchKeyword] = useState('')
   const [apps, setApps] = useState<Pick<AppsInfoDto, 'id' | 'names' | 'appsName' | 'appsCode'>[]>(
     []
   )
@@ -117,9 +117,10 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     interactionBlocked,
     viewportRef
   } = useResourceQuery(resource, size)
+  const [searchKeyword, setSearchKeyword] = useState(query.keyword)
   const isMenu = resource.path === '/auth/apps-menus'
   const isRole = resource.path === '/auth/crud-roles' || resource.path === '/auth/data-roles'
-  const showAppNameOnly = isMenu || isRole
+  const showAppNameOnly = resource.queryApps
   const appsUserLabel = useAppsUserLabels(
     items,
     showAppNameOnly ? undefined : resource.relations?.appsId,
@@ -437,6 +438,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       if (isMenu) refreshMenus()
       if (!mountedRef.current) return
       if (resource.tree) pendingLocateRef.current = savedId
+      guard.clear()
       message.success(ui('Message.Saved'))
       if (keepAdding) {
         if (editingId !== null) setFormValues(newForm())
@@ -483,8 +485,9 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
 
   const twoColumnForm = countResourceFormFields(resource) > 6
   const editorTitle = actionName(ui(editingId ? 'Button.Edit' : 'Button.Create'), resource.title)
+  const guard = useEditGuard(() => setOpen(false), formSession)
   const closeEditor = () => {
-    if (!submittingRef.current) setOpen(false)
+    if (!submittingRef.current) guard.cancel()
   }
   const editForm = (
     <ResourceEditForm
@@ -497,6 +500,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       }
       twoColumn={twoColumnForm}
       key={formSession}
+      onEdited={guard.mark}
       formId={editFormId}
       resource={resource}
       editingId={editingId}
@@ -710,7 +714,12 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
             </ContinueAdding>
           )}
           onCancel={closeEditor}
-          okButtonProps={{ disabled: interactionBlocked, htmlType: 'submit', form: editFormId }}
+          okButtonProps={{
+            'aria-keyshortcuts': 'Control+S Meta+S',
+            disabled: interactionBlocked,
+            htmlType: 'submit',
+            form: editFormId
+          }}
           cancelButtonProps={{ disabled: saving }}
           closable={!saving}
           mask={{ closable: !saving }}

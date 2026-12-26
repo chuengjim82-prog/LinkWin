@@ -19,6 +19,8 @@
 
 沿用 `POST /bzss/api/sea-orders/command`。订单确认、资料审核通过和申报分别使用 `confirm`、`passDocs`、`declare`，通过各自业务校验后调用 `SeaOrderService.Advance`。编辑页的 `submit-review` 复用确认逻辑。取消走 `cancel`，受可否取消标志限制。N 分支需要填写原因。
 
+待审核订单可由审核人执行 `returnDocs`（退回资料上传），在 `values.Reason` 填写退回原因。系统按本单适用的状态定义核对待确认到待审核的 Y 分支，将订单从待审核（2 / 20）退回待确认（1 / 10），记录操作轨迹。已上传的文件和逐项审核结果保留，重新上传时只重置对应附件的审核结果。取消委托仍走原有 N 分支。
+
 货柜提交示例，版本号和 ID 从当前详情获取，同一操作重试沿用 requestId。
 
 ```json

@@ -87,7 +87,7 @@ test('品牌、主题、首页及导航在深浅模式和窄屏下保持一致',
     ['深色主题', 'dark']
   ]) {
     await selectTheme(page, label)
-    await expect(page).toHaveTitle('首页 · 管理工作台')
+    await expect(page).toHaveTitle('首页 · 管理后台')
     await expect(
       page.getByRole('heading', { name: '首页', exact: true, includeHidden: true })
     ).toHaveCount(0)
@@ -103,7 +103,7 @@ test('品牌、主题、首页及导航在深浅模式和窄屏下保持一致',
   if (page.viewportSize().width < 768) {
     const trigger = page.getByRole('button', { name: '打开导航菜单' })
     await trigger.click()
-    const drawer = page.getByRole('dialog', { name: '管理工作台' })
+    const drawer = page.getByRole('dialog', { name: '管理后台' })
     await expect(drawer).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(drawer).toBeHidden()
@@ -118,10 +118,10 @@ test('品牌、主题、首页及导航在深浅模式和窄屏下保持一致',
     await page.getByRole('button', { name: '展开菜单' }).click()
     await page.getByRole('menuitem', { name: '用户', exact: true }).click()
   }
-  await expect(page).toHaveTitle('用户管理 · 管理工作台')
+  await expect(page).toHaveTitle('用户管理 · 管理后台')
   await page.goto('/#/missing-page')
   await expect(page.getByText('未找到页面', { exact: true })).toBeVisible()
-  await expect(page).toHaveTitle('未找到页面 · 管理工作台')
+  await expect(page).toHaveTitle('未找到页面 · 管理后台')
   await noPageOverflow(page)
 })
 
@@ -176,7 +176,7 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
   await expect(directory).toHaveAttribute('aria-expanded', 'true')
   await popupAccounts.hover()
   await expect(page.getByRole('menuitem', { name: '用户', exact: true })).toBeVisible()
-  await page.getByRole('link', { name: '管理工作台', exact: true }).hover()
+  await page.getByRole('link', { name: '管理后台', exact: true }).hover()
   await expect(popups).toHaveCount(0)
   await page.getByRole('button', { name: '展开菜单' }).click()
   await expect(directory).toHaveAttribute('aria-expanded', 'true')
@@ -218,7 +218,7 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
   await page.setViewportSize({ width: 767, height: 720 })
   await expect(popups).toHaveCount(0)
   await page.getByRole('button', { name: '打开导航菜单' }).click()
-  const drawer = page.getByRole('dialog', { name: '管理工作台' })
+  const drawer = page.getByRole('dialog', { name: '管理后台' })
   await expect(drawer.getByRole('menuitem', { name: '用户', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(drawer).toBeHidden()
@@ -685,11 +685,11 @@ test('跨越导航断点不会卸载编辑表单或丢失输入', async ({ page 
   await cancel(dialog)
   await page.setViewportSize({ width: 767, height: 720 })
   await page.getByRole('button', { name: '打开导航菜单' }).click()
-  await expect(page.getByRole('dialog', { name: '管理工作台' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '管理后台' })).toBeVisible()
   await page.setViewportSize({ width: 768, height: 720 })
-  await expect(page.getByRole('dialog', { name: '管理工作台' })).toBeHidden()
+  await expect(page.getByRole('dialog', { name: '管理后台' })).toBeHidden()
   await page.setViewportSize({ width: 767, height: 720 })
-  await expect(page.getByRole('dialog', { name: '管理工作台' })).toBeHidden()
+  await expect(page.getByRole('dialog', { name: '管理后台' })).toBeHidden()
 })
 
 test('长名称不会挤压顶栏与导航', async ({ page }, testInfo) => {
@@ -707,7 +707,7 @@ test('长名称不会挤压顶栏与导航', async ({ page }, testInfo) => {
     await expect(page.getByRole('button', { name: '打开导航菜单' })).toHaveCount(
       width < 768 ? 1 : 0
     )
-    const brand = page.getByRole('link', { name: '管理工作台', exact: true })
+    const brand = page.getByRole('link', { name: '管理后台', exact: true })
     const theme = page.getByRole('button', { name: /切换主题/ })
     const account = page.getByRole('button', { name: '账号菜单' })
     for (const item of [brand, theme, account]) await expect(item).toBeInViewport({ ratio: 1 })
@@ -720,7 +720,7 @@ test('长名称不会挤压顶栏与导航', async ({ page }, testInfo) => {
     await expect(page.getByRole('heading', { name: `欢迎，${longName}` })).toBeVisible()
   }
   await page.getByRole('button', { name: '打开导航菜单' }).click()
-  const drawer = page.getByRole('dialog', { name: '管理工作台' })
+  const drawer = page.getByRole('dialog', { name: '管理后台' })
   await expect(drawer).toBeInViewport({ ratio: 1 })
   await expect(drawer.getByRole('menuitem', { name: longMenu, exact: true })).toBeInViewport({
     ratio: 1
@@ -760,7 +760,7 @@ test('已注册资源及编辑表单在深浅主题下完整呈现', async ({ pa
         '/auth/crud-items',
         '/auth/apps-menus'
       ]
-      await expect(page).toHaveTitle(`${title}${managed.includes(path) ? '管理' : ''} · 管理工作台`)
+      await expect(page).toHaveTitle(`${title}${managed.includes(path) ? '管理' : ''} · 管理后台`)
       await expect(
         page.getByRole('heading', { name: title, exact: true, includeHidden: true })
       ).toHaveCount(0)

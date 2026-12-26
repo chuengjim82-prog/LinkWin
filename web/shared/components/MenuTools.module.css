@@ -59,10 +59,18 @@
 .result {
   display: flex;
   align-items: center;
+  border-radius: var(--app-radius);
+}
+
+.option {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  align-items: center;
   min-height: 36px;
   gap: 10px;
   padding: 5px 8px;
-  border-radius: var(--app-radius);
   cursor: pointer;
 }
 
@@ -70,9 +78,36 @@
   background: var(--app-nav-hover);
 }
 
-.result[aria-selected='true'] {
+.result[data-active='true'] {
   background: var(--app-nav-selected);
   color: var(--app-accent);
+}
+
+.pin {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-inline-end: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius);
+  background: transparent;
+  color: var(--app-text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.pin[aria-pressed='true'],
+.pin:hover,
+.pin:focus-visible {
+  color: var(--app-accent);
+}
+
+.pin:hover,
+.pin:focus-visible {
+  background: var(--app-surface);
 }
 
 .icon {
@@ -105,6 +140,17 @@
 }
 
 @media (max-width: 767px) {
+  .option {
+    min-height: 44px;
+  }
+
+  .pin {
+    width: 44px;
+    height: 44px;
+    margin-inline-end: 0;
+    font-size: 18px;
+  }
+
   .tools[data-presentation='icon'] .toolButton {
     min-width: 40px;
     min-height: 40px;

@@ -753,8 +753,26 @@ function detailFor(id, status) {
   }
 }
 
-test('待审核订单在主页面审核，返回保留筛选且刷新可重试', async ({ page }, testInfo) => {
-  if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
+function reviewListResult({ Id, OrderNo, Statusi, Status1 }) {
+  return {
+    code: 0,
+    data: {
+      primary: [{ Code: Statusi, Qty: 1 }],
+      stages: [{ Code: Status1, Qty: 1 }],
+      counts: [],
+      items: [{ OrderId: Id, OrderNo, OrderStatus: Statusi, OrderStage: Status1 }],
+      total: 1
+    }
+  }
+}
+
+test('无审核权限时待审核订单只显示详情入口', async ({ page }) => {
+  await openList(page, () => reviewListResult(detailFor(88, 2).header), { canApprove: false })
+  await expect(page.getByRole('button', { name: '详情', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '审核', exact: true })).toHaveCount(0)
+})
+
+async function openReviewList(page) {
   const stage = {
     ObjectType: 1,
     Code: 'PendingDocs',
@@ -784,7 +802,7 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
       FileNameO: 'BL-88.pdf'
     }
   ]
-  const requests = await openList(page, undefined, {
+  const requests = await openList(page, () => reviewListResult(order.header), {
     canApprove: true,
     suppliers: [],
     statuses: [
@@ -808,6 +826,52 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
       }
     ]
   })
+  return { order, requests }
+}
+
+test('退回资料上传需填写原因，退回后回到列表可编辑', async ({ page }) => {
+  const { order } = await openReviewList(page)
+  const commands = []
+  await page.route('**/bzss/api/sea-orders/88', (route) =>
+    route.fulfill({ json: { code: 0, data: order } })
+  )
+  await page.route('**/bzss/api/sea-orders/command', (route) => {
+    commands.push(route.request().postDataJSON())
+    Object.assign(order.header, { Statusi: 1, Status1: 10, RowVer: 'v3' })
+    return route.fulfill({ json: { code: 0, data: 88 } })
+  })
+  const review = page.getByRole('button', { name: '审核', exact: true })
+  await review.click()
+  const footer = page.getByRole('region', { name: '订单审核' }).locator('footer')
+  const sendBack = footer.getByRole('button', { name: '退回资料上传' })
+  await expect(sendBack).toBeInViewport({ ratio: 0.99 })
+  await expect(footer.getByRole('button')).toHaveText(['取消委托', '退回资料上传', '资料审核通过'])
+  await sendBack.click()
+  const dialog = page.getByRole('dialog', { name: '退回资料上传' })
+  await expect(dialog).toContainText('待确认')
+  const confirm = dialog.getByRole('button', { name: '确认退回' })
+  const reason = dialog.getByLabel('退回原因')
+  await reason.fill('   ')
+  await confirm.click()
+  await expect(dialog.getByText('请填写退回原因')).toBeVisible()
+  expect(commands).toHaveLength(0)
+  await reason.fill('请重新上传清晰的发票')
+  await confirm.click()
+  await expect(page).toHaveURL(/\/sea-orders$/)
+  await expect(page.getByRole('button', { name: '编辑', exact: true })).toBeVisible()
+  await expect(review).toHaveCount(0)
+  expect(commands).toHaveLength(1)
+  expect(commands[0]).toMatchObject({
+    orderId: 88,
+    rowVer: 'v2',
+    action: 'returnDocs',
+    values: { Reason: '请重新上传清晰的发票' }
+  })
+})
+
+test('待审核订单在主页面审核，返回保留筛选且刷新可重试', async ({ page }, testInfo) => {
+  if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
+  const { order, requests } = await openReviewList(page)
   let reads = 0
   let fail = false
   await page.route('**/bzss/api/sea-orders/88', (route) => {
@@ -831,7 +895,12 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
   await search.press('Enter')
   await expect.poll(() => requests.at(-1).numbers).toBe('HY-88')
   const link = page.getByText('HY-88', { exact: true }).filter({ visible: true })
-  await link.click()
+  const reviewButton = page.getByRole('button', { name: '审核', exact: true })
+  const details = page.getByRole('button', { name: '详情', exact: true })
+  await expect(reviewButton.locator('.anticon-audit')).toBeVisible()
+  await expect(details).toBeVisible()
+  expect((await reviewButton.boundingBox()).x).toBeLessThan((await details.boundingBox()).x)
+  await reviewButton.click()
   const review = page.getByRole('region', { name: '订单审核' })
   const files = review.getByRole('tab', { name: '资料 1/1' })
   await expect(page).toHaveURL(/\/sea-orders\?review=88$/)
@@ -861,7 +930,9 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
   await expect(files).toHaveAttribute('aria-selected', 'true')
   const count = requests.length
   fail = true
+  const failedDetail = page.waitForResponse('**/bzss/api/sea-orders/88')
   await page.reload()
+  await failedDetail
   await expect(page.getByText('审核资料读取失败')).toBeVisible()
   fail = false
   // 清单超过一屏时，翻到末行前后都应能操作整单。
@@ -888,6 +959,8 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
   await page.locator('.ant-modal .ant-btn-primary').click()
   await expect(page).toHaveURL(/\/sea-orders$/)
   await expect(link).toBeVisible()
+  await expect(reviewButton).toHaveCount(0)
+  await expect(details).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 

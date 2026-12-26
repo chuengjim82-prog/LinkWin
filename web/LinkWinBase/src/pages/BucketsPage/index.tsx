@@ -1,3 +1,4 @@
+import { useEditGuard } from '@shared/hooks/useEditGuard'
 import useLanguage from '@shared/i18n/useLanguage'
 import SearchBar from '@shared/components/SearchBar'
 import { useFileList } from '@/hooks/useFileList'
@@ -8,7 +9,7 @@ import ContinueAdding from '@shared/components/ContinueAdding'
 import cardStyles from '../Crud/RecordCard.module.css'
 import { useDesktopColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button, Form, Input, InputNumber, Modal, Select, Switch, Tooltip, message } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined, StopOutlined } from '@ant-design/icons'
 import { usePageTitle } from '@/branding'
@@ -17,13 +18,16 @@ import type { Bucket, BucketSave } from '@/types/file'
 import styles from './index.module.css'
 import { textBytes, bucketKindOptions } from '@/resources/file'
 
-function loadPage(request: {
-  page: number
-  size: number
-  keyword: string
-  bucketId?: number | undefined
-}) {
-  return pageBuckets(request.page, request.size, request.keyword)
+function loadPage(
+  request: {
+    page: number
+    size: number
+    keyword: string
+    bucketId?: number | undefined
+  },
+  signal: AbortSignal
+) {
+  return pageBuckets(request.page, request.size, request.keyword, signal)
 }
 
 export default function BucketsPage() {
@@ -42,6 +46,8 @@ export default function BucketsPage() {
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState<Bucket | null>(null)
   const [formKey, setFormKey] = useState(0)
+  const guard = useEditGuard(() => setOpen(false), formKey)
+  const locked = useRef(false)
   const [initial, setInitial] = useState<BucketSave>()
 
   function openCreate() {
@@ -72,10 +78,13 @@ export default function BucketsPage() {
   }
 
   async function save(values: BucketSave) {
+    if (locked.current) return
+    locked.current = true
     setSaving(true)
     try {
       if (editing) await updateBucket(editing.id, values)
       else await createBucket(values)
+      guard.clear()
       if (!editing && keep) setFormKey((key) => key + 1)
       else setOpen(false)
       message.success(editing ? ui('Message.SavedShort') : ui('Message.Created'))
@@ -83,6 +92,7 @@ export default function BucketsPage() {
     } catch {
       // 请求拦截器已提示失败。
     } finally {
+      locked.current = false
       setSaving(false)
     }
   }
@@ -192,7 +202,9 @@ export default function BucketsPage() {
         <EditorDrawer
           mobileDrawer
           title={editing ? text('Bucket.Edit') : text('Bucket.Create')}
-          onCancel={() => setOpen(false)}
+          onCancel={() => {
+            if (!locked.current) guard.cancel()
+          }}
           saving={saving}
           formId="buckets-editor"
           footerStart={
@@ -202,6 +214,7 @@ export default function BucketsPage() {
           <Form<BucketSave>
             id="buckets-editor"
             key={formKey}
+            onValuesChange={guard.mark}
             layout="vertical"
             initialValues={initial ?? {}}
             disabled={saving}

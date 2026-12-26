@@ -56,6 +56,7 @@ function createAppearance(palette: LoginPalette) {
         itemMarginBottom: 24
       },
       Button: {
+        controlHeightLG: 48,
         colorPrimary: palette['--login-button'],
         colorPrimaryHover: palette['--login-button-hover'],
         colorPrimaryActive: palette['--login-button-hover'],
@@ -68,10 +69,10 @@ function createAppearance(palette: LoginPalette) {
         contentFontSizeLG: 15,
         fontWeight: 500,
         iconGap: 14,
-        // 主题按钮在手机端位于照片上，文字和底色随容器的媒体查询切换。
-        textTextColor: 'var(--login-theme-label)',
-        textTextHoverColor: 'var(--login-theme-label)',
-        textTextActiveColor: 'var(--login-theme-label)',
+        // 桌面照片和手机渐变背景分别定义工具栏文字颜色。
+        textTextColor: 'var(--login-theme-label, var(--login-heading))',
+        textTextHoverColor: 'var(--login-theme-label, var(--login-heading))',
+        textTextActiveColor: 'var(--login-theme-label, var(--login-heading))',
         textHoverBg: 'transparent'
       }
     }

@@ -32,6 +32,60 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
         "demo.txt", "text/plain", new MemoryStream([1, 2, 3]));
 
     [SqlFact]
+    public async Task UploadsAndFileLinksUseConfiguredApplicationAndDirectoryCase()
+    {
+        await db.Sql("""
+            CREATE OR ALTER VIEW dbo.vw_File_FormFile AS
+            SELECT f.*, a.BucketId, a.AppName, a.AreaName, a.OwnerKey, b.BucketKind, b.BucketName
+            FROM dbo.tb_File_FormFile f
+            LEFT JOIN dbo.tb_File_FileArea a ON a.Id=f.FileAreaId
+            LEFT JOIN dbo.tb_File_Bucket b ON b.Id=a.BucketId
+            """);
+        const string domain = "https://cdn.example.com";
+        var bucketId = await buckets.InsertAsync(new Bucket
+        {
+            BucketName = bucket, BindDomain = domain, IsDeleted = false, IsActived = true
+        });
+        await areas.InsertAsync(new FileArea
+        {
+            BucketId = bucketId, AppName = "BZSS", AreaName = "Order", OwnerKey = "OdrHy", IsDeleted = false
+        });
+        var store = new LocalObjectStore(root.FullName);
+        var files = new FileService(repo, buckets, areas, store, db.User);
+        var uploads = new ChunkedUploadService(sessions, store, files);
+        var regular = await files.UploadAsync(new()
+        {
+            BucketName = bucket, AppName = " bzss ", AreaName = "order", OwnerKey = "odrhy", OwnerId = 3
+        }, "invoice.pdf", "application/pdf", new MemoryStream([1, 2, 3]));
+        var plan = await uploads.InitiateAsync(new()
+        {
+            BucketName = bucket, AppName = "bzss", AreaName = " order ", OwnerKey = "odrhy", OwnerId = 3,
+            FileName = "packing.pdf", FileSize = 3
+        });
+        await uploads.UploadChunkAsync(plan.SessionKey, 1, new MemoryStream([1, 2, 3]), 3);
+        var chunked = await uploads.CompleteAsync(plan.SessionKey);
+        Assert.Equal($"BZSS/Order/OdrHy/3/{chunked.FileNameN}", plan.ObjectKey);
+        var page = await files.PageAsync(new() { BucketId = bucketId });
+        Assert.Equal(2, page.Total);
+        foreach (var (id, name, url) in new[]
+        {
+            (regular.Id, regular.FileNameN, regular.FileUrl), (chunked.Id, chunked.FileNameN, chunked.FileUrl)
+        })
+        {
+            var key = $"BZSS/Order/OdrHy/3/{name}";
+            Assert.Equal($"{domain}/{key}", url);
+            Assert.Equal(url, await files.GetUrlAsync(id));
+            Assert.Equal(key, (await files.OpenAsync(id)).objectKey);
+            Assert.Equal(key, page.Items.Single(row => row.Id == id).ObjectKey);
+            Assert.Equal(url, (await files.GetAsync(id))!.FileUrl);
+            Assert.True(await store.ExistsAsync(bucket, key));
+            Assert.False(await store.ExistsAsync(bucket, $"Order/OdrHy/3/{name}"));
+            await files.DeleteAsync(id, new());
+            Assert.False(await store.ExistsAsync(bucket, key));
+        }
+    }
+
+    [SqlFact]
     public async Task AvatarUsesConfiguredFolderAndOnlyReadsOwnImages()
     {
         await CreateBucket();
@@ -49,6 +103,7 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
         var record = await repo.GetAsync(id, default);
         Assert.Equal(area, record!.FileAreaId);
         Assert.Equal(db.User.UserId, record.OwnerId);
+        Assert.Equal($"BASE/Auth/User/{db.User.UserId}/{record.FileNameN}", (await files.OpenAsync(id)).objectKey);
         var (stream, type) = await files.OpenAvatarAsync(id, default);
         Assert.Equal("image/png", type);
         await using (stream)
@@ -103,6 +158,7 @@ public class FileMaintenanceTests(TestDatabase db) : IDisposable
         Assert.Equal(db.User.UserNic, row.DeleterNic);
         await Assert.ThrowsAsync<BusinessException>(() => files.OpenAsync(id));
         var pending = await db.Orm.Select<FileDeleteTask>().Where(x => x.FileId == id).FirstAsync();
+        Assert.Equal($"test/demo/test/1/{item.file.FileNameN}", pending.ObjectKey);
         Assert.Equal(1, pending.Attempts);
         Assert.Equal(nameof(IOException), pending.LastError);
         var store = new LocalObjectStore(root.FullName);

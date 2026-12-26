@@ -1,3 +1,5 @@
+import { ListHistory } from '@shared/hooks/ListHistory'
+import PageErrorBoundary, { PageLoading } from '@shared/components/PageErrorBoundary'
 import useQuoteText from '@/i18n/useQuoteText'
 import { DeniedActions } from '@shared/useFunctionAccess'
 import useDocumentTitle from '@shared/i18n/useDocumentTitle'
@@ -47,34 +49,22 @@ import { readSession } from '@/session'
 import useLanguage, { getLanguage } from '@shared/i18n/useLanguage'
 import { sso } from '@/sso'
 import type { PasswordChange } from '@shared/sso'
-import { clearRememberedCredentials } from '@/pages/rememberedCredentials'
+import { clearRememberedCredentials } from '@/pages/LoginPage/rememberedCredentials'
 import { BeforeLogoutContext } from './beforeLogout'
 
 const HomePage = lazy(() => import('@/pages/HomePage'))
-const SeaOrders = lazy(() => import('@/pages/sea/SeaOrders'))
+const SeaOrderPage = lazy(() => import('@/pages/SeaOrderPage'))
 const FeesPage = lazy(() => import('@/pages/FeesPage'))
-const AttnPage = lazy(() => import('@/pages/AttnPage').then((m) => ({ default: m.AttnPage })))
-const CostPage = lazy(() => import('@/pages/CostPage').then((m) => ({ default: m.CostPage })))
-const ServicesPage = lazy(() =>
-  import('@/pages/ServicesPage').then((m) => ({ default: m.ServicesPage }))
-)
-const BjTemplatePage = lazy(() =>
-  import('@/pages/BjTemplatePage').then((m) => ({ default: m.BjTemplatePage }))
-)
-const CgBjTemplatePage = lazy(() =>
-  import('@/pages/CgBjTemplatePage').then((m) => ({ default: m.CgBjTemplatePage }))
-)
-const BjQuotePage = lazy(() =>
-  import('@/pages/BjQuotePage').then((m) => ({ default: m.BjQuotePage }))
-)
-const CgBjQuotePage = lazy(() =>
-  import('@/pages/CgBjQuotePage').then((m) => ({ default: m.CgBjQuotePage }))
-)
-const ConsigneePage = lazy(() =>
-  import('@/pages/ConsigneePage').then((m) => ({ default: m.ConsigneePage }))
-)
+const AttnPage = lazy(() => import('@/pages/AttnPage'))
+const CostPage = lazy(() => import('@/pages/CostPage'))
+const ServicesPage = lazy(() => import('@/pages/ServicesPage'))
+const BjTemplatePage = lazy(() => import('@/pages/BjTemplatePage'))
+const CgBjTemplatePage = lazy(() => import('@/pages/CgBjTemplatePage'))
+const BjQuotePage = lazy(() => import('@/pages/BjQuotePage'))
+const CgBjQuotePage = lazy(() => import('@/pages/CgBjQuotePage'))
+const ConsigneePage = lazy(() => import('@/pages/ConsigneePage'))
 const ResourcePage = lazy(() =>
-  import('@/pages/ResourcePage').then((m) => ({ default: m.ResourcePage }))
+  import('@/components/Resource/ResourcePage').then((m) => ({ default: m.ResourcePage }))
 )
 
 const appsCode = 'BZSS'
@@ -197,6 +187,7 @@ export function Shell() {
   const menuPath = creatingSeaOrder ? '/sea-orders' : location.pathname
   const activePath = menuPath.match(/^\/(?:cg-)?bj-(?:quotes|templates)(?=\/)/)?.[0] ?? menuPath
   const sidebar = useSidebar({
+    account: session?.userName ?? '',
     menus,
     location,
     activePath,
@@ -290,37 +281,41 @@ export function Shell() {
       onScroll={(event) => offsets.current.set(pathname, event.currentTarget.scrollTop)}
     >
       <DeniedActions.Provider value={current?.deniedActions}>
-        <Suspense fallback={<span role="status">正在加载…</span>}>
-          {key === 'home' ? (
-            <HomePage name={session.nickName || session.userName} />
-          ) : cgQuotePage ? (
-            <CgBjQuotePage />
-          ) : cgTemplatePage ? (
-            <CgBjTemplatePage />
-          ) : quotePage ? (
-            <BjQuotePage />
-          ) : templatePage ? (
-            <BjTemplatePage />
-          ) : consigneePage ? (
-            <ConsigneePage />
-          ) : key === 'sea-orders' ? (
-            <SeaOrders creating={creatingSeaOrder} />
-          ) : key === 'fee-items' && resource ? (
-            <FeesPage resource={resource} />
-          ) : key === 'serv-kinds' ? (
-            <ServicesPage />
-          ) : key === 'serv4-item-attns' ? (
-            <AttnPage />
-          ) : key === 'serv4-item-costs' ? (
-            <CostPage />
-          ) : BusinessPage ? (
-            <BusinessPage />
-          ) : resource ? (
-            <ResourcePage key={resource.key} resource={resource} />
-          ) : (
-            <Navigate to="/home" replace />
-          )}
-        </Suspense>
+        <ListHistory key={session.userName} entry={location.key}>
+          <PageErrorBoundary resetKey={location.key}>
+            <Suspense fallback={<PageLoading />}>
+              {key === 'home' ? (
+                <HomePage name={session.nickName || session.userName} />
+              ) : cgQuotePage ? (
+                <CgBjQuotePage />
+              ) : cgTemplatePage ? (
+                <CgBjTemplatePage />
+              ) : quotePage ? (
+                <BjQuotePage />
+              ) : templatePage ? (
+                <BjTemplatePage />
+              ) : consigneePage ? (
+                <ConsigneePage />
+              ) : key === 'sea-orders' ? (
+                <SeaOrderPage creating={creatingSeaOrder} />
+              ) : key === 'fee-items' && resource ? (
+                <FeesPage resource={resource} />
+              ) : key === 'serv-kinds' ? (
+                <ServicesPage />
+              ) : key === 'serv4-item-attns' ? (
+                <AttnPage />
+              ) : key === 'serv4-item-costs' ? (
+                <CostPage />
+              ) : BusinessPage ? (
+                <BusinessPage />
+              ) : resource ? (
+                <ResourcePage key={resource.key} resource={resource} />
+              ) : (
+                <Navigate to="/home" replace />
+              )}
+            </Suspense>
+          </PageErrorBoundary>
+        </ListHistory>
       </DeniedActions.Provider>
     </Workspace>
   )

@@ -65,10 +65,10 @@ test('首页只发一次初始统计请求，切换日期取消旧请求且不�
       await expect(dashboard.locator('article time').last()).toBeInViewport({ ratio: 1 })
     }
   }
-  const widths = viewport.width >= 768 ? [viewport.width, 1398, 793] : [viewport.width]
+  const widths = viewport.width >= 768 ? [viewport.width, 1398, 793, 672] : [viewport.width]
   for (const width of widths) {
     await page.setViewportSize({ ...viewport, width })
-    if (width >= 768) await expect(page.locator('main')).toHaveCSS('padding', '0px')
+    await expect(page.locator('main')).toHaveCSS('padding', '0px')
     await expect
       .poll(() =>
         dashboard.evaluate((el) => {

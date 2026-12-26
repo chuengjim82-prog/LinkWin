@@ -224,6 +224,9 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
   expect(rows[0]).toMatchObject({ servKindId: 1, servTypeId: 0, servItemId: 0, feeItemId: 1 })
   await page.getByRole('button', { name: /删除.*报关费/ }).click()
   await page.locator('.ant-popconfirm .ant-btn-primary').click()
+  await expect(search).toHaveValue('报关')
+  await expect(page.getByText('未找到匹配的费用项目')).toBeVisible()
+  await search.clear()
   await expect(page.getByText('该业务类型暂无费用项目')).toBeVisible()
 
   await page.getByRole('tab', { name: '集装箱' }).click()

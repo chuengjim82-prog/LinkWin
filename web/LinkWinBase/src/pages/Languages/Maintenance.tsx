@@ -59,7 +59,7 @@ export default function Maintenance({
     />
   )
   return (
-    <div className={styles.layout} data-full-bleed>
+    <div className={styles.layout}>
       {mobile ? (
         <PageDrawer
           title={text('LangArea.Title')}
@@ -245,7 +245,11 @@ function TextList({
                 value: l.id,
                 label: text('LangText.MissingFor', { name: languageName(l) })
               }))}
-              onChange={setMissing}
+              onChange={(value: number | undefined) => {
+                auto.cancel()
+                setMissing(value)
+                setQuery({ ...query, page: 1, keyword: keyword.trim(), missing: value ?? 0 })
+              }}
             />
             <Flex gap={4} align="center">
               <Button type="primary" htmlType="submit">

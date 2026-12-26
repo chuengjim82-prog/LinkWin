@@ -1,13 +1,13 @@
+import { ListHistory } from '@shared/hooks/ListHistory'
 import { DeniedActions } from '@shared/useFunctionAccess'
 import { Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Spin } from 'antd'
 import { HomeOutlined, FolderOutlined, FileTextOutlined } from '@ant-design/icons'
 import { businessPages } from '@/businessPages'
 import Workspace from '@shared/layouts/Workspace'
 import useSidebar, { type SidebarNode, type MenuStatus } from '@shared/layouts/useSidebar'
 import { fetchMenuTree } from '@/api/auth'
-import PageErrorBoundary from '@/components/PageErrorBoundary'
+import PageErrorBoundary, { PageLoading } from '@shared/components/PageErrorBoundary'
 import { useApp } from '@/store/AppContext'
 import { menuIcon } from './menuIcons'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -47,6 +47,7 @@ function SessionLayout() {
   const isMobile = useMediaQuery('(max-width: 767px)')
   const [menuStatus, setMenuStatus] = useState<MenuStatus>('loading')
   const sidebar = useSidebar({
+    account: user?.userName ?? '',
     menus,
     location,
     isMobile,
@@ -113,17 +114,17 @@ function SessionLayout() {
       }}
       trail={trail}
     >
-      <PageErrorBoundary resetKey={`${session.revision}:${location.key}`}>
-        <Suspense
-          fallback={<Spin size="large" style={{ display: 'block', margin: '100px auto' }} />}
-        >
-          <MenuCodeContext.Provider value={chain.at(-1)?.menuCode}>
-            <DeniedActions.Provider value={chain.at(-1)?.deniedActions}>
-              <Outlet />
-            </DeniedActions.Provider>
-          </MenuCodeContext.Provider>
-        </Suspense>
-      </PageErrorBoundary>
+      <ListHistory key={session.revision} entry={location.key}>
+        <PageErrorBoundary resetKey={`${session.revision}:${location.key}`}>
+          <Suspense fallback={<PageLoading />}>
+            <MenuCodeContext.Provider value={chain.at(-1)?.menuCode}>
+              <DeniedActions.Provider value={chain.at(-1)?.deniedActions}>
+                <Outlet />
+              </DeniedActions.Provider>
+            </MenuCodeContext.Provider>
+          </Suspense>
+        </PageErrorBoundary>
+      </ListHistory>
     </Workspace>
   )
 }

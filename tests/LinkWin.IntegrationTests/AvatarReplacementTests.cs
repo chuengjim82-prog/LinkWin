@@ -64,6 +64,7 @@ public class AvatarReplacementTests : IDisposable
         Assert.Null(await files.GetAsync(first, default));
         var task = await files.GetDeleteTaskAsync(first, default);
         Assert.Equal(UserAvatar.PendingDeleteRoute, task!.RouteHash);
+        Assert.Equal($"BASE/Auth/User/{userId}/{(await files.GetIncludingDeletedAsync(first))!.FileNameN}", task.ObjectKey);
         Assert.True(await local.ExistsAsync(bucket, task.ObjectKey));
 
         var offline = new FileService(files, buckets, areas, new OfflineStore(root.FullName), db.User);

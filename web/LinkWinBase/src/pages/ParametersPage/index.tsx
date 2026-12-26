@@ -1,3 +1,6 @@
+import { useListState } from '@shared/hooks/ListHistory'
+import { useEditGuard } from '@shared/hooks/useEditGuard'
+import { useLookup } from '@/hooks/useLookup'
 import useLanguage from '@shared/i18n/useLanguage'
 import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import SearchBar from '@shared/components/SearchBar'
@@ -27,7 +30,6 @@ const initial: ParameterQuery = { page: 1, size: 20, keyword: '' }
 export default function ParametersPage() {
   const {
     ui,
-    langCode,
     reference: { text }
   } = useLanguage()
   const required = (name: string) => [
@@ -36,13 +38,13 @@ export default function ParametersPage() {
   const mobile = useMediaQuery('(max-width: 767px)')
   const narrow = useMediaQuery('(max-width: 420px)')
   usePageTitle(text('Parameter.Title'))
-  const [query, search] = useState<ParameterQuery>(() => ({
+  const [query, search] = useListState<ParameterQuery>('parameters', () => ({
     ...initial,
     size: readPageSize('/basc/parameters')
   }))
-  const [keyword, setKeyword] = useState('')
-  const [catalog, setCatalog] = useState<{ id: number; name: string }[]>([])
-  const apps = catalog.map((a) => ({
+  const [keyword, setKeyword] = useState(query.keyword ?? '')
+  const catalog = useLookup(languageApi.catalog, ui('Message.AppsFailed'))
+  const apps = (catalog.data?.apps ?? []).map((a) => ({
     value: a.id,
     label: a.id ? a.name : text('Parameter.Shared')
   }))
@@ -54,6 +56,7 @@ export default function ParametersPage() {
   }>()
   const [editor, open] = useState<ParameterRow | null>()
   const [version, reset] = useState(0)
+  const guard = useEditGuard(() => open(undefined), version)
   const [keep, setKeep] = useState(false)
   const [saving, busy] = useState(false)
   const locked = useRef(false)
@@ -62,34 +65,21 @@ export default function ParametersPage() {
   const appName = (id: number) => apps.find((a) => a.value === id)?.label ?? String(id)
   const columns = useDesktopColumns(appName)
   useEffect(() => {
-    let active = true
-    languageApi
-      .catalog()
-      .then((c) => {
-        if (active) setCatalog(c.apps)
-      })
-      .catch(() => undefined)
-    return () => {
-      active = false
-    }
-  }, [langCode])
-  useEffect(() => {
-    let active = true
+    const controller = new AbortController()
+    const { signal } = controller
     parameters
-      .list(query)
+      .list(query, signal)
       .then(({ items, total }) => {
-        if (!active) return
+        if (signal.aborted) return
         const last = Math.max(1, Math.ceil(total / query.size))
         if (query.page > last) search({ ...query, page: last })
         else setResult({ query, items, total, failed: false })
       })
       .catch(() => {
-        if (active) setResult({ query, items: [], total: 0, failed: true })
+        if (!signal.aborted) setResult({ query, items: [], total: 0, failed: true })
       })
-    return () => {
-      active = false
-    }
-  }, [query])
+    return () => controller.abort()
+  }, [query, search])
   function create() {
     setKeep(false)
     open(null)
@@ -102,6 +92,7 @@ export default function ParametersPage() {
       if (typeof data === 'number') await parameters.remove(data)
       else {
         await parameters.save(editor?.id, data)
+        guard.clear()
         if (!editor && keep) reset((v) => v + 1)
         else open(undefined)
       }
@@ -116,6 +107,7 @@ export default function ParametersPage() {
   }
   return (
     <section className={styles.page} aria-label={text('Parameter.Title')}>
+      {editor === undefined && catalog.failure}
       <DataList<ParameterRow>
         resourceKey="/basc/parameters"
         stickyHeader
@@ -192,15 +184,17 @@ export default function ParametersPage() {
           formId="parameter-editor"
           title={editor ? text('Parameter.Edit') : text('Parameter.Create')}
           onCancel={() => {
-            if (!locked.current) open(undefined)
+            if (!locked.current) guard.cancel()
           }}
           saving={saving}
           footerStart={
             !editor && <ContinueAdding checked={keep} onChange={setKeep} disabled={saving} />
           }
         >
+          {catalog.failure}
           <Form<ParameterForm>
             key={version}
+            onValuesChange={guard.mark}
             id="parameter-editor"
             layout="vertical"
             className={`${drawerStyles.fields} ${drawerStyles.twoColumn}`}
@@ -215,7 +209,7 @@ export default function ParametersPage() {
                 { required: true, message: ui('Form.SelectNamed', { name: text('Parameter.App') }) }
               ]}
             >
-              <Select disabled={builtin || saving} options={apps} />
+              <Select loading={catalog.loading} disabled={builtin || saving} options={apps} />
             </Form.Item>
             <Form.Item
               label={text('Parameter.Code')}

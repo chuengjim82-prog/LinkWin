@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, beforeEach, test } from 'node:test'
 import {
+  readColumnLayout,
+  writeColumnLayout,
   readHiddenColumns,
   writeHiddenColumns,
   readPageSize,
@@ -66,4 +68,20 @@ test('按资源键读写每页条数并过滤非法值', () => {
   assert.equal(readPageSize('/base/currency'), 20)
   storage.set('linkwin-list-columns:base:/base/currency', '{bad json')
   assert.deepEqual(readHiddenColumns('/base/currency'), [])
+})
+
+test('列宽和顺序按应用与资源隔离，清理重复键和越界宽度', () => {
+  writeColumnLayout('currencies', {
+    order: ['remark', 'code', 'remark'],
+    widths: { remark: 315, code: 0, id: 5000 }
+  })
+  const view = readColumnLayout('currencies')
+  assert.deepEqual(view.order, ['remark', 'code'])
+  assert.deepEqual({ ...view.widths }, { remark: 315 })
+  assert.deepEqual(readColumnLayout('other').order, [])
+  globalThis.document.body.dataset.app = 'bzss'
+  assert.deepEqual(readColumnLayout('currencies').order, [])
+  globalThis.document.body.dataset.app = 'base'
+  writeColumnLayout('currencies', { order: [], widths: {} })
+  assert.equal(storage.has('linkwin-list-layout:base:currencies'), false)
 })

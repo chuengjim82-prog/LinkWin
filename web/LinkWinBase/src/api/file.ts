@@ -19,12 +19,12 @@ function query(params: Record<string, string | number | undefined>) {
   return text ? `?${text}` : ''
 }
 
-export function pageBuckets(page: number, size: number, keyword: string) {
-  return fileGet<Page<Bucket>>(`/api/file/buckets${query({ page, size, keyword })}`)
+export function pageBuckets(page: number, size: number, keyword: string, signal?: AbortSignal) {
+  return fileGet<Page<Bucket>>(`/api/file/buckets${query({ page, size, keyword })}`, signal)
 }
 
-export function listBuckets() {
-  return fileGet<Bucket[]>('/api/file/buckets/list')
+export function listBuckets(signal?: AbortSignal) {
+  return fileGet<Bucket[]>('/api/file/buckets/list', signal)
 }
 
 export function createBucket(body: BucketSave) {
@@ -43,8 +43,8 @@ export function deleteBucket(id: number) {
   return fileDelete<unknown>(`/api/file/buckets/${id}`)
 }
 
-export function pageAreas(page: number, size: number, keyword: string) {
-  return fileGet<Page<FileArea>>(`/api/file/areas${query({ page, size, keyword })}`)
+export function pageAreas(page: number, size: number, keyword: string, signal?: AbortSignal) {
+  return fileGet<Page<FileArea>>(`/api/file/areas${query({ page, size, keyword })}`, signal)
 }
 
 export function createArea(body: FileAreaSave) {
@@ -59,8 +59,17 @@ export function deleteArea(id: number) {
   return fileDelete<unknown>(`/api/file/areas/${id}`)
 }
 
-export function pageFiles(page: number, size: number, keyword: string, bucketId?: number) {
-  return fileGet<Page<FileRow>>(`/api/file/form-file-vw${query({ page, size, keyword, bucketId })}`)
+export function pageFiles(
+  page: number,
+  size: number,
+  keyword: string,
+  bucketId?: number,
+  signal?: AbortSignal
+) {
+  return fileGet<Page<FileRow>>(
+    `/api/file/form-file-vw${query({ page, size, keyword, bucketId })}`,
+    signal
+  )
 }
 
 export function uploadFile(meta: UploadMeta, file: File) {

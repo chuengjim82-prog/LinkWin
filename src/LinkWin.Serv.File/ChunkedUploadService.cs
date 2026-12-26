@@ -23,7 +23,6 @@ public class ChunkedUploadService : IChunkedUploadService
     public async Task<InitiateUploadResultDto> InitiateAsync(InitiateUploadDto request, CancellationToken ct = default)
     {
         var bucket = await _files.RequireBucketByNameAsync(request.BucketName);
-        FileService.ValidateOwner(request.AppName, request.AreaName, request.OwnerKey, request.OwnerId);
         if (string.IsNullOrWhiteSpace(request.FileName)) throw new BusinessException("FileName 不能为空");
         if (request.FileSize <= 0) throw new BusinessException("FileSize 必须大于 0");
 
@@ -31,8 +30,10 @@ public class ChunkedUploadService : IChunkedUploadService
         if (request.FileSize > 10000L * chunkSize) throw new BusinessException("分片数量过多");
         var totalChunks = (int)((request.FileSize - 1) / chunkSize + 1);
 
+        var area = await _files.ResolveAreaAsync(bucket.Id, request.AppName, request.AreaName, request.OwnerKey,
+            request.OwnerId, create: false);
         var fileNameN = ObjectKeys.NewFileName(request.FileName);
-        var objectKey = ObjectKeys.Build(request.AreaName, request.OwnerKey, request.OwnerId, fileNameN);
+        var objectKey = ObjectKeys.Build(area, request.OwnerId, fileNameN);
         var uploadId = await _store.BeginMultipartAsync(bucket.BucketName!, objectKey, ct);
         var now = DateTime.UtcNow;
         var session = new UploadSession
@@ -41,9 +42,9 @@ public class ChunkedUploadService : IChunkedUploadService
             OssUploadId = uploadId,
             BucketId = bucket.Id,
             ObjectKey = objectKey,
-            AppName = request.AppName!.Trim(),
-            AreaName = request.AreaName!.Trim(),
-            OwnerKey = request.OwnerKey!.Trim(),
+            AppName = area.AppName,
+            AreaName = area.AreaName,
+            OwnerKey = area.OwnerKey,
             OwnerId = request.OwnerId,
             FileNameOriginal = FileService.Trim(Path.GetFileName(request.FileName), 200),
             FileNameNew = fileNameN,
@@ -147,7 +148,7 @@ public class ChunkedUploadService : IChunkedUploadService
         {
             var existing = await _repo.CompletedFileAsync(session, ct)
                 ?? throw new BusinessException("已完成的文件记录不存在", ApiCodes.NotFound);
-            return CompletionResult(session, bucket, existing, "");
+            return CompletionResult(existing, await _files.GetUrlAsync(existing.Id, ct), "");
         }
 
         var recovering = session.Status == "Completing";
@@ -165,9 +166,10 @@ public class ChunkedUploadService : IChunkedUploadService
             parts.Add(new ObjectPart(part.PartNumber, part.ETag));
         }
 
-        FileService.ValidateOwner(session.AppName, session.AreaName, session.OwnerKey, session.OwnerId ?? 0);
-        var areaId = await _files.EnsureFileAreaIdAsync(session.BucketId, session.AppName!.Trim(),
-            session.AreaName!.Trim(), session.OwnerKey!.Trim());
+        var area = await _files.ResolveAreaAsync(session.BucketId, session.AppName, session.AreaName, session.OwnerKey,
+            session.OwnerId ?? 0, create: true);
+        if (session.ObjectKey != ObjectKeys.Build(area, session.OwnerId, session.FileNameNew))
+            throw new BusinessException("文件存储路径已变更，请重新上传", ApiCodes.Conflict);
         ct.ThrowIfCancellationRequested();
         if (!recovering) await _repo.MarkCompletingAsync(session);
 
@@ -180,7 +182,7 @@ public class ChunkedUploadService : IChunkedUploadService
 
         var file = new FileForm
         {
-            FileAreaId = areaId,
+            FileAreaId = area.Id,
             OwnerId = session.OwnerId,
             FileNameO = FileService.Trim(session.FileNameOriginal, 100),
             FileNameN = session.FileNameNew,
@@ -191,15 +193,15 @@ public class ChunkedUploadService : IChunkedUploadService
         };
         // 对象已发布后即使调用方断开也要完成登记。
         await _repo.CommitUploadAsync(session, file);
-        return CompletionResult(session, bucket, file, tag);
+        return CompletionResult(file, ObjectKeys.PublicUrl(bucket.BindDomain, session.ObjectKey), tag);
     }
 
-    private static CompleteUploadResultDto CompletionResult(UploadSession session, Bucket bucket, FileForm file, string tag) => new()
+    private static CompleteUploadResultDto CompletionResult(FileForm file, string url, string tag) => new()
     {
         Id = file.Id,
         FileNameO = file.FileNameO ?? "",
         FileNameN = file.FileNameN ?? "",
-        FileUrl = ObjectKeys.PublicUrl(bucket.BindDomain, session.ObjectKey),
+        FileUrl = url,
         ETag = tag
     };
 

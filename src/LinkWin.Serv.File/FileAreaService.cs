@@ -30,9 +30,9 @@ public class FileAreaService : IFileAreaService
     public async Task<int> CreateAsync(FileAreaSaveDto dto)
     {
         var bucketId = await RequireBucketIdAsync(dto.BucketId);
-        var appName = RequireText(dto.AppName, "应用", 50);
-        var areaName = RequireText(dto.AreaName, "区域", 50);
-        var ownerKey = RequireText(dto.OwnerKey, "归属", 100);
+        var appName = ObjectKeyRules.RequireDirectory(dto.AppName, "应用", 50);
+        var areaName = ObjectKeyRules.RequireDirectory(dto.AreaName, "区域", 50);
+        var ownerKey = ObjectKeyRules.RequireDirectory(dto.OwnerKey, "归属", 100);
         await EnsureUniqueAsync(0, bucketId, appName, areaName, ownerKey);
         var entity = new FileArea
         {
@@ -57,9 +57,9 @@ public class FileAreaService : IFileAreaService
         var entity = await _repo.GetAsync(id) ?? throw new BusinessException("文件夹不存在", ApiCodes.NotFound);
         if (entity.IsDeleted == true) throw new BusinessException("文件夹已删除", ApiCodes.NotFound);
         var bucketId = await RequireBucketIdAsync(dto.BucketId);
-        var appName = RequireText(dto.AppName, "应用", 50);
-        var areaName = RequireText(dto.AreaName, "区域", 50);
-        var ownerKey = RequireText(dto.OwnerKey, "归属", 100);
+        var appName = ObjectKeyRules.RequireDirectory(dto.AppName, "应用", 50);
+        var areaName = ObjectKeyRules.RequireDirectory(dto.AreaName, "区域", 50);
+        var ownerKey = ObjectKeyRules.RequireDirectory(dto.OwnerKey, "归属", 100);
         await EnsureUniqueAsync(id, bucketId, appName, areaName, ownerKey);
         entity.BucketId = bucketId;
         entity.AppName = appName;
@@ -98,14 +98,6 @@ public class FileAreaService : IFileAreaService
     {
         var duplicated = await _repo.FindAsync(bucketId, appName, areaName, ownerKey, id) != null;
         if (duplicated) throw new BusinessException("同一存储桶下已有相同的应用、区域和归属");
-    }
-
-    private static string RequireText(string? value, string label, int maxBytes)
-    {
-        var text = value?.Trim() ?? "";
-        if (text.Length == 0) throw new BusinessException($"请填写{label}");
-        if (GbkLength(text) > maxBytes) throw new BusinessException($"{label}不能超过 {maxBytes} 个字节");
-        return text;
     }
 
     private static string? NormalizeRemark(string? remark)

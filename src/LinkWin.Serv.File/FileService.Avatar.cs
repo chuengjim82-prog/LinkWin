@@ -30,8 +30,7 @@ public partial class FileService
         var bucket = await _buckets.GetAsync(bucketId, ct);
         if (bucket == null || bucket.IsActived == false || string.IsNullOrWhiteSpace(bucket.BucketName))
             throw new BusinessException("头像文件夹的存储桶不可用");
-        var result = await SaveFileAsync(bucket, areas[0].Id, areas[0].AreaName!, areas[0].OwnerKey!,
-            userId, name, type, content, ct);
+        var result = await SaveFileAsync(bucket, areas[0], userId, name, type, content, ct);
         if (result.Id is > 0 and <= int.MaxValue) return (int)result.Id;
         await DeleteAsync(result.Id, new(), ct);
         throw new BusinessException("头像文件编号超出范围");
@@ -47,7 +46,7 @@ public partial class FileService
         var bucket = await RequireBucketAsync(area.BucketId, ct);
         if (area.AppName != UserAvatar.App || area.AreaName != UserAvatar.Area || area.OwnerKey != UserAvatar.Owner ||
             bucket.BucketName != task.BucketName ||
-            ObjectKeys.Build(area.AreaName, area.OwnerKey, file.OwnerId, file.FileNameN) != task.ObjectKey)
+            ObjectKeys.Build(area, file.OwnerId, file.FileNameN) != task.ObjectKey)
             throw new InvalidOperationException("StorageRouteChanged");
 
         var hash = RouteHash(task.BucketName);
@@ -66,7 +65,7 @@ public partial class FileService
             area.OwnerKey != UserAvatar.Owner)
             throw new BusinessException("头像不存在", ApiCodes.NotFound);
         var bucket = await RequireBucketAsync(area.BucketId, ct);
-        var key = ObjectKeys.Build(area.AreaName, area.OwnerKey, file.OwnerId, file.FileNameN);
+        var key = ObjectKeys.Build(area, file.OwnerId, file.FileNameN);
         return (await _store.OpenReadAsync(bucket.BucketName!, key, ct), file.FileType!);
     }
 }

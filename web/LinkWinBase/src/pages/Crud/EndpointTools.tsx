@@ -1,3 +1,4 @@
+import { useEditGuard } from '@shared/hooks/useEditGuard'
 import { useRef, useState, type ReactNode } from 'react'
 import { ApiOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { Button, Modal, Tooltip, message } from 'antd'
@@ -43,8 +44,9 @@ export default function EndpointTools({
   const title = reference.text(item ? 'CrudItem.Edit' : 'CrudItem.Add')
   const remove = reference.text('CrudItem.Remove')
   const formId = 'feature-api-' + featureId
+  const guard = useEditGuard(() => setDialog(undefined), dialog)
   const close = () => {
-    if (!pending.current) setDialog(undefined)
+    if (!pending.current) guard.cancel()
   }
 
   async function submit(values?: CrudItemForm) {
@@ -87,6 +89,7 @@ export default function EndpointTools({
     }
     return (
       <ResourceEditForm
+        onEdited={guard.mark}
         formId={formId}
         resource={resource}
         editingId={item?.id ?? null}
@@ -139,7 +142,12 @@ export default function EndpointTools({
           confirmLoading={saving}
           okText={ui('Button.Confirm')}
           cancelText={ui('Button.Cancel')}
-          okButtonProps={{ disabled: blocked, htmlType: 'submit', form: formId }}
+          okButtonProps={{
+            'aria-keyshortcuts': 'Control+S Meta+S',
+            disabled: blocked,
+            htmlType: 'submit',
+            form: formId
+          }}
         >
           {editor()}
         </Modal>

@@ -175,6 +175,50 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await expect(item(page, '城市信息')).toHaveClass(/ant-menu-item-selected/)
   })
 
+  test('菜单搜索可直接收藏，分组去重并与首页同步', async ({ page }, testInfo) => {
+    const mobile = page.viewportSize().width < 768
+    if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
+    await openWorkspace(page)
+    await item(page, '城市信息').click()
+    await expect(page).toHaveURL((url) => url.href.endsWith(prefix + city))
+    await expect(page.getByRole('dialog')).toBeHidden()
+    if (mobile) await openDrawer(page)
+    await button(page, '搜索菜单').click()
+    const popup = dialog(page)
+    const pin = (name) => popup.getByRole('button', { name, exact: true })
+    const sections = popup.getByText(/^(我的收藏|最近访问|全部菜单)$/)
+    const options = popup.getByRole('option')
+    await expect(sections).toHaveText(['最近访问', '全部菜单'])
+    await expect(pin('收藏 · 首页')).toHaveCount(0)
+    await search(page).fill('国家')
+    await pin('收藏 · 国家信息').click()
+    await expect(pin('取消收藏 · 国家信息')).toHaveAttribute('aria-pressed', 'true')
+    await expect(search(page)).toHaveValue('国家')
+    await expect(search(page)).toBeFocused()
+    await expect(page).toHaveURL((url) => url.href.endsWith(prefix + city))
+    await search(page).clear()
+    await expect(sections).toHaveText(['我的收藏', '最近访问', '全部菜单'])
+    await expect(options).toHaveCount(4)
+    await expect(options.nth(0)).toContainText('国家信息')
+    await expect(options.nth(1)).toContainText('城市信息')
+    await capture(page, testInfo, 'menu-favorites')
+    await pin('收藏 · 城市信息').click()
+    await expect(sections).toHaveText(['我的收藏', '全部菜单'])
+    await expect(options).toHaveCount(4)
+    await pin('取消收藏 · 城市信息').click()
+    await expect(sections).toHaveText(['我的收藏', '最近访问', '全部菜单'])
+    await search(page).press('Enter')
+    await expect(page).toHaveURL((url) => url.href.endsWith(prefix + country))
+    await page.goto(prefix + '/home')
+    await page.reload()
+    const main = page.getByRole('main')
+    await main.getByRole('button', { name: '取消收藏 · 国家信息' }).click()
+    if (mobile) await openDrawer(page)
+    await button(page, '搜索菜单').click()
+    await expect(sections).toHaveText(['最近访问', '全部菜单'])
+    await expect(pin('收藏 · 国家信息')).toHaveAttribute('aria-pressed', 'false')
+  })
+
   test('切换布局和取消搜索保留当前列表输入', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', '桌面列表与侧栏同时显示')
     await openWorkspace(page)
@@ -355,6 +399,82 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await expect(item(page, '城市信息')).toHaveClass(/ant-menu-item-selected/)
   })
 
+  test('单页导航切换菜单，浏览器返回恢复查询，从首页收藏重新打开使用新查询', async ({
+    page
+  }, testInfo) => {
+    await openWorkspace(page)
+    const mobile = page.viewportSize().width < 768
+    const main = page.getByRole('main')
+    await item(page, '币种列表').click()
+    const field = main.getByRole('textbox', { name: '关键字' })
+    await field.fill('USD')
+    await field.press('Enter')
+    await expect(main.locator('[aria-busy=true]')).toHaveCount(0)
+    if (mobile) await openDrawer(page)
+    await item(page, '国家信息').click()
+    await expect(page).toHaveURL((url) => url.href.endsWith(prefix + country))
+    await expect(page.locator('header .ant-breadcrumb')).toContainText('国家信息')
+    await expect(page.locator('header + main')).toBeVisible()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await capture(page, testInfo, 'single-navigation')
+    if (mobile) {
+      await openDrawer(page)
+      await expect(item(page, '国家信息')).toBeVisible()
+    }
+    await expect(button(page, '工作区页签')).toHaveCount(0)
+    if (mobile) await page.keyboard.press('Escape')
+    await page.goBack()
+    await expect(page).toHaveURL((url) => url.href.endsWith(prefix + currency))
+    await expect(field).toHaveValue('USD')
+    if (mobile) await openDrawer(page)
+    await item(page, '首页').click()
+    await expect(page).toHaveURL((url) => url.href.endsWith(prefix + '/home'))
+    await expect(main.getByRole('heading', { name: '最近访问' })).toBeVisible()
+    await main.getByRole('button', { name: '收藏 · 币种列表', exact: true }).click()
+    await expect(main.getByRole('heading', { name: '我的收藏' })).toBeVisible()
+    await page.reload()
+    await expect(main.getByRole('heading', { name: '我的收藏' })).toBeVisible()
+    await expect(main.getByRole('button', { name: '币种列表', exact: true })).toHaveCount(1)
+    await main.getByRole('button', { name: '币种列表', exact: true }).click()
+    await expect(field).toHaveValue('')
+  })
+
+  test('工作台收藏可取消，权限收回后不再展示入口', async ({ page }, testInfo) => {
+    await openWorkspace(page)
+    if (page.viewportSize().width < 768) await page.keyboard.press('Escape')
+    const main = page.getByRole('main')
+    const pin = main.getByRole('button', { name: '收藏 · 城市信息', exact: true })
+    const heading = main.getByRole('heading', { name: '我的收藏' })
+    await pin.click()
+    await expect(heading).toBeVisible()
+    await expect(main.getByRole('button', { name: '城市信息', exact: true })).toHaveCount(1)
+    await capture(page, testInfo, 'home-favorite')
+    await main.getByRole('button', { name: '取消收藏 · 城市信息' }).click()
+    await expect(heading).toHaveCount(0)
+    await pin.click()
+    await expect(heading).toBeVisible()
+    await page.route('**/api/auth/menus**', (route) =>
+      route.fulfill({
+        json: {
+          code: 0,
+          data: [
+            menu(1, 0, '首页', 'HomeOutlined', '/home'),
+            menu(3, 0, '币种列表', 'DollarOutlined', currency)
+          ]
+        }
+      })
+    )
+    await page.reload()
+    await expect(main.getByRole('button', { name: '币种列表', exact: true })).toBeVisible()
+    await expect(main.getByText('城市信息')).toHaveCount(0)
+    await expect(heading).toHaveCount(0)
+    if (page.viewportSize().width < 768) await openDrawer(page)
+    await button(page, '搜索菜单').click()
+    await expect(dialog(page).getByRole('option')).toHaveCount(2)
+    await expect(dialog(page).getByText('我的收藏')).toHaveCount(0)
+    await expect(dialog(page).getByText('城市信息')).toHaveCount(0)
+  })
+
   test('首页按目录和名称过滤，回车仅进入账号授权的菜单', async ({ page }) => {
     await openWorkspace(page, [
       menu(33, 0, '禁用入口', '', ''),
@@ -368,13 +488,140 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await filter.fill('不存在的入口')
     await expect(main.getByText('没有匹配的菜单')).toBeVisible()
     await filter.fill('地区 城市')
-    await expect(main.getByRole('button', { name: '城市信息' })).toBeVisible()
-    await expect(main.getByRole('button', { name: '国家信息' })).toHaveCount(0)
+    await expect(main.getByRole('button', { name: '城市信息', exact: true })).toBeVisible()
+    await expect(main.getByRole('button', { name: '国家信息', exact: true })).toHaveCount(0)
     await filter.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
     await expect(page).toHaveURL((url) => url.href.endsWith(prefix + '/home'))
     await filter.press('Enter')
     await expect(page).toHaveURL((url) => url.href.endsWith(prefix + city))
     await expect(page.locator('header .ant-breadcrumb')).toContainText('城市信息')
+  })
+
+  test('桌面列表快捷查询、长文本提示和复制', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '桌面列表')
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (value) => {
+            window.copiedCell = value
+          }
+        }
+      })
+    })
+    await openWorkspace(page)
+    const remark = '超出列宽的测试备注'.repeat(12)
+    await page.route('**/api/basc/currencies**', (route) =>
+      route.fulfill({
+        json: {
+          code: 0,
+          data: { total: 1, items: [{ id: 1, code: 'USD', names: { zh: '美元' }, remark }] }
+        }
+      })
+    )
+    await item(page, '币种列表').click()
+    const main = page.getByRole('main')
+    const input = main.getByRole('textbox', { name: '关键字' })
+    await expect(input).toBeVisible()
+    await input.blur()
+    await page.keyboard.press('/')
+    await expect(input).toBeFocused()
+    await input.press('/')
+    await expect(input).toHaveValue('/')
+    await input.fill('')
+    const cell = main.getByRole('cell', { name: remark })
+    await expect(cell).toBeVisible()
+    await cell.hover()
+    await expect(cell).toHaveAttribute('title', remark)
+    await cell.getByRole('button', { name: '复制', exact: true }).click()
+    await expect.poll(() => page.evaluate(() => window.copiedCell)).toBe(remark)
+    const short = main.getByRole('cell', { name: 'USD', exact: true })
+    await short.click()
+    await expect(short).toBeFocused()
+    await expect(short).not.toHaveAttribute('title', /./)
+    await short.press('Control+c')
+    await expect.poll(() => page.evaluate(() => window.copiedCell)).toBe('USD')
+    const copied = await short.evaluate((el) => {
+      const data = new DataTransfer()
+      el.dispatchEvent(
+        new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true })
+      )
+      return data.getData('text/plain')
+    })
+    expect(copied).toBe('USD')
+  })
+
+  test('桌面列宽拖动、列顺序、返回列表和恢复默认', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '桌面列表')
+    await openWorkspace(page)
+    await page.route('**/api/basc/currencies**', (route) =>
+      route.fulfill({
+        json: {
+          code: 0,
+          data: {
+            total: 45,
+            items: Array.from({ length: 20 }, (_, i) => ({
+              id: i + 1,
+              code: 'USD' + i,
+              names: { zh: '美元' },
+              remark: '备注'
+            }))
+          }
+        }
+      })
+    )
+    await page.setViewportSize({ width: 1100, height: 560 })
+    await item(page, '币种列表').click()
+    const main = page.getByRole('main')
+    const input = main.getByRole('textbox', { name: '关键字' })
+    await input.fill('USD')
+    await input.press('Enter')
+    const settings = main.getByRole('button', { name: '列设置', exact: true })
+    await expect(settings).toBeEnabled()
+    const headers = main.getByRole('columnheader')
+    const field = headers.nth(1)
+    const original = await field.innerText()
+    const start = await field.boundingBox()
+    const grip = field.getByRole('separator')
+    const pos = await grip.boundingBox()
+    await page.mouse.move(pos.x + 4, pos.y + 8)
+    await page.mouse.down()
+    await page.mouse.move(pos.x + 84, pos.y + 8, { steps: 5 })
+    await page.mouse.up()
+    await expect
+      .poll(async () => Math.round((await field.boundingBox()).width - start.width))
+      .toBeGreaterThan(65)
+    const resized = await field.boundingBox()
+    await settings.click()
+    const handles = page.getByRole('button', { name: /拖动或用上下键移动列/ })
+    await handles.nth(0).dragTo(handles.nth(1))
+    await expect(headers.nth(2)).toHaveText(original)
+    await handles.nth(1).press('Escape')
+    await main.locator('.ant-pagination-item-2').click()
+    await expect(main.locator('.ant-pagination-item-active')).toHaveText('2')
+    await expect(settings).toBeEnabled()
+    const scroller = main.locator('[class*="tableViewport"]').first()
+    await scroller.evaluate((el) => {
+      el.scrollTop = 180
+    })
+    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+    await item(page, '首页').click()
+    await expect(page).toHaveURL((url) => url.href.endsWith('/home'))
+    await page.goBack()
+    await expect(input).toHaveValue('USD')
+    await expect(main.locator('.ant-pagination-item-active')).toHaveText('2')
+    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+    await page.reload()
+    await expect(headers.nth(2)).toHaveText(original)
+    await expect
+      .poll(async () => Math.abs((await headers.nth(2).boundingBox()).width - resized.width))
+      .toBeLessThan(3)
+    await settings.click()
+    await page.getByRole('button', { name: '恢复默认' }).click()
+    await expect(field).toHaveText(original)
+    await expect
+      .poll(async () => Math.abs((await field.boundingBox()).width - start.width))
+      .toBeLessThan(3)
   })
 
   test('菜单快捷键避开输入法与表单，列设置跨断点保留且不重复查询', async ({ page }, testInfo) => {
@@ -450,7 +697,7 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await expect(main.getByText('当前账号暂无可用菜单')).toHaveCount(0)
     failed = false
     await main.getByRole('button', { name: '重新加载菜单' }).click()
-    await expect(main.getByRole('button', { name: '国家信息' })).toBeVisible()
+    await expect(main.getByRole('button', { name: '国家信息', exact: true })).toBeVisible()
     await expect(main.getByRole('button', { name: '重新加载菜单' })).toHaveCount(0)
   })
 }

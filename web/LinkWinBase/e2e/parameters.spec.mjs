@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 test('系统参数查询栏单行铺满、内置保护和普通参数增删', async ({ page }) => {
+  let unavailable = true
   const rows = [
     {
       id: 1,
@@ -22,6 +23,8 @@ test('系统参数查询栏单行铺满、内置保护和普通参数增删', as
       data = { token: 'fixture', expiresIn: 900, userName: 'demo', nickName: '测试' }
     if (path.endsWith('/auth/menus')) data = []
     if (path.endsWith('/auth/me')) data = { language: 1, langCode: 'zh', langName: '中文' }
+    if (path.endsWith('/language-catalog') && unavailable)
+      return route.fulfill({ json: { code: 500, message: '暂不可用' } })
     if (path.endsWith('/language-catalog'))
       data = {
         apps: [
@@ -56,6 +59,11 @@ test('系统参数查询栏单行铺满、内置保护和普通参数增删', as
   const dialog = page.locator('.ant-drawer').getByRole('dialog')
   const del = page.getByRole('button', { name: '删除参数' })
   await expect(del).toBeDisabled({ timeout: 20000 })
+  const failure = page.getByText('应用列表加载失败')
+  await expect(failure).toBeVisible()
+  unavailable = false
+  await page.locator('.ant-alert').getByRole('button').click()
+  await expect(failure).toHaveCount(0)
   const bar = page.locator('form').filter({ has: page.locator('[data-action="query"]') })
   await expect(bar.getByRole('combobox')).toHaveCount(0)
   await expect
@@ -79,7 +87,12 @@ test('系统参数查询栏单行铺满、内置保护和普通参数增删', as
   await expect(dialog.getByLabel('参数编码')).toBeDisabled()
   await expect(dialog.getByRole('switch')).toBeDisabled()
   await dialog.getByLabel('参数值').fill('30')
-  await dialog.getByRole('button', { name: /保\s*存/ }).click()
+  await dialog.getByLabel('参数值').press('Escape')
+  const prompt = page.locator('.ant-modal-confirm')
+  await prompt.getByRole('button', { name: /取\s*消/ }).click()
+  await expect(prompt).toHaveCount(0)
+  await expect(dialog.getByLabel('参数值')).toHaveValue('30')
+  await dialog.getByLabel('参数值').press('Control+s')
   await expect(dialog).toHaveCount(0)
   expect(rows[0]).toMatchObject({
     paramValue: '30',

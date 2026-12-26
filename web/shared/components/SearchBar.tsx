@@ -14,6 +14,7 @@ type SearchBarProps = KeywordProps & {
   onReset?: () => void
   onCreate?: (() => void) | undefined
   label?: string
+  defaultKeyword?: string | undefined
   placeholder?: string
   inputId?: string
   queryRef?: Ref<HTMLButtonElement>
@@ -38,6 +39,7 @@ export default function SearchBar({
   queryRef,
   children,
   inputId,
+  defaultKeyword = '',
   placeholder,
   value,
   onChange,
@@ -46,10 +48,10 @@ export default function SearchBar({
 }: SearchBarProps) {
   const { label: text, ui, actionName } = useLanguage()
   const can = useFunctionAccess()
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(defaultKeyword)
   const keyword = value ?? draft
   const change = onChange ?? setDraft
-  const submit = () => onSearch(compact ? keyword.trim() : keyword)
+  const submit = () => onSearch(keyword.trim())
   const auto = useAutoSearch(submit)
   const queryLabel = actionName(text('Search'), label)
   return (
@@ -58,13 +60,15 @@ export default function SearchBar({
       className={compact ? styles.compact : singleRow ? styles.singleRow : styles.bar}
       onSubmit={(event) => {
         event.preventDefault()
+        if (loading) return
         auto.cancel()
-        if (!loading) submit()
+        submit()
       }}
     >
       {children}
       <Input
         {...auto.composition}
+        aria-keyshortcuts="/"
         id={inputId}
         className={styles.keyword}
         allowClear

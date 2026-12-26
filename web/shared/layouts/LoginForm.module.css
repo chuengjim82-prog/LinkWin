@@ -1,0 +1,97 @@
+@media (min-width: 768px) {
+  .form .input {
+    min-height: 46px;
+  }
+}
+
+.storageAlert {
+  margin-bottom: 24px;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.rememberRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.rememberHint {
+  color: color-mix(in srgb, var(--app-text) 55%, var(--login-secondary));
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.rememberAlert {
+  margin-top: 16px;
+}
+
+.form .submitItem {
+  margin-top: 24px;
+  margin-bottom: 0;
+}
+
+.submitButton {
+  transition:
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.submitButton:not(:disabled):hover {
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--login-button) 24%, transparent);
+  transform: translateY(-1px);
+}
+
+.submitButton:not(:disabled):active {
+  box-shadow: none;
+  transform: translateY(0);
+}
+
+.submitButton:disabled {
+  opacity: 0.7;
+}
+
+.submitArrow {
+  font-size: 14px;
+  transition: transform 180ms ease;
+}
+
+.submitArrow:dir(rtl) {
+  scale: -1 1;
+}
+
+.submitButton:hover .submitArrow {
+  transform: translateX(4px);
+}
+
+@media (width < 768px) {
+  .form .input,
+  .form .submitButton {
+    height: 48px;
+  }
+  .form .input input {
+    font-size: 16px;
+    scroll-margin-block: 24px;
+  }
+  .rememberRow {
+    gap: 2px 12px;
+  }
+  .rememberRow label {
+    min-height: 40px;
+    align-items: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form .input,
+  .submitButton,
+  .submitArrow {
+    transition: none;
+  }
+  .submitButton:hover,
+  .submitButton:hover .submitArrow {
+    transform: none;
+  }
+}

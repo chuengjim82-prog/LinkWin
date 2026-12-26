@@ -1,8 +1,8 @@
 import { Suspense } from 'react'
 import { HashRouter, useLocation, useRoutes } from 'react-router-dom'
-import { ConfigProvider, Spin } from 'antd'
+import { ConfigProvider } from 'antd'
 import { AppProvider, useApp } from '@/store/AppContext'
-import PageErrorBoundary from '@/components/PageErrorBoundary'
+import PageErrorBoundary, { PageLoading } from '@shared/components/PageErrorBoundary'
 import ThemeBoundary from '@shared/components/ThemeBoundary'
 import { routes } from '@/router'
 
@@ -17,15 +17,7 @@ function AppRoutes() {
   const { session } = useApp()
   return (
     <PageErrorBoundary resetKey={`${session.revision}:${location.key}`}>
-      <Suspense
-        fallback={
-          <div role="status" style={{ padding: 48, textAlign: 'center' }}>
-            <Spin /> 正在加载页面
-          </div>
-        }
-      >
-        {content}
-      </Suspense>
+      <Suspense fallback={<PageLoading />}>{content}</Suspense>
     </PageErrorBoundary>
   )
 }

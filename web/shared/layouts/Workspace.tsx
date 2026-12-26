@@ -1,3 +1,4 @@
+import useWorkspaceShortcuts from '../hooks/useWorkspaceShortcuts'
 import type { ReactNode, Ref, UIEventHandler } from 'react'
 import { Button, ConfigProvider, Drawer, Layout, Menu, Spin } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
@@ -34,6 +35,7 @@ export default function Workspace({
   contentRef,
   onScroll
 }: WorkspaceProps) {
+  useWorkspaceShortcuts()
   const { rtl, ui } = useLanguage()
   const { headerProps, menuProps, menuRef, menuTheme, toolsProps, closeNavigation } = sidebar
   const { mobile, collapsed, navigationOpen } = headerProps

@@ -6,7 +6,18 @@ namespace LinkWin.Service.Tests;
 public class LocalObjectStoreTests : IDisposable
 {
     private readonly DirectoryInfo root = Directory.CreateTempSubdirectory("LinkWinStore-");
-    private const string Key = "area/order/1/demo.txt";
+    private const string Key = "BZSS/Order/OdrHy/1/demo.txt";
+
+    [Fact]
+    public void ApplicationIsTheFirstDirectoryAndIsRequired()
+    {
+        Assert.Equal(Key, ObjectKeys.Build(" BZSS ", " Order ", " OdrHy ", 1, "demo.txt"));
+        Assert.Equal("BASE/Order/OdrHy/1/demo.txt", ObjectKeys.Build("BASE", "Order", "OdrHy", 1, "demo.txt"));
+        foreach (var app in new[] { null, "", " ", ".", "..", "BZSS/Other", @"BZSS\Other" })
+            Assert.Throws<BusinessException>(() => ObjectKeys.Build(app, "Order", "OdrHy", 1, "demo.txt"));
+        Assert.Equal("https://cdn.example.com/App%20%231/Order/OdrHy/1/demo.txt",
+            ObjectKeys.PublicUrl("https://cdn.example.com/", ObjectKeys.Build("App #1", "Order", "OdrHy", 1, "demo.txt")));
+    }
 
     [Fact]
     public async Task CombinesInPartOrderAndDeletesIdempotently()
