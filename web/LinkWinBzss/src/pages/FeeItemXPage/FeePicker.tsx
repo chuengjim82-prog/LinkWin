@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import { useState, type ReactNode } from 'react'
 import { Button, ConfigProvider, Checkbox, Input, Spin, Select, Tag } from 'antd'
@@ -33,11 +34,11 @@ export default function FeePicker({
   onChange,
   baseId,
   services = [],
-  title = '新增业务收支项目',
+  title,
   children,
   confirmDisabled,
-  confirmText = '确认',
-  emptyText = '当前范围没有可添加的费用项目',
+  confirmText,
+  emptyText,
   onServiceChange,
   loadError,
   saving,
@@ -45,6 +46,7 @@ export default function FeePicker({
   onConfirm,
   onClose
 }: Props) {
+  const { ui } = useLanguage()
   const [keyword, setKeyword] = useState('')
   const { feeName, feeOption } = useFeeName()
   const query = keyword.trim().toLowerCase()
@@ -73,7 +75,7 @@ export default function FeePicker({
     <EditorDrawer
       mobileDrawer
       width={640}
-      title={title}
+      title={title ?? ui('Fee.Add')}
       onCancel={onClose}
       saving={saving}
       error={error}
@@ -91,16 +93,16 @@ export default function FeePicker({
                 )
               }
             >
-              全选当前结果
+              {ui('Fee.AllResults')}
             </Checkbox>
-            <span aria-live="polite">已选 {selected.length} 项</span>
+            <span aria-live="polite">{ui('Fee.Selected', { count: selected.length })}</span>
             <Button
               type="link"
               size="small"
               disabled={saving || !selected.length}
               onClick={() => onChange([])}
             >
-              清空
+              {ui('Button.Clear')}
             </Button>
           </div>
         ) : null
@@ -112,7 +114,7 @@ export default function FeePicker({
           disabled={confirmDisabled || !selected.length || !options?.length}
           onClick={onConfirm}
         >
-          {confirmText}
+          {confirmText ?? ui('Button.ConfirmAction')}
         </Button>
       }
     >
@@ -121,14 +123,14 @@ export default function FeePicker({
           {onServiceChange ? (
             <Select<number>
               className={local.service}
-              aria-label="基础服务"
-              prefix="基础服务"
+              aria-label={ui('Fee.Service')}
+              prefix={ui('Fee.Service')}
               value={baseId}
               loading={!options && !loadError}
               disabled={saving || !options}
               showSearch={{ optionFilterProp: 'searchText' }}
               options={[
-                { value: 0, label: '未指定', searchText: '未指定' },
+                { value: 0, label: ui('Fee.None'), searchText: ui('Fee.None') },
                 ...services
                   .filter((x) => x.isActived !== false)
                   .map((x) => ({
@@ -149,13 +151,13 @@ export default function FeePicker({
             (!options ? (
               <Spin size="small" />
             ) : !options.length ? (
-              <span className={local.note}>{emptyText}</span>
+              <span className={local.note}>{emptyText ?? ui('Fee.Empty')}</span>
             ) : (
               <div key={baseId} className={local.picker}>
                 <Input
                   allowClear
-                  aria-label="筛选费用项目"
-                  placeholder="搜索费用名称、编号或单位"
+                  aria-label={ui('Fee.Filter')}
+                  placeholder={ui('Fee.Query')}
                   prefix={<SearchOutlined />}
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
@@ -163,7 +165,7 @@ export default function FeePicker({
                 />
                 <div
                   role="group"
-                  aria-label="可选费用项目"
+                  aria-label={ui('Fee.Choices')}
                   className={compact ? local.choices + ' ' + local.compact : local.choices}
                 >
                   {visible.map((fee) => {
@@ -179,20 +181,21 @@ export default function FeePicker({
                         onChange={(e) => toggle([fee.id], e.target.checked)}
                       >
                         <span className={local.detail}>
-                          <strong>{feeName(fee) || '费用 #' + fee.id}</strong>
+                          <strong>{feeName(fee) || ui('Fee.Name') + ' #' + fee.id}</strong>
                           <small>
                             #{fee.id}
                             {unit && ' · ' + unit}
                             {fee.scopeLabel && ' · ' + fee.scopeLabel}
-                            {fee.serviceLabel && ' · 基础服务：' + fee.serviceLabel}
+                            {fee.serviceLabel &&
+                              ' · ' + ui('Fee.ServiceName', { name: fee.serviceLabel })}
                           </small>
                         </span>
-                        {fee.isSale && <Tag color="blue">销售</Tag>}
-                        {fee.isBuy && <Tag color="cyan">采购</Tag>}
+                        {fee.isSale && <Tag color="blue">{ui('Fee.Sales')}</Tag>}
+                        {fee.isBuy && <Tag color="cyan">{ui('Fee.Purchase')}</Tag>}
                       </Checkbox>
                     )
                   })}
-                  {!visible.length && <div className={local.none}>没有匹配的费用项目</div>}
+                  {!visible.length && <div className={local.none}>{ui('Fee.NoMatch')}</div>}
                 </div>
               </div>
             ))}

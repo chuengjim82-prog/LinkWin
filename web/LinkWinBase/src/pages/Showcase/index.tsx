@@ -1,6 +1,7 @@
 import { usePageTitle } from '@/branding'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import useMediaQuery from '@shared/components/useMediaQuery'
 import { Button, Empty, Input, Select, Tabs, Tag, message } from 'antd'
 import {
   AppstoreOutlined,
@@ -9,7 +10,7 @@ import {
   ReloadOutlined,
   SearchOutlined
 } from '@ant-design/icons'
-import { catalog } from './catalog'
+import { catalog, type LayoutRegion } from './catalog'
 import Preview from './Preview'
 import styles from './index.module.css'
 
@@ -18,13 +19,43 @@ const sources = import.meta.env.DEV
   ? import.meta.glob<string>(
       [
         '../../../../shared/components/**/*.tsx',
+        '../../../../shared/layouts/{Workspace,HeaderBar,LoginLayout}.tsx',
         '../../components/**/*.tsx',
-        '../../../../LinkWinBzss/src/components/{CountrySelect,CitySelect,UploadConfirmDialog}.tsx'
+        '../../../../LinkWinBzss/src/components/cgBj/CurrencyInput.tsx',
+        '../../../../LinkWinBzss/src/components/{CountrySelect,CitySelect,UploadConfirmDialog,BjResults}.tsx'
       ],
       { query: '?raw', import: 'default', eager: true }
     )
   : undefined
 const groups = Array.from(new Set(catalog.map((item) => item.category)))
+
+function LayoutPreview({ name, regions }: { name: string; regions: LayoutRegion[] }) {
+  const [active, setActive] = useState(regions[0])
+  return (
+    <>
+      <div role="group" aria-label="布局区域" className={styles.regions} data-layout={name}>
+        {regions.map((region) => (
+          <button
+            type="button"
+            key={region.label}
+            aria-pressed={region === active}
+            onClick={() => setActive(region)}
+          >
+            {region.label}
+          </button>
+        ))}
+      </div>
+      <dl aria-label="区域参数" aria-live="polite">
+        {Object.entries(active?.params ?? {}).map(([key, desc]) => (
+          <div key={key}>
+            <dt dir="ltr">{key}</dt>
+            <dd>{desc}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  )
+}
 
 function Code({ value }: { value: string }) {
   async function copy() {
@@ -67,6 +98,11 @@ export default function Showcase({ guide }: { guide: boolean }) {
     ].some((label) => label.toLowerCase().includes(keyword))
   )
   const item = results.find((entry) => entry.name === name) ?? results[0]
+  const showDirectory = useMediaQuery('(min-width: 901px)')
+  const selected = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (showDirectory) selected.current?.scrollIntoView({ block: 'nearest' })
+  }, [showDirectory, item, keyword])
   const parameters =
     item &&
     (Object.keys(item.params).length ? (
@@ -124,6 +160,7 @@ export default function Showcase({ guide }: { guide: boolean }) {
                     <button
                       type="button"
                       key={entry.name}
+                      ref={entry === item ? selected : null}
                       aria-current={entry === item ? 'true' : undefined}
                       onClick={() => setName(entry.name)}
                     >
@@ -181,7 +218,7 @@ export default function Showcase({ guide }: { guide: boolean }) {
                   : item.scope === '基础系统'
                     ? 'LinkWinBase/src'
                     : 'LinkWinBzss/src'}
-                /components/{item.source}
+                /{item.source}
               </code>
             </div>
           ) : (
@@ -199,7 +236,11 @@ export default function Showcase({ guide }: { guide: boolean }) {
                 </div>
                 <div className={styles.stage}>
                   <div>
-                    <Preview name={item.name} key={version} />
+                    {item.regions ? (
+                      <LayoutPreview key={version} name={item.name} regions={item.regions} />
+                    ) : (
+                      <Preview name={item.name} key={version} />
+                    )}
                   </div>
                 </div>
               </section>

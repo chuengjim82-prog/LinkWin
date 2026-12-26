@@ -65,7 +65,7 @@
 .tabs b {
   min-width: 19px;
   padding: 0 5px;
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--app-table-header);
   color: var(--app-text-secondary);
   font-size: 12px;
@@ -89,12 +89,12 @@
   background: currentColor;
 }
 .primary .tabs button[aria-pressed='true'] b {
-  color: var(--app-primary);
-  background: var(--app-accent-bg);
+  color: var(--app-on-button);
+  background: var(--app-button);
 }
 .secondary .tabs button {
   font-size: 13px;
-  height: 30px;
+  height: 32px;
   padding-inline: 8px;
   border-radius: 6px;
 }

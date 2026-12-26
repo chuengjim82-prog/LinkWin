@@ -1,5 +1,20 @@
 // 资源尚未加载时使用内置文案。键名与 Common.* 前端模块的 TextCode 一致。
 export const common = {
+  'Menu.Available': [
+    '可用功能 {count} 项',
+    '{count} available tools',
+    'عدد الأدوات المتاحة {count}'
+  ],
+  'Menu.Filter': ['筛选功能', 'Filter tools', 'تصفية الأدوات'],
+  'Menu.Shortcuts': ['快捷入口', 'Shortcuts', 'اختصارات'],
+  'Menu.Retry': ['重新加载菜单', 'Reload menus', 'إعادة تحميل القوائم'],
+  'Menu.Invalid': ['菜单数据格式不正确', 'Invalid menu data', 'بيانات القائمة غير صالحة'],
+  'Menu.Failed': ['菜单加载失败', 'Could not load menus', 'تعذّر تحميل القوائم'],
+  'Menu.Empty': [
+    '当前账号暂无可用菜单',
+    'No menus available for this account',
+    'لا توجد قوائم متاحة لهذا الحساب'
+  ],
   'Form.Fill': ['请填写{name}', 'Enter {name}', 'أدخل {name}'],
   'Form.KindSearch': ['搜索业务类型或编码', 'Business type or code', 'نوع النشاط أو رمزه'],
   'Form.StatusSearch': ['搜索状态名称或状态码', 'Status name or code', 'اسم الحالة أو رمزها'],
@@ -20,6 +35,11 @@ export const common = {
   ],
   'Button.SwitchApp': ['切换系统', 'Switch app', 'تبديل التطبيق'],
   'Button.Account': ['账号菜单', 'Account menu', 'قائمة الحساب'],
+  'Message.LogoutFailed': [
+    '退出失败，请检查网络后重试',
+    'Could not sign out. Check your connection and try again.',
+    'تعذر تسجيل الخروج، تحقق من الاتصال وأعد المحاولة.'
+  ],
   'Button.Logout': ['退出登录', 'Sign out', 'تسجيل الخروج'],
   'Button.Navigation': ['打开导航菜单', 'Open navigation', 'فتح قائمة التنقل'],
   'Button.Expand': ['展开菜单', 'Expand menu', 'توسيع القائمة'],
@@ -153,6 +173,37 @@ export const common = {
   'Table.Icons': ['共 {count} 个图标', '{count} icons', 'عدد الأيقونات {count}'],
   'Table.Orders': ['共 {count} 单', '{count} orders', 'عدد الطلبات {count}'],
   'Table.Containers': ['共 {count} 柜', '{count} containers', 'عدد الحاويات {count}'],
+  'Button.DiscardEdit': ['放弃', 'Discard', 'تجاهل'],
+  'Table.MoveCell': ['切换单元格', 'Move between cells', 'التنقل بين الخلايا'],
+  'Table.CancelEdit': ['取消编辑', 'Cancel edit', 'إلغاء التحرير'],
+  'Table.InlineEdit': ['点击单元格编辑', 'Click a cell to edit', 'انقر على خلية للتحرير'],
+  'Button.ShowSection': ['展开', 'Expand', 'توسيع'],
+  'Button.FoldSection': ['收起', 'Collapse', 'طي'],
+  'Fee.Name': ['费用', 'Fee', 'الرسوم'],
+  'Fee.Add': ['新增业务收支项目', 'Add revenue and cost items', 'إضافة بنود الإيرادات والنفقات'],
+  'Fee.Empty': [
+    '当前范围没有可添加的费用项目',
+    'No available fees in this scope',
+    'لا تتوفر رسوم ضمن هذا النطاق'
+  ],
+  'Fee.AllResults': ['全选当前结果', 'Select results', 'تحديد كل النتائج'],
+  'Fee.Selected': ['已选 {count} 项', '{count} selected', 'تم تحديد {count}'],
+  'Fee.ServiceName': ['基础服务：{name}', 'Base service · {name}', 'الخدمة الأساسية · {name}'],
+  'Fee.Service': ['基础服务', 'Base service', 'الخدمة الأساسية'],
+  'Fee.None': ['未指定', 'Unspecified', 'غير محدد'],
+  'Fee.Filter': ['筛选费用项目', 'Filter fees', 'تصفية الرسوم'],
+  'Fee.Query': [
+    '搜索费用名称、编号或单位',
+    'Search by name, ID or unit',
+    'ابحث بالاسم أو الرقم أو الوحدة'
+  ],
+  'Fee.Choices': ['可选费用项目', 'Available fees', 'الرسوم المتاحة'],
+  'Fee.Sales': ['销售', 'Sales', 'مبيعات'],
+  'Fee.Purchase': ['采购', 'Purchasing', 'مشتريات'],
+  'Fee.NoMatch': ['没有匹配的费用项目', 'No matching fees', 'لا توجد رسوم مطابقة'],
+  'Table.Columns': ['列设置', 'Columns', 'الأعمدة'],
+  'Table.Visible': ['显示列', 'Visible columns', 'الأعمدة الظاهرة'],
+  'Table.ShowAll': ['显示全部', 'Show all', 'عرض الكل'],
   'Table.Scroll': ['表格横向滚动', 'Scroll table horizontally', 'تمرير الجدول أفقيًا'],
   'Table.TreeIssue': ['层级异常', 'Invalid hierarchy', 'تسلسل هرمي غير صالح'],
   'Message.Saved': ['保存成功', 'Saved successfully', 'تم الحفظ بنجاح'],

@@ -34,7 +34,8 @@
   padding-block: 14px;
 }
 .tree ul {
-  margin: 8px 0 0 10px;
+  margin-block-start: 8px;
+  margin-inline-start: 10px;
   padding-inline-start: 18px;
   border-inline-start: 1px solid var(--ant-color-border, #dfe4ea);
 }
@@ -50,7 +51,7 @@
   color: var(--ant-color-text-secondary, #596579);
 }
 .warning {
-  color: #b34611;
+  color: var(--app-warning);
 }
 .picker {
   display: grid;

@@ -1,12 +1,17 @@
 .list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: min-content;
   container-type: inline-size;
 }
 
 .filters {
   --control-height: 36px;
-  --gap: 12px;
+  --gap: 10px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(304px, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(326px, 1fr);
   gap: var(--gap);
   align-items: center;
 }
@@ -43,7 +48,8 @@
 
 .codes .count {
   position: absolute;
-  inset: auto 10px 4px auto;
+  inset-inline-end: 10px;
+  inset-block-end: 4px;
   color: var(--app-text-secondary);
   font-size: 13px;
   line-height: 18px;
@@ -65,6 +71,16 @@
   flex-wrap: wrap;
 }
 
+.actions :global(.ant-btn) {
+  min-height: var(--control-height);
+}
+.keyword :global(.ant-input-prefix) {
+  color: var(--app-text-secondary);
+  margin-inline-end: 7px;
+}
+.actions :global(.ant-btn:not(.ant-btn-link)) {
+  padding-inline: 10px;
+}
 .actions :global(.ant-btn-link) {
   padding-inline: 0;
   gap: 4px;
@@ -90,8 +106,9 @@
 }
 
 .toolbar :global(.ant-tabs-tab) {
-  padding: 4px 6px 10px;
-  font-size: 15px;
+  padding: 5px 6px 10px;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 @container (max-width: 940px) {
@@ -106,10 +123,6 @@
 }
 
 @container (max-width: 650px) {
-  .filters {
-    --gap: 10px;
-  }
-
   .range,
   .template {
     grid-column: 1 / -1;
@@ -128,9 +141,13 @@
     gap: 4px;
     flex-wrap: nowrap;
   }
+  .actions :global(.ant-btn) {
+    font-size: 13px;
+  }
   .actions :global(.ant-btn:not(.ant-btn-link)) {
     padding-inline: 4px;
   }
+  .keyword :global(.ant-input-prefix),
   .actions :global(.ant-btn-icon),
   .divider {
     display: none;
@@ -165,4 +182,93 @@
   .range :global(.ant-picker-input) input {
     font-size: 13px;
   }
+}
+.shortcuts {
+  display: grid;
+  gap: 8px 16px;
+  font-size: 13px;
+}
+.shortcuts kbd {
+  font: inherit;
+  font-weight: 550;
+  padding: 2px 5px;
+  margin-inline-end: 4px;
+  border: 1px solid var(--app-divider);
+  border-radius: 4px;
+  background: var(--app-table-header);
+  color: var(--app-text);
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--app-text-secondary);
+}
+@container (max-width:700px) {
+  .hint {
+    display: none;
+  }
+}
+
+/* 手机把批量编号和日期放在展开区，保留名称和往来单位两个常用条件。 */
+@media (max-width: 767px) {
+  .filters[data-expanded='false'] :is(.codes, .range, .kind) {
+    display: none;
+  }
+  .filters[data-expanded='true'] .keywordRow {
+    order: 1;
+  }
+  .filters .keywordRow {
+    display: flex;
+    grid-column: 1/-1;
+    gap: 6px;
+    align-items: center;
+  }
+  .filters .keywordRow .keyword {
+    flex: 1;
+  }
+  .filters .actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+}
+@container (max-width: 350px) {
+  .keyword :global(.ant-input-affix-wrapper) {
+    padding-inline: 6px;
+  }
+  .actions :global(.ant-btn-link) {
+    font-size: 12px;
+    gap: 2px;
+  }
+}
+
+.codes:dir(rtl) .count {
+  inset-inline-start: auto;
+  inset-inline-end: 10px;
+}
+
+@container (max-width: 700px) {
+  @media (min-width: 768px) {
+    .filters {
+      grid-template-columns: minmax(min(304px, 60%), 1.2fr) minmax(0, 1fr);
+    }
+    .filters .range {
+      grid-column: auto;
+    }
+    .filters .keywordRow {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .filters .keyword {
+      flex: 1;
+    }
+  }
+}
+.actions[data-compact='true'] :global(.ant-btn-icon) {
+  display: inline-flex;
+}
+.actions[data-compact='true'] :global(.ant-btn:not(.ant-btn-link)) {
+  min-width: 38px;
+  padding-inline: 0;
 }

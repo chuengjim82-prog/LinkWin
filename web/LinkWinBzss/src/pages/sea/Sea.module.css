@@ -100,7 +100,22 @@
 
 .summary {
   justify-content: space-between;
+  background: var(--app-table-header);
+  padding: 14px 16px;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  border-radius: var(--app-radius);
   margin-bottom: 12px;
+}
+.summary strong {
+  font-size: 16px;
+  color: var(--app-heading);
+}
+.detailBody :global(.ant-descriptions-item-content) {
+  overflow-wrap: anywhere;
+}
+.detailBody :global(.ant-tabs-tabpane) {
+  min-width: 0;
 }
 .detailBody[inert] {
   opacity: 0.55;

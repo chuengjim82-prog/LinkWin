@@ -38,7 +38,7 @@ import {
 } from '@ant-design/icons'
 import { ApiError, api } from '@/api'
 import { loadAll } from '@/api/loadAll'
-import DataListLayout from '@/components/DataListLayout'
+import DataListLayout from '@shared/components/DataListLayout'
 import useMediaQuery from '@/components/useMediaQuery'
 import { serv1Kinds, serv2Types, serv3Names, serv4Items, type ResourceFormDef } from '@/resources'
 import { Actions, CatalogEditor, Overlay, Pager } from './CatalogControls'

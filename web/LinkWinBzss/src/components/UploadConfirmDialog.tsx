@@ -64,7 +64,7 @@ export function UploadConfirmDialog({
       title={title ?? text('Consignee.UploadTitle')}
       open={open}
       width={460}
-      maskClosable={!uploading}
+      mask={{ closable: !uploading }}
       closable={!uploading}
       onCancel={() => {
         if (!uploading) onCancel()

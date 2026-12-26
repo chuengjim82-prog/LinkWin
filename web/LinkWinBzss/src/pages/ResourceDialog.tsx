@@ -1,3 +1,4 @@
+import dialog from '@shared/components/ResourceDialog.module.css'
 import { useServiceText } from '@/i18n/serviceLanguage'
 import useLanguage from '@shared/i18n/useLanguage'
 import MultiLangInput from '@shared/components/MultiLangInput'
@@ -259,15 +260,14 @@ export function ResourceDialog({
       initialValues={initialValues}
       layout={vertical ? 'vertical' : 'horizontal'}
       disabled={page && saving}
-      scrollToFirstError={vertical ? { block: 'center', focus: true } : false}
+      scrollToFirstError={{ block: 'center', focus: true }}
       colon={false}
       labelAlign="start"
       labelCol={vertical ? undefined : { flex: '96px' }}
       wrapperCol={vertical ? undefined : { flex: 'auto' }}
-      size={page ? 'large' : 'small'}
+      size={page ? 'large' : 'middle'}
       className={
-        page?.formClass ??
-        (partner ? [styles.editForm, styles.partnerForm].join(' ') : styles.editForm)
+        page?.formClass ?? (partner ? [dialog.form, styles.partnerForm].join(' ') : dialog.form)
       }
       onValuesChange={(changed) => {
         if (feeItemOptions && 'servItemId' in changed)
@@ -310,8 +310,8 @@ export function ResourceDialog({
       )}
       width={560}
       centered
-      className={styles.editDialog}
-      classNames={{ container: styles.dialogContainer, body: styles.dialogBody }}
+      className={dialog.dialog}
+      classNames={{ container: dialog.container, body: dialog.body }}
       confirmLoading={saving}
       okButtonProps={{ htmlType: 'submit', form: editFormId }}
       onCancel={() => {

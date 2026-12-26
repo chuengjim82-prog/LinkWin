@@ -16,7 +16,7 @@ export function card(s: SessionRow, actions: React.ReactNode, text: SessionText,
       <span>
         {text('Session.Expiry')} {time(s.expireTime)}
       </span>
-      {actions}
+      <footer>{actions}</footer>
     </div>
   )
 }

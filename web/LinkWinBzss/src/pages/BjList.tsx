@@ -2,46 +2,32 @@ import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
 import useLanguage from '@shared/i18n/useLanguage'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
+import useMediaQuery from '@shared/components/useMediaQuery'
+import { ListActions } from '@shared/components/DataList'
 import type { Serv2Type } from './BjServiceFields'
 import { usePartners, usePartnerSearch } from '@/components/usePartners'
 import { loadAll } from '@/api/loadAll'
 import { type ComponentType, useCallback, useEffectEvent, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import {
-  Button,
-  DatePicker,
-  Empty,
-  Form,
-  Input,
-  Pagination,
-  Popconfirm,
-  Select,
-  Space,
-  Spin,
-  Table,
-  Tabs,
-  Tooltip,
-  message
-} from 'antd'
+import { Button, DatePicker, Form, Input, Select, Tabs, Tooltip, message } from 'antd'
 import type { RangePickerProps } from 'antd/es/date-picker'
 import 'dayjs/locale/zh-cn'
 import {
-  DeleteOutlined,
+  SearchOutlined,
+  QuestionCircleOutlined,
+  ReloadOutlined,
   DownOutlined,
-  EditOutlined,
   PlusOutlined,
   UpOutlined
 } from '@ant-design/icons'
 import { ApiError, api } from '@/api'
 import { uniqueRowIds } from '@/api/cgBj'
-import DataListLayout from '@/components/DataListLayout'
-import type { PurchaseQuote } from '@/types/cgBjQuote'
+import BjResults, { type ListRecord } from '@/components/BjResults'
+import useQuoteText from '@/i18n/useQuoteText'
 import type { InfoTableProps } from '@/components/cgBj/InfoTable'
-import { currencyOption, settTypes, templateLabel } from '@/components/cgBj/quoteOptions'
+import { currencyOption, useSettlementOptions, templateLabel } from '@/components/cgBj/quoteOptions'
 import SaveGuard from '@/components/cgBj/SaveGuard'
 import useInlineEdit from '@/components/cgBj/useInlineEdit'
-import common from './ResourcePage.module.css'
-import styles from './BjTemplatePage.module.css'
 import search from './CgBjQuotePage.module.css'
 
 type Page<T> = { items: T[]; total: number }
@@ -53,13 +39,8 @@ type TemplateOption = Template & {
   servKindId: number
   servTypeId: number
 }
-type ListRecord = Template & Partial<PurchaseQuote> & { isActived?: boolean; customerId?: number }
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
-}
-
-function dateText(value?: string) {
-  return value ? value.slice(0, 10) : ''
 }
 
 type Filters = {
@@ -137,20 +118,9 @@ async function readPage<Row extends ListRecord>(
   return { ...data, last: Math.max(1, Math.ceil(data.total / query.size)) }
 }
 
-const templateTabs = [
-  { key: 'all', label: '全部' },
-  { key: '1', label: '启用' },
-  { key: '0', label: '停用' }
-]
-const statusTabs = [
-  { key: 'all', label: '全部' },
-  { key: '1', label: '草稿' },
-  { key: '2', label: '待审核' }
-]
 const searchByLabel = { optionFilterProp: 'label' }
 const rangeProps: RangePickerProps = {
   format: 'YYYY-MM-DD',
-  separator: '至',
   allowEmpty: [true, true],
   // 回车只确认日期，避免填写起止日期时触发表单的默认提交。
   onKeyDown: (event) => {
@@ -166,6 +136,7 @@ function parseCodes(value = '') {
 // 各下拉框独立加载，某一类资料请求失败时仍可使用其他条件。
 function useQuoteOptions<T>(path: string | undefined, label: string) {
   const { ui } = useLanguage()
+  const text = useQuoteText()
   const loadFailed = useEffectEvent(() => ui('Message.LoadFailed'))
   const navigate = useNavigate()
   const login = useEffectEvent(() => void navigate('/login', { replace: true }))
@@ -209,9 +180,9 @@ function useQuoteOptions<T>(path: string | undefined, label: string) {
           {label}
         </Button>
       ) : rows ? (
-        '暂无匹配项'
+        text('NoMatch')
       ) : (
-        '加载中…'
+        text('Loading')
       )
     }
   }
@@ -241,12 +212,14 @@ function AdvancedQuoteFields({
   currencies: ReturnType<typeof useQuoteOptions<Currency>>
   templates: ReturnType<typeof useQuoteOptions<TemplateOption>>
 }) {
+  const text = useQuoteText()
+  const settTypes = useSettlementOptions()
   return (
     <>
       <Form.Item name="settType" hidden={!expanded}>
         <Select
-          aria-label="结算类型"
-          placeholder="结算类型"
+          aria-label={text('Settlement')}
+          placeholder={text('Settlement')}
           allowClear
           showSearch={searchByLabel}
           options={settTypes}
@@ -268,9 +241,13 @@ function AdvancedQuoteFields({
           }))}
         />
       </Form.Item>
-      <div className={search.range} role="group" aria-label="有效期" hidden={!expanded}>
+      <div className={search.range} role="group" aria-label={text('Validity')} hidden={!expanded}>
         <Form.Item name="validDates" trigger="onCalendarChange">
-          <DatePicker.RangePicker {...rangeProps} prefix="有效期" />
+          <DatePicker.RangePicker
+            {...rangeProps}
+            separator={text('Range')}
+            prefix={text('Validity')}
+          />
         </Form.Item>
       </div>
     </>
@@ -332,20 +309,29 @@ function QuoteList<Row extends ListRecord>({
   const { pathname } = useLocation()
   const InlineTable = editing?.Table
   const can = useFunctionAccess()
-  const { ui } = useLanguage()
+  const { ui, base } = useLanguage()
+  const narrow = useMediaQuery('(max-width: 420px)')
+  const iconActions = narrow && base !== 'zh'
   const title = (purchase ? '采购' : '销售') + (template ? '报价模板' : '报价')
-  const codeLabel = template ? '模板单号' : '报价单号'
-  const nameLabel = template ? '模板名称' : '报价名称'
-  const dateLabel = template ? '创建日期' : '报价日期'
+  const text = useQuoteText()
+  const pageTitle = template
+    ? text(purchase ? 'PurchaseTemplates' : 'SalesTemplates')
+    : text(purchase ? 'PurchaseQuotes' : 'SalesQuotes')
+  const codeLabel = text(template ? 'TemplateCode' : 'QuoteCode')
+  const nameLabel = text(template ? 'TemplateName' : 'QuoteName')
+  const dateLabel = text(template ? 'Created' : 'QuoteDate')
   const partnerField = purchase ? 'supplierId' : 'customerId'
 
   const navigate = useNavigate()
   const login = useEffectEvent(() => void navigate('/login', { replace: true }))
   const [form] = Form.useForm<Filters>()
   const [expanded, setExpanded] = useState(false)
-  const advancedCount = Form.useWatch(
-    (values: Filters) =>
-      [
+  const hiddenCounts = Form.useWatch(
+    (values: Filters) => ({
+      mobile: [values.codes?.trim(), values.quoteDates?.some(Boolean), values.servKindId].filter(
+        Boolean
+      ).length,
+      advanced: [
         values.servTypeId,
         values.settType,
         values.currency,
@@ -353,9 +339,11 @@ function QuoteList<Row extends ListRecord>({
         values.xsBjTplId,
         values.remark,
         values.validDates?.some(Boolean)
-      ].filter(Boolean).length,
+      ].filter(Boolean).length
+    }),
     form
   )
+  const advancedCount = (hiddenCounts?.advanced ?? 0) + (desktop ? 0 : (hiddenCounts?.mobile ?? 0))
   const [query, setQuery] = useState<QuoteQuery>({ page: 1, size: 20 })
   const [request, setRequest] = useState<'search' | 'sync'>()
   const loading = request === 'search'
@@ -365,14 +353,14 @@ function QuoteList<Row extends ListRecord>({
   const viewport = useRef<HTMLDivElement>(null)
   const products = useQuoteOptions<Serv2Type & { isBuy: boolean; isSale: boolean }>(
     '/bzss/api/base/serv3-name',
-    '产品服务'
+    text('Product')
   )
-  const types = useQuoteOptions<Serv2Type>('/bzss/api/base/serv2-type', '业务子类')
+  const types = useQuoteOptions<Serv2Type>('/bzss/api/base/serv2-type', text('Type'))
   const kindId = Form.useWatch('servKindId', form)
-  const kinds = useQuoteOptions<Kind>('/bzss/api/base/serv1-kind', '业务类型')
+  const kinds = useQuoteOptions<Kind>('/bzss/api/base/serv1-kind', text('Kind'))
   const currencies = useQuoteOptions<Currency>(
     template ? undefined : '/base/api/base/currency',
-    '结算币种'
+    text('Currency')
   )
   const templates = useQuoteOptions<TemplateOption>(
     template
@@ -380,7 +368,7 @@ function QuoteList<Row extends ListRecord>({
       : purchase
         ? '/bzss/api/finscg/bj-tpl-infos'
         : '/bzss/api/finsxs/bj-tpl-infos',
-    '报价模板'
+    text('Template')
   )
   const partners = usePartners(
     purchase ? 'supplier' : 'customer',
@@ -419,7 +407,8 @@ function QuoteList<Row extends ListRecord>({
     const { codes, keyword, bjName, quoteDates, validDates, ...fields } = form.getFieldsValue()
     const bjCodes = parseCodes(codes)
     if (bjCodes.length > maxCodes) {
-      message.error(`${codeLabel}去重后最多可查询 ${maxCodes} 个，当前有 ${bjCodes.length} 个`)
+      if (!desktop) setExpanded(true)
+      message.error(text('CodeLimit', { name: codeLabel, max: maxCodes, count: bjCodes.length }))
       return
     }
     editor.run(() =>
@@ -531,14 +520,10 @@ function QuoteList<Row extends ListRecord>({
       })
   }, [query, infoApi, title, change])
 
-  const kindName = (id: number) =>
-    kinds.rows.find((item) => item.id === id)?.displayName ?? String(id)
   const partnerName = (id: number) => {
     const partner = partners.find((item) => item.id === id)
     return partner ? `${partner.code}-${partner.nameCn}` : String(id)
   }
-  const settName = (value: string) => settTypes.find((item) => item.value === value)?.label ?? value
-
   async function deleteRecord(id: number) {
     try {
       await api(`${infoApi}/${id}`, { method: 'DELETE' })
@@ -571,6 +556,7 @@ function QuoteList<Row extends ListRecord>({
       name="quote-search"
       form={form}
       className={search.filters}
+      data-expanded={expanded}
       onFinish={() => submit(status)}
     >
       <Form.Item className={search.codes} name="codes">
@@ -578,7 +564,7 @@ function QuoteList<Row extends ListRecord>({
           {...textSearch}
           aria-label={codeLabel}
           allowClear
-          placeholder={'请输入' + codeLabel + '，多个单号用逗号、空格或换行分隔'}
+          placeholder={text('CodeHint', { name: codeLabel })}
           count={{ max: maxCodes, strategy: (value) => parseCodes(value).length, show: true }}
           classNames={{ count: search.count, textarea: search.textarea }}
         />
@@ -588,7 +574,12 @@ function QuoteList<Row extends ListRecord>({
       </Form.Item>
       {template ? (
         <Form.Item name="creatorNic">
-          <Input {...textSearch} aria-label="创建人" placeholder="创建人" allowClear />
+          <Input
+            {...textSearch}
+            aria-label={text('Creator')}
+            placeholder={text('Creator')}
+            allowClear
+          />
         </Form.Item>
       ) : (
         <PartnerField purchase={purchase} />
@@ -596,10 +587,10 @@ function QuoteList<Row extends ListRecord>({
       <div className={search.range} role="group" aria-label={dateLabel}>
         {/* 只手动填写一端后直接离开输入框，也要保留已经输入的有效日期。 */}
         <Form.Item name="quoteDates" trigger="onCalendarChange">
-          <DatePicker.RangePicker {...rangeProps} prefix={dateLabel} />
+          <DatePicker.RangePicker {...rangeProps} separator={text('Range')} prefix={dateLabel} />
         </Form.Item>
       </div>
-      <Form.Item name="servKindId">
+      <Form.Item name="servKindId" className={search.kind}>
         <Select
           {...kinds.props}
           onChange={() => form.setFieldValue('servTypeId', undefined)}
@@ -610,16 +601,27 @@ function QuoteList<Row extends ListRecord>({
         <Form.Item className={search.keyword} name="keyword">
           <Input
             {...textSearch}
+            prefix={<SearchOutlined aria-hidden />}
             aria-label={ui('Form.KeywordAll')}
-            placeholder={ui('Form.KeywordAll')}
+            placeholder={ui(iconActions ? 'Button.KeywordPlaceholder' : 'Form.KeywordAll')}
             allowClear
           />
         </Form.Item>
-        <div className={search.actions}>
-          <Button type="primary" data-action="query" htmlType="submit">
-            {ui('Button.Search')}
+        <div className={search.actions} data-compact={iconActions}>
+          <Button
+            type="primary"
+            data-action="query"
+            htmlType="submit"
+            aria-label={ui('Button.Search')}
+            title={ui('Button.Search')}
+            icon={iconActions ? <SearchOutlined aria-hidden /> : undefined}
+          >
+            {!iconActions && ui('Button.Search')}
           </Button>
           <Button
+            aria-label={ui('Button.Reset')}
+            title={ui('Button.Reset')}
+            icon={iconActions ? <ReloadOutlined aria-hidden /> : undefined}
             onClick={() => {
               auto.cancel()
               editor.run(() => {
@@ -628,22 +630,29 @@ function QuoteList<Row extends ListRecord>({
               })
             }}
           >
-            {ui('Button.Reset')}
+            {!iconActions && ui('Button.Reset')}
           </Button>
-          <span aria-hidden="true" className={search.divider} />
-          <Button
-            type="primary"
-            data-action="create"
-            hidden={!can('create')}
-            htmlType="button"
-            icon={<PlusOutlined />}
-            onClick={() => void navigate(path + '/new', { state: { quoteParent: path } })}
-          >
-            {ui('Button.Create')}
-          </Button>
+          {can('create') && (
+            <>
+              <span aria-hidden="true" className={search.divider} />
+              <Button
+                type="primary"
+                data-action="create"
+
+                htmlType="button"
+                aria-label={ui('Button.Create')}
+                title={ui('Button.Create')}
+                icon={<PlusOutlined aria-hidden />}
+                onClick={() => void navigate(path + '/new', { state: { quoteParent: path } })}
+              >
+                {!iconActions && ui('Button.Create')}
+              </Button>
+            </>
+          )}
           <Button type="link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-            {expanded ? '收起' : advancedCount ? `展开 (${advancedCount})` : '展开'}
-            {expanded ? <UpOutlined /> : <DownOutlined />}
+            {ui(expanded ? 'Button.FoldSection' : 'Button.ShowSection')}
+            {!expanded && advancedCount ? ' (' + advancedCount + ')' : ''}
+            {expanded ? <UpOutlined aria-hidden /> : <DownOutlined aria-hidden />}
           </Button>
         </div>
       </div>
@@ -657,7 +666,12 @@ function QuoteList<Row extends ListRecord>({
       </Form.Item>
       {template ? (
         <Form.Item name="remark" hidden={!expanded}>
-          <Input {...textSearch} aria-label="备注" placeholder="备注" allowClear />
+          <Input
+            {...textSearch}
+            aria-label={text('Remark')}
+            placeholder={text('Remark')}
+            allowClear
+          />
         </Form.Item>
       ) : (
         <AdvancedQuoteFields
@@ -669,12 +683,49 @@ function QuoteList<Row extends ListRecord>({
       )}
     </Form>
   )
+  const canEdit = can('edit') && can('update')
+  const openDetail = (id: number) => void navigate(path + '/' + id)
   const toolbar = (
     <div className={search.toolbar}>
       <Tabs
-        aria-label={template ? '模板状态' : '报价状态'}
+        aria-label={text(template ? 'TemplateStatus' : 'QuoteStatus')}
+        tabBarExtraContent={
+          inline &&
+          canEdit &&
+          desktop && (
+            <Tooltip
+              trigger={['hover', 'focus', 'click']}
+              title={
+                <div className={search.shortcuts}>
+                  <span>{ui('Table.InlineEdit')}</span>
+                  <span>
+                    <kbd>Tab</kbd>
+                    {ui('Table.MoveCell')}
+                  </span>
+                  <span>
+                    <kbd>Esc</kbd>
+                    {ui('Table.CancelEdit')}
+                  </span>
+                </div>
+              }
+            >
+              <Button
+                size="small"
+                type="text"
+                icon={<QuestionCircleOutlined aria-hidden />}
+                aria-label={ui('Table.InlineEdit')}
+              >
+                <span className={search.hint}>{ui('Table.InlineEdit')}</span>
+              </Button>
+            </Tooltip>
+          )
+        }
         activeKey={String(status ?? 'all')}
-        items={template ? templateTabs : statusTabs}
+        items={[
+          { key: 'all', label: text('All') },
+          { key: '1', label: text(template ? 'Enabled' : 'Draft') },
+          { key: template ? '0' : '2', label: text(template ? 'Disabled' : 'Pending') }
+        ]}
         onTabClick={(key) => submit(key === 'all' ? undefined : Number(key))}
       />
     </div>
@@ -682,11 +733,11 @@ function QuoteList<Row extends ListRecord>({
   return (
     <section
       style={active ? undefined : { display: 'none' }}
-      className={`${styles.page} ${search.list}`}
-      aria-label={template ? title : title + '管理'}
+      className={search.list}
+      aria-label={pageTitle}
     >
       {inline && pathname === path && <SaveGuard editor={editor} />}
-      {InlineTable && desktop ? (
+      {InlineTable && desktop && canEdit ? (
         <InlineTable
           partnerName={partnerName}
           templates={templates}
@@ -709,138 +760,44 @@ function QuoteList<Row extends ListRecord>({
           syncing={request === 'sync'}
           error={error}
           retry={() => setQuery({ ...query })}
-          details={(id) => void navigate(path + '/' + id)}
+          details={openDetail}
           remove={remove}
         />
       ) : (
-        <DataListLayout
+        <BjResults<Row>
+          resourceKey={path}
+          purchase={purchase}
+          template={template}
+          title={title}
+          types={types.rows}
+          kinds={kinds.rows}
+          products={products.rows}
+          partnerName={partnerName}
+          dataSource={rows}
           filters={filters}
           toolbar={toolbar}
           loading={loading}
-          interactionBlocked={loading || editor.deletingId != null}
+          interactionBlocked={loading || !!error || editor.deletingId != null}
           tableViewportRef={viewport}
-          table={
-            <Table<Row>
-              className={common.resultTable}
-              rowKey="id"
-              size="middle"
-              dataSource={rows}
-              pagination={false}
-              scroll={{ x: template ? 1010 : 1330 }}
-              locale={{
-                emptyText: error ? (
-                  <Empty description={error}>
-                    <Button onClick={() => setQuery({ ...query })}>{ui('Button.Reload')}</Button>
-                  </Empty>
-                ) : (
-                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={'暂无' + title} />
+          error={error}
+          retry={() => setQuery({ ...query })}
+          actionWidth={canEdit ? 112 : 152}
+          actions={(row, mobile) => (
+            <ListActions
+              labels={mobile}
+              edit={() => openDetail(row.id)}
+              beforeEdit={
+                !canEdit &&
+                can('query') && (
+                  <Button size="small" type="link" onClick={() => openDetail(row.id)}>
+                    {text('Details')}
+                  </Button>
                 )
-              }}
-              columns={[
-                { title: codeLabel, dataIndex: 'bjCode', width: 220 },
-                { title: nameLabel, dataIndex: 'bjName', ellipsis: true },
-                ...(template
-                  ? []
-                  : [
-                      {
-                        title: purchase ? '供应商' : '客户',
-                        dataIndex: partnerField,
-                        width: 180,
-                        ellipsis: true,
-                        render: partnerName
-                      }
-                    ]),
-                { title: '业务类型', dataIndex: 'servKindId', width: 120, render: kindName },
-                {
-                  title: '业务子类',
-                  dataIndex: 'servTypeId',
-                  width: 130,
-                  render: (id: number) =>
-                    types.rows.find((t) => t.id === id)?.displayName || id || '—'
-                },
-                {
-                  title: '产品服务',
-                  dataIndex: 'servNameId',
-                  width: 150,
-                  render: (id: number) =>
-                    products.rows.find((p) => p.id === id)?.displayName || id || '待补选'
-                },
-                ...(template
-                  ? [
-                      {
-                        title: ui('Button.Enable'),
-                        dataIndex: 'isActived',
-                        width: 80,
-                        render: (v: boolean) => (v ? ui('Form.Yes') : ui('Form.No'))
-                      }
-                    ]
-                  : [
-                      { title: '结算类型', dataIndex: 'settType', width: 90, render: settName },
-                      { title: '结算币种', dataIndex: 'currency', width: 90 },
-                      { title: '报价日期', dataIndex: 'quoDate', width: 110, render: dateText },
-                      { title: ui('Form.Status'), dataIndex: 'statuss', width: 90 }
-                    ]),
-                { title: '备注', dataIndex: 'remark', ellipsis: true },
-                {
-                  title: ui('Button.Actions'),
-                  width: 112,
-                  align: 'center',
-                  fixed: 'right',
-                  render: (_, row) => (
-                    <Space size={4}>
-                      <Tooltip title={ui('Button.Edit')}>
-                        <Button
-                          type="text"
-                          size="small"
-                          className={common.editButton}
-                          icon={<EditOutlined />}
-                          aria-label={ui('Button.Edit')}
-                          onClick={() => void navigate(path + '/' + row.id)}
-                        />
-                      </Tooltip>
-                      <Popconfirm
-                        title={ui('Button.ConfirmDelete')}
-                        onConfirm={() => remove(row.id)}
-                      >
-                        <Tooltip title={ui('Button.Delete')} placement="left">
-                          <Button
-                            type="text"
-                            size="small"
-                            danger
-                            className={common.deleteButton}
-                            icon={<DeleteOutlined />}
-                            aria-label={ui('Button.Delete')}
-                          />
-                        </Tooltip>
-                      </Popconfirm>
-                    </Space>
-                  )
-                }
-              ]}
+              }
+              confirm={{ onConfirm: () => remove(row.id) }}
             />
-          }
-          pagination={
-            total > 0 ? (
-              <Pagination
-                size="small"
-                current={query.page}
-                pageSize={query.size}
-                total={total}
-                showSizeChanger
-                disabled={loading}
-                showTotal={(count) => ui('Table.Records', { count })}
-                onChange={changePage}
-              />
-            ) : null
-          }
-          loadingOverlay={
-            loading ? (
-              <div className={common.loadingMask} role="status">
-                <Spin size="large" />
-                <span>{ui('Message.Loading')}</span>
-              </div>
-            ) : null
-          }
+          )}
+          page={{ current: query.page, size: query.size, total, onChange: changePage }}
         />
       )}
     </section>

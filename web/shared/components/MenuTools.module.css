@@ -9,6 +9,58 @@
   font-size: 17px;
 }
 
+.tools[data-presentation='sidebar'],
+.tools[data-presentation='rail'] {
+  display: flex;
+  gap: 6px;
+  margin: 6px 12px 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--app-divider);
+  color: var(--app-text-secondary);
+}
+.tools[data-presentation='rail'] {
+  flex-direction: column;
+  gap: 4px;
+}
+.tools > button {
+  flex: none;
+  color: inherit;
+}
+.tools[data-presentation='sidebar'] .searchTrigger {
+  flex: 1;
+  min-width: 0;
+  justify-content: start;
+  font-size: 13px;
+  padding-inline: 10px 6px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-divider);
+}
+.tools[data-presentation='sidebar'] .searchTrigger:is(:hover, :focus-visible) {
+  border-color: var(--app-accent);
+  color: var(--app-accent);
+}
+.searchTrigger :global(.ant-btn-icon) + span {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+.searchLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.searchTrigger kbd {
+  flex: none;
+  margin-inline-start: auto;
+  background: var(--app-bg);
+  border-radius: 4px;
+  padding-inline: 5px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 19px;
+  direction: ltr;
+}
 .choice {
   display: flex;
   align-items: center;
@@ -30,7 +82,7 @@
 .result {
   display: flex;
   align-items: center;
-  min-height: 48px;
+  min-height: 52px;
   gap: 12px;
   padding: 8px 12px;
   border-radius: var(--app-radius);
@@ -49,7 +101,13 @@
 .icon {
   display: inline-flex;
   flex-shrink: 0;
-  font-size: 17px;
+  font-size: 16px;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: var(--app-surface);
   pointer-events: none;
 }
 

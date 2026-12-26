@@ -1,0 +1,109 @@
+import type { ReactNode, Ref, UIEventHandler } from 'react'
+import { Button, ConfigProvider, Drawer, Layout, Menu, Spin } from 'antd'
+import { ReloadOutlined } from '@ant-design/icons'
+import useLanguage from '../i18n/useLanguage'
+import MenuTools from '../components/MenuTools'
+import HeaderBar from './HeaderBar'
+import type useSidebar from './useSidebar'
+import { WorkspaceMenu, type MenuStatus } from './useSidebar'
+import styles from './BasicLayout.module.css'
+
+interface WorkspaceProps {
+  appTitle: string
+  brand: ReactNode
+  name: string
+  onLogout: () => void
+  sidebar: ReturnType<typeof useSidebar>
+  menuStatus: MenuStatus
+  onRetryMenus: () => void
+  trail: string[]
+  children: ReactNode
+  contentRef?: Ref<HTMLElement>
+  onScroll?: UIEventHandler<HTMLElement>
+  dashboard?: boolean
+}
+
+export default function Workspace({
+  appTitle,
+  brand,
+  name,
+  onLogout,
+  sidebar,
+  menuStatus,
+  onRetryMenus,
+  trail,
+  children,
+  contentRef,
+  onScroll,
+  dashboard
+}: WorkspaceProps) {
+  const { rtl, ui } = useLanguage()
+  const { headerProps, menuProps, menuRef, menuTheme, toolsProps, closeNavigation } = sidebar
+  const { mobile, collapsed, navigationOpen } = headerProps
+  const empty = !menuProps.items?.length && menuStatus !== 'ready' && (
+    <div className={styles.feedback} role="status">
+      {menuStatus === 'loading' ? (
+        <Spin size="small" />
+      ) : (
+        <Button
+          type="text"
+          icon={<ReloadOutlined aria-hidden />}
+          onClick={onRetryMenus}
+          title={ui('Menu.Retry')}
+          aria-label={ui('Menu.Retry')}
+        >
+          {(!collapsed || mobile) && ui('Menu.Retry')}
+        </Button>
+      )}
+    </div>
+  )
+  // 折叠浮层和内联菜单分别挂载，避免退出动画抢走键盘焦点。
+  const navigation = empty || (
+    <ConfigProvider theme={menuTheme}>
+      <Menu key={sidebar.menuKey} ref={menuRef} className={styles.menu ?? ''} {...menuProps} />
+    </ConfigProvider>
+  )
+
+  return (
+    <Layout className={styles.layout ?? ''}>
+      {!mobile && (
+        <Layout.Sider
+          className={styles.sider ?? ''}
+          width={228}
+          collapsedWidth={64}
+          collapsed={collapsed}
+          trigger={null}
+        >
+          <div className={styles.brand}>{brand}</div>
+          <MenuTools {...toolsProps} presentation={collapsed ? 'rail' : 'sidebar'} />
+          {navigation}
+        </Layout.Sider>
+      )}
+      <Layout className={styles.main ?? ''}>
+        <HeaderBar {...headerProps} brand={brand} name={name} onLogout={onLogout} trail={trail} />
+        <Layout.Content
+          ref={contentRef}
+          className={styles.content ?? ''}
+          data-dashboard={dashboard || undefined}
+          onScroll={onScroll}
+        >
+          <WorkspaceMenu.Provider value={{ ...sidebar.homeMenu, empty }}>
+            {children}
+          </WorkspaceMenu.Provider>
+        </Layout.Content>
+      </Layout>
+      <Drawer
+        title={appTitle}
+        placement={rtl ? 'right' : 'left'}
+        size="min(320px, calc(100vw - 32px))"
+        open={navigationOpen}
+        onClose={closeNavigation}
+        extra={mobile && <MenuTools {...toolsProps} />}
+        classNames={{ body: styles.drawerBody ?? '' }}
+        focusable={{ trap: true, focusTriggerAfterClose: true }}
+      >
+        {mobile && navigation}
+      </Drawer>
+    </Layout>
+  )
+}

@@ -48,23 +48,6 @@
       "count": 1
     }
   },
-  "src/layouts/Shell.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 3
-    }
-  },
   "src/pages/AttnPage.tsx": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
@@ -85,11 +68,6 @@
     }
   },
   "src/pages/BjEditor.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    }
-  },
-  "src/pages/BjList.tsx": {
     "@typescript-eslint/no-misused-promises": {
       "count": 1
     }
@@ -133,9 +111,6 @@
   "src/pages/CatalogControls.tsx": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
-    },
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
     }
   },
   "src/pages/CgBjTemplatePage.tsx": {
@@ -173,11 +148,6 @@
       "count": 1
     },
     "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "src/pages/LoginPage.tsx": {
-    "@typescript-eslint/no-floating-promises": {
       "count": 1
     }
   },

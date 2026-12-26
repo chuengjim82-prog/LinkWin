@@ -75,7 +75,11 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await item(page, '地区设置').click()
     await item(page, '基础资料').click()
     const trigger = button(page, '搜索菜单')
-    await expect(trigger).toHaveText('')
+    if (mobile) await expect(trigger).toHaveText('')
+    else {
+      await expect(trigger).toContainText('搜索菜单')
+      await expect(trigger).toHaveAttribute('aria-keyshortcuts', 'Control+k Meta+k')
+    }
     await trigger.click()
     await expect(search(page)).toBeFocused()
     await expect(dialog(page)).toBeInViewport({ ratio: 1 })
@@ -228,6 +232,25 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await button(page, /菜单布局/).click()
     await item(page, '宽松布局').click()
     await button(page, '收起菜单').click()
+    const root = item(page, '基础资料')
+    const rail = page.locator('aside .ant-menu-inline-collapsed')
+    await root.scrollIntoViewIfNeeded()
+    await root.focus()
+    await root.press('ArrowRight')
+    await expect(item(page, '地区设置')).toBeFocused()
+    await item(page, '地区设置').press('ArrowRight')
+    await expect(item(page, '国家信息')).toBeFocused()
+    await item(page, '国家信息').press('ArrowDown')
+    await expect(item(page, '城市信息')).toBeFocused()
+    const offset = await rail.evaluate((list) => list.scrollTop)
+    expect(offset).toBeGreaterThan(0)
+    await item(page, '城市信息').press('Enter')
+    await expect(page).toHaveURL((url) => url.href.endsWith(prefix + city))
+    await expect(page.locator('.ant-menu-submenu-popup:visible')).toHaveCount(0)
+    await expect(root).toBeFocused()
+    await expect(root).toBeInViewport({ ratio: 1 })
+    await expect(rail).toHaveJSProperty('scrollTop', offset)
+
     await button(page, '搜索菜单').click()
     await expect(search(page)).toBeFocused()
     await search(page).fill('国家')
@@ -253,5 +276,101 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await page.setViewportSize({ width: 768, height: 720 })
     await expect(page.getByRole('dialog')).toBeHidden()
     await expect(item(page, '城市信息')).toHaveClass(/ant-menu-item-selected/)
+  })
+
+  test('首页按目录和名称过滤，回车仅进入账号授权的菜单', async ({ page }) => {
+    await openWorkspace(page, [
+      menu(33, 0, '禁用入口', '', ''),
+      menu(34, 0, '外部入口', '', '//example.invalid'),
+      menu(35, 0, '其他入口', '', '/\\example.invalid')
+    ])
+    if (page.viewportSize().width < 768) await page.keyboard.press('Escape')
+    const main = page.getByRole('main')
+    await expect(main.getByRole('button', { name: /禁用入口|外部入口|其他入口/ })).toHaveCount(0)
+    const filter = main.getByRole('textbox', { name: '筛选功能' })
+    await filter.fill('不存在的入口')
+    await expect(main.getByText('没有匹配的菜单')).toBeVisible()
+    await filter.fill('地区 城市')
+    await expect(main.getByRole('button', { name: '城市信息' })).toBeVisible()
+    await expect(main.getByRole('button', { name: '国家信息' })).toHaveCount(0)
+    await filter.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
+    await expect(page).toHaveURL((url) => url.href.endsWith(prefix + '/home'))
+    await filter.press('Enter')
+    await expect(page).toHaveURL((url) => url.href.endsWith(prefix + city))
+    await expect(page.locator('header .ant-breadcrumb')).toContainText('城市信息')
+  })
+
+  test('菜单快捷键避开输入法与表单，列设置跨断点保留且不重复查询', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '覆盖桌面与移动断点')
+    await openWorkspace(page)
+    await page.keyboard.press('Control+k')
+    await expect(search(page)).toBeFocused()
+    await search(page).fill('币种列表')
+    await search(page).press('Enter')
+    const main = page.getByRole('main')
+    const input = main.getByRole('textbox', { name: '关键字' })
+    await input.fill('USD')
+    await input.press('Enter')
+    await expect(main.getByRole('button', { name: '列设置' })).toBeEnabled()
+    await input.dispatchEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })
+    await expect(dialog(page)).toHaveCount(0)
+    await input.blur()
+    await page
+      .locator('body')
+      .dispatchEvent('keydown', { key: 'k', ctrlKey: true, isComposing: true, bubbles: true })
+    await expect(dialog(page)).toHaveCount(0)
+    const requests = []
+    page.on('request', (r) => {
+      if (/[/]api[/]base[/]currency/.test(r.url())) requests.push(r.method())
+    })
+    const settings = main.getByRole('button', { name: '列设置', exact: true })
+    const remark = main.getByRole('columnheader', { name: '备注' })
+    await expect(remark).toBeVisible()
+    await settings.click()
+    const toggle = page.getByRole('checkbox', { name: '备注' })
+    await toggle.uncheck()
+    await expect(remark).toHaveCount(0)
+    await toggle.press('Escape')
+    await expect(settings).toBeFocused()
+    await page.setViewportSize({ width: 767, height: 820 })
+    await expect(main.getByRole('table')).toHaveCount(0)
+    await expect(input).toHaveValue('USD')
+    await page.setViewportSize({ width: 768, height: 820 })
+    await expect(main.getByRole('columnheader').first()).toHaveText('ID')
+    await expect(remark).toHaveCount(0)
+    await settings.click()
+    await page.getByRole('button', { name: '显示全部' }).click()
+    await expect(remark).toBeVisible()
+    await settings.click()
+    await expect(input).toHaveValue('USD')
+    expect(requests).toEqual([])
+    await page.keyboard.press('Meta+k')
+    await expect(search(page)).toBeFocused()
+    await search(page).press('Escape')
+    await expect(button(page, '搜索菜单')).toBeFocused()
+  })
+
+  test('首次菜单加载失败和无可用菜单分开显示，重试恢复入口', async ({ page }) => {
+    let failed = true
+    await page.route(/^https?:\/\/[^/]+\/(base\/|bzss\/)?api\//, async (route) => {
+      const path = new URL(route.request().url()).pathname
+      let data = []
+      if (/\/auth\/(refresh|me)$/.test(path))
+        data = { token: 'fixture', userName: 'demo', nickName: '测试', expiresIn: 900 }
+      if (path.endsWith('/auth/menus')) {
+        if (failed) return route.fulfill({ json: { code: 400, message: '模拟菜单错误' } })
+        data = [menu(1, 0, '国家信息', 'GlobalOutlined', country)]
+      }
+      return route.fulfill({ json: { code: 0, data } })
+    })
+    await page.goto(prefix + '/home')
+    const main = page.getByRole('main')
+    await expect(page.getByText('模拟菜单错误').first()).toBeVisible()
+    await page.getByRole('button', { name: '知道了' }).click()
+    await expect(main.getByText('当前账号暂无可用菜单')).toHaveCount(0)
+    failed = false
+    await main.getByRole('button', { name: '重新加载菜单' }).click()
+    await expect(main.getByRole('button', { name: '国家信息' })).toBeVisible()
+    await expect(main.getByRole('button', { name: '重新加载菜单' })).toHaveCount(0)
   })
 }

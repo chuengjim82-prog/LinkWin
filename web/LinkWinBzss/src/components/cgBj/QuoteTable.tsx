@@ -1,3 +1,5 @@
+import useQuoteText from '@/i18n/useQuoteText'
+import styles from './InlineCells.module.css'
 import { Button, Select, type SelectProps } from 'antd'
 import useLanguage from '@shared/i18n/useLanguage'
 import { canUseTemplate, hasQuoteItems } from '@/api/cgBjQuote'
@@ -5,11 +7,12 @@ import { usePartnerSearch } from '@/components/usePartners'
 import type { PurchaseQuote } from '@/types/cgBjQuote'
 import type { Field } from './fields'
 import InfoTable, { type InfoTableProps } from './InfoTable'
-import { currencyOption, settTypes, templateLabel } from './quoteOptions'
+import { currencyOption, useSettlementOptions, templateLabel } from './quoteOptions'
 import useServiceFields from './useServiceFields'
 
 // 搜索和滚动分页与筛选栏相互独立，选中项不在第一页时也能回显名称。
 function SupplierSelect({ value, onOpenChange, ...props }: SelectProps<number | string>) {
+  const text = useQuoteText()
   const partner = usePartnerSearch('supplier', typeof value === 'number' ? value : undefined)
   return (
     <Select<number | string>
@@ -23,10 +26,10 @@ function SupplierSelect({ value, onOpenChange, ...props }: SelectProps<number | 
             onMouseDown={(event) => event.preventDefault()}
             onClick={partner.retry}
           >
-            加载失败，重试
+            {text('Retry')}
           </Button>
         ) : partner.props.loading ? (
-          '加载中…'
+          text('Loading')
         ) : (
           props.notFoundContent
         )
@@ -41,16 +44,18 @@ function SupplierSelect({ value, onOpenChange, ...props }: SelectProps<number | 
 
 export default function QuoteTable(props: InfoTableProps<PurchaseQuote>) {
   const { ui } = useLanguage()
+  const text = useQuoteText()
+  const settTypes = useSettlementOptions()
   const { templates, currencies, partnerName, editor } = props
   const { fields: serviceFields, lock, productField } = useServiceFields(props, hasQuoteItems)
   const active = editor.draft?.row
   const byId = new Map(templates.rows.map((t) => [t.id, t]))
   const fields: Field<PurchaseQuote>[] = [
-    { key: 'bjCode', title: '报价单号', kind: 'text', max: 50, width: 178 },
-    { key: 'bjName', title: '报价名称', kind: 'text', max: 250, width: 206 },
+    { key: 'bjCode', title: text('QuoteCode'), kind: 'text', max: 50, width: 178 },
+    { key: 'bjName', title: text('QuoteName'), kind: 'text', max: 250, width: 206 },
     {
       key: 'supplierId',
-      title: '供应商',
+      title: text('Supplier'),
       kind: 'select',
       width: 202,
       component: SupplierSelect,
@@ -59,7 +64,7 @@ export default function QuoteTable(props: InfoTableProps<PurchaseQuote>) {
     },
     {
       key: 'cgBjTplId',
-      title: '报价模板',
+      title: text('Template'),
       kind: 'select',
       width: 196,
       display: (row) => {
@@ -94,7 +99,7 @@ export default function QuoteTable(props: InfoTableProps<PurchaseQuote>) {
     ...serviceFields,
     {
       key: 'settType',
-      title: '结算类型',
+      title: text('Settlement'),
       kind: 'select',
       width: 112,
       options: settTypes,
@@ -102,7 +107,7 @@ export default function QuoteTable(props: InfoTableProps<PurchaseQuote>) {
     },
     {
       key: 'currency',
-      title: '结算币种',
+      title: text('Currency'),
       kind: 'select',
       width: 130,
       options: currencies.rows.map(currencyOption),
@@ -110,16 +115,25 @@ export default function QuoteTable(props: InfoTableProps<PurchaseQuote>) {
       loadError: currencies.error,
       retry: currencies.retry
     },
-    { key: 'quoDate', title: '报价日期', kind: 'date', width: 172 },
+    { key: 'quoDate', title: text('QuoteDate'), kind: 'date', width: 172 },
     { key: 'begDate', title: ui('Form.StartDate'), kind: 'date', width: 172 },
     { key: 'endDate', title: ui('Form.EndDate'), kind: 'date', width: 172 },
-    { key: 'remark', title: '备注', kind: 'remark', max: 255, width: 200 }
+    { key: 'remark', title: text('Remark'), kind: 'remark', max: 255, width: 200 }
   ]
   return (
     <InfoTable
       {...props}
       fields={fields}
-      status={{ key: 'statuss', title: ui('Form.Status'), width: 86, render: (row) => row.statuss }}
+      status={{
+        key: 'statuss',
+        title: ui('Form.Status'),
+        width: 100,
+        render: (row) => (
+          <span className={styles.status} data-pending={row.statusi === 2}>
+            {row.statuss}
+          </span>
+        )
+      }}
     />
   )
 }

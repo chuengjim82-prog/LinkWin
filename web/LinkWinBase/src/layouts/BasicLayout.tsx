@@ -1,24 +1,24 @@
 import { DeniedActions } from '@shared/useFunctionAccess'
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ConfigProvider, Drawer, Layout, Menu, Spin } from 'antd'
-import MenuTools from '@shared/components/MenuTools'
-import useSidebar, { type SidebarNode } from '@shared/layouts/useSidebar'
+import { Spin } from 'antd'
+import { HomeOutlined, FolderOutlined, FileTextOutlined } from '@ant-design/icons'
+import { businessPages } from '@/businessPages'
+import Workspace from '@shared/layouts/Workspace'
+import useSidebar, { type SidebarNode, type MenuStatus } from '@shared/layouts/useSidebar'
 import { fetchMenuTree } from '@/api/auth'
 import PageErrorBoundary from '@/components/PageErrorBoundary'
 import { useApp } from '@/store/AppContext'
 import { menuIcon } from './menuIcons'
 import useLanguage from '@shared/i18n/useLanguage'
-import HeaderBar from './HeaderBar'
-import styles from '@shared/layouts/BasicLayout.module.css'
 import { redirectUnauthenticated } from '@/auth/loginRedirect'
 import useMediaQuery from '@/components/useMediaQuery'
-import { appEmblem, appName, MenuCodeContext } from '@/branding'
-
-const { Sider, Content } = Layout
+import { appEmblem, MenuCodeContext } from '@/branding'
 
 function iconFor(node: SidebarNode) {
-  return menuIcon(node.menuIcon)
+  if (node.menuIcon) return menuIcon(node.menuIcon)
+  if (node.menuUrl === '/home') return <HomeOutlined aria-hidden />
+  return node.children.length ? <FolderOutlined aria-hidden /> : <FileTextOutlined aria-hidden />
 }
 
 export default function BasicLayout() {
@@ -28,9 +28,11 @@ export default function BasicLayout() {
 }
 
 function SessionLayout() {
-  const { rtl, t, menuLabel } = useLanguage()
-  const appTitle = t('Common.Menu', 'AppTitle', appName)
+  const { t, menuLabel, reference } = useLanguage()
+  const appTitle = t('Common.Menu', 'AppTitle', reference.text('Home.App'))
   const {
+    user,
+    logout,
     isLoggedIn,
     menus,
     setMenus,
@@ -42,14 +44,14 @@ function SessionLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const isMobile = useMediaQuery('(max-width: 767px)')
-  const { chain, headerProps, menuProps, menuRef, menuTheme, toolsProps, closeNavigation } =
-    useSidebar({
-      menus,
-      location,
-      isMobile,
-      iconFor,
-      onNavigate: (path) => void navigate(path)
-    })
+  const [menuStatus, setMenuStatus] = useState<MenuStatus>('loading')
+  const sidebar = useSidebar({
+    menus,
+    location,
+    isMobile,
+    iconFor,
+    onNavigate: (path) => void navigate(path)
+  })
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -62,10 +64,13 @@ function SessionLayout() {
     let cancelled = false
     fetchMenuTree()
       .then((tree) => {
-        if (!cancelled && isCurrentSession()) setMenus(tree)
+        if (cancelled || !isCurrentSession()) return
+        setMenus(tree)
+        setMenuStatus('ready')
       })
       .catch(() => {
-        // 刷新失败保留当前导航；错误提示沿用请求拦截器，不能误报菜单保存失败。
+        // 首次加载失败可重试，刷新失败时继续使用已有菜单。
+        if (!cancelled && isCurrentSession()) setMenuStatus('failed')
       })
     return () => {
       cancelled = true
@@ -77,77 +82,46 @@ function SessionLayout() {
     return null
   }
 
-  const { collapsed, navigationOpen } = headerProps
-  const tools = <MenuTools {...toolsProps} />
-  // 两种导航呈现分别挂载，避免旧内联节点在浮层中继续执行退出动画并抢走键盘焦点。
-  const navigation = (
-    <ConfigProvider theme={menuTheme}>
-      <Menu
-        key={menuProps.inlineCollapsed ? 'collapsed' : 'inline'}
-        ref={menuRef}
-        className={styles.menu}
-        {...menuProps}
-      />
-    </ConfigProvider>
-  )
-
+  const { chain } = sidebar
+  const trail = chain.map(menuLabel)
+  if (!trail.length) {
+    const title =
+      location.pathname === '/home'
+        ? reference.text('Home.Title')
+        : (reference.page(location.pathname, true)?.manage ??
+          businessPages.find((page) => page.path === location.pathname)?.title)
+    if (title) trail.push(title)
+  }
   return (
-    <Layout className={styles.layout}>
-      <Layout className={styles.body}>
-        {!isMobile && (
-          <Sider
-            className={styles.sider}
-            width={220}
-            collapsedWidth={56}
-            collapsed={collapsed}
-            trigger={null}
-          >
-            <Link
-              className={styles.siderBrand}
-              to="/home"
-              aria-label={collapsed ? appTitle : undefined}
-            >
-              <img src={appEmblem} alt="" />
-              <span>{appTitle}</span>
-            </Link>
-            {navigation}
-          </Sider>
-        )}
-        <Layout className={styles.main}>
-          <HeaderBar
-            {...headerProps}
-            menuTools={tools}
-            breadcrumb={
-              chain.length > 1 ? chain.map((node) => ({ title: menuLabel(node) })) : undefined
-            }
-          />
-          <Content className={styles.content}>
-            <PageErrorBoundary resetKey={`${session.revision}:${location.key}`}>
-              <Suspense
-                fallback={<Spin size="large" style={{ display: 'block', margin: '100px auto' }} />}
-              >
-                <MenuCodeContext.Provider value={chain.at(-1)?.menuCode}>
-                  <DeniedActions.Provider value={chain.at(-1)?.deniedActions}>
-                    <Outlet />
-                  </DeniedActions.Provider>
-                </MenuCodeContext.Provider>
-              </Suspense>
-            </PageErrorBoundary>
-          </Content>
-        </Layout>
-      </Layout>
-      <Drawer
-        title={appTitle}
-        placement={rtl ? 'right' : 'left'}
-        size="min(288px, calc(100vw - 32px))"
-        open={navigationOpen}
-        onClose={closeNavigation}
-        extra={isMobile && tools}
-        classNames={{ body: styles.drawerBody ?? '' }}
-        focusable={{ trap: true, focusTriggerAfterClose: true }}
-      >
-        {isMobile && navigation}
-      </Drawer>
-    </Layout>
+    <Workspace
+      appTitle={appTitle}
+      brand={
+        <Link to="/home" aria-label={appTitle}>
+          <img src={appEmblem} alt="" />
+          <span>{appTitle}</span>
+        </Link>
+      }
+      name={user?.nickName || user?.userName || reference.text('Login.User')}
+      onLogout={() => void logout()}
+      sidebar={sidebar}
+      menuStatus={menuStatus}
+      onRetryMenus={() => {
+        setMenuStatus('loading')
+        refreshMenus()
+      }}
+      trail={trail}
+    >
+      <PageErrorBoundary resetKey={`${session.revision}:${location.key}`}>
+        <Suspense
+          fallback={<Spin size="large" style={{ display: 'block', margin: '100px auto' }} />}
+        >
+          <MenuCodeContext.Provider value={chain.at(-1)?.menuCode}>
+            <DeniedActions.Provider value={chain.at(-1)?.deniedActions}>
+              <Outlet />
+            </DeniedActions.Provider>
+          </MenuCodeContext.Provider>
+        </Suspense>
+      </PageErrorBoundary>
+    </Workspace>
   )
 }

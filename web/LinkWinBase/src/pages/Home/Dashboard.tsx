@@ -2,7 +2,12 @@ import { lazy, Suspense, useEffect, useState, memo } from 'react'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useNavigate } from 'react-router-dom'
 import { Alert, Button, DatePicker, Empty, Segmented, Select, Spin } from 'antd'
-import { ReloadOutlined } from '@ant-design/icons'
+import {
+  ReloadOutlined,
+  ClockCircleOutlined,
+  ArrowRightOutlined,
+  ArrowLeftOutlined
+} from '@ant-design/icons'
 import dayjs from 'dayjs'
 import {
   loadDashboard,
@@ -30,7 +35,8 @@ function Spark({ values, color }: { values: number[]; color: string }) {
         points={points}
         stroke={color}
         fill="none"
-        strokeWidth="2"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
       />
     </svg>
@@ -78,7 +84,8 @@ const Report = memo(function Report({
           <h2>
             {text('LogDashboard.Recent')}
             <button onClick={() => open('exception')}>
-              {text('LogDashboard.All')} {rtl ? '←' : '→'}
+              {text('LogDashboard.All')}{' '}
+              {rtl ? <ArrowLeftOutlined aria-hidden /> : <ArrowRightOutlined aria-hidden />}
             </button>
           </h2>
           {data.recent.length ? (
@@ -194,6 +201,7 @@ export default function Dashboard() {
         <div>
           <h1>{text('LogDashboard.Title')}</h1>
           <small>
+            <ClockCircleOutlined aria-hidden />
             {snapshot ? text('LogDashboard.Updated', { time: snapshot.updated }) + ' · ' : ''}
             {text('LogDashboard.Auto')}
           </small>
@@ -228,6 +236,7 @@ export default function Dashboard() {
         <div className={styles.dates}>
           <DatePicker.RangePicker
             aria-label={text('LogDashboard.Custom')}
+            classNames={{ popup: { root: styles.rangePopup ?? '' } }}
             placeholder={[text('LogDashboard.Start'), text('LogDashboard.End')]}
             value={custom ? [dayjs(custom[0]), dayjs(custom[1])] : null}
             disabledDate={(d, { from }) =>

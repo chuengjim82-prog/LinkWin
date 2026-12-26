@@ -1,3 +1,5 @@
+import useLanguage from '@shared/i18n/useLanguage'
+import useQuoteText from '@/i18n/useQuoteText'
 import { useState, type ReactNode } from 'react'
 import { Alert, Button, Tabs } from 'antd'
 import { uniqueQuoteFees } from '@/api/feeItemX'
@@ -16,6 +18,8 @@ export default function BjFeePicker({ scope, saving, onConfirm, onCancel, option
   const { rows, options, error, retry } = useQuoteFees(scope)
   const [ids, setIds] = useState<number[]>([])
   const [service, setService] = useState('all')
+  const text = useQuoteText()
+  const { ui } = useLanguage()
   const { feeName } = useFeeName()
   const services = new Map((rows ?? []).map((row) => [row.servItemId, row]))
   const tabs = [...services.values()]
@@ -33,7 +37,7 @@ export default function BjFeePicker({ scope, saving, onConfirm, onCancel, option
           }) ||
           row.servItemCode ||
           '#' + row.servItemId
-        : '未指定'
+        : text('None')
     }))
   const filtered =
     service === 'all' ? rows : rows?.filter((row) => String(row.servItemId) === service)
@@ -42,7 +46,7 @@ export default function BjFeePicker({ scope, saving, onConfirm, onCancel, option
   const feeServices = new Map<number, Set<string>>()
   for (const row of filtered ?? []) {
     const names = feeServices.get(row.feeItemId) ?? new Set<string>()
-    names.add(labels.get(String(row.servItemId)) ?? '未指定')
+    names.add(labels.get(String(row.servItemId)) ?? text('None'))
     feeServices.set(row.feeItemId, names)
   }
   const checked = new Set(ids)
@@ -51,7 +55,7 @@ export default function BjFeePicker({ scope, saving, onConfirm, onCancel, option
   return (
     <FeePicker
       compact
-      title="选择费用项目"
+      title={text('SelectFees')}
       baseId={scope.typeId}
       options={visible?.map((row) => ({
         id: row.feeItemId,
@@ -62,7 +66,7 @@ export default function BjFeePicker({ scope, saving, onConfirm, onCancel, option
         isActived: !!row.feeItemIsActived,
         isBuy: row.isBuy,
         isSale: row.isSale,
-        scopeLabel: row.servTypeId ? '当前子类' : '通用',
+        scopeLabel: row.servTypeId ? text('Scope') : text('Generic'),
         serviceLabel: [...(feeServices.get(row.feeItemId) ?? [])].join('、')
       }))}
       selected={ids}
@@ -73,25 +77,27 @@ export default function BjFeePicker({ scope, saving, onConfirm, onCancel, option
       }
       onConfirm={() => onConfirm(chosen)}
       saving={saving}
-      error={invalid ? '请先为「' + invalid.label + '」配置有效单位，再添加该费用。' : ''}
-      emptyText={
-        scope.productId
-          ? '暂无适用的费用项目，请检查产品服务组成及业务收支项目配置。'
-          : '请先编辑报价信息，补选产品服务。'
-      }
+      error={invalid ? text('InvalidFee', { name: invalid.label }) : ''}
+      emptyText={scope.productId ? text('NoFees') : text('ChooseProduct')}
       loadError={
-        error && <Alert type="error" title={error} action={<Button onClick={retry}>重试</Button>} />
+        error && (
+          <Alert
+            type="error"
+            title={error}
+            action={<Button onClick={retry}>{ui('Button.TryAgain')}</Button>}
+          />
+        )
       }
     >
       {optionsNotice}
       {!!tabs.length && (
         <Tabs
-          aria-label="基础服务"
+          aria-label={text('Service')}
           activeKey={service}
           onChange={setService}
           tabBarGutter={20}
           style={{ flex: 'none' }}
-          items={[{ key: 'all', label: '全部' }, ...tabs]}
+          items={[{ key: 'all', label: text('All') }, ...tabs]}
         />
       )}
     </FeePicker>

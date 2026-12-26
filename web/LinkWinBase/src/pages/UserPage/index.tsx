@@ -13,6 +13,10 @@ import { columns } from './DesktopTable'
 import { mobileCard } from './MobileCards'
 import styles from './index.module.css'
 export default function UserPage() {
+  const language = useLanguage()
+  const {
+    reference: { text }
+  } = language
   const [target, setTarget] = useState<UserDto>()
   const diagnose = (row: UserDto) => (
     <Button
@@ -22,13 +26,9 @@ export default function UserPage() {
         setTarget(row)
       }}
     >
-      权限诊断
+      {text('User.Inspect')}
     </Button>
   )
-  const language = useLanguage()
-  const {
-    reference: { text }
-  } = language
   usePageTitle(text('User.Manage'))
   const [params] = useSearchParams()
   const employee = Number(params.get('employee'))
@@ -91,7 +91,7 @@ export default function UserPage() {
         size={size}
         onSizeChange={setSize}
         extraColumns={[
-          { key: 'diagnose', title: '权限诊断', width: 120, render: diagnose },
+          { key: 'diagnose', title: text('User.Inspect'), width: 120, render: diagnose },
           ...columns(language)
         ]}
         mobileCard={(row, actions) =>

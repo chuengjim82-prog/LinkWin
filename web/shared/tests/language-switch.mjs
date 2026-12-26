@@ -160,11 +160,17 @@ export function languageSwitchTest(test, expect, path) {
     ).toBeVisible()
     await button(/^Modify/).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByText('Keep adding')).toBeVisible()
+    // 管理端只在新增模式提供连续新增，业务端可从编辑切换为新增。
+    if (base) await expect(dialog.getByText('Keep adding')).toHaveCount(0)
+    else await expect(dialog.getByText('Keep adding')).toBeVisible()
     await expect(dialog.getByRole('textbox', { name: 'Currency sign', exact: true })).toBeVisible()
     await dialog.locator('textarea').fill('test')
     await dialog.getByRole('button', { name: 'Apply' }).click()
     await expect(page.getByText('Changes saved')).toBeVisible()
+    if (base) {
+      await button('Add').click()
+      await expect(dialog.getByText('Keep adding')).toBeVisible()
+    }
   })
 
   for (const city of [false, true]) {
@@ -221,7 +227,7 @@ export function languageSwitchTest(test, expect, path) {
         if (city) {
           if (!base) await expect(dialog.getByText('ابحث باسم الدولة أو رمزها')).toBeVisible()
         } else {
-          await dialog.getByRole('button', { name: base ? 'OK' : 'Save', exact: true }).click()
+          await dialog.getByRole('button', { name: 'Save', exact: true }).click()
           await expect(dialog.getByText('Enter Alpha-2', { exact: true })).toBeVisible()
         }
       }

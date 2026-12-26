@@ -199,10 +199,6 @@
   .name > div small {
     font-size: inherit;
   }
-  .panel :global(.ant-table-tbody > tr[aria-selected='true'] > td:first-child) {
-    border-inline-start: 3px solid var(--app-primary);
-    padding-inline-start: 9px;
-  }
   .panel :global(tr[aria-selected='true']) .name {
     color: var(--app-accent);
   }

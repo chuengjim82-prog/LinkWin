@@ -35,7 +35,10 @@ export default function MobileCards<T extends ListRow>({
             data-row-key={row.id}
             data-resource={resourceKey}
             aria-label={cardLabel?.(row)}
-            className={[styles.card, cardContent ? cardClassName : styles.standard]
+            className={[
+              styles.card,
+              cardContent ? (cardClassName ?? styles.custom) : styles.standard
+            ]
               .filter(Boolean)
               .join(' ')}
             data-selected={selectedId === row.id}

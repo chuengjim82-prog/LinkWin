@@ -1,0 +1,48 @@
+.trigger.trigger {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  margin-block: -3px;
+  color: var(--app-text-secondary);
+}
+.trigger[data-customized='true'] {
+  color: var(--app-accent);
+  background: var(--app-accent-bg);
+}
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(324px, calc(100vw - 56px));
+  gap: 4px 8px;
+  padding-block: 8px;
+  max-height: 56dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--app-scroll-thumb) transparent;
+  scrollbar-width: thin;
+}
+.columns label {
+  align-items: flex-start;
+  padding: 4px;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+.columns label:hover {
+  background: var(--app-nav-hover);
+}
+@media (max-width: 767px) {
+  .columns {
+    width: 100%;
+    gap: 0 8px;
+  }
+  .columns label {
+    min-height: 38px;
+    align-items: center;
+  }
+}

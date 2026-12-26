@@ -1,3 +1,5 @@
+import useQuoteText from '@/i18n/useQuoteText'
+import useLanguage from '@shared/i18n/useLanguage'
 import { AutoComplete, Button } from 'antd'
 import { useEffect, useState } from 'react'
 import { currencyOptions } from './currencyCodes'
@@ -11,6 +13,8 @@ type Props = {
 }
 
 export default function CurrencyInput({ autoOpen, ...props }: Props) {
+  const text = useQuoteText()
+  const { ui } = useLanguage()
   const [options, setOptions] = useState<Awaited<ReturnType<typeof currencyOptions>>>()
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -31,7 +35,7 @@ export default function CurrencyInput({ autoOpen, ...props }: Props) {
   return (
     <AutoComplete
       {...props}
-      placeholder="选择或输入币种编码"
+      placeholder={text('CurrencyHint')}
       defaultOpen={autoOpen}
       autoFocus={autoOpen}
       defaultActiveFirstOption={false}
@@ -52,12 +56,12 @@ export default function CurrencyInput({ autoOpen, ...props }: Props) {
               setAttempt((n) => n + 1)
             }}
           >
-            加载失败，重试
+            {text('Retry')}
           </Button>
         ) : options ? (
-          '无匹配币种'
+          text('NoCurrencies')
         ) : (
-          '加载中…'
+          ui('Message.LoadingHint')
         )
       }
     />

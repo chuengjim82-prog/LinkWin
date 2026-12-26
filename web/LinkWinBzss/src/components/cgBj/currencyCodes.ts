@@ -1,3 +1,4 @@
+import { getQuoteText } from '@/i18n/useQuoteText'
 import { loadAll } from '@/api/loadAll'
 import { currencyOption } from './quoteOptions'
 
@@ -11,6 +12,6 @@ export async function currencyOptions() {
 export async function resolveCurrency(input: string) {
   const key = input.trim().toUpperCase()
   const match = (await currencyOptions()).find((item) => item.value.toUpperCase() === key)
-  if (!match) throw new Error('币种编码无效，请从列表中选择')
+  if (!match) throw new Error(getQuoteText()('InvalidCurrency'))
   return match.value
 }

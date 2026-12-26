@@ -1,25 +1,19 @@
-import GuestLanguageSwitch from '@shared/components/GuestLanguageSwitch'
+import LoginLayout from '@shared/layouts/LoginLayout'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Button, Checkbox, ConfigProvider, Form, Input, message } from 'antd'
-import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icons'
-import type { InputRef } from 'antd'
+import { message } from 'antd'
 import { login } from '@/api/auth'
 import type { LoginRequest } from '@/types/auth'
 import { useApp } from '@/store/AppContext'
 import { sessionLanguage } from '@shared/sso'
 import { sso } from '@/sso'
-import ThemeSwitch from '@/components/ThemeSwitch'
-import { usePageTitle } from '@/branding'
+import { appEmblem, usePageTitle } from '@/branding'
 // Unsplash: https://unsplash.com/photos/BQSsGu0he24
 import port from '@/assets/login-port.jpg'
-import styles from './Login.module.css'
 import type { LoginDestination } from '@/auth/recovery'
 import { prepareLoginDestination } from './redirect'
 import LoginRedirect from './LoginRedirect'
 import { isCurrentRequestSession, SessionStorageError, type RequestSession } from '@/auth/session'
-import { useTheme } from '@/store/theme'
-import { loginAppearances, loginInputConfig } from './theme'
 import {
   clearRememberedCredentials,
   readRememberedCredentials,
@@ -32,8 +26,6 @@ export default function Login() {
     reference: { text }
   } = useLanguage()
   const { user, login: saveLogin, session, isCurrentSession } = useApp()
-  const { resolvedTheme } = useTheme()
-  const appearance = loginAppearances[resolvedTheme]
   const [loading, setLoading] = useState(false)
   const [remembered] = useState(readRememberedCredentials)
   const [rememberPassword, setRememberPassword] = useState(!!remembered.credentials)
@@ -41,18 +33,19 @@ export default function Login() {
     remembered.error
   )
   const rememberSelectionRef = useRef({ checked: rememberPassword, raw: remembered.raw })
+  const remoteRememberRevision = useRef(0)
   const [clearingRemembered, setClearingRemembered] = useState(false)
   const [destination, setDestination] = useState<{
     session: RequestSession
     value: LoginDestination
   } | null>(null)
-  const passwordInputRef = useRef<InputRef>(null)
   const submittingRef = useRef(false)
 
   useEffect(
     () =>
       subscribeRememberedCredentials((value) => {
         if (value.raw === rememberSelectionRef.current.raw && !value.error) return
+        remoteRememberRevision.current++
         const checked = !!value.credentials
         rememberSelectionRef.current = { checked, raw: value.raw }
         setRememberPassword(checked)
@@ -64,19 +57,16 @@ export default function Login() {
   usePageTitle(text('Login.Title'))
 
   useEffect(() => {
-    if (user || loading) return
-    return sso.watchLogin(
-      () => !submittingRef.current && isCurrentSession(),
-      async ({ userName, nickName, token, ...rest }) => {
-        submittingRef.current = true
-        try {
-          await saveLogin({ userName, nickName, ...sessionLanguage(rest) }, token)
-        } finally {
-          submittingRef.current = false
-        }
+    if (user) return
+    return sso.watchLogin(isCurrentSession, async ({ userName, nickName, token, ...rest }) => {
+      submittingRef.current = true
+      try {
+        await saveLogin({ userName, nickName, ...sessionLanguage(rest) }, token)
+      } finally {
+        submittingRef.current = false
       }
-    )
-  }, [user, loading, isCurrentSession, saveLogin])
+    })
+  }, [user, isCurrentSession, saveLogin])
 
   if (user) {
     return (
@@ -91,6 +81,8 @@ export default function Login() {
   const onFinish = async (values: LoginRequest) => {
     if (submittingRef.current || !isCurrentSession()) return
     submittingRef.current = true
+    // 允许本页在等待中调整勾选，其他标签页的记忆变更不能授权本次回写。
+    const rememberRevision = remoteRememberRevision.current
     setLoading(true)
     try {
       const result = await login(values.userName, values.password)
@@ -106,7 +98,7 @@ export default function Login() {
       setDestination({ session: savedSession, value: next })
       message.success(text('Login.Success'))
       const selection = rememberSelectionRef.current
-      if (selection.checked) {
+      if (selection.checked && rememberRevision === remoteRememberRevision.current) {
         try {
           await saveRememberedCredentials(
             values,
@@ -155,134 +147,18 @@ export default function Login() {
   }
 
   return (
-    <ConfigProvider theme={appearance.theme} input={loginInputConfig}>
-      <main className={styles.container} style={appearance.style}>
-        <aside className={styles.visual} aria-label={text('Home.App')}>
-          <img className={styles.visualImage} src={port} alt="" fetchPriority="high" />
-          <div className={styles.visualShade} />
-          <div className={styles.visualCopy}>
-            <span className={styles.visualLine} aria-hidden="true" />
-            <p className={styles.visualTitle}>
-              {text('Login.Slogan1')}
-              <br />
-              {text('Login.Slogan2')}
-            </p>
-            <div className={styles.visualCaption}>
-              <span>{text('Login.Caption')}</span>
-              <span className={styles.visualSpark} aria-hidden="true">
-                ✳
-              </span>
-            </div>
-          </div>
-        </aside>
-        <div className={styles.panel}>
-          <header className={styles.header}>
-            <GuestLanguageSwitch />
-            <ThemeSwitch />
-          </header>
-          <section className={styles.formWrap} aria-labelledby="login-form-title">
-            <div className={styles.formHeading}>
-              <h1 id="login-form-title" className={styles.formTitle}>
-                {text('Login.SignIn')}
-              </h1>
-              <p className={styles.formDescription}>{text('Home.App')}</p>
-            </div>
-            {session.storageError && (
-              <Alert
-                className={styles.storageAlert ?? ''}
-                type="error"
-                showIcon
-                title={text('Login.Storage')}
-              />
-            )}
-            <Form<LoginRequest>
-              name="login"
-              className={styles.form ?? ''}
-              layout="vertical"
-              requiredMark={false}
-              initialValues={remembered.credentials ?? { userName: '', password: '' }}
-              onFinish={(values) => {
-                // onFinish 内部处理请求失败并释放提交锁，Form 的回调不接收 Promise。
-                void onFinish(values)
-              }}
-            >
-              <Form.Item
-                label={<span className={styles.label}>{text('Login.User')}</span>}
-                name="userName"
-                rules={[{ required: true, message: text('Login.EnterUser') }]}
-              >
-                <Input
-                  size="large"
-                  className={styles.input ?? ''}
-                  prefix={<UserOutlined aria-hidden />}
-                  placeholder={text('Login.EnterUser')}
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  onPressEnter={(event) => {
-                    event.preventDefault()
-                    passwordInputRef.current?.focus()
-                  }}
-                />
-              </Form.Item>
-              <Form.Item
-                label={<span className={styles.label}>{text('Login.Password')}</span>}
-                name="password"
-                rules={[{ required: true, message: text('Login.EnterPassword') }]}
-              >
-                <Input.Password
-                  size="large"
-                  ref={passwordInputRef}
-                  className={styles.input ?? ''}
-                  prefix={<LockOutlined aria-hidden />}
-                  placeholder={text('Login.EnterPassword')}
-                  autoComplete="current-password"
-                />
-              </Form.Item>
-              <div className={styles.rememberRow}>
-                <Checkbox
-                  checked={rememberPassword}
-                  disabled={clearingRemembered}
-                  aria-describedby="remember-password-hint"
-                  onChange={(event) => {
-                    void onRememberChange(event.target.checked)
-                  }}
-                >
-                  {text('Login.Remember')}
-                </Checkbox>
-                <span id="remember-password-hint" className={styles.rememberHint}>
-                  {text('Login.Warning')}
-                </span>
-              </div>
-              {rememberError && (
-                <Alert
-                  className={styles.rememberAlert ?? ''}
-                  type="warning"
-                  showIcon
-                  title={text(rememberError)}
-                />
-              )}
-              <Form.Item className={styles.submitItem ?? ''}>
-                <Button
-                  size="large"
-                  className={styles.submitButton ?? ''}
-                  type="primary"
-                  htmlType="submit"
-                  loading={loading}
-                  disabled={loading}
-                  aria-busy={loading}
-                  block
-                >
-                  <span>{loading ? text('Login.Busy') : text('Login.SignIn')}</span>
-                  {!loading && (
-                    <ArrowRightOutlined className={styles.submitArrow ?? ''} aria-hidden />
-                  )}
-                </Button>
-              </Form.Item>
-            </Form>
-          </section>
-        </div>
-      </main>
-    </ConfigProvider>
+    <LoginLayout
+      appTitle={text('Home.App')}
+      image={port}
+      emblem={appEmblem}
+      initial={remembered.credentials}
+      loading={loading}
+      remember={rememberPassword}
+      clearing={clearingRemembered}
+      warning={rememberError}
+      storageError={!!session.storageError}
+      onRemember={(checked) => void onRememberChange(checked)}
+      onSubmit={(values) => void onFinish(values)}
+    />
   )
 }

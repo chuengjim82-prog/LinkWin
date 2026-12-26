@@ -15,6 +15,7 @@
     "format:check": "prettier . --check",
     "check": "npm run lint && npm run format:check && npm test && npm run build",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:login": "playwright test login-sync.spec.mjs session-expiry.spec.mjs",
     "test:e2e": "playwright test",
     "test:pages": "node --test ../scripts/pages.test.mjs",
     "lint:strict": "eslint . --max-warnings 0 --suppressions-location ../scripts/empty-suppressions.json"

@@ -4,20 +4,15 @@
   flex-direction: column;
   width: 100%;
   min-height: min-content;
-  padding-bottom: 0;
+  min-width: 0;
 }
 
 .controlsPanel {
   flex: 0 0 auto;
   padding: 12px;
   background: var(--app-surface);
-  border: 0;
-  border-radius: 8px 8px 0 0;
+  border-bottom: 1px solid var(--app-divider);
   overflow: clip;
-}
-
-.controlsPanel + .tablePanel {
-  border-radius: 0 0 8px 8px;
 }
 
 .tablePanel {
@@ -27,19 +22,19 @@
   flex-direction: column;
   min-height: min-content;
   background: var(--app-surface);
-  border: 0;
-  border-radius: 8px;
   overflow: clip;
 }
 
-@media (min-width: 768px) {
-  :global(:root[data-theme='light']) .container > .controlsPanel,
-  :global(:root[data-theme='light']) .container > .tablePanel {
-    border-radius: 0;
+@media (max-width: 767px) {
+  .controlsPanel {
+    border-radius: 10px 10px 0 0;
   }
-  :global(:root[data-theme='light']) .container > .controlsPanel {
-    background: var(--app-surface);
-    border-bottom: 1px solid var(--app-divider);
+  .tablePanel {
+    border-radius: 10px;
+  }
+  .controlsPanel + .tablePanel {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
   }
 }
 
@@ -116,8 +111,8 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: flex-end;
-  min-height: 56px;
-  padding: 12px 16px;
+  min-height: 54px;
+  padding: 10px 16px;
   border-top: 1px solid var(--app-divider);
 }
 .paginationBar :global(.ant-pagination) {
@@ -131,6 +126,8 @@
 }
 .paginationBar :global(.ant-pagination-total-text) {
   height: auto;
+  color: var(--app-text-secondary);
+  font-variant-numeric: tabular-nums;
   margin-inline-end: auto;
   padding-inline-end: 12px;
   white-space: normal;
@@ -150,13 +147,10 @@
   .paginationBar {
     padding: 12px;
   }
-  :global(body[data-app="bzss"]) .paginationBar :global(.ant-pagination) {
-    justify-content: flex-start;
+  .paginationBar :global(.ant-pagination) {
+    justify-content: flex-end;
   }
-  :global(body[data-app="bzss"]) .paginationBar :global(.ant-pagination-total-text) {
-    flex-basis: 100%;
-  }
-  :global(body[data-app="bzss"]) .paginationBar :global(.ant-pagination-options) {
+  :global(body[data-app='bzss']) .paginationBar :global(.ant-pagination-options) {
     flex-basis: 100%;
     margin-inline-start: 0;
   }

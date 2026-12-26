@@ -1,3 +1,4 @@
+import useQuoteText from '@/i18n/useQuoteText'
 import useLanguage from '@shared/i18n/useLanguage'
 import BackButton from '@shared/components/BackButton'
 import type { FeeItem } from '@/components/useFeeName'
@@ -35,7 +36,6 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, Empty, Form, Input, Space, Spin, Switch, message } from 'antd'
 import { api } from '@/api'
 import view from './CgBjTemplatePage.module.css'
-import styles from './BjTemplatePage.module.css'
 
 type Kind = { id: number; displayName: string }
 type Serv3Name = Serv2Type & { isBuy: boolean }
@@ -73,7 +73,8 @@ function TemplateEditor({
   onLoaded: (row: Template) => void
   onSaved: (row: { id: number; bjName: string; bjCode: string }) => void
 }) {
-  const { ui } = useLanguage()
+  const text = useQuoteText()
+  const { ui, actionName } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const idText = location.pathname.split('/')[2]
@@ -228,18 +229,39 @@ function TemplateEditor({
     <>
       {optionsNotice}
       <Form.Item
-        label="模板单号"
+        label={text('TemplateCode')}
         name="bjCode"
-        rules={[{ required: true, whitespace: true, message: '请输入模板单号' }]}
+        rules={[
+          {
+            required: true,
+            whitespace: true,
+            message: ui('Form.Enter', { name: text('TemplateCode') })
+          }
+        ]}
       >
-        <Input maxLength={50} allowClear autoComplete="off" placeholder="请输入模板单号" />
+        <Input
+          maxLength={50}
+          allowClear
+          autoComplete="off"
+          placeholder={ui('Form.Enter', { name: text('TemplateCode') })}
+        />
       </Form.Item>
       <Form.Item
-        label="模板名称"
+        label={text('TemplateName')}
         name="bjName"
-        rules={[{ required: true, whitespace: true, message: '请输入模板名称' }]}
+        rules={[
+          {
+            required: true,
+            whitespace: true,
+            message: ui('Form.Enter', { name: text('TemplateName') })
+          }
+        ]}
       >
-        <Input maxLength={250} allowClear placeholder="请输入模板名称" />
+        <Input
+          maxLength={250}
+          allowClear
+          placeholder={ui('Form.Enter', { name: text('TemplateName') })}
+        />
       </Form.Item>
       <BjServiceFields
         products={products.filter((p) => p.isBuy)}
@@ -256,12 +278,12 @@ function TemplateEditor({
       >
         <Switch checkedChildren="开" unCheckedChildren="关" />
       </Form.Item>
-      <Form.Item className={styles.wide} label="备注" name="remark">
+      <Form.Item label={text('Remark')} name="remark">
         <Input.TextArea
           autoSize={{ minRows: 3, maxRows: 6 }}
           maxLength={255}
           showCount
-          placeholder="可选，填写适用范围或补充说明"
+          placeholder={text('Notes')}
         />
       </Form.Item>
     </>
@@ -269,10 +291,10 @@ function TemplateEditor({
   if (id && (itemEditor.active || editingInfo)) {
     if (loadFailed)
       return (
-        <Empty className={view.empty} description="报价资料加载失败">
+        <Empty className={view.empty} description={text('LoadFailed')}>
           <Space>
             <BackButton onClick={() => navigate(templatePath, { replace: true })}>
-              返回模板
+              {text('BackTemplate')}
             </BackButton>
             <Button type="primary" onClick={() => setRetry((n) => n + 1)}>
               {ui('Button.Reload')}
@@ -283,7 +305,7 @@ function TemplateEditor({
     if (!saved || loading) return <Spin className={view.empty} />
     if (itemEditor.missing)
       return (
-        <Empty description="该报价明细已不存在">
+        <Empty description={text('Missing')}>
           <BackButton onClick={itemEditor.close}>{ui('Button.Back')}</BackButton>
         </Empty>
       )
@@ -293,7 +315,7 @@ function TemplateEditor({
       <>
         <SaveGuard editor={inline} form={formSave} />
         <BjCreatePage<InfoValues>
-          title="新增采购报价模板"
+          title={actionName(ui('Button.Create'), text('PurchaseTemplate'))}
           path="/cg-bj-templates"
           id="purchase-template-info"
           initialValues={saved ?? { isActived: true }}
@@ -307,7 +329,7 @@ function TemplateEditor({
 
   return (
     <BjEditor
-      title="采购报价模板"
+      title={text('PurchaseTemplate')}
       purchase={true}
       template={true}
       saved={saved}
@@ -347,7 +369,7 @@ function TemplateEditor({
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
-          title="编辑采购报价模板"
+          title={actionName(ui('Button.Edit'), text('PurchaseTemplate'))}
           onCancel={itemEditor.close}
           saving={saving}
           id="purchase-template-info"

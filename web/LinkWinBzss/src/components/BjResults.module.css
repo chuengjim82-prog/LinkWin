@@ -1,0 +1,81 @@
+.card {
+  margin-block: 10px;
+  padding: 14px 14px 6px;
+  border: 1px solid var(--app-divider);
+  border-radius: 9px;
+  font-size: 13px;
+  color: var(--app-text);
+}
+.card header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  justify-content: space-between;
+}
+.card strong {
+  color: var(--app-heading);
+  font-size: 16px;
+}
+.status {
+  flex: none;
+  max-width: 46%;
+  background: var(--app-table-header);
+  border-radius: 5px;
+  padding: 2px 7px;
+  color: var(--app-text-secondary);
+  font-size: 12px;
+}
+.status[data-pending='true'] {
+  color: var(--app-warning);
+}
+.code {
+  display: block;
+  unicode-bidi: isolate;
+  text-align: match-parent;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text-secondary);
+}
+.card dl {
+  margin-block: 12px 8px;
+}
+.card dl > div {
+  display: grid;
+  grid-template-columns: minmax(72px, 30%) minmax(0, 1fr);
+  gap: 8px;
+  margin-block: 6px;
+}
+.card dt {
+  color: var(--app-text-secondary);
+}
+.card footer {
+  margin-top: 10px;
+  padding-top: 4px;
+  position: relative;
+  border-top: 1px solid var(--app-divider);
+}
+.card summary {
+  width: fit-content;
+  max-width: calc(100% - 146px);
+  min-height: 38px;
+  line-height: 38px;
+  color: var(--app-accent);
+  cursor: pointer;
+}
+.actions {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 5px;
+}
+.actions button {
+  gap: 4px;
+  padding-inline: 6px;
+}
+@media (max-width: 384px) {
+  .card {
+    padding-inline: 10px;
+  }
+  .actions button {
+    padding-inline: 4px;
+  }
+}

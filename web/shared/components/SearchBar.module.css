@@ -21,6 +21,10 @@
   flex: 1 1 0;
   min-width: 0;
 }
+.keyword :global(.ant-input-prefix) {
+  margin-inline-end: 8px;
+  color: var(--app-text-secondary);
+}
 .bar .keyword {
   height: 32px;
   padding-block: 0;
@@ -59,7 +63,11 @@
   .singleRow,
   .compact,
   .actions {
-    gap: 4px;
+    gap: 6px;
+  }
+  .compact,
+  .compact .actions {
+    gap: 8px;
   }
   .bar .keyword,
   .singleRow .keyword,
@@ -79,6 +87,9 @@
   .actions > button {
     padding-inline: 6px;
     gap: 4px;
+  }
+  .keyword :global(.ant-input-prefix) {
+    display: none;
   }
   .actions > button:has(:global(.ant-btn-icon)) {
     min-width: 40px;

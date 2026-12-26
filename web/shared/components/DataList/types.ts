@@ -25,7 +25,13 @@ export type ListPage = {
 }
 export type ListProps<T extends ListRow> = Pick<
   DataListLayoutProps,
-  'filters' | 'toolbar' | 'loading' | 'interactionBlocked' | 'focusReturnRef' | 'tableViewportRef'
+  | 'filters'
+  | 'controlsClassName'
+  | 'toolbar'
+  | 'loading'
+  | 'interactionBlocked'
+  | 'focusReturnRef'
+  | 'tableViewportRef'
 > & {
   dataSource: T[]
   /** 手机端传入累计已加载的行，桌面仍按 page 分页。 */
@@ -68,5 +74,8 @@ export type ListProps<T extends ListRow> = Pick<
   cardContent?: ((row: T, actions: ReactNode) => ReactNode) | undefined
   cardLabel?: (row: T) => string
   cardClassName?: string | undefined
+  /** 指定稳定的资源名，启用普通桌面列表操作列上的显示设置。 */
   resourceKey?: string
+  /** 自带列设置或导出的列表可关闭内置设置。 */
+  columnSettings?: boolean
 }

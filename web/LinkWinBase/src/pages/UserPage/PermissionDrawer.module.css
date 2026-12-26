@@ -14,17 +14,29 @@
   color: var(--ant-color-text-secondary, #606b7a);
 }
 .tree li > div {
-  color: #ad4e00;
+  color: var(--app-warning);
 }
 .row {
   padding-block: 12px;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--app-divider);
   overflow-wrap: anywhere;
 }
 .row summary {
   cursor: pointer;
+  font-weight: 500;
   line-height: 1.9;
 }
 .row div {
   margin-block-start: 8px;
+}
+
+.row[open] {
+  padding-inline: 12px;
+  background: var(--app-table-header);
+}
+.row summary:hover {
+  color: var(--app-accent);
+}
+.row code {
+  font-variant-numeric: tabular-nums;
 }

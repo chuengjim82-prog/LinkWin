@@ -3,7 +3,6 @@ import { expect } from './browser.mjs'
 export const resourcePages = [
   ['/auth/users', '用户'],
   ['/auth/apps-infos', '应用'],
-  ['/auth/apps-users', '应用用户'],
   ['/auth/data-infos', '数据资源'],
   ['/auth/crud-infos', '功能'],
   ['/auth/crud-items', '功能接口'],
@@ -12,13 +11,12 @@ export const resourcePages = [
   ['/auth/crud-role-cruds', '角色功能'],
   ['/auth/crud-role-users', '角色用户'],
   ['/auth/data-roles', '数据角色'],
-  ['/auth/data-role-users', '数据角色用户'],
+  ['/auth/base-roles', '基础角色'],
   ['/base/company', '公司'],
   ['/base/country', '国家信息'],
   ['/base/city', '城市信息'],
-  ['/bzss/projects', '项目'],
-  ['/unit/departments', '部门'],
-  ['/unit/employees', '员工']
+  ['/base/currency', '币种列表'],
+  ['/basc/codex', '单据编码']
 ]
 
 const treePaths = new Set(['crud-infos', 'crud-items', 'apps-menus', 'crud-roles', 'data-roles'])
@@ -155,10 +153,8 @@ function records() {
   result.set('/auth/data-roles', [
     { ...audit, id: 1, appsId: 1, roleName: '演示数据角色', roleCode: 'demo' }
   ])
-  result.set('/auth/apps-users', [{ ...audit, id: 1, appsId: 1, userId: 1, isAdmin: false }])
   result.set('/auth/crud-role-cruds', [{ ...audit, id: 1, crudRoleId: 1, crudInfoId: 1 }])
-  result.set('/auth/crud-role-users', [{ ...audit, id: 1, crudRoleId: 1, userId: 1 }])
-  result.set('/auth/data-role-users', [{ ...audit, id: 1, dataRoleId: 1, userId: 1 }])
+  result.set('/auth/crud-role-users', [{ ...audit, id: 1, roleId: 1, userId: 1 }])
   result.set('/base/company', [
     {
       ...audit,
@@ -177,21 +173,13 @@ function records() {
       email: 'company@example.test'
     }
   ])
-  result.set('/bzss/projects', [{ ...audit, id: 1, projCode: 'P01', projName: '演示项目' }])
+  // 组件手册的部门选择器仍读取字典接口。
   result.set('/unit/departments', [
     { ...audit, id: 1, deptName: '演示部门', deptCode: 'D01', companyId: null, managerId: null }
   ])
-  result.set('/unit/employees', [
-    {
-      ...audit,
-      id: 1,
-      nameCn: '演示员工',
-      nameEn: '',
-      departmentId: 1,
-      userId: 1,
-      employeeCode: 'E01',
-      email: 'employee@example.test'
-    }
+  result.set('/basc/codexs', [])
+  result.set('/base/currency', [
+    { ...audit, id: 1, code: 'CNY', symbol: '¥', names: { zh: '人民币' } }
   ])
   return result
 }

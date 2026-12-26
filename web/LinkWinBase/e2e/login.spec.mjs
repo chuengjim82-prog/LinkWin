@@ -1,7 +1,9 @@
 import { test, expect } from './helpers/browser.mjs'
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/auth/refresh', (route) =>
+  // 同一个用例打开的新标签页也只连接模拟认证服务。
+  const context = page.context()
+  await context.route('**/api/auth/refresh', (route) =>
     route.fulfill({ status: 401, json: { code: 401, data: null } })
   )
 })
@@ -188,6 +190,8 @@ test('请求期间防止重复提交，失败后保留输入并允许重试', as
     json: { code: 400, message: '模拟：账号或密码不正确', data: null }
   })
   await expect(page.getByText('模拟：账号或密码不正确')).toBeVisible()
+  await page.getByRole('button', { name: '知道了' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
   expect(pendingRoutes).toHaveLength(1)
   await expect(password).toHaveValue('Mock-password-only!')
   await expect(submit).toBeEnabled()
@@ -212,10 +216,10 @@ test('登录和退出时使用统一标题、图标与后台主题', async ({ pa
   await expect(page.getByRole('button', { name: '账号菜单' })).toContainText('界面验收')
   await expect(favicon).toHaveAttribute('href', loginIcon)
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  // 主题状态跨页面保留，后台按钮与深绿工作区使用相同文字色。
+  // 主题状态跨页面保留，后台按钮与深色工作区使用相同文字色。
   await expect(page.getByRole('button', { name: /切换主题/ })).toHaveCSS(
     'color',
-    'rgb(232, 238, 231)'
+    'rgb(227, 234, 245)'
   )
   await logout(page)
   await expect(page).toHaveTitle('用户登录 · 管理工作台')
@@ -526,6 +530,12 @@ for (const mode of ['读取被禁止', 'JSON 损坏']) {
 }
 
 test('其他标签页先完成登录，旧登录响应不能覆盖新账号的密码记录', async ({ page, context }) => {
+  // 模拟网络层已收到响应、无法再取消的情形，强制把旧结果真正交回页面。
+  await page.addInitScript(() => {
+    const send = globalThis.fetch
+    globalThis.fetch = (input, init) =>
+      send(input, String(input).endsWith('/auth/login') ? { ...init, signal: null } : init)
+  })
   const pendingRoutes = []
   await mockSuccessfulLogin(page)
   await page.route('**/api/auth/login', (route) => pendingRoutes.push(route))
@@ -536,8 +546,24 @@ test('其他标签页先完成登录，旧登录响应不能覆盖新账号的�
   await expect.poll(() => pendingRoutes.length).toBe(1)
 
   const other = await context.newPage()
-  await mockSuccessfulLogin(other, 'new-user')
+  const session = await mockSuccessfulLogin(other, 'new-user')
   await openLogin(other)
+  // 实际网关在第二个标签页登录成功后会设置共享的 HttpOnly Cookie。
+  // 第一个标签页必须自行调用 refresh，不能通过同步消息直接取得访问令牌。
+  let authenticated = false
+  let restores = 0
+  await other.route('**/api/auth/login', (route) => {
+    authenticated = true
+    return route.fulfill({ json: { code: 0, data: session } })
+  })
+  await page.route('**/api/auth/refresh', (route) => {
+    if (!authenticated) return route.fallback()
+    expect(route.request().headers()['x-linkwin-restore']).toBe('1')
+    restores++
+    return route.fulfill({
+      json: { code: 0, data: { ...session, nickName: '新账号', token: 'mock-restored-token' } }
+    })
+  })
   await other.getByLabel('用户名', { exact: true }).fill('new-user')
   await other.getByLabel('密码', { exact: true }).fill('Mock-new-password-only!')
   await other.getByRole('checkbox', { name: '记住密码', exact: true }).check()
@@ -546,6 +572,9 @@ test('其他标签页先完成登录，旧登录响应不能覆盖新账号的�
   await expect.poll(() => readRemembered(other)).toEqual(expected)
   await expect(page).toHaveURL(/#\/home$/)
 
+  const account = page.getByRole('button', { name: '账号菜单' })
+  await expect(account).toContainText('新账号')
+  expect(restores).toBe(1)
   const response = page.waitForResponse('**/api/auth/login')
   await pendingRoutes[0].fulfill({
     json: {
@@ -560,6 +589,8 @@ test('其他标签页先完成登录，旧登录响应不能覆盖新账号的�
     }
   })
   await (await response).finished()
+  await expect(account).toContainText('新账号')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await logout(page)
   expect(await readRemembered(page)).toEqual(expected)
   await expect(page.getByLabel('用户名', { exact: true })).toHaveValue('new-user')

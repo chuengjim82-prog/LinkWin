@@ -1,4 +1,5 @@
 import EditorDrawer from '@shared/components/EditorDrawer'
+import dialog from '@shared/components/ResourceDialog.module.css'
 import { featureTypes, resourceTypes } from './permissionTypes'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -523,6 +524,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         />
       )}
       <DataList<TreeRow<E>>
+        resourceKey={resource.path}
         stickyHeader
         loading={loading}
         interactionBlocked={interactionBlocked}
@@ -639,8 +641,8 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
           open={open}
           width={560}
           centered
-          className={styles.editDialog ?? ''}
-          classNames={{ container: styles.dialogContainer ?? '', body: styles.dialogBody ?? '' }}
+          className={dialog.dialog ?? ''}
+          classNames={{ container: dialog.container ?? '', body: dialog.body ?? '' }}
           title={editorTitle}
           okText={ui('Button.Confirm')}
           cancelText={ui('Button.Cancel')}

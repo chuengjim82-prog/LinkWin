@@ -42,6 +42,7 @@ test.describe('采购报价单行内编辑', () => {
           cgBjTplId: 1,
           servKindId: 1,
           servTypeId: 11,
+          servNameId: 21,
           settType: 'Ticket',
           currency: 'CNY',
           statusi: 1,
@@ -538,4 +539,92 @@ test('采购报价送审被拒绝时留在详情，已保存的明细不会重�
     infoApi + '/1',
     infoApi + '/1'
   ])
+})
+
+test('报价列表在窄屏展开筛选、保留已选条件和摘要字段，切回桌面继续行内编辑', async ({
+  page
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', '测试中切换 767 和 768 像素视口')
+  const calls = await mockQuotes(page)
+  await page.goto(quotePath)
+  await expect(button(rowAt(page), '编辑报价名称')).toBeVisible()
+  const codes = page.getByRole('textbox', { name: '报价单号', exact: true })
+  await codes.fill('BJ-SEA-001')
+  await expect.poll(() => calls.searches.at(-1)?.bjCodes).toEqual(['BJ-SEA-001'])
+  await page.setViewportSize({ width: 320, height: 640 })
+  await expect(page.getByRole('table')).toHaveCount(0)
+  const card = page.getByRole('article')
+  await expect(card).toHaveCount(1)
+  await expect(card.getByText('海运进口到港报价')).toBeVisible()
+  await expect(card.getByText('按实际计费')).toBeHidden()
+  await card.locator('summary').click()
+  await expect(card.getByText('按实际计费')).toBeVisible()
+  await expect(card.getByText('CNY')).toBeVisible()
+  await page.getByRole('button', { name: /展开.*1/ }).click()
+  await expect(codes).toHaveValue('BJ-SEA-001')
+  await page.getByRole('button', { name: '收起', exact: true }).click()
+  const count = calls.searches.length
+  await page.setViewportSize({ width: 768, height: 800 })
+  await expect(codes).toHaveValue('BJ-SEA-001')
+  await button(rowAt(page), '编辑报价名称').click()
+  await expect(field(rowAt(page), '报价名称')).toBeFocused()
+  expect(calls.searches).toHaveLength(count)
+  expect(calls.writes).toHaveLength(0)
+})
+
+test('阿语报价列表切换布局后保留单号、输入和方向，不发起保存', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', '本用例切换桌面与窄屏')
+  const calls = await mockQuotes(page)
+  const profile = { language: 3, langCode: 'ar', langName: 'العربية', isFromRtl: true }
+  await page.route('**/base/api/auth/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/menus')) return route.fallback()
+    const data = path.endsWith('/languages')
+      ? [profile]
+      : path.endsWith('/language-resources')
+        ? { 'Page.Quote': { QuoteName: 'اسم عرض مخصص' } }
+        : { ...profile, userName: 'demo', nickName: 'أحمد', token: 'mock', expiresIn: 3600 }
+    return route.fulfill({ json: { code: 0, data } })
+  })
+  await page.goto(quotePath)
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  const filter = page.getByRole('textbox', { name: 'اسم عرض مخصص', exact: true })
+  await filter.fill('海运进口')
+  await expect.poll(() => calls.searches.at(-1)?.bjName).toBe('海运进口')
+  await expect(button(rowAt(page), 'تعديل اسم عرض مخصص')).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 640 })
+  const card = page.getByRole('article')
+  await expect(card.getByText('BJ-SEA-001')).toBeVisible()
+  await expect(card.getByText('2026-12-01')).toHaveAttribute('dir', 'ltr')
+  await expect(filter).toHaveValue('海运进口')
+  const main = page.getByRole('main')
+  expect(await main.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await card.locator('summary').click()
+  await expect(card.getByText('لكل شحنة')).toBeVisible()
+  expect(calls.writes).toEqual([])
+})
+
+test('采购报价在没有编辑入口时仍能按查询权限进入明细', async ({ page }, testInfo) => {
+  const desktop = testInfo.project.name === 'desktop'
+  const calls = await mockQuotes(page)
+  const item = calls.menus.find((menu) => menu.menuUrl === quotePath)
+  item.deniedActions = ['edit', 'update', 'delete', 'create']
+  if (!desktop)
+    await page.setViewportSize({
+      width: testInfo.project.name === 'narrow' ? 320 : 390,
+      height: 844
+    })
+  await page.goto(quotePath)
+  const card = desktop ? rowAt(page) : page.getByRole('article').first()
+  await expect(card.getByText('BJ-SEA-001')).toBeVisible()
+  await expect(card.getByRole('button', { name: /编辑|删除/ })).toHaveCount(0)
+  await expect(page.locator('main [data-action=create]:visible')).toHaveCount(0)
+  await card.getByRole('button', { name: '查看明细' }).click()
+  await expect(page).toHaveURL(/cg-bj-quotes\/1$/)
+  await expect(page.getByRole('heading', { name: '海运进口到港报价' })).toBeVisible()
+  await expect(page.getByText('报关费', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: /编辑报价信息|提交审核|编辑明细|新增报价明细|删除明细/ })
+  ).toHaveCount(0)
+  expect(calls.writes).toHaveLength(0)
 })

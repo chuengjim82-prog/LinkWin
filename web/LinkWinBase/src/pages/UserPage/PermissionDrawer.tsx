@@ -1,5 +1,7 @@
+import PageDrawer from '@shared/components/PageDrawer'
+import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
-import { Alert, Button, Drawer, Empty, Input, Select, Space, Spin, Tabs, Tag } from 'antd'
+import { Alert, Button, Empty, Input, Select, Space, Spin, Tabs, Tag } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import type { UserDto } from '@/types/auth'
 import { inspectPermissions, type Menu, type PermissionReport } from '@/api/permissions'
@@ -218,6 +220,7 @@ export default function PermissionDrawer({
   user: UserDto
   onClose: () => void
 }) {
+  const { ui, rtl, reference } = useLanguage()
   const [app, setApp] = useState<number>()
   const [version, setVersion] = useState(0)
   const [data, setData] = useState<PermissionReport>()
@@ -240,19 +243,20 @@ export default function PermissionDrawer({
     setVersion((v) => v + 1)
   }
   return (
-    <Drawer
-      title={'权限诊断 · ' + user.userName + ' · ' + user.nickName}
-      width={760}
+    <PageDrawer
+      placement={rtl ? 'left' : 'right'}
+      title={reference.text('User.Inspect') + ' · ' + user.userName + ' · ' + user.nickName}
+      size="min(760px, 100vw)"
       open
       onClose={onClose}
       extra={
         <Button icon={<ReloadOutlined />} onClick={() => reload(data?.selected || app)}>
-          刷新
+          {ui('Button.Refresh')}
         </Button>
       }
     >
       {error ? (
-        <Alert type="error" message={error} />
+        <Alert type="error" title={error} />
       ) : !data ? (
         <Spin />
       ) : (
@@ -271,6 +275,6 @@ export default function PermissionDrawer({
           <Report data={data} />
         </>
       )}
-    </Drawer>
+    </PageDrawer>
   )
 }

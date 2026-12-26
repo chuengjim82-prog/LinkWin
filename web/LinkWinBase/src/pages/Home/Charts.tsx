@@ -26,7 +26,7 @@ registerCharts([
   LegendComponent,
   CanvasRenderer
 ])
-const palette = ['#4673ef', '#12b699', '#9866df', '#ed962a', '#e45d83', '#39a4d6']
+const palette = ['#3769df', '#119d8a', '#7964cc', '#dc8b2c', '#da566e', '#368bb8']
 type Props = {
   stats: ReturnType<typeof summarize>
   apps: Map<string, string>
@@ -48,7 +48,7 @@ function Chart({
     if (!el) return
     const chart = init(el)
     chart.setOption({
-      animationDuration: 350,
+      animationDuration: token.motion ? 300 : 0,
       color: palette,
       textStyle: { color: token.colorTextSecondary, fontFamily: token.fontFamily },
       tooltip: { confine: true, renderMode: 'richText' },
@@ -172,11 +172,11 @@ export default function Charts({ stats, apps, open }: Props) {
           series: [
             {
               type: 'pie',
-              roseType: 'radius',
-              radius: ['18%', '73%'],
+              radius: ['48%', '76%'],
               center: ['50%', '43%'],
               data: rose.map((item) => ({ ...item, name: display(item.name) })),
-              itemStyle: { borderRadius: 5, borderColor: token.colorBgContainer, borderWidth: 2 },
+              itemStyle: { borderRadius: 3, borderColor: token.colorBgContainer, borderWidth: 2 },
+              minShowLabelAngle: 8,
               label: { formatter: '{c}', color: token.colorText },
               labelLine: { length: 8, length2: 6 }
             }
@@ -244,7 +244,7 @@ export default function Charts({ stats, apps, open }: Props) {
               },
               levels: [
                 {
-                  color: ['#7053c8', '#5178d4', '#8963dc', '#458ab9', '#a378cf', '#3d94a1'],
+                  color: ['#2959bd', '#356ccb', '#285882', '#137c87', '#5449a1', '#1c7463'],
                   itemStyle: { gapWidth: 3, borderColor: token.colorBgContainer }
                 }
               ],

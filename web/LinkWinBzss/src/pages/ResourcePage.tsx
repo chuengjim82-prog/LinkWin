@@ -157,14 +157,11 @@ export function ResourcePage({
         <FileTextOutlined className={emptyView.document} aria-hidden />
         <h3>{reference.text(`${feePage}.Empty`)}</h3>
         <p>{reference.text(`${feePage}.Hint`)}</p>
-        <Button
-          hidden={!can('create')}
-          type="link"
-          icon={<PlusOutlined />}
-          onClick={() => setEditing(null)}
-        >
-          {reference.text(`${feePage}.First`)}
-        </Button>
+        {can('create') && (
+          <Button type="link" icon={<PlusOutlined />} onClick={() => setEditing(null)}>
+            {reference.text(`${feePage}.First`)}
+          </Button>
+        )}
       </div>
     ) : (
       <Empty
@@ -305,12 +302,13 @@ export function ResourcePage({
         )
       }
     : undefined
+  // 新建表单不依赖当前页。查询防抖恰好在按下和松开之间结束时也要保留本次点击。
   const addButton = can('create') && (
     <Button
       type="primary"
       data-action="create"
       icon={<PlusOutlined aria-hidden />}
-      disabled={loading || syncing}
+      disabled={syncing}
       onClick={() => setEditing(null)}
     >
       {ui('Button.Create')}

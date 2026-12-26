@@ -37,11 +37,7 @@
   background: color-mix(in srgb, var(--app-primary) 4%, transparent);
 }
 .tabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab-active) {
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    color-mix(in srgb, var(--app-primary) 9%, transparent)
-  );
+  background: color-mix(in srgb, var(--app-accent-bg) 48%, transparent);
 }
 .tabs > :global(.ant-tabs-nav) :global(.ant-tabs-nav-list)::after {
   content: '';

@@ -115,6 +115,28 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
   )
   await main.getByRole('tab', { name: '常用参数' }).click()
   await expect(main.getByText('checked', { exact: true })).toBeVisible()
+  await search.fill('MenuDirectory')
+  const menuFilter = main.getByRole('textbox', { name: '筛选功能' })
+  await menuFilter.fill('资料 国家')
+  await menuFilter.press('Enter')
+  await expect(main.locator('span[role=status]')).toHaveText('/base/country')
+  await search.fill('CurrencyInput')
+  const currency = main.getByRole('combobox', { name: '币种编码' })
+  await currency.fill('us')
+  await page.getByText('USD - 美元', { exact: true }).click()
+  await expect(currency).toHaveValue('USD')
+  await expect(main.getByRole('status')).toHaveText('USD')
+  await search.fill('ColumnSettings')
+  const toggleColumns = main.getByRole('button', { name: '列设置', exact: true })
+  await toggleColumns.click()
+  await page.getByRole('checkbox', { name: '编码' }).uncheck()
+  await expect(page.getByRole('checkbox', { name: '名称' })).toBeDisabled()
+  await expect(main.getByRole('status')).toHaveText('清关')
+  await page.getByRole('button', { name: '显示全部' }).click()
+  await expect(main.getByRole('status')).toHaveText('清关 · HYCG')
+  if (page.viewportSize().width < 768)
+    await page.getByRole('dialog').getByRole('button', { name: '关闭' }).last().click()
+  else await toggleColumns.click()
   await search.fill('MenuTools')
   await main.getByRole('button', { name: /菜单布局/ }).click()
   await page.getByRole('menuitem', { name: '宽松布局' }).click()
@@ -137,6 +159,11 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
     'SearchBar',
     'DataListLayout',
     'ListActions',
+    'ColumnSettings',
+    'Workspace',
+    'HeaderBar',
+    'LoginLayout',
+    'MenuDirectory',
     'MenuTools',
     'ThemeBoundary',
     'ThemeSwitch',
@@ -148,6 +175,8 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
     'IconPicker',
     'IconGlyph',
     'PageErrorBoundary',
+    'CurrencyInput',
+    'BjResults',
     'CountrySelect',
     'CitySelect',
     'UploadConfirmDialog'
@@ -168,4 +197,42 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
   }
   await search.fill('MissingExample')
   await expect(main.getByText('没有匹配的组件')).toBeVisible()
+})
+
+test('布局接入示意和手册指向同一份共享源码，不触发真实业务操作', async ({ page, context }) => {
+  const { calls } = await installWorkspace(context)
+  await loginWorkspace(page)
+  await page.goto('/#/dev/components?component=Workspace')
+  const main = page.getByRole('main')
+  const search = main.getByLabel('搜索组件')
+  const regions = main.getByRole('group', { name: '布局区域' })
+  const params = main.getByLabel('区域参数')
+  await expect(regions).toBeVisible()
+  if (page.viewportSize().width > 900) {
+    const active = main
+      .getByRole('navigation', { name: '组件目录' })
+      .locator('[aria-current="true"]')
+    await expect(active).toHaveText('工作区布局')
+    await expect(active).toBeInViewport({ ratio: 1 })
+  }
+  const count = calls.length
+  for (const [layout, area, parameter] of [
+    ['Workspace', '业务内容', 'children'],
+    ['HeaderBar', '当前位置', 'trail'],
+    ['LoginLayout', '场景配图', 'image']
+  ]) {
+    await search.fill(layout)
+    const button = regions.getByRole('button', { name: area })
+    await button.click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(params.getByText(parameter, { exact: true })).toBeVisible()
+    await expect(main.locator('input[type="password"]')).toHaveCount(0)
+    await noPageOverflow(page)
+    await main.getByRole('link', { name: /查看组件手册/ }).click()
+    await expect(main.getByText('web/shared/layouts/' + layout + '.tsx')).toBeVisible()
+    await expect(main.locator('pre')).toContainText('@shared/layouts/' + layout)
+    await main.getByRole('link', { name: /查看交互预览/ }).click()
+    await expect(regions).toBeVisible()
+  }
+  expect(calls.slice(count).filter(({ method }) => method !== 'GET')).toEqual([])
 })

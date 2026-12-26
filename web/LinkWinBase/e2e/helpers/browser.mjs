@@ -18,7 +18,7 @@ export const test = base.extend({
     context.pages().forEach(observePage)
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url())
-      if (url.origin !== baseURL || url.pathname.startsWith('/api/')) {
+      if (url.origin !== baseURL || /^\/(?:(?:base|bzss|file)\/)?api\//.test(url.pathname)) {
         unexpectedRequests.push(`${route.request().method()} ${url.origin}${url.pathname}`)
         await route.abort()
       } else {

@@ -1,0 +1,117 @@
+.dialog:global(.ant-modal) {
+  top: 0;
+  padding-bottom: 0;
+}
+.dialog:global(.ant-modal) .container {
+  --pad: 24px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+}
+.dialog :global(.ant-modal-header) {
+  padding: 18px var(--pad);
+  border-bottom: 1px solid var(--app-divider);
+  margin: 0;
+}
+.dialog :global(.ant-modal-title) {
+  padding-inline-end: 28px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.dialog :global(.ant-modal-close) {
+  top: 16px;
+  inset-inline-end: 16px;
+}
+.dialog:global(.ant-modal) .body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px var(--pad);
+}
+.dialog :global(.ant-modal-footer) {
+  margin: 0;
+  border-top: 1px solid var(--app-divider);
+  padding: 14px var(--pad);
+}
+.dialog :global(.ant-modal-footer .ant-btn) {
+  min-width: 86px;
+  height: 36px;
+}
+.form :global(.ant-form-item) {
+  margin-bottom: 14px;
+}
+.form :global(.ant-form-item:last-child) {
+  margin-bottom: 0;
+}
+.form :global(.ant-form-item-row) {
+  flex-wrap: nowrap;
+}
+.form :global(.ant-form-item-label) {
+  white-space: normal;
+  overflow: visible;
+  padding-inline-end: 10px;
+}
+.form :global(.ant-form-item-label > label) {
+  min-height: 34px;
+  height: auto;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.form :global(.ant-form-item-control) {
+  min-width: 0;
+}
+.form
+  :is(
+    :global(.ant-form-item-extra),
+    :global(.ant-form-item-explain),
+    [role='alert'],
+    [role='status']
+  ) {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.form :global(.ant-form-item-control-input-content) > div > [role='alert'] {
+  color: var(--app-warning);
+}
+.form :global(.ant-form-item-control-input-content) > div > [role='status'] {
+  color: var(--app-text-secondary);
+}
+@media (max-width: 767px) {
+  .dialog:global(.ant-modal) {
+    width: calc(100vw - 16px) !important;
+    max-width: none;
+    margin: 0 auto;
+  }
+  .dialog:global(.ant-modal) .container {
+    --pad: 16px;
+    max-height: calc(100dvh - 16px);
+  }
+  .dialog :global(.ant-modal-footer) {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .dialog :global(.ant-modal-footer .ant-btn) {
+    flex: 1;
+    min-height: 42px;
+  }
+  .form :global(.ant-form-item-label > label) {
+    min-height: 40px;
+  }
+}
+@media (max-width: 480px) {
+  .form :global(.ant-form-item-row) {
+    flex-direction: column;
+  }
+  .form :global(.ant-form-item-row > .ant-form-item-label) {
+    flex: none !important;
+    max-width: 100%;
+    text-align: start;
+    padding: 0 0 5px;
+  }
+  .form :global(.ant-form-item-label > label) {
+    min-height: 0;
+  }
+  .form :global(.ant-input) {
+    font-size: 16px;
+  }
+}

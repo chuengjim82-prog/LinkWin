@@ -37,8 +37,7 @@
   resize: none;
 }
 .buttons,
-.actions,
-.columnTitle {
+.actions {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -78,23 +77,6 @@
   border-inline-end: 1px solid var(--app-divider);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.columnTitle {
-  justify-content: space-between;
-}
-.columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: min(324px, calc(100vw - 56px));
-  gap: 10px;
-  padding-block: 6px;
-  max-height: 58dvh;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.columns label {
-  align-items: start;
-  overflow-wrap: anywhere;
 }
 @container (max-width: 1110px) {
   .actions button {
@@ -175,15 +157,6 @@
   }
 }
 @media (max-width: 767px) {
-  .columns {
-    width: 100%;
-    gap: 0 8px;
-  }
-  .columns label {
-    min-height: 38px;
-    align-items: center;
-    padding-block: 4px;
-  }
   .filters {
     grid-template-columns: minmax(0, 1fr) auto;
     margin-block-start: 8px;

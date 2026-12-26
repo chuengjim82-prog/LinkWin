@@ -66,7 +66,7 @@
   width: 72px;
   height: 4px;
   overflow: hidden;
-  background-color: var(--app-border);
+  background-color: var(--app-divider);
   border-radius: 2px;
 }
 .track span {
@@ -76,8 +76,10 @@
   border-radius: inherit;
 }
 .card {
-  padding-block: 12px 8px;
-  border-bottom: 1px solid var(--app-divider);
+  margin-block: 10px;
+  padding: 12px 12px 6px;
+  border: 1px solid var(--app-divider);
+  border-radius: 9px;
   font-size: 13px;
   color: var(--app-text);
   line-height: 1.6;
@@ -108,7 +110,7 @@
   white-space: normal;
 }
 .customer {
-  margin-block: 2px 6px;
+  margin-block: 4px 8px;
   font-size: 14px;
   font-weight: 500;
 }
@@ -117,7 +119,7 @@
 }
 .card dl > div {
   display: grid;
-  grid-template-columns: minmax(76px, 32%) 1fr;
+  grid-template-columns: minmax(76px, 32%) minmax(0, 1fr);
   column-gap: 8px;
   padding-block: 2px;
 }
@@ -134,8 +136,10 @@
 }
 .card footer {
   position: relative;
-  margin-block-start: 4px;
-  min-height: 36px;
+  margin-block-start: 8px;
+  border-top: 1px solid var(--app-divider);
+  padding-block-start: 4px;
+  min-height: 40px;
 }
 .card summary {
   width: fit-content;
@@ -147,9 +151,18 @@
   position: absolute;
   display: flex;
   inset-inline-end: 0;
-  inset-block-start: 0;
+  inset-block-start: 4px;
 }
 .rowActions button {
   padding-inline: 7px;
   gap: 4px;
+}
+
+@media (max-width: 370px) {
+  .card {
+    padding-inline: 9px;
+  }
+  .rowActions button {
+    padding-inline: 4px;
+  }
 }

@@ -1,7 +1,7 @@
 .editor {
   margin-block: 16px;
   padding: 16px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
 }
 .row {
@@ -11,7 +11,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-block: 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--app-divider);
   overflow-wrap: anywhere;
 }
 

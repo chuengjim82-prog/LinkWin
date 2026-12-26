@@ -6,11 +6,12 @@ export function mobileCard(
 ) {
   return (
     <div>
-      <strong>{row.roleName}</strong> · {row.roleCode}
-      <div>
-        {row.isActived ? '启用' : '停用'} {grant(row)}
-      </div>
-      {actions}
+      <strong>{row.roleName}</strong> · <bdi>{row.roleCode}</bdi>
+      <div>{row.isActived ? '启用' : '停用'}</div>
+      <footer>
+        {grant(row)}
+        {actions}
+      </footer>
     </div>
   )
 }

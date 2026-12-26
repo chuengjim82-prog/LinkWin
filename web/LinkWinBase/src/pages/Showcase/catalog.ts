@@ -1,4 +1,10 @@
+export type LayoutRegion = {
+  label: string
+  params: Record<string, string>
+}
+
 type Entry = {
+  regions?: LayoutRegion[]
   name: string
   title: string
   category: string
@@ -7,6 +13,12 @@ type Entry = {
   params: Record<string, string>
   code: string
   source: string
+}
+
+const componentPaths: Record<string, string> = {
+  ListActions: 'DataList',
+  IconGlyph: 'icons/IconGlyph',
+  CurrencyInput: 'cgBj/CurrencyInput'
 }
 
 function component(
@@ -19,7 +31,7 @@ function component(
   scope: Entry['scope'] = '共享'
 ): Entry {
   const folder = scope === '共享' ? '@shared/components/' : '@/components/'
-  const path = name === 'ListActions' ? 'DataList' : name === 'IconGlyph' ? 'icons/IconGlyph' : name
+  const path = componentPaths[name] ?? name
   const symbol =
     name === 'ListActions' || name === 'UploadConfirmDialog' ? '{ ' + name + ' }' : name
   const source =
@@ -31,8 +43,28 @@ function component(
     scope,
     note,
     params,
-    source: source + '.tsx',
+    source: 'components/' + source + '.tsx',
     code: 'import ' + symbol + " from '" + folder + path + "'\n\n" + example
+  }
+}
+
+function layout(
+  name: string,
+  title: string,
+  note: string,
+  regions: LayoutRegion[],
+  example: string
+): Entry {
+  return {
+    name,
+    title,
+    category: '页面布局',
+    scope: '共享',
+    note,
+    regions,
+    params: Object.fromEntries(regions.flatMap(({ params }) => Object.entries(params))),
+    source: 'layouts/' + name + '.tsx',
+    code: 'import ' + name + " from '@shared/layouts/" + name + "'\n" + example
   }
 }
 
@@ -47,7 +79,7 @@ export const catalog = [
     'FormSection',
     '折叠表单分组',
     '表单与操作',
-    '把可选字段收进分组，折叠时仍保留输入。',
+    '把可选字段收进分组，折叠时保留输入。展开和收起文案随系统语言切换。',
     {
       title: 'string · 分组标题',
       summary: 'ReactNode · 标题旁的摘要',
@@ -82,7 +114,7 @@ return (
     'EditorDrawer',
     '编辑抽屉',
     '表单与操作',
-    '桌面右侧打开，手机默认切换为独立表单。',
+    '桌面从行尾方向打开，手机默认切换为独立表单。保存时保持输入，底部操作区可显示错误和继续新增。',
     {
       title: 'string · 编辑标题',
       onCancel: '() => void · 退出编辑',
@@ -128,6 +160,7 @@ return (
       actions: 'ReactNode · 追加业务操作',
       onCreate: '() => void · 显示新增按钮',
       compact: 'boolean · 紧凑模式使用图标查询，清空输入即查询',
+      wrap: 'boolean · 附加条件和操作较多时允许换行',
       loading: 'boolean · 加载期间禁用手动查询按钮'
     },
     `<SearchBar onSearch={search} onReset={() => search('')} />`
@@ -136,17 +169,31 @@ return (
     'DataList',
     '通用列表',
     '数据展示',
-    '同一份数据在电脑显示表格，手机显示卡片。输入名称可筛选示例。',
+    '桌面上用操作列表头的设置选择显示列。手机保留全部卡片字段，切换布局不丢失查询。',
     {
       dataSource: 'T[] · 每条数据需要唯一 id',
-      columns: 'ListColumn<T>[] · 列定义',
+      columns: 'ListColumn<T>[] · 列定义，align 可指定对齐方式',
+      selectionColumn: '{ header, render, width } · 在 ID 前增加固定选择列',
+      fixedActionWidth: 'boolean · 宽屏下保持操作列宽度，其余列按可用宽度分配',
+      mobileFeed: 'MobileFeedOptions · 手机端传累计数据，支持下拉刷新及滚动加载',
+      scrollListOnly: 'boolean · 固定外围工具栏，仅滚动列表内容，不显示分页栏',
       cardTitle: 'string · 移动端标题字段',
+      resourceKey: 'string · 当前资源标识，普通桌面操作列默认提供列设置',
+      columnSettings: 'boolean · 由页面管理列和导出时传 false，避免重复设置',
+      filters: 'ReactNode · 多条件查询区',
+      toolbar: 'ReactNode · 附加操作或状态页签',
+      actions: '(row, mobile) => ReactNode · 行级操作',
       onSearch: '(keyword) => void · 由页面处理筛选',
       page: 'ListPage · 当前页、每页数量、总数和回调'
     },
     `<DataList
-  dataSource={[{ id: 1, name: '清关' }]}
-  columns={[{ key: 'name', title: '名称', render: row => row.name }]}
+  resourceKey="services"
+  dataSource={[{ id: 1, name: '清关', code: 'HYCG' }]}
+  columns={[
+    { key: 'name', title: '名称', render: row => row.name },
+    { key: 'code', title: '编码', render: row => row.code }
+  ]}
+  actions={row => <button onClick={() => showDetails(row.id)}>详情</button>}
   cardTitle="name"
 />`
   ),
@@ -195,7 +242,7 @@ return (
     'RemoteEntitySelect',
     '远程数据选择',
     '选择器',
-    '按关键字查询并分页加载记录。此处使用示例数据。',
+    '按关键字查询并分页加载记录，加载失败时可按原条件重试。此处只筛选本地数据。',
     {
       ...selectProps,
       api: 'EntityReader · 提供 page 和 detail',
@@ -218,6 +265,44 @@ return (
       '<' + name + ' value={id} onChange={setId} />',
       '基础系统'
     )
+  ),
+  component(
+    'CurrencyInput',
+    '报价币种编码',
+    '选择器',
+    '采购和销售的报价明细、模板明细共用。允许输入编码或从列表中选择，提交前校验币种并转为大写。预览仅用本地示例，不写入单据。',
+    {
+      value: 'string · 币种编码，未设置时为空字符串',
+      onChange: '(value) => void · 更新当前输入，保留用户尚未完成的编码',
+      onSelect: '(code) => void · 选中候选币种，行内编辑可在此触发保存',
+      autoOpen: 'boolean · 点击单元格时直接展开候选项',
+      disabled: 'boolean · 保存期间禁止编辑'
+    },
+    `<Form.Item label="币种" name="currency">
+  <CurrencyInput disabled={saving} />
+</Form.Item>`,
+    '业务系统'
+  ),
+  component(
+    'BjResults',
+    '报价与模板列表',
+    '数据展示',
+    '销售报价和模板使用通用表格，窄屏切换为摘要和更多字段。桌面采购单据使用独立的行内编辑器。预览仅模拟查询和查看明细。',
+    {
+      purchase: 'boolean · 区分供应商与客户',
+      template: 'boolean · 显示模板或报价单字段',
+      resourceKey: 'string · 资源路径',
+      title: 'string · 空列表标题',
+      dataSource: 'ListRecord[] · 当前页记录',
+      partnerName: '(id) => string · 返回往来单位名称',
+      kinds: 'Named[] · 业务类型',
+      types: 'Named[] · 业务子类',
+      products: 'Named[] · 产品服务'
+    },
+    `<BjResults title="销售报价" resourceKey="/bj-quotes" purchase={false} template={false}
+  dataSource={rows} kinds={kinds} types={types} products={products} partnerName={partnerName}
+  onEdit={openDetail} onDelete={removeQuote} />`,
+    '业务系统'
   ),
   component(
     'CountrySelect',
@@ -267,14 +352,13 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     'IconGlyph',
     '图标渲染',
     '图标与文件',
-    '根据图标名动态加载图标。',
+    '两套系统共用图标目录。按名称加载图标，网络异常时可以单独重试。',
     {
       name: 'string · 图标名',
       decorative: 'boolean · 纯装饰时开启',
       className: 'string · 自定义样式'
     },
-    '<IconGlyph name="AppstoreOutlined" decorative />',
-    '基础系统'
+    '<IconGlyph name="AppstoreOutlined" decorative />'
   ),
   component(
     'UploadConfirmDialog',
@@ -293,13 +377,45 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     '业务系统'
   ),
   component(
+    'MenuDirectory',
+    '工作台功能目录',
+    '系统与外观',
+    '按授权目录排列入口，支持多词筛选和回车打开第一项。预览只显示路径。',
+    {
+      title: 'string · 区域名称',
+      welcome: 'string · 工作台标题',
+      empty: 'ReactNode · 菜单加载中或加载失败时的占位和重试操作',
+      items: 'MenuTarget[] · 当前账号可访问的入口',
+      onNavigate: '(item) => void · 打开选中的入口'
+    },
+    `<MenuDirectory title="首页" welcome="欢迎，林悦"
+  items={[{ key: 'users', path: '/auth/users', label: '用户', group: '系统管理' }]}
+  onNavigate={item => openPage(item.path)} />`
+  ),
+  component(
+    'ColumnSettings',
+    '显示列设置',
+    '数据展示',
+    '隐藏暂时不用的列，至少保留一项。海运订单和货柜由页面分别保存显示列并控制导出。',
+    {
+      fields: '{ key, title }[] · 可选列，固定列由调用方保留',
+      visible: 'string[] · 正在显示的列键',
+      onChange: '(keys) => void · 更新显示列',
+      iconOnly: 'boolean · 默认只显示图标，设为 false 在按钮上同时显示文字',
+      labels: '{ trigger, title, all } · 自定义入口和面板文案'
+    },
+    `<ColumnSettings fields={[{key: 'name', title: '名称'}, {key: 'code', title: '编码'}]}
+  visible={visible} onChange={setVisible} />`
+  ),
+  component(
     'MenuTools',
     '菜单搜索与布局',
     '系统与外观',
-    '按菜单名称或上级目录搜索，点击结果或按回车打开页面。预览使用模拟菜单，布局和跳转只在示例内生效。',
+    '可用方向键和回车跳转。桌面侧栏支持 Ctrl K 或 ⌘ K，输入和对话框内保留原有快捷键。预览只使用本地菜单。',
     {
       items:
         'MenuTarget[] · 每个入口提供唯一 key、路径 path、名称 label、上级目录 group 和可选的 icon',
+      presentation: "'icon' | 'sidebar' | 'rail' · 图标组、完整侧栏、折叠侧栏。页面内示例使用 icon",
       density: "'compact' | 'comfortable' · 紧凑或宽松布局，默认传入 compact",
       onDensityChange: '(density) => void · 切换侧栏行距，由布局层保存偏好',
       onNavigate: '(item) => void · 按 item.key 定位菜单，按 item.path 打开页面'
@@ -323,7 +439,7 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     'ThemeBoundary',
     '主题容器',
     '系统与外观',
-    '结合系统主题、语言方向和屏幕尺寸配置子组件。',
+    '统一明暗主题、动效、语言方向和屏幕尺寸。两端共用中性色，应用在 src/theme/palette.ts 里配置操作色。',
     { children: 'ReactNode · 主题范围内的组件' },
     '<ThemeBoundary><App /></ThemeBoundary>'
   ),
@@ -353,5 +469,125 @@ return <CountrySelect countries={countries} value={id} onChange={setId} />`,
     { resetKey: 'string · 改变时清除异常状态', children: 'ReactNode · 受保护的内容' },
     '<PageErrorBoundary resetKey={location.key}><Outlet /></PageErrorBoundary>',
     '基础系统'
+  ),
+  layout(
+    'Workspace',
+    '工作区布局',
+    '点击布局示意图查看参数。业务页面保留筛选和表单状态，折叠侧栏或跨过 768px 断点时不丢失输入。',
+    [
+      {
+        label: '侧栏导航',
+        params: {
+          sidebar:
+            'useSidebar 的返回值 · 传入已授权菜单、当前地址、图标和导航回调。详情页用 activePath 指向父列表。',
+          menuStatus: "'loading' | 'ready' | 'failed' · 区分加载中、空菜单和请求失败",
+          onRetryMenus: '() => void · 仅重新获取菜单，保留已打开的页面'
+        }
+      },
+      {
+        label: '品牌和账号',
+        params: {
+          appTitle: 'string · 当前语言的应用名称，也是手机端导航标题',
+          brand: 'ReactNode · 返回首页的链接，内含标志和应用名',
+          name: 'string · 当前用户的显示名称',
+          trail: 'string[] · 从上级目录到当前页面的路径',
+          onLogout: '() => void · 交给当前系统处理退出前检查和会话清理'
+        }
+      },
+      {
+        label: '业务内容',
+        params: {
+          children: 'ReactNode · 页面内容。主从表、编辑层和路由由业务系统提供。',
+          dashboard: 'boolean · 业务首页需要外边距时开启，列表保持贴边',
+          contentRef: 'Ref<HTMLElement> · 定位工作区滚动容器',
+          onScroll: 'UIEventHandler<HTMLElement> · 记录当前页面的滚动位置'
+        }
+      }
+    ],
+    `import { Outlet } from 'react-router-dom'
+import useSidebar from '@shared/layouts/useSidebar'
+
+function AppLayout() {
+  const sidebar = useSidebar({ menus, location, isMobile, iconFor, onNavigate })
+  return (
+    <Workspace appTitle={title} brand={brand} name={name} onLogout={logout}
+      sidebar={sidebar} menuStatus={menuStatus} onRetryMenus={reloadMenus}
+      trail={sidebar.chain.map(menuLabel)}>
+      <Outlet />
+    </Workspace>
+  )
+}`
+  ),
+  layout(
+    'HeaderBar',
+    '工作区顶栏',
+    '工作区已经包含顶栏。单独接入时，点击示意图查看导航、面包屑和账号操作的参数。示意图不调用真实账号服务。',
+    [
+      {
+        label: '导航',
+        params: {
+          mobile: 'boolean · 小于 768px 时使用抽屉',
+          collapsed: 'boolean · 桌面侧栏是否已折叠',
+          onToggleCollapsed: '() => void · 展开或折叠桌面侧栏',
+          navigationOpen: 'boolean · 手机导航抽屉是否打开',
+          onOpenNavigation: '() => void · 打开手机导航抽屉'
+        }
+      },
+      {
+        label: '当前位置',
+        params: {
+          brand: 'ReactNode · 手机端显示的首页链接',
+          trail: 'string[] · 最后一项为当前页标题。窄屏优先保留当前页。'
+        }
+      },
+      {
+        label: '账号',
+        params: {
+          name: 'string · 显示名称，首字生成头像',
+          onLogout: '() => void · 由当前系统执行退出流程'
+        }
+      }
+    ],
+    `
+<HeaderBar {...sidebar.headerProps} brand={brand}
+  trail={['系统管理', '用户管理']} name={name} onLogout={logout} />`
+  ),
+  layout(
+    'LoginLayout',
+    '登录页布局',
+    '登录页只负责表单呈现，账号验证和密码记忆由各应用负责。点击示意图查看可配置区域，示例不收集或提交账号信息。',
+    [
+      {
+        label: '品牌和标题',
+        params: {
+          appTitle: 'string · 当前语言的系统名',
+          emblem: 'string · 品牌标志的资源地址'
+        }
+      },
+      {
+        label: '登录表单',
+        params: {
+          initial: '{ userName, password } | null · 用户选择记住的初始值，无记录时传 null',
+          onSubmit: '({ userName, password }) => void · 调用当前应用的登录处理函数',
+          loading: 'boolean · 登录中阻止重复提交',
+          remember: 'boolean · 是否勾选记住密码',
+          onRemember: '(checked) => void · 交给当前系统处理勾选和清除',
+          clearing: 'boolean · 清除记录期间禁用复选框',
+          warning: '提示键或 null · 保留输入并提示记录异常',
+          storageError: 'boolean · 浏览器禁止会话存储时显示提示',
+          autoFocus: 'boolean · 是否自动聚焦用户名'
+        }
+      },
+      {
+        label: '场景配图',
+        params: {
+          image: 'string · 当前系统的图片地址。手机端改为横幅，低高度窗口隐藏配图。'
+        }
+      }
+    ],
+    `
+<LoginLayout appTitle={title} emblem={mark} image={cover} initial={null}
+  loading={loading} remember={remember} clearing={clearing} warning={null}
+  onRemember={setRemember} onSubmit={submitLogin} />`
   )
 ]

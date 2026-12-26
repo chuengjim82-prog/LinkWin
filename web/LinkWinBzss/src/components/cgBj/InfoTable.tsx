@@ -1,3 +1,5 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
+import useQuoteText from '@/i18n/useQuoteText'
 import type { ReactNode, Ref } from 'react'
 import { Button, Popconfirm } from 'antd'
 import { DeleteOutlined } from '@ant-design/icons'
@@ -57,6 +59,8 @@ export default function InfoTable<T extends Row>({
   remove
 }: InfoTableProps<T> & { fields: Field<T>[]; status?: ListColumn<T> }) {
   const { ui } = useLanguage()
+  const text = useQuoteText()
+  const can = useFunctionAccess()
   const columns = inlineColumns(rows, fields, editor)
   if (status) columns.splice(columns.findIndex((column) => column.key === 'bjName') + 1, 0, status)
   return (
@@ -83,20 +87,22 @@ export default function InfoTable<T extends Row>({
               disabled={editor.deletingId != null}
               onClick={() => details(row.id)}
             >
-              查看明细
+              {text('Details')}
             </Button>
-            <Popconfirm title={ui('Button.ConfirmDelete')} onConfirm={() => void remove(row.id)}>
-              <Button
-                type="text"
-                size="small"
-                danger
-                disabled={editor.deletingId != null}
-                loading={editor.deletingId === row.id}
-                icon={<DeleteOutlined />}
-                aria-label={ui('Button.Delete')}
-                title={ui('Button.Delete')}
-              />
-            </Popconfirm>
+            {can('delete') && (
+              <Popconfirm title={ui('Button.ConfirmDelete')} onConfirm={() => void remove(row.id)}>
+                <Button
+                  type="text"
+                  size="small"
+                  danger
+                  disabled={editor.deletingId != null}
+                  loading={editor.deletingId === row.id}
+                  icon={<DeleteOutlined />}
+                  aria-label={ui('Button.Delete')}
+                  title={ui('Button.Delete')}
+                />
+              </Popconfirm>
+            )}
           </InlineActions>
         )}
       />

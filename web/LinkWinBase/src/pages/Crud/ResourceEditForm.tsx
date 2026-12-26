@@ -1,3 +1,5 @@
+import styles from './Crud.module.css'
+import dialog from '@shared/components/ResourceDialog.module.css'
 import useLanguage from '@shared/i18n/useLanguage'
 import MultiLangInput from '@shared/components/MultiLangInput'
 import drawerStyles from '@shared/components/EditorDrawer.module.css'
@@ -9,7 +11,6 @@ import UserAppGrants from './UserAppGrants'
 import type { Entity, ResourceDef } from '@/resources/types'
 import { integerError } from '@/resources/formValues'
 import { parentOptions, type TreeModel } from './tree'
-import styles from './Crud.module.css'
 
 import { renderControl } from './ResourceFieldRenderer'
 
@@ -34,7 +35,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
   active: boolean
   saving: boolean
 }) {
-  const { ui, reference } = useLanguage()
+  const { ui, reference, rtl } = useLanguage()
   const [form] = Form.useForm<F>()
   const [manuallySelected, setManuallySelected] = useState<ReadonlySet<keyof F>>(new Set())
   const watchedApp = Form.useWatch((values: F) => resource.tree?.form.appId?.(values), {
@@ -78,14 +79,15 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
           ? `${drawerStyles.fields} ${drawerStyles.stacked} ${styles.drawerForm}`
           : undefined
       }
-      size={layout === 'horizontal' ? 'small' : 'middle'}
+      size="middle"
+      scrollToFirstError={{ block: 'center', focus: true }}
       colon={false}
-      labelAlign="left"
+      labelAlign={rtl ? 'right' : 'left'}
       {...(layout === 'horizontal'
         ? {
             labelCol: { flex: '96px' },
             wrapperCol: { flex: 'auto' },
-            className: styles.editForm ?? ''
+            className: dialog.form ?? ''
           }
         : { disabled: saving })}
       onFinish={(values) => {
@@ -127,7 +129,6 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
           }
         }
       }}
-      scrollToFirstError={{ focus: true }}
     >
       {resource.fields
         .filter((field) => field.form !== false)

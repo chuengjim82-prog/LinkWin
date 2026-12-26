@@ -1,7 +1,6 @@
-/* 色板由 theme/palette 与主题状态统一写入根节点，浮层无需复制变量。 */
+/* 组件与页面共用的几何尺寸，配色由主题状态写入根节点。 */
 :root {
-  --app-radius: 10px;
-  --app-panel-radius: 16px;
+  --app-radius: 7px;
 }
 
 *,
@@ -42,29 +41,31 @@ body {
   background: Highlight;
 }
 
-/* 禁用状态仍使用组件库的配色。 */
-.ant-btn.ant-btn-primary[data-action='query']:not(:disabled):not(.ant-btn-disabled) {
-  color: #fff;
-  background-color: #87b87f;
+/* 同一行有新增操作时，让查询使用次级按钮。 */
+.ant-btn.ant-btn-primary[data-action='query']:not(:disabled) {
+  color: var(--app-accent);
+  background: var(--app-accent-bg);
   border-color: transparent;
 }
-
-.ant-btn.ant-btn-primary[data-action='query']:not(:disabled):not(.ant-btn-disabled):hover {
-  background-color: #77ab70;
+.ant-btn.ant-btn-primary[data-action='query']:not(:disabled):is(:hover, :focus-visible) {
+  color: var(--app-on-button);
+  background: var(--app-button);
 }
 
-.ant-btn.ant-btn-primary[data-action='query']:not(:disabled):not(.ant-btn-disabled):active {
-  background-color: #6ba164;
+.ant-form-item .ant-form-item-label > label {
+  font-weight: 500;
 }
-
-.ant-btn.ant-btn-primary[data-action='create']:not(:disabled):not(.ant-btn-disabled) {
-  color: #fff;
-  background-color: #4673e8;
-  border-color: transparent;
+.ant-drawer-body,
+.ant-modal-body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scroll-thumb) transparent;
 }
-
-.ant-btn.ant-btn-primary[data-action='create']:not(:disabled):not(.ant-btn-disabled):hover {
-  background-color: #3b64d4;
+.ant-drawer .ant-drawer-header {
+  min-height: 56px;
+}
+.ant-drawer .ant-drawer-title,
+.ant-modal .ant-modal-title {
+  color: var(--app-heading);
 }
 
 .lw-required-mark {

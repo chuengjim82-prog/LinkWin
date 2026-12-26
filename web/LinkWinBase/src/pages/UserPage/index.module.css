@@ -1,11 +1,41 @@
 .card {
   display: grid;
-  gap: 8px;
+  gap: 7px;
+  color: var(--app-text-secondary);
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
-.card header {
+.card header,
+.card > div {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.card header {
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.card strong {
+  font-size: 16px;
+  color: var(--app-heading);
+}
+.card header span {
+  margin-inline-start: auto;
+  font-size: 12px;
+  background: var(--app-table-header);
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+.card header span[data-enabled='true'] {
+  background: var(--app-accent-bg);
+  color: var(--app-accent);
+}
+.card > div :global(.anticon) {
+  flex: none;
+  font-size: 14px;
+}
+.language bdi {
+  color: var(--app-text);
 }
 .loading {
   padding: 24px;

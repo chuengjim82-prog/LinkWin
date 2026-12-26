@@ -1,25 +1,39 @@
 .table :global(.ant-table-tbody > tr > td.ant-table-cell) {
   padding: 6px 12px;
-  height: 44px;
+  height: 46px;
 }
 
 .table :global(.ant-table-thead > tr > th.ant-table-cell) {
-  padding: 8px 12px;
+  padding: 9px 12px;
   color: var(--app-table-heading);
   font-size: 13px;
-  font-weight: 400;
+  font-weight: 550;
   background: var(--app-table-header);
 }
 
-:global(:root[data-theme='dark']) .table :global(.ant-table-thead > tr > th::before) {
+.table :global(.ant-table-thead > tr > th::before) {
   display: none;
 }
-
+.table :global(.ant-table-tbody) .identifier {
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.actionHeading {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.table :global(.ant-table-thead > tr > th).actionColumn,
+.table :global(.ant-table-tbody > tr > td).actionColumn {
+  padding-inline: 4px;
+}
 .table {
   width: 100%;
+  font-variant-numeric: tabular-nums;
 }
 
-/* 表头与查询区平接，外层面板保留圆角。 */
+/* 吸顶表头与查询区共用同一条边。 */
 .table :global(.ant-table),
 .table :global(.ant-table-container),
 .table :global(.ant-table-container)::before,
@@ -48,7 +62,7 @@
 }
 
 .table :global(.ant-table-thead) .actionColumn {
-  right: 0 !important;
+  inset-inline-end: 0 !important;
   z-index: 12;
   text-align: center;
   white-space: nowrap;
@@ -56,7 +70,7 @@
 }
 
 .table :global(.ant-table-tbody) .actionColumn {
-  right: 0 !important;
+  inset-inline-end: 0 !important;
   z-index: 11;
   text-align: center;
   white-space: nowrap;
@@ -93,7 +107,7 @@
   overflow-x: auto;
   overflow-y: hidden;
   background: var(--app-scroll-track);
-  scrollbar-color: var(--app-scroll-horizontal-thumb) var(--app-scroll-track);
+  scrollbar-color: var(--app-scroll-thumb) var(--app-scroll-track);
   scrollbar-width: thin;
 }
 
@@ -121,7 +135,7 @@
 }
 
 .horizontalScroll::-webkit-scrollbar-thumb {
-  background: var(--app-scroll-horizontal-thumb);
+  background: var(--app-scroll-thumb);
   border-radius: 6px;
 }
 
@@ -148,9 +162,11 @@
 }
 
 .standard {
-  padding-block: 12px;
+  padding: 14px;
+  margin-block: 10px;
   overflow-wrap: anywhere;
-  border-bottom: 1px solid var(--app-border);
+  border: 1px solid var(--app-divider);
+  border-radius: 9px;
   background: var(--app-surface);
 }
 .standard[data-selected='true'] {
@@ -168,13 +184,14 @@
   color: var(--app-text-strong);
 }
 .standard dl {
-  margin: 8px 0;
+  margin: 10px 0;
+  font-size: 13px;
 }
 .standard dl > div {
   display: grid;
   grid-template-columns: minmax(72px, 32%) minmax(0, 1fr);
   gap: 10px;
-  padding: 3px 0;
+  padding: 4px 0;
 }
 .standard dt {
   color: var(--app-text-secondary);
@@ -184,15 +201,14 @@
 }
 .standard footer {
   justify-content: flex-end;
+  border-top: 1px solid var(--app-divider);
+  padding-top: 7px;
 }
 .standard footer button {
   min-width: 36px;
   min-height: 36px;
 }
 
-.filters.filters {
-  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
-}
 .table tr[aria-selected] {
   cursor: pointer;
 }
@@ -233,9 +249,58 @@
 
 .actions > button {
   display: flex;
-  background: var(--app-button-bg);
+  font-weight: 500;
+}
+.actions > :global(button.ant-btn-text:not(:disabled):not(.ant-btn-dangerous)) {
+  color: var(--app-accent);
+}
+.actions
+  > :global(button.ant-btn-text.ant-btn-dangerous:not(:disabled):not(:hover):not(:focus-visible)) {
+  color: var(--app-text-secondary);
 }
 .actions > button:not(:disabled):not(:global(.ant-btn-dangerous)):is(:hover, :focus-visible) {
   color: var(--app-primary);
   background: var(--app-accent-bg);
+}
+
+.table :global(.ant-table-tbody > tr.ant-table-row).selectedRow > td:first-child {
+  box-shadow: inset 3px 0 var(--app-accent);
+}
+.table:dir(rtl) :global(.ant-table-tbody > tr.ant-table-row).selectedRow > td:first-child {
+  box-shadow: inset -3px 0 var(--app-accent);
+}
+.table :global(.ant-table-cell) mark {
+  background: var(--app-accent-bg);
+  color: var(--app-heading);
+  font-weight: 600;
+}
+
+.custom {
+  padding: 12px;
+  margin-block: 10px;
+  border: 1px solid var(--app-divider);
+  border-radius: 9px;
+  background: var(--app-surface);
+  container-type: inline-size;
+}
+.custom[data-selected='true'] {
+  border-color: var(--app-accent);
+}
+.custom footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  padding-top: 6px;
+  margin-top: 4px;
+  border-top: 1px solid var(--app-divider);
+}
+.custom footer > button:first-child:not(:only-child) {
+  margin-inline-end: auto;
+  padding-inline: 2px;
+}
+.custom :global(.ant-btn-icon-only) {
+  width: 36px;
+  height: 36px;
 }

@@ -1,3 +1,4 @@
+import useQuoteText from '@/i18n/useQuoteText'
 import {
   useEffectEvent,
   useLayoutEffect,
@@ -22,6 +23,7 @@ type CellProps<T extends Row> = {
 }
 
 function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
+  const label = useQuoteText()
   const box = useRef<HTMLDivElement>(null)
   const edit = editor.draft
   const current = edit?.field.key === field.key
@@ -137,12 +139,12 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={field.retry}
               >
-                加载失败，重试
+                {label('Retry')}
               </Button>
             ) : field.loading ? (
-              '加载中…'
+              label('Loading')
             ) : (
-              '暂无匹配项'
+              label('NoMatch')
             )
           }
           onChange={(next) => current && editor.choose(row, field, next ?? 0)}
@@ -224,6 +226,7 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
 
 function Cell<T extends Row>(props: CellProps<T>) {
   const { editor, field, row } = props
+  const { ui, actionName } = useLanguage()
   if (editor.draft?.row.id === row.id) return <EditorCell {...props} row={editor.draft.row} />
   const text = field.display?.(row) ?? fieldText(row, field)
   const activate = () => editor.start(row, field)
@@ -245,7 +248,7 @@ function Cell<T extends Row>(props: CellProps<T>) {
       type="button"
       className={styles.value}
       data-kind={field.kind}
-      aria-label={'编辑' + field.title}
+      aria-label={actionName(ui('Button.Edit'), field.title)}
       title={text || field.title}
       disabled={busy}
       onMouseDown={(event) => event.preventDefault()}
@@ -253,6 +256,15 @@ function Cell<T extends Row>(props: CellProps<T>) {
     >
       {text || '—'}
     </button>
+  )
+}
+
+function Saving() {
+  const text = useQuoteText()
+  return (
+    <span role="status" className={styles.saving}>
+      {text('SavePending')}
+    </span>
   )
 }
 
@@ -294,13 +306,7 @@ export function inlineColumns<T extends Row>(
       title: 'ID',
       width: 64,
       render: (row) =>
-        editor.draft?.saving && editor.draft.row.id === row.id ? (
-          <span role="status" className={styles.saving}>
-            保存中
-          </span>
-        ) : (
-          row.id
-        )
+        editor.draft?.saving && editor.draft.row.id === row.id ? <Saving /> : row.id
     },
     ...columns
   ]
@@ -325,7 +331,7 @@ export function InlineActions<T extends Row>({
           {ui('Button.TryAgain')}
         </Button>
         <Button size="small" type="link" onClick={editor.discard}>
-          放弃
+          {ui('Button.DiscardEdit')}
         </Button>
       </div>
     )
@@ -335,11 +341,12 @@ export function InlineActions<T extends Row>({
 // 仅当桌面编辑途中缩窄窗口时承接这一格，手机正常进入仍使用原表单。
 export function NarrowDraft<T extends Row>({ editor }: { editor: InlineEdit<T> }) {
   const { ui } = useLanguage()
+  const text = useQuoteText()
   const draft = editor.draft
   if (!draft) return null
   return (
-    <div className={styles.narrow} role="group" aria-label="未保存的修改">
-      <span>{draft.saving ? '保存中' : draft.field.title}</span>
+    <div className={styles.narrow} role="group" aria-label={text('Unsaved')}>
+      <span>{draft.saving ? text('SavePending') : draft.field.title}</span>
       <EditorCell row={draft.row} field={draft.field} editor={editor} move={() => false} />
       <div onMouseDown={(event) => event.preventDefault()}>
         <InlineActions editor={editor} id={draft.row.id}>

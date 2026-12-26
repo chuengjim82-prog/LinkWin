@@ -3,7 +3,6 @@ import useLanguage from '@shared/i18n/useLanguage'
 import useDocumentTitle from '@shared/i18n/useDocumentTitle'
 import emblem from '@/assets/lw-mark.svg'
 
-export const appName = '管理工作台'
 export const appEmblem = emblem
 
 export const MenuCodeContext = createContext<string | undefined>(undefined)

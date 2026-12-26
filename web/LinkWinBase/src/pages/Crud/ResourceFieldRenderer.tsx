@@ -90,6 +90,7 @@ export function renderControl<E, F>(
     // 上下空间都不足时平移到可视区域；清除默认偏移，避免边缘仍被裁切 4px。
     return (
       <DatePicker
+        aria-label={field.label}
         showTime
         style={{ width: '100%' }}
         classNames={{ popup: { root: styles.datePopup ?? '' } }}

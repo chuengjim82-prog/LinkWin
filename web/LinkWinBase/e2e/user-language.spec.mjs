@@ -41,9 +41,7 @@ test('默认语言显示本名，编辑时只提交语言 ID，跟随系统提�
   )
   await page.goto('/#/auth/users')
   const users = page.getByRole('region', { name: 'Manage users' })
-  await expect(users).toBeVisible({ timeout: 20000 })
-  const desktop = page.viewportSize().width >= 768
-  if (desktop) await expect(users.getByText('English', { exact: true })).toBeVisible()
+  await expect(users.getByText('English', { exact: true })).toBeVisible({ timeout: 20000 })
   for (const [label, expected] of [
     ['العربية', 11],
     ['Use the system default language', null]
@@ -55,11 +53,12 @@ test('默认语言显示本名，编辑时只提交语言 ID，跟随系统提�
     await page.locator('.ant-select-item-option-content').filter({ hasText: label }).click()
     await dialog.locator('.ant-drawer-footer .ant-btn-primary').click()
     await expect(dialog).toBeHidden()
-    expect(writes.at(-1).language).toBe(expected)
+    await expect.poll(() => writes.at(-1)?.language).toBe(expected)
     expect(writes.at(-1)).not.toHaveProperty('password')
-    if (desktop)
-      await expect(
-        users.getByText(expected ? label : 'System default', { exact: true })
-      ).toBeVisible()
+    await expect(
+      page
+        .getByRole('region', { name: 'Manage users' })
+        .getByText(expected ? label : 'System default', { exact: true })
+    ).toBeVisible()
   }
 })

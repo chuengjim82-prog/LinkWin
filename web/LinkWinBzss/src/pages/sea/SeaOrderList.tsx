@@ -84,6 +84,7 @@ export default function SeaOrderList({
   return (
     <DataList<SeaRow>
       resourceKey={byBox ? 'sea-containers' : 'sea-orders'}
+      columnSettings={false}
       stickyHeader
       tableViewportRef={viewport}
       focusReturnRef={queryRef}

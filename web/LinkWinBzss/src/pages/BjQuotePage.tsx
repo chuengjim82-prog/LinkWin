@@ -1,3 +1,5 @@
+import useQuoteText from '@/i18n/useQuoteText'
+import { useSettlementOptions } from '@/components/cgBj/quoteOptions'
 import useLanguage from '@shared/i18n/useLanguage'
 import BackButton from '@shared/components/BackButton'
 import type { FeeItem } from '@/components/useFeeName'
@@ -19,7 +21,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, Empty, Form, Input, Select, Space, Spin, message } from 'antd'
 import { api } from '@/api'
-import styles from './BjTemplatePage.module.css'
 
 type Kind = { id: number; code: string; displayName: string }
 type Currency = { code: string; displayName: string }
@@ -83,11 +84,6 @@ type InfoValues = {
 }
 const infoApi = '/bzss/api/finsxs/bj-infos'
 const itemApi = '/bzss/api/finsxs/bj-items'
-const settTypes = [
-  { value: 'Ticket', label: '票结' },
-  { value: 'week', label: '周结' },
-  { value: 'Moon', label: '月结' }
-]
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
 }
@@ -123,7 +119,9 @@ function QuoteEditor({
 }: {
   onSaved: (row: { id: number; bjName: string; bjCode: string }) => void
 }) {
-  const { ui } = useLanguage()
+  const text = useQuoteText()
+  const { ui, actionName } = useLanguage()
+  const settTypes = useSettlementOptions()
   const navigate = useNavigate()
   const location = useLocation()
   const idText = location.pathname.split('/')[2]
@@ -389,10 +387,10 @@ function QuoteEditor({
   if (id && (itemEditor.active || editingInfo)) {
     if (parentFailed || optionsFailed)
       return (
-        <Empty description="报价资料加载失败">
+        <Empty description={text('LoadFailed')}>
           <Space>
             <BackButton onClick={() => navigate(parentPath, { replace: true })}>
-              返回报价单
+              {text('BackQuote')}
             </BackButton>
             <Button
               type="primary"
@@ -409,7 +407,7 @@ function QuoteEditor({
     if (loading || !saved || (itemEditor.active && !savedKindId)) return <Spin />
     if (itemEditor.missing)
       return (
-        <Empty description="该报价明细已不存在">
+        <Empty description={text('Missing')}>
           <BackButton onClick={itemEditor.close}>{ui('Button.Back')}</BackButton>
         </Empty>
       )
@@ -417,44 +415,68 @@ function QuoteEditor({
   const infoFields = (
     <>
       <Form.Item
-        label="报价单号"
+        label={text('QuoteCode')}
         name="bjCode"
-        rules={[{ required: true, whitespace: true, message: '请输入报价单号' }]}
+        rules={[
+          {
+            required: true,
+            whitespace: true,
+            message: ui('Form.Enter', { name: text('QuoteCode') })
+          }
+        ]}
       >
-        <Input maxLength={50} allowClear autoComplete="off" placeholder="请输入报价单编号" />
+        <Input
+          maxLength={50}
+          allowClear
+          autoComplete="off"
+          placeholder={ui('Form.Enter', { name: text('QuoteCode') })}
+        />
       </Form.Item>
       <Form.Item
-        label="报价名称"
+        label={text('QuoteName')}
         name="bjName"
-        rules={[{ required: true, whitespace: true, message: '请输入报价名称' }]}
+        rules={[
+          {
+            required: true,
+            whitespace: true,
+            message: ui('Form.Enter', { name: text('QuoteName') })
+          }
+        ]}
       >
-        <Input maxLength={250} allowClear placeholder="请输入报价单名称" />
+        <Input
+          maxLength={250}
+          allowClear
+          placeholder={ui('Form.Enter', { name: text('QuoteName') })}
+        />
       </Form.Item>
       <Form.Item
-        label="客户名称"
+        label={text('CustomerName')}
         name="customerId"
-        rules={[{ required: true, message: '请选择客户' }]}
+        rules={[{ required: true, message: ui('Form.SelectNamed', { name: text('Customer') }) }]}
       >
         <Select
           {...partners.props}
-          placeholder="请选择客户"
+          placeholder={ui('Form.SelectNamed', { name: text('Customer') })}
           onChange={(value) => refreshCode(value, form.getFieldValue('servKindId'))}
         />
       </Form.Item>
       <Form.Item
-        label="结算类型"
+        label={text('Settlement')}
         name="settType"
-        rules={[{ required: true, message: '请选择结算类型' }]}
-      >
-        <Select placeholder="请选择结算类型" options={settTypes} />
-      </Form.Item>
-      <Form.Item
-        label="报价模板"
-        name="xsBjTplId"
-        rules={[{ required: true, message: '请选择报价模板' }]}
+        rules={[{ required: true, message: ui('Form.SelectNamed', { name: text('Settlement') }) }]}
       >
         <Select
-          placeholder="请选择报价模板"
+          placeholder={ui('Form.SelectNamed', { name: text('Settlement') })}
+          options={settTypes}
+        />
+      </Form.Item>
+      <Form.Item
+        label={text('Template')}
+        name="xsBjTplId"
+        rules={[{ required: true, message: ui('Form.SelectNamed', { name: text('Template') }) }]}
+      >
+        <Select
+          placeholder={ui('Form.SelectNamed', { name: text('Template') })}
           showSearch
           optionFilterProp="label"
           options={templates.map((item) => ({
@@ -483,12 +505,12 @@ function QuoteEditor({
         onKindChange={(value) => refreshCode(form.getFieldValue('customerId'), value)}
       />
       <Form.Item
-        label="结算币种"
+        label={text('Currency')}
         name="currency"
-        rules={[{ required: true, message: '请选择结算币种' }]}
+        rules={[{ required: true, message: ui('Form.SelectNamed', { name: text('Currency') }) }]}
       >
         <Select
-          placeholder="请选择结算币种"
+          placeholder={ui('Form.SelectNamed', { name: text('Currency') })}
           options={currencies.map((item) => ({
             value: item.code,
             label: item.displayName ? `${item.code} - ${item.displayName}` : item.code
@@ -502,33 +524,35 @@ function QuoteEditor({
         <Input />
       </Form.Item>
       <Form.Item
-        label="报价日期"
+        label={text('QuoteDate')}
         name="quoDate"
-        rules={[{ required: true, message: '请选择报价日期' }]}
+        rules={[{ required: true, message: ui('Form.SelectNamed', { name: text('QuoteDate') }) }]}
       >
         <Input type="date" />
       </Form.Item>
       <Form.Item
         label={ui('Form.StartDate')}
         name="begDate"
-        rules={[{ required: true, message: '请选择开始日期' }]}
+        rules={[
+          { required: true, message: ui('Form.SelectNamed', { name: ui('Form.StartDate') }) }
+        ]}
       >
         <Input type="date" />
       </Form.Item>
       <Form.Item
         label={ui('Form.EndDate')}
         name="endDate"
-        rules={[{ required: true, message: '请选择结束日期' }]}
+        rules={[{ required: true, message: ui('Form.SelectNamed', { name: ui('Form.EndDate') }) }]}
       >
         <Input type="date" />
       </Form.Item>
-      <Form.Item className={styles.wide} label="备注" name="remark">
+      <Form.Item label={text('Remark')} name="remark">
         <Input.TextArea
           rows={3}
           autoSize={{ minRows: 3, maxRows: 6 }}
           maxLength={255}
           showCount
-          placeholder="可选，填写适用范围或补充说明"
+          placeholder={text('Notes')}
         />
       </Form.Item>
     </>
@@ -536,7 +560,7 @@ function QuoteEditor({
   if (!id)
     return (
       <BjCreatePage<InfoValues>
-        title="新增销售报价单"
+        title={actionName(ui('Button.Create'), text('SalesQuote'))}
         path="/bj-quotes"
         id="bj-quotes-info"
         initialValues={saved}
@@ -553,25 +577,28 @@ function QuoteEditor({
   const facts = saved && (
     <>
       <span>
-        客户 <b>{partner?.nameCn || saved.customerId}</b>
+        {text('Customer')} <b>{partner?.nameCn || saved.customerId}</b>
       </span>
       <span>
-        报价模板 <b>{templateRow?.bjName || templateRow?.bjCode || saved.xsBjTplId}</b>
+        {text('Template')} <b>{templateRow?.bjName || templateRow?.bjCode || saved.xsBjTplId}</b>
       </span>
       <span>
-        结算{' '}
+        {text('Billing')}{' '}
         <b>
           {settTypes.find((s) => s.value === saved.settType)?.label ?? saved.settType} ·{' '}
           {saved.currency}
         </b>
       </span>
       <span>
-        报价日期 <b>{saved.quoDate}</b>
+        {text('QuoteDate')}{' '}
+        <b>
+          <bdi dir="ltr">{saved.quoDate}</bdi>
+        </b>
       </span>
       <span>
-        有效期{' '}
+        {text('Validity')}{' '}
         <b>
-          {saved.begDate} 至 {saved.endDate}
+          <bdi dir="ltr">{saved.begDate}</bdi> {text('Range')} <bdi dir="ltr">{saved.endDate}</bdi>
         </b>
       </span>
     </>
@@ -579,7 +606,7 @@ function QuoteEditor({
 
   return (
     <BjEditor
-      title="销售报价单"
+      title={text('SalesQuote')}
       purchase={false}
       template={false}
       saved={saved}
@@ -623,7 +650,7 @@ function QuoteEditor({
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
-          title="编辑销售报价单"
+          title={actionName(ui('Button.Edit'), text('SalesQuote'))}
           onCancel={itemEditor.close}
           saving={saving}
           id="bj-quotes-info"

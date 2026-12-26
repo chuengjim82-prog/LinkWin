@@ -3,7 +3,8 @@ button.toggle[aria-expanded] {
   width: 100%;
   align-items: center;
   gap: 8px;
-  padding: 6px 2px 6px 0;
+  padding-block: 6px;
+  padding-inline: 0 2px;
   border: 0;
   background: transparent;
   color: var(--app-primary);
@@ -24,11 +25,13 @@ button.toggle[aria-expanded] {
 .action {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  font-size: 13px;
   flex: none;
 }
 .toggle strong {
-  flex: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--app-heading);
   font-size: 15px;
 }

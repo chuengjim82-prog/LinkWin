@@ -1,12 +1,15 @@
 .page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: min-content;
   min-width: 0;
-  background: var(--ant-color-bg-container, transparent);
 }
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 16px;
+  align-items: center;
 }
 .filters > * {
   max-width: 100%;
@@ -20,7 +23,7 @@
   overflow: auto;
 }
 .delta td {
-  background: rgba(250, 173, 20, 0.09);
+  background: color-mix(in srgb, var(--app-warning) 10%, var(--app-surface));
 }
 @media (max-width: 650px) {
   .filters > :global(.ant-picker) {
@@ -48,5 +51,34 @@
 @media (max-width: 767px) {
   .keywordRow > button {
     padding-inline: 8px;
+  }
+}
+
+.keywordRow > button {
+  min-height: 36px;
+}
+@media (max-width: 767px) {
+  .rangePopup :global(.ant-picker-panel-container) {
+    max-width: calc(100vw - 16px);
+    max-height: 58dvh;
+    overflow: auto;
+  }
+  .rangePopup :global(.ant-picker-panels),
+  .rangePopup :global(.ant-picker-datetime-panel) {
+    flex-direction: column;
+  }
+  .rangePopup :global(.ant-picker-time-panel .ant-picker-content) {
+    height: 100px;
+  }
+  .rangePopup :global(.ant-picker-footer) {
+    position: sticky;
+    bottom: 0;
+    background: var(--app-elevated);
+  }
+  .keywordRow > button {
+    min-height: 44px;
+  }
+  .filters .secondary {
+    flex-basis: 110px;
   }
 }

@@ -18,8 +18,10 @@ export default function DesktopTable<T extends ListRow>({
   onSelect,
   empty,
   stickyHeader,
-  viewport
+  viewport,
+  settings
 }: ListProps<T> & {
+  settings: React.ReactNode
   bodyWidth: number
   viewport: React.RefObject<HTMLDivElement | null>
 }) {
@@ -35,6 +37,7 @@ export default function DesktopTable<T extends ListRow>({
       key,
       title,
       ellipsis: true,
+      ...(key === 'id' && !tree ? { className: styles.identifier ?? '' } : {}),
       ...(align ? { align } : {}),
       ...(width ? { width: width * scale } : {}),
       ...(fixed ? { fixed } : {}),
@@ -53,7 +56,14 @@ export default function DesktopTable<T extends ListRow>({
   if (actions)
     fields.push({
       key: 'actions',
-      title: label('Actions'),
+      title: settings ? (
+        <span className={styles.actionHeading}>
+          {label('Actions')}
+          {settings}
+        </span>
+      ) : (
+        label('Actions')
+      ),
       fixed: 'right',
       width: actionWidth,
       align: 'center',

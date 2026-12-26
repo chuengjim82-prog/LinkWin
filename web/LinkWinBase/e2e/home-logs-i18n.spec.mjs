@@ -12,12 +12,8 @@ test('登录前切换语言保留账号输入和页面方向', async ({ page }) 
     ['العربية', 'تسجيل الدخول', 'اسم المستخدم', 'rtl'],
     ['中文', '登录', '用户名', 'ltr']
   ]) {
-    await page.locator('header .ant-select').click()
-    await page
-      .locator('.ant-select-item-option-content')
-      .filter({ hasText: option })
-      .first()
-      .click()
+    await page.locator('header').getByRole('button').first().click()
+    await page.getByRole('menuitem', { name: option, exact: true }).click()
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
     await expect(page.getByLabel(user, { exact: true })).toHaveValue('demo')
     await expect(page.locator('html')).toHaveAttribute('dir', dir)
@@ -44,35 +40,38 @@ for (const langCode of ['en', 'ar']) {
       source: 'Base',
       isSuccess: true
     }
-    await page.route('**/api/**', (route) => {
-      const path = new URL(route.request().url()).pathname
-      let data = []
-      if (path.endsWith('/auth/refresh'))
-        data = { token: 'mock', userName: 'demo', nickName: 'demo', expiresIn: 900, ...profile }
-      if (path.endsWith('/auth/me')) data = profile
-      if (path.endsWith('/auth/menus'))
-        data = [
-          {
-            id: 1,
-            parentId: 0,
-            menuIcon: '',
-            menuName: 'Access',
-            menuUrl: '/logs/access',
-            children: []
+    await page.route(
+      (url) => /^\/(base\/)?api\//.test(url.pathname),
+      (route) => {
+        const path = new URL(route.request().url()).pathname
+        let data = []
+        if (path.endsWith('/auth/refresh'))
+          data = { token: 'mock', userName: 'demo', nickName: 'demo', expiresIn: 900, ...profile }
+        if (path.endsWith('/auth/me')) data = profile
+        if (path.endsWith('/auth/menus'))
+          data = [
+            {
+              id: 1,
+              parentId: 0,
+              menuIcon: '',
+              menuName: 'Access',
+              menuUrl: '/logs/access',
+              children: []
+            }
+          ]
+        if (path.endsWith('/auth/language-resources'))
+          data = {
+            'Page.Home': { Title: 'Custom home' },
+            'Page.LogDashboard': { Title: 'Custom overview' },
+            'Page.Log': { traceId: 'Custom trace' }
           }
-        ]
-      if (path.endsWith('/auth/language-resources'))
-        data = {
-          'Page.Home': { Title: 'Custom home' },
-          'Page.LogDashboard': { Title: 'Custom overview' },
-          'Page.Log': { traceId: 'Custom trace' }
-        }
-      if (path.endsWith('/logs/dashboard'))
-        data = { buckets: [{ kind: 'access', hourOffset: 0, total: 2 }], recent: [] }
-      if (path.endsWith('/logs/access')) data = { items: [row], total: 1 }
-      if (path.endsWith('/access/1')) data = { ...row, requestBody: '原始内容' }
-      return route.fulfill({ json: { code: 0, data } })
-    })
+        if (path.endsWith('/logs/dashboard'))
+          data = { buckets: [{ kind: 'access', hourOffset: 0, total: 2 }], recent: [] }
+        if (path.endsWith('/logs/access')) data = { items: [row], total: 1 }
+        if (path.endsWith('/access/1')) data = { ...row, requestBody: '原始内容' }
+        return route.fulfill({ json: { code: 0, data } })
+      }
+    )
     await page.goto('/#/home')
     const home = page.getByRole('region', { name: 'Custom home' })
     await expect(home.getByText('Custom overview')).toBeVisible({ timeout: 20000 })

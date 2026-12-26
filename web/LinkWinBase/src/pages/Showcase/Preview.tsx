@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Form, Input, Select, Space, Switch, Tag, message } from 'antd'
+import { AutoComplete, Button, Form, Input, Select, Space, Switch, Tag, message } from 'antd'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import FormSection from '@shared/components/FormSection'
@@ -8,6 +8,8 @@ import DataListLayout from '@shared/components/DataListLayout'
 import SearchBar from '@shared/components/SearchBar'
 import MultiLangInput from '@shared/components/MultiLangInput'
 import MultiLangText from '@shared/components/MultiLangText'
+import MenuDirectory from '@shared/components/MenuDirectory'
+import ColumnSettings from '@shared/components/ColumnSettings'
 import MenuTools, { type MenuDensity } from '@shared/components/MenuTools'
 import ThemeBoundary from '@shared/components/ThemeBoundary'
 import ThemeSwitch from '@shared/components/ThemeSwitch'
@@ -45,7 +47,12 @@ export default function Preview({ name }: { name: string }) {
   const [icon, setIcon] = useState('AppstoreOutlined')
   const [country, setCountry] = useState(0)
   const [language, setLanguage] = useState('zh')
+  const [visible, setVisible] = useState(['name', 'code'])
   const [density, setDensity] = useState<MenuDensity>('compact')
+  const menus = [
+    { key: 'users', path: '/auth/users', label: '用户', group: '权限管理' },
+    { key: 'country', path: '/base/country', label: '国家信息', group: '基础资料' }
+  ]
   const rows = services.filter((row) => row.name.includes(text))
   const select = { value: id, onChange: setId }
   const close = () => setOpen(false)
@@ -111,12 +118,18 @@ export default function Preview({ name }: { name: string }) {
         <div className={styles.list}>
           <DataList
             dataSource={rows}
+            resourceKey="demo"
+            actions={(row) => (
+              <Button type="link" onClick={() => void message.info(row.name)}>
+                详情
+              </Button>
+            )}
             columns={[
               { key: 'name', title: '名称', render: (row) => row.name },
               { key: 'code', title: '编码', render: (row) => row.code }
             ]}
             onSearch={setText}
-            searchLabel="搜索服务"
+            searchLabel="服务"
             cardTitle="name"
           />
         </div>
@@ -167,14 +180,41 @@ export default function Preview({ name }: { name: string }) {
       )
     case 'MultiLangText':
       return <MultiLangText mode="subtitle" value={translations} />
+    case 'MenuDirectory':
+      return (
+        <>
+          <MenuDirectory
+            title="首页"
+            welcome="欢迎，林悦"
+            items={menus}
+            onNavigate={(item) => setText(item.path)}
+          />
+          <span role="status">{text}</span>
+        </>
+      )
+    case 'ColumnSettings':
+      return (
+        <Space wrap>
+          <ColumnSettings
+            fields={[
+              { key: 'name', title: '名称' },
+              { key: 'code', title: '编码' }
+            ]}
+            visible={visible}
+            onChange={setVisible}
+          />
+          <span role="status">
+            {[visible.includes('name') && '清关', visible.includes('code') && 'HYCG']
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </Space>
+      )
     case 'MenuTools':
       return (
         <Space wrap>
           <MenuTools
-            items={[
-              { key: 'users', path: '/auth/users', label: '用户', group: '权限管理' },
-              { key: 'country', path: '/base/country', label: '国家信息', group: '基础资料' }
-            ]}
+            items={menus}
             density={density}
             onDensityChange={setDensity}
             onNavigate={(item) => setText(item.path)}
@@ -252,6 +292,46 @@ export default function Preview({ name }: { name: string }) {
       return <DepartmentSelect {...select} />
     case 'UserSelect':
       return <UserSelect {...select} />
+    case 'CurrencyInput':
+      return (
+        <Space wrap>
+          <AutoComplete
+            aria-label="币种编码"
+            placeholder="选择或输入币种编码"
+            style={{ width: 190, maxWidth: '100%' }}
+            value={text}
+            onChange={setText}
+            options={[
+              { value: 'CNY', label: 'CNY - 人民币' },
+              { value: 'USD', label: 'USD - 美元' },
+              { value: 'EUR', label: 'EUR - 欧元' }
+            ]}
+            filterOption={(input, option) => !!option?.label.includes(input.trim().toUpperCase())}
+          />
+          <bdi role="status">{text.trim().toUpperCase()}</bdi>
+        </Space>
+      )
+    case 'BjResults':
+      return (
+        <div className={styles.list}>
+          <DataList
+            dataSource={rows}
+            resourceKey="quote-example"
+            onSearch={setText}
+            cardTitle="name"
+            columns={[
+              { key: 'code', title: '报价单号', render: (row) => 'XS-' + row.code },
+              { key: 'name', title: '报价名称', render: (row) => row.name },
+              { key: 'currency', title: '结算币种', render: () => 'CNY' }
+            ]}
+            actions={(row) => (
+              <Button type="link" onClick={() => void message.info('示例单号 XS-' + row.code)}>
+                查看明细
+              </Button>
+            )}
+          />
+        </div>
+      )
     case 'CountrySelect':
     case 'CitySelect':
       return (

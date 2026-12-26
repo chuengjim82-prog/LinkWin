@@ -6,11 +6,15 @@
   min-height: min-content;
 }
 @media (max-width: 480px) {
+  .page form {
+    flex-wrap: wrap;
+  }
   .page form > :global(.ant-select) {
-    padding-inline: 5px;
+    flex: 1 0 100%;
+    padding-inline: 10px;
   }
   .page form > :global(.ant-input-affix-wrapper) {
-    padding-inline: 4px;
+    padding-inline: 10px;
   }
   .page form :global(.ant-input-clear-icon-hidden) {
     display: none;

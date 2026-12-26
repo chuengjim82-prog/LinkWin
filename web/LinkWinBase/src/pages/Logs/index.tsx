@@ -5,9 +5,7 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Alert,
   Button,
-  Card,
   DatePicker,
   Descriptions,
   Input,
@@ -17,7 +15,8 @@ import {
   Tag,
   Typography
 } from 'antd'
-import type { TableColumnsType } from 'antd'
+import DataList, { type ListColumn } from '@shared/components/DataList'
+import { SearchOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import {
   getLog,
@@ -117,7 +116,7 @@ function useLogText() {
     Import: text('Log.Import'),
     Export: text('Log.Export')
   }
-  const headings: Record<LogKind, string[]> = {
+  const headings: Record<LogKind, [string, string, string]> = {
     login: [text('Log.loginType'), text('Log.failReason'), text('Log.browserName')],
     access: [text('Log.requestMethod'), text('Log.requestPath'), text('Log.serviceName')],
     operation: [text('Log.operationType'), text('Log.operationName'), text('Log.moduleName')],
@@ -337,60 +336,59 @@ function List({
     }
   }
   const [category, summary, source] = headings[kind]
-  const columns: TableColumnsType<LogRow> = [
-    { title: text('Log.Time'), width: 195, render: (_: unknown, r) => date(r.createTime) },
+  const columns: ListColumn<LogRow>[] = [
+    { key: 'time', title: text('Log.Time'), width: 185, render: (r) => date(r.createTime) },
     {
+      key: 'app',
       title: ui('Form.App'),
-      width: 110,
-      render: (_: unknown, r) => r.appsName || r.appsCode || '—'
+      width: 130,
+      render: (r) => r.appsName || r.appsCode || '—'
     },
     {
+      key: 'user',
       title: text('Log.User'),
-      width: 125,
-      ellipsis: true,
-      render: (_: unknown, r) => r.userName || r.nickName || text('Log.Anonymous')
+      width: 130,
+      render: (r) => r.userName || r.nickName || text('Log.Anonymous')
     },
     {
+      key: 'category',
       title: category,
       width: 145,
-      ellipsis: true,
-      render: (_: unknown, r) => (Object.hasOwn(names, r.category) ? names[r.category] : r.category)
+      render: (r) => (Object.hasOwn(names, r.category) ? names[r.category] : r.category)
     },
-    { title: summary, width: 230, ellipsis: true, dataIndex: 'summary' },
-    { title: source, width: 165, ellipsis: true, dataIndex: 'source' },
-    { title: text('Log.clientIp'), dataIndex: 'clientIp', width: 136 }
+    { key: 'summary', title: summary, width: 230, render: (r) => r.summary || '—' },
+    { key: 'source', title: source, width: 165, render: (r) => r.source || '—' },
+    { key: 'ip', title: text('Log.clientIp'), width: 144, render: (r) => r.clientIp || '—' }
   ]
   if (kind === 'access')
     columns.push(
-      { title: 'HTTP', dataIndex: 'statusCode', width: 75 },
+      { key: 'http', title: 'HTTP', width: 75, render: (r) => r.statusCode ?? '—' },
       {
+        key: 'duration',
         title: text('Log.Duration'),
-        width: 100,
-        render: (_: unknown, r) => (
-          <Tag color={(r.elapsedMs ?? 0) >= 1000 ? 'orange' : 'default'}>{r.elapsedMs} ms</Tag>
-        )
+        width: 112,
+        render: (r) =>
+          r.elapsedMs == null ? (
+            '—'
+          ) : (
+            <Tag color={r.elapsedMs >= 1000 ? 'orange' : 'default'}>{r.elapsedMs} ms</Tag>
+          )
       }
     )
   if (kind !== 'data-change')
     columns.push({
+      key: 'result',
       title: text('Log.Result'),
-      width: 80,
-      render: (_: unknown, r) => (
-        <Tag color={r.isSuccess ? 'green' : 'red'}>
-          {r.isSuccess ? text('Log.Success') : text('Log.Failed')}
-        </Tag>
-      )
+      width: 100,
+      render: (r) =>
+        r.isSuccess == null ? (
+          '—'
+        ) : (
+          <Tag color={r.isSuccess ? 'green' : 'red'}>
+            {r.isSuccess ? text('Log.Success') : text('Log.Failed')}
+          </Tag>
+        )
     })
-  columns.push({
-    title: ui('Button.Actions'),
-    width: 76,
-    fixed: 'end',
-    render: (_: unknown, r) => (
-      <Button type="link" size="small" onClick={() => void show(r)}>
-        {ui('Button.Details')}
-      </Button>
-    )
-  })
   function update(key: string, value?: string) {
     setDraft((old) => ({ ...old, [key]: value ?? '' }))
   }
@@ -407,113 +405,119 @@ function List({
       />
     )
   }
-  return (
-    <Card className={styles.page ?? ''} title={pageTitle}>
-      <form
-        className={styles.filters}
-        onSubmit={(e) => {
-          e.preventDefault()
-          auto.cancel()
-          apply(searchParams())
+  function load(next: LogQuery) {
+    setBusy(true)
+    setFailed(false)
+    setQuery(next)
+  }
+  const filters = (
+    <form
+      className={styles.filters}
+      onSubmit={(e) => {
+        e.preventDefault()
+        auto.cancel()
+        apply(searchParams())
+      }}
+    >
+      <DatePicker.RangePicker
+        value={range}
+        placeholder={[text('LogDashboard.Start'), text('LogDashboard.End')]}
+        showTime
+        classNames={{ popup: { root: styles.rangePopup ?? '' } }}
+        allowClear={false}
+        onChange={(v) => {
+          if (v?.[0] && v[1]) {
+            update('loginSlot')
+            setRange([v[0], v[1]])
+          }
         }}
-      >
-        <DatePicker.RangePicker
-          value={range}
-          placeholder={[text('LogDashboard.Start'), text('LogDashboard.End')]}
-          showTime
-          allowClear={false}
-          onChange={(v) => {
-            if (v?.[0] && v[1]) {
-              update('loginSlot')
-              setRange([v[0], v[1]])
-            }
-          }}
-        />
-        {kind === 'login' && draft.loginSlot && (
-          <Tag closable onClose={() => update('loginSlot')}>
-            {range[0].add(Number(draft.loginSlot), 'hour').format('ddd HH:00')}
-          </Tag>
-        )}
-        {select('appsCode', ui('Form.AllApps'), [
-          ['BASE', text('Log.Base')],
-          ['BZSS', text('Log.Bzss')],
-          ['FINS', text('Log.Fins')]
-        ])}
-        {kind === 'login' &&
-          select('loginOnly', text('Log.AllEvents'), [['true', text('Log.Attempts')]])}
-        {kind === 'access' &&
-          select(
-            'requestMethod',
-            text('Log.requestMethod'),
-            ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].map((x) => [x, x])
-          )}
-        {['access', 'login', 'operation'].includes(kind) &&
-          select('isSuccess', ui('Form.AllResults'), [
-            ['true', text('Log.Success')],
-            ['false', text('Log.Failed')]
-          ])}
-        {Object.entries({
-          userName: text('Log.Account'),
-          traceId: 'TraceId'
-        }).map(([key, title]) => (
-          <Input
-            key={key}
-            aria-label={title}
-            allowClear
-            {...auto.composition}
-            className={styles.secondary}
-            placeholder={title}
-            value={draft[key] ?? ''}
-            onChange={(e) => {
-              update(key, e.target.value)
-              auto.schedule(e.target.value)
-            }}
-          />
-        ))}
-        <div className={styles.keywordRow}>
-          <Input
-            {...auto.composition}
-            allowClear
-            aria-label={ui('Button.Keyword')}
-            placeholder={ui('Button.Keyword')}
-            value={draft.keyword ?? ''}
-            onChange={(e) => {
-              update('keyword', e.target.value)
-              auto.schedule(e.target.value)
-            }}
-          />
-          <Button type="primary" data-action="query" htmlType="submit">
-            {ui('Button.Search')}
-          </Button>
-          <Button onClick={() => apply(new URLSearchParams({ r: Date.now().toString() }))}>
-            {ui('Button.Reset')}
-          </Button>
-        </div>
-      </form>
-      {failed ? (
-        <Alert type="error" title={text('Log.Error')} />
-      ) : (
-        <Table<LogRow>
-          rowKey="id"
-          size="small"
-          columns={columns}
-          loading={busy}
-          dataSource={page.items}
-          scroll={{ x: 'max-content' }}
-          pagination={{
-            current: query.page,
-            pageSize: query.size,
-            total: page.total,
-            showSizeChanger: true,
-            showTotal: (n) => ui('Table.Total', { count: n }),
-            onChange: (p, size) => {
-              setBusy(true)
-              setFailed(false)
-              setQuery({ ...query, page: size === query.size ? p : 1, size })
-            }
-          }}
-        />
+      />
+      {kind === 'login' && draft.loginSlot && (
+        <Tag closable onClose={() => update('loginSlot')}>
+          {range[0].add(Number(draft.loginSlot), 'hour').format('ddd HH:00')}
+        </Tag>
       )}
+      {select('appsCode', ui('Form.AllApps'), [
+        ['BASE', text('Log.Base')],
+        ['BZSS', text('Log.Bzss')],
+        ['FINS', text('Log.Fins')]
+      ])}
+      {kind === 'login' &&
+        select('loginOnly', text('Log.AllEvents'), [['true', text('Log.Attempts')]])}
+      {kind === 'access' &&
+        select(
+          'requestMethod',
+          text('Log.requestMethod'),
+          ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].map((x) => [x, x])
+        )}
+      {['access', 'login', 'operation'].includes(kind) &&
+        select('isSuccess', ui('Form.AllResults'), [
+          ['true', text('Log.Success')],
+          ['false', text('Log.Failed')]
+        ])}
+      {Object.entries({
+        userName: text('Log.Account'),
+        traceId: 'TraceId'
+      }).map(([key, title]) => (
+        <Input
+          key={key}
+          aria-label={title}
+          allowClear
+          {...auto.composition}
+          className={styles.secondary}
+          placeholder={title}
+          value={draft[key] ?? ''}
+          onChange={(e) => {
+            update(key, e.target.value)
+            auto.schedule(e.target.value)
+          }}
+        />
+      ))}
+      <div className={styles.keywordRow}>
+        <Input
+          {...auto.composition}
+          allowClear
+          prefix={<SearchOutlined aria-hidden />}
+          aria-label={ui('Button.Keyword')}
+          placeholder={ui('Button.Keyword')}
+          value={draft.keyword ?? ''}
+          onChange={(e) => {
+            update('keyword', e.target.value)
+            auto.schedule(e.target.value)
+          }}
+        />
+        <Button type="primary" data-action="query" htmlType="submit">
+          {ui('Button.Search')}
+        </Button>
+        <Button onClick={() => apply(new URLSearchParams({ r: Date.now().toString() }))}>
+          {ui('Button.Reset')}
+        </Button>
+      </div>
+    </form>
+  )
+  return (
+    <section className={styles.page} aria-label={pageTitle}>
+      <DataList<LogRow>
+        resourceKey={'logs/' + kind}
+        stickyHeader
+        filters={filters}
+        columns={columns}
+        dataSource={page.items}
+        loading={busy}
+        error={failed ? text('Log.Error') : ''}
+        retry={() => load({ ...query })}
+        actions={(row) => (
+          <Button type="link" size="small" onClick={() => void show(row)}>
+            {ui('Button.Details')}
+          </Button>
+        )}
+        page={{
+          current: query.page,
+          size: query.size,
+          total: page.total,
+          onChange: (page, size) => load({ ...query, page, size })
+        }}
+      />
       <PageDrawer
         title={text('Log.Detail', { title: pageTitle })}
         size="min(760px, 100vw)"
@@ -525,6 +529,6 @@ function List({
       >
         {detail && <Detail data={detail} kind={kind} />}
       </PageDrawer>
-    </Card>
+    </section>
   )
 }

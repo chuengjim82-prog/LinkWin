@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Button, Dropdown, message, type GetRef } from 'antd'
 import { CheckOutlined, DesktopOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons'
-import { isThemeMode, setThemeMode, useTheme } from '../store/theme'
+import { isThemeMode, setThemeMode, useTheme } from '@/store/theme'
 import useLanguage from '../i18n/useLanguage'
 import styles from './ThemeSwitch.module.css'
 

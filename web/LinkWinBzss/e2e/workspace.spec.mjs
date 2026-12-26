@@ -1,4 +1,22 @@
 import { test, expect } from '@playwright/test'
+
+async function mockPayTypes(page) {
+  await page.route('**/base/api/basc/options/PayFeeType**', (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        data: {
+          total: 2,
+          items: [
+            { id: 11, itemCode: '1', displayName: '测试缴费', names: { zh: '测试缴费' } },
+            { id: 12, itemCode: '2', displayName: '其他缴费', names: { zh: '其他缴费' } }
+          ]
+        }
+      }
+    })
+  )
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/base/api/basc/options/SuppType**', (route) =>
     route.fulfill({
@@ -383,7 +401,7 @@ test('按国家加载城市，重复打开复用字典', async ({ page }) => {
   })
   await page.goto('/companies')
   for (let i = 0; i < 2; i++) {
-    await page.getByRole('button', { name: /^编辑公司主体/ }).click()
+    await page.getByRole('button', { name: /^编辑公司 / }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText(/Guangzhou/).first()).toBeVisible()
     await page.keyboard.press('Escape')
@@ -1495,24 +1513,10 @@ for (const [path, title] of [
 ]) {
   test(title + '新增及编辑保留列表且不重复查询', async ({ page }) => {
     if (title === '费用项目') await mockUnitLanguages(page)
+    if (title === '费用') await mockPayTypes(page)
     const reads = []
     let created = []
     const batches = []
-    if (title === '费用')
-      await page.route('**/base/api/basc/options/PayFeeType**', (route) =>
-        route.fulfill({
-          json: {
-            code: 0,
-            data: {
-              total: 2,
-              items: [
-                { id: 11, itemCode: '1', displayName: '测试缴费', names: { zh: '测试缴费' } },
-                { id: 12, itemCode: '2', displayName: '其他缴费', names: { zh: '其他缴费' } }
-              ]
-            }
-          }
-        })
-      )
     await page.route('**/bzss/api/**', (route) => {
       const req = route.request()
       const key = new URL(req.url()).pathname.split('/').at(-1)
@@ -1819,8 +1823,8 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
     await expect(card.getByText(name, { exact: true })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(page.getByLabel('关键字').locator('xpath=ancestor::form/..')).toHaveCSS(
-      'background-image',
-      /linear-gradient\(115deg/
+      'background-color',
+      'rgb(21, 30, 46)'
     )
     const field = await page.locator('form .ant-input-affix-wrapper').boundingBox()
     const search = await page.locator('[data-action="query"]').boundingBox()
@@ -1916,7 +1920,8 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
       else writes.push(body)
       return route.fulfill({ json: { code: 0, data: unit ? 11 : 18 } })
     }
-    const items = unit ? units : []
+    // 保留当前筛选时保存会重新读取当页，模拟接口也应反映刚刚写入的记录。
+    const items = unit ? units : writes.map((body) => ({ ...body, id: 18 }))
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
   await page.goto('/fee-items')
@@ -1943,8 +1948,8 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
     expect(alignment.height).toBe('3px')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(panel.getByLabel('关键字').locator('xpath=ancestor::form/..')).toHaveCSS(
-      'background-image',
-      /linear-gradient\(115deg/
+      'background-color',
+      'rgb(21, 30, 46)'
     )
     await expect(panel.locator('table')).toHaveCount(mobile ? 0 : 1)
     await expect(page.locator('[role="tabpanel"]:visible')).toHaveCount(1)
@@ -1970,7 +1975,7 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
     expect(Math.abs(box.width - bounds.width / 2)).toBeLessThan(1)
     expect(Math.abs(box.x - bounds.x - (index * bounds.width) / 2)).toBeLessThan(1)
   }
-  await panel.getByLabel('关键字').fill('待查询')
+  await panel.getByLabel('关键字').fill('运费')
   await tab('费用单位').click()
   await checkVisiblePanel()
   await expect(panel.getByLabel('关键字')).toHaveValue('')
@@ -2009,7 +2014,7 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
   await expect(panel.getByText('整箱', { exact: true })).toBeVisible()
   await tab('费用项目').click()
   await checkVisiblePanel()
-  await expect(panel.getByLabel('关键字')).toHaveValue('待查询')
+  await expect(panel.getByLabel('关键字')).toHaveValue('运费')
   await add.click()
   await expect(sort).toHaveValue('0')
   await sort.fill('8')
@@ -2080,6 +2085,7 @@ for (const [label, path] of [
   ['费用', 'costs']
 ]) {
   test(label + '页深色模式联动页签、列表查询及空分类', async ({ page }) => {
+    if (label === '费用') await mockPayTypes(page)
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.route('**/bzss/api/**', (route) => {
       const url = new URL(route.request().url())
@@ -2133,7 +2139,10 @@ for (const [label, path] of [
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     if (page.viewportSize().width < 768)
       expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
-    if (label === '费用') await expect(card.getByText('必缴', { exact: true })).toBeVisible()
+    if (label === '费用') {
+      await expect(card.getByText('必缴', { exact: true })).toBeVisible()
+      await expect(card).toContainText('测试缴费')
+    }
     await tab('派送').click()
     if (label === '费用') await expect(card.getByText('非必缴')).toBeVisible()
     await expect(card.getByText(prefix + '11', { exact: true })).toBeVisible()
@@ -2649,4 +2658,30 @@ test('产品服务状态按服务筛选、连续新增、修改及解除关联',
   await page.getByRole('button', { name: /删除.*到港/ }).click()
   await page.locator('.ant-popconfirm .ant-btn-primary').click()
   await expect(page.getByText('该基础服务暂无状态')).toBeVisible()
+})
+
+test('提单收件人自动查询过程中可打开新增，查询结束不清空输入', async ({ page }) => {
+  let release
+  const waiting = new Promise((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/base/{consignee,country}**', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('keyword') === 'C001') await waiting
+    return route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
+  })
+  await page.goto('/consignees')
+  const keyword = page.getByRole('textbox', { name: '关键字' })
+  const pending = page.waitForRequest('**/api/base/consignee?*keyword=C001')
+  await keyword.fill('C001')
+  await pending
+  try {
+    await page.locator('main [data-action="create"]').click()
+    await page.getByRole('dialog').getByLabel('编码').fill('C002')
+  } finally {
+    release()
+  }
+  await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
+  await expect(page.getByRole('dialog').getByLabel('编码')).toHaveValue('C002')
+  await page.getByRole('dialog').getByRole('button', { name: '取消' }).click()
+  await expect(keyword).toHaveValue('C001')
 })

@@ -241,14 +241,14 @@ export default function AppAccessPage() {
                     items: apps.map((a) => ({ key: a.id, label: a.name, onClick: () => add(a) }))
                   }}
                 >
-                  <Button type="primary" icon={<PlusOutlined />} disabled={!ready}>
+                  <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={!ready}>
                     {text('AppsUser.Add')}
                   </Button>
                 </Dropdown>
               ) : (
                 <Button
                   type="primary"
-                  icon={<PlusOutlined />}
+                  icon={<PlusOutlined aria-hidden />}
                   disabled={!ready}
                   onClick={() => {
                     const target = active ?? apps[0]
@@ -273,6 +273,7 @@ export default function AppAccessPage() {
             render: ({ row }: { row: AppMember }) => col.render(row)
           }))
         ]}
+        cardClassName={styles.card}
         cardContent={({ row }, actions) =>
           card(row, selectRow(row), actions, text, all ? row.app.name : undefined)
         }
@@ -292,7 +293,7 @@ export default function AppAccessPage() {
               <Button
                 type="text"
                 size="small"
-                icon={<EditOutlined />}
+                icon={<EditOutlined aria-hidden />}
                 className={styles.editAction ?? ''}
                 aria-label={text('AppsUser.Edit')}
                 disabled={!row.editable || !ready}
@@ -313,7 +314,7 @@ export default function AppAccessPage() {
                 type="text"
                 danger
                 size="small"
-                icon={<DeleteOutlined />}
+                icon={<DeleteOutlined aria-hidden />}
                 aria-label={text('AppsUser.Remove')}
                 disabled={!row.editable || !ready}
                 onClick={() => setRevoke([row])}

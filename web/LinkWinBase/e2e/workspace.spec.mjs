@@ -211,6 +211,7 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
   await users.press('Enter')
   await expect(page).toHaveURL(/#\/auth\/users$/)
   await expect(popups).toHaveCount(0)
+  await expect(directory).toBeFocused()
 
   await directory.hover()
   await expect(directory).toHaveAttribute('aria-expanded', 'true')
@@ -230,8 +231,8 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(users).toBeVisible()
-  await expect(users).toHaveCSS('color', 'rgb(182, 205, 177)')
-  await expect(users).toHaveCSS('background-color', 'rgb(48, 71, 53)')
+  await expect(users).toHaveCSS('color', 'rgb(144, 181, 255)')
+  await expect(users).toHaveCSS('background-color', 'rgb(34, 60, 102)')
   await page.screenshot({ path: testInfo.outputPath('collapsed-navigation.png'), fullPage: true })
   await noPageOverflow(page)
 })
@@ -246,7 +247,7 @@ test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({
   await expect(filter.getByText('关键字', { exact: true })).toBeHidden()
   await expect(keyword).toHaveAttribute('placeholder', '请输入关键字')
   for (const control of [inputFrame, reset, search])
-    await expect(control).toHaveCSS('height', '32px')
+    await expect(control).toHaveCSS('height', page.viewportSize().width < 768 ? '44px' : '32px')
   if (page.viewportSize().width >= 768) {
     const [inputBox, resetBox, searchBox] = await Promise.all(
       [inputFrame, reset, search].map((control) => control.boundingBox())
@@ -550,7 +551,7 @@ test('远程选择器分页、失败重试、失效值及日期面板正确显�
   await openResource(page, '/base/company', '公司')
   await page.getByRole('button', { name: '新增', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新增公司' })
-  await dialog.getByLabel('注册日期', { exact: true }).click()
+  await dialog.getByRole('textbox', { name: '注册日期', exact: true }).click()
   const picker = page.locator('.ant-picker-dropdown:visible')
   await expect(picker).toBeVisible()
   const pickerBox = await picker.boundingBox()
@@ -574,12 +575,12 @@ test('远程选择器分页、失败重试、失效值及日期面板正确显�
   await page.screenshot({ path: testInfo.outputPath('date-picker-dark.png'), fullPage: true })
   await picker.getByRole('button', { name: '确定', exact: true }).click()
   await expect(picker).toBeHidden()
-  await expect(dialog.getByLabel('注册日期', { exact: true })).not.toHaveValue('')
+  await expect(dialog.getByRole('textbox', { name: '注册日期', exact: true })).not.toHaveValue('')
   await cancel(dialog)
-  await openResource(page, '/auth/apps-users', '应用用户')
+  await openResource(page, '/auth/crud-role-users', '角色用户')
   await page.getByRole('button', { name: '新增', exact: true }).click()
-  const createLink = page.getByRole('dialog', { name: '新增应用用户' })
-  const userSelect = createLink.getByLabel('用户', { exact: true })
+  const createLink = page.getByRole('dialog', { name: '新增角色用户' })
+  const userSelect = createLink.getByRole('combobox', { name: '用户', exact: true })
   await userSelect.click()
   let dropdown = page.locator('.ant-select-dropdown:visible')
   await dropdown.getByRole('button', { name: '加载更多用户' }).click()
@@ -588,50 +589,40 @@ test('远程选择器分页、失败重试、失效值及日期面板正确显�
   await dropdown.getByTitle('user31（31）', { exact: true }).click()
   await expect(createLink).toContainText('user31（31）')
   await cancel(createLink)
-  backends.get(page).data.get('/auth/apps-users')[0].userId = 999
-  await openResource(page, '/auth/apps-users', '应用用户')
+  backends.get(page).data.get('/auth/crud-role-users')[0].userId = 999
+  await page.reload()
+  await expect(page.getByText('用户（999，不存在或已删除）')).toBeVisible()
   await page.getByRole('button', { name: '编辑', exact: true }).first().click()
-  const linked = page.getByRole('dialog', { name: '编辑应用用户' })
+  const linked = page.getByRole('dialog', { name: '编辑角色用户' })
   await expect(linked.getByText('用户不存在或已删除，已保留原值；可清空或重新选择。')).toBeVisible()
   let failed = false
   await page.route('**/api/auth/users?*', async (route) => {
-    if (!failed) {
+    if (!failed && new URL(route.request().url()).searchParams.get('keyword') === 'user02') {
       failed = true
       await route.fulfill({ json: { code: 500, message: '模拟用户列表失败', data: null } })
     } else await route.fallback()
   })
-  await linked.getByLabel('用户', { exact: true }).click()
-  await linked.getByLabel('用户', { exact: true }).fill('user02')
+  await linked.getByRole('combobox', { name: '用户', exact: true }).click()
+  await linked.getByRole('combobox', { name: '用户', exact: true }).fill('user02')
   dropdown = page.locator('.ant-select-dropdown:visible')
+  await expect(page.getByText('模拟用户列表失败')).toBeVisible()
+  await page.getByRole('button', { name: '知道了' }).click()
+  await linked.getByRole('combobox', { name: '用户', exact: true }).click()
   await dropdown.getByRole('button', { name: '重试', exact: true }).click()
-  await expect(dropdown.getByRole('button', { name: '加载更多用户' })).toBeVisible()
-  await linked.getByLabel('用户', { exact: true }).press('Escape')
+  await expect(dropdown.getByTitle('user02（2）', { exact: true })).toBeVisible()
+  await expect(dropdown.getByText('已加载全部 1 个用户')).toBeVisible()
+  await linked.getByRole('combobox', { name: '用户', exact: true }).press('Escape')
   await cancel(linked)
-  await openResource(page, '/unit/employees', '员工')
-  await page.getByRole('button', { name: '编辑', exact: true }).first().click()
-  const employee = page.getByRole('dialog', { name: '编辑员工' })
-  await employee.getByLabel('部门', { exact: true }).click()
-  await page
-    .locator('.ant-select-dropdown:visible')
-    .getByTitle('演示部门（#1）', { exact: true })
-    .click()
-  await employee.getByLabel('用户', { exact: true }).fill('user02')
-  await page
-    .locator('.ant-select-dropdown:visible')
-    .getByTitle('user02（2）', { exact: true })
-    .click()
-  await employee.getByRole('button', { name: /确\s*定/ }).click()
-  await expect(employee).toBeHidden()
-  await expect.poll(() => backends.get(page).data.get('/unit/employees')[0].userId).toBe(2)
+  // 员工关联已迁至组织管理，在 organization.spec.mjs 验证员工和任职的提交。
   await openResource(page, '/auth/crud-role-cruds', '角色功能')
   await page.getByRole('button', { name: '编辑', exact: true }).first().click()
   const relation = page.getByRole('dialog', { name: '编辑角色功能' })
-  await relation.getByLabel('功能角色', { exact: true }).click()
+  await relation.getByRole('combobox', { name: '功能角色', exact: true }).click()
   await page
     .locator('.ant-select-dropdown:visible')
     .getByText('演示角色（编号：1）', { exact: true })
     .click()
-  await relation.getByLabel('功能', { exact: true }).click()
+  await relation.getByRole('combobox', { name: '功能', exact: true }).click()
   await page
     .locator('.ant-select-dropdown:visible')
     .getByText('演示功能（编号：1）', { exact: true })
@@ -648,7 +639,7 @@ test('日期的月、年、年代面板在深浅主题下完整可见并可选�
     await page.emulateMedia({ colorScheme: scheme })
     await page.getByRole('button', { name: '编辑', exact: true }).first().click()
     const dialog = page.getByRole('dialog', { name: '编辑公司' })
-    const input = dialog.getByLabel('注册日期', { exact: true })
+    const input = dialog.getByRole('textbox', { name: '注册日期', exact: true })
     await input.click()
     const picker = page.locator('.ant-picker-dropdown:visible')
     await assertPickerPanelFits(picker.locator('.ant-picker-date-panel'))
@@ -802,21 +793,32 @@ test('长名称不会挤压顶栏与导航', async ({ page }, testInfo) => {
   await page.screenshot({ path: testInfo.outputPath('long-breadcrumb.png'), fullPage: true })
 })
 
-test('16 个资源页面及编辑表单在深浅主题下完整呈现', async ({ page }, testInfo) => {
+test('已注册资源及编辑表单在深浅主题下完整呈现', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', '全资源同构检查在桌面运行，其他用例覆盖手机控件')
   test.setTimeout(120000)
   for (const mode of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: mode })
     for (const [path, title] of resourcePages) {
       await openResource(page, path, title)
-      await expect(page).toHaveTitle(`${title} · 管理工作台`)
+      const managed = [
+        '/auth/users',
+        '/auth/apps-infos',
+        '/auth/data-infos',
+        '/auth/crud-infos',
+        '/auth/crud-items',
+        '/auth/apps-menus'
+      ]
+      await expect(page).toHaveTitle(`${title}${managed.includes(path) ? '管理' : ''} · 管理工作台`)
       await expect(
         page.getByRole('heading', { name: title, exact: true, includeHidden: true })
       ).toHaveCount(0)
       await noPageOverflow(page)
       await page.getByRole('button', { name: /^(新增|新增顶级)$/ }).click()
       const dialog = page.getByRole('dialog', { name: `新增${title}`, exact: true })
-      if (path.startsWith('/base/') || path === '/auth/apps-menus' || path === '/auth/users') {
+      if (
+        path.startsWith('/base/') ||
+        ['/auth/apps-menus', '/auth/users', '/basc/codex'].includes(path)
+      ) {
         await assertDrawerFits(dialog)
       } else await assertDialogFits(page, dialog)
       await cancel(dialog)
@@ -835,23 +837,27 @@ test('深色首屏在入口模块加载前后保持一致', async ({ page }, tes
   await page.goto('/?first-paint=1#/login', { waitUntil: 'commit' })
   await expect.poll(() => !!entry).toBe(true)
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(21, 31, 27)')
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(13, 20, 33)')
   await entry.continue()
   await expect(page.getByRole('heading', { name: /^欢迎，/ })).toBeVisible()
-  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(21, 31, 27)')
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(13, 20, 33)')
 })
 
 test('页面模块失败时显示可操作的错误态并能重新加载', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', '模块失败检查只需运行一次')
-  await page.route('**/src/pages/Crud/index.tsx*', (route) => route.abort())
+  await page.route('**/src/pages/UserPage/index.tsx*', (route) => route.abort())
   await page.goto('/#/auth/users')
   await expect(page.getByRole('heading', { name: '页面加载失败' })).toBeVisible()
   // 原生按钮作为错误边界的恢复入口，不能依赖失败模块。
   await expect(page.getByRole('button', { name: '重新加载', exact: true })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('page-error.png'), fullPage: true })
-  await page.unroute('**/src/pages/Crud/index.tsx*')
+  await page.unroute('**/src/pages/UserPage/index.tsx*')
+  const reloaded = page.waitForEvent('load')
   await page.getByRole('button', { name: '重新加载', exact: true }).click()
-  await expect(page.getByRole('region', { name: '用户管理', exact: true })).toBeVisible()
+  await reloaded
+  await expect(page.getByRole('region', { name: '用户管理', exact: true })).toBeVisible({
+    timeout: 20000
+  })
 })
 
 test('系统授权按需加载，收起后保留选择并显示数量', async ({ page }) => {

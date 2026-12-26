@@ -17,7 +17,7 @@ export function mobileCard(
         {row.isSystem && ' · ' + text('DataInfo.System')}
       </div>
       {row.remark && <div>{row.remark}</div>}
-      {actions}
+      <footer>{actions}</footer>
     </div>
   )
 }

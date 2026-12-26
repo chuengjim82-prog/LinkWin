@@ -1,9 +1,9 @@
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useEffect, useRef, useState } from 'react'
-import { Button, Checkbox, Modal, Popover, message } from 'antd'
-import { DownloadOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons'
+import { Button, message } from 'antd'
+import { DownloadOutlined, PlusOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
-import useMediaQuery from '@shared/components/useMediaQuery'
+import ColumnSettings from '@shared/components/ColumnSettings'
 import { ApiError } from '@/api'
 import { searchSeaOrders } from '@/api/seaOrder'
 import type { Options, SeaSearch } from '@/types/seaOrder'
@@ -19,84 +19,6 @@ type Props = {
   disabled: boolean
   columns: ReturnType<typeof useSeaColumns>
   onCreate: () => void
-}
-
-function ColumnSettings({ columns }: Pick<Props, 'columns'>) {
-  const { tr, label, ui } = useSeaText()
-  const { keys, visible, change } = columns
-  const mobile = useMediaQuery('(max-width: 767px)')
-  const [open, setOpen] = useState(false)
-  const settings = tr('ColumnSettings', '列设置', 'Columns', 'الأعمدة')
-  const trigger = (
-    <Button
-      type="text"
-      aria-label={settings}
-      title={settings}
-      icon={<SettingOutlined />}
-      onClick={mobile ? () => setOpen(true) : undefined}
-    >
-      <span className={styles.toolCaption}>{settings}</span>
-    </Button>
-  )
-  const title = tr('VisibleColumns', '显示列', 'Visible columns', 'الأعمدة الظاهرة')
-  const showAll = (
-    <Button
-      type="link"
-      size="small"
-      disabled={visible.length === keys.length}
-      onClick={() => change(keys)}
-    >
-      {tr('ShowAll', '显示全部', 'Show all', 'عرض الكل')}
-    </Button>
-  )
-  const content = (
-    <Checkbox.Group<Field>
-      className={styles.columns}
-      options={keys.map((value) => ({
-        value,
-        label: label(value),
-        disabled: visible.length === 1 && visible.includes(value)
-      }))}
-      value={visible}
-      onChange={change}
-    />
-  )
-  if (mobile)
-    return (
-      <>
-        {trigger}
-        <Modal
-          open={open}
-          title={title}
-          onCancel={() => setOpen(false)}
-          footer={
-            <div className={styles.columnTitle}>
-              {showAll}
-              <Button type="primary" onClick={() => setOpen(false)}>
-                {ui('Button.Close')}
-              </Button>
-            </div>
-          }
-        >
-          {content}
-        </Modal>
-      </>
-    )
-  return (
-    <Popover
-      trigger="click"
-      placement="bottom"
-      title={
-        <div className={styles.columnTitle}>
-          {title}
-          {showAll}
-        </div>
-      }
-      content={content}
-    >
-      {trigger}
-    </Popover>
-  )
 }
 
 function csv(value: string) {
@@ -179,31 +101,47 @@ export default function SeaToolbar({ options, query, total, disabled, columns, o
       <span className={styles.total} title={unit} aria-live="polite">
         {ui(byBox ? 'Table.Containers' : 'Table.Orders', { count: total ?? '—' })}
       </span>
-      <ColumnSettings key={byBox ? 'box' : 'order'} columns={columns} />
-      <Button
-        type="text"
-        hidden={!can('export')}
-        aria-label={ui('Button.Export')}
-        title={ui('Button.Export')}
-        icon={<DownloadOutlined />}
-        onClick={() => void download()}
-        loading={exporting}
-        disabled={disabled}
-      >
-        <span className={styles.toolCaption}>{ui('Button.Export')}</span>
-      </Button>
-      <Button
-        type="primary"
-        data-action="create"
-        hidden={!can('create')}
-        aria-label={create}
-        title={create}
-        icon={<PlusOutlined />}
-        onClick={onCreate}
-      >
-        <span className={styles.fullCreate}>{create}</span>
-        <span className={styles.shortCreate}>{ui('Button.Create')}</span>
-      </Button>
+      <ColumnSettings
+        key={byBox ? 'box' : 'order'}
+        fields={columns.keys.map((key) => ({ key, title: label(key) }))}
+        visible={visible}
+        onChange={columns.change}
+        iconOnly={false}
+        captionClass={styles.toolCaption}
+        labels={{
+          trigger: tr('ColumnSettings', '列设置', 'Columns', 'الأعمدة'),
+          title: tr('VisibleColumns', '显示列', 'Visible columns', 'الأعمدة الظاهرة'),
+          all: tr('ShowAll', '显示全部', 'Show all', 'عرض الكل')
+        }}
+      />
+      {can('export') && (
+        <Button
+          type="text"
+
+          aria-label={ui('Button.Export')}
+          title={ui('Button.Export')}
+          icon={<DownloadOutlined />}
+          onClick={() => void download()}
+          loading={exporting}
+          disabled={disabled}
+        >
+          <span className={styles.toolCaption}>{ui('Button.Export')}</span>
+        </Button>
+      )}
+      {can('create') && (
+        <Button
+          type="primary"
+          data-action="create"
+
+          aria-label={create}
+          title={create}
+          icon={<PlusOutlined />}
+          onClick={onCreate}
+        >
+          <span className={styles.fullCreate}>{create}</span>
+          <span className={styles.shortCreate}>{ui('Button.Create')}</span>
+        </Button>
+      )}
     </>
   )
 }

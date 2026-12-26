@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type Ref, type RefObject } from 'react'
+import {
+  useImperativeHandle,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type Ref,
+  type RefObject
+} from 'react'
 import styles from './DataListLayout.module.css'
 
 export interface DataListLayoutProps {
@@ -39,12 +47,11 @@ export default function DataListLayout({
   const viewportRef = useRef<HTMLDivElement>(null)
   const ownsFocusRef = useRef(false)
 
-  const setViewportRef = (node: HTMLDivElement | null) => {
-    viewportRef.current = node
-    if (typeof tableViewportRef === 'function') tableViewportRef(node)
-    else if (tableViewportRef) tableViewportRef.current = node
-  }
-
+  useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(
+    tableViewportRef,
+    () => viewportRef.current,
+    []
+  )
   useLayoutEffect(() => {
     const viewport = viewportRef.current
     if (!viewport) return
@@ -121,11 +128,13 @@ export default function DataListLayout({
               <div className={styles.toolbarActions}>{toolbar}</div>
             </div>
           )}
-          <div ref={setViewportRef} className={styles.tableViewport}>
+          <div ref={viewportRef} className={styles.tableViewport}>
             {table}
           </div>
           {horizontalScrollbar}
-          {!scrollListOnly && <div className={styles.paginationBar}>{pagination}</div>}
+          {!scrollListOnly && pagination != null && (
+            <div className={styles.paginationBar}>{pagination}</div>
+          )}
         </div>
         <div ref={overlayRef}>{loadingOverlay}</div>
       </div>

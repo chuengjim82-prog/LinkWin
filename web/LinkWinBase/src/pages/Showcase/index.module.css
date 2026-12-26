@@ -60,11 +60,12 @@
   opacity: 0.76;
 }
 .side header > span:last-child,
-.demo button {
+.demo > .row > button {
   margin-inline-start: auto;
 }
 .side nav {
   overflow: auto;
+  scroll-padding-block: 6px;
   scrollbar-width: thin;
 }
 .side h3 {
@@ -181,19 +182,19 @@
   display: none;
 }
 @media (min-width: 768px) {
-  :global(:root[data-theme='light']) .page {
+  .page {
     gap: 0;
   }
-  :global(:root[data-theme='light']) .side,
-  :global(:root[data-theme='light']) .detail {
+  .side,
+  .detail {
     border-radius: 0;
   }
-  :global(:root[data-theme='light']) .side {
+  .side {
     border-inline-end: 1px solid var(--app-divider);
   }
 }
 @media (min-width: 768px) and (max-width: 900px) {
-  :global(:root[data-theme='light']) .side {
+  .side {
     border-inline-end: 0;
     border-bottom: 1px solid var(--app-divider);
     margin-bottom: 0;
@@ -225,4 +226,41 @@
   .detail h2 {
     font-size: 18px;
   }
+}
+.regions {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 4px;
+  margin-block-end: 12px;
+}
+.regions button {
+  min-width: 0;
+  text-wrap: balance;
+  padding: 10px 4px;
+  border: 1px solid var(--app-divider);
+  border-radius: 4px;
+  background: var(--app-bg);
+  color: var(--app-text-secondary);
+  cursor: pointer;
+  font: inherit;
+}
+.regions button:hover,
+.regions button[aria-pressed='true'] {
+  color: var(--app-accent);
+  border-color: currentColor;
+  background: var(--app-nav-selected);
+}
+.regions[data-layout='Workspace'] {
+  grid-template-columns: 1fr 2fr;
+  grid-template-rows: auto minmax(78px, auto);
+}
+.regions[data-layout='Workspace'] button:first-child {
+  grid-row: 1 / 3;
+}
+.regions[data-layout='LoginLayout'] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto minmax(78px, auto);
+}
+.regions[data-layout='LoginLayout'] button:last-child {
+  grid-area: 1 / 2 / 3 / 3;
 }

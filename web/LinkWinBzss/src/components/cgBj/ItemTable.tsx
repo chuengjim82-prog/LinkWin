@@ -1,3 +1,6 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
+import useLanguage from '@shared/i18n/useLanguage'
+import useQuoteText from '@/i18n/useQuoteText'
 import { Button, Popconfirm } from 'antd'
 import { DeleteOutlined, DownOutlined, EditOutlined } from '@ant-design/icons'
 import DataList from '@shared/components/DataList'
@@ -32,9 +35,14 @@ export default function ItemTable<T extends Item>({
   edit,
   remove
 }: Props<T>) {
+  const text = useQuoteText()
+  const can = useFunctionAccess()
+  const { base } = useLanguage()
+  const quantityWidth = base === 'zh' ? 82 : 116
+  const switchWidth = base === 'zh' ? 64 : 130
   const unit: Field<T> = {
     key: 'unit',
-    title: '单位',
+    title: text('Unit'),
     width: 74,
     kind: 'text',
     max: 50
@@ -57,7 +65,7 @@ export default function ItemTable<T extends Item>({
   const fields: Field<T>[] = [
     {
       key: 'feeItemId',
-      title: '费用项目',
+      title: text('Fee'),
       kind: 'select',
       width: 134,
       display: (row) => names.get(row.feeItemId) || String(row.feeItemId),
@@ -73,20 +81,20 @@ export default function ItemTable<T extends Item>({
       requiredUnit: unit
     },
     unit,
-    { key: 'begQty', title: '数量从', width: 82, kind: 'integer', align: 'right' },
-    { key: 'endQty', title: '数量至', width: 82, kind: 'integer', align: 'right' },
+    { key: 'begQty', title: text('From'), width: quantityWidth, kind: 'integer', align: 'right' },
+    { key: 'endQty', title: text('To'), width: quantityWidth, kind: 'integer', align: 'right' },
     {
       key: 'price',
-      title: '单价',
+      title: text('UnitPrice'),
       align: 'right',
       width: 108,
       kind: 'decimal',
       display: (row) => (Number.isFinite(row.price) ? priceFormat.format(row.price) : '—')
     },
-    { key: 'currency', title: '币种', width: 100, kind: 'currency', align: 'right' },
-    { key: 'withTax', title: '含税', width: 64, kind: 'switch', align: 'center' },
-    { key: 'taxRate', title: '税率', width: 120, kind: 'decimal', align: 'right' },
-    { key: 'isPayOn', title: '代缴', width: 64, kind: 'switch', align: 'center' }
+    { key: 'currency', title: text('Money'), width: 100, kind: 'currency', align: 'right' },
+    { key: 'taxRate', title: text('TaxRate'), width: 120, kind: 'decimal', align: 'right' },
+    { key: 'withTax', title: text('WithTax'), width: switchWidth, kind: 'switch', align: 'center' },
+    { key: 'isPayOn', title: text('PaidFor'), width: switchWidth, kind: 'switch', align: 'center' }
   ]
   // 仅合并展示，Tab 导航和失焦保存仍按独立字段处理。
   const cells = inlineColumns(rows, fields, editor)
@@ -142,24 +150,26 @@ export default function ItemTable<T extends Item>({
             <Button
               type="text"
               size="small"
-              aria-label="编辑明细"
-              title="编辑明细"
+              aria-label={text('EditLine')}
+              title={text('EditLine')}
               disabled={actionsDisabled}
               icon={<EditOutlined />}
               onClick={() => edit(row)}
             />
-            <Popconfirm title="确认删除这条明细？" onConfirm={() => void remove(row)}>
-              <Button
-                type="text"
-                size="small"
-                danger
-                icon={<DeleteOutlined />}
-                aria-label="删除明细"
-                title="删除明细"
-                disabled={actionsDisabled}
-                loading={editor.deletingId === row.id}
-              />
-            </Popconfirm>
+            {can('delete') && (
+              <Popconfirm title={text('ConfirmRemoval')} onConfirm={() => void remove(row)}>
+                <Button
+                  type="text"
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined />}
+                  aria-label={text('DeleteLine')}
+                  title={text('DeleteLine')}
+                  disabled={actionsDisabled}
+                  loading={editor.deletingId === row.id}
+                />
+              </Popconfirm>
+            )}
           </InlineActions>
         )}
       />

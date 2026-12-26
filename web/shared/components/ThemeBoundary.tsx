@@ -4,7 +4,7 @@ import arEG from 'antd/locale/ar_EG'
 import enUS from 'antd/locale/en_US'
 import useLanguage from '../i18n/useLanguage'
 import zhCN from 'antd/locale/zh_CN'
-import { useTheme } from '../store/theme'
+import { useTheme } from '@/store/theme'
 import { appThemes } from '../theme/config'
 import useMediaQuery from './useMediaQuery'
 

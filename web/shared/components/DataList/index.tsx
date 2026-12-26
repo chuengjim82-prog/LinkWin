@@ -1,5 +1,6 @@
 import useLanguage from '../../i18n/useLanguage'
-import { useRef } from 'react'
+import { useImperativeHandle, useRef, useState } from 'react'
+import ColumnSettings from '../ColumnSettings'
 import SearchBar from '../SearchBar'
 import ListActions from './ListActions'
 import { Button, Empty, Pagination, Spin } from 'antd'
@@ -54,6 +55,30 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
   const pinId = !mobile && !props.tree
   const existingId = columns.find((column) => column.key === 'id')
   const idWidth = existingId?.width ?? 90
+  // 通用显示偏好仅影响当前桌面视图。移动卡片、行内编辑和自定义导出始终由页面持有完整列。
+  const { resourceKey } = props
+  const [view, setView] = useState<{ key: string; hidden: string[] }>({ key: '', hidden: [] })
+  const configurable =
+    pinId && resourceKey && actions && props.columnSettings !== false
+      ? columns.filter((col) => col.key !== 'id' && !col.fixed)
+      : []
+  const hidden = view.key === resourceKey ? view.hidden : []
+  const checked = configurable.filter((col) => !hidden.includes(col.key))
+  const visible = checked.length ? checked : configurable
+  const settings =
+    resourceKey && configurable.length > 1 ? (
+      <ColumnSettings
+        key={resourceKey}
+        fields={configurable}
+        visible={visible.map((col) => col.key)}
+        onChange={(next) =>
+          setView({
+            key: resourceKey,
+            hidden: configurable.filter((col) => !next.includes(col.key)).map((col) => col.key)
+          })
+        }
+      />
+    ) : null
   const tableColumns: ListColumn<T>[] = pinId
     ? [
         {
@@ -63,16 +88,24 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
           width: idWidth,
           render: existingId?.render ?? ((row) => row.id)
         },
-        ...columns.filter((column) => column.key !== 'id')
+        ...columns.filter(
+          (column) => column.key !== 'id' && (!settings || column.fixed || visible.includes(column))
+        )
       ]
     : columns
-  const columnsWidth = props.tableWidth
-    ? props.tableWidth + (pinId && !existingId ? idWidth : 0)
-    : tableColumns.reduce((sum, col) => sum + (col.width ?? 160), actions ? actionWidth : 0)
+  const columnsWidth =
+    props.tableWidth && visible.length === configurable.length
+      ? props.tableWidth + (pinId && !existingId ? idWidth : 0)
+      : tableColumns.reduce((sum, col) => sum + (col.width ?? 160), actions ? actionWidth : 0)
   const tableWidth = columnsWidth + (props.selectionColumn?.width ?? 0)
   const { viewportRef, scrollbarRef, bodyWidth, scrollWidth, isOverflowing } = useTableViewport(
     mobile ? 0 : tableWidth,
     dataSource
+  )
+  useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(
+    tableViewportRef,
+    () => viewportRef.current,
+    [viewportRef]
   )
   const empty =
     loading || error ? null : props.empty === undefined ? (
@@ -83,7 +116,7 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
   return (
     <DataListLayout
       scrollListOnly={!!feed || !!props.scrollListOnly}
-      controlsClassName={styles.filters}
+      controlsClassName={props.controlsClassName}
       filters={
         filters ??
         (onSearch ? (
@@ -102,11 +135,7 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
       loading={loading}
       interactionBlocked={interactionBlocked}
       focusReturnRef={focusReturnRef ?? queryRef}
-      tableViewportRef={(node) => {
-        viewportRef.current = node
-        if (typeof tableViewportRef === 'function') tableViewportRef(node)
-        else if (tableViewportRef) tableViewportRef.current = node
-      }}
+      tableViewportRef={viewportRef}
       table={
         feed ? (
           <MobileFeed
@@ -123,6 +152,7 @@ export default function DataList<T extends ListRow>(props: ListProps<T>) {
           <DesktopTable
             {...props}
             columns={tableColumns}
+            settings={settings}
             actions={actions}
             viewport={viewportRef}
             bodyWidth={bodyWidth}

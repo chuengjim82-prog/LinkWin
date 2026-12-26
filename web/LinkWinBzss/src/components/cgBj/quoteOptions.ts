@@ -1,8 +1,14 @@
-export const settTypes = [
-  { value: 'Ticket', label: '票结' },
-  { value: 'week', label: '周结' },
-  { value: 'Moon', label: '月结' }
-]
+import useQuoteText from '@/i18n/useQuoteText'
+
+// 标签跟随界面语言，value 保持接口使用的结算编码。
+export function useSettlementOptions() {
+  const text = useQuoteText()
+  return [
+    { value: 'Ticket', label: text('Ticket') },
+    { value: 'week', label: text('Week') },
+    { value: 'Moon', label: text('Month') }
+  ]
+}
 
 export function currencyOption(item: { code: string; displayName: string }) {
   return {

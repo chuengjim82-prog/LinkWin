@@ -1,3 +1,4 @@
+import useQuoteText from '@/i18n/useQuoteText'
 import { useEffect, useState } from 'react'
 import type { PurchaseTemplate } from '@/types/cgBjTemplate'
 import type { Field } from './fields'
@@ -39,17 +40,18 @@ export default function useServiceFields<T extends ServiceRow>(
   { editor, kinds, types, products }: InfoTableProps<T>,
   checkItems: CheckItems
 ) {
+  const text = useQuoteText()
   const active = editor.draft?.row
   const lock = useKindLock(checkItems, active?.id)
   const kindOptions = kinds.rows.map((item) => ({ label: item.displayName, value: item.id }))
   const productField: Field<T> = {
     key: 'servNameId',
-    title: '产品服务',
+    title: text('Product'),
     kind: 'select',
     width: 158,
     display: (row) =>
       products.rows.find((p) => p.id === row.servNameId)?.displayName ||
-      (row.servNameId ? String(row.servNameId) : '待补选'),
+      (row.servNameId ? String(row.servNameId) : text('Required')),
     options: products.rows
       .filter((p) => p.isActived && p.isBuy && p.servKindId === active?.servKindId)
       .map((p) => ({ value: p.id, label: p.displayName })),
@@ -60,14 +62,14 @@ export default function useServiceFields<T extends ServiceRow>(
   const fields: Field<T>[] = [
     {
       key: 'servKindId',
-      title: '业务类型',
+      title: text('Kind'),
       kind: 'select',
       width: 146,
       display: (row) =>
         kinds.rows.find((k) => k.id === row.servKindId)?.displayName ?? String(row.servKindId),
       options: lock.result?.locked === false ? kindOptions : [],
       loading: !lock.result || kinds.props.loading,
-      locked: lock.result?.locked ? '已有报价明细，业务类型不可修改' : undefined,
+      locked: lock.result?.locked ? text('KindLocked') : undefined,
       loadError: lock.result?.error || kinds.error,
       retry: lock.result?.error ? lock.retry : kinds.retry,
       pick: (row, servKindId) => ({ ...row, servKindId, servTypeId: 0, servNameId: null }),
@@ -75,7 +77,7 @@ export default function useServiceFields<T extends ServiceRow>(
     },
     {
       key: 'servTypeId',
-      title: '业务子类',
+      title: text('Type'),
       kind: 'select',
       width: 156,
       optional: true,

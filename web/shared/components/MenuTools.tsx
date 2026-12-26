@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Dropdown, Empty, Input, Modal, type GetRef, type InputRef } from 'antd'
 import {
   ArrowLeftOutlined,
@@ -21,13 +21,14 @@ export interface MenuTarget {
 }
 
 interface MenuToolsProps {
+  presentation?: 'sidebar' | 'rail' | 'icon'
   items: MenuTarget[]
   density: MenuDensity
   onDensityChange: (density: MenuDensity) => void
   onNavigate: (item: MenuTarget) => void
 }
 
-function searchMenus(items: MenuTarget[], query: string) {
+export function searchMenus(items: MenuTarget[], query: string) {
   const keyword = query.trim().toLowerCase()
   if (!keyword) return items
   const words = keyword.split(/\s+/)
@@ -41,7 +42,11 @@ function searchMenus(items: MenuTarget[], query: string) {
   )
 }
 
-function MenuSearch({ items, onNavigate }: Pick<MenuToolsProps, 'items' | 'onNavigate'>) {
+function MenuSearch({
+  items,
+  onNavigate,
+  presentation
+}: Pick<MenuToolsProps, 'items' | 'onNavigate' | 'presentation'>) {
   const { ui, rtl } = useLanguage()
   const title = ui('Button.SearchMenu')
   const [open, setOpen] = useState(false)
@@ -49,6 +54,35 @@ function MenuSearch({ items, onNavigate }: Pick<MenuToolsProps, 'items' | 'onNav
   const [index, setIndex] = useState(0)
   const input = useRef<InputRef>(null)
   const listId = useId()
+  const trigger = useRef<GetRef<typeof Button>>(null)
+  const shortcut = presentation === 'sidebar' || presentation === 'rail'
+  useEffect(() => {
+    if (!shortcut || open) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.repeat ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.metaKey || event.ctrlKey) ||
+        event.key.toLowerCase() !== 'k' ||
+        (event.target instanceof Element &&
+          event.target.closest(
+            'input, textarea, [contenteditable]:not([contenteditable="false"]), [role="dialog"]'
+          )) ||
+        document
+          .querySelector('[role="dialog"][aria-modal="true"]:not([aria-hidden="true"])')
+          ?.getClientRects().length
+      )
+        return
+      event.preventDefault()
+      trigger.current?.focus({ preventScroll: true })
+      trigger.current?.click()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [shortcut, open])
   const selected = useRef<HTMLDivElement>(null)
   const results = open ? searchMenus(items, query) : []
   const active = results[index] ? index : 0
@@ -66,6 +100,9 @@ function MenuSearch({ items, onNavigate }: Pick<MenuToolsProps, 'items' | 'onNav
     <>
       <Button
         type="text"
+        ref={trigger}
+        className={styles.searchTrigger ?? ''}
+        aria-keyshortcuts={shortcut ? 'Control+k Meta+k' : undefined}
         icon={<SearchOutlined aria-hidden />}
         title={title}
         aria-label={title}
@@ -76,7 +113,14 @@ function MenuSearch({ items, onNavigate }: Pick<MenuToolsProps, 'items' | 'onNav
           setIndex(0)
           setOpen(true)
         }}
-      />
+      >
+        {presentation === 'sidebar' && (
+          <>
+            <span className={styles.searchLabel}>{title}</span>
+            <kbd aria-hidden>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
+          </>
+        )}
+      </Button>
       <Modal
         title={title}
         open={open}
@@ -89,6 +133,7 @@ function MenuSearch({ items, onNavigate }: Pick<MenuToolsProps, 'items' | 'onNav
       >
         <Input
           ref={input}
+          size="large"
           prefix={<SearchOutlined aria-hidden />}
           placeholder={ui('Form.MenuSearch')}
           aria-label={title}
@@ -152,7 +197,13 @@ function MenuSearch({ items, onNavigate }: Pick<MenuToolsProps, 'items' | 'onNav
   )
 }
 
-export default function MenuTools({ items, density, onDensityChange, onNavigate }: MenuToolsProps) {
+export default function MenuTools({
+  items,
+  density,
+  onDensityChange,
+  onNavigate,
+  presentation = 'icon'
+}: MenuToolsProps) {
   const { ui, rtl } = useLanguage()
   const densityButton = useRef<GetRef<typeof Button>>(null)
   const choices = [
@@ -162,8 +213,8 @@ export default function MenuTools({ items, density, onDensityChange, onNavigate 
   const current = density === 'compact' ? choices[0] : choices[1]
   const title = ui('Button.MenuDensity') + ' · ' + current.label
   return (
-    <div className={styles.tools}>
-      <MenuSearch items={items} onNavigate={onNavigate} />
+    <div className={styles.tools} data-presentation={presentation}>
+      <MenuSearch items={items} onNavigate={onNavigate} presentation={presentation} />
       <Dropdown
         trigger={['click']}
         placement={rtl ? 'bottomRight' : 'bottomLeft'}

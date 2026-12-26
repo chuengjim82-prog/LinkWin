@@ -1,4 +1,5 @@
 import type { SelectProps } from 'antd'
+import { getLanguage } from '@shared/i18n/useLanguage'
 import type { ComponentType } from 'react'
 import type { ItemValues } from '@/types/bjItems'
 import type { PurchaseQuote } from '@/types/cgBjQuote'
@@ -59,7 +60,8 @@ function decimalText(text: string) {
 export function readInput<T extends Row>(row: T, field: Field<T>, input: string): T {
   if (field.kind === 'switch' || field.kind === 'select') return row
   const text = input.trim()
-  if (!text && field.kind !== 'remark') throw new Error('请填写' + field.title)
+  if (!text && field.kind !== 'remark')
+    throw new Error(getLanguage().ui('Form.Fill', { name: field.title }))
   if (field.kind === 'currency') return { ...row, [field.key]: text.toUpperCase() }
   if (field.kind === 'date') return { ...row, [field.key]: text }
   if (field.kind === 'text' || field.kind === 'remark') {

@@ -1,251 +1,214 @@
-.header {
-  height: 48px;
-  flex: 0 0 48px;
-  background: var(--app-field);
-  border-bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 24px;
-  position: relative;
-  z-index: 100;
-}
-
-@media (min-width: 768px) {
-  :global(:root[data-theme='light']) .header {
-    border-bottom: 1px solid var(--app-divider);
-  }
-}
-
+.header,
 .identity,
-.brand,
 .actions,
 .userMenu {
   display: flex;
   align-items: center;
   min-width: 0;
 }
-
+.header {
+  position: relative;
+  z-index: 100;
+  flex: 0 0 var(--header-height);
+  justify-content: space-between;
+  padding-inline: 16px 20px;
+  gap: 16px;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-divider);
+}
 .identity {
   flex: 1;
-  gap: 8px;
-  min-width: 0;
+  gap: 14px;
 }
-
-.brand {
-  gap: 12px;
-  color: var(--app-heading);
+.identity > button {
+  flex: none;
+  font-size: 17px;
+  color: var(--app-text-secondary);
+}
+.location {
+  min-width: 0;
+  flex: 1;
+}
+.trail {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--app-text-secondary);
+}
+.trail :global(ol) {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.trail :global(li) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trail :global(li:last-child) {
   font-size: 17px;
   font-weight: 600;
-  white-space: nowrap;
-  letter-spacing: 1px;
+  color: var(--app-heading);
 }
-
-.brandBlock {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-}
-
-.breadcrumb {
-  margin-inline-start: 44px;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 13px;
-  line-height: 18px;
-}
-.breadcrumb :global(ol) {
-  flex-wrap: nowrap;
-}
-.breadcrumb :global(li) {
-  min-width: 0;
-}
-.breadcrumb :global(.ant-breadcrumb-link) {
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-}
-
-.collapseButton {
-  width: 32px;
-  height: 32px;
+.trail :global(li:last-child:not(:only-child)) {
   flex-shrink: 0;
-  font-size: 17px;
+  max-width: 66%;
 }
-.pageCrumb {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 13px;
-  line-height: 18px;
+.trail :global(.ant-breadcrumb-separator) {
+  margin-inline: 10px;
+  color: var(--app-text-secondary);
+  opacity: 0.6;
 }
-.pageCrumb :global(ol) {
-  flex-wrap: nowrap;
-}
-.pageCrumb :global(li) {
-  min-width: 0;
-}
-.pageCrumb :global(li:last-child:not(:only-child)),
-.breadcrumb :global(li:last-child:not(:only-child)) {
-  flex-shrink: 0;
-  max-width: 65%;
-}
-.pageCrumb :global(.ant-breadcrumb-link) {
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-}
-
-.brand img {
-  width: 44px;
-  height: 32px;
-  flex-shrink: 0;
-}
-.brand:hover {
-  color: var(--app-accent);
-}
-
 .actions {
   justify-content: flex-end;
-  gap: 12px;
+  gap: 4px;
 }
 .actions > button {
   flex-shrink: 0;
+  padding-inline: 9px;
+  font-size: 13px;
 }
-.actions > .userMenu {
+.actions > button :global(.anticon) {
+  font-size: 16px;
+}
+.actions .userMenu {
   flex-shrink: 1;
-}
-.userMenu > :global(.anticon) {
-  flex-shrink: 0;
-}
-
-.userMenu {
-  gap: 8px;
-  max-width: 240px;
-  height: 32px;
-  padding-inline: 10px;
-  border: 0;
+  gap: 9px;
+  max-width: 200px;
+  padding-inline: 8px;
+  height: 38px;
+  margin-inline-start: 6px;
+  border: none;
   border-radius: var(--app-radius);
   background: transparent;
   color: var(--app-text);
   font: inherit;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 150ms ease;
 }
-.userMenu:hover {
+.userMenu:is(:hover, [aria-expanded='true']) {
   background: var(--app-nav-hover);
 }
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--app-accent-bg);
+  color: var(--app-accent);
+  font-weight: 650;
+}
 .userName {
-  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  overflow: hidden;
 }
-
-@media (min-width: 768px) {
-  .identity {
-    min-width: 196px;
-  }
+.userMenu.userMenu > :global(.anticon) {
+  font-size: 10px;
+  color: var(--app-text-secondary);
 }
-
-@media (min-width: 768px) and (max-width: 959px) {
+@media (max-width: 1120px) {
   .header {
-    padding-inline: 12px;
+    padding-inline: 10px;
     gap: 8px;
-  }
-  .actions {
-    gap: 4px;
-  }
-  .userMenu {
-    max-width: 120px;
-  }
-}
-
-@media (max-width: 767px) {
-  .header {
-    height: 56px;
-    flex-basis: 56px;
-    padding-inline: 12px;
-    gap: 8px;
-  }
-  .menuButton,
-  .userMenu {
-    min-width: 44px;
-    justify-content: center;
-  }
-  .brand {
-    gap: 8px;
-    flex-shrink: 0;
-    font-size: 15px;
-    letter-spacing: 0;
   }
   .identity {
-    min-width: min(176px, 48vw);
+    gap: 8px;
   }
-  .brandBlock {
-    flex: 1;
-  }
-  .breadcrumb {
-    margin-inline-start: 0;
-  }
-  .brand img {
-    width: 38px;
-    height: 28px;
-  }
-  .actions {
-    gap: 4px;
-  }
-  .userMenu {
-    max-width: 120px;
-  }
-  .brand span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-@media (max-width: 479px) {
-  .identity {
-    gap: 2px;
-  }
-  .userName {
-    display: none;
-  }
-}
-
-@media (max-width: 599px) {
   .actions {
     gap: 0;
   }
-}
-@media (max-width: 375px) {
-  .header {
+  .actions > button {
     padding-inline: 6px;
+  }
+  .actions .userMenu {
+    max-width: 132px;
+  }
+}
+@media (min-width: 768px) and (max-width: 959px), (max-width: 599px) {
+  .actions .userMenu {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+    margin: 0;
+  }
+  .userName,
+  .userMenu > :global(.anticon) {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .identity {
+    gap: 5px;
+  }
+  .identity > button {
+    min-width: 38px;
+    min-height: 42px;
+  }
+  .location a {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--app-heading);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .location img {
+    width: 30px;
+    flex: none;
+  }
+  .location a span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .actions > button {
+    min-height: 42px;
+  }
+  .trail,
+  .trail :global(li:last-child) {
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 400;
+  }
+  .trail :global(.ant-breadcrumb-separator) {
+    margin-inline: 4px;
+  }
+}
+@media (max-width: 479px) {
+  .header {
+    padding-inline: 4px 6px;
     gap: 4px;
+  }
+  .identity {
+    gap: 2px;
   }
   .actions > button {
     min-width: 36px;
     width: 36px;
     padding-inline: 0;
   }
-  .brand {
-    gap: 4px;
-  }
-  .brand img {
-    width: 32px;
-    height: 24px;
+  .location img {
+    width: 25px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .userMenu {
-    transition: none;
+@media (max-width: 420px) {
+  .trail :global(li:not(:last-child)) {
+    display: none;
+  }
+  .trail :global(li:last-child:not(:only-child)) {
+    max-width: 100%;
+  }
+}
+@media (max-width: 359px) {
+  .location a {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .location img {
+    width: 23px;
   }
 }

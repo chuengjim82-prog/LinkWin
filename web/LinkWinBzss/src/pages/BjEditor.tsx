@@ -1,3 +1,5 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
+import useQuoteText from '@/i18n/useQuoteText'
 import useLanguage from '@shared/i18n/useLanguage'
 import BackButton from '@shared/components/BackButton'
 import useFeeName, { type FeeItem } from '@/components/useFeeName'
@@ -7,7 +9,6 @@ import { Button, Empty, Space, Popconfirm, Spin } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined, FileTextOutlined } from '@ant-design/icons'
 import type { ItemValues } from './BjItemFields'
 import view from './CgBjTemplatePage.module.css'
-import styles from './BjTemplatePage.module.css'
 
 type Option = { id: number; displayName: string }
 type Summary = {
@@ -99,37 +100,61 @@ function BjDetail<T extends ItemRow>({
   removeItem,
   editInfo
 }: Omit<Props<T>, 'children' | 'guard'> & { desktop: boolean; listRef: Ref<HTMLOListElement> }) {
-  const { ui } = useLanguage()
+  const text = useQuoteText()
+  const { ui, actionName } = useLanguage()
   const { feeName } = useFeeName()
+  const can = useFunctionAccess()
+  const canEdit = can('edit') && can('update')
+  const canAddLine = can('create') && (!!saved?.servNameId || canEdit)
   const tablePreference = purchase
     ? 'purchaseQuote.itemTable'
     : template
       ? 'salesTemplate.itemTable'
       : 'salesQuote.itemTable'
-  const [tableMode, setTableMode] = useState(
-    () => sessionStorage.getItem(tablePreference) === 'true'
-  )
-  const showTable = desktop && itemTable && tableMode
-  const banner = [
-    view.summary,
-    styles.banner,
-    purchase ? styles.purchase : styles.sales,
-    template ? '' : styles.quote
-  ].join(' ')
+  const [tableMode, setTableMode] = useState(() => {
+    try {
+      return sessionStorage.getItem(tablePreference) === 'true'
+    } catch {
+      return false
+    }
+  })
+  const showTable = desktop && canEdit && tableMode
+  function toggleView() {
+    switchView(() => {
+      setTableMode(!tableMode)
+      try {
+        sessionStorage.setItem(tablePreference, String(!tableMode))
+      } catch {
+        // 浏览器禁用会话存储时，仍可在当前页面切换视图。
+      }
+    })
+  }
   return (
-    <section className={view.editor} aria-label={'编辑' + title}>
-      <div className={banner}>
+    <section
+      className={view.editor}
+      aria-label={canEdit ? actionName(ui('Button.Edit'), title) : title}
+    >
+      <div className={view.summary} data-flow={purchase ? 'purchase' : 'sales'}>
         <div className={view.head}>
-          <BackButton onClick={back}>返回列表</BackButton>
+          <BackButton onClick={back}>{text('Back')}</BackButton>
           <span className={view.caption}>{title}</span>
-          <Button
-            className={view.editInfo}
-            icon={<EditOutlined />}
-            disabled={blocked}
-            onClick={editInfo}
-          >
-            编辑报价信息
-          </Button>
+          {canEdit && (
+            <div className={view.tools}>
+              <Button
+                className={view.editInfo}
+                icon={<EditOutlined />}
+                disabled={blocked}
+                onClick={editInfo}
+              >
+                {text('EditInfo')}
+              </Button>
+              {saved && review && (
+                <Button type="primary" disabled={blocked} loading={reviewing} onClick={review}>
+                  {text('Review')}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
         <h1>{saved?.bjName || (loadFailed ? ui('Message.LoadFailed') : ui('Button.Loading'))}</h1>
         {saved && (
@@ -150,78 +175,70 @@ function BjDetail<T extends ItemRow>({
               <span>
                 {types.find((t) => t.id === saved.servTypeId)?.displayName ||
                   saved.servTypeId ||
-                  '未设置业务子类'}
+                  text('NoType')}
               </span>
               <span>
                 {products.find((p) => p.id === saved.servNameId)?.displayName ||
                   saved.servNameId ||
-                  '请编辑报价信息补选产品服务'}
+                  text('NoProduct')}
               </span>
               <span className={view.code}>{saved.bjCode}</span>
             </div>
             {extra && <div className={view.facts}>{extra}</div>}
             {saved.remark && <p className={view.note}>{saved.remark}</p>}
-            {review && (
-              <div className={view.review}>
-                <Button type="primary" disabled={blocked} loading={reviewing} onClick={review}>
-                  提交审核
-                </Button>
-              </div>
-            )}
           </>
         )}
       </div>
       <div className={view.head} data-table-view={(showTable && items.length > 0) || undefined}>
-        <h2>报价明细</h2>
-        {!loading && !loadFailed && <span className={view.count}>{items.length} 项</span>}
-        {desktop && items.length > 0 && (
-          <Button
-            type="link"
-            disabled={blocked}
-            onClick={() =>
-              switchView(() => {
-                setTableMode(!tableMode)
-                sessionStorage.setItem(tablePreference, String(!tableMode))
-              })
-            }
-          >
-            {tableMode ? '卡片视图' : '表格编辑'}
+        <h2>{text('Lines')}</h2>
+        {!loading && !loadFailed && (
+          <span className={view.count}>{text('LineCount', { count: items.length })}</span>
+        )}
+        {desktop && canEdit && items.length > 0 && (
+          <Button type="link" disabled={blocked} onClick={toggleView}>
+            {text(tableMode ? 'CardView' : 'TableEdit')}
           </Button>
         )}
-        <Button
-          type="primary"
-          data-action="create"
-          icon={<PlusOutlined />}
-          disabled={blocked}
-          onClick={saved?.servNameId ? openNewItem : editInfo}
-        >
-          新增报价明细
-        </Button>
+        {canAddLine && (
+          <Button
+            type="primary"
+            data-action="create"
+            icon={<PlusOutlined />}
+            disabled={blocked}
+            onClick={saved?.servNameId ? openNewItem : editInfo}
+          >
+            {text('AddLine')}
+          </Button>
+        )}
       </div>
       {loading ? (
         <Spin className={view.empty} />
       ) : loadFailed ? (
-        <Empty className={view.empty} description="报价资料加载失败">
+        <Empty className={view.empty} description={text('LoadFailed')}>
           <Button onClick={retry}>{ui('Button.Reload')}</Button>
         </Empty>
       ) : !items.length ? (
         <div className={view.empty}>
           <FileTextOutlined className={view.document} />
-          <h3>暂无报价明细</h3>
-          <p>添加费用项目和对应的计价区间</p>
-          <Button
-            type="link"
-            icon={<PlusOutlined />}
-            disabled={blocked}
-            onClick={saved?.servNameId ? openNewItem : editInfo}
-          >
-            添加第一条明细
-          </Button>
+          <h3>{text('NoLines')}</h3>
+          {canAddLine && (
+            <>
+              <p>{text('LineHint')}</p>
+              <Button
+                type="link"
+                icon={<PlusOutlined />}
+                disabled={blocked}
+                onClick={saved?.servNameId ? openNewItem : editInfo}
+              >
+                {text('First')}
+              </Button>
+            </>
+          )}
         </div>
       ) : showTable ? (
         itemTable
       ) : (
-        <ol ref={listRef} className={view.list} aria-label="报价明细">
+        <ol ref={listRef} className={view.list} aria-label={text('Lines')}>
           {items.map((row, index) => (
             <li key={row.id} className={view.card}>
               <span className={view.index}>{String(index + 1).padStart(2, '0')}</span>
@@ -232,11 +249,15 @@ function BjDetail<T extends ItemRow>({
               </div>
               <div className={view.qty}>
                 <span>
-                  数量 {row.begQty} – {row.endQty} {row.unit}
+                  {text('Quantity')}{' '}
+                  <bdi dir="ltr">
+                    {row.begQty} – {row.endQty}
+                  </bdi>{' '}
+                  {row.unit}
                 </span>
                 <small>
-                  {row.withTax ? '含税' : '未含税'} · 税率 {row.taxRate} ·{' '}
-                  {row.isPayOn ? '代缴' : '非代缴'}
+                  {row.withTax ? text('WithTax') : text('WithoutTax')} · {text('TaxRate')}{' '}
+                  {row.taxRate} · {row.isPayOn ? text('PaidFor') : text('NotPaidFor')}
                 </small>
               </div>
               <div className={view.price}>
@@ -247,28 +268,32 @@ function BjDetail<T extends ItemRow>({
                   })}
                 </strong>
                 <small>
-                  币种 {row.currency || '—'} / {row.unit}
+                  {text('Money')} {row.currency || '—'} / {row.unit}
                 </small>
               </div>
               <Space size={2} className={view.actions}>
-                <Button
-                  type="text"
-                  aria-label="编辑明细"
-                  disabled={!!itemTable && saving}
-                  title="编辑明细"
-                  icon={<EditOutlined />}
-                  onClick={() => setItemEditing(row)}
-                />
-                <Popconfirm title="确认删除这条明细？" onConfirm={() => removeItem(row)}>
+                {canEdit && (
                   <Button
                     type="text"
-                    danger
+                    aria-label={text('EditLine')}
                     disabled={!!itemTable && saving}
-                    icon={<DeleteOutlined />}
-                    aria-label="删除明细"
-                    title="删除明细"
+                    title={text('EditLine')}
+                    icon={<EditOutlined />}
+                    onClick={() => setItemEditing(row)}
                   />
-                </Popconfirm>
+                )}
+                {can('delete') && (
+                  <Popconfirm title={text('ConfirmRemoval')} onConfirm={() => removeItem(row)}>
+                    <Button
+                      type="text"
+                      danger
+                      disabled={!!itemTable && saving}
+                      icon={<DeleteOutlined />}
+                      aria-label={text('DeleteLine')}
+                      title={text('DeleteLine')}
+                    />
+                  </Popconfirm>
+                )}
               </Space>
               {row.remark && <p className={view.remark}>{row.remark}</p>}
             </li>

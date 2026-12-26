@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { DownOutlined, UpOutlined } from '@ant-design/icons'
 import styles from './FormSection.module.css'
+import useLanguage from '../i18n/useLanguage'
 
 interface Props {
   title: string
@@ -17,13 +18,14 @@ export default function FormSection({
   title,
   children,
   summary,
-  expandText = '展开',
-  collapseText = '收起',
+  expandText,
+  collapseText,
   defaultOpen = false,
   disabled,
   onOpenChange
 }: Props) {
   const id = useId()
+  const { ui } = useLanguage()
   const [open, setOpen] = useState(defaultOpen)
   return (
     <div>
@@ -46,8 +48,10 @@ export default function FormSection({
         )}
         <span className={styles.rule} />
         <span className={styles.action}>
-          {open ? collapseText : expandText}
-          {open ? <UpOutlined /> : <DownOutlined />}
+          {open
+            ? (collapseText ?? ui('Button.FoldSection'))
+            : (expandText ?? ui('Button.ShowSection'))}
+          {open ? <UpOutlined aria-hidden /> : <DownOutlined aria-hidden />}
         </span>
       </button>
       {/* 保持字段挂载，让收起的表单项继续参与提交。 */}

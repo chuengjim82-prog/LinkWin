@@ -1,26 +1,26 @@
-import { Alert, Button } from "antd";
-import PageDrawer from "./PageDrawer";
-import BackButton from "./BackButton";
-import styles from "./EditorDrawer.module.css";
-import useLanguage from "../i18n/useLanguage";
-import useEditorDrawer from "./useEditorDrawer";
+import { Alert, Button } from 'antd'
+import PageDrawer from './PageDrawer'
+import BackButton from './BackButton'
+import styles from './EditorDrawer.module.css'
+import useLanguage from '../i18n/useLanguage'
+import useEditorDrawer from './useEditorDrawer'
 
 export type EditorDrawerProps = {
-  title: string;
-  onCancel: () => void;
-  children: React.ReactNode;
-  width?: number | string;
+  title: string
+  onCancel: () => void
+  children: React.ReactNode
+  width?: number | string
   /** 无提交操作时，桌面端也使用右侧抽屉。 */
-  drawerWithoutSubmit?: boolean;
-  mobileDrawer?: boolean;
-  showBack?: boolean;
-  saving?: boolean;
-  error?: string | undefined;
+  drawerWithoutSubmit?: boolean
+  mobileDrawer?: boolean
+  showBack?: boolean
+  saving?: boolean
+  error?: string | undefined
   /** 传入表单 id 显示标准保存按钮，自定义操作可改用 submit。两者都省略时显示只读页面。 */
-  formId?: string;
-  submit?: React.ReactNode;
-  footerStart?: React.ReactNode;
-};
+  formId?: string
+  submit?: React.ReactNode
+  footerStart?: React.ReactNode
+}
 
 export default function EditorDrawer({
   title,
@@ -34,62 +34,61 @@ export default function EditorDrawer({
   formId,
   submit,
   footerStart,
-  error,
+  error
 }: EditorDrawerProps) {
-  const { rtl, label } = useLanguage();
-  const desktop = useEditorDrawer();
+  const { rtl, label } = useLanguage()
+  const desktop = useEditorDrawer()
   const back = () => {
-    if (!saving) onCancel();
-  };
+    if (!saving) onCancel()
+  }
   const primary =
     submit ??
     (formId && (
       <Button type="primary" htmlType="submit" form={formId} loading={saving}>
-        {label("Save")}
+        {label('Save')}
       </Button>
-    ));
+    ))
   const actions = primary && (
     <footer className={styles.actionsBar}>
       {error && <Alert type="error" title={error} />}
       {footerStart && <div className={styles.footerStart}>{footerStart}</div>}
       <Button disabled={saving} onClick={back}>
-        {label("Cancel")}
+        {label('Cancel')}
       </Button>
       {primary}
     </footer>
-  );
+  )
 
   if ((desktop || mobileDrawer) && (primary || drawerWithoutSubmit))
     return (
       <PageDrawer
         open
-        placement={rtl ? "left" : "right"}
-        size={desktop ? width : "100%"}
+        placement={rtl ? 'left' : 'right'}
+        size={desktop ? width : '100%'}
         title={title}
         showBack={showBack}
         saving={saving}
         mask={{ closable: false }}
         styles={{
-          mask: { backgroundColor: "rgba(15, 23, 42, 0.18)" },
-          footer: { padding: 0, border: 0 },
+          footer: { padding: 0, border: 0 }
         }}
-        classNames={{ body: styles.drawerBody ?? "" }}
+        classNames={{ body: styles.drawerBody ?? '' }}
         onClose={onCancel}
         footer={actions}
       >
         {children}
       </PageDrawer>
-    );
+    )
   return (
     <section aria-label={title} className={styles.sheet}>
       <header>
         <BackButton disabled={saving} onClick={back}>
-          {label("Back")}
+          {label('Back')}
         </BackButton>
         <h1>{title}</h1>
       </header>
       <div className={styles.sheetBody}>{children}</div>
       {actions}
     </section>
-  );
+  )
 }

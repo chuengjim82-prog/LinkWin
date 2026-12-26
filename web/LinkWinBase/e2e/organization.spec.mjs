@@ -65,7 +65,7 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
           data: {
             departments,
             employees: [employee],
-            users: [],
+            users: [{ value: 2, label: 'user02（2）' }],
             companies: [
               { value: 7, label: '深圳公司' },
               { value: 8, label: '广州公司' }
@@ -92,6 +92,8 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
   await page.locator('#org-editor').getByText('深圳公司', { exact: true }).click()
   await page.locator('.ant-select-item-option').getByText('广州公司', { exact: true }).click()
   await page.getByRole('textbox', { name: '员工姓名' }).fill('更新姓名')
+  await page.getByRole('combobox', { name: '关联用户' }).click()
+  await page.locator('.ant-select-item-option').getByText('user02（2）').click()
   const save = page.locator('button[form="org-editor"]')
   await page.screenshot({ path: test.info().outputPath('employee.png') })
   await save.click()
@@ -102,6 +104,7 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
   expect(writes[1]).toMatchObject({
     version: '2',
     companyId: 8,
+    authUserId: 2,
     assignments: [{ id: 9, deptId: 2, begDate: '2026-01-01', endDate: null }]
   })
   await page.goto('/#/auth/employees')

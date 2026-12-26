@@ -1,4 +1,5 @@
 export const userAccess = {
+  'User.Inspect': ['权限诊断', 'Check access', 'فحص الصلاحيات'],
   'User.Title': ['用户', 'User', 'مستخدم'],
   'User.Manage': ['用户管理', 'Manage users', 'إدارة المستخدمين'],
   'User.userName': ['用户名', 'Username', 'اسم المستخدم'],

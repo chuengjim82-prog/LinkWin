@@ -20,7 +20,7 @@
 .services::before {
   content: '';
   height: 18px;
-  border-left: 1px solid var(--app-border);
+  border-inline-start: 1px solid var(--app-border);
 }
 .services [role='tablist'] {
   display: grid;
@@ -60,7 +60,7 @@
   container-type: inline-size;
 }
 .panel div:has(> form) {
-  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
+  background: var(--app-surface);
   border-radius: 0;
 }
 .panel form > button {

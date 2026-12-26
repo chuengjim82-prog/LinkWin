@@ -1,3 +1,4 @@
+import useQuoteText from '@/i18n/useQuoteText'
 import { useEffectEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { message } from 'antd'
@@ -108,7 +109,8 @@ export function usePartnerSearch(kind: Kind, value?: number) {
   }, [kind, query])
   const rows = result?.query.keyword === query.keyword ? result.items : []
   const items = new Map([...selected, ...rows].map((row) => [row.id, row]))
-  const label = kind === 'supplier' ? '供应商' : '客户'
+  const text = useQuoteText()
+  const label = text(kind === 'supplier' ? 'Supplier' : 'Customer')
   return {
     items,
     failed: !loading && !!result?.failed,
@@ -116,7 +118,7 @@ export function usePartnerSearch(kind: Kind, value?: number) {
     props: {
       loading,
       'aria-label': label,
-      placeholder: result?.failed ? '加载失败，重新打开重试' : label,
+      placeholder: result?.failed ? text('Reopen') : label,
       showSearch: {
         filterOption: false as const,
         onSearch: (keyword: string) => setQuery({ keyword, page: 1 })

@@ -231,7 +231,15 @@ export default function RemoteEntitySelect<T extends { id: number }>({
         open={active && !disabled && open}
         {...(popupWidth === undefined ? {} : { popupMatchSelectWidth: popupWidth })}
         placeholder={placeholder}
-        showSearch={{ searchValue, onSearch: search, filterOption: false }}
+        showSearch={{
+          searchValue,
+          onSearch: (keyword) => {
+            // 单选框收起后也会触发一次空搜索。只处理用户输入，关闭逻辑统一在 onOpenChange。
+            if (open || keyword) search(keyword)
+          },
+          filterOption: false
+        }}
+        onClear={() => search('')}
         options={options}
         // 当前绑定单独回显，不能混入搜索结果或让失效绑定重新成为候选。
         labelRender={() => (selectedItem ? getLabel(selectedItem) : fallbackLabel)}
@@ -254,7 +262,8 @@ export default function RemoteEntitySelect<T extends { id: number }>({
         onOpenChange={(nextOpen) => {
           if (!enabled.current) return
           setOpen(nextOpen)
-          if (!nextOpen) search('')
+          // 请求错误提示接管焦点也会关闭下拉框，保留失败的关键词以便原条件重试。
+          if (!nextOpen && !failed) search('')
         }}
         onChange={(nextValue) => {
           if (enabled.current) onChange?.(nextValue ?? null)

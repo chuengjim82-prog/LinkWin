@@ -9,22 +9,78 @@ export type LanguageResources = Record<string, Record<string, string>>
 type Preference = { languagePreference?: number | null; languageVersion?: string }
 export type Login = Partial<SessionLanguage> &
   Preference & { token: string; userName: string; nickName: string; expiresIn: number }
-type Grant = { id: number; appsCode: string; appsName: string; webUrl?: string | null }
+type Grant = { id: number; appsCode: string; appsName?: string | null; webUrl?: string | null }
 export type SystemLink = { key: string; name: string; href: string | null }
 type App = 'BASE' | 'BZSS'
+type SessionChange = 'login' | 'logout'
+
+/** 登录已被另一标签页的会话变更取代，无需再显示失败提示。 */
+export class SupersededLoginError extends Error {
+  constructor() {
+    super('登录请求已过期')
+  }
+}
+
+function isObject(value: unknown): value is object {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isLanguage(value: unknown): value is SessionLanguage {
+  return (
+    isObject(value) &&
+    'language' in value &&
+    typeof value.language === 'number' &&
+    Number.isSafeInteger(value.language) &&
+    value.language >= 0 &&
+    'langCode' in value &&
+    typeof value.langCode === 'string' &&
+    !!value.langCode &&
+    'langName' in value &&
+    typeof value.langName === 'string' &&
+    'isFromRtl' in value &&
+    typeof value.isFromRtl === 'boolean'
+  )
+}
 
 // 兼容尚未返回语言的旧网关，保留完整且有效的语言字段。
-export function sessionLanguage(data: Partial<SessionLanguage>): Partial<SessionLanguage> {
+export function sessionLanguage(data: unknown): Partial<SessionLanguage> {
+  if (!isLanguage(data)) return {}
   const { language, langCode, langName, isFromRtl } = data
-  return typeof language === 'number' &&
-    Number.isSafeInteger(language) &&
-    language >= 0 &&
-    typeof langCode === 'string' &&
-    langCode &&
-    typeof langName === 'string' &&
-    typeof isFromRtl === 'boolean'
-    ? { language, langCode, langName, isFromRtl }
-    : {}
+  return { language, langCode, langName, isFromRtl }
+}
+
+function preferences(value: object): Preference {
+  const result: Preference = {}
+  if (
+    'languagePreference' in value &&
+    (value.languagePreference === null || typeof value.languagePreference === 'number')
+  )
+    result.languagePreference = value.languagePreference
+  if ('languageVersion' in value && typeof value.languageVersion === 'string')
+    result.languageVersion = value.languageVersion
+  return result
+}
+
+function isResources(value: unknown): value is LanguageResources {
+  return (
+    isObject(value) &&
+    Object.values(value).every(
+      (group: unknown) =>
+        isObject(group) && Object.values(group).every((text: unknown) => typeof text === 'string')
+    )
+  )
+}
+
+function isGrant(value: unknown): value is Grant {
+  return (
+    isObject(value) &&
+    'id' in value &&
+    typeof value.id === 'number' &&
+    'appsCode' in value &&
+    typeof value.appsCode === 'string' &&
+    (!('appsName' in value) || value.appsName == null || typeof value.appsName === 'string') &&
+    (!('webUrl' in value) || value.webUrl == null || typeof value.webUrl === 'string')
+  )
 }
 
 function applicationUrl(value: string | null | undefined) {
@@ -57,13 +113,56 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
   let busy = false
   const listeners = new Set<() => void>()
   let channel: BroadcastChannel | undefined
+  let authChannel: BroadcastChannel | undefined
+  let signingIn: AbortController | undefined
+  const changeKey = 'linkwin-auth-change:v1:' + app
+
+  // 只共享操作类型与随机版本。恢复账号必须由本页携带网关 Cookie 重新验证。
+  function readChange() {
+    try {
+      return window.localStorage.getItem(changeKey)
+    } catch {
+      return null
+    }
+  }
+
+  let observed = readChange()
+  let onRemoteChange: ((kind: SessionChange) => void) | undefined
+
+  function synchronizeChange() {
+    const change = readChange()
+    if (!change || change === observed) return false
+    observed = change
+    onRemoteChange?.(change.startsWith('login:') ? 'login' : 'logout')
+    return true
+  }
+
+  function announce(kind: SessionChange) {
+    try {
+      const value = kind + ':' + crypto.getRandomValues(new Uint32Array(4)).join('-')
+      window.localStorage.setItem(changeKey, value)
+      observed = value
+    } catch {
+      // 存储不可用时仍可通知同源标签页。通知失败不影响本页已完成的操作。
+      try {
+        authChannel?.postMessage(kind)
+      } catch {
+        /* 仍可在获得焦点时和定时检查时恢复 */
+      }
+    }
+  }
 
   function publish(value: Login | null) {
     current = value
     listeners.forEach((listener) => listener())
   }
 
-  async function request<T>(path: string, body?: unknown, restoring = false): Promise<T> {
+  async function request(
+    path: string,
+    body?: unknown,
+    restoring = false,
+    signal?: AbortSignal
+  ): Promise<unknown> {
     const read =
       path === 'me' || path === 'apps' || path === 'languages' || path === 'language-resources'
     const preference = path === 'language'
@@ -71,7 +170,8 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       method: read ? 'GET' : preference ? 'PUT' : 'POST',
       credentials: read || preference ? 'omit' : 'include',
       cache: 'no-store',
-      ...(typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(12000) } : {}),
+      signal:
+        signal ?? (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : null),
       headers: {
         'X-LinkWin-App': app,
         ...(restoring ? { 'X-LinkWin-Restore': '1' } : {}),
@@ -82,13 +182,18 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       },
       body: body ? JSON.stringify(body) : null
     })
-    const result = await response.json().catch(() => null)
-    if (!response.ok || result?.code !== 0) {
-      throw Object.assign(new Error(result?.message || '认证服务暂时不可用'), {
-        status: response.ok ? result?.code : response.status
+    const result: unknown = await response.json().catch(() => null)
+    const code = isObject(result) && 'code' in result ? result.code : undefined
+    if (!response.ok || code !== 0) {
+      const detail =
+        isObject(result) && 'message' in result && typeof result.message === 'string'
+          ? result.message
+          : ''
+      throw Object.assign(new Error(detail || '认证服务暂时不可用'), {
+        status: response.ok ? code : response.status
       })
     }
-    return result.data
+    return isObject(result) && 'data' in result ? result.data : undefined
   }
 
   function restartSession() {
@@ -98,21 +203,41 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     else location.reload()
   }
 
-  function accept(data: Login, revision: number) {
+  function accept(data: unknown, revision: number): Login {
     if (revision !== generation) throw new Error('会话已变化')
-    if (!data?.token || !data.userName || !(data.expiresIn > 0)) throw new Error('登录响应无效')
+    if (
+      !isObject(data) ||
+      !('token' in data) ||
+      typeof data.token !== 'string' ||
+      !data.token.trim() ||
+      !('userName' in data) ||
+      typeof data.userName !== 'string' ||
+      !data.userName.trim() ||
+      !('expiresIn' in data) ||
+      typeof data.expiresIn !== 'number' ||
+      !(data.expiresIn > 0)
+    )
+      throw new Error('登录响应无效')
     if (current && current.userName !== data.userName) {
       restartSession()
       throw new Error('账号已切换')
     }
     renewAt = Date.now() + (data.expiresIn - 90) * 1000
-    publish(data)
-    return data
+    const session = {
+      token: data.token,
+      userName: data.userName,
+      nickName: 'nickName' in data && typeof data.nickName === 'string' ? data.nickName : '',
+      expiresIn: data.expiresIn,
+      ...sessionLanguage(data),
+      ...preferences(data)
+    }
+    publish(session)
+    return session
   }
 
   function refresh(restoring = false) {
     const revision = generation
-    return (pending ??= request<Login>('refresh', undefined, restoring)
+    return (pending ??= request('refresh', undefined, restoring)
       .then((data) => accept(data, revision))
       .finally(() => {
         pending = undefined
@@ -120,8 +245,10 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
   }
 
   function reset() {
-    onReset?.()
     generation++
+    signingIn?.abort()
+    signingIn = undefined
+    onReset?.()
     publish(null)
   }
 
@@ -133,13 +260,12 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       if (Date.now() >= renewAt) await refresh()
       else {
         const active = current
-        const me = await request<Partial<SessionLanguage> & Preference>('me')
-        if (me?.langCode && active === current && revision === generation) {
+        const me = await request('me')
+        if (isLanguage(me) && active === current && revision === generation) {
           const next = {
             ...active,
             ...sessionLanguage(me),
-            ...('languagePreference' in me ? { languagePreference: me.languagePreference } : {}),
-            ...(me.languageVersion ? { languageVersion: me.languageVersion } : {})
+            ...preferences(me)
           }
           if (
             next.language !== active.language ||
@@ -169,14 +295,22 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
   // 仅由登录页订阅。手动登录或退出会改变 generation，旧请求不能覆盖新会话。
   function watchLogin(canRestore: () => boolean, onLogin: (login: Login) => Promise<void> | void) {
     let stopped = false
-    let checking = false
+    let checking: number | undefined
     async function probe() {
-      if (stopped || checking || current || !canRestore()) return
-      checking = true
+      if (stopped || checking === generation || signingIn || current || !canRestore()) return
       const revision = generation
+      checking = revision
+      const before = readChange()
       try {
-        const data = await request<Login>('refresh', undefined, true)
-        if (stopped || current || revision !== generation || !canRestore()) return
+        const data = await request('refresh', undefined, true)
+        if (
+          stopped ||
+          current ||
+          revision !== generation ||
+          readChange() !== before ||
+          !canRestore()
+        )
+          return
         const login = accept(data, revision)
         try {
           await onLogin(login)
@@ -187,19 +321,38 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       } catch {
         // 未登录、无授权或网络暂不可用时保留表单，下一轮再检查。
       } finally {
-        checking = false
+        if (checking === revision) checking = undefined
       }
+    }
+    function onChange(kind: SessionChange) {
+      if (stopped || current || !canRestore()) return
+      // 包括正在提交的旧登录和仍在途的自动恢复。退出通知只作废请求，不自动登录。
+      reset()
+      if (kind === 'login') void probe()
+    }
+    function onStorage(event: StorageEvent) {
+      // 标签页恢复运行时，通知可能已落后于本地最新一次手动提交。
+      if (event.key === changeKey) synchronizeChange()
+    }
+    function onMessage(event: MessageEvent<unknown>) {
+      if (event.data === 'login' || event.data === 'logout') onChange(event.data)
     }
     function onVisible() {
       if (!document.hidden) void probe()
     }
     const timer = window.setInterval(probe, 10_000)
+    onRemoteChange = onChange
+    window.addEventListener('storage', onStorage)
+    authChannel?.addEventListener('message', onMessage)
     window.addEventListener('focus', onVisible)
     document.addEventListener('visibilitychange', onVisible)
     function stop() {
       if (stopped) return
       stopped = true
+      if (onRemoteChange === onChange) onRemoteChange = undefined
       window.clearInterval(timer)
+      window.removeEventListener('storage', onStorage)
+      authChannel?.removeEventListener('message', onMessage)
       window.removeEventListener('focus', onVisible)
       document.removeEventListener('visibilitychange', onVisible)
     }
@@ -216,16 +369,18 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     },
     async start() {
       // 同源标签只传递变更通知。跨端口应用在聚焦或定期校验会话时同步。
-      if (typeof BroadcastChannel !== 'undefined' && !channel) {
+      if (typeof window.BroadcastChannel === 'function' && !channel) {
         try {
           channel = new BroadcastChannel('linkwin-language')
           channel.onmessage = () => void check()
+          authChannel = new BroadcastChannel(changeKey)
         } catch {
           /* 浏览器禁止跨标签通信时仍可通过 me 同步 */
         }
       }
-      document.addEventListener('visibilitychange', check)
-      window.addEventListener('focus', check)
+      const verify = () => void check()
+      document.addEventListener('visibilitychange', verify)
+      window.addEventListener('focus', verify)
       window.setInterval(check, 30000)
       try {
         return await refresh(true)
@@ -237,11 +392,30 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     async login(values: { userName: string; password: string }) {
       reset()
       const revision = generation
-      return accept(await request<Login>('login', values), revision)
+      observed = readChange()
+      const controller = new AbortController()
+      signingIn = controller
+      const timer = setTimeout(() => controller.abort(), 12000)
+      let data: unknown
+      try {
+        data = await request('login', values, false, controller.signal)
+      } catch (error) {
+        if (revision !== generation || synchronizeChange()) throw new SupersededLoginError()
+        throw error
+      } finally {
+        clearTimeout(timer)
+        if (signingIn === controller) signingIn = undefined
+      }
+      // 后台页可能尚未处理 storage 事件，写入内存前再核对共享版本并主动恢复。
+      if (revision !== generation || synchronizeChange()) throw new SupersededLoginError()
+      const login = accept(data, revision)
+      announce('login')
+      return login
     },
     async logout() {
       await request('logout')
       reset()
+      announce('logout')
     },
     reset,
     read: () => current,
@@ -264,20 +438,26 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     async resources() {
       const revision = generation
       if (!(await this.token()) || revision !== generation) throw new Error('会话已变化')
-      const result = await request<LanguageResources>('language-resources')
+      const result = await request('language-resources')
       if (revision !== generation) throw new Error('会话已变化')
+      if (!isResources(result)) throw new Error('语言资源响应无效')
       return result
     },
     async languages() {
       if (!(await this.token())) throw new Error('请先登录')
-      return request<LanguageOption[]>('languages')
+      const result = await request('languages')
+      if (!Array.isArray(result)) throw new Error('语言响应无效')
+      return result.filter(isLanguage).map((item): LanguageOption => ({
+        ...item,
+        isDefault: 'isDefault' in item && item.isDefault === true
+      }))
     },
     async setLanguage(language: number | null) {
       const revision = generation
       if (!(await this.token()) || !current || revision !== generation) throw new Error('请先登录')
-      const result = await request<LanguageOption>('language', { language })
+      const result = await request('language', { language })
       if (revision !== generation || !current) throw new Error('会话已变化')
-      if (!sessionLanguage(result).langCode) throw new Error('语言响应无效')
+      if (!isLanguage(result)) throw new Error('语言响应无效')
       publish({ ...current, ...sessionLanguage(result), languagePreference: language })
       channel?.postMessage('change')
       return result
@@ -285,9 +465,11 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     async listApps(): Promise<SystemLink[]> {
       const revision = generation
       if (!(await this.token())) throw new Error('请先登录')
-      const grants = await request<Grant[]>('apps')
+      const grants = await request('apps')
       if (revision !== generation) throw new Error('会话已变化')
+      if (!Array.isArray(grants)) throw new Error('应用响应无效')
       return grants
+        .filter(isGrant)
         .filter((item) => item.appsCode?.trim().toUpperCase() !== app)
         .map((item) => ({
           key: String(item.id),

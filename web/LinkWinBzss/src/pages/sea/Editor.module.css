@@ -112,8 +112,8 @@
 }
 .group h3 {
   font-size: 15px;
-  border-left: 3px solid var(--app-primary);
-  padding-left: 8px;
+  border-inline-start: 3px solid var(--app-primary);
+  padding-inline-start: 8px;
   margin: 0 0 14px;
   line-height: 18px;
 }
@@ -151,7 +151,7 @@
   flex: 1 0 auto;
 }
 .strip {
-  background: linear-gradient(115deg, var(--app-accent-bg), var(--app-surface));
+  background: var(--app-surface);
   padding: 12px var(--pad);
 }
 .footer {

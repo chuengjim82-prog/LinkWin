@@ -1,3 +1,5 @@
+import useLanguage from '@shared/i18n/useLanguage'
+import useQuoteText from '@/i18n/useQuoteText'
 import BjFeeFields from '@/components/BjFeeFields'
 import CurrencyInput from '@/components/cgBj/CurrencyInput'
 import { resolveCurrency } from '@/components/cgBj/currencyCodes'
@@ -25,31 +27,52 @@ const emptyItem = {
 }
 
 function BjItemFields({ row, ...scope }: FeeScope & { row: ItemValues }) {
+  const text = useQuoteText()
+  const { ui } = useLanguage()
   return (
     <>
       <BjFeeFields {...scope} current={row.feeItemId} />
-      <Form.Item className={editor.toggle} label="代缴" name="isPayOn" valuePropName="checked">
-        <Switch checkedChildren="是" unCheckedChildren="否" />
-      </Form.Item>
-      <h2 className={view.group}>计价与税费</h2>
       <Form.Item
-        label="单位"
-        name="unit"
-        rules={[{ required: true, whitespace: true, message: '请输入单位' }]}
+        className={editor.toggle}
+        label={text('PaidFor')}
+        name="isPayOn"
+        valuePropName="checked"
       >
-        <Input maxLength={50} placeholder="例如：票、车、箱" />
+        <Switch checkedChildren={ui('Form.Yes')} unCheckedChildren={ui('Form.No')} />
       </Form.Item>
-      <Form.Item label="数量从" name="begQty" rules={[{ required: true, message: '请填写数量从' }]}>
+      <h2 className={view.group}>{text('Pricing')}</h2>
+      <Form.Item
+        label={text('Unit')}
+        name="unit"
+        rules={[
+          { required: true, whitespace: true, message: ui('Form.Enter', { name: text('Unit') }) }
+        ]}
+      >
+        <Input maxLength={50} placeholder={text('UnitHint')} />
+      </Form.Item>
+      <Form.Item
+        label={text('From')}
+        name="begQty"
+        rules={[{ required: true, message: ui('Form.Fill', { name: text('From') }) }]}
+      >
         <InputNumber style={{ width: '100%' }} inputMode="numeric" precision={0} />
       </Form.Item>
-      <Form.Item label="数量至" name="endQty" rules={[{ required: true, message: '请填写数量至' }]}>
+      <Form.Item
+        label={text('To')}
+        name="endQty"
+        rules={[{ required: true, message: ui('Form.Fill', { name: text('To') }) }]}
+      >
         <InputNumber style={{ width: '100%' }} inputMode="numeric" precision={0} />
       </Form.Item>
-      <Form.Item label="单价" name="price" rules={[{ required: true, message: '请填写单价' }]}>
+      <Form.Item
+        label={text('UnitPrice')}
+        name="price"
+        rules={[{ required: true, message: ui('Form.Fill', { name: text('UnitPrice') }) }]}
+      >
         <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
       </Form.Item>
       <Form.Item
-        label="币种"
+        label={text('Money')}
         name="currency"
         validateTrigger="onBlur"
         rules={[
@@ -57,25 +80,34 @@ function BjItemFields({ row, ...scope }: FeeScope & { row: ItemValues }) {
             required: !!row.currency,
             validator: async (_, value?: string) => {
               if (value?.trim()) await resolveCurrency(value)
-              else if (row.currency) throw new Error('请选择币种')
+              else if (row.currency) throw new Error(text('ChooseCurrency'))
             }
           }
         ]}
       >
         <CurrencyInput />
       </Form.Item>
-      <Form.Item label="税率" name="taxRate" rules={[{ required: true, message: '请填写税率' }]}>
+      <Form.Item
+        label={text('TaxRate')}
+        name="taxRate"
+        rules={[{ required: true, message: ui('Form.Fill', { name: text('TaxRate') }) }]}
+      >
         <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
       </Form.Item>
-      <Form.Item className={editor.toggle} label="含税" name="withTax" valuePropName="checked">
-        <Switch checkedChildren="是" unCheckedChildren="否" />
+      <Form.Item
+        className={editor.toggle}
+        label={text('WithTax')}
+        name="withTax"
+        valuePropName="checked"
+      >
+        <Switch checkedChildren={ui('Form.Yes')} unCheckedChildren={ui('Form.No')} />
       </Form.Item>
-      <Form.Item label="备注" name="remark">
+      <Form.Item label={text('Remark')} name="remark">
         <Input.TextArea
           maxLength={255}
           autoSize={{ minRows: 3, maxRows: 6 }}
           showCount
-          placeholder="可选，填写计价说明"
+          placeholder={text('PriceNote')}
         />
       </Form.Item>
     </>
@@ -104,6 +136,7 @@ export function BjItemSheet({
   onFinish,
   ...options
 }: Props) {
+  const text = useQuoteText()
   const [keepAdding, setKeepAdding] = useState(continuing)
   const [form] = Form.useForm<ItemValues>()
   if (!row)
@@ -129,7 +162,7 @@ export function BjItemSheet({
   const formId = 'quote-item-form'
   return (
     <EditorDrawer
-      title="编辑报价明细"
+      title={text('EditDetails')}
       saving={saving}
       onCancel={back}
       footerStart={
@@ -157,7 +190,7 @@ export function BjItemSheet({
           <span>{kindName}</span>
           <strong>{name}</strong>
         </div>
-        <h2 className={view.group}>服务与费用</h2>
+        <h2 className={view.group}>{text('Services')}</h2>
         <BjItemFields {...options} row={row} />
       </Form>
     </EditorDrawer>

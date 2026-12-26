@@ -12,7 +12,7 @@ export function card(
   appName?: string
 ) {
   return (
-    <div className={styles.card}>
+    <>
       {selection}
       <div className={styles.identity}>
         <strong>{m.userName}</strong>
@@ -30,6 +30,6 @@ export function card(
         <CalendarOutlined aria-label={text('AppsUser.Period')} />
         <span>{m.begDate || m.endDate ? dates(m, text) : text('AppsUser.Unlimited')}</span>
       </div>
-    </div>
+    </>
   )
 }
