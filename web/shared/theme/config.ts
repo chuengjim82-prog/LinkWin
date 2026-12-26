@@ -95,6 +95,8 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
         itemHoverBg: palette.hover,
         itemSelectedBg: palette.selected,
         itemSelectedColor: palette.accent,
+        // 选中子菜单时，上级目录保持未激活文字色，避免 Ant Design 默认将其染为主色。
+        subMenuItemSelectedColor: palette.secondary,
         itemHeight: 29,
         itemBorderRadius: 6,
         iconSize: 16,

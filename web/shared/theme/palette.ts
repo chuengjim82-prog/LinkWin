@@ -1,12 +1,12 @@
-/** 两个前端工作区共用同一套色板：浅色使用蓝色操作色，深色使用青绿色操作色。 */
+/** 两个前端工作区共用同一套色板：浅色使用浅蓝色操作色，深色使用青绿色操作色。 */
 export const palettes = {
   light: {
-    accent: '#2454cf',
-    button: '#2859d9',
-    buttonHover: '#1e46b5',
+    accent: '#409eff',
+    button: '#409eff',
+    buttonHover: '#2b8cf0',
     onButton: '#ffffff',
-    selected: '#e2ebff',
-    focus: 'rgb(40 89 217 / 15%)',
+    selected: '#e0f1ff',
+    focus: 'rgb(64 158 255 / 18%)',
     background: '#f4f6fa',
     surface: '#ffffff',
     elevated: '#ffffff',

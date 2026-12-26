@@ -85,11 +85,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.menu > :global(.ant-menu-submenu) > :global(.ant-menu-submenu-title) {
+/* 提高权重以覆盖 Ant Design 对 .ant-menu-submenu-selected 的颜色覆写，使一级目录在选中子项时保持原样。 */
+.menu.menu > :global(.ant-menu-submenu) > :global(.ant-menu-submenu-title) {
   color: var(--app-heading);
   font-weight: 600;
 }
-.menu > :global(.ant-menu-submenu-selected) > :global(.ant-menu-submenu-title) {
+/* 保持已选子项的目录在悬停时与普通目录一致的交互高亮，且不影响禁用目录。 */
+.menu.menu
+  :global(.ant-menu-submenu:not(.ant-menu-submenu-disabled))
+  > :global(.ant-menu-submenu-title):hover {
   color: var(--app-accent);
 }
 .menu:global(.ant-menu-inline) > :global(.ant-menu-submenu + .ant-menu-submenu) {

@@ -108,6 +108,21 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     if (mobile) await openDrawer(page)
     await expect(item(page, '城市信息')).toHaveClass(/ant-menu-item-selected/)
     await expect(item(page, '财务资料')).toHaveAttribute('aria-expanded', 'false')
+    // 选中子级菜单后，一级目录保持与未选中目录一致的颜色、字重和背景，不出现激活态。
+    const inactiveRootStyle = await item(page, '财务资料').evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        color: style.color,
+        fontWeight: style.fontWeight,
+        backgroundColor: style.backgroundColor
+      }
+    })
+    await expect(item(page, '基础资料')).toHaveCSS('color', inactiveRootStyle.color)
+    await expect(item(page, '基础资料')).toHaveCSS('font-weight', inactiveRootStyle.fontWeight)
+    await expect(item(page, '基础资料')).toHaveCSS(
+      'background-color',
+      inactiveRootStyle.backgroundColor
+    )
     await capture(page, testInfo, 'selected')
 
     await item(page, '地区设置').click()
@@ -125,7 +140,23 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
   test('切换布局和取消搜索保留当前列表输入', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', '桌面列表与侧栏同时显示')
     await openWorkspace(page)
+    const rootStyleBefore = await item(page, '财务资料').evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        color: style.color,
+        fontWeight: style.fontWeight,
+        backgroundColor: style.backgroundColor
+      }
+    })
     await item(page, '币种列表').click()
+    await expect(item(page, '币种列表')).toHaveCSS('color', 'rgb(64, 158, 255)')
+    await expect(item(page, '币种列表')).toHaveCSS('background-color', 'rgb(224, 241, 255)')
+    await expect(item(page, '财务资料')).toHaveCSS('color', rootStyleBefore.color)
+    await expect(item(page, '财务资料')).toHaveCSS('font-weight', rootStyleBefore.fontWeight)
+    await expect(item(page, '财务资料')).toHaveCSS(
+      'background-color',
+      rootStyleBefore.backgroundColor
+    )
     const keyword = page.getByRole('main').getByRole('textbox', { name: '关键字' })
     await keyword.fill('USD')
     await keyword.press('Enter')
