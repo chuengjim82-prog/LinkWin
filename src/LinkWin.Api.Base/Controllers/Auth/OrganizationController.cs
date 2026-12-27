@@ -5,29 +5,29 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace LinkWin.Api.Base.Controllers.Auth;
 
-[ApiController, Authorize(Policy = "OrganizationAdmin"), Route("api/auth/organization")]
+[ApiController, Authorize(Policy = "OrganizationAdmin"), Route("api/auth")]
 public class OrganizationController(IOrganizationService service) : ControllerBase
 {
-    [HttpGet]
-    [HttpGet("departments")]
-    [HttpGet("employees")]
+    [HttpGet("organization")]
+    [HttpGet("department")]
+    [HttpGet("employee")]
     public Task<object> Directory(CancellationToken ct) => service.Directory(ct);
 
-    [HttpPost("departments")]
+    [HttpPost("department")]
     public Task<int> CreateDepartment(DepartmentCreateDto dto) => service.Department(0, dto, null);
 
-    [HttpPut("departments/{id:int:min(1)}")]
+    [HttpPut("department/{id:int:min(1)}")]
     public Task<int> UpdateDepartment(int id, DepartmentCreateDto dto) => service.Department(id, dto, dto.Version);
 
-    [HttpDelete("departments/{id:int:min(1)}")]
+    [HttpDelete("department/{id:int:min(1)}")]
     public Task<int> DeleteDepartment(int id, [FromQuery] string version) => service.Department(id, null, version);
 
-    [HttpPost("employees")]
+    [HttpPost("employee")]
     public Task<int> CreateEmployee(EmployeeCreateDto dto) => service.Employee(0, dto, null);
 
-    [HttpPut("employees/{id:int:min(1)}")]
+    [HttpPut("employee/{id:int:min(1)}")]
     public Task<int> UpdateEmployee(int id, EmployeeCreateDto dto) => service.Employee(id, dto, dto.Version);
 
-    [HttpDelete("employees/{id:int:min(1)}")]
+    [HttpDelete("employee/{id:int:min(1)}")]
     public Task<int> DeleteEmployee(int id, [FromQuery] string version) => service.Employee(id, null, version);
 }

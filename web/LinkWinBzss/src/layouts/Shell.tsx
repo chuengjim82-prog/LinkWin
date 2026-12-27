@@ -44,7 +44,6 @@ import { businessPages } from '@/businessPages'
 import mark from '@/assets/lw-mark.svg'
 import { api } from '@/api'
 
-import { findResource } from '@/resources'
 import { readSession } from '@/session'
 import useLanguage, { getLanguage } from '@shared/i18n/useLanguage'
 import { sso } from '@/sso'
@@ -53,43 +52,29 @@ import { clearRememberedCredentials } from '@/pages/LoginPage/rememberedCredenti
 import { BeforeLogoutContext } from './beforeLogout'
 
 const HomePage = lazy(() => import('@/pages/HomePage'))
-const SeaOrderPage = lazy(() => import('@/pages/SeaOrderPage'))
-const FeesPage = lazy(() => import('@/pages/FeesPage'))
-const AttnPage = lazy(() => import('@/pages/AttnPage'))
-const CostPage = lazy(() => import('@/pages/CostPage'))
-const ServicesPage = lazy(() => import('@/pages/ServicesPage'))
-const BjTemplatePage = lazy(() => import('@/pages/BjTemplatePage'))
-const CgBjTemplatePage = lazy(() => import('@/pages/CgBjTemplatePage'))
-const BjQuotePage = lazy(() => import('@/pages/BjQuotePage'))
-const CgBjQuotePage = lazy(() => import('@/pages/CgBjQuotePage'))
-const ConsigneePage = lazy(() => import('@/pages/ConsigneePage'))
-const ResourcePage = lazy(() =>
-  import('@/components/Resource/ResourcePage').then((m) => ({ default: m.ResourcePage }))
-)
-
 const appsCode = 'BZSS'
 
 const menuIcons: Record<string, ReactNode> = {
-  'sea-order': <ContainerOutlined />,
-  'serv5-statuses': <CheckCircleOutlined />,
-  'fee-item-x': <AccountBookOutlined />,
-  currency: <DollarOutlined />,
-  company: <BankOutlined />,
-  country: <GlobalOutlined />,
-  city: <CompassOutlined />,
-  'serv-kinds': <TagsOutlined />,
-  'serv4-item-attns': <PaperClipOutlined />,
-  'fee-items': <AccountBookOutlined />,
-  'serv4-item-costs': <PayCircleOutlined />,
-  customers: <TeamOutlined />,
-  'bj-template': <FileTextOutlined />,
-  'cg-bj-template': <FileTextOutlined />,
-  'bj-quote': <FileDoneOutlined />,
-  consignees: <IdcardOutlined />,
-  'consignee-nos': <SafetyCertificateOutlined />,
-  'cg-bj-quote': <FileDoneOutlined />,
-  'customer-receivers': <EnvironmentOutlined />,
-  suppliers: <ShopOutlined />
+  '/order/sea-order': <ContainerOutlined />,
+  '/base/serv5-status': <CheckCircleOutlined />,
+  '/finis/fee-item-x': <AccountBookOutlined />,
+  '/basc/currency': <DollarOutlined />,
+  '/basc/company': <BankOutlined />,
+  '/basc/country': <GlobalOutlined />,
+  '/basc/city': <CompassOutlined />,
+  '/base/services': <TagsOutlined />,
+  '/base/serv4-item-attn': <PaperClipOutlined />,
+  '/finis/fee-item': <AccountBookOutlined />,
+  '/base/serv4-item-cost': <PayCircleOutlined />,
+  '/base/customer': <TeamOutlined />,
+  '/finsxs/bj-tpl-info': <FileTextOutlined />,
+  '/finscg/bj-tpl-info': <FileTextOutlined />,
+  '/finsxs/bj-info': <FileDoneOutlined />,
+  '/base/consignee': <IdcardOutlined />,
+  '/base/consignee-no': <SafetyCertificateOutlined />,
+  '/finscg/bj-info': <FileDoneOutlined />,
+  '/base/cs-receiver': <EnvironmentOutlined />,
+  '/base/supplier': <ShopOutlined />
 }
 
 function isSidebarNode(value: unknown): value is SidebarNode {
@@ -116,8 +101,7 @@ function isSidebarNode(value: unknown): value is SidebarNode {
 function iconFor(node: SidebarNode) {
   if (node.menuIcon) return <IconGlyph name={node.menuIcon} decorative />
   if (node.menuUrl === '/home') return <HomeOutlined />
-  const key = node.menuUrl.replace(/^\//, '')
-  return menuIcons[key] ?? <AppstoreOutlined />
+  return menuIcons[node.menuUrl] ?? <AppstoreOutlined />
 }
 
 export function Shell() {
@@ -183,9 +167,9 @@ export function Shell() {
   const [menus, setMenus] = useState<SidebarNode[]>([])
   const [menuStatus, setMenuStatus] = useState<MenuStatus>('loading')
   const [menuRevision, setMenuRevision] = useState(0)
-  const creatingSeaOrder = location.pathname === '/sea-order/new'
-  const menuPath = creatingSeaOrder ? '/sea-order' : location.pathname
-  const activePath = menuPath.match(/^\/(?:cg-)?bj-(?:quote|template)(?=\/)/)?.[0] ?? menuPath
+  const creatingSeaOrder = location.pathname === '/order/sea-order/new'
+  const menuPath = creatingSeaOrder ? '/order/sea-order' : location.pathname
+  const activePath = menuPath.match(/^\/(?:finscg|finsxs)\/bj-(?:tpl-)?info(?=\/)/)?.[0] ?? menuPath
   const sidebar = useSidebar({
     account: session?.userName ?? '',
     menus,
@@ -218,42 +202,24 @@ export function Shell() {
     }
   }, [token, menuRevision])
 
-  const key = menuPath.replace(/^\//, '')
-  const resource = findResource(key)
-  const businessPage = businessPages.find((page) => page.path === menuPath)
+  const businessPage = businessPages.find((page) => page.path === activePath)
   const BusinessPage = businessPage?.Page
-  const templatePage = key === 'bj-template' || key.startsWith('bj-template/')
-  const cgTemplatePage = key === 'cg-bj-template' || key.startsWith('cg-bj-template/')
-  const cgQuotePage = key === 'cg-bj-quote' || key.startsWith('cg-bj-quote/')
-  const quotePage = key === 'bj-quote' || key.startsWith('bj-quote/')
-  const consigneePage = key === 'consignees'
-  const fallbackTitle =
-    key === 'sea-order'
-      ? creatingSeaOrder
-        ? '新增海运订单'
-        : '海运订单管理'
-      : cgQuotePage
-        ? quoteText('PurchaseQuotes')
-        : cgTemplatePage
-          ? quoteText('PurchaseTemplates')
-          : quotePage
-            ? quoteText('SalesQuotes')
-            : templatePage
-              ? quoteText('SalesTemplates')
-              : consigneePage
-                ? '提单收件人'
-                : key === 'serv-kinds'
-                  ? '产品服务'
-                  : (businessPage?.title ?? resource?.title)
+  const quoteTitles: Record<string, string> = {
+    '/finscg/bj-info': quoteText('PurchaseQuotes'),
+    '/finscg/bj-tpl-info': quoteText('PurchaseTemplates'),
+    '/finsxs/bj-info': quoteText('SalesQuotes'),
+    '/finsxs/bj-tpl-info': quoteText('SalesTemplates')
+  }
+  const fallbackTitle = quoteTitles[activePath] ?? businessPage?.title
   const { chain } = sidebar
   const current = chain.at(-1)
   const title = creatingSeaOrder
     ? t('Common.Menu', 'bzss.sea-orders.new', '新增海运订单')
     : current
       ? menuLabel(current)
-      : key === 'home'
+      : activePath === '/home'
         ? t('Common.Menu', 'home', reference.text('Home.Title'))
-        : key === 'serv5-statuses'
+        : activePath === '/base/serv5-status'
           ? ui('Form.OrderStatus')
           : fallbackTitle
   useDocumentTitle(title, appTitle)
@@ -284,32 +250,10 @@ export function Shell() {
         <ListHistory key={session.userName} entry={location.key}>
           <PageErrorBoundary resetKey={location.key}>
             <Suspense fallback={<PageLoading />}>
-              {key === 'home' ? (
+              {activePath === '/home' ? (
                 <HomePage name={session.nickName || session.userName} />
-              ) : cgQuotePage ? (
-                <CgBjQuotePage />
-              ) : cgTemplatePage ? (
-                <CgBjTemplatePage />
-              ) : quotePage ? (
-                <BjQuotePage />
-              ) : templatePage ? (
-                <BjTemplatePage />
-              ) : consigneePage ? (
-                <ConsigneePage />
-              ) : key === 'sea-order' ? (
-                <SeaOrderPage creating={creatingSeaOrder} />
-              ) : key === 'fee-items' && resource ? (
-                <FeesPage resource={resource} />
-              ) : key === 'serv-kinds' ? (
-                <ServicesPage />
-              ) : key === 'serv4-item-attns' ? (
-                <AttnPage />
-              ) : key === 'serv4-item-costs' ? (
-                <CostPage />
               ) : BusinessPage ? (
                 <BusinessPage />
-              ) : resource ? (
-                <ResourcePage key={resource.key} resource={resource} />
               ) : (
                 <Navigate to="/home" replace />
               )}

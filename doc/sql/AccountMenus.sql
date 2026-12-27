@@ -3,7 +3,7 @@ SET XACT_ABORT ON;
 IF DB_NAME() <> N'LinkWinBase' THROW 51140,'Expected LinkWinBase',1;
 BEGIN TRANSACTION;
 EXEC dbo.usp_LinkWinSeedMenu 'BASE',NULL,'accounts',N'账号管理',N'Account management',N'إدارة الحسابات','SafetyCertificateOutlined',NULL,5,0;
-EXEC dbo.usp_LinkWinSeedMenu 'BASE','accounts','auth.sessions',N'在线用户',N'Active sessions',N'الجلسات النشطة','DesktopOutlined','/auth/sessions',50,0;
+EXEC dbo.usp_LinkWinSeedMenu 'BASE','accounts','auth.sessions',N'在线用户',N'Active sessions',N'الجلسات النشطة','DesktopOutlined','/auth/session',50,0;
 DECLARE @app int=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BASE' AND IsDeleted=0);
 DECLARE @parent int=(SELECT Id FROM dbo.tb_Auth_AppsMenu WHERE AppsId=@app AND MenuCode='accounts' AND IsDeleted=0);
 DECLARE @old int=(SELECT Id FROM dbo.tb_Auth_AppsMenu WHERE AppsId=@app AND MenuCode='auth' AND IsDeleted=0);

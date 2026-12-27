@@ -23,7 +23,7 @@
 ## 管理后台功能初始化
 
 1. 先初始化公司和基础资料，再执行 [JobCrudRoles.sql](../sql/JobCrudRoles.sql) 和 [BaseAdminPermissions.sql](../sql/BaseAdminPermissions.sql)。后者仅适用于 BASE，首次执行前核对普通账号。若待扩权角色已有关联用户，脚本会停止，需先评估已有成员。脚本不分配用户。再次执行只校验配置，手工撤销的角色权限不会被恢复。
-2. 协调发布 Base API 和管理前端。新组织页面分别使用 `GET /api/auth/organization/departments` 和 `GET /api/auth/organization/employees`，两个页面仍使用完整组织目录。原目录接口供员工选择器使用。文件接口由 File 服务转发路由模板至 Base 校验。
+2. 协调发布 Base API 和管理前端。新组织页面分别使用 `GET /api/auth/department` 和 `GET /api/auth/employee`，两个页面仍使用完整组织目录。原目录接口供员工选择器使用。文件接口由 File 服务转发路由模板至 Base 校验。
 3. 在「功能角色」核对角色后再分配用户。管理后台 28 个菜单共 103 项功能，另有两个开发管理页面仅超级管理员可见，不能通过功能角色授予。未分配岗位的普通账号不会自动取得管理权限。
 
 ### 权限检查
@@ -36,7 +36,7 @@
 
 ### 应用授权与通用读取接口
 
-- 「应用授权」页面地址仍为 `/auth/apps-users`，读写统一经 `/api/auth/access/apps` 及其下级接口。已移除旧的 `/api/auth/apps-users` 和 `/api/auth/base-roles` 两组独立 CRUD 接口，保留原表和数据。
+- 「应用授权」页面地址为 `/auth/app-access`，读写统一经 `/api/auth/app-access` 及其下级接口。已移除旧的 `/api/auth/apps-users` 和 `/api/auth/base-roles` 两组独立 CRUD 接口，保留原表和数据。
 - `GET /api/basc/option/{kindCode}` 是登录后的公共选项查询。应用由登录身份确定，优先取本应用的类别，再回退到公共类别。此方法和路径免于未映射提示，已有显式映射仍生效。
 - `GET /api/basc/parameter/value` 返回参数原值，要求管理后台身份和系统参数查询权限 `settings.parameters.view`。已有环境执行 [ParameterValuePermission.sql](../sql/ParameterValuePermission.sql) 并重启新版 Base API。旧版外部客户端如依赖这两个已移除的 CRUD 入口或跨应用读取参数，需同步调整。
 
@@ -46,7 +46,7 @@
 
 已配置公司功能的库在调整为 `tb_Basc_Company` 新结构后执行 [MigrateBascCompany.sql](../sql/MigrateBascCompany.sql)。该脚本原位更新菜单路由、功能名称、接口和页面译文，保留原菜单及功能 ID、角色绑定和数据范围。与新版 API、两个前端同步切换。
 
-用 [CompanyPermissions.sql](../sql/CompanyPermissions.sql) 配置 BASE 和 BZSS 两套公司功能。BASE 对应菜单 `/basc/company`，BZSS 对应 `/company`，两者调用同一组 Base API。脚本不创建角色。管理员按应用和岗位配置角色，在「分配功能」中选择功能，核对后再添加成员。
+用 [CompanyPermissions.sql](../sql/CompanyPermissions.sql) 配置 BASE 和 BZSS 两套公司功能。BASE 对应菜单 `/basc/company`，BZSS 对应 `/basc/company`，两者调用同一组 Base API。脚本不创建角色。管理员按应用和岗位配置角色，在「分配功能」中选择功能，核对后再添加成员。
 
 在「账号管理 → 应用授权」确认账号能进入相应应用。以下组合仅作示例，角色名称和权限可按职责调整。
 
@@ -91,9 +91,9 @@
 在 LinkWinBase 中执行 [MasterDataPermissions.sql](../sql/MasterDataPermissions.sql)。首次初始化会检查普通账号和已有绑定，发生冲突时中止。脚本不会给用户分配角色。重复执行只校验配置，不会恢复已撤销的授权。
 
 - BASE 和 BZSS 分别配置国家、城市、币种。BZSS 另含客户、供应商、客户收件人、收货人、清关授权码、产品服务、服务资料、服务成本、产品服务状态、费用项目和业务收支项目。
-- [国家迁移脚本](../sql/MigrateBascCountry.sql) 保留两端的功能和授权 ID。BASE 菜单使用 /basc/country，BZSS 保留 /country。两端共用 Base 服务的 /api/basc/country。列表 GET 使用 country.lookup，详情 GET 使用 country.view，写入沿用 country.create、country.edit 和 country.delete。
-- [城市迁移脚本](../sql/MigrateBascCity.sql) 保留两端的功能和授权 ID。BASE 菜单使用 /basc/city，BZSS 保留 /city。两端共用 Base 服务的 /api/basc/city。列表 GET 使用 city.lookup，可按 countryId 筛选。详情 GET 使用 city.view，写入沿用 city.create、city.edit 和 city.delete。
-- [币种迁移脚本](../sql/MigrateBascCurrency.sql) 将 BASE 菜单改为 /basc/currency，BZSS 沿用 /currency。两端复用 Base 服务的 /api/basc/currency。列表、详情分别绑定 currency.lookup、currency.view，新增、编辑和删除沿用 currency.create、currency.edit、currency.delete。
+- [国家迁移脚本](../sql/MigrateBascCountry.sql) 保留两端的功能和授权 ID。BASE 菜单使用 /basc/country，BZSS 保留 /basc/country。两端共用 Base 服务的 /api/basc/country。列表 GET 使用 country.lookup，详情 GET 使用 country.view，写入沿用 country.create、country.edit 和 country.delete。
+- [城市迁移脚本](../sql/MigrateBascCity.sql) 保留两端的功能和授权 ID。BASE 菜单使用 /basc/city，BZSS 保留 /basc/city。两端共用 Base 服务的 /api/basc/city。列表 GET 使用 city.lookup，可按 countryId 筛选。详情 GET 使用 city.view，写入沿用 city.create、city.edit 和 city.delete。
+- [币种迁移脚本](../sql/MigrateBascCurrency.sql) 将 BASE 菜单改为 /basc/currency，BZSS 沿用 /basc/currency。两端复用 Base 服务的 /api/basc/currency。列表、详情分别绑定 currency.lookup、currency.view，新增、编辑和删除沿用 currency.create、currency.edit、currency.delete。
 - 每个菜单的查询、新增、编辑、删除对应四个功能编码。以客户维护岗位为例，可勾选 `customer.view`、`customer.create` 和 `customer.edit`，删除需另授 `customer.delete`。脚本不生成角色或角色功能关联。
 - `.lookup` 允许读取对应的列表接口，不会单独开放目标菜单。列表返回的字段与原接口一致，字段权限留待后续统一维护。
 - 报价、海运订单暂未接入。后续给普通账号开放这些页面时，需核对它们复用的客户、供应商、币种、产品服务及费用等列表权限。

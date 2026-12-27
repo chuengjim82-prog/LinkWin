@@ -25,6 +25,7 @@ type Props<T extends ServiceRow> = {
     editing: T | null
   ) => { value: number; label: string; searchText: string; disabled?: boolean }[]
   name: (row: T) => string
+  widths: Record<string, number>
   details: (row: T) => React.ReactNode
   savedRow: (
     id: number,
@@ -201,6 +202,7 @@ function ServicePanel<T extends ServiceRow>({
   feeItemOptions,
   name,
   details,
+  widths,
   savedRow,
   type,
   types,
@@ -285,13 +287,6 @@ function ServicePanel<T extends ServiceRow>({
         removed={syncPage}
       />
     )
-  }
-  const widths: Record<string, number> = {
-    names: 220,
-    attnType: 180,
-    feeItemId: 240,
-    sortIndex: 76,
-    remark: 180
   }
   const columns = resource.columns.map(({ dataIndex, title }) => ({
     key: dataIndex,

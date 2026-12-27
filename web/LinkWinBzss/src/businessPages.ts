@@ -1,7 +1,7 @@
 import { lazy, type ComponentType } from 'react'
 import routes from './businessPages.json'
 
-const entries = import.meta.glob<{ default: ComponentType }>('./pages/*Page/index.tsx')
+const entries = import.meta.glob<{ default: ComponentType }>('./pages/*/*Page/index.tsx')
 const pages: { name: string; path: string; title: string }[] = routes
 
 export const businessPages = pages.map(({ name, path, title }) => {

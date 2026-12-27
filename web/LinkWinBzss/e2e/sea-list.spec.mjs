@@ -37,7 +37,7 @@ async function openList(page, intercept, optionOverrides) {
       }
     })
   )
-  await page.route('**/bzss/api/sea-order/**', async (r) => {
+  await page.route('**/bzss/api/order/sea-order/**', async (r) => {
     if (r.request().url().endsWith('/options'))
       return r.fulfill({ json: { code: 0, data: options } })
     const q = r.request().postDataJSON()
@@ -87,7 +87,7 @@ async function openList(page, intercept, optionOverrides) {
       }
     })
   })
-  await page.goto('/sea-order')
+  await page.goto('/order/sea-order')
   await expect(page.getByText('HY-88', { exact: true })).toBeVisible({ timeout: 20000 })
   return requests
 }
@@ -109,7 +109,7 @@ test('发布后旧选项缺少父级和服务关联时从状态定义恢复导�
     Parts: null,
     ObjectType: 2
   }))
-  await page.route('**/bzss/api/sea-order/options', (r) =>
+  await page.route('**/bzss/api/order/sea-order/options', (r) =>
     r.fulfill({ json: { code: 0, data: { statuses } } })
   )
   await page.route('**/bzss/api/base/serv5-status**', (r) =>
@@ -170,7 +170,7 @@ test('按产品组成筛选基础服务状态，保留通用，排除失效服�
     { Id: 1, DisplayName: '仅清关', Parts: 'HYCG', PartIds: '1' },
     { Id: 2, DisplayName: '清派', Parts: 'HYCG,HYPS', PartIds: '1,2' }
   ]
-  await page.route('**/bzss/api/sea-order/options', (r) =>
+  await page.route('**/bzss/api/order/sea-order/options', (r) =>
     r.fulfill({ json: { code: 0, data: { statuses, products } } })
   )
   await page.reload()
@@ -223,7 +223,7 @@ test('配置父级与货柜清关，未关联服务也可按柜筛选', async ({
       NxStatusiY: 40
     }
   ]
-  await page.route('**/bzss/api/sea-order/options', (r) =>
+  await page.route('**/bzss/api/order/sea-order/options', (r) =>
     r.fulfill({ json: { code: 0, data: { statuses } } })
   )
   await page.reload()
@@ -542,7 +542,7 @@ test('第二页打开详情及编辑保存后，保留状态、筛选、列表�
       }
     }
   })
-  await page.route('**/bzss/api/sea-order/132', (r) =>
+  await page.route('**/bzss/api/order/sea-order/132', (r) =>
     r.fulfill({
       json: {
         code: 0,
@@ -573,7 +573,7 @@ test('第二页打开详情及编辑保存后，保留状态、筛选、列表�
       }
     })
   )
-  await page.route('**/bzss/api/sea-order/save', (r) => {
+  await page.route('**/bzss/api/order/sea-order/save', (r) => {
     expect(r.request().postDataJSON()).toMatchObject({
       orderId: 132,
       bill: { WaybillNo: 'BL-UPDATED' }
@@ -619,7 +619,7 @@ test('第二页打开详情及编辑保存后，保留状态、筛选、列表�
 test('选项加载失败能在新增抽屉中重试，保留未提交备注', async ({ page }) => {
   await openList(page)
   let failed = true
-  await page.route('**/bzss/api/sea-order/options', (r) =>
+  await page.route('**/bzss/api/order/sea-order/options', (r) =>
     failed ? r.fulfill({ json: { code: 503, message: '读取选项失败' } }) : r.fallback()
   )
   await page.reload()
@@ -678,7 +678,7 @@ test('选项加载前和加载失败时不导出尚未解析的状态、口岸�
   await openList(page)
   const gate = Promise.withResolvers()
   let failed = true
-  await page.route('**/bzss/api/sea-order/options', async (r) => {
+  await page.route('**/bzss/api/order/sea-order/options', async (r) => {
     if (!failed) return r.fallback()
     await gate.promise
     return r.fulfill({ json: { code: 500, message: 'failed' } })
@@ -708,7 +708,7 @@ test('选项更新移除已选货柜待办时退回当前一级全部，保留�
   await secondary.getByText('待提柜').click()
   await expect(page.getByText('BOX-1')).toBeVisible()
   const common = { IsActived: true, IsVisibled: true, ObjectType: 1, Statusi: 30, Parts: 'HYCG' }
-  await page.route('**/bzss/api/sea-order/options', (r) =>
+  await page.route('**/bzss/api/order/sea-order/options', (r) =>
     r.fulfill({
       json: {
         code: 0,
@@ -832,10 +832,10 @@ async function openReviewList(page) {
 test('退回资料上传需填写原因，退回后回到列表可编辑', async ({ page }) => {
   const { order } = await openReviewList(page)
   const commands = []
-  await page.route('**/bzss/api/sea-order/88', (route) =>
+  await page.route('**/bzss/api/order/sea-order/88', (route) =>
     route.fulfill({ json: { code: 0, data: order } })
   )
-  await page.route('**/bzss/api/sea-order/command', (route) => {
+  await page.route('**/bzss/api/order/sea-order/command', (route) => {
     commands.push(route.request().postDataJSON())
     Object.assign(order.header, { Statusi: 1, Status1: 10, RowVer: 'v3' })
     return route.fulfill({ json: { code: 0, data: 88 } })
@@ -857,7 +857,7 @@ test('退回资料上传需填写原因，退回后回到列表可编辑', async
   expect(commands).toHaveLength(0)
   await reason.fill('请重新上传清晰的发票')
   await confirm.click()
-  await expect(page).toHaveURL(/\/sea-order$/)
+  await expect(page).toHaveURL(/\/order\/sea-order$/)
   await expect(page.getByRole('button', { name: '编辑', exact: true })).toBeVisible()
   await expect(review).toHaveCount(0)
   expect(commands).toHaveLength(1)
@@ -874,13 +874,13 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
   const { order, requests } = await openReviewList(page)
   let reads = 0
   let fail = false
-  await page.route('**/bzss/api/sea-order/88', (route) => {
+  await page.route('**/bzss/api/order/sea-order/88', (route) => {
     reads++
     return route.fulfill({
       json: fail ? { code: 503, message: '审核资料读取失败' } : { code: 0, data: order }
     })
   })
-  await page.route('**/bzss/api/sea-order/command', (route) => {
+  await page.route('**/bzss/api/order/sea-order/command', (route) => {
     expect(route.request().postDataJSON()).toMatchObject({
       orderId: 88,
       action: 'passDocs',
@@ -903,7 +903,7 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
   await reviewButton.click()
   const review = page.getByRole('region', { name: '订单审核' })
   const files = review.getByRole('tab', { name: '资料 1/1' })
-  await expect(page).toHaveURL(/\/sea-order\?review=88$/)
+  await expect(page).toHaveURL(/\/order\/sea-order\?review=88$/)
   await expect(files).toHaveAttribute('aria-selected', 'true')
   await expect(files).toBeInViewport({ ratio: 0.99 })
   await expect(review.getByText('BL-88.pdf')).toBeVisible()
@@ -930,7 +930,7 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
   await expect(files).toHaveAttribute('aria-selected', 'true')
   const count = requests.length
   fail = true
-  const failedDetail = page.waitForResponse('**/bzss/api/sea-order/88')
+  const failedDetail = page.waitForResponse('**/bzss/api/order/sea-order/88')
   await page.reload()
   await failedDetail
   await expect(page.getByText('审核资料读取失败')).toBeVisible()
@@ -957,7 +957,7 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
   expect(requests).toHaveLength(count)
   await approve.click()
   await page.locator('.ant-modal .ant-btn-primary').click()
-  await expect(page).toHaveURL(/\/sea-order$/)
+  await expect(page).toHaveURL(/\/order\/sea-order$/)
   await expect(link).toBeVisible()
   await expect(reviewButton).toHaveCount(0)
   await expect(details).toBeVisible()
@@ -969,14 +969,14 @@ test('命令保存成功后详情暂不可用，失败可重读，不能再次�
   let commands = 0
   let failed = false
   const gate = Promise.withResolvers()
-  await page.route('**/bzss/api/sea-order/88', async (r) => {
+  await page.route('**/bzss/api/order/sea-order/88', async (r) => {
     if (failed) {
       await gate.promise
       return r.fulfill({ json: { code: 503, message: '读取失败' } })
     }
     return r.fulfill({ json: { code: 0, data: detailFor(88, commands ? 10 : 40) } })
   })
-  await page.route('**/bzss/api/sea-order/command', (r) => {
+  await page.route('**/bzss/api/order/sea-order/command', (r) => {
     expect(r.request().postDataJSON()).toMatchObject({
       orderId: 88,
       action: 'submit',
@@ -990,7 +990,7 @@ test('命令保存成功后详情暂不可用，失败可重读，不能再次�
   const detail = page.getByRole('dialog', { name: /HY-88/ })
   const submit = detail.getByRole('button', { name: '提交委托', exact: true })
   await submit.click()
-  const nextRead = page.waitForRequest('**/bzss/api/sea-order/88')
+  const nextRead = page.waitForRequest('**/bzss/api/order/sea-order/88')
   await page.locator('.ant-modal .ant-btn-primary').click()
   await nextRead
   try {
@@ -1020,7 +1020,7 @@ test('空业务阶段按后台的 0 处理，管理状态不使用同码的货�
     }
   }))
   const common = { IsActived: true, IsVisibled: true, Statusi: 30, StatusLevel: 1, ObjectType: 1 }
-  await page.route('**/bzss/api/sea-order/options', (r) =>
+  await page.route('**/bzss/api/order/sea-order/options', (r) =>
     r.fulfill({
       json: {
         code: 0,
@@ -1051,7 +1051,7 @@ test('重复行标识与无效选项可重试，详情不展示其他订单或�
     return { code: 0, data: { items: [row, row], total: 2, primary: [], counts: [], stages: [] } }
   })
   await page.route(
-    '**/bzss/api/sea-order/options',
+    '**/bzss/api/order/sea-order/options',
     (r) => r.fulfill({ json: { code: 0, data: { customers: [null], statuses: [] } } }),
     { times: 1 }
   )
@@ -1062,7 +1062,7 @@ test('重复行标识与无效选项可重试，详情不展示其他订单或�
   await alert.getByRole('button', { name: '重新加载' }).click()
   await expect(alert).toHaveCount(0)
   let wrongOrder = true
-  await page.route('**/bzss/api/sea-order/88', (r) =>
+  await page.route('**/bzss/api/order/sea-order/88', (r) =>
     r.fulfill({ json: { code: 0, data: detailFor(wrongOrder ? 99 : 88, 10) } })
   )
   await page.getByText('HY-88', { exact: true }).click()
@@ -1130,10 +1130,10 @@ test('编辑保存后重读失败，返回详情仍需要同步新版本才能�
   })
   let saved = 0,
     fail = false
-  await page.route('**/bzss/api/sea-order/88', (r) =>
+  await page.route('**/bzss/api/order/sea-order/88', (r) =>
     r.fulfill({ json: fail ? { code: 503, message: '读取失败' } : { code: 0, data: order } })
   )
-  await page.route('**/bzss/api/sea-order/save', (r) => {
+  await page.route('**/bzss/api/order/sea-order/save', (r) => {
     expect(r.request().postDataJSON()).toMatchObject({
       orderId: 88,
       rowVer: 'v10',
@@ -1157,7 +1157,7 @@ test('编辑保存后重读失败，返回详情仍需要同步新版本才能�
   order.header.Statusi = 20
   order.header.RowVer = 'v20'
   await drawer.getByRole('button', { name: '重新读取' }).click()
-  await expect(page).toHaveURL(/\/sea-order\?review=88$/)
+  await expect(page).toHaveURL(/\/order\/sea-order\?review=88$/)
   await expect(drawer).toHaveCount(0)
   await expect(page.getByRole('tab', { name: /资料/ })).toHaveAttribute('aria-selected', 'true')
   await expect(edit).toHaveCount(0)
@@ -1168,12 +1168,12 @@ test('从链接进入编辑页加载失败可就地重试，重试不加载列�
   const requests = await openList(page)
   const count = requests.length
   let failed = true
-  await page.route('**/bzss/api/sea-order/88', (r) =>
+  await page.route('**/bzss/api/order/sea-order/88', (r) =>
     r.fulfill({
       json: failed ? { code: 502, message: '订单暂不可用' } : { code: 0, data: detailFor(88, 10) }
     })
   )
-  await page.goto('/sea-order?edit=88')
+  await page.goto('/order/sea-order?edit=88')
   await expect(page.getByText('订单暂不可用')).toBeVisible()
   failed = false
   await page.getByRole('button', { name: '重新加载' }).click()

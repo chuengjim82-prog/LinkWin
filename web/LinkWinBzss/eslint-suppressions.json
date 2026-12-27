@@ -119,53 +119,7 @@
       "count": 1
     }
   },
-  "src/pages/AttnPage/index.tsx": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
-    "@typescript-eslint/no-restricted-types": {
-      "count": 1
-    }
-  },
-  "src/pages/BjQuotePage/index.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 5
-    },
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 4
-    }
-  },
-  "src/pages/BjQuotePage/useQuoteEditor.ts": {
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    },
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "src/pages/BjTemplatePage/index.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-misused-promises": {
-      "count": 5
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
-  "src/pages/CgBjTemplatePage/index.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 5
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
-  "src/pages/ConsigneePage/ConsigneeFiles.tsx": {
+  "src/pages/Base/ConsigneePage/ConsigneeFiles.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
@@ -176,10 +130,12 @@
       "count": 1
     }
   },
-  "src/pages/CostPage/index.tsx": {
-    "@typescript-eslint/no-base-to-string": {
+  "src/pages/Base/Serv4ItemAttnPage/index.tsx": {
+    "@typescript-eslint/no-restricted-types": {
       "count": 1
-    },
+    }
+  },
+  "src/pages/Base/Serv4ItemCostPage/index.tsx": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
@@ -187,43 +143,7 @@
       "count": 1
     }
   },
-  "src/pages/FeesPage/FeeItemsPage.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "src/pages/SeaOrderPage/Command.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-restricted-types": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "src/pages/SeaOrderPage/editor.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 6
-    },
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 3
-    }
-  },
-  "src/pages/ServicesPage/Composition.tsx": {
+  "src/pages/Base/ServicesPage/Composition.tsx": {
     "@typescript-eslint/no-restricted-types": {
       "count": 1
     },
@@ -240,7 +160,7 @@
       "count": 1
     }
   },
-  "src/pages/ServicesPage/TypePanel.tsx": {
+  "src/pages/Base/ServicesPage/TypePanel.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
@@ -251,13 +171,10 @@
       "count": 1
     },
     "@typescript-eslint/no-base-to-string": {
-      "count": 3
-    },
-    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   },
-  "src/pages/ServicesPage/catalog.ts": {
+  "src/pages/Base/ServicesPage/catalog.ts": {
     "@typescript-eslint/no-restricted-types": {
       "count": 1
     },
@@ -274,12 +191,86 @@
       "count": 1
     }
   },
-  "src/pages/ServicesPage/index.tsx": {
+  "src/pages/Base/ServicesPage/index.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     },
     "@typescript-eslint/no-floating-promises": {
       "count": 1
+    }
+  },
+  "src/pages/Finis/FeeItemPage/FeeItemsPage.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/pages/FinsCg/BjTplInfoPage/index.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 5
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/pages/FinsXs/BjInfoPage/index.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 4
+    }
+  },
+  "src/pages/FinsXs/BjInfoPage/useQuoteEditor.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    },
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/pages/FinsXs/BjTplInfoPage/index.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 5
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/pages/Order/SeaOrderPage/Command.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-restricted-types": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "src/pages/Order/SeaOrderPage/editor.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 6
+    },
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 3
     }
   }
 }

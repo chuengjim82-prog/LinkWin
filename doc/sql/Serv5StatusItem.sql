@@ -9,7 +9,7 @@ BEGIN TRY
     DECLARE @app int=(SELECT Id FROM LinkWinBase.dbo.tb_Auth_AppsInfo WHERE AppsCode='BZSS' AND IsDeleted=0);
     DECLARE @view int=(SELECT Id FROM LinkWinBase.dbo.tb_Auth_CrudInfo WHERE AppsId=@app AND CrudCode='service-status.view' AND IsDeleted=0);
     DECLARE @new int=(SELECT Id FROM LinkWinBase.dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK)
-        WHERE AppsId=@app AND MenuCode='bzss.serv5-statuses' AND RoutePath='/serv5-statuses' AND IsDeleted=0);
+        WHERE AppsId=@app AND MenuCode='bzss.serv5-statuses' AND RoutePath='/base/serv5-status' AND IsDeleted=0);
     IF @new IS NULL OR @view IS NULL OR EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Auth_AppsMenu
         WHERE Id=@new AND ISNULL(CrudInfoId,0) NOT IN (0,@view))
         THROW 51401,'Review status menu permissions',1;

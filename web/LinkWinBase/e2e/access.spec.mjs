@@ -7,7 +7,7 @@ test('应用管理员维护普通访问，在线会话单独注销', async ({ co
     id: 700,
     parentId: 0,
     menuName: '在线用户',
-    menuUrl: '/auth/sessions',
+    menuUrl: '/auth/session',
     menuIcon: '',
     children: []
   })
@@ -30,9 +30,9 @@ test('应用管理员维护普通访问，在线会话单独注销', async ({ co
   }
   let saved, ended
   const accounts = [member, { ...member, id: 3, userName: 'tester3', nickName: '用户丙' }]
-  await context.route('**/api/auth/access/**', (route) => {
+  await context.route(/\/api\/auth\/(app-access|session)(?:\/|$)/, (route) => {
     const req = route.request()
-    const path = new URL(req.url()).pathname.split('/access/')[1]
+    const path = new URL(req.url()).pathname.split('/auth/')[1]
     if (req.method() === 'PUT') {
       saved = { path, ...req.postDataJSON() }
       for (const account of accounts) {
@@ -41,11 +41,11 @@ test('应用管理员维护普通访问，在线会话单独注销', async ({ co
     }
     if (req.method() === 'DELETE') ended = path
     const data =
-      path === 'apps'
+      path === 'app-access'
         ? [{ id: 9, name: '业务系统', canDelegate: false }]
-        : path === 'apps/9'
+        : path === 'app-access/9'
           ? accounts
-          : path === 'sessions'
+          : path === 'session'
             ? [
                 { ...session, id: '1', current: true, userName: 'self' },
                 ...(ended ? [] : [session])
@@ -54,7 +54,7 @@ test('应用管理员维护普通访问，在线会话单独注销', async ({ co
     return route.fulfill({ json: { code: 0, data } })
   })
   await loginWorkspace(page)
-  await page.goto('/#/auth/apps-users')
+  await page.goto('/#/auth/app-access')
   await page.getByRole('button', { name: '新增授权', exact: true }).click()
   const modal = page.getByRole('dialog')
   const today = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'))
@@ -85,7 +85,7 @@ test('应用管理员维护普通访问，在线会话单独注销', async ({ co
   await expect
     .poll(() => saved)
     .toEqual({
-      path: 'apps/9/users',
+      path: 'app-access/9/users',
       userIds: [2, 3],
       granted: true,
       isAdmin: false,
@@ -114,11 +114,11 @@ test('应用管理员维护普通访问，在线会话单独注销', async ({ co
   expect(saved.userIds).toEqual([2, 3])
   await expect(remove).toHaveCount(0)
   await noPageOverflow(page)
-  await page.goto('/#/auth/sessions')
+  await page.goto('/#/auth/session')
   await expect(page.getByText('当前会话').first()).toBeVisible()
   await page.getByText('强制下线').first().click()
   await page.locator('.ant-popconfirm .ant-btn-primary').click()
-  await expect.poll(() => ended).toBe('sessions/' + session.id)
+  await expect.poll(() => ended).toBe('session/' + session.id)
   await expect(page.getByText('强制下线')).toHaveCount(0)
   await noPageOverflow(page)
 })
@@ -133,12 +133,12 @@ test('应用授权卡片分页、全选本页及筛选重置', async ({ context,
     editable: true,
     isActived: true
   }))
-  await context.route('**/api/auth/access/**', async (route) => {
-    const apps = route.request().url().endsWith('/apps')
+  await context.route(/\/api\/auth\/(app-access|session)(?:\/|$)/, async (route) => {
+    const apps = route.request().url().endsWith('/app-access')
     await route.fulfill({ json: { code: 0, data: apps ? [{ id: 1, name: '应用甲' }] : users } })
   })
   await loginWorkspace(page)
-  await page.goto('/#/auth/apps-users')
+  await page.goto('/#/auth/app-access')
   if (page.viewportSize().width >= 768) {
     await expect(page.locator('.ant-pagination')).toBeVisible()
     await page.locator('.ant-pagination-item-2').click()
@@ -182,7 +182,7 @@ test('全部应用按应用和账号勾选并分组撤销', async ({ context, pa
     id: 700,
     parentId: menus[0].id,
     menuName: '应用授权',
-    menuUrl: '/auth/apps-users',
+    menuUrl: '/auth/app-access',
     menuIcon: 'ApiOutlined',
     children: []
   })
@@ -191,9 +191,9 @@ test('全部应用按应用和账号勾选并分组撤销', async ({ context, pa
     { id: 2, name: '应用乙' }
   ]
   const writes = []
-  await context.route('**/api/auth/access/**', (route) => {
+  await context.route(/\/api\/auth\/(app-access|session)(?:\/|$)/, (route) => {
     const req = route.request()
-    const path = new URL(req.url()).pathname.split('/access/')[1]
+    const path = new URL(req.url()).pathname.split('/auth/')[1]
     if (req.method() === 'PUT') {
       writes.push({ path, ...req.postDataJSON() })
       return route.fulfill({ json: { code: 0, data: null } })
@@ -208,13 +208,13 @@ test('全部应用按应用和账号勾选并分组撤销', async ({ context, pa
       isAdmin: false
     }
     const data =
-      path === 'apps'
+      path === 'app-access'
         ? apps
         : [member, { ...member, id: 6, userName: 'locked', editable: false, granted: true }]
     return route.fulfill({ json: { code: 0, data } })
   })
   await loginWorkspace(page)
-  await page.goto('/#/auth/apps-users')
+  await page.goto('/#/auth/app-access')
   const select = (name) => page.getByRole('checkbox', { name })
   const batch = page.getByRole('button', { name: /批量撤销/ })
   await expect(batch).toBeDisabled()
@@ -296,7 +296,7 @@ test('全部应用按应用和账号勾选并分组撤销', async ({ context, pa
   await expect(dialog).toHaveCount(0)
   expect(writes).toEqual(
     apps.map((app) => ({
-      path: 'apps/' + app.id + '/users',
+      path: 'app-access/' + app.id + '/users',
       userIds: [5],
       granted: false,
       isAdmin: false,
@@ -324,27 +324,27 @@ test('应用授权空列表引导和单独撤销', async ({ context, page }) => 
     endDate: '9999-12-31'
   }
   const writes = []
-  await context.route('**/api/auth/access/**', (route) => {
+  await context.route(/\/api\/auth\/(app-access|session)(?:\/|$)/, (route) => {
     const req = route.request()
-    const path = new URL(req.url()).pathname.split('/access/')[1]
+    const path = new URL(req.url()).pathname.split('/auth/')[1]
     if (req.method() === 'PUT') {
       writes.push(req.postDataJSON())
       account.granted = false
       return route.fulfill({ json: { code: 0, data: null } })
     }
     const data =
-      path === 'apps'
+      path === 'app-access'
         ? [
             { id: 1, name: '应用甲', canDelegate: true },
             { id: 2, name: '应用乙', canDelegate: true }
           ]
-        : path === 'apps/1'
+        : path === 'app-access/1'
           ? []
           : [account]
     return route.fulfill({ json: { code: 0, data } })
   })
   await loginWorkspace(page)
-  await page.goto('/#/auth/apps-users')
+  await page.goto('/#/auth/app-access')
   const allApps = page.getByRole('tab', { name: '全部应用' })
   await expect(allApps).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByText(/member5/)).toBeVisible()

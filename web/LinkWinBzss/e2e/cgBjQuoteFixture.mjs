@@ -1,6 +1,6 @@
 import { mockTemplates } from './cgBjTemplateFixture.mjs'
 
-export const quotePath = '/cg-bj-quote'
+export const quotePath = '/finscg/bj-info'
 export const infoApi = '/bzss/api/finscg/bj-info'
 export const itemApi = '/bzss/api/finscg/bj-item'
 

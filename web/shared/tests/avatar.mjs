@@ -58,7 +58,7 @@ export function avatarTest(test, expect, path) {
         if (url === '/file/api/file/avatar/42')
           return route.fulfill({ contentType: 'image/png', body: png })
       }
-      if (url.endsWith('/language-catalog')) data = { apps: [], languages: [], areas: [] }
+      if (url.endsWith('/language')) data = { apps: [], languages: [], areas: [] }
       if (url.endsWith('/basc/currency')) data = { items: [], total: 0 }
       await route.fulfill({ json: { code: 0, data } })
     })

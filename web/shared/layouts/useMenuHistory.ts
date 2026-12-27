@@ -1,16 +1,48 @@
 import { useEffect, useState } from 'react'
 import type { MenuTarget } from '../components/MenuTools'
 
+// 只迁移本机的收藏与最近访问，路由仍以当前用户的菜单为准。
+const previousPaths: Record<string, string> = {
+  '/auth/apps-users': '/auth/app-access',
+  '/auth/sessions': '/auth/session',
+  '/auth/departments': '/auth/department',
+  '/auth/employees': '/auth/employee',
+  '/languages': '/basc/language',
+  '/lang-texts': '/basc/lang-text',
+  '/currency': '/basc/currency',
+  '/company': '/basc/company',
+  '/country': '/basc/country',
+  '/city': '/basc/city',
+  '/customers': '/base/customer',
+  '/customer-receivers': '/base/cs-receiver',
+  '/suppliers': '/base/supplier',
+  '/serv-kinds': '/base/services',
+  '/serv4-item-attns': '/base/serv4-item-attn',
+  '/fee-items': '/finis/fee-item',
+  '/serv4-item-costs': '/base/serv4-item-cost',
+  '/bj-template': '/finsxs/bj-tpl-info',
+  '/bj-quote': '/finsxs/bj-info',
+  '/cg-bj-template': '/finscg/bj-tpl-info',
+  '/cg-bj-quote': '/finscg/bj-info',
+  '/consignees': '/base/consignee',
+  '/consignee-nos': '/base/consignee-no',
+  '/sea-order': '/order/sea-order',
+  '/serv5-statuses': '/base/serv5-status',
+  '/fee-item-x': '/finis/fee-item-x'
+}
+
 function readPaths(key: string, limit: number) {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
     if (Array.isArray(data))
       return [
         ...new Set(
-          data.filter(
-            (value): value is string =>
-              typeof value === 'string' && value.startsWith('/') && value !== '/home'
-          )
+          data
+            .filter(
+              (value): value is string =>
+                typeof value === 'string' && value.startsWith('/') && value !== '/home'
+            )
+            .map((value) => value.replace(/^[^?#]+/, (path) => previousPaths[path] ?? path))
         )
       ].slice(0, limit)
   } catch {

@@ -1,5 +1,7 @@
 # LinkWin 控制器与地址变更清单
 
+本文记录第一阶段迁移，当前地址还需依次应用 [费用接口迁移](../sql/FinisFeeRoutes.sql) 和 [模块路由迁移](../sql/ModuleRoutes.sql)。
+
 本次涉及 31 个控制器、169 个请求方法与路径组合。路由表中的地址为服务端模板前缀。网关访问 Base、Bzss、File 时分别加上 `/base`、`/bzss`、`/file`。请求方法和后续路径不变。旧地址无别名或跳转。
 
 城市详情使用 `GET /base/api/basc/city/1`，对应权限为 `GET /api/basc/city/{id}`。两个系统共用的基础资料权限按应用分别保存。迁移保留功能和角色关联。原本未登记权限的接口沿用既有策略，详见[权限检查](../../src/LinkWin.Api.Base/Infrastructure/PermissionCheck.cs)。
@@ -39,7 +41,7 @@
 | [BjItemController](../../src/LinkWin.Api.Bzss/Controllers/FinsXs/BjItemController.cs) | `/api/finsxs/bj-items` | `/api/finsxs/bj-item` |
 | [BjTplInfoController](../../src/LinkWin.Api.Bzss/Controllers/FinsXs/BjTplInfoController.cs) | `/api/finsxs/bj-tpl-infos` | `/api/finsxs/bj-tpl-info` |
 | [BjTplItemController](../../src/LinkWin.Api.Bzss/Controllers/FinsXs/BjTplItemController.cs) | `/api/finsxs/bj-tpl-items` | `/api/finsxs/bj-tpl-item` |
-| [SeaOrderController](../../src/LinkWin.Api.Bzss/Controllers/SeaOrderController.cs) | `/api/sea-orders` | `/api/sea-order` |
+| [SeaOrderController](../../src/LinkWin.Api.Bzss/Controllers/Order/SeaOrderController.cs) | `/api/sea-orders` | `/api/sea-order` |
 
 ## LinkWin.Api.File
 

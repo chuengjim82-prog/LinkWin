@@ -74,7 +74,7 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
         {
             ("auth.users", "用户", "User", "/auth/user"),
             ("auth.apps-infos", "应用", "Grid", "/auth/apps-info"),
-            ("auth.apps-users", "应用用户", "Connection", "/auth/apps-users"),
+            ("auth.apps-users", "应用用户", "Connection", "/auth/app-access"),
             ("auth.crud-infos", "功能", "List", "/auth/crud-info"),
             ("auth.apps-menus", "菜单", "Menu", "/auth/apps-menu"),
             ("auth.crud-roles", "功能角色", "Key", "/auth/crud-role"),
@@ -171,12 +171,12 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
             .ToOneAsync();
         var parentId = parent?.Id ?? await AddAsync(
             fsql, app.Id, 0, "bzss.customers", "客户管理", AppsMenuType.Directory, "TeamOutlined", null, 15);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.info", "客户信息", "TeamOutlined", "/customers", 10);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.receivers", "客户收货地址", "EnvironmentOutlined", "/customer-receivers", 20);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.bj-tpls", "销售报价模板", "FileTextOutlined", "/bj-template", 30);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.bj-quotes", "销售报价管理", "FileDoneOutlined", "/bj-quote", 40);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.consignees", "提单收件人", "IdcardOutlined", "/consignees", 50);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.consignee-nos", "清关授权码", "SafetyCertificateOutlined", "/consignee-nos", 60);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.info", "客户信息", "TeamOutlined", "/base/customer", 10);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.receivers", "客户收货地址", "EnvironmentOutlined", "/base/cs-receiver", 20);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.bj-tpls", "销售报价模板", "FileTextOutlined", "/finsxs/bj-tpl-info", 30);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.bj-quotes", "销售报价管理", "FileDoneOutlined", "/finsxs/bj-info", 40);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.consignees", "提单收件人", "IdcardOutlined", "/base/consignee", 50);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.customers.consignee-nos", "清关授权码", "SafetyCertificateOutlined", "/base/consignee-no", 60);
     }
 
     private async Task EnsureSupplierMenuAsync(IFreeSql fsql, int? appsId)
@@ -206,9 +206,9 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
             .ToOneAsync();
         var parentId = parent?.Id ?? await AddAsync(
             fsql, app.Id, 0, "bzss.suppliers", "供应商管理", AppsMenuType.Directory, "ShopOutlined", null, 18);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.suppliers.info", "供应商信息", "ShopOutlined", "/suppliers", 10);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.suppliers.cg-bj-tpls", "采购报价模板", "FileTextOutlined", "/cg-bj-template", 20);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.suppliers.cg-bj-quotes", "采购报价管理", "FileDoneOutlined", "/cg-bj-quote", 30);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.suppliers.info", "供应商信息", "ShopOutlined", "/base/supplier", 10);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.suppliers.cg-bj-tpls", "采购报价模板", "FileTextOutlined", "/finscg/bj-tpl-info", 20);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.suppliers.cg-bj-quotes", "采购报价管理", "FileDoneOutlined", "/finscg/bj-info", 30);
     }
 
     private async Task EnsureBzssBaseMenusAsync(IFreeSql fsql)
@@ -223,10 +223,10 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
             .ToOneAsync();
         var parentId = parent?.Id ?? await AddAsync(
             fsql, app.Id, 0, "bzss.base", "基础资料", AppsMenuType.Directory, "Briefcase", null, 10);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.companies", "公司主体", "BankOutlined", "/company", 20);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.countries", "国家信息", "GlobalOutlined", "/country", 30);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.cities", "城市信息", "CompassOutlined", "/city", 35);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.currencies", "币种列表", "DollarOutlined", "/currency", 10);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.companies", "公司主体", "BankOutlined", "/basc/company", 20);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.countries", "国家信息", "GlobalOutlined", "/basc/country", 30);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.cities", "城市信息", "CompassOutlined", "/basc/city", 35);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.currencies", "币种列表", "DollarOutlined", "/basc/currency", 10);
     }
 
     private async Task EnsureBzssServMenusAsync(IFreeSql fsql)
@@ -241,12 +241,12 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
             .ToOneAsync();
         var parentId = parent?.Id ?? await AddAsync(
             fsql, app.Id, 0, "bzss.serv", "产品服务", AppsMenuType.Directory, "AppstoreOutlined", null, 6);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-kinds", "产品服务信息", "TagsOutlined", "/serv-kinds", 10);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-attns", "产品服务附件", "PaperClipOutlined", "/serv4-item-attns", 20);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-items", "费用项目", "AccountBookOutlined", "/fee-items", 30);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-costs", "产品服务费用", "PayCircleOutlined", "/serv4-item-costs", 40);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv5-statuses", "业务状态定义", "CheckCircleOutlined", "/serv5-statuses", 45);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-item-x", "业务收支项目", "AccountBookOutlined", "/fee-item-x", 60);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-kinds", "产品服务信息", "TagsOutlined", "/base/services", 10);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-attns", "产品服务附件", "PaperClipOutlined", "/base/serv4-item-attn", 20);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-items", "费用项目", "AccountBookOutlined", "/finis/fee-item", 30);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-costs", "产品服务费用", "PayCircleOutlined", "/base/serv4-item-cost", 40);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv5-statuses", "业务状态定义", "CheckCircleOutlined", "/base/serv5-status", 45);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-item-x", "业务收支项目", "AccountBookOutlined", "/finis/fee-item-x", 60);
         await fsql.Update<AppsMenu>()
             .Set(x => x.ParentId, parentId)
             .Where(x => !x.IsDeleted && x.AppsId == app.Id && x.MenuCode == "bzss.serv-kinds")

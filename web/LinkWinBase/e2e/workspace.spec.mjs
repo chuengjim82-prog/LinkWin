@@ -798,13 +798,13 @@ test('深色首屏在入口模块加载前后保持一致', async ({ page }, tes
 
 test('页面模块失败时显示可操作的错误态并能重新加载', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', '模块失败检查只需运行一次')
-  await page.route('**/src/pages/UserPage/index.tsx*', (route) => route.abort())
+  await page.route('**/src/pages/Auth/UserPage/index.tsx*', (route) => route.abort())
   await page.goto('/#/auth/user')
   await expect(page.getByRole('heading', { name: '页面加载失败' })).toBeVisible()
   // 原生按钮作为错误边界的恢复入口，不能依赖失败模块。
   await expect(page.getByRole('button', { name: '重新加载', exact: true })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('page-error.png'), fullPage: true })
-  await page.unroute('**/src/pages/UserPage/index.tsx*')
+  await page.unroute('**/src/pages/Auth/UserPage/index.tsx*')
   const reloaded = page.waitForEvent('load')
   await page.getByRole('button', { name: '重新加载', exact: true }).click()
   await reloaded
@@ -863,7 +863,7 @@ test('用户连续新增清空身份与密码', async ({ page }) => {
 test('应用授权钥匙保留应用编号和授权入口', async ({ page }) => {
   await openResource(page, '/auth/apps-info', '应用')
   const link = page.getByRole('link', { name: '授权', exact: true }).first()
-  await expect(link).toHaveAttribute('href', '#/auth/apps-users?app=1')
+  await expect(link).toHaveAttribute('href', '#/auth/app-access?app=1')
   await expect(link.locator('.anticon-key')).toBeVisible()
   await expect(link).toHaveCSS('color', 'rgb(114, 66, 197)')
   await link.hover()

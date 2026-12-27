@@ -38,6 +38,7 @@ import { useResourceQuery } from './useResourceQuery'
 
 export default function ResourceCrudPage<E extends Entity, F extends object, C, U>({
   resource: definition,
+  layout,
   presentation,
   extraColumns,
   mobileCard,
@@ -45,6 +46,11 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   size,
   onSizeChange
 }: {
+  layout?: {
+    widths: Partial<Record<string, number>>
+    cardTitle: string
+    className: string | undefined
+  }
   resource: ResourceDef<E, F, C, U>
   presentation?: {
     toolbarAction?: React.ReactNode
@@ -328,7 +334,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
                 size="small"
                 className={styles.authorizeLink ?? ''}
                 aria-label={reference.text('AppsInfo.Authorize')}
-                href={'#/auth/apps-users?app=' + node.id}
+                href={'#/auth/app-access?app=' + node.id}
                 icon={<KeyOutlined />}
               />
             </Tooltip>
@@ -374,7 +380,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   const columns: ListColumn<TreeRow<E>>[] = tableFields.map((field) => ({
     key: field.name,
     title: field.label,
-    width: columnWidth(field),
+    width: layout?.widths[field.name] ?? columnWidth(field),
     render: (node: TreeRow<E>) => renderField(field, node)
   }))
   if (isRole) {
@@ -555,7 +561,10 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     )
   }
   return (
-    <section className={styles.page ?? ''} aria-label={pageText?.manage ?? `${resource.title}管理`}>
+    <section
+      className={layout?.className ?? styles.page}
+      aria-label={pageText?.manage ?? `${resource.title}管理`}
+    >
       {resource.queryApps && (
         <Tabs
           className={styles.appTabs ?? ''}
@@ -616,6 +625,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         tableViewportRef={viewportRef}
         dataSource={rows}
         columns={columns}
+        {...(layout && { cardTitle: layout.cardTitle })}
         cardContent={
           mobileCard
             ? (node, buttons) => (node.kind === 'record' ? mobileCard(node.record, buttons) : null)

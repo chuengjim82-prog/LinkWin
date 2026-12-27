@@ -45,7 +45,7 @@ BEGIN TRY
             @menu int=(SELECT Id FROM LinkWinBase.dbo.tb_Auth_AppsMenu WHERE AppsId=@app AND MenuCode IN ('bzss.order-statuses','bzss.serv5-statuses') AND IsDeleted=0);
     IF @parent IS NULL OR @menu IS NULL THROW 51004,'Missing service or status menu',1;
     UPDATE LinkWinBase.dbo.tb_Auth_AppsMenu SET ParentId=@parent,MenuCode='bzss.serv5-statuses',
-        RoutePath='/serv5-statuses',SortIndex=45 WHERE Id=@menu;
+        RoutePath='/base/serv5-status',SortIndex=45 WHERE Id=@menu;
     UPDATE LinkWinBase.dbo.tb_Basc_LangArea SET AreaCode='Base.Serv5Status',AreaName=N'业务状态定义'
         WHERE AppsId=@app AND AreaCode='Order.DefStatus' AND IsDeleted=0;
     IF (SELECT COUNT(*) FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE AppsId=@app AND AreaCode='Base.Serv5Status' AND IsDeleted=0)<>1

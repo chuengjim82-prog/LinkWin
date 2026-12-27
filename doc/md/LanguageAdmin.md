@@ -4,7 +4,7 @@
 
 使用 LinkWinBase 已有的 tb_Basc_Language、tb_Basc_LangArea、tb_Basc_LangText、tb_Basc_LangTextItem 四表。按下文「导航菜单和页面标题」中的部署顺序执行 [LanguageSetup.sql](../sql/LanguageSetup.sql)，补齐 zh、en、ar 和 Base 菜单。脚本保留已有语言设置，初始化需要有效的 BASE 应用和管理员。旧的 BascLangText.sql 三表草案已停用。
 
-同步更新 LinkWin.Api.Base 和 web/LinkWinBase 后，使用 Base 管理员访问「语言管理」。语言配置对应 /#/languages，语言维护对应 /#/lang-texts。菜单未配置为匿名可用。语言维护写入影响所有应用，因此读写接口均要求 BASE 管理员。
+同步更新 LinkWin.Api.Base 和 web/LinkWinBase 后，使用 Base 管理员访问「语言管理」。语言配置对应 /#/basc/language，语言维护对应 /#/basc/lang-text。菜单未配置为匿名可用。语言维护写入影响所有应用，因此读写接口均要求 BASE 管理员。
 
 ## 日常操作
 
@@ -33,9 +33,9 @@ tb_Basc_LangArea.AreaType 使用 tinyint，保存时必须显式提交 1、2 或
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
-| GET | /basc/language-catalog | 应用、语言和模块目录 |
-| GET | /basc/lang-texts | 按 areaId 分页，支持 keyword、missingLanguageId、page、size |
-| POST | /basc/languages、/basc/lang-areas、/basc/lang-texts | 新增，返回主键 |
+| GET | /basc/language | 应用、语言和模块目录 |
+| GET | /basc/lang-text | 按 areaId 分页，支持 keyword、missingLanguageId、page、size |
+| POST | /basc/language、/basc/lang-area、/basc/lang-text | 新增，返回主键 |
 | PUT、DELETE | 上述各资源路径附加 /{id} | 更新或软删除 |
 
 提交文本时 translations 的键为 LanguageId，值为空表示清除该译文，未提交的语言保持原样。停用语言的历史译文保留。

@@ -26,15 +26,6 @@ export type CardHeader = {
   badge?: string
 }
 
-const cardHeaders: Partial<Record<string, CardHeader>> = {
-  'fee-items': { name: 'names', badge: 'isActived' },
-  'fee-units': { name: 'names', badge: 'isActived' },
-  currency: { name: 'names', suffix: 'symbol', badge: 'code' },
-  company: { name: 'nameLc', subtitle: 'nameEn', badge: 'isActived' },
-  country: { name: 'names' },
-  city: { name: 'names' }
-}
-
 export type ExtraColumn = {
   title: string
   width: number
@@ -43,6 +34,8 @@ export type ExtraColumn = {
 
 export function ResourcePage({
   resource: definition,
+  cardHeader: header,
+  columnWidths,
   extraColumn,
   mobileCard,
   desktopColumns,
@@ -51,6 +44,8 @@ export function ResourcePage({
   onChanged
 }: {
   resource: ResourceDef
+  cardHeader?: CardHeader
+  columnWidths?: Record<string, number>
   extraColumn?: ExtraColumn
   desktopColumns?: (columns: ListColumn<ResourceRow>[]) => ListColumn<ResourceRow>[]
   mobileCardClass?: string | undefined
@@ -106,27 +101,13 @@ export function ResourcePage({
   const countryField = resource.fields.find((field) => field.control === 'country')
   const countries = useCountries(Boolean(countryField))
   const fees = resource.key === 'fee-items' || resource.key === 'fee-units'
-  const header = cardHeaders[resource.key]
   const widths: Record<string, number> = {
     code: 100,
-    symbol: 90,
     names: 240,
-    feeUnitId: 190,
     isActived: 90,
-    isReimb: 96,
-    isBuy: 74,
-    isSale: 74,
-    code2: 88,
-    code3: 88,
-    currency: 88,
     sortIndex: 80,
     nameEn: 210,
     nameLc: 210,
-    crNumber: 160,
-    regDate: 120,
-    expDate: 120,
-    legalName: 130,
-    cityName: 120,
     email: 200,
     countryId: 200
   }
@@ -217,7 +198,7 @@ export function ResourcePage({
   const basicColumns: ListColumn<ResourceRow>[] = resource.columns.map(({ title, dataIndex }) => ({
     key: dataIndex,
     title,
-    width: widths[dataIndex] ?? 160,
+    width: columnWidths?.[dataIndex] ?? widths[dataIndex] ?? 160,
     render: (row) => renderValue(dataIndex, row[dataIndex])
   }))
   const columns = desktopColumns ? desktopColumns(basicColumns) : basicColumns

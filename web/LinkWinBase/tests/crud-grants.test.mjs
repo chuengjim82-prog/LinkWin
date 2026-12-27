@@ -9,7 +9,7 @@ import {
   matching,
   remainingOperations,
   toggle
-} from '../src/pages/CrudRolePage/grants.ts'
+} from '../src/pages/Auth/CrudRolePage/grants.ts'
 
 const data = {
   version: 'a',

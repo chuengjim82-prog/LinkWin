@@ -23,7 +23,7 @@ import {
 } from '@ant-design/icons'
 import { ApiError, api } from '@/api'
 import { uniqueRowIds } from '@/api/cgBj'
-import BjResults, { type ListRecord } from './BjResults'
+import BjResults, { type ListRecord, type QuoteLayout } from './BjResults'
 import useQuoteText from '@/i18n/useQuoteText'
 import type { InfoTableProps } from './InfoTable'
 import { currencyOption, useSettlementOptions, templateLabel } from './quoteOptions'
@@ -256,6 +256,7 @@ function AdvancedQuoteFields({
 }
 
 type ListProps<Row extends ListRecord> = {
+  layout: QuoteLayout
   inline?: {
     Table: ComponentType<InfoTableProps<Row>>
     save: (row: Row, original: Row) => Promise<Row>
@@ -288,7 +289,7 @@ export default function BjList<Row extends ListRecord>({
       {visited && <QuoteList {...props} active={showList} change={change} />}
       {!active && (
         <Editor
-          key={pathname.split('/')[2]}
+          key={pathname.slice(props.path.length + 1).split('/')[0]}
           onLoaded={onLoaded}
           onSaved={(row) => setChange({ source: 'save', row })}
         />
@@ -297,6 +298,7 @@ export default function BjList<Row extends ListRecord>({
   )
 }
 function QuoteList<Row extends ListRecord>({
+  layout,
   inline: editing,
   purchase,
   template,
@@ -780,6 +782,7 @@ function QuoteList<Row extends ListRecord>({
         />
       ) : (
         <BjResults<Row>
+          layout={layout}
           resourceKey={path}
           purchase={purchase}
           template={template}

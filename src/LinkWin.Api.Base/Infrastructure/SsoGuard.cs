@@ -16,7 +16,7 @@ public static class SsoGuard
             return;
         }
         // 切换列表、菜单与授权管理需要识别外部应用。
-        var listApps = ctx.Request.Path.StartsWithSegments("/api/auth/access/apps") ||
+        var listApps = ctx.Request.Path.StartsWithSegments("/api/auth/app-access") ||
             HttpMethods.IsGet(ctx.Request.Method) &&
             (string.Equals(ctx.Request.Path.Value?.TrimEnd('/'), "/api/auth/apps", StringComparison.OrdinalIgnoreCase)
              || string.Equals(ctx.Request.Path.Value?.TrimEnd('/'), "/api/auth/menus", StringComparison.OrdinalIgnoreCase));

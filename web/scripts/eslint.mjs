@@ -105,7 +105,7 @@ export function frontendConfig({
       languageOptions: { globals: globals.node }
     },
     {
-      files: ['src/pages/*Page/**/*.{ts,tsx}'],
+      files: ['src/pages/{*Page,*/*Page}/**/*.{ts,tsx}'],
       rules: {
         'max-lines': ['error', { max: 600, skipBlankLines: true, skipComments: true }],
         'max-lines-per-function': ['error', { max: 350, skipBlankLines: true, skipComments: true }],

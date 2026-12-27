@@ -6,5 +6,5 @@ BEGIN TRAN;
 IF OBJECT_ID('dbo.usp_LinkWinSeedMenu','P') IS NULL THROW 51110,'Install MenuSeed.sql first',1;
 EXEC dbo.usp_LinkWinSeedMenu 'BZSS','bzss.serv','bzss.fee-item-x',
     N'业务收支项目',N'Business Income and Expense Items',N'بنود الإيرادات والمصروفات التشغيلية',
-    'AccountBookOutlined','/fee-item-x',60,0;
+    'AccountBookOutlined','/finis/fee-item-x',60,0;
 COMMIT;

@@ -24,7 +24,7 @@ BEGIN TRY
     JOIN dbo.tb_Auth_CrudInfo f ON f.Id=m.CrudInfoId AND f.AppsId=a.Id AND f.CrudCode='currency.view' AND f.IsDeleted=0
     WHERE a.IsDeleted=0 AND m.IsDeleted=0 AND m.AllowAny=0 AND
         ((a.AppsCode='BASE' AND m.MenuCode='bass.currencies' AND m.RoutePath IN ('/base/currency','/basc/currency'))
-        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.currencies' AND m.RoutePath='/currency'));
+        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.currencies' AND m.RoutePath IN ('/currency','/basc/currency')));
     IF (SELECT COUNT(*) FROM @apps)<>2 THROW 51233,'Check currency menu bindings',1;
 
     DECLARE @routes TABLE(App varchar(10),Verb varchar(10),Suffix varchar(10),ItemId int UNIQUE,

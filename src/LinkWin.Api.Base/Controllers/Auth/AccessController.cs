@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace LinkWin.Api.Base.Controllers.Auth;
 
-[ApiController, Authorize, Route("api/auth/access")]
+[ApiController, Authorize, Route("api/auth")]
 public sealed class AccessController(IUserRepository repo, ILangTextService texts) : ControllerBase
 {
     private IEnumerable<AppGrant> Managed => ((List<AppGrant>)HttpContext.Items["grants"]!)
@@ -17,7 +17,7 @@ public sealed class AccessController(IUserRepository repo, ILangTextService text
     private AppGrant Require(int id) => Managed.SingleOrDefault(a=>a.Id==id)
         ?? throw new BusinessException("无此应用管理权限",ApiCodes.Forbidden);
 
-    [HttpGet("apps")]
+    [HttpGet("app-access")]
     public async Task<object> Apps(CancellationToken ct)
     {
         var apps = Managed.ToList();
@@ -26,14 +26,14 @@ public sealed class AccessController(IUserRepository repo, ILangTextService text
         return apps.Select(a=>new {a.Id,Name=names.GetValueOrDefault(a.NameLtId)??a.AppsCode, CanDelegate=a.IsAdmin}).ToList();
     }
 
-    [HttpGet("apps/{id:int:min(1)}")]
+    [HttpGet("app-access/{id:int:min(1)}")]
     public Task<object> Members(int id,CancellationToken ct) => repo.Members(id,Require(id).IsAdmin,ct);
 
     public record GrantInput(bool Granted,bool IsAdmin,DateTime? BegDate,DateTime? EndDate);
 
     public record BatchInput(int[] UserIds, bool Granted, bool IsAdmin, DateTime? BegDate, DateTime? EndDate);
 
-    [HttpPut("apps/{id:int:min(1)}/users")]
+    [HttpPut("app-access/{id:int:min(1)}/users")]
     public Task Batch(int id, BatchInput input, CancellationToken ct)
     {
         Require(id);
@@ -41,7 +41,7 @@ public sealed class AccessController(IUserRepository repo, ILangTextService text
             ? new AppAccess(id, input.IsAdmin, input.BegDate, input.EndDate) : null, ct);
     }
 
-    [HttpPut("apps/{id:int:min(1)}/users/{uid:int:min(1)}")]
+    [HttpPut("app-access/{id:int:min(1)}/users/{uid:int:min(1)}")]
     public Task Save(int id,int uid,GrantInput input)
     {
         Require(id);
@@ -50,9 +50,9 @@ public sealed class AccessController(IUserRepository repo, ILangTextService text
 
     private Guid Current => Guid.Parse(User.FindFirst("sid")!.Value);
 
-    [HttpGet("sessions"),Authorize(Policy="AccountAdmin")]
+    [HttpGet("session"),Authorize(Policy="AccountAdmin")]
     public Task<object> Sessions(CancellationToken ct) => repo.Sessions(Current,ct);
 
-    [HttpDelete("sessions/{id:long:min(1)}"),Authorize(Policy="AccountAdmin")]
+    [HttpDelete("session/{id:long:min(1)}"),Authorize(Policy="AccountAdmin")]
     public Task Disconnect(long id) => repo.Disconnect(id,Current);
 }

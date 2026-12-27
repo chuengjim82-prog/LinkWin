@@ -1,7 +1,13 @@
 import { test, expect } from '@playwright/test'
 
 test('系统日志查询、详情、字段差异与追踪号关联', async ({ page }) => {
-  const kinds = ['login', 'access', 'operation', 'exception', 'data-change']
+  const kinds = {
+    login: '登录日志',
+    access: '访问日志',
+    operation: '操作日志',
+    exception: '异常日志',
+    'data-change': '数据变更日志'
+  }
   const row = {
     id: 1,
     createTime: '2026-12-15T07:00:00Z',
@@ -32,10 +38,11 @@ test('系统日志查询、详情、字段差异与追踪号关联', async ({ pa
     else data = {}
     await route.fulfill({ json: { code: 0, data } })
   })
-  for (const kind of kinds) {
+  for (const [kind, label] of Object.entries(kinds)) {
     await page.goto('/#/logs/' + kind)
-    await expect(page.getByText('audit-demo', { exact: true })).toBeVisible({ timeout: 20000 })
-    await page.getByRole('button', { name: /详\s*情/ }).click()
+    const list = page.getByRole('region', { name: label, exact: true })
+    await expect(list.getByText('audit-demo', { exact: true })).toBeVisible({ timeout: 20000 })
+    await list.getByRole('button', { name: /详\s*情/ }).click()
     const drawer = page.getByRole('dialog')
     await expect(drawer.getByText('trace-sample')).toBeVisible()
     const back = drawer.getByRole('button', { name: '返回', exact: true })

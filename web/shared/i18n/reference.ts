@@ -94,7 +94,7 @@ const areas = new Map<
   ['/auth/crud-item', 'CrudItem'],
   ['/auth/data-info', 'DataInfo'],
   ['/auth/user', 'User'],
-  ['/auth/apps-users', 'AppsUser'],
+  ['/auth/app-access', 'AppsUser'],
   ['/auth/apps-info', 'AppsInfo'],
   ['/auth/apps-menu', 'AppsMenu'],
   ['/basc/company', 'Company'],

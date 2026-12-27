@@ -44,10 +44,10 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
     await page.route('**/auth/user/app-options*', (route) =>
       route.fulfill(ok([{ id: 7, appsName: 'Demo', granted: false }]))
     )
-    await page.route('**/auth/access/apps', (route) =>
+    await page.route('**/auth/app-access', (route) =>
       route.fulfill(ok([{ id: 7, name: 'Demo', canDelegate: true }]))
     )
-    await page.route('**/auth/access/apps/7', (route) =>
+    await page.route('**/auth/app-access/7', (route) =>
       route.fulfill(
         ok([
           {
@@ -65,7 +65,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
       )
     )
     const writes = []
-    await page.route('**/auth/access/apps/7/users/11', (route) => {
+    await page.route('**/auth/app-access/7/users/11', (route) => {
       writes.push(route.request().postDataJSON())
       return route.fulfill(ok(null))
     })
@@ -105,7 +105,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
     ).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
-    await page.goto('/?session=ua#/auth/apps-users?app=7')
+    await page.goto('/?session=ua#/auth/app-access?app=7')
     await page.getByRole('button', { name: 'Custom access' }).click()
     await assertDialogFits(page, dialog)
     const date = dialog.locator('input[type=date]').last()

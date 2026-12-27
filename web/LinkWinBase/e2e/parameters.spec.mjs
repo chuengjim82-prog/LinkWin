@@ -23,9 +23,9 @@ test('系统参数查询栏单行铺满、内置保护和普通参数增删', as
       data = { token: 'fixture', expiresIn: 900, userName: 'demo', nickName: '测试' }
     if (path.endsWith('/auth/menus')) data = []
     if (path.endsWith('/auth/me')) data = { language: 1, langCode: 'zh', langName: '中文' }
-    if (path.endsWith('/language-catalog') && unavailable)
+    if (path.endsWith('/language') && unavailable)
       return route.fulfill({ json: { code: 500, message: '暂不可用' } })
-    if (path.endsWith('/language-catalog'))
+    if (path.endsWith('/language'))
       data = {
         apps: [
           { id: 0, name: '公共模块' },

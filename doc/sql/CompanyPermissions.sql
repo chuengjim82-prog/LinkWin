@@ -28,7 +28,7 @@ SELECT a.Id,a.AppsCode,m.Id,ISNULL(m.CrudInfoId,0),m.AllowAny
 FROM dbo.tb_Auth_AppsInfo a JOIN dbo.tb_Auth_AppsMenu m WITH(UPDLOCK,HOLDLOCK) ON m.AppsId=a.Id
 WHERE a.IsDeleted=0 AND m.IsDeleted=0 AND
  ((a.AppsCode='BASE' AND m.MenuCode='bass.companies' AND m.RoutePath='/basc/company') OR
-  (a.AppsCode='BZSS' AND m.MenuCode='bzss.companies' AND m.RoutePath='/company'));
+  (a.AppsCode='BZSS' AND m.MenuCode='bzss.companies' AND m.RoutePath='/basc/company'));
 IF (SELECT COUNT(*) FROM @apps)<>2 THROW 51203,'Check company menus',1;
 
 DECLARE @path varchar(100)='/api/basc/company',@app int,@tag varchar(10),@menu int,@bound int,@public bit,

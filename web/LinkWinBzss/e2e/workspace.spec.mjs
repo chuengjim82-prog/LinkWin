@@ -77,7 +77,7 @@ test('清关授权码错误重试、授权函和空列表', async ({ page }, tes
     const items = new URL(route.request().url()).searchParams.has('keyword') ? [] : rows
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
-  await page.goto('/consignee-nos')
+  await page.goto('/base/consignee-no')
   await page.getByRole('alert').getByRole('button').click()
   await expect(page.getByText('SA-2026-008')).toBeVisible()
   await expect(page.getByRole('button', { name: '删除授权函' })).toBeAttached()
@@ -136,7 +136,7 @@ test('清关授权码跨屏切换保留筛选、分页和编辑草稿', async ({
   })
   const mobile = { width: Math.min(767, page.viewportSize().width), height: 900 }
   await page.setViewportSize({ width: 768, height: 900 })
-  await page.goto('/consignee-nos')
+  await page.goto('/base/consignee-no')
   await expect(page.getByText('AUTH-1', { exact: true })).toBeVisible()
   await expect(page.getByRole('main')).toHaveCSS('padding', '0px')
   await expect(page.locator('[data-action="create"]')).toHaveCSS(
@@ -180,7 +180,7 @@ test('清关授权码新增抽屉支持返回、校验和保存', async ({ page 
     const items = key === 'consignee-no' ? records : [{ id: 2, code: 'A', nameEn: key }]
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
-  await page.goto('/consignee-nos')
+  await page.goto('/base/consignee-no')
   const add = page.locator('main [data-action="create"]')
   const drawer = page.locator('.ant-drawer').getByRole('dialog')
   await add.click()
@@ -215,7 +215,7 @@ test('提单收件人新增抽屉取消后清空，保存后刷新列表', async
     }
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
-  await page.goto('/consignees')
+  await page.goto('/base/consignee')
   const add = page.locator('main [data-action="create"]')
   const drawer = page.locator('.ant-drawer').getByRole('dialog')
   const keyword = page.locator('main form input').first()
@@ -283,7 +283,7 @@ test('提单收件人手机卡片合并同名字段并保留文件操作', async
   await page.route('**/api/base/consignee**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: [row], total: 1 } } })
   )
-  await page.goto('/consignees')
+  await page.goto('/base/consignee')
   const card = page.locator('article[data-resource="consignees"]')
   await expect(card.getByText('收件人一', { exact: true })).toHaveCount(1)
   await expect(card).not.toContainText(/联系人|电话|地址|Test Contact|12345678|Riyadh/)
@@ -320,7 +320,7 @@ test('提单收件人查询框填满按钮左侧空间并保持单行', async ({
   await page.route('**/api/{base/consignee,basc/country}**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   )
-  await page.goto('/consignees')
+  await page.goto('/base/consignee')
   const bar = page.locator('main form').filter({ has: page.locator('[data-action="query"]') })
   await expect(bar.getByRole('button')).toHaveCount(3)
   const input = await bar.locator('.ant-input-affix-wrapper').boundingBox()
@@ -358,7 +358,7 @@ test('查询失败可重试，删除末页唯一行后回退', async ({ page }) 
     const items = second ? (deleted ? [] : [{ id: 21, code: 'LAST' }]) : [{ id: 1, code: 'FIRST' }]
     return route.fulfill({ json: { code: 0, data: { items, total: deleted ? 20 : 21 } } })
   })
-  await page.goto('/currency')
+  await page.goto('/basc/currency')
   await page.getByRole('button', { name: '重新加载' }).click()
   await expect(page.getByText('FIRST')).toBeVisible()
   await page.locator('.ant-pagination-next button').click()
@@ -366,7 +366,9 @@ test('查询失败可重试，删除末页唯一行后回退', async ({ page }) 
   await page.getByRole('button', { name: '删除' }).click()
   const reloading = page.waitForRequest((request) => {
     const url = new URL(request.url())
-    return deleted && url.pathname.endsWith('/currency') && url.searchParams.get('page') === '2'
+    return (
+      deleted && url.pathname.endsWith('/basc/currency') && url.searchParams.get('page') === '2'
+    )
   })
   await page.locator('.ant-popconfirm .ant-btn-primary').click()
   try {
@@ -391,7 +393,7 @@ test('业务侧栏按菜单配置显示目录和子项图标', async ({ page }) 
         id: index + 10,
         menuName: '子项' + index,
         menuIcon: 'StarFilled',
-        menuUrl: ['/home', '/suppliers', '/serv-kinds'][index],
+        menuUrl: ['/home', '/base/supplier', '/base/services'][index],
         children: []
       }
     ]
@@ -432,7 +434,7 @@ test('公司主体回填注册国家，注册日期可空，重复打开复用�
     ]
     return route.fulfill({ json: { code: 0, data: { items, total: 1 } } })
   })
-  await page.goto('/company')
+  await page.goto('/basc/company')
   for (let i = 0; i < 2; i++) {
     await page.getByRole('button', { name: /^编辑公司 / }).click()
     const dialog = page.getByRole('dialog')
@@ -464,7 +466,7 @@ test('采购报价按当前页回显供应商，支持远程搜索', async ({ pa
       return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
     }
   )
-  await page.goto('/cg-bj-quote')
+  await page.goto('/finscg/bj-info')
   await expect(page.getByText('S23-回显供应商').first()).toBeVisible()
   expect(requests.some((q) => q.get('ids') === '23')).toBeTruthy()
   const search = page.getByRole('combobox', { name: '供应商' })
@@ -517,7 +519,7 @@ test('按业务类型独立切换产品、子类型和基础服务', async ({ pa
   async function switchCatalog(name) {
     await page.getByText(name, { exact: true }).filter({ visible: true }).click()
   }
-  await page.goto('/serv-kinds')
+  await page.goto('/base/services')
   await expect(page.locator(listRow(page)).getByText('serv3-name-1')).toBeVisible()
   if (page.viewportSize().width >= 768) {
     const table = page.locator('#service-catalog .ant-table-content')
@@ -677,7 +679,7 @@ test('产品组成一次追加多项基础服务并保留已有组成', async ({
               : []
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
-  await page.goto('/serv-kinds')
+  await page.goto('/base/services')
   const compose = page.getByRole('button', { name: /^组\s*成$/ })
   await expect(compose).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('button', { name: '删除产品服务 清派' })).toBeInViewport({ ratio: 1 })
@@ -737,10 +739,10 @@ test('产品组成一次追加多项基础服务并保留已有组成', async ({
 })
 
 for (const [title, routePath, parentKey] of [
-  ['销售报价模板', 'bj-template', 'xsBjTplId'],
-  ['采购报价模板', 'cg-bj-template', 'cgBjTplId'],
-  ['销售报价单', 'bj-quote', 'xsBjInfoId'],
-  ['采购报价单', 'cg-bj-quote', 'cgBjInfoId']
+  ['销售报价模板', 'finsxs/bj-tpl-info', 'xsBjTplId'],
+  ['采购报价模板', 'finscg/bj-tpl-info', 'cgBjTplId'],
+  ['销售报价单', 'finsxs/bj-info', 'xsBjInfoId'],
+  ['采购报价单', 'finscg/bj-info', 'cgBjInfoId']
 ]) {
   const purchase = parentKey.startsWith('cg')
   const quote = parentKey.endsWith('InfoId')
@@ -1405,7 +1407,7 @@ test('服务新增和编辑适配抽屉和手机页面，支持返回、刷新�
     ]
     return route.fulfill({ json: { code: 0, data: { items, total: 1 } } })
   })
-  await page.goto('/serv-kinds')
+  await page.goto('/base/services')
   const button = (name) => page.getByRole('button', { name })
   const heading = (name) => page.getByRole('heading', { name })
   const save = button(/^保\s*存$/)
@@ -1505,7 +1507,7 @@ test('筛选后保存产品服务保留列表位置，后台同步时不遮挡�
       : rows
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
-  await page.goto('/serv-kinds')
+  await page.goto('/base/services')
   const search = page.getByLabel('产品服务关键字')
   await search.fill('产品')
   await search.press('Enter')
@@ -1552,7 +1554,7 @@ test('业务类型新增和编辑只更新本地列表', async ({ page }) => {
       : []
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
-  await page.goto('/serv-kinds')
+  await page.goto('/base/services')
   const button = (name) => page.getByRole('button', { name })
   await expect(button('新增产品服务')).toBeEnabled()
   await button('管理业务类型').click()
@@ -1570,9 +1572,9 @@ test('业务类型新增和编辑只更新本地列表', async ({ page }) => {
 })
 
 for (const [path, title] of [
-  ['serv4-item-attns', '附件'],
-  ['serv4-item-costs', '费用'],
-  ['fee-items', '费用项目']
+  ['base/serv4-item-attn', '附件'],
+  ['base/serv4-item-cost', '费用'],
+  ['finis/fee-item', '费用项目']
 ]) {
   test(title + '新增及编辑保留列表且不重复查询', async ({ page }) => {
     if (title === '费用项目') await mockUnitLanguages(page)
@@ -1796,7 +1798,7 @@ test('通用列表新增修改不重复查询，筛选时静默核对当前页',
     if (row.names.zh === '筛选后修改') await delayed.promise
     return route.fulfill({ json: { code: 0, data: { items: [row], total: 1 } } })
   })
-  await page.goto('/currency')
+  await page.goto('/basc/currency')
   await expect(page.getByText('原币种')).toBeVisible()
   const initial = reads
   const dialog = page.getByRole('dialog')
@@ -1903,7 +1905,7 @@ test('基础资料响应式列表适配深色主题，支持抽屉新增和编�
     ['country', '中国'],
     ['city', '广州']
   ]) {
-    await page.goto('/' + path)
+    await page.goto('/basc/' + path)
     const mobile = page.viewportSize().width < 768
     const card = page.locator(mobile ? 'article' : 'tbody tr[data-row-key]')
     await expect(card.getByText(name, { exact: true })).toBeVisible()
@@ -2022,7 +2024,7 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
     const items = unit ? units : writes.map((body) => ({ ...body, id: 18 }))
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
-  await page.goto('/fee-items')
+  await page.goto('/finis/fee-item')
   const tab = (name) => page.getByRole('tab', { name, exact: true })
   const panel = page.getByRole('tabpanel')
   // 按可见区域检查，避免 aria-hidden 掩盖实际仍显示的面板。
@@ -2153,7 +2155,7 @@ test('费用项目和费用单位空列表可直接新增', async ({ page }) => 
   await page.route('**/bzss/api/**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   )
-  await page.goto('/fee-items')
+  await page.goto('/finis/fee-item')
   for (const title of ['费用项目', '费用单位']) {
     await page.getByRole('tab', { name: title }).click()
     const panel = page.getByRole('tabpanel')
@@ -2181,8 +2183,8 @@ test('费用项目和费用单位空列表可直接新增', async ({ page }) => 
 })
 
 for (const [label, path] of [
-  ['附件', 'attns'],
-  ['费用', 'costs']
+  ['附件', 'attn'],
+  ['费用', 'cost']
 ]) {
   test(label + '页深色模式联动页签、列表查询及空分类', async ({ page }) => {
     if (label === '费用') await mockPayTypes(page)
@@ -2232,7 +2234,7 @@ for (const [label, path] of [
         }[url.pathname.split('/').at(-1)] ?? []
       return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
     })
-    await page.goto('/serv4-item-' + path)
+    await page.goto('/base/serv4-item-' + path)
     const tab = (name) => page.getByRole('tab', { name, exact: true })
     const card = page.locator(listRow(page))
     const prefix = label === '费用' ? '费用' : '资料'
@@ -2278,7 +2280,7 @@ test('费用单位连续新增默认勾选，失败保留，成功重置，取�
     }
     return route.fulfill({ json: { code: 0, data: { items: rows, total: rows.length } } })
   })
-  await page.goto('/fee-items')
+  await page.goto('/finis/fee-item')
   await page.getByRole('tab', { name: '费用单位' }).click()
   await page.getByRole('button', { name: '添加第一条费用单位' }).click()
   const drawer = page.getByRole('dialog', { name: '新增费用单位' })
@@ -2361,7 +2363,7 @@ test('客户信息跨屏保留查询、页码和草稿，切换国家清空城�
     )
   })
   if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
-  await page.goto('/customers')
+  await page.goto('/base/customer')
   await expect(page.getByText('C001')).toBeVisible()
   await expect(page.getByText(/China/).first()).toBeVisible()
   if (process.env.LW_CUSTOMER_SCREENSHOTS)
@@ -2412,7 +2414,7 @@ test('客户信息表格和手机卡片保留编辑和删除入口', async ({ pa
     const items = deleted ? [] : [customer]
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
-  await page.goto('/customers')
+  await page.goto('/base/customer')
   const row = page.locator(listRow(page))
   await expect(row.getByText(customer.nameCn, { exact: true })).toBeVisible()
   if (page.viewportSize().width < 768) {
@@ -2479,7 +2481,7 @@ test('供应商跨屏保留筛选、分页和编辑草稿', async ({ page }, tes
       params.get('page') === '2' ? [{ ...supplier, id: 21, code: 'SUP-021' }] : [supplier]
     return route.fulfill({ json: { code: 0, data: { items, total: 21 } } })
   })
-  await page.goto('/suppliers')
+  await page.goto('/base/supplier')
   await expect(page.getByText('SUP-001')).toBeVisible()
   await expect(page.getByText('运输公司').first()).toBeVisible()
   if (process.env.LW_SUPPLIER_SCREENSHOTS)
@@ -2537,7 +2539,7 @@ test('供应商类别与关键字组合查询和重置', async ({ page }) => {
     const items = []
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
-  await page.goto('/suppliers')
+  await page.goto('/base/supplier')
   const form = page
     .locator('form')
     .filter({ has: page.getByRole('combobox', { name: '供应商类别' }) })
@@ -2584,7 +2586,7 @@ test('供应商排序新增、编辑和清空后局部重排', async ({ page }) 
       }[key] ?? []
     )
   })
-  await page.goto('/suppliers')
+  await page.goto('/base/supplier')
   const rows = page.locator(listRow(page))
   await expect(rows.first()).toContainText('SUP-A')
   const initial = reads
@@ -2646,7 +2648,7 @@ test('费用项目编辑后继续新增，重置字段并切换为创建请求',
       }[new URL(req.url()).pathname.split('/').at(-1)] ?? []
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
-  await page.goto('/fee-items')
+  await page.goto('/finis/fee-item')
   await page.getByRole('button', { name: /^编辑/ }).first().click()
   const drawer = page.getByRole('dialog')
   const check = drawer.getByLabel('保存后继续新增')
@@ -2686,7 +2688,7 @@ test('提单收件人自动查询过程中可打开新增，查询结束不清�
     if (new URL(route.request().url()).searchParams.get('keyword') === 'C001') await waiting
     return route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   })
-  await page.goto('/consignees')
+  await page.goto('/base/consignee')
   const keyword = page.getByRole('textbox', { name: '关键字' })
   const pending = page.waitForRequest('**/api/base/consignee?*keyword=C001')
   await keyword.fill('C001')
@@ -2704,7 +2706,7 @@ test('提单收件人自动查询过程中可打开新增，查询结束不清�
 })
 
 test('业务页面模块加载失败后可以重新加载', async ({ page }) => {
-  const modulePath = '**/src/pages/ConsigneePage/index.tsx*'
+  const modulePath = '**/src/pages/Base/ConsigneePage/index.tsx*'
   await page.route('**/api/basc/country**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   )
@@ -2712,7 +2714,7 @@ test('业务页面模块加载失败后可以重新加载', async ({ page }) => 
     route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   )
   await page.route(modulePath, (route) => route.abort())
-  await page.goto('/consignees')
+  await page.goto('/base/consignee')
   await expect(page.getByRole('heading', { name: '页面加载失败' })).toBeVisible()
   await page.unroute(modulePath)
   await page.getByRole('button', { name: '重新加载', exact: true }).click()

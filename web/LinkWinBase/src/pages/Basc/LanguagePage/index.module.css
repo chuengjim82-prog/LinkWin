@@ -1,0 +1,3 @@
+.page {
+  composes: page from '../../Crud/Crud.module.css';
+}

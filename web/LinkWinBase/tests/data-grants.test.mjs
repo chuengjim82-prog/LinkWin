@@ -5,7 +5,7 @@ import {
   resourceIds,
   selectResources,
   selections
-} from '../src/pages/DataRolePage/resourceSelection.ts'
+} from '../src/pages/Auth/DataRolePage/resourceSelection.ts'
 
 const data = {
   directories: [

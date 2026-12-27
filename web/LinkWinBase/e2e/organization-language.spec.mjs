@@ -68,7 +68,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
         }
       })
     )
-    await page.route('**/api/auth/organization**', (route) =>
+    await page.route(/\/api\/auth\/(?:organization|department|employee)(?:[/?]|$)/, (route) =>
       route.fulfill({
         json: {
           code: 0,
@@ -88,7 +88,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
       lastActiveTime: '2026-12-24T02:01:00Z',
       expireTime: '2026-12-31T02:00:00Z'
     }
-    await page.route('**/api/auth/access/sessions', (route) =>
+    await page.route('**/api/auth/session', (route) =>
       route.fulfill({
         json: {
           code: 0,
@@ -102,7 +102,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
     const visit = async (path) => {
       await page.goto('/?locale=' + langCode + '#' + path)
     }
-    await visit('/auth/departments')
+    await visit('/auth/department')
     const edit = page.getByRole('button', {
       name: ['编辑部门', 'Edit department', 'تعديل القسم'][index],
       exact: true
@@ -114,7 +114,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
     const form = page.locator('#org-editor')
     await expect(form.getByRole('textbox', { name: 'Custom department code' })).toHaveValue('D0')
     await expect(form.locator('input[lang=ar]')).toHaveAttribute('dir', 'rtl')
-    await visit('/auth/employees')
+    await visit('/auth/employee')
     await expect(page.getByText('测试员工', { exact: true }).first()).toBeVisible()
     await noPageOverflow(page)
     await page
@@ -127,7 +127,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
     await expect(
       form.getByText(['正式任职', 'Regular', 'رسمي'][index], { exact: true })
     ).toBeVisible()
-    await visit('/auth/sessions')
+    await visit('/auth/session')
     await expect(page.getByText('Custom current session', { exact: true }).first()).toBeVisible()
     await noPageOverflow(page)
     await page

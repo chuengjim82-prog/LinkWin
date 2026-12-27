@@ -10,30 +10,19 @@
 
 ## 页面目录
 
-- 按菜单功能组织页面。每个独立页面使用 `src/pages/XxxPage/index.tsx` 作为默认导出入口。列表、编辑、详情、页签、专用组件、样式和 hooks 放在同一目录内。菜单分组或显示名称调整时，保留原目录名和路由。
-- 海运订单的列表、编辑、附件和详情都归入 `SeaOrderPage`。费用项目和费用单位是同一菜单的两个页签，都归入 `FeesPage`。
-- 跨页面复用的报价、产品服务和资源列表代码分别放在 [Quote](./src/components/Quote/)、[Service](./src/components/Service/) 和 [Resource](./src/components/Resource/)。跨项目组件放在 `@shared/`。
-- 新业务列表使用 `npm run generate:page -- PageName /page-name 页面标题` 生成并登记到 `src/businessPages.json`。保留已有显式路由和通用资源配置，禁止新增豁免或在 `src/pages/` 根目录散放源码。用 `npm run check:pages` 检查入口与布局。
+按[两个前端共用的分层与路由规范](../AGENTS.md#业务页面分层与路由)生成、登记和检查页面。
 
-### 按功能查找页面
-
-| 功能                             | 页面目录                                                                                                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| 登录、首页                       | [LoginPage](./src/pages/LoginPage/) · [HomePage](./src/pages/HomePage/)                                                                   |
-| 海运订单                         | [SeaOrderPage](./src/pages/SeaOrderPage/)                                                                                                 |
-| 客户信息、提单收件人、清关授权码 | [CustomerPage](./src/pages/CustomerPage/) · [ConsigneePage](./src/pages/ConsigneePage/) · [ConsigneeNoPage](./src/pages/ConsigneeNoPage/) |
-| 销售报价模板、销售报价           | [BjTemplatePage](./src/pages/BjTemplatePage/) · [BjQuotePage](./src/pages/BjQuotePage/)                                                   |
-| 供应商信息                       | [SupplierPage](./src/pages/SupplierPage/)                                                                                                 |
-| 采购报价模板、采购报价           | [CgBjTemplatePage](./src/pages/CgBjTemplatePage/) · [CgBjQuotePage](./src/pages/CgBjQuotePage/)                                           |
-| 费用项目、业务收支项目           | [FeesPage](./src/pages/FeesPage/) · [FeeItemXPage](./src/pages/FeeItemXPage/)                                                             |
-| 产品服务信息、附件、费用         | [ServicesPage](./src/pages/ServicesPage/) · [AttnPage](./src/pages/AttnPage/) · [CostPage](./src/pages/CostPage/)                         |
-| 业务状态定义                     | [Serv5StatusPage](./src/pages/Serv5StatusPage/)                                                                                           |
-
-币种、公司主体、国家、城市、客户收货地址等通用列表由 [resources.ts](./src/resources.ts) 配置，共用 [ResourcePage](./src/components/Resource/ResourcePage.tsx)。
+| 模块                                                          | 业务范围                                                          |
+| ------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [Basc](./src/pages/Basc/)                                     | 币种、公司、国家、城市，调用 Base 服务                            |
+| [Base](./src/pages/Base/)                                     | 客户、收货地址、供应商、提单收件人、清关授权码、产品服务与状态    |
+| [Finis](./src/pages/Finis/)                                   | 费用项目与费用单位共用 FeeItemPage，业务收支项目使用 FeeItemXPage |
+| [FinsCg](./src/pages/FinsCg/) · [FinsXs](./src/pages/FinsXs/) | 采购与销售报价，各自包含 BjInfoPage 和 BjTplInfoPage              |
+| [Order](./src/pages/Order/)                                   | 海运订单列表、编辑、附件和详情归入 SeaOrderPage                   |
 
 ## 资源页面与接口
 
-- [应用入口](./src/App.tsx) 使用 `createBrowserRouter`。`/login` 是登录页，其余路径由 [Shell](./src/layouts/Shell.tsx) 分发。显式路由按菜单路径匹配，生成的业务列表按[业务页面清单](./src/businessPages.json)中的路径匹配，旧资源按 `key` 匹配。无会话时进入登录页，已登录且路径未匹配时进入 `/home`。
+- [应用入口](./src/App.tsx) 使用 `createBrowserRouter`。`/login` 是登录页，其余路径由 [Shell](./src/layouts/Shell.tsx) 分发。业务页面按[业务页面清单](./src/businessPages.json)匹配，报价详情和订单新增沿用所属列表的入口与菜单高亮。无会话时进入登录页，已登录且路径未匹配时进入 `/home`。
 - [ResourcePage](./src/components/Resource/ResourcePage.tsx) 复用 [DataList](../shared/components/DataList/index.tsx) 展示列表，统一处理分页、增改删和表单值转换。分页请求使用 `page`、`size` 和可选的 `keyword`，读取 `items` 和 `total`。调整字段时，对照 [Bzss 控制器](../../src/LinkWin.Api.Bzss/Controllers/) 和 [Bzss DTO](../../src/LinkWin.Dtos.Bzss/) 核对字段名、类型和空值语义。
 - 接口请求复用 [api.ts](./src/api.ts) 的 `api<T>`，由它拼接网关地址、附加 Bearer 令牌并解包 `code/message/data`。成功业务码为 `0`。HTTP 状态或业务码为 `401` 时，请求层清除会话并抛出 `ApiError`，页面负责导航和提示。登录、退出和会话读取复用 [session.ts](./src/session.ts)，会话保存在当前标签页的 `sessionStorage`。
 

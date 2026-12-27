@@ -1,20 +1,142 @@
 [
-  { "name": "CrudRolePage", "path": "/auth/crud-role", "title": "功能角色" },
-  { "name": "DataRolePage", "path": "/auth/data-role", "title": "数据角色" },
-  { "name": "DataInfoPage", "path": "/auth/data-info", "title": "数据资源" },
-  { "name": "UserPage", "path": "/auth/user", "title": "用户管理" },
-  { "name": "AppAccessPage", "path": "/auth/apps-users", "title": "应用授权" },
-  { "name": "SessionsPage", "path": "/auth/sessions", "title": "在线用户" },
-  { "name": "DepartmentPage", "path": "/auth/departments", "title": "组织部门" },
-  { "name": "EmployeePage", "path": "/auth/employees", "title": "员工管理" },
-  { "name": "BucketsPage", "path": "/file/bucket", "title": "存储桶" },
-  { "name": "AreasPage", "path": "/file/area", "title": "文件夹" },
-  { "name": "FilesPage", "path": "/file/file", "title": "文件列表" },
-  { "name": "CountryPage", "path": "/basc/country", "title": "国家信息" },
-  { "name": "CityPage", "path": "/basc/city", "title": "城市信息" },
-  { "name": "CompanyPage", "path": "/basc/company", "title": "公司主体" },
-  { "name": "CurrencyPage", "path": "/basc/currency", "title": "币种列表" },
-  { "name": "CodexPage", "path": "/basc/codex", "title": "单据编码" },
-  { "name": "OptionsPage", "path": "/basc/option", "title": "选项管理" },
-  { "name": "ParametersPage", "path": "/basc/parameter", "title": "系统参数" }
+  {
+    "name": "Auth/AppAccessPage",
+    "path": "/auth/app-access",
+    "title": "应用授权"
+  },
+  {
+    "name": "Auth/AppsInfoPage",
+    "path": "/auth/apps-info",
+    "title": "应用管理"
+  },
+  {
+    "name": "Auth/AppsMenuPage",
+    "path": "/auth/apps-menu",
+    "title": "菜单管理"
+  },
+  {
+    "name": "Auth/CrudInfoPage",
+    "path": "/auth/crud-info",
+    "title": "功能列表"
+  },
+  {
+    "name": "Auth/CrudRolePage",
+    "path": "/auth/crud-role",
+    "title": "功能角色"
+  },
+  {
+    "name": "Auth/DataInfoPage",
+    "path": "/auth/data-info",
+    "title": "数据资源"
+  },
+  {
+    "name": "Auth/DataRolePage",
+    "path": "/auth/data-role",
+    "title": "数据角色"
+  },
+  {
+    "name": "Auth/DepartmentPage",
+    "path": "/auth/department",
+    "title": "组织部门"
+  },
+  {
+    "name": "Auth/EmployeePage",
+    "path": "/auth/employee",
+    "title": "员工管理"
+  },
+  {
+    "name": "Auth/SessionPage",
+    "path": "/auth/session",
+    "title": "在线用户"
+  },
+  {
+    "name": "Auth/UserPage",
+    "path": "/auth/user",
+    "title": "用户管理"
+  },
+  {
+    "name": "Basc/CityPage",
+    "path": "/basc/city",
+    "title": "城市信息"
+  },
+  {
+    "name": "Basc/CodexPage",
+    "path": "/basc/codex",
+    "title": "单据编码"
+  },
+  {
+    "name": "Basc/CompanyPage",
+    "path": "/basc/company",
+    "title": "公司主体"
+  },
+  {
+    "name": "Basc/CountryPage",
+    "path": "/basc/country",
+    "title": "国家信息"
+  },
+  {
+    "name": "Basc/CurrencyPage",
+    "path": "/basc/currency",
+    "title": "币种列表"
+  },
+  {
+    "name": "Basc/LangTextPage",
+    "path": "/basc/lang-text",
+    "title": "语言维护"
+  },
+  {
+    "name": "Basc/LanguagePage",
+    "path": "/basc/language",
+    "title": "语言配置"
+  },
+  {
+    "name": "Basc/OptionPage",
+    "path": "/basc/option",
+    "title": "选项管理"
+  },
+  {
+    "name": "Basc/ParameterPage",
+    "path": "/basc/parameter",
+    "title": "系统参数"
+  },
+  {
+    "name": "File/AreaPage",
+    "path": "/file/area",
+    "title": "文件夹"
+  },
+  {
+    "name": "File/BucketPage",
+    "path": "/file/bucket",
+    "title": "存储桶"
+  },
+  {
+    "name": "File/FilePage",
+    "path": "/file/file",
+    "title": "文件列表"
+  },
+  {
+    "name": "Logs/AccessPage",
+    "path": "/logs/access",
+    "title": "访问日志"
+  },
+  {
+    "name": "Logs/DataChangePage",
+    "path": "/logs/data-change",
+    "title": "数据变更"
+  },
+  {
+    "name": "Logs/ExceptionPage",
+    "path": "/logs/exception",
+    "title": "异常日志"
+  },
+  {
+    "name": "Logs/LoginPage",
+    "path": "/logs/login",
+    "title": "登录日志"
+  },
+  {
+    "name": "Logs/OperationPage",
+    "path": "/logs/operation",
+    "title": "操作日志"
+  }
 ]

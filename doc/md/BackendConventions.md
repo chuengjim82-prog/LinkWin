@@ -33,7 +33,7 @@
 
 ### 专用控制器和生成规则
 
-- 视图查询使用对应的投影类名，如 `FeeItemXViewController`。跨表业务、认证和文件接口按职责命名，如 `SeaOrderController`、`LanguageAdminController`、`UploadController`。保留各自明确声明的路由，如 `/api/sea-order`、`/api/file/upload`。
+- 视图查询使用对应的投影类名，如 `FeeItemXViewController`。跨表业务、认证和文件接口按职责命名，如 `SeaOrderController`、`LanguageAdminController`、`UploadController`。保留各自明确声明的路由，如 `/api/order/sea-order`、`/api/file/upload`。
 - [SchemaReader.ParseModule](../../src/LinkWin.CodeGen/Schema/SchemaReader.cs) 取 `tb_<模块>_<实体>` 的模块名作为控制器目录、命名空间和路由的依据。视图控制器跟随对应表的模块。Bzss 的费用接口归入 `Finis`，已有费用实体、DTO、仓储和服务继续使用 `Base` 命名空间，依赖映射见 [TableInfo](../../src/LinkWin.CodeGen/Schema/TableInfo.cs)。
 - [Naming](../../src/LinkWin.CodeGen/Naming.cs) 统一推导类名和资源名，[ControllerGenerator](../../src/LinkWin.CodeGen/Generators/ControllerGenerator.cs) 复用推导结果生成文件名、类名、构造函数和路由。变更规则时同步更新 [ControllerNamingTests](../../tests/LinkWin.IntegrationTests/ControllerNamingTests.cs)。
 - 已发布接口改名时，检查分部类、类型引用、授权检查、测试、两个前端的调用和菜单、数据库权限与初始化脚本。地址切换按下文的同步流程执行，不保留旧地址别名。
@@ -60,12 +60,14 @@ dotnet run --project src/LinkWin.CodeGen -- --preview Base Bzss
 
 ## 接口地址与权限同步
 
-以城市为例，服务端路由为 `/api/basc/city`，经过网关时使用 `/base/api/basc/city`。权限表 `tb_Auth_CrudItem.ApiPath` 保存服务端模板，详情使用 `/api/basc/city/{id}`。页面路径独立维护，管理后台为 `/basc/city`，业务系统为 `/city`。
+以城市为例，服务端路由为 `/api/basc/city`，经过网关时使用 `/base/api/basc/city`。权限表 `tb_Auth_CrudItem.ApiPath` 保存服务端模板，详情使用 `/api/basc/city/{id}`。两个前端的页面地址均为 `/basc/city`。
 
 已有环境升级时，先运行 [SingularRoutes.sql](../sql/SingularRoutes.sql) 预检权限与菜单数量。停用旧版 Base、Bzss 和 File 后，把脚本的 `@Apply` 设为 1 并在 LinkWinBase 执行，随后启动新版服务并发布两个前端。新旧路由不并行，旧前端和旧书签需要切换。不要在旧服务仍接受请求时单独更新权限路径，未匹配的普通接口会跳过功能权限检查。
 
 上线后按请求方法和路由模板比对三个服务的 Swagger 清单和两个应用的权限记录，确认菜单、功能和角色关联 ID 保持不变。已迁移的环境再次预检应显示零条待改路径。
 
 费用接口从 `/api/base/` 迁移到 `/api/finis/` 时，先在 LinkWinBase 运行 [FinisFeeRoutes.sql](../sql/FinisFeeRoutes.sql) 预检。停止旧版 Bzss 后将脚本的 `@Apply` 设为 1 执行，启动新版 Bzss 并同步更新业务前端。再次预检应显示零条待改路径。菜单和角色关联保持不变。
+
+完成上述历史升级后，在 LinkWinBase 预检 [ModuleRoutes.sql](../sql/ModuleRoutes.sql)。停止旧版 Base 和 Bzss 后设置 `@Apply=1`，在同一事务中切换菜单和接口权限路径。再次预检待改数量应为零，再启动新版 API 并发布两个前端。若需回退，先停新版，在同一脚本中设置 `@Reverse=1` 预检并按原步骤切回。
 
 验证方法见[自动化测试说明](../../tests/README.md)。

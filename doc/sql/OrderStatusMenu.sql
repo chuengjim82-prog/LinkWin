@@ -6,5 +6,5 @@ BEGIN TRAN;
 IF OBJECT_ID('dbo.usp_LinkWinSeedMenu','P') IS NULL THROW 51110,'Install MenuSeed.sql first',1;
 EXEC dbo.usp_LinkWinSeedMenu 'BZSS','bzss.serv','bzss.serv5-statuses',
     N'业务状态定义',N'Business Status Definitions',N'تعريفات حالات الأعمال',
-    'FileDoneOutlined','/serv5-statuses',45,0;
+    'FileDoneOutlined','/base/serv5-status',45,0;
 COMMIT;

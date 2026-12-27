@@ -25,7 +25,7 @@ BEGIN TRY
     JOIN dbo.tb_Auth_CrudInfo f ON f.Id=m.CrudInfoId AND f.AppsId=a.Id AND f.CrudCode='company.view' AND f.IsDeleted=0
     WHERE a.IsDeleted=0 AND m.IsDeleted=0 AND m.AllowAny=0 AND
         ((a.AppsCode='BASE' AND m.MenuCode='bass.companies' AND m.RoutePath IN ('/base/company','/basc/company'))
-        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.companies' AND m.RoutePath='/company'));
+        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.companies' AND m.RoutePath IN ('/company','/basc/company')));
     IF (SELECT COUNT(*) FROM @apps)<>2 THROW 51213,'Check company menu bindings',1;
 
     DECLARE @names TABLE (Code varchar(40) PRIMARY KEY, Zh nvarchar(80), En nvarchar(100), Ar nvarchar(100));

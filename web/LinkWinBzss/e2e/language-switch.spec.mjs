@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { languageSwitchTest } from '../../shared/tests/language-switch.mjs'
 
-languageSwitchTest(test, expect, '/currency')
+languageSwitchTest(test, expect, '/basc/currency')
 
 test('四级服务目录切换语言保留业务类型、分类和输入', async ({ page }) => {
   const languages = [
@@ -49,7 +49,7 @@ test('四级服务目录切换语言保留业务类型、分类和输入', async
     if (/\/serv[234]-/.test(path)) data = { items: [], total: 0 }
     await route.fulfill({ json: { code: 0, data } })
   })
-  await page.goto('/serv-kinds')
+  await page.goto('/base/services')
   const button = (name) => page.getByRole('button', { name })
   await expect(button('Product help')).toBeVisible({ timeout: 20000 })
   await expect(button('Manage business types')).toContainText('Organize')
@@ -73,7 +73,7 @@ test('四级服务目录切换语言保留业务类型、分类和输入', async
   await expect(page.locator('#service-catalog-tab-2')).toHaveText('جوي')
 })
 
-for (const part of ['attns', 'costs', 'components']) {
+for (const part of ['attn', 'cost', 'components']) {
   test('服务关联多语言 ' + part, async ({ page }) => {
     const lang = {
       language: 3,
@@ -158,7 +158,7 @@ for (const part of ['attns', 'costs', 'components']) {
       if (items) data = { items, total: items.length }
       await route.fulfill({ json: { code: 0, data } })
     })
-    await page.goto(part === 'components' ? '/serv-kinds' : '/serv4-item-' + part)
+    await page.goto(part === 'components' ? '/base/services' : '/base/serv4-item-' + part)
     await expect(page.getByRole('tab', { name: 'الشحن البحري' })).toBeVisible({ timeout: 20000 })
     if (part === 'components') {
       await page.getByRole('button', { name: 'المكونات', exact: true }).click()
@@ -168,7 +168,7 @@ for (const part of ['attns', 'costs', 'components']) {
     }
     await expect(page.getByRole('tab', { name: 'التخليص' })).toBeVisible()
     const edit = page.getByRole('button', { name: /^تعديل/ }).first()
-    if (part === 'attns') {
+    if (part === 'attn') {
       await expect(page.getByText('الفاتورة', { exact: true })).toBeVisible()
       await edit.click()
       await expect(page.getByRole('textbox', { name: /اسم المستند.*العربية/ })).toHaveValue(
@@ -248,7 +248,7 @@ for (const [path, endpoint, label] of [
       }
       await route.fulfill({ json: { code: 0, data } })
     })
-    await page.goto('/' + path)
+    await page.goto('/base/' + endpoint)
     const row = page.locator('[data-row-key="1"]').first()
     await expect(row).toBeVisible({ timeout: 20000 })
     if (endpoint !== 'cs-receiver')
@@ -340,7 +340,7 @@ test('提单收件人阿语名称和文件替换保留原始文件名与绑定',
     if (path.endsWith('/auth/languages')) data = [lang]
     if (path.endsWith('/auth/language-resources'))
       data = { 'Page.Consignee': { ConsigneeCR: 'شهادة السجل', RelatedFiles: 'ملفات الشركة' } }
-    if (path.endsWith('/country')) data = { items: [], total: 0 }
+    if (path.endsWith('/basc/country')) data = { items: [], total: 0 }
     if (path.endsWith('/consignee')) data = { items: [row], total: 1 }
     if (path.endsWith('/bucket')) data = { items: [{ bucketName: 'fixture' }] }
     if (path.endsWith('/file/upload')) {
@@ -358,7 +358,7 @@ test('提单收件人阿语名称和文件替换保留原始文件名与绑定',
       return route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4' })
     await route.fulfill({ json: { code: 0, data } })
   })
-  await page.goto('/consignees')
+  await page.goto('/base/consignee')
   const rowEl = page.locator('[data-row-key="9"]').first()
   await expect(rowEl).toBeVisible({ timeout: 20000 })
   await expect(rowEl).toContainText(/شركة الاختبار.*Acme/s)
@@ -455,7 +455,7 @@ test('清关授权码阿语界面保留原始选项、名称与授权函绑定',
       return route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4' })
     await route.fulfill({ json: { code: 0, data } })
   })
-  await page.goto('/consignee-nos')
+  await page.goto('/base/consignee-no')
   const rowEl = page.locator('[data-row-key="9"]').first()
   await expect(rowEl).toBeVisible({ timeout: 20000 })
 

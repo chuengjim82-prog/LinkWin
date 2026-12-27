@@ -72,7 +72,7 @@ for (const langCode of ['en', 'ar']) {
         }[key] ?? []
       return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
     })
-    await page.goto('/serv5-statuses')
+    await page.goto('/base/serv5-status')
     await expect(page.getByRole('combobox', { name: 'Custom level' })).toBeVisible({
       timeout: 20000
     })

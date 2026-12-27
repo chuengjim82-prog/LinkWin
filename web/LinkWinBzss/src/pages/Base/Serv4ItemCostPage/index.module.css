@@ -1,0 +1,3 @@
+.icon {
+  composes: clip from '../../../components/Service/ServiceItemPage.module.css';
+}

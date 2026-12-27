@@ -20,9 +20,9 @@ test('模块分组、类型继承、切换类型清空上级和数据文本保�
       let data = []
       if (path.endsWith('/auth/refresh'))
         data = { token: 'fixture', userName: 'demo', nickName: '测试', expiresIn: 900 }
-      if (path.endsWith('/language-catalog'))
+      if (path.endsWith('/language'))
         data = { apps: [{ id: 0, name: '公共模块' }], languages: [], areas }
-      if (path.endsWith('/lang-texts'))
+      if (path.endsWith('/lang-text'))
         data = {
           total: 1,
           items: [
@@ -37,7 +37,7 @@ test('模块分组、类型继承、切换类型清空上级和数据文本保�
             }
           ]
         }
-      if (path.endsWith('/lang-areas')) {
+      if (path.endsWith('/lang-area')) {
         saved = req.postDataJSON()
         areas.push({ ...saved, id: 4 })
         data = 4
@@ -45,7 +45,7 @@ test('模块分组、类型继承、切换类型清空上级和数据文本保�
       await route.fulfill({ json: { code: 0, data } })
     }
   )
-  await page.goto('/#/lang-texts')
+  await page.goto('/#/basc/lang-text')
   const mobile = page.viewportSize().width < 768
   if (mobile)
     await page.getByRole('button', { name: '模块', exact: true }).click({ timeout: 30000 })

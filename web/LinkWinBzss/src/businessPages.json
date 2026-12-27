@@ -1,7 +1,102 @@
 [
-  { "name": "Serv5StatusPage", "path": "/serv5-statuses", "title": "业务状态定义" },
-  { "name": "FeeItemXPage", "path": "/fee-item-x", "title": "业务收支项目" },
-  { "name": "ConsigneeNoPage", "path": "/consignee-nos", "title": "清关授权码" },
-  { "name": "SupplierPage", "path": "/suppliers", "title": "供应商信息" },
-  { "name": "CustomerPage", "path": "/customers", "title": "客户信息" }
+  {
+    "name": "Basc/CityPage",
+    "path": "/basc/city",
+    "title": "城市信息"
+  },
+  {
+    "name": "Basc/CompanyPage",
+    "path": "/basc/company",
+    "title": "公司主体"
+  },
+  {
+    "name": "Basc/CountryPage",
+    "path": "/basc/country",
+    "title": "国家信息"
+  },
+  {
+    "name": "Basc/CurrencyPage",
+    "path": "/basc/currency",
+    "title": "币种列表"
+  },
+  {
+    "name": "Base/ConsigneeNoPage",
+    "path": "/base/consignee-no",
+    "title": "清关授权码"
+  },
+  {
+    "name": "Base/ConsigneePage",
+    "path": "/base/consignee",
+    "title": "提单收件人"
+  },
+  {
+    "name": "Base/CsReceiverPage",
+    "path": "/base/cs-receiver",
+    "title": "客户收货地址"
+  },
+  {
+    "name": "Base/CustomerPage",
+    "path": "/base/customer",
+    "title": "客户信息"
+  },
+  {
+    "name": "Base/Serv4ItemAttnPage",
+    "path": "/base/serv4-item-attn",
+    "title": "产品服务附件"
+  },
+  {
+    "name": "Base/Serv4ItemCostPage",
+    "path": "/base/serv4-item-cost",
+    "title": "产品服务费用"
+  },
+  {
+    "name": "Base/Serv5StatusPage",
+    "path": "/base/serv5-status",
+    "title": "业务状态定义"
+  },
+  {
+    "name": "Base/ServicesPage",
+    "path": "/base/services",
+    "title": "产品服务信息"
+  },
+  {
+    "name": "Base/SupplierPage",
+    "path": "/base/supplier",
+    "title": "供应商信息"
+  },
+  {
+    "name": "Finis/FeeItemPage",
+    "path": "/finis/fee-item",
+    "title": "费用项目"
+  },
+  {
+    "name": "Finis/FeeItemXPage",
+    "path": "/finis/fee-item-x",
+    "title": "业务收支项目"
+  },
+  {
+    "name": "FinsCg/BjInfoPage",
+    "path": "/finscg/bj-info",
+    "title": "采购报价"
+  },
+  {
+    "name": "FinsCg/BjTplInfoPage",
+    "path": "/finscg/bj-tpl-info",
+    "title": "采购报价模板"
+  },
+  {
+    "name": "FinsXs/BjInfoPage",
+    "path": "/finsxs/bj-info",
+    "title": "销售报价"
+  },
+  {
+    "name": "FinsXs/BjTplInfoPage",
+    "path": "/finsxs/bj-tpl-info",
+    "title": "销售报价模板"
+  },
+  {
+    "name": "Order/SeaOrderPage",
+    "path": "/order/sea-order",
+    "title": "海运订单管理"
+  }
 ]

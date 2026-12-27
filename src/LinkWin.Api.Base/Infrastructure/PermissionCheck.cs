@@ -13,7 +13,7 @@ internal static class PermissionCheck
             new(method.Trim().ToUpperInvariant(), FunctionRoute.Normalize(path));
         public override string ToString() => $"{Method} {Path}";
         public bool Deferred => Path.StartsWith("/api/finscg/bj-") || Path.StartsWith("/api/finsxs/bj-")
-            || Path == "/api/sea-order" || Path.StartsWith("/api/sea-order/");
+            || Path == "/api/order/sea-order" || Path.StartsWith("/api/order/sea-order/");
     }
 
     internal record Finding(string App, string Kind, string Target);

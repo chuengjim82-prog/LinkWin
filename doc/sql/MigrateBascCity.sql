@@ -24,7 +24,7 @@ BEGIN TRY
     JOIN dbo.tb_Auth_CrudInfo f ON f.Id=m.CrudInfoId AND f.AppsId=a.Id AND f.CrudCode='city.view' AND f.IsDeleted=0
     WHERE a.IsDeleted=0 AND m.IsDeleted=0 AND m.AllowAny=0 AND
         ((a.AppsCode='BASE' AND m.MenuCode='bass.cities' AND m.RoutePath IN ('/base/city','/basc/city'))
-        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.cities' AND m.RoutePath='/city'));
+        OR (a.AppsCode='BZSS' AND m.MenuCode='bzss.cities' AND m.RoutePath IN ('/city','/basc/city')));
     IF (SELECT COUNT(*) FROM @apps)<>2 THROW 51243,'Check city menu bindings',1;
 
     DECLARE @routes TABLE(App varchar(10),Verb varchar(10),Suffix varchar(10),ItemId int UNIQUE,

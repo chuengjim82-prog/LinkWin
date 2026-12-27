@@ -65,7 +65,7 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
       })
     )
     const reply = (data) => (route) => route.fulfill({ json: { code: 0, data } })
-    await page.route('**/language-catalog*', reply({ apps: [{ id: 0, name: '公共模块' }] }))
+    await page.route('**/language*', reply({ apps: [{ id: 0, name: '公共模块' }] }))
     await page.route(
       '**/basc/parameter*',
       reply({

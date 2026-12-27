@@ -88,7 +88,7 @@ export default function Login() {
       const result = await login(values.userName, values.password)
       if (!isCurrentSession()) return
       // 先固定目标，再更新会话；已登录分支负责唯一一次消费和跳转。
-      const next = await prepareLoginDestination(result.userName, isCurrentSession)
+      const next = prepareLoginDestination(result.userName)
       if (!isCurrentSession()) return
       const savedSession = await saveLogin(
         { userName: result.userName, nickName: result.nickName, ...sessionLanguage(result) },

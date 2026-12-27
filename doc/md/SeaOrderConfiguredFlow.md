@@ -4,7 +4,7 @@
 
 ## 业务状态定义
 
-菜单位于「产品服务 → 业务状态定义」，页面地址为 `/serv5-statuses`，接口为 `/bzss/api/base/serv5-status`。定义表和视图分别为 `tb_Base_Serv5Status`、`vw_Base_Serv5Status`，定义表的 `ServItemId` 指向 `tb_Base_Serv4Item.Id`。语言区为 `Base.Serv5Status`。
+菜单位于「产品服务 → 业务状态定义」，页面地址为 `/base/serv5-status`，接口为 `/bzss/api/base/serv5-status`。定义表和视图分别为 `tb_Base_Serv5Status`、`vw_Base_Serv5Status`，定义表的 `ServItemId` 指向 `tb_Base_Serv4Item.Id`。语言区为 `Base.Serv5Status`。
 
 从旧库升级时，先执行[改名迁移](../sql/Serv5StatusMigration.sql)，再在 LinkWinBzss 执行[合并脚本](../sql/Serv5StatusItem.sql)，最后在 LinkWinBase 执行[页面语言脚本](../sql/OrderServiceStatusUILanguage.sql)。合并脚本只处理空关联表，删除旧表和视图，将原 service-status.* 权限迁至新菜单和接口，保留原角色授权。同步发布 Bzss 和业务前端。
 
@@ -17,7 +17,7 @@
 
 ## 调用
 
-沿用 `POST /bzss/api/sea-order/command`。订单确认、资料审核通过和申报分别使用 `confirm`、`passDocs`、`declare`，通过各自业务校验后调用 `SeaOrderService.Advance`。编辑页的 `submit-review` 复用确认逻辑。取消走 `cancel`，受可否取消标志限制。N 分支需要填写原因。
+沿用 `POST /bzss/api/order/sea-order/command`。订单确认、资料审核通过和申报分别使用 `confirm`、`passDocs`、`declare`，通过各自业务校验后调用 `SeaOrderService.Advance`。编辑页的 `submit-review` 复用确认逻辑。取消走 `cancel`，受可否取消标志限制。N 分支需要填写原因。
 
 待审核订单可由审核人执行 `returnDocs`（退回资料上传），在 `values.Reason` 填写退回原因。系统按本单适用的状态定义核对待确认到待审核的 Y 分支，将订单从待审核（2 / 20）退回待确认（1 / 10），记录操作轨迹。已上传的文件和逐项审核结果保留，重新上传时只重置对应附件的审核结果。取消委托仍走原有 N 分支。
 

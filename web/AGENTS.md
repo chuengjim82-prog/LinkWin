@@ -11,7 +11,7 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
 - 使用两个项目相同的 Prettier 设置。2 空格缩进、LF 换行、普通字符串单引号、JSX 属性双引号、不加分号和尾逗号，建议行宽 100。仅格式化本次修改的文件。
 - 组件、类型、接口用 PascalCase，函数、变量与 CSS Modules 类名用 camelCase。事件属性用 `onSave`，处理函数用 `handleSave`，布尔状态用 `isOpen`、`hasPermission` 等能够表达含义的名称。组件文件与主组件同名，页面入口为 `index.tsx`，自定义 Hook 使用 `useXxx.ts`。路由各段用小写短横线，例如 `/base/supplier-types`。
 - `@/` 只引用当前项目，跨项目复用代码放在 `@shared/`。普通业务类型用 .ts，环境声明用 .d.ts，纯类型用 `import type`。不使用显式 any、非空断言或强制类型断言绕开检查。外部未知数据按 unknown 接收并校验。不要用宽泛索引签名代替业务字段。
-- 两个项目的应用源码使用[同一套 ESLint 规则](./scripts/eslint.mjs)。独立业务页目录 `src/pages/*Page/` 下每个 TS/TSX 文件上限 600 行、每个函数 350 行（均不计空行和纯注释行），函数圈复杂度上限 40（modified 模式）。优先按职责拆分表单、请求、列定义与状态，不通过压缩行数或禁用规则过检。
+- 两个项目的应用源码使用[同一套 ESLint 规则](./scripts/eslint.mjs)。独立业务页目录 `src/pages/<Module>/<Entity>Page/` 下每个 TS/TSX 文件上限 600 行、每个函数 350 行（均不计空行和纯注释行），函数圈复杂度上限 40（modified 模式）。优先按职责拆分表单、请求、列定义与状态，不通过压缩行数或禁用规则过检。
 - Hook 只在组件或自定义 Hook 顶层调用。依赖数组包含实际使用的响应式数据，派生值直接计算。订阅、计时器和异步请求处理清理，避免旧结果覆盖新查询。只在确有需要时缓存计算或回调。
 
 ## 接口、错误与日志
@@ -65,14 +65,14 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
   2. TS / TSX 需要动态读取主题色时使用 Ant Design 的 `theme.useToken()`。
   3. `<Tag>` 等状态标签优先使用 Ant Design 预设语义或色阶名（`success`、`warning`、`error`、`processing`、`default` 或 `blue`、`green`、`orange`、`red`、`cyan`），禁止传入硬编码十六进制色值。
 
-| 用途               | 可用 CSS 变量（由 `shared/theme/palette.ts` 统一注入）                                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 页面与表面         | `--app-bg`、`--app-surface`、`--app-elevated`、`--app-sidebar`、`--app-loading-mask`                                                                                |
-| 文字与标题         | `--app-heading`、`--app-text-strong`、`--app-text`、`--app-text-secondary`、`--app-text-placeholder`                                                                |
-| 边框与分隔         | `--app-border`、`--app-divider`                                                                                                                                     |
-| 品牌与交互         | `--app-accent`、`--app-primary`、`--app-accent-bg`、`--app-button`、`--app-button-hover`、`--app-on-button`、`--app-nav-hover`、`--app-nav-selected`、`--app-menu-indicator`、`--app-focus` |
-| 退出、授权与新增子级 | `--app-logout`、`--app-grant`、`--app-grant-hover`、`--app-grant-bg`、`--app-add-child`、`--app-add-child-hover`、`--app-add-child-bg` |
-| 表格、警示与滚动条 | `--app-table-header`、`--app-table-heading`、`--app-row-hover`、`--app-warning`、`--app-scroll-track`、`--app-scroll-thumb`、`--app-scroll-thumb-hover`             |
+| 用途                 | 可用 CSS 变量（由 `shared/theme/palette.ts` 统一注入）                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 页面与表面           | `--app-bg`、`--app-surface`、`--app-elevated`、`--app-sidebar`、`--app-loading-mask`                                                                                                        |
+| 文字与标题           | `--app-heading`、`--app-text-strong`、`--app-text`、`--app-text-secondary`、`--app-text-placeholder`                                                                                        |
+| 边框与分隔           | `--app-border`、`--app-divider`                                                                                                                                                             |
+| 品牌与交互           | `--app-accent`、`--app-primary`、`--app-accent-bg`、`--app-button`、`--app-button-hover`、`--app-on-button`、`--app-nav-hover`、`--app-nav-selected`、`--app-menu-indicator`、`--app-focus` |
+| 退出、授权与新增子级 | `--app-logout`、`--app-grant`、`--app-grant-hover`、`--app-grant-bg`、`--app-add-child`、`--app-add-child-hover`、`--app-add-child-bg`                                                      |
+| 表格、警示与滚动条   | `--app-table-header`、`--app-table-heading`、`--app-row-hover`、`--app-warning`、`--app-scroll-track`、`--app-scroll-thumb`、`--app-scroll-thumb-hover`                                     |
 
 ## 后台页面布局（方案三）
 
@@ -83,13 +83,17 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
 - 编辑抽屉与弹窗按字段数量自适应：字段超过 6 个的桌面表单启用双列紧凑网格（抽屉宽 `640px`、弹窗宽 `680px`），长文本、复选框组与折叠分组自动通栏。
 - 普通桌面列表传入稳定 `resourceKey` 时，[DataList](./shared/components/DataList/index.tsx) 与 [useListPreferences](./shared/hooks/useListPreferences.ts) 自动持久化列显隐、列顺序、手动列宽与每页条数（`20 / 50 / 100`）。
 
-## 新增业务列表
+## 业务页面分层与路由
 
-新增业务列表必须使用独立目录，简单列表参考 [单据编码](./LinkWinBase/src/pages/CodexPage/)，复杂主从列表参考 [选项管理](./LinkWinBase/src/pages/OptionsPage/)，将编辑表单和数据逻辑分别放在 `Editor.tsx` 和独立 hook 中。在目标前端目录运行 `npm run generate:page -- Supplier /supplier 供应商`。省略后两个参数时默认使用短横线路径和英文标题。生成器自动登记 `src/businessPages.json`，业务接口、菜单与授权需按需求配置。
+LinkWinBase 和 LinkWinBzss 的独立业务列表统一按后端控制器的模块和资源命名。以 `tb_Basc_City` 为例，`Controllers/Basc/CityController.cs` 对应 `src/pages/Basc/CityPage/`。目录使用 PascalCase，模块取实体前缀或控制器所属业务域，保留 `Basc`、`Base` 的区别。同名资源按模块区分，如 `FinsCg/BjInfoPage` 和 `FinsXs/BjInfoPage`。菜单分组、标题或翻译变化不影响目录和地址。
 
-- `src/pages/XxxPage/index.tsx` 统一管理请求、筛选、页签、页码、权限、选中、展开、表单及保存，引用两个布局和 `index.module.css`。可在同目录扩展表单、类型、hooks 和测试。
-- `DesktopTable.tsx` 提供桌面列或表格，`MobileCards.tsx` 提供手机卡片。两者只处理展示和事件回调，不直接调用接口。
-- 旧目录和旧资源注册表仅供维护，禁止为新页面扩大豁免名单或新增单文件入口。登录、仪表盘、单据详情等非列表页面按实际业务组织。
+- `index.tsx` 为唯一页面主入口，默认导出页面，统一管理请求、筛选、页签、分页、权限、选中、展开和保存。可拆出同目录的编辑表单、类型、hooks 和测试。详情和编辑留在所属页面。
+- `DesktopTable.tsx` 提供桌面表格或列定义，`MobileCards.tsx` 提供手机卡片或展示配置。两个文件均只负责展示与事件回调，不直接请求接口。入口或入口引用的业务面板实际使用两个布局，共用 `index.module.css`。
+- 页面地址为 `/<小写模块>/<短横线资源名>`，如 `/basc/city`、`/base/serv4-item-attn`。使用后端资源原名，不额外复数化。菜单只存页面路径，不含域名、HashRouter 的 `#` 或网关前缀。
+- API 使用 `/api/<小写模块>/<短横线资源名>`，按控制器声明追加 ID 或动作。请求时按服务选择网关前缀，如两个前端的城市接口均走 `/base/api/basc/city`。权限项保存 HTTP 方法和服务端模板，如 `GET /api/basc/city/{id}`。
+- 新增时在目标前端运行 `npm run generate:page -- Basc/Region /basc/region 区域信息`，后两个参数可省略。生成器登记 `src/businessPages.json`，清单名称使用 `Basc/RegionPage`。执行 `npm run check:pages` 检查分层、命名、路径、四个文件和布局引用。参考 [单据编码](./LinkWinBase/src/pages/Basc/CodexPage/) 和 [选项管理](./LinkWinBase/src/pages/Basc/OptionPage/)。
+- 同步路由、详情跳转、API 调用、测试和种子数据。按应用核对 `tb_Auth_AppsMenu.RoutePath`、`Redirect`、功能绑定及 `tb_Auth_CrudItem.Method`、`ApiPath`。只改路径时保留菜单、功能和授权关联 ID，先预检冲突，停旧服务后在事务中迁移，再发布对应版本。参见 [模块路由迁移](../doc/sql/ModuleRoutes.sql)。
+- 登录、首页、组件展示和共用渲染器沿用专用目录。已有通用资源注册表仅供维护，禁止为新增业务列表扩大豁免或新增单文件入口。
 
 ## 公共列表组件
 

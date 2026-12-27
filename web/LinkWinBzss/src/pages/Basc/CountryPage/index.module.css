@@ -1,0 +1,4 @@
+.card {
+  composes: card from '../../../components/Service/ServicesPage.module.css';
+  min-width: 0;
+}

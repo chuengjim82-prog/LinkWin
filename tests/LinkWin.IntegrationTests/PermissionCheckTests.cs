@@ -45,7 +45,7 @@ public class PermissionCheckTests
             new(company, "one"), new(Route.From("GET", "/API/BASC/company/{key}/"), "two"),
             new(Route.From("POST", "/api/base/old"), "retired")
         ], [company, countries, country, cities, city, currencies, currency, Route.From("GET", "/api/basc/parameter"), Route.From("GET", "/api/auth/user")], [
-            customer, Route.From("GET", "/api/sea-order"), Route.From("POST", "/api/finsxs/bj-item")
+            customer, Route.From("GET", "/api/order/sea-order"), Route.From("POST", "/api/finsxs/bj-item")
         ], null).ToList();
         Assert.True(result.Count == 3, string.Join(Environment.NewLine, result));
         Assert.Contains(result, i => i.Kind == "duplicate" && i.Target.Contains("one、two"));

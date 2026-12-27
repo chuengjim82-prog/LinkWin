@@ -428,7 +428,7 @@ test('下拉选择已提交后马上跳转其他报价页，失败保留供应�
   await button(row, '放弃').click()
   await expect(button(row, '编辑供应商')).toHaveText('S041-启航国际物流')
   await page.getByRole('menuitem', { name: '采购报价模板' }).click()
-  await expect(page).toHaveURL('/cg-bj-template')
+  await expect(page).toHaveURL('/finscg/bj-tpl-info')
   await expect(button(row, '编辑模板名称')).toBeVisible()
   expect(calls.writes).toHaveLength(1)
 })

@@ -608,7 +608,7 @@ test('采购报价在没有编辑入口时仍能按查询权限进入明细', as
   await expect(card.getByRole('button', { name: /编辑|删除/ })).toHaveCount(0)
   await expect(page.locator('main [data-action=create]:visible')).toHaveCount(0)
   await card.getByRole('button', { name: '查看明细' }).click()
-  await expect(page).toHaveURL(/cg-bj-quote\/1$/)
+  await expect(page).toHaveURL(/cg-finsxs\/bj-info\/1$/)
   await expect(page.getByRole('heading', { name: '海运进口到港报价' })).toBeVisible()
   await expect(page.getByText('报关费', { exact: true })).toBeVisible()
   await expect(

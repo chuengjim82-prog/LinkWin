@@ -14,7 +14,14 @@ export type ListRecord = Pick<PurchaseQuote, 'id' | 'bjCode' | 'bjName'> &
   }
 
 type Named = { id: number; displayName: string }
+export type QuoteLayout = {
+  columnKeys: readonly string[]
+  primaryKeys: readonly string[]
+  cardClass: string | undefined
+}
+
 type Props<Row extends ListRecord> = Omit<ListProps<Row>, 'columns'> & {
+  layout?: QuoteLayout
   purchase: boolean
   template: boolean
   partnerName: (id: number) => string
@@ -31,17 +38,17 @@ function named(options: Named[], id: number | null | undefined, fallback = '—'
 function QuoteCard<Row extends ListRecord>({
   row,
   columns,
-  actions
+  actions,
+  primaryKeys
 }: {
+  primaryKeys: readonly string[]
   row: Row
   columns: ListColumn<Row>[]
   actions: ReactNode
 }) {
   const { ui } = useLanguage()
   const status = columns.find(({ key }) => key === 'statuss' || key === 'isActived')
-  const primary = columns.filter(({ key }) =>
-    ['supplierId', 'customerId', 'servNameId', 'quoDate'].includes(key)
-  )
+  const primary = columns.filter(({ key }) => primaryKeys.includes(key))
   const extra = columns.filter(
     (col) =>
       col !== status && col.key !== 'bjCode' && col.key !== 'bjName' && !primary.includes(col)
@@ -87,6 +94,7 @@ function QuoteCard<Row extends ListRecord>({
 
 // 销售列表和窄屏采购列表共用展示列。桌面采购仍由逐格编辑器控制焦点和保存。
 export default function BjResults<Row extends ListRecord>({
+  layout,
   purchase,
   template,
   types,
@@ -180,13 +188,19 @@ export default function BjResults<Row extends ListRecord>({
     width: 190,
     render: (row) => row.remark || '—'
   })
+  const shown = layout
+    ? layout.columnKeys.flatMap((key) => columns.filter((c) => c.key === key))
+    : columns
+  const primary = layout?.primaryKeys ?? ['supplierId', 'customerId', 'servNameId', 'quoDate']
   return (
     <DataList<Row>
       {...props}
       stickyHeader
-      columns={columns}
-      cardClassName={styles.card}
-      cardContent={(row, actions) => <QuoteCard row={row} columns={columns} actions={actions} />}
+      columns={shown}
+      cardClassName={layout?.cardClass ?? styles.card}
+      cardContent={(row, actions) => (
+        <QuoteCard row={row} columns={shown} primaryKeys={primary} actions={actions} />
+      )}
       empty={
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}

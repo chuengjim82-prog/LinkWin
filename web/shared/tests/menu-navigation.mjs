@@ -175,6 +175,29 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await expect(item(page, '城市信息')).toHaveClass(/ant-menu-item-selected/)
   })
 
+  test('分层后保留原菜单收藏和最近访问并去重', async ({ page }) => {
+    const base = prefix === '/#'
+    const scope = (base ? 'base' : 'bzss') + ':demo'
+    const before = base ? '/auth/apps-users' : '/customers'
+    const after = base ? '/auth/app-access' : '/base/customer'
+    await page.addInitScript(
+      ({ scope, before, after }) => {
+        for (const key of ['linkwin-pinned-menus:', 'linkwin-recent-menus:'])
+          localStorage.setItem(key + scope, JSON.stringify([before, after]))
+      },
+      { scope, before, after }
+    )
+    await openWorkspace(page, [menu(8, 0, '迁移入口', 'AppstoreOutlined', after)])
+    if (page.viewportSize().width < 768) await page.keyboard.press('Escape')
+    await expect(
+      page.getByRole('main').getByRole('button', { name: '取消收藏 · 迁移入口' })
+    ).toBeVisible()
+    for (const key of ['linkwin-pinned-menus:', 'linkwin-recent-menus:'])
+      await expect
+        .poll(() => page.evaluate((k) => localStorage.getItem(k), key + scope))
+        .toBe(JSON.stringify([after]))
+  })
+
   test('菜单搜索可直接收藏，分组去重并与首页同步', async ({ page }, testInfo) => {
     const mobile = page.viewportSize().width < 768
     if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })

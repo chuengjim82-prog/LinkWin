@@ -1,4 +1,4 @@
-const path = '/cg-bj-template'
+const path = '/finscg/bj-tpl-info'
 const infoApi = '/bzss/api/finscg/bj-tpl-info'
 const itemApi = '/bzss/api/finscg/bj-tpl-item'
 const choice = (page, name) =>

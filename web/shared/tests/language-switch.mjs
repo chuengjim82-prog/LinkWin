@@ -61,7 +61,7 @@ export function languageSwitchTest(test, expect, path) {
         writes.push([request.method(), preference])
         data = options[(preference ?? 1) - 1]
       }
-      if (url.endsWith('/language-catalog'))
+      if (url.endsWith('/language'))
         data = {
           apps: [{ id: 0, name: '公共模块' }],
           languages: [],
@@ -149,7 +149,7 @@ export function languageSwitchTest(test, expect, path) {
       if (request.method() === 'PUT') data = null
       await route.fulfill({ json: { code: 0, data } })
     })
-    await page.goto(base ? '/#/basc/currency' : '/currency')
+    await page.goto(base ? '/#/basc/currency' : '/basc/currency')
     const button = (name) => page.getByRole('button', { name })
     await expect(button('Find')).toBeVisible({ timeout: 30000 })
     await expect(page.getByLabel('Keyword')).toBeVisible()
@@ -206,7 +206,7 @@ export function languageSwitchTest(test, expect, path) {
           await route.fulfill({ json: { code: 0, data } })
         })
         await page.goto(
-          base ? (city ? '/#/basc/city' : '/#/basc/country') : city ? '/city' : '/country'
+          base ? (city ? '/#/basc/city' : '/#/basc/country') : city ? '/basc/city' : '/basc/country'
         )
         const section = page.getByRole('region', {
           name: city ? 'إدارة المدن' : 'Manage countries'
@@ -253,7 +253,7 @@ export function languageSwitchTest(test, expect, path) {
             'Page.FeeUnit': { Tab: 'وحدات القياس' },
             'Page.FeeItem': { feeUnitId: 'وحدة القياس' }
           }
-        if (url.endsWith('/language-catalog')) data = { apps: [{ id: 0, name: '公共' }] }
+        if (url.endsWith('/language')) data = { apps: [{ id: 0, name: '公共' }] }
         if (url.endsWith('/option-kind'))
           data = {
             items: [
@@ -271,7 +271,7 @@ export function languageSwitchTest(test, expect, path) {
         if (/\/(fee-unit|fee-item|SuppType)$/.test(url)) data = { items: [], total: 0 }
         await route.fulfill({ json: { code: 0, data } })
       })
-      await page.goto(options ? '/#/basc/option' : '/fee-items')
+      await page.goto(options ? '/#/basc/option' : '/finis/fee-item')
       const dialog = page.getByRole('dialog')
       if (options) {
         if (page.viewportSize().width < 768)

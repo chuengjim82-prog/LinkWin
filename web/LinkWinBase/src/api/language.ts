@@ -12,10 +12,9 @@ function writer<T extends { id: number }>(path: string) {
   }
 }
 export const languageApi = {
-  catalog: (signal?: AbortSignal) =>
-    apiGet<LanguageCatalog>('/basc/language-catalog', undefined, signal),
-  texts: (query: TextQuery) => apiGet<PagedResult<LangText>, TextQuery>('/basc/lang-texts', query),
-  language: writer<Language>('/basc/languages'),
-  area: writer<LangArea>('/basc/lang-areas'),
-  text: writer<LangText>('/basc/lang-texts')
+  catalog: (signal?: AbortSignal) => apiGet<LanguageCatalog>('/basc/language', undefined, signal),
+  texts: (query: TextQuery) => apiGet<PagedResult<LangText>, TextQuery>('/basc/lang-text', query),
+  language: writer<Language>('/basc/language'),
+  area: writer<LangArea>('/basc/lang-area'),
+  text: writer<LangText>('/basc/lang-text')
 }

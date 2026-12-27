@@ -9,7 +9,7 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
     menuName: '组织架构',
     menuUrl: '',
     menuIcon: '',
-    children: ['departments', 'employees'].map((path, index) => ({
+    children: ['department', 'employee'].map((path, index) => ({
       id: 502 + index,
       parentId: 501,
       menuName: index ? '员工管理' : '组织部门',
@@ -56,32 +56,35 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
     ]
   }
   const writes = []
-  await context.route('**/api/auth/organization**', async (route) => {
-    const request = route.request()
-    if (request.method() === 'GET')
-      return route.fulfill({
-        json: {
-          code: 0,
-          data: {
-            departments,
-            employees: [employee],
-            users: [{ value: 2, label: 'user02（2）' }],
-            companies: [
-              { value: 7, label: '深圳公司' },
-              { value: 8, label: '广州公司' }
-            ]
+  await context.route(
+    /\/api\/auth\/(?:organization|department|employee)(?:[/?]|$)/,
+    async (route) => {
+      const request = route.request()
+      if (request.method() === 'GET')
+        return route.fulfill({
+          json: {
+            code: 0,
+            data: {
+              departments,
+              employees: [employee],
+              users: [{ value: 2, label: 'user02（2）' }],
+              companies: [
+                { value: 7, label: '深圳公司' },
+                { value: 8, label: '广州公司' }
+              ]
+            }
           }
-        }
-      })
-    writes.push(request.postDataJSON())
-    if (writes.length === 1)
-      return route.fulfill({ json: { code: 400, message: '请检查任职信息' } })
-    Object.assign(employee, writes.at(-1))
-    employee.assignments[0].effective = true
-    return route.fulfill({ json: { code: 0, data: 1 } })
-  })
+        })
+      writes.push(request.postDataJSON())
+      if (writes.length === 1)
+        return route.fulfill({ json: { code: 400, message: '请检查任职信息' } })
+      Object.assign(employee, writes.at(-1))
+      employee.assignments[0].effective = true
+      return route.fulfill({ json: { code: 0, data: 1 } })
+    }
+  )
   await loginWorkspace(page)
-  await page.goto('/#/auth/departments')
+  await page.goto('/#/auth/department')
   await expect(page.getByText('测试员工', { exact: true }).first()).toBeVisible()
   await noPageOverflow(page)
   await page.screenshot({ path: test.info().outputPath('departments.png') })
@@ -107,7 +110,7 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
     authUserId: 2,
     assignments: [{ id: 9, deptId: 2, begDate: '2026-01-01', endDate: null }]
   })
-  await page.goto('/#/auth/employees')
+  await page.goto('/#/auth/employee')
   await expect(page.getByText('更新姓名', { exact: true }).first()).toBeVisible()
   await expect(page.getByText('广州公司', { exact: true }).first()).toBeVisible()
   await noPageOverflow(page)
@@ -116,18 +119,21 @@ test('部门筛选与任职维护，失败保留输入', async ({ context, page 
 test('空组织新增多语言根部门', async ({ context, page }) => {
   await installWorkspace(context)
   const departments = []
-  await context.route('**/api/auth/organization**', async (route) => {
-    const request = route.request()
-    if (request.method() === 'GET')
-      return route.fulfill({
-        json: { code: 0, data: { departments, employees: [], users: [], companies: [] } }
-      })
-    const body = request.postDataJSON()
-    departments.push({ ...body, id: 4, version: '5', displayName: body.names.zh })
-    return route.fulfill({ json: { code: 0, data: 4 } })
-  })
+  await context.route(
+    /\/api\/auth\/(?:organization|department|employee)(?:[/?]|$)/,
+    async (route) => {
+      const request = route.request()
+      if (request.method() === 'GET')
+        return route.fulfill({
+          json: { code: 0, data: { departments, employees: [], users: [], companies: [] } }
+        })
+      const body = request.postDataJSON()
+      departments.push({ ...body, id: 4, version: '5', displayName: body.names.zh })
+      return route.fulfill({ json: { code: 0, data: 4 } })
+    }
+  )
   await loginWorkspace(page)
-  await page.goto('/#/auth/departments')
+  await page.goto('/#/auth/department')
   await page.getByRole('button', { name: /新增根节点/ }).click()
   await expect(page.locator('#org-editor').getByText('法人公司')).toHaveCount(0)
   await page.getByRole('textbox', { name: '部门编码' }).fill('HQ')

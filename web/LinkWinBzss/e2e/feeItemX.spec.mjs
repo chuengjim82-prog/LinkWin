@@ -27,7 +27,7 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
   await page.route('**/bzss/api/**', (route) => {
     const req = route.request()
     const url = new URL(req.url())
-    if (url.pathname.includes('/fee-item-x')) {
+    if (url.pathname.includes('/finis/fee-item-x')) {
       expect(url.pathname).toMatch(/^\/bzss\/api\/finis\/fee-item-x(-view)?(\/|$)/)
     }
     const path = url.pathname.split('/').at(-1)
@@ -91,7 +91,7 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
       }[path] ?? []
     return ok({ items, total: items.length })
   })
-  await page.goto('/fee-item-x')
+  await page.goto('/finis/fee-item-x')
   const all = page.getByRole('tab', { name: '全部', exact: true })
   await expect(all).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByText('该业务类型暂无费用项目')).toBeVisible()

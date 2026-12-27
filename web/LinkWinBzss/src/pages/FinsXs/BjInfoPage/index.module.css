@@ -1,0 +1,4 @@
+.card {
+  composes: card from '../../../components/Quote/BjResults.module.css';
+  min-width: 0;
+}

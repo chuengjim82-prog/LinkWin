@@ -36,15 +36,15 @@ INSERT @resources VALUES
 ('auth.crud-roles','/api/auth/crud-role',1),
 ('auth.data-infos','/api/auth/data-info',1),
 ('auth.data-roles','/api/auth/data-role',1),
-('organization.departments','/api/auth/organization/departments',0),
-('organization.employees','/api/auth/organization/employees',0),
+('organization.departments','/api/auth/department',0),
+('organization.employees','/api/auth/employee',0),
 ('file.buckets','/api/file/bucket',1),
 ('file.areas','/api/file/area',0),
 ('settings.codex','/api/basc/codex',1),
 ('settings.options','/api/basc/option-kind',1),
 ('settings.options','/api/basc/option-item',1),
 ('settings.parameters','/api/basc/parameter',1),
-('i18n.texts','/api/basc/lang-texts',0);
+('i18n.texts','/api/basc/lang-text',0);
 
 INSERT @routes
 SELECT Module,Op,Verb,Root+Suffix FROM @resources
@@ -54,7 +54,7 @@ WHERE Detail=1 OR Op<>'view' OR Suffix='';
 INSERT @routes SELECT Code,'view','GET','/api/logs/'+SUBSTRING(Code,6,45)+Suffix FROM @pages
 CROSS JOIN (VALUES(''),('/{id}')) v(Suffix) WHERE Code LIKE 'logs.%';
 INSERT @routes SELECT 'i18n.languages',Op,Verb,'/api/basc/'+Segment+Suffix
-FROM (VALUES('languages'),('lang-areas')) s(Segment)
+FROM (VALUES('language'),('lang-area')) s(Segment)
 CROSS JOIN (VALUES('create','POST',''),('edit','PUT','/{id}'),('delete','DELETE','/{id}')) v(Op,Verb,Suffix);
 
 INSERT @routes VALUES
@@ -62,12 +62,12 @@ INSERT @routes VALUES
 ('auth.users','inspect','GET','/api/auth/user/{id}/permissions'),
 ('auth.crud-infos','view','GET','/api/auth/crud-info/check'),
 ('settings.parameters','view','GET','/api/basc/parameter/value'),
-('auth.apps-users','view','GET','/api/auth/access/apps'),
-('auth.apps-users','view','GET','/api/auth/access/apps/{id}'),
-('auth.apps-users','grant','PUT','/api/auth/access/apps/{id}/users'),
-('auth.apps-users','grant','PUT','/api/auth/access/apps/{id}/users/{id}'),
-('auth.sessions','view','GET','/api/auth/access/sessions'),
-('auth.sessions','disconnect','DELETE','/api/auth/access/sessions/{id}'),
+('auth.apps-users','view','GET','/api/auth/app-access'),
+('auth.apps-users','view','GET','/api/auth/app-access/{id}'),
+('auth.apps-users','grant','PUT','/api/auth/app-access/{id}/users'),
+('auth.apps-users','grant','PUT','/api/auth/app-access/{id}/users/{id}'),
+('auth.sessions','view','GET','/api/auth/session'),
+('auth.sessions','disconnect','DELETE','/api/auth/session/{id}'),
 ('auth.crud-roles','view','GET','/api/auth/crud-role/{id}/grants'),
 ('auth.crud-roles','grant','PUT','/api/auth/crud-role/{id}/grants'),
 ('auth.data-roles','view','GET','/api/auth/data-role/{id}/grants'),
@@ -76,7 +76,7 @@ INSERT @routes VALUES
 ('auth.data-roles','grant','PUT','/api/auth/data-role/{id}/rules/batch'),
 ('auth.data-roles','grant','DELETE','/api/auth/data-role/{id}/{id}/{id}'),
 ('organization.employees','lookup','GET','/api/auth/organization'),
-('i18n.languages','view','GET','/api/basc/language-catalog'),
+('i18n.languages','view','GET','/api/basc/language'),
 ('logs.login','dashboard','GET','/api/logs/dashboard'),
 ('file.buckets','lookup','GET','/api/file/bucket/list'),
 ('file.buckets','edit','PUT','/api/file/bucket/{id}/deactivate'),

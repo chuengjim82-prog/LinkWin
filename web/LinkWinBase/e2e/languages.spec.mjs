@@ -58,7 +58,7 @@ async function mockLanguages(page, locale = 'zh') {
         'Page.LangArea': { Type: 'Custom type' },
         'Page.LangText': { Code: 'Custom text code' }
       }
-    if (path.endsWith('/language-catalog'))
+    if (path.endsWith('/language'))
       data = {
         apps: [
           { id: 0, name: '公共模块' },
@@ -67,8 +67,8 @@ async function mockLanguages(page, locale = 'zh') {
         languages,
         areas
       }
-    if (path.endsWith('/lang-texts')) data = { total: 1, items: [row] }
-    if (path.endsWith('/lang-texts/9')) {
+    if (path.endsWith('/lang-text')) data = { total: 1, items: [row] }
+    if (path.endsWith('/lang-text/9')) {
       row = { ...row, ...request.postDataJSON() }
       data = 9
     }
@@ -83,11 +83,11 @@ async function mockLanguages(page, locale = 'zh') {
 }
 test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }) => {
   const fixture = await mockLanguages(page)
-  await page.goto('/#/languages')
+  await page.goto('/#/basc/language')
   await expect(page.getByText('العربية', { exact: true })).toBeVisible({ timeout: 20000 })
   await noPageOverflow(page)
   await selectTheme(page, '深色主题')
-  await page.goto('/#/lang-texts')
+  await page.goto('/#/basc/lang-text')
   await expect(page.getByText('未翻译', { exact: true })).toBeVisible()
   await noPageOverflow(page)
   if (page.viewportSize().width < 768)
@@ -133,7 +133,7 @@ for (const locale of ['en', 'ar']) {
   test('语言管理界面与资源覆盖 ' + locale, async ({ page }) => {
     const ar = locale === 'ar'
     await mockLanguages(page, locale)
-    await page.goto('/#/languages')
+    await page.goto('/#/basc/language')
     await expect(
       page.getByRole('region', { name: ar ? 'إعدادات اللغات' : 'Language settings' })
     ).toBeVisible({ timeout: 20000 })
@@ -142,7 +142,7 @@ for (const locale of ['en', 'ar']) {
     await edit.click()
     await expect(page.getByLabel('Custom code')).toBeDisabled()
     await page.keyboard.press('Escape')
-    await page.goto('/#/lang-texts')
+    await page.goto('/#/basc/lang-text')
     await expect(
       page.getByRole('region', { name: ar ? 'إدارة الترجمات' : 'Translation management' })
     ).toBeVisible()

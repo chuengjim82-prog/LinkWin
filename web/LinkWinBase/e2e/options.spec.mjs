@@ -37,7 +37,7 @@ test('选项管理按应用筛选，类别和项目沿用原语言文本', async
       data = { token: 'fixture', expiresIn: 900, userName: 'demo', nickName: '测试' }
     if (path.endsWith('/auth/menus')) data = []
     if (path.endsWith('/auth/me')) data = { language: 1, langCode: 'zh', langName: '中文' }
-    if (path.endsWith('/language-catalog'))
+    if (path.endsWith('/language'))
       data = {
         apps: [
           { id: 0, name: '公共模块' },

@@ -99,7 +99,7 @@ test('所有独立业务页面在直接访问和同账号重新登录后均可�
       { reason: 'expired', target, userName: 'alice' }
     ]) {
       recovery.loginRecovery.save(record)
-      assert.deepEqual(await prepareLoginDestination('alice', () => true), {
+      assert.deepEqual(prepareLoginDestination('alice'), {
         target,
         unavailable: false
       })
@@ -110,9 +110,9 @@ test('所有独立业务页面在直接访问和同账号重新登录后均可�
 test('独立页面的恢复地址仍需校验原账号和站内路径', async (t) => {
   t.after(() => recovery.loginRecovery.clear())
   recovery.loginRecovery.save({ reason: 'expired', target: '/auth/user', userName: 'alice' })
-  assert.deepEqual(await prepareLoginDestination('bob', () => true), home)
+  assert.deepEqual(prepareLoginDestination('bob'), home)
   recovery.loginRecovery.save({ reason: 'direct', target: '//example.com/auth/user' })
-  assert.deepEqual(await prepareLoginDestination('alice', () => true), {
+  assert.deepEqual(prepareLoginDestination('alice'), {
     ...home,
     unavailable: true
   })

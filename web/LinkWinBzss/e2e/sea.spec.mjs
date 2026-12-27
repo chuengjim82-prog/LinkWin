@@ -30,7 +30,7 @@ test('旧接口缺少状态时支持重试，待办跟随服务组成和子类',
     }
   ]
   let query
-  await page.route('**/bzss/api/sea-order/**', (r) => {
+  await page.route('**/bzss/api/order/sea-order/**', (r) => {
     if (r.request().url().endsWith('/options')) {
       const data = {
         customers: [],
@@ -58,7 +58,7 @@ test('旧接口缺少状态时支持重试，待办跟随服务组成和子类',
       }
     })
   })
-  await page.goto('/sea-order')
+  await page.goto('/order/sea-order')
   await expect(page.getByText(/接口未返回订单状态/)).toBeVisible()
   upgraded = true
   await page.getByRole('button', { name: '重新加载' }).click()
@@ -121,7 +121,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   let query, command
   let createAttempt
   let optionsRequests = 0
-  await page.route('**/bzss/api/sea-order/**', (r) => {
+  await page.route('**/bzss/api/order/sea-order/**', (r) => {
     const path = r.request().url().split('/').at(-1)
     let data
     if (path === 'options')
@@ -229,7 +229,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
       }
     return r.fulfill({ json: { code: 0, data } })
   })
-  await page.goto('/sea-order')
+  await page.goto('/order/sea-order')
   await expect(page.getByText('2 / 3')).toBeVisible()
   const mobile = page.viewportSize().width < 768
   const list = page.locator(mobile ? 'main article[data-row-key="6"]' : 'main .ant-table-container')
@@ -256,7 +256,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   }
   const initialSearches = searches
   await page.getByRole('button', { name: '新增海运订单' }).click()
-  await expect(page).toHaveURL(/\/sea-order\/new$/)
+  await expect(page).toHaveURL(/\/order\/sea-order\/new$/)
   const drawer = page.getByRole('dialog', { name: '新增海运订单' })
   await expect(drawer).toBeVisible()
   const fields = drawer.locator('.ant-form-item')
@@ -268,7 +268,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   await expect(drawer.getByText('提单信息')).toHaveCount(0)
   await expect(list).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page).toHaveURL(/\/sea-order$/)
+  await expect(page).toHaveURL(/\/order\/sea-order$/)
   await expect(page.getByText('2 / 3')).toBeVisible()
   expect(searches).toBe(initialSearches)
   await page.getByRole('button', { name: '新增海运订单' }).click()
@@ -290,10 +290,10 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   }
   await save.click()
   await expect(drawer.getByText('新增失败，请重试')).toBeVisible()
-  await expect(page).toHaveURL(/\/sea-order\/new$/)
+  await expect(page).toHaveURL(/\/order\/sea-order\/new$/)
   await expect(drawer).toContainText('测试客户')
   await save.click()
-  await expect(page).toHaveURL(/\/sea-order\?edit=7$/)
+  await expect(page).toHaveURL(/\/order\/sea-order\?edit=7$/)
   expect(command).toEqual(createAttempt)
   expect(command).toMatchObject({
     orderId: 0,
@@ -310,7 +310,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   await expect(page.getByRole('button', { name: '提交审核' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('button', { name: '返回列表' }).click()
-  await expect(page).toHaveURL(/\/sea-order$/)
+  await expect(page).toHaveURL(/\/order\/sea-order$/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('group', { name: '一级状态' }).getByRole('button')).toHaveText([
     '全部1',
@@ -437,7 +437,7 @@ for (const [langCode, language, all, inProgress, inspection] of [
       r.fulfill({ json: { code: 0, data: r.request().url().includes('menus') ? [] : session } })
     )
     const common = { IsActived: true, IsVisibled: true, IsFinished: false, Parts: 'HYCG' }
-    await page.route('**/bzss/api/sea-order/**', (r) => {
+    await page.route('**/bzss/api/order/sea-order/**', (r) => {
       const options = r.request().url().endsWith('/options')
       const box = !options && r.request().postDataJSON().scope === 'container'
       const data = options
@@ -475,7 +475,7 @@ for (const [langCode, language, all, inProgress, inspection] of [
           }
       return r.fulfill({ json: { code: 0, data } })
     })
-    await page.goto('/sea-order')
+    await page.goto('/order/sea-order')
     const groups = page.locator('main [role=group]')
     await expect(groups.first().getByRole('button')).toHaveText([all + '1', inProgress + '1'])
     await expect(
