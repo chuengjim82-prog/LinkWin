@@ -3,7 +3,7 @@ import { Button, Checkbox, ConfigProvider, Empty, Input, Select, Tag } from 'ant
 import { SearchOutlined } from '@ant-design/icons'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import useLanguage from '@shared/i18n/useLanguage'
-import type { GrantInput, ManagedApp, Member } from '@/types/access'
+import type { GrantInput, ManagedApp, Member } from '@/types/Auth/Access'
 import styles from './GrantDrawer.module.css'
 
 type Props = {

@@ -1,9 +1,10 @@
+import { loadResourcePage } from '@/api/Common/Resource'
 import { useListState } from '@shared/hooks/ListHistory'
 import { useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePageSize } from '@shared/hooks/useListPreferences'
 import { usePagedResult } from '@shared/hooks/usePagedResult'
-import { api, ApiError } from '@/api'
+import { ApiError } from '@/api'
 export function usePagedList<T extends { id: number }>(
   path: string,
   filters: string | null = '',
@@ -25,10 +26,10 @@ export function usePagedList<T extends { id: number }>(
       params.set('size', String(q.size))
       if (q.keyword.trim()) params.set('keyword', q.keyword.trim())
       try {
-        return await api<{ items: T[]; total: number }>(q.path + '?' + params, { signal })
+        return await loadResourcePage<T>(q.path, params, signal)
       } catch (error) {
         if (!signal.aborted && error instanceof ApiError && error.status === 401)
-          navigate('/login', { replace: true })
+          void navigate('/login', { replace: true })
         throw error
       }
     },

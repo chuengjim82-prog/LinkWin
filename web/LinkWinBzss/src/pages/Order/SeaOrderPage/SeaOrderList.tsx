@@ -1,8 +1,9 @@
+import { seaText } from '@/i18n/seaText'
 import { useRef, useState } from 'react'
 import { Button, Tooltip } from 'antd'
 import { AuditOutlined, EditOutlined, EyeOutlined } from '@ant-design/icons'
 import DataList from '@shared/components/DataList'
-import type { Options, SeaFilters as Filters, SeaSearch } from '@/types/seaOrder'
+import type { Options, SeaFilters as Filters, SeaSearch } from '@/types/Order/SeaOrder'
 import { canEditOrder, isOrderReview } from './model'
 import { useSeaColumns, type SeaRow } from './listColumns'
 import { useSeaTable } from './DesktopTable'
@@ -40,7 +41,7 @@ export default function SeaOrderList({
     useSeaList(revision, options)
   const columns = useSeaColumns(query.scope)
   const byBox = query.scope === 'container'
-  const reviewLabel = tr('Review', '审核', 'Review', 'مراجعة')
+  const reviewLabel = tr('Review', seaText('Review'), 'Review', 'مراجعة')
   const actionWidth = base === 'zh' ? 112 : 144
   const [draft, setDraft] = useState<Filters>({})
   const pending =

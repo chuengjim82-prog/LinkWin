@@ -1,5 +1,5 @@
 import type useLanguage from '@shared/i18n/useLanguage'
-import type { Member } from '@/types/access'
+import type { Member } from '@/types/Auth/Access'
 import type { AppMember } from './useAppMembers'
 type Text = ReturnType<typeof useLanguage>['reference']['text']
 export function scope(m: Member, text: Text) {

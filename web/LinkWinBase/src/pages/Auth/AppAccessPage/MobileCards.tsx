@@ -1,7 +1,7 @@
 import { CalendarOutlined } from '@ant-design/icons'
 import { Tag } from 'antd'
 import type useLanguage from '@shared/i18n/useLanguage'
-import type { Member } from '@/types/access'
+import type { Member } from '@/types/Auth/Access'
 import { scope, dates } from './DesktopTable'
 import styles from './index.module.css'
 export function card(

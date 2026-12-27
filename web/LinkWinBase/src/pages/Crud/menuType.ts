@@ -1,5 +1,5 @@
 import type { referenceTexts } from '@shared/i18n/reference'
-import { AppsMenuType, isAppsMenuType } from '@/types/auth'
+import { AppsMenuType, isAppsMenuType } from '@/types/Auth/AppsMenu'
 
 const labels: Record<AppsMenuType, string> = {
   [AppsMenuType.Directory]: '目录',

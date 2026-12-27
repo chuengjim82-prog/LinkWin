@@ -1,4 +1,4 @@
-import type { Changes, Feature, Member, RoleGrants } from '@/api/crudGrants'
+import type { Changes, Feature, Member, RoleGrants } from '@/types/Auth/CrudGrant'
 
 export function changes(data: RoleGrants, checked: Set<number>, members: Member[]): Changes {
   const original = new Set(data.selected)

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { RightOutlined } from '@ant-design/icons'
 import styles from './index.module.css'
 import MultiLangText from '@shared/components/MultiLangText'
-import type { Row } from '@/types/options'
+import type { Row } from '@/types/Basc/Option'
 export default function MobileCards({
   row,
   actions,

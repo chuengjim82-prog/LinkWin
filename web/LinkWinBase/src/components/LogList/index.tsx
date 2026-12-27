@@ -18,14 +18,8 @@ import {
 } from 'antd'
 import DataList, { type ListColumn } from '@shared/components/DataList'
 import dayjs, { type Dayjs } from 'dayjs'
-import {
-  getLog,
-  listLogs,
-  type LogKind,
-  type LogDetail,
-  type LogQuery,
-  type LogRow
-} from '@/api/logs'
+import type { LogKind, LogDetail, LogQuery, LogRow } from '@/types/Logs/Log'
+import { getLog, listLogs } from '@/api/Logs/Log'
 import styles from './index.module.css'
 
 const kinds: LogKind[] = ['login', 'access', 'operation', 'exception', 'data-change']

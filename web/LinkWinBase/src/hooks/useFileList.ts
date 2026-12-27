@@ -3,7 +3,7 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import { useState, useCallback } from 'react'
 import { usePagedResult } from '@shared/hooks/usePagedResult'
-import type { Page } from '@/types/file'
+import type { Page } from '@/types/File/File'
 
 type Query = { page: number; size: number; keyword: string; bucketId?: number | undefined }
 

@@ -1,7 +1,7 @@
 import { Tag } from 'antd'
 import MultiLangText from '@shared/components/MultiLangText'
 import type { ListColumn } from '@shared/components/DataList'
-import type { FeeItemX } from '@/types/feeItemX'
+import type { FeeItemX } from '@/types/Finis/FeeItemX'
 import styles from './index.module.css'
 export function feeColumns(): ListColumn<FeeItemX>[] {
   return [

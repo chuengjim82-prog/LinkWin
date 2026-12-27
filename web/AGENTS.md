@@ -16,7 +16,7 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
 
 ## 接口、错误与日志
 
-- 新业务接口放在 `src/api/<领域>.ts`，请求和响应 DTO 放在 `src/types/<领域>.ts`。通过当前应用已有的请求层处理鉴权、响应解包和 401，业务函数暴露具体参数、返回值和必要的取消信号。不要在展示组件内拼 URL、读令牌或重复封装请求。
+- 业务接口放在 `src/api/<Module>/<Entity>.ts`，传输类型放在 `src/types/<Module>/<Entity>.ts`，模块与实体采用 PascalCase，跟随对应控制器。城市示例见 [Basc/City API](./LinkWinBase/src/api/Basc/City.ts) 和 [City DTO](./LinkWinBase/src/types/Basc/City.ts)。通用协议与工具归入 `Common`。通过当前应用已有的请求层处理鉴权、响应解包和 401，业务函数暴露具体参数、返回值和必要的取消信号。页面和展示组件调用业务 API，避免直接拼接接口地址、读取令牌或重复封装请求。接口层和传输类型不能反向依赖页面、展示组件或表单。
 - 和后端核对字段名、主键、可空值、分页及排序。区分空值、0 和 false。表单模型与 DTO 分开，集中维护转换与校验。前端权限控制操作入口，服务端仍需鉴权。
 - 区分空数据与请求失败。加载失败保留条件并提供重试，取消或过期请求不弹错，同一次失败只提示一次。用户提示说明可采取的操作。需要排查时仅记录模块、动作、错误码、请求标识等必要信息。禁止将密码、令牌、原始请求响应、个人资料写入日志或提交到仓库。
 
@@ -48,7 +48,7 @@ LinkWinBase 和 LinkWinBzss 均使用 React、TypeScript、Ant Design 和 Vite�
 - 每次提交聚焦一件事，提交说明写清模块、动作和目的，例如“查询栏：统一供应商筛选和重置”。提交前核对暂存差异，不混入其他任务、凭据、业务数据、构建产物或临时测试文件。
 - 评审说明列出影响页面、接口和权限变化、已跑测试、未覆盖风险。改动界面提供关键尺寸截图。检查错误恢复、重复提交、未保存输入、窄屏和明暗主题。修改共用能力时核对两个前端。
 - 在目标项目执行 `npm run check`。修改页面生成器时，两个项目均安装依赖后从任一项目执行 `npm run test:pages`；修改主题检查脚本时执行 `npm run test:theme`。浏览器回归单独执行 `npm run test:e2e`，模拟接口不能代替真实联调。
-- ESLint 零警告。业务系统升级前的存量问题由 `eslint-suppressions.json` 按文件和规则计数，禁止增加配额。修复后用 `npx eslint . --prune-suppressions` 清理失效记录并核对差异。用 `npm run lint:strict` 查看不计基线的完整结果。布局、交互、翻译、日志和评审规范仍要结合测试与人工审查。
+- ESLint 零警告。两个项目都执行 `npm run lint:strict`，禁止添加错误豁免或按文件增加配额。布局、交互、翻译、日志和评审规范仍要结合测试与人工审查。
 
 ## 主题与配色
 
@@ -91,7 +91,7 @@ LinkWinBase 和 LinkWinBzss 的独立业务列表统一按后端控制器的模�
 - `DesktopTable.tsx` 提供桌面表格或列定义，`MobileCards.tsx` 提供手机卡片或展示配置。两个文件均只负责展示与事件回调，不直接请求接口。入口或入口引用的业务面板实际使用两个布局，共用 `index.module.css`。
 - 页面地址为 `/<小写模块>/<短横线资源名>`，如 `/basc/city`、`/base/serv4-item-attn`。使用后端资源原名，不额外复数化。菜单只存页面路径，不含域名、HashRouter 的 `#` 或网关前缀。
 - API 使用 `/api/<小写模块>/<短横线资源名>`，按控制器声明追加 ID 或动作。请求时按服务选择网关前缀，如两个前端的城市接口均走 `/base/api/basc/city`。权限项保存 HTTP 方法和服务端模板，如 `GET /api/basc/city/{id}`。
-- 新增时在目标前端运行 `npm run generate:page -- Basc/Region /basc/region 区域信息`，后两个参数可省略。生成器登记 `src/businessPages.json`，清单名称使用 `Basc/RegionPage`。执行 `npm run check:pages` 检查分层、命名、路径、四个文件和布局引用。参考 [单据编码](./LinkWinBase/src/pages/Basc/CodexPage/) 和 [选项管理](./LinkWinBase/src/pages/Basc/OptionPage/)。
+- 新增时在目标前端运行 `npm run generate:page -- Basc/Region /basc/region 区域信息`，后两个参数可省略。生成器登记 `src/businessPages.json`，清单名称使用 `Basc/RegionPage`。执行 `npm run check:pages` 校验目录、路由、布局引用、接口与类型位置。独立业务页面之间禁止直接导入，多个页面复用的组件与样式移至 `src/components/<功能名>/`，保留每个页面的入口、电脑布局、手机布局和样式文件。参考 [单据编码](./LinkWinBase/src/pages/Basc/CodexPage/) 和 [选项管理](./LinkWinBase/src/pages/Basc/OptionPage/)。
 - 同步路由、详情跳转、API 调用、测试和种子数据。按应用核对 `tb_Auth_AppsMenu.RoutePath`、`Redirect`、功能绑定及 `tb_Auth_CrudItem.Method`、`ApiPath`。只改路径时保留菜单、功能和授权关联 ID，先预检冲突，停旧服务后在事务中迁移，再发布对应版本。参见 [模块路由迁移](../doc/sql/ModuleRoutes.sql)。
 - 登录、首页、组件展示和共用渲染器沿用专用目录。已有通用资源注册表仅供维护，禁止为新增业务列表扩大豁免或新增单文件入口。
 

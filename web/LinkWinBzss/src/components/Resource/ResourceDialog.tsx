@@ -1,3 +1,5 @@
+import { saveResource } from '@/api/Common/Resource'
+import type { ResourceRow as Row, FormValues } from '@/types/Common/Resource'
 import { useEditGuard } from '@shared/hooks/useEditGuard'
 import dialog from '@shared/components/ResourceDialog.module.css'
 import { useServiceText } from '@/i18n/serviceLanguage'
@@ -7,18 +9,12 @@ import ContinueAdding from '@shared/components/ContinueAdding'
 import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Form, type FormInstance, Input, InputNumber, Modal, Select, Switch, message } from 'antd'
-import { ApiError, api } from '@/api'
+import { ApiError } from '@/api'
 import CitySelect from '@/components/CitySelect'
 import CountrySelect, { type useCountries } from '@/components/CountrySelect'
 import SuppTypeSelect from './SuppTypeSelect'
 import type { FieldDef, ResourceFormDef } from '@/resources'
 import styles from './ResourcePage.module.css'
-
-type Row = { id: number } & Record<string, unknown>
-type FormValues = Record<
-  string,
-  string | number | number[] | boolean | null | undefined | Record<string, string | null>
->
 
 type Props = {
   page?: {
@@ -114,21 +110,18 @@ export function ResourceDialog({
     const body: FormValues = {}
     for (const field of resource.fields) body[field.name] = normalize(field, values[field.name])
     if (extraField) body[extraField.name] = values[extraField.name]
-    const path = (resource.apiRoot ?? '/bzss/api') + resource.path
     setFailure('')
     locked.current = true
     setSaving(true)
     try {
-      const result = await api<number>(editing ? path + '/' + editing.id : path, {
-        method: editing ? 'PUT' : 'POST',
-        body: JSON.stringify({ ...body, ...fixedValues })
-      })
+      const result = await saveResource(resource, editing?.id, { ...body, ...fixedValues })
       message.success(ui('Message.Saved'))
       guard.clear()
       onSaved(editing?.id ?? result, body, keepAdding)
       if (keepAdding) focusAfterReset.current = true
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
+      if (error instanceof ApiError && error.status === 401)
+        void navigate('/login', { replace: true })
       else if (page) setFailure(error instanceof Error ? error.message : ui('Message.SaveFailed'))
       else message.error(error instanceof Error ? error.message : ui('Message.SaveFailed'))
     } finally {
@@ -293,7 +286,7 @@ export function ResourceDialog({
         if (cityField && 'countryId' in changed)
           formRef.current?.setFieldValue(cityField.name, undefined)
       }}
-      onFinish={save}
+      onFinish={(values) => void save(values)}
     >
       {renderFields()}
       {extraField && (
@@ -349,9 +342,9 @@ export function ResourceDialog({
   )
 }
 
-function toFormValue(field: FieldDef, value: unknown): FormValues[string] {
+function toFormValue(field: FieldDef, value: FormValues[string]): FormValues[string] {
   if (field.type === 'date' && typeof value === 'string') return value.slice(0, 10)
-  return value as FormValues[string]
+  return value
 }
 
 function normalize(field: FieldDef, value: FormValues[string]) {

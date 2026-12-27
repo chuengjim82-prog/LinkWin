@@ -22,7 +22,7 @@ import RemoteEntitySelect from '@/components/RemoteEntitySelect'
 import DepartmentSelect from '@/components/DepartmentSelect'
 import UserSelect from '@/components/UserSelect'
 import PageErrorBoundary from '@shared/components/PageErrorBoundary'
-import type { PagedQuery } from '@/types/api'
+import type { PagedQuery } from '@/types/Common/Api'
 import styles from './index.module.css'
 
 const currencies = [

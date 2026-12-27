@@ -5,9 +5,18 @@ import useLanguage from '@shared/i18n/useLanguage'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
 import useMediaQuery from '@shared/components/useMediaQuery'
 import { ListActions } from '@shared/components/DataList'
-import type { Serv2Type } from './BjServiceFields'
+import type { QuoteQuery, QuoteFilters, TemplateOption, Currency } from '@/types/Common/Quote'
 import { usePartners, usePartnerSearch } from '@/components/usePartners'
-import { loadAll } from '@/api/loadAll'
+import {
+  loadKinds,
+  loadProducts,
+  loadCurrencies,
+  loadTypes,
+  loadPurchaseTemplates,
+  loadSalesTemplates,
+  removeQuote,
+  readPage
+} from '@/api/Common/Quote'
 import { type ComponentType, useCallback, useEffectEvent, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, DatePicker, Form, Input, Select, Tabs, Tooltip, message } from 'antd'
@@ -21,59 +30,24 @@ import {
   PlusOutlined,
   UpOutlined
 } from '@ant-design/icons'
-import { ApiError, api } from '@/api'
-import { uniqueRowIds } from '@/api/cgBj'
+import { ApiError } from '@/api'
 import BjResults, { type ListRecord, type QuoteLayout } from './BjResults'
-import useQuoteText from '@/i18n/useQuoteText'
+import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
 import type { InfoTableProps } from './InfoTable'
 import { currencyOption, useSettlementOptions, templateLabel } from './quoteOptions'
 import SaveGuard from './SaveGuard'
 import useInlineEdit from './useInlineEdit'
 import search from './CgBjQuotePage.module.css'
 
-type Page<T> = { items: T[]; total: number }
-type Kind = { id: number; code: string; displayName: string }
-type Currency = { code: string; displayName: string }
-type Template = { id: number; bjName: string; bjCode: string }
-type TemplateOption = Template & {
-  servNameId?: number | null
-  servKindId: number
-  servTypeId: number
-}
+type Template = Pick<TemplateOption, 'id' | 'bjName' | 'bjCode'>
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
 }
 
-type Filters = {
+type Filters = QuoteFilters & {
   codes?: string
-  bjName?: string
-  keyword?: string
-  creatorNic?: string
-  remark?: string
-  customerId?: number
-  xsBjTplId?: number
-  supplierId?: number
-  servKindId?: number
-  servTypeId?: number
-  settType?: string
-  currency?: string
-  cgBjTplId?: number
   quoteDates?: RangePickerProps['value']
   validDates?: RangePickerProps['value']
-}
-
-type QuoteQuery = Omit<Filters, 'codes' | 'quoteDates' | 'validDates'> & {
-  page: number
-  size: number
-  bjCodes?: string[]
-  isActived?: boolean
-  createdFrom?: string
-  createdTo?: string
-  statusi?: number
-  quoDateFrom?: string
-  quoDateTo?: string
-  validFrom?: string
-  validTo?: string
 }
 
 const maxCodes = 500
@@ -97,28 +71,6 @@ function affectsSearch(query: QuoteQuery, before: ListRecord, row: ListRecord) {
   )
 }
 
-async function readPage<Row extends ListRecord>(
-  infoApi: string,
-  query: QuoteQuery,
-  title: string,
-  signal?: AbortSignal
-) {
-  const data = await api<Page<Row>>(`${infoApi}/search`, {
-    method: 'POST',
-    body: JSON.stringify(query),
-    signal
-  })
-  if (
-    !Array.isArray(data?.items) ||
-    !uniqueRowIds(data.items) ||
-    !Number.isSafeInteger(data.total) ||
-    data.total < data.items.length
-  ) {
-    throw new Error(title + '列表格式不正确')
-  }
-  return { ...data, last: Math.max(1, Math.ceil(data.total / query.size)) }
-}
-
 const searchByLabel = { optionFilterProp: 'label' }
 const rangeProps: RangePickerProps = {
   format: 'YYYY-MM-DD',
@@ -135,7 +87,10 @@ function parseCodes(value = '') {
 }
 
 // 各下拉框独立加载，某一类资料请求失败时仍可使用其他条件。
-function useQuoteOptions<T>(path: string | undefined, label: string) {
+function useQuoteOptions<T>(
+  load: ((signal: AbortSignal) => Promise<T[]>) | undefined,
+  label: string
+) {
   const { ui } = useLanguage()
   const text = useQuoteText()
   const loadFailed = useEffectEvent(() => ui('Message.LoadFailed'))
@@ -145,10 +100,10 @@ function useQuoteOptions<T>(path: string | undefined, label: string) {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
-    if (!path) return
+    if (!load) return
     const controller = new AbortController()
     const { signal } = controller
-    loadAll<T>(path, undefined, signal)
+    load(signal)
       .then((items) => {
         if (!signal.aborted) setRows(items)
       })
@@ -158,7 +113,7 @@ function useQuoteOptions<T>(path: string | undefined, label: string) {
         else setError(reason instanceof Error ? reason.message : loadFailed())
       })
     return () => controller.abort()
-  }, [path, attempt])
+  }, [load, attempt])
 
   function retry() {
     setError('')
@@ -315,11 +270,11 @@ function QuoteList<Row extends ListRecord>({
   const { ui, base } = useLanguage()
   const narrow = useMediaQuery('(max-width: 420px)')
   const iconActions = narrow && base !== 'zh'
-  const title = (purchase ? '采购' : '销售') + (template ? '报价模板' : '报价')
   const text = useQuoteText()
   const pageTitle = template
     ? text(purchase ? 'PurchaseTemplates' : 'SalesTemplates')
     : text(purchase ? 'PurchaseQuotes' : 'SalesQuotes')
+  const title = pageTitle
   const codeLabel = text(template ? 'TemplateCode' : 'QuoteCode')
   const nameLabel = text(template ? 'TemplateName' : 'QuoteName')
   const dateLabel = text(template ? 'Created' : 'QuoteDate')
@@ -354,23 +309,13 @@ function QuoteList<Row extends ListRecord>({
   const [rows, setRows] = useState<Row[]>([])
   const [total, setTotal] = useState(0)
   const viewport = useRef<HTMLDivElement>(null)
-  const products = useQuoteOptions<Serv2Type & { isBuy: boolean; isSale: boolean }>(
-    '/bzss/api/base/serv3-name',
-    text('Product')
-  )
-  const types = useQuoteOptions<Serv2Type>('/bzss/api/base/serv2-type', text('Type'))
+  const products = useQuoteOptions(loadProducts, text('Product'))
+  const types = useQuoteOptions(loadTypes, text('Type'))
   const kindId = Form.useWatch('servKindId', form)
-  const kinds = useQuoteOptions<Kind>('/bzss/api/base/serv1-kind', text('Kind'))
-  const currencies = useQuoteOptions<Currency>(
-    template ? undefined : '/base/api/basc/currency',
-    text('Currency')
-  )
-  const templates = useQuoteOptions<TemplateOption>(
-    template
-      ? undefined
-      : purchase
-        ? '/bzss/api/finscg/bj-tpl-info'
-        : '/bzss/api/finsxs/bj-tpl-info',
+  const kinds = useQuoteOptions(loadKinds, text('Kind'))
+  const currencies = useQuoteOptions(template ? undefined : loadCurrencies, text('Currency'))
+  const templates = useQuoteOptions(
+    template ? undefined : purchase ? loadPurchaseTemplates : loadSalesTemplates,
     text('Template')
   )
   const partners = usePartners(
@@ -382,7 +327,7 @@ function QuoteList<Row extends ListRecord>({
     if (active || !inline) form.submit()
   })
   const editor = useInlineEdit<Row>(async (row, original) => {
-    if (!editing) throw new Error('当前列表不支持行内编辑')
+    if (!editing) throw new Error(getQuoteText('InlineUnsupported'))
     const updated = await editing.save(row, original)
     setRows((current) => current.map((r) => (r.id === row.id ? { ...r, ...updated } : r)))
     if (!affectsSearch(query, original, updated)) return { updated }
@@ -399,7 +344,7 @@ function QuoteList<Row extends ListRecord>({
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 401)
         void navigate('/login', { replace: true })
-      else message.warning('修改已保存，列表同步失败，请重新查询')
+      else message.warning(getQuoteText('SavedReload'))
       // PUT 已成功，回读失败不能重发，也不能再用旧记录触发下一次写入。
       return { updated, refreshed: [] }
     }
@@ -509,12 +454,14 @@ function QuoteList<Row extends ListRecord>({
         }
         if (background) {
           if (details.size) setRows((rows) => rows.map((row) => details.get(row.id) ?? row))
-          fail(reason, '列表同步失败，请重新查询')
+          fail(reason, getQuoteText('ListReload'))
           return
         }
         setRows([])
         setTotal(0)
-        setError(reason instanceof Error ? reason.message : '加载' + title + '失败')
+        setError(
+          reason instanceof Error ? reason.message : getQuoteText('ReadList', { name: title })
+        )
       })
       .finally(() => {
         if (signal.aborted) return
@@ -529,7 +476,7 @@ function QuoteList<Row extends ListRecord>({
   }
   async function deleteRecord(id: number) {
     try {
-      await api(`${infoApi}/${id}`, { method: 'DELETE' })
+      await removeQuote(infoApi, id)
       message.success(ui('Message.Deleted'))
       setQuery((current) => ({ ...current }))
     } catch (error) {

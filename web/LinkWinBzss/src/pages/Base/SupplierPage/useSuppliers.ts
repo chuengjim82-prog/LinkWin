@@ -1,13 +1,13 @@
+import { supplierPath as path, deleteSupplier } from '@/api/Base/Supplier'
 import { useListState } from '@shared/hooks/ListHistory'
 import { useState } from 'react'
 import { message } from 'antd'
-import { api } from '@/api'
 import useLanguage from '@shared/i18n/useLanguage'
 import { usePagedList } from '@/components/usePagedList'
 import { useCountries } from '@/components/CountrySelect'
 import { useSupplierTypes } from '@/components/useSupplierTypes'
 import { servicePageAfterSave } from '@/components/Resource/serviceList'
-import { supplierDefinition } from './Editor'
+
 import type { ComponentProps } from 'react'
 import type Editor from './Editor'
 
@@ -27,7 +27,6 @@ export type Supplier = {
   isActived: boolean
   remark?: string | null
 }
-const path = '/bzss/api' + supplierDefinition.path
 
 export function useSuppliers() {
   const { ui, reference } = useLanguage()
@@ -51,7 +50,7 @@ export function useSuppliers() {
   }
   async function remove(row: Supplier) {
     try {
-      await api(path + '/' + row.id, { method: 'DELETE' })
+      await deleteSupplier(row.id)
       message.success(ui('Message.Deleted'))
       list.syncPage()
     } catch (error) {

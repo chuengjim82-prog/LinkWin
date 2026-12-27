@@ -1,3 +1,4 @@
+import { seaText } from '@/i18n/seaText'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useEffect, useRef, useState } from 'react'
 import { Button, message } from 'antd'
@@ -5,8 +6,8 @@ import { DownloadOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import ColumnSettings from '@shared/components/ColumnSettings'
 import { ApiError } from '@/api'
-import { searchSeaOrders } from '@/api/seaOrder'
-import type { Options, SeaSearch } from '@/types/seaOrder'
+import { searchSeaOrders } from '@/api/Order/SeaOrder'
+import type { Options, SeaSearch } from '@/types/Order/SeaOrder'
 import type { Field, useSeaColumns } from './listColumns'
 import { format } from './model'
 import useSeaText from './useSeaText'
@@ -73,7 +74,7 @@ export default function useSeaToolbar({ options, query, disabled, columns }: Pro
       )
       const a = document.createElement('a')
       a.href = url
-      a.download = byBox ? '海运货柜.csv' : '海运订单.csv'
+      a.download = byBox ? seaText('BoxCsv') : seaText('OrderCsv')
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 20000)
     } catch (e) {

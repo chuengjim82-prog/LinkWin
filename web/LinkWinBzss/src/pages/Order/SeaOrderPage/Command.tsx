@@ -1,3 +1,5 @@
+import { fieldLabel } from '@/i18n/seaFields'
+import { seaText } from '@/i18n/seaText'
 import { attachmentName } from './model'
 import AttachmentLink from './AttachmentLink'
 import useSeaText from './useSeaText'
@@ -17,10 +19,9 @@ import {
   message
 } from 'antd'
 import dayjs from 'dayjs'
-import { uploadFormFile } from '@/api/formFile'
+import { uploadFormFile } from '@/api/File/FormFile'
 import { seaOrderFileTarget } from './attachmentTarget'
 import {
-  actions,
   missingRequiredAttachments,
   newRequestId,
   boxActions,
@@ -28,7 +29,6 @@ import {
   consigneeFields,
   fields,
   isDelivery,
-  labels,
   option,
   post,
   source,
@@ -50,6 +50,11 @@ type CommandFields = {
   Quantity?: number
   Price?: number
   UnitPrice?: number
+  VatNo?: string
+  ConsigneeName?: string
+  ConsigneeAddress?: string
+  Unit?: string
+  Amount?: number
 }
 const isDate = (k: string) => k.endsWith('Date') || k === 'LastReturnDay'
 const isTime = (k: string) => k.endsWith('At') || k.endsWith('Time') || k === 'ETD' || k === 'ETA'
@@ -73,7 +78,7 @@ function commandDefaults(edit: Edit, d?: Detail) {
   const missing = a === 'passDocs' && d ? missingRequiredAttachments(d.files) : []
   const entries = spec.split(' ').filter(Boolean)
   const split = box?.Statusi === 0 && ['inspect', 'release', 'sign'].includes(a)
-  const defaults: Record<string, unknown> = {
+  const defaults: Record<string, string | number | boolean | null | undefined | dayjs.Dayjs> = {
     OrderDate: dayjs(),
     Currency: d?.invoice?.Currency || 'SAR',
     Direction: 1,
@@ -135,7 +140,7 @@ function useCommandFields(
           allowClear
           options={choices[k]
             .filter(([v]) => k !== 'ClearanceMode' || v !== 3 || delivery)
-            .map(([value, label]) => ({ value, label }))}
+            .map(([value, label]) => ({ value, label: seaText(label) }))}
         />
       )
     if (k === 'AttachmentId')
@@ -150,7 +155,7 @@ function useCommandFields(
                 ? ' · #' + item.ServItemAttnId
                 : '')
           }))}
-          placeholder="请选择订单资料"
+          placeholder={seaText('SelectDocument')}
         />
       )
     if (a === 'file' && k === 'Remark') return <Input maxLength={255} />
@@ -158,8 +163,8 @@ function useCommandFields(
       return (
         <Select
           options={[
-            { label: '是', value: 'true' },
-            { label: '否', value: 'false' }
+            { label: seaText('Yes'), value: 'true' },
+            { label: seaText('No'), value: 'false' }
           ]}
         />
       )
@@ -232,7 +237,7 @@ function useCommandFields(
         <Form.Item
           key={k}
           name={k}
-          label={tr('AuditResult', labels[k], 'Review decision', 'نتيجة المراجعة')}
+          label={tr('AuditResult', fieldLabel(k), 'Review decision', 'نتيجة المراجعة')}
           rules={[
             {
               required: true,
@@ -248,9 +253,9 @@ function useCommandFields(
           ]}
         >
           <Radio.Group className={styles.auditChoices}>
-            <Radio value={1}>{tr('PassFile', '通过', 'Approve', 'قبول')}</Radio>
+            <Radio value={1}>{tr('PassFile', seaText('Approve'), 'Approve', 'قبول')}</Radio>
             <Radio value={2} className={styles.returnChoice}>
-              {tr('ReturnFile', '退回', 'Return', 'إرجاع')}
+              {tr('ReturnFile', seaText('Reject'), 'Return', 'إرجاع')}
             </Radio>
           </Radio.Group>
         </Form.Item>
@@ -266,7 +271,7 @@ function useCommandFields(
         <Form.Item
           key={k}
           name={k}
-          label={tr('AuditMemo', labels[k], 'Review notes', 'ملاحظات المراجعة')}
+          label={tr('AuditMemo', fieldLabel(k), 'Review notes', 'ملاحظات المراجعة')}
           rules={returning ? [{ required: true, whitespace: true, message: reason }] : []}
         >
           <Input.TextArea
@@ -290,8 +295,8 @@ function useCommandFields(
       <Form.Item
         key={k}
         name={k}
-        label={labels[k]}
-        rules={[{ required: f.endsWith('*'), message: '请填写' + labels[k] }]}
+        label={fieldLabel(k)}
+        rules={[{ required: f.endsWith('*'), message: seaText('Enter', { name: fieldLabel(k) }) }]}
       >
         {input(k)}
       </Form.Item>
@@ -319,7 +324,7 @@ export default function Command({
     reference: { text }
   } = useSeaText()
   const { action: a, row, box, doc } = edit
-  const [form] = Form.useForm()
+  const [form] = Form.useForm<CommandFields>()
   const isAudit = a === 'auditFile'
   const returnDocs = a === 'returnDocs'
   const auditResult: unknown = Form.useWatch('AuditResult', form)
@@ -340,16 +345,16 @@ export default function Command({
     const values: CommandFields | null = await form.validateFields().catch(() => null)
     if (!values || busy) return
     if (isAudit) values.FormFileId = Number(row?.FormFileId)
-    if (a === 'file' && !file) return message.warning('请选择文件')
+    if (a === 'file' && !file) return message.warning(seaText('SelectFile'))
     setBusy(true)
     try {
       if (a === 'file' && file && d) {
         const template = docs.find((x) => x.Id === values.AttachmentId)
-        if (!template) return message.warning('请选择订单资料')
+        if (!template) return message.warning(seaText('SelectDocument'))
         if (['签收凭证', '还柜凭证'].includes(String(template.AttnType)) && !values.ContainerId)
-          return message.warning('凭证必须选择货柜')
+          return message.warning(seaText('SelectBox'))
         if (template.AttnType === '报关单' && values.ContainerId)
-          return message.warning('报关单属于整票，无需选择货柜')
+          return message.warning(seaText('DeclarationScope'))
         const id =
           uploaded ??
           (
@@ -394,11 +399,11 @@ export default function Command({
               'Order returned to pending confirmation',
               'أُعيد الطلب إلى انتظار التأكيد'
             )
-          : actions[a] + '已保存'
+          : seaText('CommandSaved', { action: actionLabel(a) })
       )
       saved(id)
     } catch (e) {
-      message.error((e as Error).message)
+      message.error(e instanceof Error ? e.message : String(e))
     } finally {
       setBusy(false)
     }
@@ -407,9 +412,9 @@ export default function Command({
     return (
       <>
         {a === 'file' && !docs.length && (
-          <Alert type="warning" title={'订单附件清单中没有' + doc} />
+          <Alert type="warning" title={seaText('MissingDocument', { name: doc ?? '' })} />
         )}
-        {a === 'fee' && !o.fees.length && <Alert type="warning" title="请先配置费用项目" />}
+        {a === 'fee' && !o.fees.length && <Alert type="warning" title={seaText('SetupFees')} />}
         {returnDocs && (
           <Alert
             type="info"
@@ -421,30 +426,26 @@ export default function Command({
             )}
           />
         )}
-        {a === 'declare' && (
-          <Alert type="info" title="仅登记已在 Fasha 提交的申报，请先上传整票报关单。" />
-        )}
+        {a === 'declare' && <Alert type="info" title={seaText('FashaHint')} />}
         {a === 'passDocs' && (
           <Alert
             type="warning"
             title={
               missing.length
-                ? '请补齐必需资料：' + missing.join('、')
-                : '请核对本单资料后再通过审核。'
+                ? seaText('CompleteDocs', { names: missing.join('、') })
+                : seaText('CheckDocs')
             }
           />
         )}
-        {a === 'masar' && <p>暂按 MASAR 获取时间后 24 小时提醒。</p>}
+        {a === 'masar' && <p>{seaText('MasarHint')}</p>}
         {['sign', 'return'].includes(a) && (
-          <p>请先在该柜上传{a === 'sign' ? '签收' : '还柜'}凭证。</p>
+          <p>{seaText(a === 'sign' ? 'SignFirst' : 'ReturnFirst')}</p>
         )}
-        {a === 'portReturn' && (
-          <Alert type="warning" title="请核对退港费用。确认后将异常终止此柜。" />
-        )}
+        {a === 'portReturn' && <Alert type="warning" title={seaText('ReturnWarning')} />}
         {!entries.length && (
           <p>
             {ui('Button.ConfirmAction')}
-            {actions[a]}？
+            {actionLabel(a)}？
           </p>
         )}
       </>
@@ -488,11 +489,11 @@ export default function Command({
           </div>
         )}
         {candidates.length > 0 && (
-          <Form.Item label="同一通知另含货柜（可多选，共用本次登记内容）">
+          <Form.Item label={seaText('MoreContainers')}>
             <Select
               mode="multiple"
               allowClear
-              placeholder="默认仅操作当前柜"
+              placeholder={seaText('CurrentOnly')}
               options={candidates.map(option)}
               value={additional}
               onChange={setAdditional}
@@ -506,20 +507,21 @@ export default function Command({
             rules={[
               {
                 validator: (_, v) =>
-                  v ? Promise.resolve() : Promise.reject(new Error('请核对完整清单'))
+                  v ? Promise.resolve() : Promise.reject(new Error(seaText('VerifyList')))
               }
             ]}
           >
             <Checkbox>
-              已核对全部 {d?.boxes.length} 柜（{d?.boxes.map((x) => x.ContainerNo).join('、')}
-              ），仅操作{' '}
-              {[
-                box?.ContainerNo,
-                ...candidates
-                  .filter((x) => additional.includes(Number(x.Id)))
-                  .map((x) => x.ContainerNo)
-              ].join('、')}
-              ，其余柜转待处理
+              {seaText('CheckedBoxes', {
+                count: d?.boxes.length ?? 0,
+                all: d?.boxes.map((x) => x.ContainerNo).join('、') ?? '',
+                selected: [
+                  box?.ContainerNo,
+                  ...candidates
+                    .filter((x) => additional.includes(Number(x.Id)))
+                    .map((x) => x.ContainerNo)
+                ].join('、')
+              })}
             </Checkbox>
           </Form.Item>
         )}
@@ -531,7 +533,7 @@ export default function Command({
       title={
         isAudit ? (
           <span className={styles.auditTitle}>
-            {tr('AuditFile', actions[a], 'Review attachment', 'مراجعة المرفق')} ·{' '}
+            {tr('AuditFile', actionLabel(a), 'Review attachment', 'مراجعة المرفق')} ·{' '}
             <bdi>{attachmentName(row)}</bdi>
           </span>
         ) : (
@@ -547,7 +549,7 @@ export default function Command({
       }
       open
       onCancel={close}
-      onOk={submit}
+      onOk={() => void submit()}
       confirmLoading={busy}
       okButtonProps={{ disabled: missing.length > 0, danger: returning }}
       width={isAudit || returnDocs ? 480 : entries.length > 5 ? 800 : 540}

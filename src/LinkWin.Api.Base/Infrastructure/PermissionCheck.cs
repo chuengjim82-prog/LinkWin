@@ -1,7 +1,6 @@
 using System.Text.Json;
 using LinkWin.Core;
-using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Configuration;
+using LinkWin.Repo.Base.Auth;
 
 namespace LinkWin.Api.Base.Infrastructure;
 
@@ -77,67 +76,25 @@ internal static class PermissionCheck
         }
     }
 
-    public static async Task<object> Load(IConfiguration config, HashSet<Route> local,
+    public static async Task<object> Load(IPermissionRepository repository, HashSet<Route> local,
         HashSet<Route>? business, HashSet<Route>? files, CancellationToken ct)
     {
-        var apps = new Dictionary<int, string>();
+        var catalog = await repository.ReadCatalogAsync(ct);
+        var apps = catalog.Apps.ToDictionary(pair => pair.Key,
+            pair => pair.Value.Length == 0 ? $"App #{pair.Key}" : pair.Value);
         var issues = new List<Finding>();
         var items = new List<(int App, Mapping Item)>();
-        await using var db = new SqlConnection(config["Db:Base"]);
-        await db.OpenAsync(ct);
-        using var cmd = db.CreateCommand();
-        cmd.CommandText = """
-            SELECT Id,AppsCode FROM dbo.tb_Auth_AppsInfo WHERE IsDeleted=0 ORDER BY SortIndex,Id;
-            SELECT f.AppsId,i.Method,i.ApiPath,CONCAT(f.CrudCode,' #',i.Id)
-            FROM dbo.tb_Auth_CrudItem i LEFT JOIN dbo.tb_Auth_CrudInfo f ON f.Id=i.CrudInfoId AND f.IsDeleted=0
-            WHERE i.IsDeleted=0;
-            SELECT m.AppsId,CASE WHEN ISNULL(m.CrudInfoId,0)>0 THEN 'brokenMenu' ELSE 'menu' END,
-                   CONCAT(m.MenuCode,' · ',m.RoutePath)
-            FROM dbo.tb_Auth_AppsMenu m
-            LEFT JOIN dbo.tb_Auth_CrudInfo f ON f.Id=m.CrudInfoId AND f.AppsId=m.AppsId AND f.IsDeleted=0
-            WHERE m.IsDeleted=0 AND m.MenuType='menu' AND f.Id IS NULL AND
-                  (ISNULL(m.CrudInfoId,0)>0 OR (m.AllowAny=0 AND m.MenuCode NOT LIKE 'dev.%' AND ISNULL(m.RoutePath,'') NOT LIKE '/dev/%'))
-            UNION ALL
-            SELECT f.AppsId,CASE WHEN f.DataInfoId>0 THEN 'brokenData' ELSE 'scope' END,
-                CONCAT(f.CrudCode,' · DataInfoId ',ISNULL(f.DataInfoId,0))
-            FROM dbo.tb_Auth_CrudInfo f JOIN dbo.tb_Auth_AppsInfo a ON a.Id=f.AppsId
-            LEFT JOIN dbo.tb_Auth_DataInfo d ON d.Id=f.DataInfoId AND d.AppsId=f.AppsId AND d.DataType=2 AND d.IsDeleted=0
-            WHERE f.IsDeleted=0 AND d.Id IS NULL AND (f.DataInfoId>0 OR
-                (a.AppsCode IN ('BASE','BZSS') AND f.CrudCode='company.view') OR
-                (a.AppsCode='BZSS' AND f.CrudCode IN ('customer.view','supplier.view')))
-            UNION ALL
-            SELECT r.AppsId,'emptyRole',CONCAT(r.RoleCode,' #',r.Id)
-            FROM dbo.tb_Auth_CrudRole r WHERE r.IsDeleted=0 AND r.IsActived=1 AND NOT EXISTS(
-                SELECT 1 FROM dbo.tb_Auth_CrudRoleCrud g JOIN dbo.tb_Auth_CrudInfo f
-                  ON f.Id=g.CrudInfoId AND f.AppsId=r.AppsId AND f.IsDeleted=0
-                WHERE g.CrudRoleId=r.Id AND g.IsDeleted=0)
-            UNION ALL
-            SELECT r.AppsId,'brokenRole',CONCAT(r.RoleCode,' · CrudInfoId ',g.CrudInfoId)
-            FROM dbo.tb_Auth_CrudRoleCrud g JOIN dbo.tb_Auth_CrudRole r ON r.Id=g.CrudRoleId AND r.IsDeleted=0
-            LEFT JOIN dbo.tb_Auth_CrudInfo f ON f.Id=g.CrudInfoId AND f.AppsId=r.AppsId AND f.IsDeleted=0
-            WHERE g.IsDeleted=0 AND f.Id IS NULL;
-            """;
-        await using var reader = await cmd.ExecuteReaderAsync(ct);
-        while (await reader.ReadAsync(ct))
+        foreach (var row in catalog.Routes)
         {
-            var id = reader.GetInt32(0);
-            var code = reader.IsDBNull(1) ? "" : reader.GetString(1).Trim();
-            apps[id] = code.Length == 0 ? $"App #{id}" : code;
+            var route = Route.From(row.Method, row.Path);
+            if (row.AppId is not int appId || !apps.ContainsKey(appId))
+                issues.Add(new("—", "orphan", route + " ·" + row.Owner));
+            else items.Add((appId, new(route, row.Owner)));
         }
-        await reader.NextResultAsync(ct);
-        while (await reader.ReadAsync(ct))
+        foreach (var row in catalog.Issues)
         {
-            var route = Route.From(reader.GetString(1), reader.GetString(2));
-            var owner = reader.GetString(3);
-            if (reader.IsDBNull(0) || !apps.ContainsKey(reader.GetInt32(0)))
-                issues.Add(new("—", "orphan", route + " ·" + owner));
-            else items.Add((reader.GetInt32(0), new(route, owner)));
-        }
-        await reader.NextResultAsync(ct);
-        while (await reader.ReadAsync(ct))
-        {
-            var app = reader.IsDBNull(0) ? "—" : apps.GetValueOrDefault(reader.GetInt32(0), "—");
-            issues.Add(new(app, reader.GetString(1), reader.GetString(2)));
+            var app = row.AppId is int appId ? apps.GetValueOrDefault(appId, "—") : "—";
+            issues.Add(new(app, row.Kind, row.Target));
         }
         var byApp = items.ToLookup(i => i.App, i => i.Item);
         foreach (var (id, code) in apps)

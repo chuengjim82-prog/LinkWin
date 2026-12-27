@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 export default function useBjItemEditor<T extends { id: number }>(parent: string, items: T[]) {
-  const { pathname, state } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const state: unknown = location.state
   const navigate = useNavigate()
   const base = parent + '/items/'
   const adding = pathname === base + 'new'
@@ -13,16 +15,22 @@ export default function useBjItemEditor<T extends { id: number }>(parent: string
   const [session, setSession] = useState(0)
   function open(suffix: string) {
     setSession(0)
-    navigate(base + suffix, { state: { quoteParent: parent } })
+    void navigate(base + suffix, { state: { quoteParent: parent } })
   }
   function finish(keepAdding: boolean) {
     if (!keepAdding) return close()
-    if (!adding) navigate(base + 'new', { replace: true, state })
+    if (!adding) void navigate(base + 'new', { replace: true, state })
     setSession((current) => current + 1)
   }
   function close() {
-    if (state?.quoteParent === parent) navigate(-1)
-    else navigate(parent, { replace: true })
+    if (
+      state &&
+      typeof state === 'object' &&
+      'quoteParent' in state &&
+      state.quoteParent === parent
+    )
+      void navigate(-1)
+    else void navigate(parent, { replace: true })
   }
   return {
     session,

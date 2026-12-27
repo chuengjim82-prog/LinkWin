@@ -1,5 +1,8 @@
 import type { referenceTexts } from '@shared/i18n/reference'
-import { dataInfoApi, crudInfoApi, crudRoleApi, dataRoleApi } from '@/api/entities'
+import { dataInfoApi } from '@/api/Auth/DataInfo'
+import { crudInfoApi } from '@/api/Auth/CrudInfo'
+import { crudRoleApi } from '@/api/Auth/CrudRole'
+import { dataRoleApi } from '@/api/Auth/DataRole'
 import { buildTree, validateTreeResult } from './tree'
 
 export type CrudRelationKind = 'crudRole' | 'dataRole' | 'crudInfoId' | 'dataInfoId'

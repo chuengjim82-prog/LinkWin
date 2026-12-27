@@ -1,3 +1,4 @@
+import { deleteResource } from '@/api/Common/Resource'
 import useLanguage from '@shared/i18n/useLanguage'
 import { LIST_PAGE_SIZE_OPTIONS } from '@shared/hooks/useListPreferences'
 import FormSection from '@shared/components/FormSection'
@@ -6,7 +7,7 @@ import editor from '@shared/components/EditorDrawer.module.css'
 import { useNavigate } from 'react-router-dom'
 import { Button, Pagination, Spin, message } from 'antd'
 import { ListActions } from '@shared/components/DataList'
-import { ApiError, api } from '@/api'
+import { ApiError } from '@/api'
 import useMediaQuery from '@/components/useMediaQuery'
 import type { ResourceFormDef } from '@/resources'
 import { ResourceDialog } from './ResourceDialog'
@@ -33,13 +34,12 @@ export function Actions({
   const navigate = useNavigate()
   async function remove() {
     try {
-      await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}/${row.id}`, {
-        method: 'DELETE'
-      })
+      await deleteResource(resource, row.id)
       message.success(ui('Message.Deleted'))
       removed()
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
+      if (error instanceof ApiError && error.status === 401)
+        void navigate('/login', { replace: true })
       else message.error(error instanceof Error ? error.message : ui('Message.DeleteFailed'))
     }
   }

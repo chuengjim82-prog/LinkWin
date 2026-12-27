@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import type { LogBucket, LogKind, DashboardFilter } from '@/api/logs'
+import type { LogBucket, LogKind, DashboardFilter } from '@/types/Logs/Log'
 
 export const metrics = [
   ['login', 'cyan'],

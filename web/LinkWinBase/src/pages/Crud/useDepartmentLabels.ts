@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { departmentApi } from '@/api/entities'
+import { departmentApi } from '@/api/Auth/Department'
 import { departmentLabel } from '@/components/department'
 import { fieldText } from './fieldText'
 

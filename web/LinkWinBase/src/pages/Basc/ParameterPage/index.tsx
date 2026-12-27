@@ -13,13 +13,9 @@ import drawerStyles from '@shared/components/EditorDrawer.module.css'
 import DataList, { ListActions } from '@shared/components/DataList'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import { usePageTitle } from '@/branding'
-import { languageApi } from '@/api/language'
-import {
-  parameters,
-  type ParameterQuery,
-  type ParameterRow,
-  type ParameterForm
-} from '@/api/parameters'
+import { languageApi } from '@/api/Basc/LanguageAdmin'
+import type { ParameterQuery, ParameterRow, ParameterForm } from '@/types/Basc/Parameter'
+import { parameters } from '@/api/Basc/Parameter'
 import { useDesktopColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
 import searchStyles from '@/pages/SingleLineSearch.module.css'

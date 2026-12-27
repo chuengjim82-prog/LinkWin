@@ -24,6 +24,8 @@ dist/
 logs/
 !src/LinkWin.Api.Base/Controllers/Logs/
 !web/LinkWinBase/src/pages/Logs/
+!web/LinkWinBase/src/api/Logs/
+!web/LinkWinBase/src/types/Logs/
 **/App_Data/pending-logs/
 *.log
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Alert, Button, Drawer, Empty, Input, Select, Spin, Tag } from 'antd'
 import { SafetyCertificateOutlined, SearchOutlined } from '@ant-design/icons'
-import { checkPermissions, type PermissionReport } from '@/api/permissionCheck'
+import type { PermissionReport } from '@/types/Auth/PermissionCheck'
+import { checkPermissions } from '@/api/Auth/PermissionCheck'
 import styles from './PermissionCheck.module.css'
 
 const checks = {

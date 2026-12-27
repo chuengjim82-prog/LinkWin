@@ -23,7 +23,7 @@ import {
 } from '@/auth/session'
 import { loginRecovery } from '@/auth/recovery'
 import { notifyRecoveryStorage, replaceWithLogin } from '@/auth/loginRedirect'
-import type { MenuNode } from '@/types/auth'
+import type { MenuNode } from '@/types/Auth/Login'
 
 interface AppContextType {
   user: UserInfo | null

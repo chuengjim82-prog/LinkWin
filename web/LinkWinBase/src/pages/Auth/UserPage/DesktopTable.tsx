@@ -1,5 +1,5 @@
 import type useLanguage from '@shared/i18n/useLanguage'
-import type { UserDto } from '@/types/auth'
+import type { UserDto } from '@/types/Auth/User'
 export function grantedApps(u: UserDto, { ui }: ReturnType<typeof useLanguage>) {
   return u.isAdmin ? ui('Form.AllApps') : u.grantedApps
 }

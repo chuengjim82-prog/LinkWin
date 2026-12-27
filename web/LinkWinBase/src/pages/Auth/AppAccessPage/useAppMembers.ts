@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { managedApps, members } from '@/api/access'
-import type { ManagedApp, Member } from '@/types/access'
+import { managedApps, members } from '@/api/Auth/Access'
+import type { ManagedApp, Member } from '@/types/Auth/Access'
 
 export type AppMember = Member & { app: ManagedApp }
 

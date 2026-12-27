@@ -13,15 +13,17 @@ const server = await createServer({
 after(() => server.close())
 const authForms = await server.ssrLoadModule('/src/resources/forms/auth.ts')
 const unitForms = await server.ssrLoadModule('/src/resources/forms/unit.ts')
-const bzssForms = await server.ssrLoadModule('/src/resources/forms/bzss.ts')
+const companyForms = await server.ssrLoadModule('/src/resources/forms/Basc/Company.ts')
+const countryForms = await server.ssrLoadModule('/src/resources/forms/Basc/Country.ts')
+const cityForms = await server.ssrLoadModule('/src/resources/forms/Basc/City.ts')
 const trees = await server.ssrLoadModule('/src/pages/Crud/tree.ts')
 
-const menuTypes = await server.ssrLoadModule('/src/types/auth.ts')
+const menuTypes = await server.ssrLoadModule('/src/types/Auth/AppsMenu.ts')
 const menuLabels = await server.ssrLoadModule('/src/pages/Crud/menuType.ts')
 const { appsMenuResource } = await server.ssrLoadModule('/src/resources/definitions.ts')
 
 const definitions = await server.ssrLoadModule('/src/resources/definitions.ts')
-const codex = await server.ssrLoadModule('/src/resources/forms/codex.ts')
+const codex = await server.ssrLoadModule('/src/resources/forms/Basc/Codex.ts')
 const { integerError } = await server.ssrLoadModule('/src/resources/formValues.ts')
 
 test('单据编码日期格式在新增、回填、清空和列表显示中保持一致', () => {
@@ -106,9 +108,9 @@ test('用户保存区分未修改授权、选中多个系统和取消全部授�
 })
 
 test('城市信息仅提交多语言名称、国家和备注', () => {
-  const form = bzssForms.cityToForm()
-  assert.throws(() => bzssForms.cityToCreate(form), /请填写国家/)
-  const created = bzssForms.cityToCreate({
+  const form = cityForms.cityToForm()
+  assert.throws(() => cityForms.cityToCreate(form), /请填写国家/)
+  const created = cityForms.cityToCreate({
     ...form,
     names: { zh: '上海', en: 'Shanghai', ar: 'شنغهاي' },
     countryId: '8'
@@ -118,7 +120,7 @@ test('城市信息仅提交多语言名称、国家和备注', () => {
   assert.deepEqual(Object.keys(created).sort(), ['countryId', 'names', 'remark'])
   assert.equal(created.countryId, 8)
   assert.equal(created.remark, null)
-  assert.deepEqual(bzssForms.cityToUpdate(bzssForms.cityToForm(created)), created)
+  assert.deepEqual(cityForms.cityToUpdate(cityForms.cityToForm(created)), created)
 })
 
 test('应用排序支持留空、新增、编辑回填和清空', () => {
@@ -158,30 +160,30 @@ test('应用密钥编辑保留原值，转换不套用用户密码的省略规�
 })
 
 test('公司日期只提交年月日，注册日期可空，有效期至和注册国家必填', () => {
-  const form = bzssForms.companyToForm({
+  const form = companyForms.companyToForm({
     regDate: '2026-11-13T00:00:00',
     expDate: '2030-11-12T00:00:00',
     countryId: 1,
     isActived: false
   })
-  assert.equal(bzssForms.companyToForm().isActived, true)
-  for (const convert of [bzssForms.companyToCreate, bzssForms.companyToUpdate]) {
+  assert.equal(companyForms.companyToForm().isActived, true)
+  for (const convert of [companyForms.companyToCreate, companyForms.companyToUpdate]) {
     assert.equal(convert(form).regDate, '2026-11-13')
     assert.equal(convert(form).expDate, '2030-11-12')
     assert.equal(convert(form).isActived, false)
     assert.equal(convert({ ...form, regDate: null }).regDate, null)
     assert.throws(() => convert({ ...form, expDate: null }), /请填写有效期至/)
     assert.throws(() => convert({ ...form, countryId: null }), /请填写注册国家/)
-    assert.throws(() => convert(bzssForms.companyToForm({ regDate: 'invalid' })), /注册日期无效/)
+    assert.throws(() => convert(companyForms.companyToForm({ regDate: 'invalid' })), /注册日期无效/)
     assert.equal(convert(form).countryId, 1)
   }
 })
 
 test('国家新增和编辑只提交新字段，保留多语言名称并校验排序', () => {
   const names = { zh: '中国', en: 'China' }
-  const form = bzssForms.countryToForm({ code2: ' CN ', code3: 'CHN', names, nameLtId: 26 })
-  assert.equal(bzssForms.countryToForm().sortIndex, 0)
-  for (const convert of [bzssForms.countryToCreate, bzssForms.countryToUpdate]) {
+  const form = countryForms.countryToForm({ code2: ' CN ', code3: 'CHN', names, nameLtId: 26 })
+  assert.equal(countryForms.countryToForm().sortIndex, 0)
+  for (const convert of [countryForms.countryToCreate, countryForms.countryToUpdate]) {
     assert.deepEqual(convert(form), {
       code2: 'CN',
       code3: 'CHN',
@@ -357,8 +359,9 @@ test('数据角色关联新增必须选择，编辑保留历史编号且清空�
 
 test('角色功能选择器保留真实父子关系、失效父链及空名称，并拒绝不完整数据', async () => {
   const { loadCrudRelationOptions } = await server.ssrLoadModule('/src/pages/Crud/crudRelation.ts')
-  const { crudRoleApi, dataRoleApi, crudInfoApi } =
-    await server.ssrLoadModule('/src/api/entities.ts')
+  const { crudRoleApi } = await server.ssrLoadModule('/src/api/Auth/CrudRole.ts')
+  const { dataRoleApi } = await server.ssrLoadModule('/src/api/Auth/DataRole.ts')
+  const { crudInfoApi } = await server.ssrLoadModule('/src/api/Auth/CrudInfo.ts')
   for (const [kind, api, nameField] of [
     ['crudRole', crudRoleApi, 'roleName'],
     ['dataRole', dataRoleApi, 'roleName'],
@@ -390,8 +393,9 @@ test('角色功能选择器保留真实父子关系、失效父链及空名称�
 
 test('角色选择器保留跨应用父子层级，功能选择器仍检查同应用约束', async () => {
   const { loadCrudRelationOptions } = await server.ssrLoadModule('/src/pages/Crud/crudRelation.ts')
-  const { crudRoleApi, dataRoleApi, crudInfoApi } =
-    await server.ssrLoadModule('/src/api/entities.ts')
+  const { crudRoleApi } = await server.ssrLoadModule('/src/api/Auth/CrudRole.ts')
+  const { dataRoleApi } = await server.ssrLoadModule('/src/api/Auth/DataRole.ts')
+  const { crudInfoApi } = await server.ssrLoadModule('/src/api/Auth/CrudInfo.ts')
   for (const [kind, api, nameField] of [
     ['crudRole', crudRoleApi, 'roleName'],
     ['dataRole', dataRoleApi, 'roleName'],

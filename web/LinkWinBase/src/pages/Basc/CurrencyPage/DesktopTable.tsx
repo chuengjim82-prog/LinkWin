@@ -1,5 +1,5 @@
 import type { ListColumn } from '@shared/components/DataList'
-import type { CurrencyDto } from '@/types/bzss'
+import type { CurrencyDto } from '@/types/Basc/Currency'
 import MultiLangText from '@shared/components/MultiLangText'
 export const desktopColumns: ListColumn<CurrencyDto>[] = [
   { key: 'id', title: 'ID', width: 70, render: (row) => row.id },

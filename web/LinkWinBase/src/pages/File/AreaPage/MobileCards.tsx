@@ -1,4 +1,4 @@
-import type { FileArea } from '@/types/file'
+import type { FileArea } from '@/types/File/File'
 import RecordCard, { type RecordCardProps } from '@/pages/Crud/RecordCard'
 
 export default function MobileCards(props: RecordCardProps<FileArea>) {

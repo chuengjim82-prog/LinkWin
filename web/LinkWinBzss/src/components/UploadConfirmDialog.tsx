@@ -3,7 +3,8 @@ import useFilePicker from '@shared/useFilePicker'
 import { useState } from 'react'
 import { Button, InputNumber, Modal, Progress, Radio, Space } from 'antd'
 import { FileOutlined } from '@ant-design/icons'
-import type { UploadOptions } from '@/api/formFile'
+import type { UploadOptions } from '@/types/File/FormFile'
+
 import { attachmentFormats } from './useUploadSelection'
 import styles from './UploadConfirmDialog.module.css'
 

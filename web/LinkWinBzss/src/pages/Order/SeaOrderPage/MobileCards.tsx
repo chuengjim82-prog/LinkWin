@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Options, SeaSearch } from '@/types/seaOrder'
+import type { Options, SeaSearch } from '@/types/Order/SeaOrder'
 import type { Field, SeaRow } from './listColumns'
 import { format } from './model'
 import type { Cell } from './DesktopTable'

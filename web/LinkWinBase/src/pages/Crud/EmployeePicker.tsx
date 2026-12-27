@@ -1,8 +1,8 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import { useState, useEffect } from 'react'
 import { Select } from 'antd'
-import { loadDirectory } from '@/api/organization'
-import type { Employee } from '@/types/organization'
+import { loadDirectory } from '@/api/Auth/Organization'
+import type { Employee } from '@/types/Auth/Organization'
 export default function EmployeePicker({
   userId,
   disabled,

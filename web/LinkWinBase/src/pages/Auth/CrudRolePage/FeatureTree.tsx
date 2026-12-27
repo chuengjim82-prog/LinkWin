@@ -9,7 +9,8 @@ import {
   RightOutlined
 } from '@ant-design/icons'
 import useLanguage from '@shared/i18n/useLanguage'
-import type { Feature, RoleGrants } from '@/api/crudGrants'
+import type { Feature, RoleGrants } from '@/types/Auth/CrudGrant'
+
 import {
   branches,
   filterBranches,

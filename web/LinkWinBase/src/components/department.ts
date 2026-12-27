@@ -1,4 +1,4 @@
-import type { DepartmentDto } from '@/types/unit'
+import type { DepartmentDto } from '@/types/Auth/Department'
 export type Department = Pick<DepartmentDto, 'id' | 'deptName'>
 
 export function departmentLabel(department: Department) {

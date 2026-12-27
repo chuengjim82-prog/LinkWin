@@ -59,7 +59,7 @@ const originalAdapter = axios.defaults.adapter
 const pending = []
 axios.defaults.adapter = (config) =>
   new Promise((resolve, reject) => pending.push({ config, resolve, reject }))
-const api = await server.ssrLoadModule('/src/api/request.ts')
+const api = await server.ssrLoadModule('/src/api/Common/Request.ts')
 // Use the in-memory fixture as the access-token provider for Axios transport tests.
 const { sso } = await server.ssrLoadModule('/src/sso.ts')
 sso.token = async () => sessions.captureRequestSession().record?.token
@@ -68,9 +68,9 @@ const redirects = await server.ssrLoadModule('/src/auth/loginRedirect.ts')
 const { prepareLoginDestination } = await server.ssrLoadModule('/src/pages/Login/redirect.ts')
 const { businessPages } = await server.ssrLoadModule('/src/businessPages.ts')
 
-const auth = await server.ssrLoadModule('/src/api/auth.ts')
+const auth = await server.ssrLoadModule('/src/api/Auth/Login.ts')
 await sessions.initializeSession()
-const crud = await server.ssrLoadModule('/src/api/crud.ts')
+const crud = await server.ssrLoadModule('/src/api/Common/Crud.ts')
 const entityApi = crud.createCrudApi('/test')
 
 after(async () => {

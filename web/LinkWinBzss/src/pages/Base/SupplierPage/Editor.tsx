@@ -1,3 +1,4 @@
+import { businessRoot } from '@/api/Common/Paths'
 import { CatalogEditor } from '@/components/Resource/CatalogControls'
 import type { ComponentProps } from 'react'
 import type { ResourceDef } from '@/resources'
@@ -9,7 +10,7 @@ export const supplierDefinition: ResourceDef = {
   key: 'suppliers',
   title: '供应商信息',
   path: '/base/supplier',
-  apiRoot: '/bzss/api',
+  apiRoot: businessRoot,
   columns: [
     { dataIndex: 'code', title: '编码' },
     { dataIndex: 'nameEn', title: '英文名' },

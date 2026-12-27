@@ -1,5 +1,5 @@
 import useLanguage from '@shared/i18n/useLanguage'
-import { appsInfoApi } from '@/api/entities'
+import { appsInfoApi } from '@/api/Auth/AppsInfo'
 import RemoteEntitySelect, { type EntitySelectProps } from '@/components/RemoteEntitySelect'
 import { appLabel, type AppOption } from '@/components/appsUser'
 

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState, type ReactNode, type RefObject } 
 import { Tag } from 'antd'
 import dayjs from 'dayjs'
 import type { ListColumn } from '@shared/components/DataList'
-import type { Options } from '@/types/seaOrder'
+import type { Options } from '@/types/Order/SeaOrder'
 import { displayStatus, format, statusDef } from './model'
 import type { ColumnGroup, Field, SeaRow } from './listColumns'
 import useSeaText from './useSeaText'

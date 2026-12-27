@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { SeaOrderItem, SeaSearch } from '@/types/seaOrder'
+import type { SeaOrderItem, SeaSearch } from '@/types/Order/SeaOrder'
 
 export type SeaRow = SeaOrderItem & { id: number }
 export type Field = keyof SeaOrderItem | 'Progress'

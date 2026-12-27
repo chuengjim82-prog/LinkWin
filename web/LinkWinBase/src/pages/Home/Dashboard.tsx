@@ -9,13 +9,8 @@ import {
   ArrowLeftOutlined
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
-import {
-  loadDashboard,
-  logApplications,
-  type DashboardFilter,
-  type DashboardData,
-  type LogKind
-} from '@/api/logs'
+import type { DashboardFilter, DashboardData, LogKind } from '@/types/Logs/Log'
+import { loadDashboard, logApplications } from '@/api/Logs/Log'
 import { period, summarize, logPath } from './stats'
 import styles from './Dashboard.module.css'
 

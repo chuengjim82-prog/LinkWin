@@ -11,8 +11,8 @@ import { usePageTitle } from '@/branding'
 import DataList from '@shared/components/DataList'
 import useLocalPages from '@shared/components/DataList/useLocalPages'
 import SearchBar from '@shared/components/SearchBar'
-import { setGrant, setGrants } from '@/api/access'
-import type { Member, ManagedApp, GrantInput } from '@/types/access'
+import { setGrant, setGrants } from '@/api/Auth/Access'
+import type { Member, ManagedApp, GrantInput } from '@/types/Auth/Access'
 import useAppMembers, { type AppMember } from './useAppMembers'
 import { columns } from './DesktopTable'
 import { card } from './MobileCards'
@@ -295,7 +295,7 @@ export default function AppAccessPage() {
         actionWidth={96}
         actions={({ row }) => (
           <>
-            <Tooltip title={text('AppsUser.Edit')}>
+            <Tooltip title={touch ? null : text('AppsUser.Edit')}>
               <Button
                 type="text"
                 size="small"
@@ -315,7 +315,7 @@ export default function AppAccessPage() {
                 }
               />
             </Tooltip>
-            <Tooltip title={text('AppsUser.Remove')}>
+            <Tooltip title={touch ? null : text('AppsUser.Remove')}>
               <Button
                 type="text"
                 danger

@@ -1,6 +1,6 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
-import { crudInfoApi } from '@/api/entities'
+import { crudInfoApi } from '@/api/Auth/CrudInfo'
 import { fieldText } from './fieldText'
 import { validateTreeResult } from './tree'
 

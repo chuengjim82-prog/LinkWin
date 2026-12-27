@@ -1,9 +1,10 @@
+import { businessRoot } from '@/api/Common/Paths'
 import type { ResourceDef } from '@/resources'
 export const customerDefinition: ResourceDef = {
   key: 'customers',
   title: '客户信息',
   path: '/base/customer',
-  apiRoot: '/bzss/api',
+  apiRoot: businessRoot,
   columns: [
     { dataIndex: 'code', title: '编码' },
     { dataIndex: 'nameCn', title: '中文名' },

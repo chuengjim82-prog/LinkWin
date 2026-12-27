@@ -2,8 +2,8 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '@/api'
-import { loadSeaOptions } from '@/api/seaOrder'
-import type { Options } from '@/types/seaOrder'
+import { loadSeaOptions } from '@/api/Order/SeaOrder'
+import type { Options } from '@/types/Order/SeaOrder'
 import { statusTabs } from './model'
 
 const empty: Options = {

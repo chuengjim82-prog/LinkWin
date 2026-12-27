@@ -1,6 +1,6 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import { ApiError } from '@/api'
-import { FileRequestError } from '@/api/formFile'
+import { FileRequestError } from '@/api/File/FormFile'
 export default function useFileError() {
   const {
     ui,

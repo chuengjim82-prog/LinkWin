@@ -1,30 +1,33 @@
+import { fieldLabel } from '@/i18n/seaFields'
+import { seaText } from '@/i18n/seaText'
 import dayjs from 'dayjs'
 import { resolveCurrency } from '@/components/Quote/currencyCodes'
-import { fields, labels, type Detail, type Row } from './model'
+import { fields, type Detail, type Row } from './model'
 
 export const tabs = {
-  create: '订单信息',
-  bill: '提单信息',
-  invoice: '发票信息',
-  box: '货柜明细',
-  goods: '商品明细'
-}
+  create: 'OrderInfo',
+  bill: 'Bill',
+  invoice: 'Invoice',
+  box: 'Boxes',
+  goods: 'Products'
+} as const
 export type Tab = keyof typeof tabs
 export type Line = Row & { id: number }
-export function init(d?: Detail) {
+export type Draft = { create: Row; bill: Row; invoice: Row; box: Line[]; goods: Line[] }
+export function init(d?: Detail): Draft {
   return {
-    create: d?.header ?? ({ OrderDate: dayjs().format('YYYY-MM-DD') } as Row),
-    bill: d?.bill ?? ({} as Row),
-    invoice: d?.invoice ?? ({} as Row),
-    box: (d?.boxes ?? []).map((r) => ({ ...r, id: Number(r.Id) })) as Line[],
-    goods: (d?.goods ?? []).map((r) => ({ ...r, id: Number(r.Id) })) as Line[]
+    create: d?.header ?? { OrderDate: dayjs().format('YYYY-MM-DD') },
+    bill: d?.bill ?? {},
+    invoice: d?.invoice ?? {},
+    box: (d?.boxes ?? []).map((r) => ({ ...r, id: Number(r.Id) })),
+    goods: (d?.goods ?? []).map((r) => ({ ...r, id: Number(r.Id) }))
   }
 }
-export type Draft = ReturnType<typeof init>
+
 export function keys(tab: Tab) {
   return fields[tab].replaceAll('*', '').split(' ')
 }
-const blank = (v: unknown) => v == null || String(v).trim() === ''
+const blank = (v: unknown) => v == null || (typeof v === 'string' && !v.trim())
 function values(tab: Tab, row: Row) {
   return Object.fromEntries(
     keys(tab)
@@ -41,12 +44,12 @@ export async function validate(
   const seen = new Set<string>()
   const checkedCurrencies = new Set<string>()
   const previousCurrencies = new Map(original?.goods.map((row) => [Number(row.Id), row.Currency]))
-  for (const tab of Object.keys(tabs) as Tab[]) {
+  for (const tab of Object.keys(tabs).filter((key): key is Tab => Object.hasOwn(tabs, key))) {
     if (tab === 'create' && locked) continue
     const data = draft[tab]
     const rows = Array.isArray(data) ? data : [data]
     if (forReview && (tab === 'box' || tab === 'goods') && !rows.length)
-      return { tab, text: '提交审核前请至少添加一条' + tabs[tab] }
+      return { tab, text: seaText('AddFirst', { name: seaText(tabs[tab]) }) }
     for (const [index, row] of rows.entries()) {
       // 保存时允许暂不录入提单和发票，提交时空白页签也要逐项校验。
       if (
@@ -58,16 +61,17 @@ export async function validate(
         continue
       const error = (text: string) => ({
         tab,
-        text: Array.isArray(data) ? '第 ' + (index + 1) + ' 行' + text : text
+        text: Array.isArray(data) ? seaText('RowError', { row: index + 1, text }) : text
       })
       for (const f of fields[tab].split(' ')) {
         const k = f.replace('*', '')
         if ((k === 'ServTypeId' || k === 'ConsigneeId') && !(Number(row[k]) > 0))
-          return error('请选择' + labels[k])
-        if (f.endsWith('*') && blank(row[k])) return error('请填写' + labels[k])
+          return error(seaText('Select', { name: fieldLabel(k) }))
+        if (f.endsWith('*') && blank(row[k]))
+          return error(seaText('Enter', { name: fieldLabel(k) }))
         if (k === 'Currency') {
           const code = String(row[k])
-          if (!/^[a-z]{3}$/i.test(code)) return error('币种须为三位字母代码')
+          if (!/^[a-z]{3}$/i.test(code)) return error(seaText('CurrencyLength'))
           // 历史币种可能已停用，只对新增或改动的编码查币种表。
           const previous =
             tab === 'invoice' ? original?.invoice?.Currency : previousCurrencies.get(Number(row.id))
@@ -76,18 +80,18 @@ export async function validate(
               await resolveCurrency(code)
               checkedCurrencies.add(code)
             } catch (e) {
-              return error(e instanceof Error ? e.message : '币种校验失败，请重试')
+              return error(e instanceof Error ? e.message : seaText('CurrencyError'))
             }
           }
         }
         if (k === 'ContainerNo') {
           const no = String(row[k]).replace(/\s/g, '').toUpperCase()
-          if (seen.has(no)) return error('柜号重复')
+          if (seen.has(no)) return error(seaText('DuplicateBox'))
           seen.add(no)
         }
       }
       if (tab === 'goods' && draft.invoice.Currency && row.Currency !== draft.invoice.Currency)
-        return error('商品币种与发票不一致')
+        return error(seaText('CurrencyMismatch'))
     }
   }
 }
@@ -133,7 +137,7 @@ export function payload(draft: Draft, requestId: string, d?: Detail) {
 export function checks(d: Draft, bulk: boolean) {
   const notes: string[] = []
   const pending = d.goods.filter((r) => !r.ContainerId).length
-  if (!bulk && pending) notes.push(pending + ' 行商品待分柜')
+  if (!bulk && pending) notes.push(seaText('PendingLines', { count: pending }))
   const sum = (k: string) => Number(d.box.reduce((n, r) => n + Number(r[k] ?? 0), 0).toFixed(4))
   for (const k of ['Packages', 'GrossWeight', 'Volume']) {
     if (
@@ -141,7 +145,7 @@ export function checks(d: Draft, bulk: boolean) {
       d.bill[k] != null &&
       (d.box.some((r) => r[k] == null) || sum(k) !== Number(d.bill[k]))
     )
-      notes.push('货柜' + labels[k] + '与提单待核对')
+      notes.push(seaText('CompareBill', { name: fieldLabel(k) }))
   }
   const totals = new Map<string, number>()
   for (const r of d.goods) {
@@ -149,16 +153,24 @@ export function checks(d: Draft, bulk: boolean) {
     totals.set(code, (totals.get(code) ?? 0) + Math.round(Number(r.Amount ?? 0) * 10000))
   }
   const amount = [...totals].map(([code, n]) => code + ' ' + n / 10000).join(' / ')
-  if (d.goods.some((r) => r.Amount == null)) notes.push('商品金额待补充')
+  if (d.goods.some((r) => r.Amount == null)) notes.push(seaText('MissingAmount'))
   else if (d.invoice.TtlAmount != null && d.goods.length) {
     const diff =
       Math.round(Number(d.invoice.TtlAmount) * 10000) -
       (totals.get(String(d.invoice.Currency)) ?? 0)
-    if (diff) notes.push('发票与商品差额 ' + diff / 10000)
+    if (diff) notes.push(seaText('Difference', { amount: diff / 10000 }))
   }
   return {
     notes,
     amount,
-    boxes: sum('Packages') + ' 件 · ' + sum('GrossWeight') + ' kg · ' + sum('Volume') + ' m³'
+    boxes:
+      sum('Packages') +
+      ' ' +
+      seaText('Pieces') +
+      ' · ' +
+      sum('GrossWeight') +
+      ' kg · ' +
+      sum('Volume') +
+      ' m³'
   }
 }

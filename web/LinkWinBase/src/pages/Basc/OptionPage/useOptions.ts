@@ -1,9 +1,9 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import { useEffect, useState } from 'react'
-import { loadRows } from '@/api/options'
-import type { Query, Row } from '@/types/options'
-import type { PagedResult } from '@/types/api'
+import { loadRows } from '@/api/Basc/Option'
+import type { Query, Row } from '@/types/Basc/Option'
+import type { PagedResult } from '@/types/Common/Api'
 
 type PageState = PagedResult<Row> & { query: Query; kindId: number | undefined; error: boolean }
 

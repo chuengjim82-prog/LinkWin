@@ -5,18 +5,17 @@ import { Alert, Button, Form, Input, InputNumber, Select, message } from 'antd'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import styles from '@shared/components/EditorDrawer.module.css'
 import { ApiError } from '@/api'
+import type { Choice, BaseService, FeeItemX } from '@/types/Finis/FeeItemX'
 import {
   loadLinked,
-  type Choice,
-  type BaseService,
   loadBaseServices,
   loadFees,
   createFeeItems,
   saveFeeItemX
-} from '@/api/feeItemX'
-import type { FeeItemX } from '@/types/feeItemX'
+} from '@/api/Finis/FeeItemX'
 import useFeeName from '@/components/useFeeName'
-import { typeLabel, type ServiceItem } from '@/components/Service/serviceItemCatalog'
+import type { ServiceItem } from '@/types/Base/ServiceCatalog'
+import { typeLabel } from '@/components/Service/serviceItemCatalog'
 import FeePicker from '@/components/Service/FeePicker'
 import local from './index.module.css'
 

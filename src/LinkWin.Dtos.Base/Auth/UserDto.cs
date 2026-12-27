@@ -1,7 +1,5 @@
 namespace LinkWin.Dtos.Base.Auth;
 
-public record UserAccessDto(int AppsId, bool IsAdmin, DateTime? BegDate, DateTime? EndDate);
-
 public class UserDto
 {
     public int EmployeeId { get; set; }

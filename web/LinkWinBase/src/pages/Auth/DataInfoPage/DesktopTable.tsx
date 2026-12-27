@@ -1,5 +1,5 @@
 import type { referenceTexts } from '@shared/i18n/reference'
-import type { DataInfoDto } from '@/types/auth'
+import type { DataInfoDto } from '@/types/Auth/DataInfo'
 
 export function columns(text: ReturnType<typeof referenceTexts>['text']) {
   return [

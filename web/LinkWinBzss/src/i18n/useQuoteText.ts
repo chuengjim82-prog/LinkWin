@@ -2,6 +2,148 @@ import useLanguage, { getLanguage } from '@shared/i18n/useLanguage'
 import { formatText, type Parameters } from '@shared/i18n/common'
 
 const texts = {
+  InvalidPartner: [
+    '客户或供应商数据异常，请重新加载',
+    'Invalid customer or supplier data. Please reload.',
+    'بيانات العميل أو المورد غير صالحة. يرجى إعادة التحميل.'
+  ],
+  PartnerLoadFailed: [
+    '客户或供应商名称加载失败',
+    'Could not load customer or supplier names',
+    'تعذّر تحميل أسماء العملاء أو الموردين'
+  ],
+  ReferencesFailed: [
+    '基础资料加载失败',
+    'Could not load reference data',
+    'تعذّر تحميل البيانات الأساسية'
+  ],
+  NoPurchaseQuote: ['采购报价单不存在', 'Purchase quote not found', 'عرض الشراء غير موجود'],
+  NoSalesQuote: ['销售报价单不存在', 'Sales quote not found', 'عرض البيع غير موجود'],
+  NoPurchaseTemplate: [
+    '采购报价模板不存在',
+    'Purchase template not found',
+    'قالب الشراء غير موجود'
+  ],
+  NoSalesTemplate: ['销售报价模板不存在', 'Sales template not found', 'قالب البيع غير موجود'],
+  ReadPurchase: [
+    '加载采购报价单失败',
+    'Could not load the purchase quote',
+    'تعذّر تحميل عرض الشراء'
+  ],
+  ReadPurchaseTemplate: [
+    '加载采购报价模板失败',
+    'Could not load the purchase template',
+    'تعذّر تحميل قالب الشراء'
+  ],
+  ReadQuote: ['加载报价单失败', 'Could not load the quote', 'تعذّر تحميل العرض'],
+  ReadTemplate: ['加载报价模板失败', 'Could not load the template', 'تعذّر تحميل القالب'],
+  PurchaseRequired: [
+    '请完整填写供应商、报价模板和业务类型',
+    'Select a supplier, quote template and business type',
+    'اختر المورّد وقالب العرض ونوع النشاط'
+  ],
+  SalesRequired: [
+    '请完整填写客户、报价模板和业务类型',
+    'Select a customer, quote template and business type',
+    'اختر العميل وقالب العرض ونوع النشاط'
+  ],
+  KindRequired: ['请选择业务类型', 'Select a business type', 'اختر نوع النشاط'],
+  SaveBeforeReview: [
+    '请先补全报价资料并保存，再提交审核',
+    'Complete and save the quote before submitting it for review',
+    'أكمل العرض واحفظه قبل إرساله للمراجعة'
+  ],
+  SubmitFailed: ['提交审核失败', 'Could not submit for review', 'تعذّر الإرسال للمراجعة'],
+  RefreshLines: [
+    '明细已提交，但同步失败，请重新加载单据',
+    'Items saved. Reload the document to see the changes.',
+    'حُفظت البنود. أعد تحميل المستند لعرض التغييرات.'
+  ],
+  SaveItemFailed: ['保存明细失败', 'Could not save the item', 'تعذّر حفظ البند'],
+  DeleteItemFailed: ['删除明细失败', 'Could not delete the item', 'تعذّر حذف البند'],
+  InlineUnsupported: [
+    '当前列表不支持行内编辑',
+    'Inline editing is unavailable for this list',
+    'التعديل المباشر غير متاح في هذه القائمة'
+  ],
+  SavedReload: [
+    '修改已保存，列表同步失败，请重新查询',
+    'Changes saved. Run the search again to refresh the list.',
+    'حُفظت التغييرات. أعد البحث لتحديث القائمة.'
+  ],
+  ListReload: [
+    '列表同步失败，请重新查询',
+    'Could not refresh the list. Search again.',
+    'تعذّر تحديث القائمة. أعد البحث.'
+  ],
+  CurrencyList: ['展开币种列表', 'Show currencies', 'عرض العملات'],
+  KeepInputs: [
+    '基础资料加载失败，已保留填写内容',
+    'Could not load reference data. Your entries have been kept.',
+    'تعذّر تحميل البيانات الأساسية. تم الاحتفاظ بمدخلاتك.'
+  ],
+  CheckInput: ['请检查输入', 'Check your input', 'تحقق من المدخلات'],
+  SelectService: ['请选择产品服务后保存', 'Select a service before saving', 'اختر خدمة قبل الحفظ'],
+  LoadFeesFailed: ['加载费用项目失败', 'Could not load fee items', 'تعذّر تحميل بنود الرسوم'],
+  CheckItemsFailed: [
+    '检查报价明细失败',
+    'Could not check quote items',
+    'تعذّر التحقق من بنود العرض'
+  ],
+  InvalidQuote: [
+    '报价单数据不完整，请放弃修改后重新查询',
+    'Incomplete quote. Discard changes and search again.',
+    'العرض غير مكتمل. تجاهل التعديلات وأعد البحث.'
+  ],
+  InvalidItemId: [
+    '报价明细编号或所属单据异常，请重新加载',
+    'Invalid item or parent document. Reload the quote.',
+    'معرّف البند أو المستند غير صالح. أعد تحميل العرض.'
+  ],
+  InvalidCount: [
+    '无法确认报价明细数量',
+    'Could not verify the item count',
+    'تعذّر التحقق من عدد البنود'
+  ],
+  InvalidItems: [
+    '报价明细数据不完整，请放弃修改后重新打开单据',
+    'Incomplete items. Discard changes and reopen the quote.',
+    'بيانات البنود غير مكتملة. تجاهل التعديلات وأعد فتح العرض.'
+  ],
+  ServiceRequired: ['请选择产品服务', 'Select a service', 'اختر خدمة'],
+  InvalidTemplate: [
+    '模板数据不完整，请放弃修改后重新查询',
+    'Incomplete template. Discard changes and search again.',
+    'القالب غير مكتمل. تجاهل التعديلات وأعد البحث.'
+  ],
+  InvalidList: [
+    '{name}列表格式不正确',
+    'Invalid list format for {name}',
+    'تنسيق قائمة {name} غير صالح'
+  ],
+  ReadList: ['加载{name}失败', 'Could not load {name}', 'تعذّر تحميل {name}'],
+  MaxChars: [
+    '{name}不能超过 {max} 个字符',
+    '{name} must be at most {max} characters',
+    'الحد الأقصى لحقل {name} هو {max} حرفًا'
+  ],
+  IntegerRequired: [
+    '{name}应为有效整数',
+    'Enter a valid integer for {name}',
+    'أدخل عددًا صحيحًا في حقل {name}'
+  ],
+  DecimalRequired: [
+    '{name}应为数字，最多三位小数',
+    'Enter a number with up to three decimal places for {name}',
+    'أدخل رقمًا بثلاث منازل عشرية كحد أقصى في حقل {name}'
+  ],
+  InvalidPrecision: [
+    '{name}超出可保存的精度，请检查数值',
+    'Check the precision of {name}',
+    'تحقق من دقة قيمة {name}'
+  ],
+  SwitchOn: ['开', 'On', 'تشغيل'],
+  SwitchOff: ['关', 'Off', 'إيقاف'],
   TableEdit: ['表格编辑', 'Edit in table', 'تحرير في الجدول'],
   CardView: ['卡片视图', 'Card view', 'عرض البطاقات'],
   CurrencyHint: [
@@ -164,6 +306,6 @@ export default function useQuoteText() {
   return quoteText(useLanguage())
 }
 
-export function getQuoteText() {
-  return quoteText(getLanguage())
+export function getQuoteText(key: keyof typeof texts, params?: Parameters) {
+  return quoteText(getLanguage())(key, params)
 }

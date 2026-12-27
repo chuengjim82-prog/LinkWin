@@ -1,3 +1,4 @@
+using LinkWin.Repo.Base.Auth;
 using LinkWin.Api.Base.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -11,7 +12,7 @@ public partial class CrudInfoController
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<object> Check([FromServices] EndpointDataSource routes,
         [FromServices] IHttpClientFactory clients, [FromServices] IConfiguration config,
-        [FromServices] IWebHostEnvironment environment, CancellationToken ct)
+        [FromServices] IWebHostEnvironment environment, [FromServices] IPermissionRepository repository, CancellationToken ct)
     {
         var local = new HashSet<PermissionCheck.Route>();
         foreach (var endpoint in routes.Endpoints.OfType<RouteEndpoint>())
@@ -44,6 +45,6 @@ public partial class CrudInfoController
         var business = Catalog("Bzss", 6603);
         var files = Catalog("File", 6604);
         await Task.WhenAll(business, files);
-        return await PermissionCheck.Load(config, local, await business, await files, ct);
+        return await PermissionCheck.Load(repository, local, await business, await files, ct);
     }
 }

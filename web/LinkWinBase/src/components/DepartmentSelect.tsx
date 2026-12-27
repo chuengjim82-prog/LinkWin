@@ -1,4 +1,4 @@
-import { departmentApi } from '@/api/entities'
+import { departmentApi } from '@/api/Auth/Department'
 import RemoteEntitySelect, { type EntitySelectProps } from './RemoteEntitySelect'
 import { departmentLabel, type Department } from './department'
 

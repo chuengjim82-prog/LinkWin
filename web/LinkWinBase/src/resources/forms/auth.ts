@@ -1,37 +1,20 @@
 import type { IntegerInputValue } from '../formValues'
-import { AppsMenuType, isAppsMenuType } from '@/types/auth'
+import { AppsMenuType, isAppsMenuType } from '@/types/Auth/AppsMenu'
 import { FormValueError } from '../formValues'
 import { nullableNumber, requiredNumber } from '../formValues'
+import type { UserDto, UserGrant, UserCreateDto, UserUpdateDto } from '@/types/Auth/User'
+import type { AppsInfoDto, AppsInfoCreateDto, AppsInfoUpdateDto } from '@/types/Auth/AppsInfo'
+import type { DataInfoDto, DataInfoCreateDto, DataInfoUpdateDto } from '@/types/Auth/DataInfo'
+import type { CrudInfoDto, CrudInfoCreateDto, CrudInfoUpdateDto } from '@/types/Auth/CrudInfo'
+import type { CrudItemDto, CrudItemCreateDto, CrudItemUpdateDto } from '@/types/Auth/CrudItem'
+import type { AppsMenuDto, AppsMenuCreateDto, AppsMenuUpdateDto } from '@/types/Auth/AppsMenu'
+import type { CrudRoleDto, CrudRoleCreateDto, CrudRoleUpdateDto } from '@/types/Auth/CrudRole'
+import type { DataRoleDto, DataRoleCreateDto, DataRoleUpdateDto } from '@/types/Auth/DataRole'
 import type {
-  UserDto,
-  UserGrant,
-  UserCreateDto,
-  UserUpdateDto,
-  AppsInfoDto,
-  AppsInfoCreateDto,
-  AppsInfoUpdateDto,
-  DataInfoDto,
-  DataInfoCreateDto,
-  DataInfoUpdateDto,
-  CrudInfoDto,
-  CrudInfoCreateDto,
-  CrudInfoUpdateDto,
-  CrudItemDto,
-  CrudItemCreateDto,
-  CrudItemUpdateDto,
-  AppsMenuDto,
-  AppsMenuCreateDto,
-  AppsMenuUpdateDto,
-  CrudRoleDto,
-  CrudRoleCreateDto,
-  CrudRoleUpdateDto,
-  DataRoleDto,
-  DataRoleCreateDto,
-  DataRoleUpdateDto,
   DataRoleUserDto,
   DataRoleUserCreateDto,
   DataRoleUserUpdateDto
-} from '@/types/auth'
+} from '@/types/Auth/DataRoleUser'
 
 /** Auth 编辑状态与传输 DTO 分离，数字字段允许暂时清空。 */
 export interface UserForm {

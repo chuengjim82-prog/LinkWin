@@ -1,4 +1,4 @@
-import Organization from './Organization'
+import Organization from '@/components/Organization/Organization'
 import { employeeColumns } from './DesktopTable'
 import { mobileCard } from './MobileCards'
 import styles from './index.module.css'

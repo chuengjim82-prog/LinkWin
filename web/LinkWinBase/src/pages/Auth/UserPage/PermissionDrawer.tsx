@@ -3,8 +3,9 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Empty, Input, Select, Space, Spin, Tabs, Tag } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
-import type { UserDto } from '@/types/auth'
-import { inspectPermissions, type Menu, type PermissionReport } from '@/api/permissions'
+import type { UserDto } from '@/types/Auth/User'
+import type { Menu, PermissionReport } from '@/types/Auth/Permission'
+import { inspectPermissions } from '@/api/Auth/Permission'
 import styles from './PermissionDrawer.module.css'
 
 const scopes = [

@@ -133,10 +133,3 @@
     width: 100%;
   }
 }
-.switchRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 36px;
-  margin-bottom: 12px;
-}

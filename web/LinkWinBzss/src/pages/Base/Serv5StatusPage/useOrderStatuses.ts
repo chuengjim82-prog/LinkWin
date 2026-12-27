@@ -5,8 +5,8 @@ import { useNavigate } from 'react-router-dom'
 import { message } from 'antd'
 import { usePagedList } from '@/components/usePagedList'
 import { ApiError } from '@/api'
-import { deleteStatus, loadScopes, statusPath } from '@/api/serv5Status'
-import type { OrderStatus, StatusOptions } from '@/types/orderStatus'
+import { deleteStatus, loadScopes, statusPath } from '@/api/Base/Serv5Status'
+import type { OrderStatus, StatusOptions } from '@/types/Base/Serv5Status'
 export default function useOrderStatuses() {
   const { ui, text } = useStatusLanguage()
   const [level, setLevel] = useListState('status-level', 0)

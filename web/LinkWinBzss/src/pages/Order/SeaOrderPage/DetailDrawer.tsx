@@ -1,10 +1,12 @@
+import { fieldLabel } from '@/i18n/seaFields'
+import { seaText } from '@/i18n/seaText'
 import BackButton from '@shared/components/BackButton'
 import PageDrawer from '@shared/components/PageDrawer'
 import useFilePicker from '@shared/useFilePicker'
 import useSeaText from './useSeaText'
 import { useState, type ReactNode } from 'react'
 import { Alert, Button, Descriptions, Empty, Space, Table, Tabs, Tag, message } from 'antd'
-import { isSeaRow } from '@/types/seaOrder'
+import { isSeaRow } from '@/types/Order/SeaOrder'
 import OrderAttachments from './OrderAttachments'
 import {
   attachmentName,
@@ -16,7 +18,6 @@ import {
   format,
   fields,
   isDelivery,
-  labels,
   statusName,
   statusDef,
   orderActions,
@@ -31,13 +32,13 @@ import editor from './Editor.module.css'
 function printReceipt(d: Detail, b: Row, o: Options) {
   const popup = window.open('', '_blank', 'width=820,height=950')
   if (!popup) {
-    message.warning('请允许打开签收单打印窗口')
+    message.warning(seaText('PrintWindow'))
     return
   }
   const doc = popup.document
-  doc.title = '海运签收单 ' + b.ContainerNo
+  doc.title = seaText('ReceiptTitle') + ' ' + b.ContainerNo
   const heading = doc.createElement('h1')
-  heading.textContent = '海运派送签收单 / Delivery Receipt'
+  heading.textContent = seaText('DeliveryHeading')
   doc.body.style.cssText = 'padding:24px;font:16px/1.8 sans-serif'
   doc.body.appendChild(heading)
   const table = doc.createElement('table')
@@ -48,14 +49,14 @@ function printReceipt(d: Detail, b: Row, o: Options) {
     ' '
   )) {
     const line = table.insertRow()
-    for (const value of [labels[key], format(row, key, o, d)]) {
+    for (const value of [fieldLabel(key), format(row, key, o, d)]) {
       const cell = line.insertCell()
       cell.style.cssText = 'border:1px solid currentColor;padding:7px 12px;overflow-wrap:anywhere'
       cell.textContent = value
     }
   }
   const footer = doc.createElement('p')
-  footer.textContent = '收货人签字 / Signature ____________________     日期 / Date ______________'
+  footer.textContent = seaText('DeliveryFooter')
   footer.style.marginTop = '56px'
   doc.body.appendChild(footer)
   popup.print()
@@ -65,20 +66,20 @@ function diff(r: Row) {
   try {
     const before: unknown = JSON.parse(String(r.BeforeJson))
     const after: unknown = JSON.parse(String(r.AfterJson))
-    if (!isSeaRow(before) || !isSeaRow(after)) return '无变更快照'
+    if (!isSeaRow(before) || !isSeaRow(after)) return seaText('Snapshot')
     return (
       <div>
         {Object.keys(after)
           .filter((k) => before[k] !== after[k])
           .map((k) => (
             <div key={k}>
-              {labels[k] || k} {String(before[k] ?? '—')} → {String(after[k] ?? '—')}
+              {fieldLabel(k) || k} {String(before[k] ?? '—')} → {String(after[k] ?? '—')}
             </div>
           ))}
       </div>
     )
   } catch {
-    return '无变更快照'
+    return seaText('Snapshot')
   }
 }
 type DetailProps = {
@@ -155,16 +156,16 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
     )
   }
   function info(r?: Row | null, spec?: string) {
-    if (!r) return <Empty description="尚未录入" />
+    if (!r) return <Empty description={seaText('EmptyRecord')} />
     const keys = spec
       ? spec.replaceAll('*', '').split(' ')
-      : Object.keys(r).filter((k) => labels[k] && r[k] != null)
+      : Object.keys(r).filter((k) => fieldLabel(k) && r[k] != null)
     return (
       <Descriptions
         bordered
         size="small"
         column={{ xs: 1, sm: 2, md: 3 }}
-        items={keys.map((k) => ({ key: k, label: labels[k], children: format(r, k, o, d) }))}
+        items={keys.map((k) => ({ key: k, label: fieldLabel(k), children: format(r, k, o, d) }))}
       />
     )
   }
@@ -192,7 +193,7 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
         }
         columns={[
           ...spec.split(' ').map((k) => ({
-            title: labels[k],
+            title: fieldLabel(k),
             key: k,
             render: (_: unknown, r: Row) => format(r, k, o, d)
           })),
@@ -223,7 +224,7 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
   const sections = [
     {
       key: 'header',
-      label: '委托',
+      label: seaText('BookingTab'),
       children: info(
         h,
         'OrderNo CustomerName ServTypeName ServName OrderDate SaleManId OperatorId Remark'
@@ -231,20 +232,25 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
     },
     {
       key: 'bill',
-      label: '提单与申报',
+      label: seaText('BillTab'),
       children: (
         <>
           {(open || (status === 2 && !d.bill)) &&
-            button('bill', d.bill || undefined, undefined, d.bill ? '编辑提单' : '录入提单')}
+            button(
+              'bill',
+              d.bill || undefined,
+              undefined,
+              d.bill ? seaText('EditBill') : seaText('AddBill')
+            )}
           {(status === 3 || (status === 30 && stage === 20)) &&
-            button('file', undefined, undefined, '上传报关单', false, '报关单')}
+            button('file', undefined, undefined, seaText('UploadDeclaration'), false, '报关单')}
           {info(d.bill)}
         </>
       )
     },
     {
       key: 'invoice',
-      label: '商业发票',
+      label: seaText('InvoiceTab'),
       children: (
         <>
           {open &&
@@ -252,7 +258,7 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
               'invoice',
               d.invoice || undefined,
               undefined,
-              d.invoice ? '编辑发票' : '录入发票'
+              d.invoice ? seaText('EditInvoice') : seaText('AddInvoice')
             )}
           {info(d.invoice, fields.invoice)}
         </>
@@ -260,18 +266,18 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
     },
     {
       key: 'goods',
-      label: '商品 ' + d.goods.length,
+      label: seaText('Goods') + ' ' + d.goods.length,
       children: (
         <>
-          {open && button('goods', undefined, undefined, '新增商品')}
+          {open && button('goods', undefined, undefined, seaText('AddGoods'))}
           {table(
             d.goods,
             'LineNo GoodsName ContainerId GoodsSpec HsCode CountryName Unit Quantity Price Amount Currency',
             open
               ? (r) => (
                   <>
-                    {button('goods', r, undefined, '编辑')}
-                    {button('removeGoods', r, undefined, '移除')}
+                    {button('goods', r, undefined, seaText('Edit'))}
+                    {button('removeGoods', r, undefined, seaText('Remove'))}
                   </>
                 )
               : undefined,
@@ -282,14 +288,12 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
     },
     {
       key: 'boxes',
-      label: '货柜 ' + boxRows.length,
+      label: seaText('Container') + ' ' + boxRows.length,
       children: (
         <>
           {(open || (status === 30 && active && stage !== 50)) &&
-            button('box', undefined, undefined, '新增货柜')}
-          {status === 30 && active && stage !== 50 && (
-            <p>请核对柜清单，再按通知逐柜操作。首次操作后锁定清单。</p>
-          )}
+            button('box', undefined, undefined, seaText('AddContainer'))}
+          {status === 30 && active && stage !== 50 && <p>{seaText('LockNotice')}</p>}
           {table(
             boxRows,
             'ContainerNo ContainerStatus SizeType SealNo ReleasedAt SignedTime LastReturnDay ReturnedTime CloseReason',
@@ -299,8 +303,8 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
                 <>
                   {open && (
                     <>
-                      {button('box', b, b, '编辑')}
-                      {button('removeBox', undefined, b, '移除')}
+                      {button('box', b, b, seaText('Edit'))}
+                      {button('removeBox', undefined, b, seaText('Remove'))}
                     </>
                   )}
                   {ops.map((a, i) =>
@@ -311,23 +315,24 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
                       a === 'advanceY' || a === 'advanceN'
                         ? branchLabel(a, b.Statusi)
                         : a === 'book' && b.Statusi === 50
-                          ? '改约 / 换车'
+                          ? seaText('Reschedule')
                           : a === 'dispatch' && b.Statusi === 55
-                            ? '出场派送'
+                            ? seaText('Dispatch')
                             : undefined,
                       i === 0
                     )
                   )}
                   {!!b.DeliveryStartTime && (
                     <Button size="small" onClick={() => printReceipt(d, b, o)}>
-                      打印签收单
+                      {seaText('Print')}
                     </Button>
                   )}
                   {ops.includes('sign') &&
-                    button('file', undefined, b, '上传签收凭证', false, '签收凭证')}
+                    button('file', undefined, b, seaText('UploadDelivery'), false, '签收凭证')}
                   {ops.includes('return') &&
-                    button('file', undefined, b, '上传还柜凭证', false, '还柜凭证')}
-                  {[3, 4, 8, 30, 90].includes(status) && button('fee', undefined, b, '录费')}
+                    button('file', undefined, b, seaText('UploadReturn'), false, '还柜凭证')}
+                  {[3, 4, 8, 30, 90].includes(status) &&
+                    button('fee', undefined, b, seaText('AddFee'))}
                 </>
               )
             },
@@ -338,10 +343,14 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
     },
     {
       key: 'files',
-      label: '资料 ' + uploadedCount + '/' + files.length,
+      label: seaText('Data') + ' ' + uploadedCount + '/' + files.length,
       children: (
         <>
-          {!!required.length && <span>审核必需资料 {required.join('、')}</span>}
+          {!!required.length && (
+            <span>
+              {seaText('RequiredDocs')} {required.join('、')}
+            </span>
+          )}
           <OrderAttachments
             mode="detail"
             order={d}
@@ -360,10 +369,12 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
                   .filter((k) => row[k] != null && row[k] !== '')
                   .map((k) => (
                     <span key={k}>
-                      {labels[k]} {format(row, k, o, d)}
+                      {fieldLabel(k)} {format(row, k, o, d)}
                     </span>
                   ))}
-                {!!row.NeExtract && <span>{row.IsExtract ? '已提取' : '待提取'}</span>}
+                {!!row.NeExtract && (
+                  <span>{row.IsExtract ? seaText('Extracted') : seaText('WaitingExtract')}</span>
+                )}
               </Space>
             )}
           />
@@ -372,7 +383,7 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
     },
     {
       key: 'costs',
-      label: '费用 ' + d.costs.length,
+      label: seaText('Costs') + ' ' + d.costs.length,
       children: (
         <>
           <Space wrap>
@@ -384,7 +395,9 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
             ))}
           </Space>
           {d.fees.length > 0 && (
-            <p>参考项目 {d.fees.map((x) => format(x, 'FeeItemId', o, d)).join('、')}</p>
+            <p>
+              {seaText('Reference')} {d.fees.map((x) => format(x, 'FeeItemId', o, d)).join('、')}
+            </p>
           )}
           {table(
             d.costs,
@@ -395,7 +408,7 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
     },
     {
       key: 'events',
-      label: '操作轨迹',
+      label: seaText('History'),
       children: table(
         d.events,
         'OccurredAt EventCode ContainerId CreatorNic FromStatus ToStatus Remark',
@@ -459,7 +472,8 @@ export default function DetailDrawer(props: DetailProps) {
     <Space wrap>
       <strong>{h.CustomerName}</strong>
       {h.ServTypeName && <>{h.ServTypeName} · </>}
-      {h.ServName} · {isDelivery(d) ? '清关派送' : '仅清关'} 提单 {d.bill?.WaybillNo || '待录入'}
+      {h.ServName} · {isDelivery(d) ? seaText('ClearDeliver') : seaText('ClearOnly')}{' '}
+      {seaText('Waybill')} {d.bill?.WaybillNo || seaText('NoEntry')}
     </Space>
   )
   const controls = orderActions(d, o.canApprove, o).map((a, i) =>
@@ -488,7 +502,7 @@ export default function DetailDrawer(props: DetailProps) {
           )}
           action={
             <Button onClick={onRetry}>
-              {tr('ReloadDetail', '重新读取', 'Reload', 'إعادة التحميل')}
+              {tr('ReloadDetail', seaText('Reload'), 'Reload', 'إعادة التحميل')}
             </Button>
           }
         />
@@ -527,7 +541,7 @@ export default function DetailDrawer(props: DetailProps) {
         <div className={editor.top}>
           <div className={editor.bar}>
             <BackButton disabled={savingFile} onClick={close}>
-              {tr('BackToList', '返回列表', 'Back to list', 'العودة إلى القائمة')}
+              {tr('BackToList', seaText('List'), 'Back to list', 'العودة إلى القائمة')}
             </BackButton>
             <Space wrap className={editor.orderSummary}>
               {title}
@@ -541,7 +555,7 @@ export default function DetailDrawer(props: DetailProps) {
             <div className={editor.bar}>
               {files.length > 0 && (
                 <span>
-                  {tr('Uploaded', '已上传', 'Uploaded', 'تم الرفع')} {uploadedCount} /{' '}
+                  {tr('Uploaded', seaText('Uploaded'), 'Uploaded', 'تم الرفع')} {uploadedCount} /{' '}
                   {files.length}
                 </span>
               )}

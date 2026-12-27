@@ -3,11 +3,9 @@ import { nullableNumber } from '../formValues'
 import type {
   DepartmentDto,
   DepartmentCreateDto,
-  DepartmentUpdateDto,
-  EmployeeDto,
-  EmployeeCreateDto,
-  EmployeeUpdateDto
-} from '@/types/unit'
+  DepartmentUpdateDto
+} from '@/types/Auth/Department'
+import type { EmployeeDto, EmployeeCreateDto, EmployeeUpdateDto } from '@/types/Auth/Employee'
 
 export interface DepartmentForm {
   deptName: string

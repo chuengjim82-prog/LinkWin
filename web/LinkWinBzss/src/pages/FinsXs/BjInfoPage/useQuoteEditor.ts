@@ -1,82 +1,36 @@
-import useQuoteText from '@/i18n/useQuoteText'
+import type { Kind, Serv3Name, Currency, TemplateOption as Template } from '@/types/Common/Quote'
+import {
+  loadKinds,
+  loadFees,
+  loadTypes,
+  loadProducts,
+  loadCurrencies,
+  loadTemplates
+} from '@/api/Common/Quote'
+import {
+  loadParent,
+  createParent,
+  removeLine,
+  itemApi,
+  loadItemsByParent,
+  updateParent
+} from '@/api/FinsXs/BjInfo'
+import type { QuoteItem, InfoValues } from '@/types/FinsXs/BjInfo'
+import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
 import { useSettlementOptions } from '@/components/Quote/quoteOptions'
 import useLanguage from '@shared/i18n/useLanguage'
-import type { FeeItem } from '@/components/useFeeName'
+import type { FeeItem } from '@/types/Finis/FeeItem'
 import { type Serv2Type } from '@/components/Quote/BjServiceFields'
-import { saveBjItems } from '@/api/bjItems'
-import { checkItem, itemInput } from '@/api/cgBj'
+import { saveBjItems } from '@/api/Common/BjItem'
+import { checkItem, itemInput } from '@/api/FinsCg/BjItem'
 import useInlineEdit from '@/components/Quote/useInlineEdit'
 import useBjItemEditor from '@/components/Quote/useBjItemEditor'
 import { type ItemValues } from '@/components/Quote/BjItemFields'
 import { usePartnerSearch } from '@/components/usePartners'
-import { loadAll } from '@/api/loadAll'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Form, message } from 'antd'
-import { api } from '@/api'
 
-type Kind = { id: number; code: string; displayName: string }
-type Currency = { code: string; displayName: string }
-type Serv3Name = Serv2Type & { isSale: boolean }
-type Template = {
-  id: number
-  bjCode: string
-  bjName: string
-  servKindId: number
-  servTypeId: number
-  servNameId?: number | null
-}
-type Quote = {
-  id: number
-  statusi: number
-  statuss: string
-  bjCode: string
-  bjName: string
-  xsBjTplId: number
-  customerId: number
-  servKindId: number
-  servTypeId: number
-  servNameId?: number | null
-  settType: string
-  currency: string
-  quoDate: string
-  begDate: string
-  endDate: string
-  remark?: string
-}
-type QuoteItem = {
-  id: number
-  xsBjInfoId: number
-  feeItemId: number
-  isPayOn: boolean
-  begQty: number
-  endQty: number
-  price: number
-  currency: string
-  unit: string
-  withTax: boolean
-  taxRate: number
-  remark?: string
-}
-export type InfoValues = {
-  bjCode: string
-  bjName: string
-  customerId?: number
-  xsBjTplId?: number
-  servKindId?: number
-  servTypeId?: number
-  servNameId?: number | null
-  settType: string
-  currency: string
-  quoDate: string
-  begDate: string
-  endDate: string
-  statusi: number
-  statuss: string
-  remark?: string
-}
-export const infoApi = '/bzss/api/finsxs/bj-info'
-const itemApi = '/bzss/api/finsxs/bj-item'
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
 }
@@ -120,7 +74,16 @@ export function useQuoteEditor({
   const [form] = Form.useForm<InfoValues>()
   const [saved, setSaved] = useState<InfoValues>()
   const savedKindId = saved?.servKindId
-  const [loading, setLoading] = useState(false)
+  function retryParent() {
+    setParentFailed(false)
+    setLoading(!!id)
+    setRetry((n) => n + 1)
+  }
+  function retryOptions() {
+    setOptionsFailed(false)
+    setOptionsRetry((n) => n + 1)
+  }
+  const [loading, setLoading] = useState(!!id)
   const [saving, setSaving] = useState(false)
   const editingInfo = location.pathname === parentPath + '/edit'
   const [kinds, setKinds] = useState<Kind[]>([])
@@ -138,7 +101,7 @@ export function useQuoteEditor({
   const itemEditing = itemEditor.row
   const [reviewTask, setReviewTask] = useState<Promise<boolean>>()
   const inline = useInlineEdit<QuoteItem>(async (row, original) => {
-    if (!id) throw new Error('销售报价单不存在')
+    if (!id) throw new Error(getQuoteText('NoSalesQuote'))
     checkItem(id, row.xsBjInfoId, row)
     const [updated] = await saveBjItems<QuoteItem>(itemApi, row, [
       { xsBjInfoId: id, ...itemInput(row, original) }
@@ -148,19 +111,18 @@ export function useQuoteEditor({
   })
 
   const loadItems = useCallback(async (quoteId: number) => {
-    setItems(await loadAll<QuoteItem>(itemApi, { xsBjInfoId: String(quoteId) }))
+    setItems(await loadItemsByParent(quoteId))
   }, [])
 
   useEffect(() => {
     let cancelled = false
-    setOptionsFailed(false)
     void Promise.all([
-      loadAll<Kind>('/bzss/api/base/serv1-kind'),
-      loadAll<Currency>('/base/api/basc/currency'),
-      loadAll<Template>('/bzss/api/finsxs/bj-tpl-info'),
-      loadAll<Serv2Type>('/bzss/api/base/serv2-type'),
-      loadAll<Serv3Name>('/bzss/api/base/serv3-name'),
-      loadAll<FeeItem>('/bzss/api/finis/fee-item')
+      loadKinds(),
+      loadCurrencies(),
+      loadTemplates('finsxs'),
+      loadTypes(),
+      loadProducts(),
+      loadFees()
     ])
       .then(([kindRows, currencyRows, templateRows, typeRows, productRows, feeRows]) => {
         if (cancelled) return
@@ -174,7 +136,7 @@ export function useQuoteEditor({
       .catch((error: unknown) => {
         if (!cancelled) {
           setOptionsFailed(true)
-          fail(error, '基础资料加载失败')
+          fail(error, getQuoteText('ReferencesFailed'))
         }
       })
     return () => {
@@ -201,9 +163,7 @@ export function useQuoteEditor({
       return
     }
     let cancelled = false
-    setParentFailed(false)
-    setLoading(true)
-    void api<Quote>(`${infoApi}/${id}`)
+    void loadParent(id)
       .then((row) => {
         if (cancelled) return
         setSaved({
@@ -217,7 +177,7 @@ export function useQuoteEditor({
       .catch((error: unknown) => {
         if (!cancelled) {
           setParentFailed(true)
-          fail(error, '加载报价单失败')
+          fail(error, getQuoteText('ReadQuote'))
         }
       })
       .finally(() => {
@@ -233,8 +193,7 @@ export function useQuoteEditor({
     const customer = customerId ? partners.items.get(customerId) : undefined
     const kind = kinds.find((item) => item.id === servKindId)
     const next = quoteNo(customer?.code, kind?.code)
-    const currentCode = form.getFieldValue('bjCode') as string
-    const currentName = form.getFieldValue('bjName') as string
+    const { bjCode: currentCode, bjName: currentName } = form.getFieldsValue()
     form.setFieldsValue({
       bjCode: currentCode?.includes('xxxx') || currentCode?.includes('pppp') ? next : currentCode,
       bjName: currentName?.includes('xxxx') || currentName?.includes('pppp') ? next : currentName
@@ -262,7 +221,7 @@ export function useQuoteEditor({
 
   async function saveInfo(values: InfoValues) {
     if (!values.customerId || !values.xsBjTplId || !values.servKindId) {
-      message.error('请完整填写客户、报价模板和业务类型')
+      message.error(getQuoteText('SalesRequired'))
       return
     }
     setSaving(true)
@@ -270,16 +229,16 @@ export function useQuoteEditor({
       const body = bodyFrom(values)
       const listRow = { ...body, statuss: values.statuss }
       if (id) {
-        await api(`${infoApi}/${id}`, { method: 'PUT', body: JSON.stringify(body) })
+        await updateParent(id, body)
         setSaved({ ...values, servTypeId: values.servTypeId ?? 0, remark: body.remark ?? '' })
         itemEditor.close()
         onSaved({ ...listRow, id })
         message.success(ui('Message.Updated'))
       } else {
-        const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
+        const created = await createParent(body)
         onSaved({ ...listRow, id: created })
         message.success(ui('Message.Added'))
-        navigate(`/finsxs/bj-info/${created}`, { replace: true })
+        void navigate(`/finsxs/bj-info/${created}`, { replace: true })
       }
     } catch (error) {
       fail(error, ui('Message.SaveFailed'))
@@ -305,8 +264,8 @@ export function useQuoteEditor({
       !values.begDate ||
       !values.endDate
     ) {
-      message.warning('请先补全报价资料并保存，再提交审核')
-      navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })
+      message.warning(getQuoteText('SaveBeforeReview'))
+      void navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })
       return
     }
     const task = inline
@@ -314,10 +273,7 @@ export function useQuoteEditor({
       .then(async (ok) => {
         if (!ok || inline.hasChanges()) return false
         inline.discard()
-        await api(`${infoApi}/${id}`, {
-          method: 'PUT',
-          body: JSON.stringify(bodyFrom(values, 2))
-        })
+        await updateParent(id, bodyFrom(values, 2))
         const updated = { ...values, statusi: 2, statuss: '待审核' }
         setSaved(updated)
         onSaved({ ...updated, id })
@@ -325,7 +281,7 @@ export function useQuoteEditor({
         return true
       })
       .catch((error: unknown) => {
-        fail(error, '提交审核失败')
+        fail(error, getQuoteText('SubmitFailed'))
         return false
       })
       .finally(() => setReviewTask(undefined))
@@ -350,7 +306,7 @@ export function useQuoteEditor({
       itemEditor.finish(keepAdding)
       message.success(ui('Message.Saved'))
     } catch (error) {
-      fail(error, '保存明细失败')
+      fail(error, getQuoteText('SaveItemFailed'))
     } finally {
       setSaving(false)
     }
@@ -360,11 +316,11 @@ export function useQuoteEditor({
     if (!id || saving || reviewTask) return
     await inline.deleteRow(row.id, async () => {
       try {
-        await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
+        await removeLine(row.id)
         setItems((current) => current.filter((item) => item.id !== row.id))
         message.success(ui('Message.Deleted'))
       } catch (error) {
-        fail(error, '删除明细失败')
+        fail(error, getQuoteText('DeleteItemFailed'))
       }
     })
   }
@@ -380,8 +336,8 @@ export function useQuoteEditor({
     parentPath,
     optionsFailed,
     parentFailed,
-    setRetry,
-    setOptionsRetry,
+    retryParent,
+    retryOptions,
     form,
     saved,
     savedKindId,

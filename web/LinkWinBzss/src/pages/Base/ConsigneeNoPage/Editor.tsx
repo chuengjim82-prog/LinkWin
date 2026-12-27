@@ -1,3 +1,4 @@
+import { loadConsignees, loadPorts, saveLetter } from '@/api/Base/ConsigneeNo'
 import { useEffectEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Form, Input, Switch, Select, message } from 'antd'
@@ -5,8 +6,7 @@ import EditorDrawer from '@shared/components/EditorDrawer'
 import drawer from '@shared/components/EditorDrawer.module.css'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import useLanguage from '@shared/i18n/useLanguage'
-import { api, ApiError } from '@/api'
-import { loadAll } from '@/api/loadAll'
+import { ApiError } from '@/api'
 import { clearSession } from '@/session'
 import type { Row } from './types'
 const authzTypes = [
@@ -59,10 +59,7 @@ export default function Editor({
   const [ports, setPorts] = useState<Option[]>([])
   useEffect(() => {
     let cancelled = false
-    Promise.all([
-      loadAll<{ id: number; code: string; nameEn: string }>('/bzss/api/base/consignee'),
-      loadAll<{ id: number; code: string; nameEn: string }>('/bzss/api/base/supp-cust-port')
-    ])
+    Promise.all([loadConsignees(), loadPorts()])
       .then(([consigneeRows, portRows]) => {
         if (cancelled) return
         setConsignees(
@@ -99,13 +96,7 @@ export default function Editor({
     setFailure('')
     setSaving(true)
     try {
-      await api(
-        editing ? `/bzss/api/base/consignee-no/${editing.id}` : '/bzss/api/base/consignee-no',
-        {
-          method: editing ? 'PUT' : 'POST',
-          body: JSON.stringify(body)
-        }
-      )
+      await saveLetter(editing?.id, body)
       message.success(ui('Message.Saved'))
       if (!keepAdding) onClose()
       if (keepAdding) setFormSession((n) => n + 1)

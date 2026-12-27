@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 
@@ -141,13 +141,74 @@ function inspect(ts, file) {
   return { imports, identifiers, hasExport, hasDefault }
 }
 
+function checkLayers(ts, root, registered) {
+  const src = join(root, 'src')
+  function visitFolder(folder) {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const file = join(folder, entry.name)
+      if (entry.isDirectory()) {
+        visitFolder(file)
+        continue
+      }
+      if (!/\.tsx?$/.test(file)) continue
+      const name = relative(src, file).replaceAll('\\', '/')
+      const contract = /^(api|types)\//.test(name)
+      if (contract && !['types/index.ts', 'types/router.d.ts'].includes(name))
+        ensure(
+          /^(api|types)\/[A-Z]\w*\/[A-Z]\w*\.ts$/.test(name),
+          '接口和类型必须按 Module/Entity.ts 分层：' + name
+        )
+      const page = name.match(/^pages\/(\w+\/\w+Page)\//)?.[1]
+      if (!contract && !page && !name.startsWith('components/')) continue
+      const source = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, true)
+      function inspectNode(node) {
+        const ref =
+          ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
+            ? node.moduleSpecifier
+            : ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword
+              ? node.arguments[0]
+              : ts.isImportTypeNode(node)
+                ? node.argument.literal
+                : undefined
+        if (ref && ts.isStringLiteralLike(ref)) {
+          const spec = ref.text
+          const target = spec.startsWith('@/')
+            ? resolve(src, spec.slice(2))
+            : spec.startsWith('.')
+              ? resolve(dirname(file), spec)
+              : null
+          const targetName = target ? relative(src, target).replaceAll('\\', '/') : ''
+          if (contract)
+            ensure(
+              !/^(?:pages|components|resources\/forms)\//.test(targetName),
+              name + ' 不可依赖页面、展示组件或表单，请将传输类型放到 src/types'
+            )
+          const owner = targetName.match(/^pages\/(\w+\/\w+Page)(?:\/|$)/)?.[1]
+          ensure(
+            !owner || !registered.has(owner) || owner === page,
+            name + ' 不可跨页面引用 ' + spec + '，请提取共用组件'
+          )
+        }
+        if (!contract && (ts.isStringLiteralLike(node) || ts.isTemplateHead(node)))
+          ensure(
+            !/^\/(?:\w+\/)?api(?:\/|$)/i.test(node.text),
+            name + ' 不可硬编码 API 地址，请移到 src/api'
+          )
+        ts.forEachChild(node, inspectNode)
+      }
+      inspectNode(source)
+    }
+  }
+  visitFolder(src)
+}
+
 export function check(root) {
   const p = project(root)
   validateRoutes(p)
   const ts = p.require('typescript')
   const explicit = new Set(p.rules.explicit?.split(' '))
   const registered = new Set(p.routes.map((route) => route.name))
-  let count = registered.size
+  checkLayers(ts, root, registered)
   for (const entry of readdirSync(p.dir, { withFileTypes: true })) {
     const n = entry.name
     if (!entry.isDirectory()) {
@@ -165,7 +226,6 @@ export function check(root) {
       const owner = join(root, 'src', login ? 'App.tsx' : 'layouts/Shell.tsx')
       const specifier = (login ? './pages/' : '@/pages/') + n
       ensure(inspect(ts, owner).imports.has(specifier), '找不到页面入口引用：' + n)
-      count++
       continue
     }
     const children = readdirSync(join(p.dir, n), { withFileTypes: true })
@@ -228,7 +288,7 @@ export function check(root) {
     }
     ensure(hasStyles, name + ' 页面或布局需引用 index.module.css')
   }
-  return count
+  return registered.size
 }
 
 export async function generate(root, input, path, title) {

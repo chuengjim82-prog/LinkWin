@@ -1,6 +1,6 @@
 import type { ListColumn } from '@shared/components/DataList'
 import useLanguage from '@shared/i18n/useLanguage'
-import type { FileRow } from '@/types/file'
+import type { FileRow } from '@/types/File/File'
 import { formatUtcLocal, formatSize } from '@/resources/file'
 
 export function useDesktopColumns(): ListColumn<FileRow>[] {

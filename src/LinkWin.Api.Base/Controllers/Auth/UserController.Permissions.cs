@@ -1,3 +1,4 @@
+using LinkWin.Repo.Base.Auth;
 using LinkWin.Api.Base.Infrastructure;
 using LinkWin.Api.Shared.Services;
 using LinkWin.Core.Dtos;
@@ -14,13 +15,15 @@ public partial class UserController
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<object> Permissions(int id, [FromQuery] int? appId, [FromServices] SsoSessions sessions,
         [FromServices] IMenuTreeService menus, [FromServices] ILangTextService texts,
-        [FromServices] IConfiguration config, CancellationToken ct)
+        [FromServices] IConfiguration config, [FromServices] IPermissionRepository permissionsRepository, CancellationToken ct)
     {
         var user = await _svc.GetAsync(id, ct) ?? throw new BusinessException("用户不存在", ApiCodes.NotFound);
         var grants = await sessions.Grants(id, includeLinkedApps: true);
         var selected = appId ?? grants.FirstOrDefault(g => g.AppsCode is "BASE" or "BZSS")?.Id
             ?? grants.FirstOrDefault()?.Id ?? 0;
-        var report = await PermissionReport.Load(config, id, selected, ct);
+        var report = await permissionsRepository.ReadReportAsync(id, selected, ct);
+        string Period(DateTime? start, DateTime? end) =>
+            start > report.Today ? "未生效" : end < report.Today ? "已过期" : "生效中";
         if (appId.HasValue && !report.Apps.Any(x => x.Id == selected))
             throw new BusinessException("应用不存在", ApiCodes.NotFound);
         var names = await texts.GetListAsync(report.Apps.Select(x => x.NameId)
@@ -30,7 +33,7 @@ public partial class UserController
         var apps = report.Apps.Select(a =>
         {
             var g = grants.SingleOrDefault(x => x.Id == a.Id);
-            var period = report.Period(a.Start, a.End);
+            var period = Period(a.Start, a.End);
             return new
             {
                 a.Id, a.Code, Name = Name(a.NameId, a.Code), Allowed = g != null,
@@ -47,7 +50,7 @@ public partial class UserController
         FunctionPermissions? permissions = null;
         if (local)
         {
-            permissions = await FunctionPermissions.Load(config, selected, id, ct);
+            permissions = await FunctionPermissions.Load(permissionsRepository, selected, id, ct);
             tree = await menus.GetMenuTreeAsync(active!.AppsCode, ct);
             if (!admin)
             {
@@ -61,9 +64,9 @@ public partial class UserController
                 var allowed = admin || permissions.AllowsList(feature.Code);
                 int[]? ids = null;
                 if (!admin && feature.Resource != 0)
-                    ids = company ? await CompanyPermissions.Load(config, selected, id, ct)
+                    ids = company ? await permissionsRepository.ReadCompanyIdsAsync(selected, id, ct)
                         : await CreatorScope.ResolveForUserAsync(config, id, active.AppsCode, feature.Code, ct);
-                var labels = ids == null ? new List<string>() : await report.Labels(config, ids, company, ct);
+                var labels = ids == null ? new List<string>() : await permissionsRepository.ReadLabelsAsync(ids, company, ct);
                 scopes.Add(new
                 {
                     feature.Code, Name = Name(feature.NameId, feature.Code), feature.ResourceCode, Allowed = allowed,
@@ -77,7 +80,7 @@ public partial class UserController
         var roles = report.Roles.Select(r => new
         {
             r.Data, r.Id, r.Code, Name = Name(r.NameId, r.Code), r.Start, r.End,
-            Status = !r.Enabled ? "角色停用" : report.Period(r.Start, r.End),
+            Status = !r.Enabled ? "角色停用" : Period(r.Start, r.End),
             Rules = report.Rules.Where(x => r.Data && x.RoleId == r.Id)
         }).ToList();
         return new

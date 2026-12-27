@@ -1,4 +1,5 @@
-import type { Grants, Resource, Rule } from '@/api/dataGrants'
+import type { Grants, Resource, Rule } from '@/types/Auth/DataGrant'
+
 export interface ResourceNode {
   key: number
   title: string

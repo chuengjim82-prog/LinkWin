@@ -1,4 +1,4 @@
-import { userApi } from '@/api/entities'
+import { userApi } from '@/api/Auth/User'
 import RemoteEntitySelect, { type EntitySelectProps } from './RemoteEntitySelect'
 import { userLabel, type UserOption } from './appsUser'
 

@@ -1,5 +1,5 @@
 import type { referenceTexts } from '@shared/i18n/reference'
-import type { SessionRow } from '@/types/access'
+import type { SessionRow } from '@/types/Auth/Access'
 export type SessionText = ReturnType<typeof referenceTexts>['text']
 export type FormatTime = (value: string) => string
 export function columns(text: SessionText, time: FormatTime) {

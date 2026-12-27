@@ -2,7 +2,7 @@ import { useServiceCatalog } from '@/i18n/serviceLanguage'
 import { ServiceTabs } from '@/components/Service/ServiceTabs'
 import { serviceOrder } from '@/components/Resource/serviceList'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
-import { useEffectEvent, useEffect, useRef, useState } from 'react'
+import { useMemo, useEffectEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Spin, message } from 'antd'
 import { SettingOutlined } from '@ant-design/icons'
@@ -44,8 +44,10 @@ export default function ServicesPage() {
   const [reload, setReload] = useState<{ target?: number }>(() => ({
     target: Number(params.get('kind')) || undefined
   }))
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [settled, setSettled] = useState<{ key: object; error: string }>()
+  const requestKey = useMemo(() => ({ reload, navigate, text }), [reload, navigate, text])
+  const loading = settled?.key !== requestKey
+  const error = settled?.key === requestKey ? settled.error : ''
   const viewport = useRef<HTMLDivElement>(null)
   const filtered = filterKinds(kinds, query.keyword)
   const visible = filtered.slice((query.page - 1) * query.size, query.page * query.size)
@@ -74,8 +76,7 @@ export default function ServicesPage() {
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    setLoading(true)
-    setError('')
+    let failure = ''
     loadKinds(signal, text)
       .then((rows) => {
         if (signal.aborted) return
@@ -85,14 +86,14 @@ export default function ServicesPage() {
       .catch((reason) => {
         if (signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401)
-          navigate('/login', { replace: true })
-        else setError(reason instanceof Error ? reason.message : text('Serv1Kind.Failed'))
+          void navigate('/login', { replace: true })
+        else failure = reason instanceof Error ? reason.message : text('Serv1Kind.Failed')
       })
       .finally(() => {
-        if (!signal.aborted) setLoading(false)
+        if (!signal.aborted) setSettled({ key: requestKey, error: failure })
       })
     return () => controller.abort()
-  }, [reload, navigate, text])
+  }, [requestKey, reload, navigate, text])
 
   useEffect(() => {
     viewport.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })

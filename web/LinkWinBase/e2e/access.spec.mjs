@@ -374,8 +374,9 @@ test('应用授权空列表引导和单独撤销', async ({ context, page }) => 
     }
   }
   const help = page.getByRole('button', { name: '授权说明' })
-  await expect(help).toHaveCSS('width', '40px')
-  await expect(help).toHaveCSS('height', '40px')
+  const touchSize = page.viewportSize().width < 768 ? '44px' : '40px'
+  await expect(help).toHaveCSS('width', touchSize)
+  await expect(help).toHaveCSS('height', touchSize)
   const icon = help.locator('.anticon')
   await expect(icon).toHaveCSS('width', '24px')
   await expect(icon).toHaveCSS('height', '24px')

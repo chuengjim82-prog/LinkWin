@@ -1,5 +1,6 @@
 // 资源尚未加载时使用内置文案。键名与 Common.* 前端模块的 TextCode 一致。
 export const common = {
+  'Menu.NotFound':['未找到页面','Page not found','الصفحة غير موجودة'],
   'Menu.Available': [
     '可用功能 {count} 项',
     '{count} available tools',

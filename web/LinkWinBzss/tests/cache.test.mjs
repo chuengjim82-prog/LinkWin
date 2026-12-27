@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { OptionCache } from '../src/api/optionCache.ts'
+import { OptionCache } from '../src/api/Common/OptionCache.ts'
 
 test('并发请求合并，过期和写入后重读', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 100 })

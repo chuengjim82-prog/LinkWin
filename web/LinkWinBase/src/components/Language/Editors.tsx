@@ -5,15 +5,15 @@ import ContinueAdding from '@shared/components/ContinueAdding'
 import FormSection from '@shared/components/FormSection'
 import MultiLangInput from '@shared/components/MultiLangInput'
 import EditorDrawer from '@shared/components/EditorDrawer'
-import { languageApi } from '@/api/language'
+import { languageApi } from '@/api/Basc/LanguageAdmin'
 import {
   type LangAreaType,
   type Language,
   type LangArea,
   type LangText,
   type LanguageCatalog
-} from '@/types/language'
-import styles from '@/pages/Basc/LangTextPage/index.module.css'
+} from '@/types/Basc/LanguageAdmin'
+import styles from './Editors.module.css'
 
 function useRules() {
   const { text } = useLanguageAdmin()

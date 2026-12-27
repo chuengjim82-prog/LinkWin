@@ -1,17 +1,18 @@
+import { bindConsigneeFile } from '@/api/Base/Consignee'
 import useFileError from '@/i18n/useFileError'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
 import { Button, Modal, Popconfirm, Tooltip, message } from 'antd'
 import { DeleteOutlined, UploadOutlined } from '@ant-design/icons'
-import { ApiError, api } from '@/api'
+import { ApiError } from '@/api'
+import type { UploadOptions } from '@/types/File/FormFile'
 import {
   consigneeFileTarget,
   deleteFormFile,
   fetchFormFileContent,
-  uploadFormFile,
-  type UploadOptions
-} from '@/api/formFile'
+  uploadFormFile
+} from '@/api/File/FormFile'
 import { UploadConfirmDialog } from '@/components/UploadConfirmDialog'
 import useUploadSelection from '@/components/useUploadSelection'
 import { readSession } from '@/session'
@@ -91,13 +92,10 @@ export function ConsigneeFiles({
         options,
         setProgress
       )
-      await api(`/bzss/api/base/consignee/files/${target.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          formFileId: uploaded.id,
-          fileNameO: uploaded.fileNameO || file.name,
-          fileNameN: uploaded.fileNameN
-        })
+      await bindConsigneeFile(target.id, {
+        formFileId: uploaded.id,
+        fileNameO: uploaded.fileNameO || file.name,
+        fileNameN: uploaded.fileNameN
       })
       if (previousId > 0 && previousId !== uploaded.id) {
         try {
@@ -126,10 +124,7 @@ export function ConsigneeFiles({
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 404) throw error
       }
-      await api(`/bzss/api/base/consignee/files/${file.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({ formFileId: 0, fileNameO: '', fileNameN: '' })
-      })
+      await bindConsigneeFile(file.id, { formFileId: 0, fileNameO: '', fileNameN: '' })
       message.success(ui('Message.FileDeleted'))
       onChanged()
     } catch (error) {
@@ -198,7 +193,7 @@ export function ConsigneeFiles({
                 (stored ? (
                   <Popconfirm
                     title={text('Consignee.ConfirmDeleteFile', { name })}
-                    onConfirm={() => remove(file)}
+                    onConfirm={() => void remove(file)}
                   >
                     <Button
                       title={removeLabel}
@@ -271,10 +266,14 @@ export function ConsigneeFiles({
 
 export function readConsigneeFiles(value: unknown): ConsigneeFile[] {
   if (!Array.isArray(value)) return []
-  return value.flatMap((item) => {
-    if (!item || typeof item !== 'object' || !('id' in item) || typeof item.id !== 'number')
-      return []
-    const file = item as ConsigneeFile
-    return [file]
-  })
+  return value.filter(
+    (item: unknown): item is ConsigneeFile =>
+      !!item &&
+      typeof item === 'object' &&
+      'id' in item &&
+      typeof item.id === 'number' &&
+      (!('attnType' in item) || item.attnType == null || typeof item.attnType === 'string') &&
+      (!('fileNameO' in item) || item.fileNameO == null || typeof item.fileNameO === 'string') &&
+      (!('formFileId' in item) || item.formFileId == null || typeof item.formFileId === 'number')
+  )
 }

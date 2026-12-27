@@ -3,7 +3,7 @@ import { Empty } from 'antd'
 import DataList, { type ListColumn, type ListProps } from '@shared/components/DataList'
 import useLanguage from '@shared/i18n/useLanguage'
 import useQuoteText from '@/i18n/useQuoteText'
-import type { PurchaseQuote } from '@/types/cgBjQuote'
+import type { PurchaseQuote } from '@/types/FinsCg/BjInfo'
 import { useSettlementOptions } from './quoteOptions'
 import styles from './BjResults.module.css'
 

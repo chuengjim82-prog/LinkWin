@@ -57,6 +57,34 @@ for (const app of ['LinkWinBase', 'LinkWinBzss']) {
     writeFileSync(mobile, original + "\nfetch('/data')")
     assert.throws(() => check(root), /不可直接请求/)
     writeFileSync(mobile, original)
+    for (const spec of [
+      '../../FinsCg/BjTplInfoPage/model',
+      '@/pages/FinsXs/BjTplInfoPage/index.module.css'
+    ]) {
+      writeFileSync(mobile, original + "\nimport '" + spec + "'")
+      assert.throws(() => check(root), /跨页面/)
+    }
+    writeFileSync(mobile, original + "\nconst path='/bzss/api/base/customer'")
+    assert.throws(() => check(root), /硬编码 API/)
+    writeFileSync(mobile, original)
+    const component = join(src, 'components', 'Picker.tsx')
+    mkdirSync(join(src, 'components'), { recursive: true })
+    writeFileSync(component, "const path='/base/api/basc/city'")
+    assert.throws(() => check(root), /硬编码 API/)
+    rmSync(component)
+    for (const layer of ['types', 'api']) {
+      mkdirSync(join(src, layer))
+      const wrong = join(src, layer, 'city.ts')
+      writeFileSync(wrong, '')
+      assert.throws(() => check(root), /分层/)
+      rmSync(wrong)
+      const module = join(src, layer, 'Basc')
+      mkdirSync(module)
+      const contract = join(module, 'City.ts')
+      writeFileSync(contract, "import type { CityForm } from '@/resources/forms/Basc/City'")
+      assert.throws(() => check(root), /不可依赖页面/)
+      rmSync(contract)
+    }
     const flat = join(pages, 'FlatPage.tsx')
     writeFileSync(flat, 'export default () => null')
     assert.throws(() => check(root), /禁止新增单文件/)
@@ -79,7 +107,7 @@ for (const app of ['LinkWinBase', 'LinkWinBzss']) {
       writeFileSync(shell, '')
       assert.throws(() => check(root), /找不到页面入口引用/)
       writeFileSync(shell, "const HomePage = lazy(() => import('@/pages/HomePage'))")
-      assert.equal(check(root), 6)
+      assert.equal(check(root), 5)
     }
     rmSync(mobile)
     assert.throws(() => check(root), /缺少有效文件 MobileCards/)

@@ -1,7 +1,9 @@
+import { getQuoteText } from '@/i18n/useQuoteText'
 import { useEffect, useState } from 'react'
-import { loadQuoteFees, uniqueQuoteFees } from '@/api/feeItemX'
-import type { FeeItemX } from '@/types/feeItemX'
-import useFeeName, { type FeeItem } from '@/components/useFeeName'
+import { loadQuoteFees, uniqueQuoteFees } from '@/api/Finis/FeeItemX'
+import type { FeeItemX } from '@/types/Finis/FeeItemX'
+import type { FeeItem } from '@/types/Finis/FeeItem'
+import useFeeName from '@/components/useFeeName'
 export type FeeScope = {
   productId: number
   kindId: number
@@ -43,7 +45,10 @@ export default function useQuoteFees({ productId, kindId, typeId, purchase }: Fe
       })
       .catch((e) => {
         if (!ctrl.signal.aborted)
-          setResult({ key, error: e instanceof Error ? e.message : '加载费用项目失败' })
+          setResult({
+            key,
+            error: e instanceof Error ? e.message : getQuoteText('LoadFeesFailed')
+          })
       })
     return () => ctrl.abort()
   }, [key, kindId, typeId, productId, purchase, attempt])

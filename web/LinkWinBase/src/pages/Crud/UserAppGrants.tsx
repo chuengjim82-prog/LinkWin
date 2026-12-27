@@ -2,8 +2,8 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
 import { Button, Checkbox, Input } from 'antd'
 import FormSection from '@shared/components/FormSection'
-import { fetchUserAppOptions } from '@/api/auth'
-import type { UserAppOption, UserGrant } from '@/types/auth'
+import { fetchUserAppOptions } from '@/api/Auth/Login'
+import type { UserAppOption, UserGrant } from '@/types/Auth/User'
 import styles from './Crud.module.css'
 
 interface Props {

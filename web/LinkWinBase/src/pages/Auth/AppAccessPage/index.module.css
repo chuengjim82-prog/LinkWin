@@ -104,6 +104,10 @@
   min-height: 40px;
 }
 @media (max-width: 767px) {
+  .page .policyButton:global(.ant-btn) {
+    width: 44px;
+    height: 44px;
+  }
   .buttons {
     flex: 0 0 100%;
     box-sizing: border-box;

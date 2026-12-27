@@ -1,4 +1,4 @@
-import type { DataRoleDto } from '@/types/auth'
+import type { DataRoleDto } from '@/types/Auth/DataRole'
 export function mobileCard(row: DataRoleDto, actions: React.ReactNode, name: React.ReactNode) {
   return (
     <div>

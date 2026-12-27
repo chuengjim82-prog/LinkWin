@@ -19,18 +19,9 @@ import {
   message
 } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
-import type { DataRoleDto } from '@/types/auth'
-import {
-  loadGrants,
-  removeGrant,
-  saveGrant,
-  saveRules,
-  type Grants,
-  type Member,
-  type Option,
-  type Rule,
-  type RuleBatch
-} from '@/api/dataGrants'
+import type { DataRoleDto } from '@/types/Auth/DataRole'
+import type { Grants, Member, Option, Rule, RuleBatch } from '@/types/Auth/DataGrant'
+import { loadGrants, removeGrant, saveGrant, saveRules } from '@/api/Auth/DataGrant'
 import ResourceTree from './ResourceTree'
 import { resourceTree, selections } from './resourceSelection'
 import styles from './index.module.css'

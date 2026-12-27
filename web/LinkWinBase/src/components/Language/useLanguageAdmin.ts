@@ -1,5 +1,5 @@
 import useLanguage from '@shared/i18n/useLanguage'
-import type { LangAreaType, Language } from '@/types/language'
+import type { LangAreaType, Language } from '@/types/Basc/LanguageAdmin'
 
 export default function useLanguageAdmin() {
   const {

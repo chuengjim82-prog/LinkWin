@@ -1,19 +1,23 @@
+import { loadResourcePage, resourcePath } from '@/api/Common/Resource'
+import { loadServiceCatalog } from '@/api/Base/ServiceCatalog'
+import type { ServiceItem } from '@/types/Base/ServiceCatalog'
+import type { ResourceRow } from '@/types/Common/Resource'
 import { useServiceText } from '@/i18n/serviceLanguage'
 import useLanguage from '@shared/i18n/useLanguage'
 import DataList from '@shared/components/DataList'
 import { servicePageAfterSave } from '@/components/Resource/serviceList'
-import { loadServiceCatalog, typeLabel, type ServiceItem } from './serviceItemCatalog'
-import { useEffect, useRef, useState } from 'react'
+import { typeLabel } from './serviceItemCatalog'
+import { useMemo, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Empty, Tag, message } from 'antd'
-import { ApiError, api } from '@/api'
+import { ApiError } from '@/api'
 import type { ResourceDef } from '@/resources'
 import { Actions, Overlay, CatalogEditor } from '@/components/Resource/CatalogControls'
 import { ServiceTabs } from './ServiceTabs'
 import guide from './ServicesPage.module.css'
 import styles from './ServiceItemPage.module.css'
 
-export type ServiceRow = { id: number; servItemId: number } & Record<string, unknown>
+export type ServiceRow = { id: number; servItemId: number } & ResourceRow
 type Props<T extends ServiceRow> = {
   label: string
   moreFields?: string[]
@@ -82,7 +86,7 @@ export function ServiceCatalog({
       .catch((reason) => {
         if (signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401)
-          navigate('/login', { replace: true })
+          void navigate('/login', { replace: true })
         else
           setError(
             reason instanceof Error ? reason.message : text('Serv3Name.LoadFailed', { name: label })
@@ -222,8 +226,22 @@ function ServicePanel<T extends ServiceRow>({
   const syncPage = () => setRequest({ query: { ...query }, background: true })
   const [data, setData] = useState<Page<T>>({ items: [], total: 0 })
   const [editing, setEditing] = useState<T | null>()
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [settled, setSettled] = useState<{ key: object; error: string }>()
+  const requestKey = useMemo(
+    () => ({
+      itemId,
+      query,
+      navigate,
+      background,
+      label,
+      apiRoot: resource.apiRoot,
+      listPath,
+      text
+    }),
+    [itemId, query, navigate, background, label, resource.apiRoot, listPath, text]
+  )
+  const loading = settled?.key !== requestKey
+  const error = settled?.key === requestKey ? settled.error : ''
   const viewport = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -235,11 +253,8 @@ function ServicePanel<T extends ServiceRow>({
       size: String(query.size)
     })
     if (query.keyword) params.set('keyword', query.keyword)
-    setLoading(true)
-    setError('')
-    api<Page<T>>(`${resource.apiRoot ?? '/bzss/api'}${listPath}?${params}`, {
-      signal
-    })
+    let failure = ''
+    loadResourcePage<T>(resourcePath({ apiRoot: resource.apiRoot, path: listPath }), params, signal)
       .then((page) => {
         if (signal.aborted) return
         if (page.items.some((item) => item.servItemId !== itemId)) {
@@ -256,17 +271,16 @@ function ServicePanel<T extends ServiceRow>({
       .catch((reason) => {
         if (signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401)
-          navigate('/login', { replace: true })
+          void navigate('/login', { replace: true })
         else
-          setError(
+          failure =
             reason instanceof Error ? reason.message : text('Serv3Name.LoadFailed', { name: label })
-          )
       })
       .finally(() => {
-        if (!signal.aborted) setLoading(false)
+        if (!signal.aborted) setSettled({ key: requestKey, error: failure })
       })
     return () => controller.abort()
-  }, [itemId, query, navigate, background, label, resource.apiRoot, listPath, text])
+  }, [requestKey, itemId, query, navigate, background, label, resource.apiRoot, listPath, text])
 
   const busy = loading && !background
   const empty = !busy && !error && (

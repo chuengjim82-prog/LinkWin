@@ -1,5 +1,5 @@
 import type { ListColumn } from '@shared/components/DataList'
-import type { CompanyDto } from '@/types/bzss'
+import type { CompanyDto } from '@/types/Basc/Company'
 import useLanguage from '@shared/i18n/useLanguage'
 
 function CompanyStatus({ enabled }: { enabled: boolean }) {

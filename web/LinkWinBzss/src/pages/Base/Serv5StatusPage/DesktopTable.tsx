@@ -2,7 +2,7 @@ import { useStatusLanguage } from './options'
 import { Tag } from 'antd'
 import MultiLangText from '@shared/components/MultiLangText'
 import type { ListColumn } from '@shared/components/DataList'
-import type { OrderStatus, StatusOptions } from '@/types/orderStatus'
+import type { OrderStatus, StatusOptions } from '@/types/Base/Serv5Status'
 import styles from './index.module.css'
 
 export function useStatusColumns(options?: StatusOptions): ListColumn<OrderStatus>[] {

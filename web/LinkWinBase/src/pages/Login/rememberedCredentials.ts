@@ -1,4 +1,4 @@
-import type { LoginRequest } from '@/types/auth'
+import type { LoginRequest } from '@/types/Auth/Login'
 import { withSessionLock } from '@/auth/sessionLock'
 
 const REMEMBERED_CREDENTIALS_KEY = 'linkwin-remembered-credentials:v1'

@@ -1,6 +1,7 @@
+import { seaText } from '@/i18n/seaText'
 import { attachmentName } from './model'
 import { message } from 'antd'
-import { fetchFormFileContent } from '@/api/formFile'
+import { fetchFormFileContent } from '@/api/File/FormFile'
 import type { Row } from './model'
 
 export async function downloadAttachment(r: Row) {
@@ -12,6 +13,6 @@ export async function downloadAttachment(r: Row) {
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 30000)
   } catch (e) {
-    message.error(e instanceof Error ? e.message : '附件下载失败，请重试')
+    message.error(e instanceof Error ? e.message : seaText('DownloadError'))
   }
 }

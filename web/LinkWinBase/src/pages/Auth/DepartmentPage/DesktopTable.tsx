@@ -1,6 +1,6 @@
-import { employeeColumns as base } from '../EmployeePage/DesktopTable'
-import type { Directory } from '@/types/organization'
-import { empTypes, type OrgText } from './model'
+import { employeeColumns as base } from '@/components/Organization/employeeColumns'
+import type { Directory } from '@/types/Auth/Organization'
+import { empTypes, type OrgText } from '@/components/Organization/model'
 export function employeeColumns(data: Directory, scope: Set<number> | null, text: OrgText) {
   const columns = base(data, scope, text)
   columns.splice(3, 0, {

@@ -8,8 +8,8 @@ import ContinueAdding from '@shared/components/ContinueAdding'
 import FormSection from '@shared/components/FormSection'
 import MultiLangInput from '@shared/components/MultiLangInput'
 import { ApiError } from '@/api'
-import { saveStatus } from '@/api/serv5Status'
-import type { StatusInput, OrderStatus, StatusOptions, StatusScope } from '@/types/orderStatus'
+import { saveStatus } from '@/api/Base/Serv5Status'
+import type { StatusInput, OrderStatus, StatusOptions, StatusScope } from '@/types/Base/Serv5Status'
 
 type Values = Omit<StatusInput, 'servKindId' | 'servTypeId' | 'disColor' | 'remark'> & {
   servKindId?: number

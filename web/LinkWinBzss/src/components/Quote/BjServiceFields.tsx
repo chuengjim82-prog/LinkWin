@@ -3,7 +3,8 @@ import useQuoteText from '@/i18n/useQuoteText'
 import { Form, Select } from 'antd'
 
 type Kind = { id: number; displayName: string }
-export type Serv2Type = Kind & { servKindId: number; isActived: boolean }
+import type { Serv2Type } from '@/types/Common/Quote'
+export type { Serv2Type } from '@/types/Common/Quote'
 
 export default function BjServiceFields({
   kinds,
@@ -22,7 +23,11 @@ export default function BjServiceFields({
 }) {
   const text = useQuoteText()
   const { ui } = useLanguage()
-  const form = Form.useFormInstance()
+  const form = Form.useFormInstance<{
+    servKindId: number
+    servTypeId?: number
+    servNameId?: number | null
+  }>()
   const kindId = Form.useWatch('servKindId', form)
   return (
     <>
@@ -38,7 +43,7 @@ export default function BjServiceFields({
           placeholder={ui('Form.SelectNamed', { name: text('Kind') })}
           disabled={loading || locked}
           options={kinds.map((k) => ({ value: k.id, label: k.displayName }))}
-          onChange={(id) => {
+          onChange={(id: number) => {
             form.setFieldsValue({ servTypeId: undefined, servNameId: null })
             onKindChange?.(id)
           }}

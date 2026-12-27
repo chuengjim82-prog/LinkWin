@@ -2,7 +2,7 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import { Button, Flex, Select } from 'antd'
 import type { LanguageOption } from '@shared/sso'
-import { fetchLanguages } from '@/api/auth'
+import { fetchLanguages } from '@/api/Auth/Login'
 
 interface Props {
   active: boolean

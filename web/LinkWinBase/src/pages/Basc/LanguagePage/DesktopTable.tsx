@@ -1,7 +1,7 @@
 import { Tag } from 'antd'
 import type { ListColumn } from '@shared/components/DataList'
 import useLanguageAdmin from '@/components/Language/useLanguageAdmin'
-import type { Language } from '@/types/language'
+import type { Language } from '@/types/Basc/LanguageAdmin'
 
 export function useColumns(): ListColumn<Language>[] {
   const { ui, text } = useLanguageAdmin()

@@ -1,16 +1,28 @@
+import type { Kind, Serv3Name } from '@/types/Common/Quote'
+import { loadKinds, loadFees, loadTypes, loadProducts } from '@/api/Common/Quote'
+import {
+  loadParent,
+  createParent,
+  removeLine,
+  itemApi,
+  loadItemsByParent,
+  updateParent,
+  infoApi
+} from '@/api/FinsXs/BjTplInfo'
+import type { TemplateItem, InfoValues } from '@/types/FinsXs/BjTplInfo'
 import { columnKeys } from './DesktopTable'
 import { primaryKeys } from './MobileCards'
 import layoutStyles from './index.module.css'
 import { quoteFeeScope } from '@/components/Quote/useQuoteFees'
-import useQuoteText from '@/i18n/useQuoteText'
+import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
 import useLanguage from '@shared/i18n/useLanguage'
 import BackButton from '@shared/components/BackButton'
-import type { FeeItem } from '@/components/useFeeName'
+import type { FeeItem } from '@/types/Finis/FeeItem'
 import BjServiceFields, { type Serv2Type } from '@/components/Quote/BjServiceFields'
 import BjInfoDrawer from '@/components/Quote/BjInfoDrawer'
 import editor from '@shared/components/EditorDrawer.module.css'
-import { saveBjItems } from '@/api/bjItems'
-import { checkItem, itemInput } from '@/api/cgBj'
+import { saveBjItems } from '@/api/Common/BjItem'
+import { checkItem, itemInput } from '@/api/FinsCg/BjItem'
 import ItemTable from '@/components/Quote/ItemTable'
 import SaveGuard from '@/components/Quote/SaveGuard'
 import useInlineEdit from '@/components/Quote/useInlineEdit'
@@ -19,49 +31,10 @@ import BjEditor from '@/components/Quote/BjEditor'
 import { BjItemSheet, type ItemValues } from '@/components/Quote/BjItemFields'
 import BjCreatePage from '@/components/Quote/BjCreatePage'
 import BjList from '@/components/Quote/BjList'
-import { loadAll } from '@/api/loadAll'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, Empty, Form, Input, Space, Spin, Switch, message } from 'antd'
-import { api } from '@/api'
 
-type Kind = { id: number; displayName: string }
-type Serv3Name = Serv2Type & { isSale: boolean }
-type Template = {
-  id: number
-  bjCode: string
-  bjName: string
-  servKindId: number
-  servTypeId: number
-  servNameId?: number | null
-  remark?: string
-  isActived: boolean
-}
-type TemplateItem = {
-  id: number
-  xsBjTplId: number
-  feeItemId: number
-  isPayOn: boolean
-  begQty: number
-  endQty: number
-  price: number
-  currency: string
-  unit: string
-  withTax: boolean
-  taxRate: number
-  remark?: string
-}
-type InfoValues = {
-  bjCode: string
-  bjName: string
-  servKindId?: number
-  servTypeId?: number
-  servNameId?: number | null
-  isActived: boolean
-  remark?: string
-}
-const infoApi = '/bzss/api/finsxs/bj-tpl-info'
-const itemApi = '/bzss/api/finsxs/bj-tpl-item'
 function fail(error: unknown, fallback: string) {
   message.error(error instanceof Error ? error.message : fallback)
 }
@@ -99,7 +72,16 @@ function TemplateEditor({
   const [form] = Form.useForm<InfoValues>()
   const [saved, setSaved] = useState<InfoValues>()
   const savedKindId = saved?.servKindId
-  const [loading, setLoading] = useState(false)
+  function retryParent() {
+    setParentFailed(false)
+    setLoading(!!id)
+    setRetry((n) => n + 1)
+  }
+  function retryOptions() {
+    setOptionsFailed(false)
+    setOptionsRetry((n) => n + 1)
+  }
+  const [loading, setLoading] = useState(!!id)
   const [saving, setSaving] = useState(false)
   const editingInfo = location.pathname === parentPath + '/edit'
   const [kinds, setKinds] = useState<Kind[]>([])
@@ -110,7 +92,7 @@ function TemplateEditor({
   const itemEditor = useBjItemEditor(parentPath, items)
   const itemEditing = itemEditor.row
   const inline = useInlineEdit<TemplateItem>(async (row, original) => {
-    if (!id) throw new Error('销售报价模板不存在')
+    if (!id) throw new Error(getQuoteText('NoSalesTemplate'))
     checkItem(id, row.xsBjTplId, row)
     const [updated] = await saveBjItems<TemplateItem>(itemApi, row, [
       { xsBjTplId: id, ...itemInput(row, original) }
@@ -120,18 +102,12 @@ function TemplateEditor({
   })
 
   const loadItems = useCallback(async (templateId: number) => {
-    setItems(await loadAll<TemplateItem>(itemApi, { xsBjTplId: String(templateId) }))
+    setItems(await loadItemsByParent(templateId))
   }, [])
 
   useEffect(() => {
     let cancelled = false
-    setOptionsFailed(false)
-    void Promise.all([
-      loadAll<Kind>('/bzss/api/base/serv1-kind'),
-      loadAll<Serv2Type>('/bzss/api/base/serv2-type'),
-      loadAll<Serv3Name>('/bzss/api/base/serv3-name'),
-      loadAll<FeeItem>('/bzss/api/finis/fee-item')
-    ])
+    void Promise.all([loadKinds(), loadTypes(), loadProducts(), loadFees()])
       .then(([kindRows, typeRows, productRows, feeRows]) => {
         if (cancelled) return
         setKinds(kindRows)
@@ -142,7 +118,7 @@ function TemplateEditor({
       .catch((error: unknown) => {
         if (!cancelled) {
           setOptionsFailed(true)
-          fail(error, '基础资料加载失败')
+          fail(error, getQuoteText('ReferencesFailed'))
         }
       })
     return () => {
@@ -156,9 +132,7 @@ function TemplateEditor({
       return
     }
     let cancelled = false
-    setParentFailed(false)
-    setLoading(true)
-    void api<Template>(`${infoApi}/${id}`)
+    void loadParent(id)
       .then((row) => {
         if (cancelled) return
         setSaved(row)
@@ -167,7 +141,7 @@ function TemplateEditor({
       .catch((error: unknown) => {
         if (!cancelled) {
           setParentFailed(true)
-          fail(error, '加载报价模板失败')
+          fail(error, getQuoteText('ReadTemplate'))
         }
       })
       .finally(() => {
@@ -180,23 +154,23 @@ function TemplateEditor({
 
   async function saveInfo(values: InfoValues) {
     if (!values.servKindId) {
-      message.error('请选择业务类型')
+      message.error(getQuoteText('KindRequired'))
       return
     }
     setSaving(true)
     try {
       const body = { ...values, remark: values.remark?.trim() || null }
       if (id) {
-        await api(`${infoApi}/${id}`, { method: 'PUT', body: JSON.stringify(body) })
+        await updateParent(id, body)
         setSaved({ ...values, servTypeId: values.servTypeId ?? 0, remark: body.remark ?? '' })
         itemEditor.close()
         onSaved({ ...body, id })
         message.success(ui('Message.Updated'))
       } else {
-        const created = await api<number>(infoApi, { method: 'POST', body: JSON.stringify(body) })
+        const created = await createParent(body)
         onSaved({ ...body, id: created })
         message.success(ui('Message.Added'))
-        navigate(`/finsxs/bj-tpl-info/${created}`, { replace: true })
+        void navigate(`/finsxs/bj-tpl-info/${created}`, { replace: true })
       }
     } catch (error) {
       fail(error, ui('Message.SaveFailed'))
@@ -223,7 +197,7 @@ function TemplateEditor({
       itemEditor.finish(keepAdding)
       message.success(ui('Message.Saved'))
     } catch (error) {
-      fail(error, '保存明细失败')
+      fail(error, getQuoteText('SaveItemFailed'))
     } finally {
       setSaving(false)
     }
@@ -233,11 +207,11 @@ function TemplateEditor({
     if (!id) return
     await inline.deleteRow(row.id, async () => {
       try {
-        await api(`${itemApi}/${row.id}`, { method: 'DELETE' })
+        await removeLine(row.id)
         message.success(ui('Message.Deleted'))
         setItems((current) => current.filter((item) => item.id !== row.id))
       } catch (error) {
-        fail(error, '删除明细失败')
+        fail(error, getQuoteText('DeleteItemFailed'))
       }
     })
   }
@@ -248,14 +222,14 @@ function TemplateEditor({
       return (
         <Empty description={text('LoadFailed')}>
           <Space>
-            <BackButton onClick={() => navigate(parentPath, { replace: true })}>
+            <BackButton onClick={() => void navigate(parentPath, { replace: true })}>
               {text('BackTemplate')}
             </BackButton>
             <Button
               type="primary"
               onClick={() => {
-                if (parentFailed) setRetry((n) => n + 1)
-                if (optionsFailed) setOptionsRetry((n) => n + 1)
+                if (parentFailed) retryParent()
+                if (optionsFailed) retryOptions()
               }}
             >
               {ui('Button.Reload')}
@@ -321,7 +295,10 @@ function TemplateEditor({
         name="isActived"
         valuePropName="checked"
       >
-        <Switch checkedChildren="开" unCheckedChildren="关" />
+        <Switch
+          checkedChildren={getQuoteText('SwitchOn')}
+          unCheckedChildren={getQuoteText('SwitchOff')}
+        />
       </Form.Item>
       <Form.Item label={text('Remark')} name="remark">
         <Input.TextArea
@@ -344,7 +321,7 @@ function TemplateEditor({
         initialValues={saved}
         form={form}
         saving={saving}
-        onFinish={saveInfo}
+        onFinish={(values) => void saveInfo(values)}
       >
         {infoFields}
       </BjCreatePage>
@@ -379,12 +356,12 @@ function TemplateEditor({
       saving={saving || inline.deletingId != null}
       loadFailed={parentFailed}
       blocked={blocked || saving || inline.deletingId != null}
-      retry={() => setRetry((n) => n + 1)}
-      back={() => navigate('/finsxs/bj-tpl-info')}
+      retry={() => retryParent()}
+      back={() => void navigate('/finsxs/bj-tpl-info')}
       openNewItem={itemEditor.add}
       setItemEditing={itemEditor.edit}
       removeItem={removeItem}
-      editInfo={() => navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })}
+      editInfo={() => void navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })}
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
@@ -395,7 +372,7 @@ function TemplateEditor({
           id="bj-templates-info"
           form={form}
           initialValues={saved}
-          onFinish={saveInfo}
+          onFinish={(values) => void saveInfo(values)}
         >
           {infoFields}
         </BjInfoDrawer>

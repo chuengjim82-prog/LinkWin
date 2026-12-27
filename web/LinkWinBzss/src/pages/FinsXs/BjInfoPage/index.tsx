@@ -11,7 +11,9 @@ import { BjItemSheet } from '@/components/Quote/BjItemFields'
 import BjCreatePage from '@/components/Quote/BjCreatePage'
 import BjList from '@/components/Quote/BjList'
 import { Button, Empty, Form, Input, Select, Space, Spin } from 'antd'
-import { type InfoValues, infoApi, useQuoteEditor } from './useQuoteEditor'
+import type { InfoValues } from '@/types/FinsXs/BjInfo'
+import { infoApi } from '@/api/FinsXs/BjInfo'
+import { useQuoteEditor } from './useQuoteEditor'
 import { quoteFeeScope } from '@/components/Quote/useQuoteFees'
 
 export default function BjInfoPage() {
@@ -82,8 +84,8 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
     parentPath,
     optionsFailed,
     parentFailed,
-    setRetry,
-    setOptionsRetry,
+    retryParent,
+    retryOptions,
     form,
     saved,
     savedKindId,
@@ -114,14 +116,14 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
       return (
         <Empty description={text('LoadFailed')}>
           <Space>
-            <BackButton onClick={() => navigate(parentPath, { replace: true })}>
+            <BackButton onClick={() => void navigate(parentPath, { replace: true })}>
               {text('BackQuote')}
             </BackButton>
             <Button
               type="primary"
               onClick={() => {
-                if (parentFailed) setRetry((n) => n + 1)
-                if (optionsFailed) setOptionsRetry((n) => n + 1)
+                if (parentFailed) retryParent()
+                if (optionsFailed) retryOptions()
               }}
             >
               {ui('Button.Reload')}
@@ -182,7 +184,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
         <Select
           {...partners.props}
           placeholder={ui('Form.SelectNamed', { name: text('Customer') })}
-          onChange={(value) => refreshCode(value, form.getFieldValue('servKindId'))}
+          onChange={(value: number) => refreshCode(value, form.getFieldsValue().servKindId)}
         />
       </Form.Item>
       <Form.Item
@@ -217,7 +219,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
               servTypeId: template.servTypeId || undefined,
               servNameId: template.servNameId || null
             })
-            refreshCode(form.getFieldValue('customerId'), template.servKindId)
+            refreshCode(form.getFieldsValue().customerId, template.servKindId)
           }}
         />
       </Form.Item>
@@ -227,7 +229,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
         types={types}
         loading={loading}
         locked={items.length > 0}
-        onKindChange={(value) => refreshCode(form.getFieldValue('customerId'), value)}
+        onKindChange={(value) => refreshCode(form.getFieldsValue().customerId, value)}
       />
       <Form.Item
         label={text('Currency')}
@@ -292,7 +294,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
         initialValues={saved}
         form={form}
         saving={saving}
-        onFinish={saveInfo}
+        onFinish={(values) => void saveInfo(values)}
       >
         {infoFields}
       </BjCreatePage>
@@ -330,12 +332,12 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
       saving={saving || !!reviewTask || inline.deletingId != null}
       loadFailed={parentFailed}
       blocked={blocked || saving || !!reviewTask || inline.deletingId != null}
-      retry={() => setRetry((n) => n + 1)}
-      back={() => navigate('/finsxs/bj-info')}
+      retry={() => retryParent()}
+      back={() => void navigate('/finsxs/bj-info')}
       openNewItem={itemEditor.add}
       setItemEditing={itemEditor.edit}
       removeItem={removeItem}
-      editInfo={() => navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })}
+      editInfo={() => void navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })}
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
@@ -346,7 +348,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
           id="bj-quotes-info"
           form={form}
           initialValues={saved}
-          onFinish={saveInfo}
+          onFinish={(values) => void saveInfo(values)}
         >
           {infoFields}
         </BjInfoDrawer>

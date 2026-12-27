@@ -1,6 +1,5 @@
+import type { FeeItem } from '@/types/Finis/FeeItem'
 import useLanguage from '@shared/i18n/useLanguage'
-
-export type FeeItem = { id: number; displayName: string; names: Record<string, string> }
 
 export default function useFeeName() {
   const { langCode, defaultCode } = useLanguage()

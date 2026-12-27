@@ -3,7 +3,7 @@ import { useLayoutEffect, useState } from 'react'
 import { Tooltip } from 'antd'
 import MultiLangText from '@shared/components/MultiLangText'
 import type { ListColumn } from '@shared/components/DataList'
-import type { Row } from '@/types/options'
+import type { Row } from '@/types/Basc/Option'
 import styles from './index.module.css'
 
 export function usePanelWidth() {

@@ -1,6 +1,7 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import type { ListColumn } from '@shared/components/DataList'
-import type { ParameterRow } from '@/api/parameters'
+import type { ParameterRow } from '@/types/Basc/Parameter'
+
 export function useDesktopColumns(appName: (id: number) => string): ListColumn<ParameterRow>[] {
   const {
     ui,

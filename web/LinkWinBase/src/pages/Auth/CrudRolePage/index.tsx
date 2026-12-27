@@ -5,7 +5,7 @@ import { mobileCard } from './MobileCards'
 import { useState } from 'react'
 import { usePageTitle } from '@/branding'
 import { crudRoleResource } from '@/resources/definitions'
-import type { CrudRoleDto } from '@/types/auth'
+import type { CrudRoleDto } from '@/types/Auth/CrudRole'
 import ResourceCrudPage from '@/pages/Crud/ResourceCrudPage'
 import GrantDrawer from './GrantDrawer'
 

@@ -1,11 +1,12 @@
+import { seaText } from '@/i18n/seaText'
 import BackButton from '@shared/components/BackButton'
 import useSeaText from './useSeaText'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Alert, Button, Space, message } from 'antd'
 import { ApiError } from '@/api'
-import { loadSeaOrder } from '@/api/seaOrder'
-import type { Detail } from '@/types/seaOrder'
+import { loadSeaOrder } from '@/api/Order/SeaOrder'
+import type { Detail } from '@/types/Order/SeaOrder'
 import Command, { type Edit } from './Command'
 import DetailDrawer from './DetailDrawer'
 import type { Tab } from './editor'
@@ -90,7 +91,7 @@ export default function SeaOrderPage() {
       const data = await loadSeaOrder(id, controller.signal)
       if (controller.signal.aborted) return
       if (!previous && cid != null && !data.boxes.some((box) => box.Id === cid)) {
-        message.warning('该货柜已不在当前订单中，请重新查询后再操作。')
+        message.warning(seaText('MissingBox'))
         refresh((n) => n + 1)
         return
       }
@@ -209,7 +210,7 @@ export default function SeaOrderPage() {
       {!!pageId && !showEditor && !review && (
         <Space wrap>
           {!current
-            ? loadError || '正在读取订单…'
+            ? loadError || seaText('Reading')
             : reviewing
               ? tr(
                   'NotInReview',
@@ -217,7 +218,7 @@ export default function SeaOrderPage() {
                   'This order is no longer awaiting review.',
                   'هذا الطلب ليس قيد المراجعة حاليًا.'
                 )
-              : '当前状态不可编辑'}
+              : seaText('ReadOnly')}
           {!current && loadError && (
             <Button
               onClick={() => {
@@ -234,7 +235,7 @@ export default function SeaOrderPage() {
               back()
             }}
           >
-            返回列表
+            {seaText('List')}
           </BackButton>
         </Space>
       )}

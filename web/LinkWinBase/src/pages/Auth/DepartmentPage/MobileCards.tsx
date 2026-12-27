@@ -1,5 +1,5 @@
-import type { Directory, Employee } from '@/types/organization'
-import { empTypes, type OrgText } from './model'
+import type { Directory, Employee } from '@/types/Auth/Organization'
+import { empTypes, type OrgText } from '@/components/Organization/model'
 export function mobileCard(
   e: Employee,
   actions: React.ReactNode,

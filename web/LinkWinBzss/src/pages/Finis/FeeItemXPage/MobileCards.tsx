@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { FeeItemX } from '@/types/feeItemX'
+import type { FeeItemX } from '@/types/Finis/FeeItemX'
 import type { ListColumn } from '@shared/components/DataList'
 export default function MobileCards({
   row,

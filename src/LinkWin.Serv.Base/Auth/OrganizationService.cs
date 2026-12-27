@@ -12,13 +12,6 @@ using static LinkWin.Serv.Base.Auth.OrganizationRules;
 
 namespace LinkWin.Serv.Base.Auth;
 
-public interface IOrganizationService : LinkWin.Service.IService
-{
-    Task<object> Directory(CancellationToken ct);
-    Task<int> Department(int id, DepartmentCreateDto? input, string? version);
-    Task<int> Employee(int id, EmployeeCreateDto? input, string? version);
-}
-
 public sealed class OrganizationService(IOrganizationRepository repo, ILangTextService texts) : IOrganizationService
 {
     private static string Version(AuditEntity<int> row) => (row.UpdateTime ?? row.CreateTime).Ticks.ToString();

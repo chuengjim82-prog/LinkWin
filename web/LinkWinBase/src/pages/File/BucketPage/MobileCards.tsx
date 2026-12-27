@@ -1,4 +1,4 @@
-import type { Bucket } from '@/types/file'
+import type { Bucket } from '@/types/File/File'
 import RecordCard, { type RecordCardProps } from '@/pages/Crud/RecordCard'
 
 export default function MobileCards(props: RecordCardProps<Bucket>) {

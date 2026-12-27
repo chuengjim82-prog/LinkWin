@@ -1,6 +1,6 @@
-import useQuoteText from '@/i18n/useQuoteText'
+import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
 import { useEffect, useState } from 'react'
-import type { PurchaseTemplate } from '@/types/cgBjTemplate'
+import type { PurchaseTemplate } from '@/types/FinsCg/BjTplInfo'
 import type { Field } from './fields'
 import type { InfoTableProps } from './InfoTable'
 
@@ -20,7 +20,7 @@ function useKindLock(checkItems: CheckItems, id?: number) {
         if (!signal.aborted) setResult({ id, locked })
       },
       () => {
-        if (!signal.aborted) setResult({ id, error: '检查报价明细失败' })
+        if (!signal.aborted) setResult({ id, error: getQuoteText('CheckItemsFailed') })
       }
     )
     return () => controller.abort()

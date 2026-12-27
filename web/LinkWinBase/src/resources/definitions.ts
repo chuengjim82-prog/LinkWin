@@ -1,74 +1,65 @@
+import type { CodexDto, CodexInput } from '@/types/Basc/Codex'
 import { fieldsFor } from './fields'
-import * as codex from './forms/codex'
+import * as codex from './forms/Basc/Codex'
 import type { ResourceDef } from './types'
 import * as authForms from './forms/auth'
 import * as unitForms from './forms/unit'
-import * as bzssForms from './forms/bzss'
-import * as api from '@/api/entities'
+import * as companyForms from './forms/Basc/Company'
+import * as countryForms from './forms/Basc/Country'
+import * as cityForms from './forms/Basc/City'
+import * as currencyForms from './forms/Basc/Currency'
+import * as projectForms from './forms/Bzss/Project'
+import { userApi } from '@/api/Auth/User'
+import { appsInfoApi } from '@/api/Auth/AppsInfo'
+import { dataInfoApi } from '@/api/Auth/DataInfo'
+import { crudInfoApi } from '@/api/Auth/CrudInfo'
+import { crudItemApi } from '@/api/Auth/CrudItem'
+import { appsMenuApi } from '@/api/Auth/AppsMenu'
+import { crudRoleApi } from '@/api/Auth/CrudRole'
+import { dataRoleApi } from '@/api/Auth/DataRole'
+import { dataRoleUserApi } from '@/api/Auth/DataRoleUser'
+import { companyApi } from '@/api/Basc/Company'
+import { countryApi } from '@/api/Basc/Country'
+import { cityApi } from '@/api/Basc/City'
+import { currencyApi } from '@/api/Basc/Currency'
+import { codexApi } from '@/api/Basc/Codex'
+import { projectApi } from '@/api/Bzss/Project'
+import { departmentApi } from '@/api/Auth/Department'
+import { employeeApi } from '@/api/Auth/Employee'
+import type { UserDto, UserCreateDto, UserUpdateDto } from '@/types/Auth/User'
+import type { AppsInfoDto, AppsInfoCreateDto, AppsInfoUpdateDto } from '@/types/Auth/AppsInfo'
+import type { DataInfoDto, DataInfoCreateDto, DataInfoUpdateDto } from '@/types/Auth/DataInfo'
+import type { CrudInfoDto, CrudInfoCreateDto, CrudInfoUpdateDto } from '@/types/Auth/CrudInfo'
+import type { CrudItemDto, CrudItemCreateDto, CrudItemUpdateDto } from '@/types/Auth/CrudItem'
+import type { AppsMenuDto, AppsMenuCreateDto, AppsMenuUpdateDto } from '@/types/Auth/AppsMenu'
+import type { CrudRoleDto, CrudRoleCreateDto, CrudRoleUpdateDto } from '@/types/Auth/CrudRole'
+import type { DataRoleDto, DataRoleCreateDto, DataRoleUpdateDto } from '@/types/Auth/DataRole'
 import type {
-  UserDto,
-  UserCreateDto,
-  UserUpdateDto,
-  AppsInfoDto,
-  AppsInfoCreateDto,
-  AppsInfoUpdateDto,
-  DataInfoDto,
-  DataInfoCreateDto,
-  DataInfoUpdateDto,
-  CrudInfoDto,
-  CrudInfoCreateDto,
-  CrudInfoUpdateDto,
-  CrudItemDto,
-  CrudItemCreateDto,
-  CrudItemUpdateDto,
-  AppsMenuDto,
-  AppsMenuCreateDto,
-  AppsMenuUpdateDto,
-  CrudRoleDto,
-  CrudRoleCreateDto,
-  CrudRoleUpdateDto,
-  DataRoleDto,
-  DataRoleCreateDto,
-  DataRoleUpdateDto,
   DataRoleUserDto,
   DataRoleUserCreateDto,
   DataRoleUserUpdateDto
-} from '@/types/auth'
+} from '@/types/Auth/DataRoleUser'
 import type {
   DepartmentDto,
   DepartmentCreateDto,
-  DepartmentUpdateDto,
-  EmployeeDto,
-  EmployeeCreateDto,
-  EmployeeUpdateDto
-} from '@/types/unit'
-import type {
-  CompanyDto,
-  CompanyCreateDto,
-  CompanyUpdateDto,
-  CountryDto,
-  CountryCreateDto,
-  CountryUpdateDto,
-  CityDto,
-  CityCreateDto,
-  CityUpdateDto,
-  CurrencyDto,
-  CurrencyCreateDto,
-  CurrencyUpdateDto,
-  ProjectDto,
-  ProjectCreateDto,
-  ProjectUpdateDto
-} from '@/types/bzss'
+  DepartmentUpdateDto
+} from '@/types/Auth/Department'
+import type { EmployeeDto, EmployeeCreateDto, EmployeeUpdateDto } from '@/types/Auth/Employee'
+import type { CompanyDto, CompanyCreateDto, CompanyUpdateDto } from '@/types/Basc/Company'
+import type { CountryDto, CountryCreateDto, CountryUpdateDto } from '@/types/Basc/Country'
+import type { CityDto, CityCreateDto, CityUpdateDto } from '@/types/Basc/City'
+import type { CurrencyDto, CurrencyCreateDto, CurrencyUpdateDto } from '@/types/Basc/Currency'
+import type { ProjectDto, ProjectCreateDto, ProjectUpdateDto } from '@/types/Bzss/Project'
 
 const userFields = fieldsFor<UserDto, authForms.UserForm>()
 export const userResource = {
   path: '/auth/user',
   title: '用户',
-  api: api.userApi,
+  api: userApi,
   relations: { languageName: (row) => row.languageName },
   readOnlyReason: (row) =>
     row.userName.trim().toLowerCase() === 'admin' ? 'admin 用户不可编辑或删除' : undefined,
-  load: (page, size, keyword) => api.userApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  load: (page, size, keyword) => userApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: authForms.userToForm,
   toCreate: authForms.userToCreate,
   toUpdate: authForms.userToUpdate,
@@ -116,9 +107,8 @@ const appsInfoFields = fieldsFor<AppsInfoDto, authForms.AppsInfoForm>()
 export const appsInfoResource = {
   path: '/auth/apps-info',
   title: '应用',
-  api: api.appsInfoApi,
-  load: (page, size, keyword) =>
-    api.appsInfoApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  api: appsInfoApi,
+  load: (page, size, keyword) => appsInfoApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: authForms.appsInfoToForm,
   toCreate: authForms.appsInfoToCreate,
   toUpdate: authForms.appsInfoToUpdate,
@@ -168,10 +158,10 @@ const dataInfoFields = fieldsFor<DataInfoDto, authForms.DataInfoForm>()
 export const dataInfoResource = {
   path: '/auth/data-info',
   title: '数据资源',
-  api: api.dataInfoApi,
+  api: dataInfoApi,
   readOnlyReason: (row) => (row.isSystem ? '系统预设资源只读' : undefined),
   relations: { appsId: (row) => row.appsId },
-  load: () => api.dataInfoApi.all(),
+  load: () => dataInfoApi.all(),
   toForm: authForms.dataInfoToForm,
   toCreate: authForms.dataInfoToCreate,
   toUpdate: authForms.dataInfoToUpdate,
@@ -254,11 +244,11 @@ const crudInfoFields = fieldsFor<CrudInfoDto, authForms.CrudInfoForm>()
 export const crudInfoResource = {
   path: '/auth/crud-info',
   title: '功能',
-  api: api.crudInfoApi,
+  api: crudInfoApi,
   queryApps: true,
   createForApp: (appsId) => ({ ...authForms.crudInfoToForm(), appsId }),
   relations: { dataInfoId: (row) => row.dataInfoId || null, appsId: (row) => row.appsId },
-  load: () => api.crudInfoApi.all(),
+  load: () => crudInfoApi.all(),
   toForm: authForms.crudInfoToForm,
   toCreate: authForms.crudInfoToCreate,
   toUpdate: authForms.crudInfoToUpdate,
@@ -342,9 +332,9 @@ const crudItemFields = fieldsFor<CrudItemDto, authForms.CrudItemForm>()
 export const crudItemResource = {
   path: '/auth/crud-item',
   title: '功能接口',
-  api: api.crudItemApi,
+  api: crudItemApi,
   relations: { crudId: (row) => row.crudInfoId },
-  load: () => api.crudItemApi.all(),
+  load: () => crudItemApi.all(),
   toForm: authForms.crudItemToForm,
   toCreate: authForms.crudItemToCreate,
   toUpdate: authForms.crudItemToUpdate,
@@ -414,10 +404,10 @@ const appsMenuFields = fieldsFor<AppsMenuDto, authForms.AppsMenuForm>()
 export const appsMenuResource = {
   path: '/auth/apps-menu',
   title: '菜单',
-  api: api.appsMenuApi,
+  api: appsMenuApi,
   queryApps: true,
   relations: { crudId: (row) => row.crudInfoId, appsId: (row) => row.appsId },
-  load: () => api.appsMenuApi.all(),
+  load: () => appsMenuApi.all(),
   toForm: authForms.appsMenuToForm,
   toCreate: authForms.appsMenuToCreate,
   toUpdate: authForms.appsMenuToUpdate,
@@ -542,11 +532,11 @@ const crudRoleFields = fieldsFor<CrudRoleDto, authForms.CrudRoleForm>()
 export const crudRoleResource = {
   path: '/auth/crud-role',
   title: '功能角色',
-  api: api.crudRoleApi,
+  api: crudRoleApi,
   queryApps: true,
   createForApp: (appsId) => ({ ...authForms.crudRoleToForm(), appsId }),
   relations: { appsId: (row) => row.appsId },
-  load: () => api.crudRoleApi.all(),
+  load: () => crudRoleApi.all(),
   readOnlyReason: (row) =>
     row.roleCode?.toLowerCase() === 'system.admin' ? '内置系统管理员仅允许调整功能权限' : undefined,
   toForm: authForms.crudRoleToForm,
@@ -622,11 +612,11 @@ const dataRoleFields = fieldsFor<DataRoleDto, authForms.DataRoleForm>()
 export const dataRoleResource = {
   path: '/auth/data-role',
   title: '数据角色',
-  api: api.dataRoleApi,
+  api: dataRoleApi,
   queryApps: true,
   createForApp: (appsId) => ({ ...authForms.dataRoleToForm(), appsId }),
   relations: { appsId: (row) => row.appsId },
-  load: () => api.dataRoleApi.all(),
+  load: () => dataRoleApi.all(),
   toForm: authForms.dataRoleToForm,
   toCreate: authForms.dataRoleToCreate,
   toUpdate: authForms.dataRoleToUpdate,
@@ -700,9 +690,9 @@ const dataRoleUserFields = fieldsFor<DataRoleUserDto, authForms.DataRoleUserForm
 export const dataRoleUserResource = {
   path: '/auth/data-role-users',
   title: '数据角色用户',
-  api: api.dataRoleUserApi,
+  api: dataRoleUserApi,
   load: (page, size, keyword) =>
-    api.dataRoleUserApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+    dataRoleUserApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: authForms.dataRoleUserToForm,
   toCreate: authForms.dataRoleUserToCreate,
   toUpdate: authForms.dataRoleUserToUpdate,
@@ -744,16 +734,15 @@ export const dataRoleUserResource = {
   DataRoleUserUpdateDto
 >
 
-const companyFields = fieldsFor<CompanyDto, bzssForms.CompanyForm>()
+const companyFields = fieldsFor<CompanyDto, companyForms.CompanyForm>()
 export const companyResource = {
   path: '/basc/company',
   title: '公司',
-  api: api.companyApi,
-  load: (page, size, keyword) =>
-    api.companyApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
-  toForm: bzssForms.companyToForm,
-  toCreate: bzssForms.companyToCreate,
-  toUpdate: bzssForms.companyToUpdate,
+  api: companyApi,
+  load: (page, size, keyword) => companyApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: companyForms.companyToForm,
+  toCreate: companyForms.companyToCreate,
+  toUpdate: companyForms.companyToUpdate,
   fields: [
     companyFields.id,
     companyFields.form(
@@ -812,18 +801,17 @@ export const companyResource = {
       (row) => row.remark
     )
   ]
-} satisfies ResourceDef<CompanyDto, bzssForms.CompanyForm, CompanyCreateDto, CompanyUpdateDto>
+} satisfies ResourceDef<CompanyDto, companyForms.CompanyForm, CompanyCreateDto, CompanyUpdateDto>
 
-const countryFields = fieldsFor<CountryDto, bzssForms.CountryForm>()
+const countryFields = fieldsFor<CountryDto, countryForms.CountryForm>()
 export const countryResource = {
   path: '/basc/country',
   title: '国家信息',
-  api: api.countryApi,
-  load: (page, size, keyword) =>
-    api.countryApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
-  toForm: bzssForms.countryToForm,
-  toCreate: bzssForms.countryToCreate,
-  toUpdate: bzssForms.countryToUpdate,
+  api: countryApi,
+  load: (page, size, keyword) => countryApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: countryForms.countryToForm,
+  toCreate: countryForms.countryToCreate,
+  toUpdate: countryForms.countryToUpdate,
   fields: [
     countryFields.id,
     countryFields.form(
@@ -852,17 +840,17 @@ export const countryResource = {
       (row) => row.remark
     )
   ]
-} satisfies ResourceDef<CountryDto, bzssForms.CountryForm, CountryCreateDto, CountryUpdateDto>
+} satisfies ResourceDef<CountryDto, countryForms.CountryForm, CountryCreateDto, CountryUpdateDto>
 
-const cityFields = fieldsFor<CityDto, bzssForms.CityForm>()
+const cityFields = fieldsFor<CityDto, cityForms.CityForm>()
 export const cityResource = {
   path: '/basc/city',
   title: '城市信息',
-  api: api.cityApi,
-  load: (page, size, keyword) => api.cityApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
-  toForm: bzssForms.cityToForm,
-  toCreate: bzssForms.cityToCreate,
-  toUpdate: bzssForms.cityToUpdate,
+  api: cityApi,
+  load: (page, size, keyword) => cityApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: cityForms.cityToForm,
+  toCreate: cityForms.cityToCreate,
+  toUpdate: cityForms.cityToUpdate,
   fields: [
     cityFields.id,
     cityFields.form('names', '名称', { kind: 'multiLang', table: true }, (row) => row.names),
@@ -879,18 +867,17 @@ export const cityResource = {
       (row) => row.remark
     )
   ]
-} satisfies ResourceDef<CityDto, bzssForms.CityForm, CityCreateDto, CityUpdateDto>
+} satisfies ResourceDef<CityDto, cityForms.CityForm, CityCreateDto, CityUpdateDto>
 
-const currencyFields = fieldsFor<CurrencyDto, bzssForms.CurrencyForm>()
+const currencyFields = fieldsFor<CurrencyDto, currencyForms.CurrencyForm>()
 export const currencyResource = {
   path: '/basc/currency',
   title: '币种列表',
-  api: api.currencyApi,
-  load: (page, size, keyword) =>
-    api.currencyApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
-  toForm: bzssForms.currencyToForm,
-  toCreate: bzssForms.currencyToCreate,
-  toUpdate: bzssForms.currencyToUpdate,
+  api: currencyApi,
+  load: (page, size, keyword) => currencyApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: currencyForms.currencyToForm,
+  toCreate: currencyForms.currencyToCreate,
+  toUpdate: currencyForms.currencyToUpdate,
   fields: [
     currencyFields.id,
     currencyFields.form(
@@ -913,14 +900,19 @@ export const currencyResource = {
       (row) => row.remark
     )
   ]
-} satisfies ResourceDef<CurrencyDto, bzssForms.CurrencyForm, CurrencyCreateDto, CurrencyUpdateDto>
+} satisfies ResourceDef<
+  CurrencyDto,
+  currencyForms.CurrencyForm,
+  CurrencyCreateDto,
+  CurrencyUpdateDto
+>
 
-const cf = fieldsFor<codex.CodexDto, codex.CodexForm>()
+const cf = fieldsFor<CodexDto, codex.CodexForm>()
 export const codexResource = {
   path: '/basc/codex',
   title: '单据编码',
-  api: api.codexApi,
-  load: (page, size, keyword) => api.codexApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  api: codexApi,
+  load: (page, size, keyword) => codexApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: codex.toForm,
   toCreate: codex.toInput,
   toUpdate: codex.toInput,
@@ -963,18 +955,17 @@ export const codexResource = {
     cf.form('isActived', '启用', { kind: 'bool' }, (r) => r.isActived),
     cf.form('remark', '备注', { kind: 'textarea', nullable: true, maxLength: 255 }, (r) => r.remark)
   ]
-} satisfies ResourceDef<codex.CodexDto, codex.CodexForm, codex.CodexInput, codex.CodexInput>
+} satisfies ResourceDef<CodexDto, codex.CodexForm, CodexInput, CodexInput>
 
-const projectFields = fieldsFor<ProjectDto, bzssForms.ProjectForm>()
+const projectFields = fieldsFor<ProjectDto, projectForms.ProjectForm>()
 export const projectResource = {
   path: '/bzss/projects',
   title: '项目',
-  api: api.projectApi,
-  load: (page, size, keyword) =>
-    api.projectApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
-  toForm: bzssForms.projectToForm,
-  toCreate: bzssForms.projectToCreate,
-  toUpdate: bzssForms.projectToUpdate,
+  api: projectApi,
+  load: (page, size, keyword) => projectApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  toForm: projectForms.projectToForm,
+  toCreate: projectForms.projectToCreate,
+  toUpdate: projectForms.projectToUpdate,
   fields: [
     projectFields.id,
     projectFields.form(
@@ -991,15 +982,15 @@ export const projectResource = {
     ),
     projectFields.form('remark', '备注', { kind: 'textarea', table: true }, (row) => row.remark)
   ]
-} satisfies ResourceDef<ProjectDto, bzssForms.ProjectForm, ProjectCreateDto, ProjectUpdateDto>
+} satisfies ResourceDef<ProjectDto, projectForms.ProjectForm, ProjectCreateDto, ProjectUpdateDto>
 
 const departmentFields = fieldsFor<DepartmentDto, unitForms.DepartmentForm>()
 export const departmentResource = {
   path: '/unit/departments',
   title: '部门',
-  api: api.departmentApi,
+  api: departmentApi,
   load: (page, size, keyword) =>
-    api.departmentApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+    departmentApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: unitForms.departmentToForm,
   toCreate: unitForms.departmentToCreate,
   toUpdate: unitForms.departmentToUpdate,
@@ -1036,13 +1027,12 @@ const employeeFields = fieldsFor<EmployeeDto, unitForms.EmployeeForm>()
 export const employeeResource = {
   path: '/unit/employees',
   title: '员工',
-  api: api.employeeApi,
+  api: employeeApi,
   relations: {
     departmentId: (row) => row.departmentId,
     userId: (row) => row.userId
   },
-  load: (page, size, keyword) =>
-    api.employeeApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
+  load: (page, size, keyword) => employeeApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: unitForms.employeeToForm,
   toCreate: unitForms.employeeToCreate,
   toUpdate: unitForms.employeeToUpdate,

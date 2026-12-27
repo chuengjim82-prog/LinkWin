@@ -1,7 +1,8 @@
 import { Button, DatePicker, Empty, Select, Space, Tag } from 'antd'
 import dayjs from 'dayjs'
 import { useState } from 'react'
-import type { Member, RoleGrants } from '@/api/crudGrants'
+import type { Member, RoleGrants } from '@/types/Auth/CrudGrant'
+
 import styles from './index.module.css'
 
 interface Props {

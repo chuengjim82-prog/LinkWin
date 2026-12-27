@@ -7,19 +7,6 @@ using LinkWin.Repository.Localization;
 
 namespace LinkWin.Repo.Base.Auth;
 
-public record UserLinks(int UserId, int EmployeeId, string? EmployeeName, string? CompanyName, int? DepartmentText,
-    List<(string? Code,int TextId)> Apps);
-
-public partial interface IUserRepository
-{
-    Task<List<UserLinks>> Links(int[] ids, CancellationToken ct);
-    Task<object> Members(int appId, bool super, CancellationToken ct);
-    Task SetMember(int appId, int uid, AppAccess? access);
-    Task SetMembers(int appId, int[] userIds, AppAccess? access, CancellationToken ct);
-    Task<object> Sessions(Guid current, CancellationToken ct);
-    Task Disconnect(long id, Guid current);
-}
-
 public partial class UserRepository
 {
     public async Task<List<UserLinks>> Links(int[] ids, CancellationToken ct)

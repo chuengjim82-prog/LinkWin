@@ -1,3 +1,4 @@
+import { loadCatalog } from '@/api/Base/Services'
 import { useCatalogColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
 import styles from './index.module.css'
@@ -5,11 +6,11 @@ import { useServiceCatalog } from '@/i18n/serviceLanguage'
 import DataList from '@shared/components/DataList'
 import { servicePageAfterSave } from '@/components/Resource/serviceList'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
-import { useEffect, useRef, useState } from 'react'
+import { useMemo, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Segmented, Tag, Empty, Spin } from 'antd'
 import { ApartmentOutlined } from '@ant-design/icons'
-import { ApiError, api } from '@/api'
+import { ApiError } from '@/api'
 import useMediaQuery from '@/components/useMediaQuery'
 import { Actions, CatalogEditor } from '@/components/Resource/CatalogControls'
 import guide from '@/components/Service/ServicesPage.module.css'
@@ -54,7 +55,10 @@ export function TypePanel({
     value: resource.path,
     icon: icons[resource.area]
   }))
-  const changeCatalog = (path: string) => selectResource(catalogs.find((c) => c.path === path)!)
+  const changeCatalog = (path: string) => {
+    const selected = catalogs.find((c) => c.path === path)
+    if (selected) selectResource(selected)
+  }
   const { params, open, back, continueAdding, listQuery } = useServicePages()
   const context = { kind: String(kind?.id), catalog: resource.path }
   const servKindId = kind?.id
@@ -75,8 +79,13 @@ export function TypePanel({
       : data.items.find((row) => row.id === Number(editId))
   const product =
     matchesContext && data.items.find((row) => row.id === Number(params.get('product')))
-  const [loading, setLoading] = useState(!!servKindId)
-  const [error, setError] = useState('')
+  const [settled, setSettled] = useState<{ key: object; error: string }>()
+  const requestKey = useMemo(
+    () => ({ servKindId, query, navigate, resource, background, text }),
+    [servKindId, query, navigate, resource, background, text]
+  )
+  const loading = servKindId !== undefined && settled?.key !== requestKey
+  const error = settled?.key === requestKey ? settled.error : ''
   const viewport = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -89,11 +98,8 @@ export function TypePanel({
       size: String(query.size)
     })
     if (query.keyword) params.set('keyword', query.keyword)
-    setLoading(true)
-    setError('')
-    api<Page<CatalogRow>>(`${resource.apiRoot}${resource.path}?${params}`, {
-      signal
-    })
+    let failure = ''
+    loadCatalog(resource, params, signal)
       .then((page) => {
         if (signal.aborted) return
         if (page.items.some((item) => item.servKindId !== servKindId))
@@ -109,14 +115,14 @@ export function TypePanel({
       .catch((reason) => {
         if (signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401)
-          navigate('/login', { replace: true })
-        else setError(reason instanceof Error ? reason.message : text('Serv3Name.Failed'))
+          void navigate('/login', { replace: true })
+        else failure = reason instanceof Error ? reason.message : text('Serv3Name.Failed')
       })
       .finally(() => {
-        if (!signal.aborted) setLoading(false)
+        if (!signal.aborted) setSettled({ key: requestKey, error: failure })
       })
     return () => controller.abort()
-  }, [servKindId, query, navigate, resource, background, text])
+  }, [requestKey, servKindId, query, navigate, resource, background, text])
 
   function actions(row: CatalogRow) {
     return (

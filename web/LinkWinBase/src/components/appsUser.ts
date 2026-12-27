@@ -1,4 +1,5 @@
-import type { AppsInfoDto, UserDto } from '@/types/auth'
+import type { AppsInfoDto } from '@/types/Auth/AppsInfo'
+import type { UserDto } from '@/types/Auth/User'
 export type AppOption = Pick<AppsInfoDto, 'id' | 'appsName'>
 export type UserOption = Pick<UserDto, 'id' | 'userName'>
 

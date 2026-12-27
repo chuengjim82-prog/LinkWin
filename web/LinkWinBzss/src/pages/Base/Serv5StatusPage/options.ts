@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import useLanguage from '@shared/i18n/useLanguage'
 import { formatText, type Parameters } from '@shared/i18n/common'
 import { statusTexts } from '@/i18n/statusTexts'
-import type { StatusScope } from '@/types/orderStatus'
+import type { StatusScope } from '@/types/Base/Serv5Status'
 
 export function useStatusLanguage() {
   const { base, langCode, defaultCode, t, ui } = useLanguage()

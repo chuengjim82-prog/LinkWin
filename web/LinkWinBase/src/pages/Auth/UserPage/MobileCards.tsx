@@ -1,7 +1,7 @@
 import { ApartmentOutlined, AppstoreOutlined, MailOutlined } from '@ant-design/icons'
 import type useLanguage from '@shared/i18n/useLanguage'
 import { grantedApps } from './DesktopTable'
-import type { UserDto } from '@/types/auth'
+import type { UserDto } from '@/types/Auth/User'
 import styles from './index.module.css'
 
 export function mobileCard(

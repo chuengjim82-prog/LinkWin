@@ -1,5 +1,5 @@
 import type { ListColumn } from '@shared/components/DataList'
-import type { CountryDto } from '@/types/bzss'
+import type { CountryDto } from '@/types/Basc/Country'
 import MultiLangText from '@shared/components/MultiLangText'
 export const desktopColumns: ListColumn<CountryDto>[] = [
   { key: 'id', title: 'ID', width: 70, render: (row) => row.id },

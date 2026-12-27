@@ -60,8 +60,8 @@ public class AccountAccessTests(TestDatabase db) : IClassFixture<TestDatabase>
         await Assert.ThrowsAsync<BusinessException>(() => direct.SoftDeleteAsync(member.Id));
         await Assert.ThrowsAsync<BusinessException>(() => repo.SaveWithAppsAsync(NewUser("member"), null, null, false, emp));
         var uid = await repo.SaveWithAppsAsync(NewUser("member"), null, null, false);
-        var sessions = new SsoSessions(new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string,string?> { ["Db:Base"] = db.Config["Db:Bzss"] }).Build());
+        var sessions = new SsoSessions(new SessionRepository(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string,string?> { ["Db:Base"] = db.Config["Db:Bzss"] }).Build()));
         Assert.True(Assert.Single(await sessions.Grants(manager, includeLinkedApps: true)).AppAdmin);
         var scoped = new UserRepository(orm, new Actor(manager));
         var elevated = NewUser("elevated");

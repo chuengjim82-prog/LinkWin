@@ -1,3 +1,4 @@
+import { seaText } from '@/i18n/seaText'
 import { useId, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Button, DatePicker, Input, Select } from 'antd'
 import {
@@ -18,7 +19,7 @@ import type {
   SeaCounts,
   SeaSelection,
   StatusDef
-} from '@/types/seaOrder'
+} from '@/types/Order/SeaOrder'
 import { option } from './model'
 import StatusStrip from './StatusStrip'
 import useSeaText from './useSeaText'
@@ -181,7 +182,7 @@ export default function SeaFilters({
   const create = t(
     'Common.Menu',
     'bzss.sea-orders.new',
-    tr('Create', '新增海运订单', 'New sea order', 'طلب بحري جديد')
+    tr('Create', seaText('NewOrder'), 'New sea order', 'طلب بحري جديد')
   )
 
   const hint = tr(

@@ -1,4 +1,4 @@
-import type { MenuNode } from '@/types/auth'
+import type { MenuNode } from '@/types/Auth/Login'
 
 export const featurePath = '/auth/crud-info'
 export const endpointPath = '/auth/crud-item'

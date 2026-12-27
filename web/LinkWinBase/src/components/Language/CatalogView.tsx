@@ -1,8 +1,8 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { Alert, Button, Spin } from 'antd'
 import { usePageTitle } from '@/branding'
-import { languageApi } from '@/api/language'
-import type { LanguageCatalog } from '@/types/language'
+import { languageApi } from '@/api/Basc/LanguageAdmin'
+import type { LanguageCatalog } from '@/types/Basc/LanguageAdmin'
 import useLanguageAdmin from './useLanguageAdmin'
 
 export default function CatalogView({

@@ -10,7 +10,7 @@
 ## 页面与资源
 
 - 目录和地址遵循[两个前端共用的分层与路由规范](../AGENTS.md#业务页面分层与路由)。项目使用 HashRouter。[路由表](./src/router/index.tsx) 从[业务页面清单](./src/businessPages.json)加载全部业务列表，通配路由只负责未找到页面提示。配置菜单时，`routePath` 填页面路径，例如 `/auth/user`；接口地址在 API 层单独维护。
-- 页面和组件调用已绑定具体类型的业务 API。`src/api/request.ts` 统一处理业务与文件请求的鉴权、响应包装和错误提示。修改登录或 401 处理时，保留请求发出时的会话校验，防止旧请求清除新的登录状态。
+- 页面和组件调用已绑定具体类型的业务 API。`src/api/Common/Request.ts` 统一处理业务与文件请求的鉴权、响应包装和错误提示。修改登录或 401 处理时，保留请求发出时的会话校验，防止旧请求清除新的登录状态。
 - 共用全局样式集中在 [shared/index.css](../shared/index.css)。格式化和自动修复仅针对本次修改的文件。
 
 ## 组件展示
@@ -21,7 +21,7 @@
 
 ## 类型与契约
 
-- `src/types/api.ts` 维护响应包装与分页协议，`auth.ts`、`unit.ts`、`bzss.ts` 按领域维护请求和响应 DTO。传输契约独立于组件、表单和 UI 库。内部从具体文件导入，纯类型使用 `import type`；`src/types/index.ts` 仅作类型转导出。
+- `src/types/Common/Api.ts` 维护响应包装与分页协议，业务 DTO 遵循[公共分层规范](../AGENTS.md)。传输契约独立于组件、表单和 UI 库。内部从具体文件导入，纯类型使用 `import type`；`src/types/index.ts` 仅作类型转导出。
 - 表单模型与 `toForm`、`toCreate`、`toUpdate` 放在同一领域表单文件，分别处理编辑值、新增载荷和更新载荷。CRUD 配置类型放在 `src/resources/types.ts`，字段工厂放在 `src/resources/fields.ts`。组件 Props、树节点及选择器展示类型由所属模块维护。
 - 普通业务类型使用 `.ts`，环境和第三方模块声明扩展使用 `.d.ts`。为业务对象声明具体字段，对未知外部输入使用 `unknown` 并收窄。遵守 ESLint 对 `any`、类型断言、非空断言及宽泛索引签名的限制。
 

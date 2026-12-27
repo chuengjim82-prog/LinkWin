@@ -6,7 +6,7 @@ import styles from './index.module.css'
 
 export type Row = { id: number; name: string }
 const title = __TITLE__
-// 业务接口放在 src/api/，由本页或同目录 hook 调用。不要在两端布局里重复请求。
+// 业务接口放在 src/api/<Module>/<Entity>.ts，由本页或同目录 hook 调用。不要在两端布局里重复请求。
 const rows: Row[] = []
 
 export default function __PAGE__() {

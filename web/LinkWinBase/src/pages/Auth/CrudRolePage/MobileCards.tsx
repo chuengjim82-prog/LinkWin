@@ -1,4 +1,4 @@
-import type { CrudRoleDto } from '@/types/auth'
+import type { CrudRoleDto } from '@/types/Auth/CrudRole'
 export function mobileCard(row: CrudRoleDto, actions: React.ReactNode, name: React.ReactNode) {
   return (
     <div>

@@ -2,7 +2,8 @@ import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useQuoteText from '@/i18n/useQuoteText'
 import useLanguage from '@shared/i18n/useLanguage'
 import BackButton from '@shared/components/BackButton'
-import useFeeName, { type FeeItem } from '@/components/useFeeName'
+import type { FeeItem } from '@/types/Finis/FeeItem'
+import useFeeName from '@/components/useFeeName'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
 import { useCallback, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Button, Empty, Space, Popconfirm, Spin } from 'antd'
@@ -283,7 +284,7 @@ function BjDetail<T extends ItemRow>({
                   />
                 )}
                 {can('delete') && (
-                  <Popconfirm title={text('ConfirmRemoval')} onConfirm={() => removeItem(row)}>
+                  <Popconfirm title={text('ConfirmRemoval')} onConfirm={() => void removeItem(row)}>
                     <Button
                       type="text"
                       danger

@@ -10,14 +10,14 @@ import { PlusOutlined, ApartmentOutlined } from '@ant-design/icons'
 import useLanguageAdmin from '@/components/Language/useLanguageAdmin'
 import DataList from '@shared/components/DataList'
 import useMediaQuery from '@shared/components/useMediaQuery'
-import { languageApi } from '@/api/language'
+import { languageApi } from '@/api/Basc/LanguageAdmin'
 import {
   type LangAreaType,
   type LangArea,
   type LanguageCatalog,
   type LangText
-} from '@/types/language'
-import type { PagedResult } from '@/types/api'
+} from '@/types/Basc/LanguageAdmin'
+import type { PagedResult } from '@/types/Common/Api'
 import { AreaEditor, TextEditor } from '@/components/Language/Editors'
 import AreaTree from './AreaTree'
 import styles from './index.module.css'

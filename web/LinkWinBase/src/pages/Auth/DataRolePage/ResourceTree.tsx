@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, Checkbox, Empty, Input, Space, Tag } from 'antd'
-import type { Grants } from '@/api/dataGrants'
+import type { Grants } from '@/types/Auth/DataGrant'
+
 import { resourceTree, resourceIds, selectResources, type ResourceNode } from './resourceSelection'
 import styles from './index.module.css'
 

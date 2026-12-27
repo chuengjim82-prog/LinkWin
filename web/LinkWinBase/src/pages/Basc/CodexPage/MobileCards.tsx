@@ -1,7 +1,8 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import type { ReactNode } from 'react'
 import { Tag } from 'antd'
-import { datePartLabel, type CodexDto } from '@/resources/forms/codex'
+import { datePartLabel } from '@/resources/forms/Basc/Codex'
+import type { CodexDto } from '@/types/Basc/Codex'
 import styles from './index.module.css'
 
 export default function MobileCards({ row, actions }: { row: CodexDto; actions: ReactNode }) {

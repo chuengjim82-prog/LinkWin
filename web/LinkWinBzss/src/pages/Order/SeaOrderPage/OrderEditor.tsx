@@ -1,3 +1,4 @@
+import { seaText } from '@/i18n/seaText'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import useLanguage from '@shared/i18n/useLanguage'
 import BackButton from '@shared/components/BackButton'
@@ -26,7 +27,7 @@ import OrderAttachments from './OrderAttachments'
 import css from './Editor.module.css'
 import { useOrderFields } from './useOrderFields'
 
-const editorTabs = { ...tabs, attachments: '订单附件' }
+const editorTabs = { ...tabs, attachments: 'Attachments' } as const
 type EditorTab = keyof typeof editorTabs
 const tabOrder = [
   ['create', ProfileOutlined],
@@ -55,25 +56,25 @@ function revealTab(button: HTMLButtonElement | null) {
 
 const groups = {
   create: [
-    ['委托信息', 'CustomerId OrderDate'],
-    ['业务安排', 'ServTypeId ServNameId CustAgentId Remark']
+    ['Booking', 'CustomerId OrderDate'],
+    ['Plan', 'ServTypeId ServNameId CustAgentId Remark']
   ],
   bill: [
     [
-      '提单与船期',
+      'Sailing',
       'WaybillNo BookingNo CarrierId Vessel VoyageNo OriginPortId DestPortId CustomsPortId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt'
     ],
-    ['货量', 'Packages GrossWeight Volume'],
+    ['Cargo', 'Packages GrossWeight Volume'],
     [
-      '收发货人',
+      'Parties',
       'ConsigneeId ConsigneeName ConsigneeAddress VatNo ShipperName ShipperAddress Remark'
     ]
   ],
   invoice: [
-    ['发票信息', 'InvoiceNo InvoiceDate Exporter BussType TransType DealDetails'],
-    ['金额与凭证', 'Currency TtlAmount IsPaymentVoucher Remark']
+    ['Invoice', 'InvoiceNo InvoiceDate Exporter BussType TransType DealDetails'],
+    ['Payment', 'Currency TtlAmount IsPaymentVoucher Remark']
   ]
-}
+} as const
 type SaveAction = 'save' | 'submit-review'
 type Props = {
   d?: Detail
@@ -123,9 +124,9 @@ export default function OrderEditor({
   function leave() {
     if (!dirty) return close()
     modal.confirm({
-      title: '放弃未保存的修改？',
-      okText: '放弃修改',
-      cancelText: '继续编辑',
+      title: seaText('DiscardQuestion'),
+      okText: seaText('Discard'),
+      cancelText: seaText('Continue'),
       onOk: close
     })
   }
@@ -174,7 +175,7 @@ export default function OrderEditor({
       const missing = missingRequiredAttachments(d.files)
       if (missing.length) {
         changeTab('attachments')
-        setError('提交审核前请上传必传附件：' + missing.join('、'))
+        setError(seaText('MissingRequired', { names: missing.join('、') }))
         return false
       }
     }
@@ -194,21 +195,21 @@ export default function OrderEditor({
       if (!(await checkDraft(action !== 'save' && canSubmit))) return
       if (action === 'check') {
         modal.info({
-          title: '资料核对',
+          title: seaText('Check'),
           content: summary.notes.length
             ? summary.notes.map((n) => <p key={n}>{n}</p>)
-            : '当前已填资料未发现差异',
-          okText: '返回编辑'
+            : seaText('NoDifferences'),
+          okText: seaText('BackToEdit')
         })
         return
       }
       const id = await post<number>(action, payload(draft, requestId, d))
-      message.success(action === 'submit-review' ? '海运订单已提交审核' : '海运订单已保存')
+      message.success(action === 'submit-review' ? seaText('Submitted') : seaText('Saved'))
       setDirty(false)
       saved(id, action)
       if (d && action === 'save') await reloadSavedOrder()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '保存失败，请重试')
+      setError(e instanceof Error ? e.message : seaText('SaveFailed'))
     } finally {
       setPending(undefined)
     }
@@ -243,17 +244,15 @@ export default function OrderEditor({
         list(tab)
       ) : (
         <>
-          {tab === 'create' && locked && (
-            <Alert type="info" title="执行中的订单的委托信息只读，可补充提单、发票、货柜和商品。" />
-          )}
+          {tab === 'create' && locked && <Alert type="info" title={seaText('ReadOnlyInfo')} />}
           {tab === 'create' &&
             !locked &&
             !loadingOptions &&
             !optionsError &&
-            !o.customers.length && <Alert type="warning" title="请先在客户管理中添加并启用客户" />}
+            !o.customers.length && <Alert type="warning" title={seaText('SetupCustomer')} />}
           {groups[tab].map(([heading, spec]) => (
-            <section key={heading} className={css.group}>
-              <h3>{heading}</h3>
+            <section key={seaText(heading)} className={css.group}>
+              <h3>{seaText(heading)}</h3>
               <div className={css.grid}>{spec.split(' ').map((k) => field(draft[tab], k))}</div>
             </section>
           ))}
@@ -264,7 +263,7 @@ export default function OrderEditor({
   if (!d) {
     return (
       <EditorDrawer
-        title="新增海运订单"
+        title={seaText('NewOrder')}
         width={620}
         mobileDrawer
         saving={busy}
@@ -272,7 +271,7 @@ export default function OrderEditor({
         error={error}
         submit={
           <Button type="primary" loading={busy} onClick={() => void runAction('save')}>
-            保存订单
+            {seaText('SaveOrder')}
           </Button>
         }
       >
@@ -287,7 +286,7 @@ export default function OrderEditor({
       <div className={css.top}>
         <div className={css.bar}>
           <BackButton disabled={pending !== undefined} onClick={leave}>
-            {fromDetail ? '返回详情' : '返回列表'}
+            {fromDetail ? seaText('BackDetails') : seaText('List')}
           </BackButton>
           <Space wrap className={css.orderSummary ?? ''}>
             <strong>{d.header.OrderNo}</strong>
@@ -298,11 +297,13 @@ export default function OrderEditor({
             >
               {statusName(o, 'OrderStatus', Number(d.header.Statusi), d.header.ServTypeId)}
             </Tag>
-            <span>{customer || '未选择客户'}</span>
-            <span>提单 {draft.bill.WaybillNo || '待录入'}</span>
+            <span>{customer || seaText('NoCustomer')}</span>
+            <span>
+              {seaText('Waybill')} {draft.bill.WaybillNo || seaText('NoEntry')}
+            </span>
           </Space>
         </div>
-        <div className={css.tabs} role="group" aria-label="订单资料">
+        <div className={css.tabs} role="group" aria-label={seaText('Documents')}>
           {tabOrder.map(([t, Icon]) => (
             <button
               type="button"
@@ -314,7 +315,7 @@ export default function OrderEditor({
             >
               <Icon aria-hidden className={css.tabIcon} />
               <span>
-                {editorTabs[t]}
+                {seaText(editorTabs[t])}
                 {(t === 'box' || t === 'goods') && draft[t].length > 0 && <b>{draft[t].length}</b>}
               </span>
             </button>
@@ -326,10 +327,10 @@ export default function OrderEditor({
         {needsReload && (
           <Alert
             type="warning"
-            title="修改已保存，读取最新订单失败。请重新读取后继续编辑。"
+            title={seaText('SavedRefreshError')}
             action={
               <Button loading={pending === 'reload'} onClick={() => void reloadSavedOrder()}>
-                重新读取
+                {seaText('Reload')}
               </Button>
             }
           />
@@ -338,11 +339,15 @@ export default function OrderEditor({
         <div className={css.bar}>
           <Space wrap size={12}>
             <span>
-              发票 {draft.invoice.Currency} {draft.invoice.TtlAmount ?? '—'}
+              {seaText('InvoiceTitle')} {draft.invoice.Currency} {draft.invoice.TtlAmount ?? '—'}
             </span>
-            <span>商品 {summary.amount || '—'}</span>
-            {summary.notes.length > 0 && <Tag color="orange">{summary.notes.length} 项待核对</Tag>}
-            {dirty && <small>未保存</small>}
+            <span>
+              {seaText('Goods')} {summary.amount || '—'}
+            </span>
+            {summary.notes.length > 0 && (
+              <Tag color="orange">{seaText('CheckCount', { count: summary.notes.length })}</Tag>
+            )}
+            {dirty && <small>{seaText('Unsaved')}</small>}
           </Space>
           <div className={css.actions}>
             <Button
@@ -350,7 +355,7 @@ export default function OrderEditor({
               loading={pending === 'check'}
               onClick={() => void runAction('check')}
             >
-              提交前检查
+              {seaText('BeforeSubmit')}
             </Button>
             <Button
               type={canSubmit ? 'default' : 'primary'}
@@ -358,7 +363,7 @@ export default function OrderEditor({
               loading={pending === 'save'}
               onClick={() => void runAction('save')}
             >
-              保存修改
+              {seaText('SaveChanges')}
             </Button>
             {canSubmit && (
               <Button
@@ -367,7 +372,7 @@ export default function OrderEditor({
                 loading={pending === 'submit-review'}
                 onClick={() => void runAction('submit-review')}
               >
-                提交审核
+                {seaText('Submit')}
               </Button>
             )}
           </div>

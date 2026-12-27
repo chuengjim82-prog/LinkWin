@@ -1,3 +1,4 @@
+using LinkWin.Repo.Base.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -39,7 +40,7 @@ public static class FunctionGuard
                     route = forwarded.ToString();
                     method = ctx.Request.Headers["X-LinkWin-Method"].ToString();
                 }
-                var access = await FunctionPermissions.Load(ctx.RequestServices.GetRequiredService<IConfiguration>(),
+                var access = await FunctionPermissions.Load(ctx.RequestServices.GetRequiredService<IPermissionRepository>(),
                     app.Id, int.Parse(ctx.User.FindFirst("sub")!.Value), ctx.RequestAborted);
                 if (!access.Allows(method, route) || (route != local && !access.Allows(ctx.Request.Method, local)))
                 {
@@ -52,8 +53,8 @@ public static class FunctionGuard
                 ?.ControllerTypeInfo.AsType() == typeof(LinkWin.Api.Base.Controllers.Basc.CompanyController))
             {
                 var scope = ctx.RequestServices.GetRequiredService<LinkWin.Repo.Base.Basc.CompanyScope>();
-                scope.Ids = app.IsAdmin ? null : await CompanyPermissions.Load(
-                    ctx.RequestServices.GetRequiredService<IConfiguration>(), app.Id,
+                scope.Ids = app.IsAdmin ? null : await ctx.RequestServices.GetRequiredService<IPermissionRepository>()
+                    .ReadCompanyIdsAsync(app.Id,
                     int.Parse(ctx.User.FindFirst("sub")!.Value), ctx.RequestAborted);
                 if (scope.Ids != null && (HttpMethods.IsPost(ctx.Request.Method) ||
                     ctx.Request.RouteValues.TryGetValue("id", out var raw) &&

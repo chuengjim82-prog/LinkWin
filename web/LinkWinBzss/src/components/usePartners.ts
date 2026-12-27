@@ -1,34 +1,10 @@
-import useQuoteText from '@/i18n/useQuoteText'
+import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
 import { useEffectEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { message } from 'antd'
-import { api, ApiError } from '@/api'
-import { optionsCache } from '@/api/optionCache'
-
-type Partner = { id: number; code: string; nameCn: string }
-type Kind = 'customer' | 'supplier'
-type Page = { items: Partner[]; total: number }
-function pageOf(kind: Kind, params: URLSearchParams) {
-  const path = '/bzss/api/base/' + kind + '?' + params
-  return optionsCache.get(path, 2, async (signal) => {
-    const page = await api<Page>(path, { signal })
-    // 在写入缓存之前校验，失败后才能用同一关键词重新请求。
-    if (
-      !Array.isArray(page?.items) ||
-      !Number.isSafeInteger(page.total) ||
-      page.total < page.items.length ||
-      page.items.some(
-        (item) =>
-          !Number.isSafeInteger(item?.id) ||
-          item.id <= 0 ||
-          typeof item.code !== 'string' ||
-          typeof item.nameCn !== 'string'
-      )
-    )
-      throw new Error('客户或供应商数据异常，请重新加载')
-    return page
-  })
-}
+import { ApiError } from '@/api'
+import { loadPartnerPage } from '@/api/Base/Partner'
+import type { Kind, Page, Partner } from '@/types/Base/Partner'
 
 // 只查询当前页引用的名称。分批控制 URL 长度，编辑页也可回显不在首屏的选项。
 export function usePartners(kind: Kind, ids: number[]) {
@@ -46,7 +22,7 @@ export function usePartners(kind: Kind, ids: number[]) {
     while (values.length) {
       const params = new URLSearchParams({ page: '1', size: '40' })
       for (const id of values.splice(0, 40)) params.append('ids', id)
-      batches.push(pageOf(kind, params))
+      batches.push(loadPartnerPage(kind, params))
     }
     void Promise.all(batches)
       .then((pages) => {
@@ -54,8 +30,8 @@ export function usePartners(kind: Kind, ids: number[]) {
       })
       .catch((error) => {
         if (cancelled) return
-        if (error instanceof ApiError && error.status === 401) login()
-        else message.error('客户或供应商名称加载失败')
+        if (error instanceof ApiError && error.status === 401) void login()
+        else message.error(getQuoteText('PartnerLoadFailed'))
       })
     return () => {
       cancelled = true
@@ -85,7 +61,7 @@ export function usePartnerSearch(kind: Kind, value?: number) {
           size: '30',
           keyword: query.keyword.trim()
         })
-        void pageOf(kind, params)
+        void loadPartnerPage(kind, params)
           .then((page) => {
             if (cancelled) return
             setResult((prev) => ({
@@ -96,7 +72,7 @@ export function usePartnerSearch(kind: Kind, value?: number) {
           })
           .catch((error) => {
             if (cancelled) return
-            if (error instanceof ApiError && error.status === 401) login()
+            if (error instanceof ApiError && error.status === 401) void login()
             else setResult({ query, items: [], total: 0, failed: true })
           })
       },

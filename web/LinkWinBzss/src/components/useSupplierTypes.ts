@@ -1,32 +1,10 @@
 import useLanguage from '@shared/i18n/useLanguage'
-import { loadAll } from '@/api/loadAll'
+import { loadSupplierTypeItems, SupplierListChanged } from '@/api/Basc/Option'
+import type { SupplierType } from '@/types/Basc/Option'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { message } from 'antd'
 import { ApiError } from '@/api'
-
-const codeLimit = 50
-
-type SupplierType = {
-  id: number
-  itemCode: string
-  displayName: string
-  names: Record<string, string>
-}
-
-class SupplierListChanged extends Error {}
-async function loadSupplierTypeItems(signal: AbortSignal) {
-  signal.throwIfAborted()
-  const items = await loadAll<SupplierType>('/base/api/basc/option/SuppType', undefined, signal)
-  if (new Set(items.map((item) => item.id)).size !== items.length) throw new SupplierListChanged()
-  const codes = new Set<string>()
-  return items.filter((item) => {
-    const code = item.itemCode?.trim()
-    if (!code || code.length > codeLimit || codes.has(code)) return false
-    codes.add(code)
-    return true
-  })
-}
 
 export function useSupplierTypes(enabled: boolean) {
   const {

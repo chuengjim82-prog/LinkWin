@@ -11,7 +11,8 @@ import {
   LegendComponent
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import type { LogKind } from '@/api/logs'
+import type { LogKind } from '@/types/Logs/Log'
+
 import type { summarize } from './stats'
 import styles from './Dashboard.module.css'
 

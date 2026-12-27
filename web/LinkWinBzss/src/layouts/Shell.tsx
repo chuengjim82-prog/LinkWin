@@ -42,7 +42,7 @@ import {
 import useMediaQuery from '@/components/useMediaQuery'
 import { businessPages } from '@/businessPages'
 import mark from '@/assets/lw-mark.svg'
-import { api } from '@/api'
+import { fetchMenuTree } from '@/api/Auth/Login'
 
 import { readSession } from '@/session'
 import useLanguage, { getLanguage } from '@shared/i18n/useLanguage'
@@ -52,7 +52,6 @@ import { clearRememberedCredentials } from '@/pages/LoginPage/rememberedCredenti
 import { BeforeLogoutContext } from './beforeLogout'
 
 const HomePage = lazy(() => import('@/pages/HomePage'))
-const appsCode = 'BZSS'
 
 const menuIcons: Record<string, ReactNode> = {
   '/order/sea-order': <ContainerOutlined />,
@@ -75,27 +74,6 @@ const menuIcons: Record<string, ReactNode> = {
   '/finscg/bj-info': <FileDoneOutlined />,
   '/base/cs-receiver': <EnvironmentOutlined />,
   '/base/supplier': <ShopOutlined />
-}
-
-function isSidebarNode(value: unknown): value is SidebarNode {
-  return (
-    !!value &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    'id' in value &&
-    typeof value.id === 'number' &&
-    Number.isSafeInteger(value.id) &&
-    value.id > 0 &&
-    (!('menuCode' in value) || typeof value.menuCode === 'string') &&
-    (!('menuIcon' in value) || typeof value.menuIcon === 'string') &&
-    'menuName' in value &&
-    typeof value.menuName === 'string' &&
-    'menuUrl' in value &&
-    typeof value.menuUrl === 'string' &&
-    'children' in value &&
-    Array.isArray(value.children) &&
-    value.children.every(isSidebarNode)
-  )
 }
 
 function iconFor(node: SidebarNode) {
@@ -182,24 +160,19 @@ export function Shell() {
 
   useEffect(() => {
     if (!token) return
-    let cancelled = false
-    api<unknown>(`/base/api/auth/menus?appsCode=${appsCode}`)
+    const controller = new AbortController()
+    fetchMenuTree(controller.signal)
       .then((result) => {
-        if (cancelled) return
-        if (!Array.isArray(result) || !result.every(isSidebarNode)) {
-          throw new Error(getLanguage().ui('Menu.Invalid'))
-        }
+        if (controller.signal.aborted) return
         setMenus(result)
         setMenuStatus('ready')
       })
       .catch((error: unknown) => {
-        if (cancelled) return
+        if (controller.signal.aborted) return
         setMenuStatus('failed')
         message.error(error instanceof Error ? error.message : getLanguage().ui('Menu.Failed'))
       })
-    return () => {
-      cancelled = true
-    }
+    return () => controller.abort()
   }, [token, menuRevision])
 
   const businessPage = businessPages.find((page) => page.path === activePath)

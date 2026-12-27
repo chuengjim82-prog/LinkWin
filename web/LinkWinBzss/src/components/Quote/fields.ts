@@ -1,9 +1,10 @@
+import { getQuoteText } from '@/i18n/useQuoteText'
 import type { SelectProps } from 'antd'
 import { getLanguage } from '@shared/i18n/useLanguage'
 import type { ComponentType } from 'react'
-import type { ItemValues } from '@/types/bjItems'
-import type { PurchaseQuote } from '@/types/cgBjQuote'
-import type { PurchaseTemplate } from '@/types/cgBjTemplate'
+import type { ItemValues } from '@/types/Common/BjItem'
+import type { PurchaseQuote } from '@/types/FinsCg/BjInfo'
+import type { PurchaseTemplate } from '@/types/FinsCg/BjTplInfo'
 
 export type Row = { id: number }
 export type Choice = {
@@ -64,18 +65,19 @@ export function readInput<T extends Row>(row: T, field: Field<T>, input: string)
   if (field.kind === 'currency') return { ...row, [field.key]: text.toUpperCase() }
   if (field.kind === 'date') return { ...row, [field.key]: text }
   if (field.kind === 'text' || field.kind === 'remark') {
-    if (input.length > field.max) throw new Error(`${field.title}不能超过 ${field.max} 个字符`)
+    if (input.length > field.max)
+      throw new Error(getQuoteText('MaxChars', { name: field.title, max: field.max }))
     return { ...row, [field.key]: field.kind === 'remark' ? text : input }
   }
   const value = Number(text)
   if (field.kind === 'integer') {
     if (!/^[+-]?\d+$/.test(text) || value < -2147483648 || value > 2147483647) {
-      throw new Error(field.title + '应为有效整数')
+      throw new Error(getQuoteText('IntegerRequired', { name: field.title }))
     }
   } else if (!/^[+-]?(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(text) || !Number.isFinite(value)) {
-    throw new Error(field.title + '应为数字，最多三位小数')
+    throw new Error(getQuoteText('DecimalRequired', { name: field.title }))
   } else if (String(value) !== decimalText(text)) {
-    throw new Error(field.title + '超出可保存的精度，请检查数值')
+    throw new Error(getQuoteText('InvalidPrecision', { name: field.title }))
   }
   return { ...row, [field.key]: value }
 }

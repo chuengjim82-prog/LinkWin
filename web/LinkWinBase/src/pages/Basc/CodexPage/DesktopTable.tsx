@@ -1,5 +1,6 @@
 import type { ListColumn } from '@shared/components/DataList'
-import { datePartLabel, type CodexDto } from '@/resources/forms/codex'
+import { datePartLabel } from '@/resources/forms/Basc/Codex'
+import type { CodexDto } from '@/types/Basc/Codex'
 import styles from './index.module.css'
 
 export const desktopColumns: ListColumn<CodexDto>[] = [

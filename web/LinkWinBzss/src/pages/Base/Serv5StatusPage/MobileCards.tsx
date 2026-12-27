@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Badge } from 'antd'
 import { ApartmentOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons'
 import type { ListColumn } from '@shared/components/DataList'
-import type { OrderStatus } from '@/types/orderStatus'
+import type { OrderStatus } from '@/types/Base/Serv5Status'
 import styles from './index.module.css'
 
 export default function MobileCards({

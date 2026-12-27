@@ -1,22 +1,23 @@
+import { bindLetterFile } from '@/api/Base/ConsigneeNo'
 import useFileError from '@/i18n/useFileError'
 import { useState } from 'react'
 import { Button, Modal, Popconfirm, message } from 'antd'
 import { DeleteOutlined, UploadOutlined } from '@ant-design/icons'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
-import { api, ApiError } from '@/api'
+import { ApiError } from '@/api'
 import { readSession } from '@/session'
 import { UploadConfirmDialog } from '@/components/UploadConfirmDialog'
 import useUploadSelection from '@/components/useUploadSelection'
 import type { Row } from './types'
 import styles from './index.module.css'
+import type { UploadOptions } from '@/types/File/FormFile'
 import {
   consigneeFileTarget,
   deleteFormFile,
   fetchFormFileContent,
-  uploadFormFile,
-  type UploadOptions
-} from '@/api/formFile'
+  uploadFormFile
+} from '@/api/File/FormFile'
 const imageExtensions = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'])
 
 type Preview = { url: string; kind: 'image' | 'pdf'; name: string }
@@ -94,13 +95,10 @@ export function useLetter(syncPage: () => void) {
         options,
         setProgress
       )
-      await api(`/bzss/api/base/consignee-no/${letter.id}/file`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          formFileId: uploaded.id,
-          fileNameO: uploaded.fileNameO || file.name,
-          fileNameN: uploaded.fileNameN
-        })
+      await bindLetterFile(letter.id, {
+        formFileId: uploaded.id,
+        fileNameO: uploaded.fileNameO || file.name,
+        fileNameN: uploaded.fileNameN
       })
       if (previousId > 0 && previousId !== uploaded.id) {
         try {
@@ -129,10 +127,7 @@ export function useLetter(syncPage: () => void) {
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 404) throw error
       }
-      await api(`/bzss/api/base/consignee-no/${row.id}/file`, {
-        method: 'PUT',
-        body: JSON.stringify({ formFileId: 0, fileNameO: '', fileNameN: '' })
-      })
+      await bindLetterFile(row.id, { formFileId: 0, fileNameO: '', fileNameN: '' })
       message.success(ui('Message.FileDeleted'))
       syncPage()
     } catch (error) {

@@ -3,8 +3,8 @@ import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '@/api'
-import { searchSeaOrders } from '@/api/seaOrder'
-import type { Options, SeaCounts, SeaFilters, SeaSearch } from '@/types/seaOrder'
+import { searchSeaOrders } from '@/api/Order/SeaOrder'
+import type { Options, SeaCounts, SeaFilters, SeaSearch } from '@/types/Order/SeaOrder'
 import { parentStatus, statusTabs } from './model'
 
 type Snapshot = {

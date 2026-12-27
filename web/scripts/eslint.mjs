@@ -91,7 +91,12 @@ export function frontendConfig({
           {
             paths: [
               {
-                name: '@/api/request',
+                name: '@/api',
+                importNames: ['api'],
+                message: '页面和组件应调用已经绑定具体契约的资源 API。'
+              },
+              {
+                name: '@/api/Common/Request',
                 importNames: ['apiGet', 'apiPost', 'apiPut', 'apiDelete'],
                 message: '页面和组件应调用已经绑定具体契约的资源 API。'
               }

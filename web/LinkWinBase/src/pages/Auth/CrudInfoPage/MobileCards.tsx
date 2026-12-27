@@ -1,2 +1,2 @@
-import type { CrudInfoDto } from '@/types/auth'
+import type { CrudInfoDto } from '@/types/Auth/CrudInfo'
 export const cardTitle = 'names' satisfies keyof CrudInfoDto

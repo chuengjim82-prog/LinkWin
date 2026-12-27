@@ -1,3 +1,4 @@
+import { deleteResource, resourcePath } from '@/api/Common/Resource'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import SearchBar from '@shared/components/SearchBar'
 import MultiLangText from '@shared/components/MultiLangText'
@@ -8,7 +9,6 @@ import { usePagedList } from '@/components/usePagedList'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button, Empty, Tag, Tooltip, message } from 'antd'
 import { FileTextOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
-import { api } from '@/api'
 import { useCountries } from '@/components/CountrySelect'
 import type { ResourceDef } from '@/resources'
 import { ResourceDialog } from './ResourceDialog'
@@ -17,7 +17,8 @@ import emptyView from '@/components/Quote/CgBjTemplatePage.module.css'
 import guide from '@/components/Service/ServicesPage.module.css'
 import styles from './ResourcePage.module.css'
 
-export type ResourceRow = { id: number } & Record<string, unknown>
+import type { ResourceRow } from '@/types/Common/Resource'
+export type { ResourceRow } from '@/types/Common/Resource'
 
 export type CardHeader = {
   name: string | string[]
@@ -94,7 +95,7 @@ export function ResourcePage({
     loading,
     error,
     refresh
-  } = usePagedList<ResourceRow>((resource.apiRoot ?? '/bzss/api') + resource.path)
+  } = usePagedList<ResourceRow>(resourcePath(resource))
   const [draft, setDraft] = useState(keyword)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editing, setEditing] = useState<ResourceRow | null | undefined>(undefined)
@@ -118,9 +119,7 @@ export function ResourcePage({
 
   async function remove(row: ResourceRow) {
     try {
-      await api(`${resource.apiRoot ?? '/bzss/api'}${resource.path}/${row.id}`, {
-        method: 'DELETE'
-      })
+      await deleteResource(resource, row.id)
       message.success(ui('Message.Deleted'))
       afterDelete()
     } catch (error) {
@@ -152,9 +151,14 @@ export function ResourcePage({
         description={ui('Button.Empty')}
       />
     )
-  function renderValue(field: string, value: unknown) {
+  function renderValue(field: string, value: ResourceRow[string]) {
     if (field === 'names')
-      return <MultiLangText value={(value ?? {}) as Record<string, string>} mode="subtitle" />
+      return (
+        <MultiLangText
+          value={value && typeof value === 'object' && !Array.isArray(value) ? value : {}}
+          mode="subtitle"
+        />
+      )
     if (fees && field === 'isActived')
       return (
         <Tag color={value ? 'green' : undefined}>
@@ -212,7 +216,7 @@ export function ResourcePage({
     })
   function rowName(row: ResourceRow) {
     if (header?.name === 'names') {
-      const names = row.names as Record<string, string> | undefined
+      const names = row.names
       return (
         names?.[langCode] ||
         names?.[defaultCode] ||
@@ -222,7 +226,7 @@ export function ResourcePage({
     }
     return (
       nameFields
-        .map((field) => row[field])
+        .map((field) => displayValue(resource, field, row[field]))
         .filter(Boolean)
         .join(' / ') || '未命名' + resource.title
     )
@@ -242,9 +246,15 @@ export function ResourcePage({
                   <strong dir="auto">{name}</strong>
                 )}
                 {header.suffix && Boolean(row[header.suffix]) && (
-                  <bdi className={styles.nameSuffix}>{String(row[header.suffix])}</bdi>
+                  <bdi className={styles.nameSuffix}>
+                    {displayValue(resource, header.suffix, row[header.suffix])}
+                  </bdi>
                 )}
-                {Boolean(subtitle) && <small dir="auto">{String(subtitle)}</small>}
+                {Boolean(subtitle) && (
+                  <small dir="auto">
+                    {displayValue(resource, header.subtitle ?? '', subtitle)}
+                  </small>
+                )}
               </div>
               {header.badge === 'isActived' ? (
                 <Tag color={badge ? 'green' : undefined}>
@@ -253,7 +263,7 @@ export function ResourcePage({
               ) : (
                 Boolean(badge) && (
                   <Tag color="blue" className={styles.cardBadge}>
-                    {String(badge)}
+                    {displayValue(resource, header.badge ?? '', badge)}
                   </Tag>
                 )
               )}
@@ -408,8 +418,10 @@ export function ResourcePage({
   )
 }
 
-function displayValue(resource: ResourceDef, name: string, value: unknown) {
+function displayValue(resource: ResourceDef, name: string, value: ResourceRow[string]) {
   const field = resource.fields.find((item) => item.name === name)
   if (field?.type === 'date' && typeof value === 'string') return value.slice(0, 10)
-  return String(value ?? '')
+  return value && typeof value === 'object'
+    ? Object.values(value).filter(Boolean).join(' / ')
+    : String(value ?? '')
 }

@@ -1,3 +1,4 @@
+using LinkWin.Repo.Base.Auth;
 using System.Reflection;
 using System.Security.Claims;
 using LinkWin.Api.Base.Controllers.Basc;
@@ -27,6 +28,7 @@ public class CompanyScopeTests(TestDatabase db) : IClassFixture<TestDatabase>
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             { ["Db:Base"] = db.Config["Db:Bzss"] }).Build();
         using var services = new ServiceCollection().AddSingleton<IConfiguration>(config)
+            .AddScoped<IPermissionRepository, PermissionRepository>()
             .AddScoped<CompanyScope>().BuildServiceProvider();
         var today = DateTime.Today;
         var uid = db.User.UserId;

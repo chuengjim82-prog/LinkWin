@@ -26,8 +26,8 @@ import {
   pageFiles,
   uploadChunk,
   uploadFile
-} from '@/api/file'
-import type { FileRow, UploadMeta } from '@/types/file'
+} from '@/api/File/File'
+import type { FileRow, UploadMeta } from '@/types/File/File'
 import styles from './index.module.css'
 
 const DIRECT_LIMIT = 8 * 1024 * 1024

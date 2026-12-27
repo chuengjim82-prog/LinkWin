@@ -1,76 +1,9 @@
 import useLanguage from '@shared/i18n/useLanguage'
-import { optionsCache } from '@/api/optionCache'
+import { LocationError, listLocations, locationPath } from '@/api/Basc/Location'
+import type { LocationKind, LocationRow } from '@/types/Basc/Location'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ApiError, api } from '@/api'
-
-type Localized = { names?: Record<string, string>; displayName?: string }
-
-type LocationRow = {
-  country: Localized & { id: number; code2: string; code3: string }
-  city: { id: number; countryId: number; names: Record<string, string> }
-}
-class LocationError extends Error {
-  constructor(
-    readonly key:
-      | 'Customer.ListInvalid'
-      | 'Customer.ListChanged'
-      | 'Customer.RowInvalid'
-      | 'Customer.ListDuplicate'
-      | 'Customer.Incomplete'
-  ) {
-    super(key)
-  }
-}
-type LocationKind = keyof LocationRow
-type Page<T> = { total: number; items: T[] }
-
-function isValidRow(kind: LocationKind, row: LocationRow[LocationKind]) {
-  if (!Number.isSafeInteger(row?.id) || row.id <= 0) return false
-  if (kind === 'city') {
-    return (
-      'countryId' in row &&
-      Number.isSafeInteger(row.countryId) &&
-      row.countryId > 0 &&
-      typeof row.names?.zh === 'string' &&
-      row.names.zh.trim() !== ''
-    )
-  }
-  return (
-    'code2' in row &&
-    [row.names?.zh || row.displayName, row.code2, row.code3].every(
-      (value) => typeof value === 'string' && value.trim() !== ''
-    )
-  )
-}
-
-async function loadLocations<K extends LocationKind>(
-  kind: K,
-  endpoint: string,
-  signal: AbortSignal
-) {
-  const rows: LocationRow[K][] = []
-  const ids = new Set<number>()
-
-  let expectedTotal: number | undefined
-  for (let page = 1; ; page++) {
-    const path = `${endpoint}${endpoint.includes('?') ? '&' : '?'}page=${page}&size=200`
-    const { items, total } = await api<Page<LocationRow[K]>>(path, { signal })
-    if (!Array.isArray(items) || !Number.isSafeInteger(total) || total < 0) {
-      throw new LocationError('Customer.ListInvalid')
-    }
-    expectedTotal ??= total
-    if (total !== expectedTotal) throw new LocationError('Customer.ListChanged')
-    for (const row of items) {
-      if (!isValidRow(kind, row)) throw new LocationError('Customer.RowInvalid')
-      if (ids.has(row.id)) throw new LocationError('Customer.ListDuplicate')
-      ids.add(row.id)
-      rows.push(row)
-    }
-    if (rows.length === total) return rows
-    if (!items.length || rows.length > total) throw new LocationError('Customer.Incomplete')
-  }
-}
+import { ApiError } from '@/api'
 
 export function useLocationList<K extends LocationKind>(
   kind: K,
@@ -85,23 +18,19 @@ export function useLocationList<K extends LocationKind>(
   const [result, setResult] = useState<{ key: string; rows?: LocationRow[K][]; error?: unknown }>()
   const [attempt, setAttempt] = useState(0)
 
-  const endpoint =
-    kind === 'city' ? '/base/api/basc/city?countryId=' + countryId : '/base/api/basc/country'
+  const endpoint = locationPath(kind, countryId)
   const key = endpoint + ':' + attempt
   useEffect(() => {
     if (!enabled) return
     let cancelled = false
-    optionsCache
-      .get(endpoint, kind === 'city' ? 10 : 30, (sharedSignal) =>
-        loadLocations(kind, endpoint, sharedSignal)
-      )
+    listLocations(kind, endpoint)
       .then((items) => {
         if (!cancelled) setResult({ key, rows: items })
       })
       .catch((reason) => {
         if (cancelled) return
         if (reason instanceof ApiError && reason.status === 401) {
-          navigate('/login', { replace: true })
+          void navigate('/login', { replace: true })
           return
         }
         setResult({ key, error: reason ?? true })

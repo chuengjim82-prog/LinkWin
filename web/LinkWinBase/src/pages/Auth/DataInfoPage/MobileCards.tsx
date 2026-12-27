@@ -1,5 +1,5 @@
 import type { referenceTexts } from '@shared/i18n/reference'
-import type { DataInfoDto } from '@/types/auth'
+import type { DataInfoDto } from '@/types/Auth/DataInfo'
 import MultiLangText from '@shared/components/MultiLangText'
 
 export function mobileCard(

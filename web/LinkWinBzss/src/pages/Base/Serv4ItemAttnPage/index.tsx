@@ -1,3 +1,4 @@
+import type { ResourceRow } from '@/types/Common/Resource'
 import { widths } from './DesktopTable'
 import MobileCards from './MobileCards'
 import styles from './index.module.css'
@@ -19,7 +20,7 @@ export type Serv4ItemAttn = {
   attnType: string
   names?: Record<string, string | null>
   displayName?: string
-} & Record<string, unknown>
+} & ResourceRow
 
 export default function Serv4ItemAttnPage() {
   const text = useServiceText()

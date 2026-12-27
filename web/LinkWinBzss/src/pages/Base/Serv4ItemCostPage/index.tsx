@@ -1,8 +1,11 @@
+import { loadPayTypes } from '@/api/Basc/Option'
+import type { ResourceRow } from '@/types/Common/Resource'
 import { widths } from './DesktopTable'
 import MobileCards from './MobileCards'
 import styles from './index.module.css'
 import { useRelatedResource, useServiceText } from '@/i18n/serviceLanguage'
-import useFeeName, { type FeeItem } from '@/components/useFeeName'
+import type { FeeItem } from '@/types/Finis/FeeItem'
+import useFeeName from '@/components/useFeeName'
 import { message } from 'antd'
 import { resources } from '@/resources'
 import CostPicker from './CostPicker'
@@ -10,9 +13,8 @@ import { ServiceItemPage } from '@/components/Service/ServiceItemPage'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '@/api'
-import { loadAll } from '@/api/loadAll'
-import { viewPath } from '@/api/feeItemX'
-import type { FeeItemX } from '@/types/feeItemX'
+import { loadFeeItems } from '@/api/Finis/FeeItemX'
+import type { FeeItemX } from '@/types/Finis/FeeItemX'
 
 function requireCosts() {
   const resource = resources.find((item) => item.key === 'serv4-item-costs')
@@ -28,7 +30,7 @@ export type Serv4ItemCostView = {
   feeItemId: number
   feeItemDisplayName: string
   feeItemNames: Record<string, string>
-} & Record<string, unknown>
+} & ResourceRow
 function toFee(row: Pick<FeeItemX, 'feeItemId' | 'feeItemDisplayName' | 'feeItemNames'>): FeeItem {
   return { id: row.feeItemId, displayName: row.feeItemDisplayName, names: row.feeItemNames }
 }
@@ -57,11 +59,7 @@ export default function Serv4ItemCostPage() {
   const navigate = useNavigate()
   useEffect(() => {
     const ctrl = new AbortController()
-    loadAll<FeeItem & { itemCode: string }>(
-      '/base/api/basc/option/PayFeeType',
-      undefined,
-      ctrl.signal
-    )
+    loadPayTypes(ctrl.signal)
       .then((rows) => {
         if (!ctrl.signal.aborted) setPayItems(rows)
       })
@@ -79,14 +77,14 @@ export default function Serv4ItemCostPage() {
   const [feeItems, setFeeItems] = useState<FeeItemX[]>([])
   useEffect(() => {
     const controller = new AbortController()
-    loadAll<FeeItemX>(viewPath, {}, controller.signal)
+    loadFeeItems(controller.signal)
       .then((rows) => {
         if (!controller.signal.aborted) setFeeItems(rows)
       })
       .catch((reason) => {
         if (controller.signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401)
-          navigate('/login', { replace: true })
+          void navigate('/login', { replace: true })
         else message.error(reason instanceof Error ? reason.message : text('Serv4ItemCost.Failed'))
       })
     return () => controller.abort()

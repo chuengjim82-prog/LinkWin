@@ -2,12 +2,13 @@ import { Alert, Button, Select, message } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '@/api'
-import { availableCosts, addCosts } from '@/api/serviceCosts'
-import type { Choice } from '@/api/feeItemX'
+import { availableCosts, addCosts } from '@/api/Base/Serv4ItemCost'
+import type { Choice } from '@/types/Finis/FeeItemX'
+
 import { useServiceText } from '@/i18n/serviceLanguage'
 import useLanguage from '@shared/i18n/useLanguage'
 import FeePicker from '@/components/Service/FeePicker'
-import type { ServiceItem } from '@/components/Service/serviceItemCatalog'
+import type { ServiceItem } from '@/types/Base/ServiceCatalog'
 import styles from './CostPicker.module.css'
 
 type Props = {

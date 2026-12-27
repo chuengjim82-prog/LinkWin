@@ -12,7 +12,7 @@ import CrudInfoSelect from './CrudInfoSelect'
 import CrudRelationSelect from './CrudRelationSelect'
 import type { referenceTexts } from '@shared/i18n/reference'
 import { appsMenuTypeOptions, localizedMenuType } from './menuType'
-import { dateParts } from '@/resources/forms/codex'
+import { dateParts } from '@/resources/forms/Basc/Codex'
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
 

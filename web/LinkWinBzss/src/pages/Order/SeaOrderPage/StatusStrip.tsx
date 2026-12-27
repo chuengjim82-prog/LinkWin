@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { LeftOutlined, RightOutlined } from '@ant-design/icons'
-import type { SeaCount, SeaCounts, SeaSelection, StatusDef } from '@/types/seaOrder'
+import type { SeaCount, SeaCounts, SeaSelection, StatusDef } from '@/types/Order/SeaOrder'
 import { parentStatus } from './model'
 import useSeaText from './useSeaText'
 import styles from './StatusStrip.module.css'

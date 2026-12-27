@@ -5,8 +5,8 @@ import { Form, Input, InputNumber, Select, message } from 'antd'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import MultiLangInput from '@shared/components/MultiLangInput'
 import ContinueAdding from '@shared/components/ContinueAdding'
-import { loadRows, saveOption } from '@/api/options'
-import type { Choice, EditTarget, Kind, Item, Row } from '@/types/options'
+import { loadRows, saveOption } from '@/api/Basc/Option'
+import type { Choice, EditTarget, Kind, Item, Row } from '@/types/Basc/Option'
 
 type Props = {
   lookupError: React.ReactNode

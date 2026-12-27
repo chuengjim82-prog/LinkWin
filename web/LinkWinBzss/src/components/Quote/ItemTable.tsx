@@ -1,12 +1,12 @@
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
-import useQuoteText from '@/i18n/useQuoteText'
+import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
 import { Button, Popconfirm } from 'antd'
 import { DeleteOutlined, DownOutlined, EditOutlined } from '@ant-design/icons'
 import DataList from '@shared/components/DataList'
 import useFeeName from '@/components/useFeeName'
 import type { FeeScope } from './useQuoteFees'
-import type { ItemValues } from '@/types/bjItems'
+import type { ItemValues } from '@/types/Common/BjItem'
 import type { Field } from './fields'
 import { inlineColumns, InlineActions } from './InlineCells'
 import type { InlineEdit } from './useInlineEdit'
@@ -96,7 +96,7 @@ export default function ItemTable<T extends Item>({
                 {currency.render(row)}
                 <button
                   type="button"
-                  aria-label="展开币种列表"
+                  aria-label={getQuoteText('CurrencyList')}
                   aria-expanded={currencyDraft?.row.id === row.id && !!currencyDraft.open}
                   disabled={actionsDisabled || editor.draft?.saving}
                   onMouseDown={(event) => event.preventDefault()}

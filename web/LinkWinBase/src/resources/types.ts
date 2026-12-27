@@ -1,8 +1,8 @@
 import type { Dayjs } from 'dayjs'
 import type { FormItemProps } from 'antd'
 import type { NumberKind } from './formValues'
-import type { CrudApi } from '@/api/crud'
-import type { PagedQuery, PagedResult } from '@/types/api'
+import type { CrudApi } from '@/api/Common/Crud'
+import type { PagedQuery, PagedResult } from '@/types/Common/Api'
 
 export interface Entity {
   id: number

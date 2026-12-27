@@ -1,6 +1,7 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
-import { appsInfoApi, userApi } from '@/api/entities'
+import { appsInfoApi } from '@/api/Auth/AppsInfo'
+import { userApi } from '@/api/Auth/User'
 import { appLabel, userLabel } from '@/components/appsUser'
 import { fieldText } from './fieldText'
 

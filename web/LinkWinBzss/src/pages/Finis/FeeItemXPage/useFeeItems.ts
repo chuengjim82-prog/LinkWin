@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { message } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '@/api'
-import { deleteFeeItemX, viewPath } from '@/api/feeItemX'
+import { deleteFeeItemX, viewPath } from '@/api/Finis/FeeItemX'
 import { usePagedList } from '@/components/usePagedList'
-import type { FeeItemX } from '@/types/feeItemX'
+import type { FeeItemX } from '@/types/Finis/FeeItemX'
 
 export function useFeeItems(id: number | undefined, kindId: number) {
   const { ui } = useLanguage()

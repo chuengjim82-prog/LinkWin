@@ -13,8 +13,14 @@ import { useRef, useState } from 'react'
 import { Button, Form, Input, InputNumber, Modal, Select, Switch, Tooltip, message } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined, StopOutlined } from '@ant-design/icons'
 import { usePageTitle } from '@/branding'
-import { createBucket, deactivateBucket, deleteBucket, pageBuckets, updateBucket } from '@/api/file'
-import type { Bucket, BucketSave } from '@/types/file'
+import {
+  createBucket,
+  deactivateBucket,
+  deleteBucket,
+  pageBuckets,
+  updateBucket
+} from '@/api/File/File'
+import type { Bucket, BucketSave } from '@/types/File/File'
 import styles from './index.module.css'
 import { textBytes, bucketKindOptions } from '@/resources/file'
 

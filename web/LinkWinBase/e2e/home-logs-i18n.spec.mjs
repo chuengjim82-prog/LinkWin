@@ -8,9 +8,9 @@ test('登录前切换语言保留账号输入和页面方向', async ({ page }) 
   await page.goto('/#/login')
   await page.getByLabel('用户名', { exact: true }).fill('demo')
   for (const [option, title, user, dir] of [
-    ['English', 'Sign in', 'Username', 'ltr'],
-    ['العربية', 'تسجيل الدخول', 'اسم المستخدم', 'rtl'],
-    ['中文', '登录', '用户名', 'ltr']
+    ['English', 'Administration', 'Username', 'ltr'],
+    ['العربية', 'لوحة الإدارة', 'اسم المستخدم', 'rtl'],
+    ['中文', '管理后台', '用户名', 'ltr']
   ]) {
     await page.locator('header').getByRole('button').first().click()
     await page.getByRole('menuitem', { name: option, exact: true }).click()

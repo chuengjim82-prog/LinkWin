@@ -1,7 +1,8 @@
+import { seaText } from '@/i18n/seaText'
 import { useEffect, useState } from 'react'
 import { PaperClipOutlined } from '@ant-design/icons'
 import { Alert, Modal, Spin } from 'antd'
-import { fetchFormFileContent } from '@/api/formFile'
+import { fetchFormFileContent } from '@/api/File/FormFile'
 import { downloadAttachment } from './downloadAttachment'
 import { attachmentName, type Row } from './model'
 import useSeaText from './useSeaText'
@@ -61,13 +62,13 @@ function AttachmentPreview({ id, name, close }: { id: number; name: string; clos
       try {
         const { blob } = await fetchFormFileContent(id)
         if (pdf && !(await blob.slice(0, 1024).text()).includes('%PDF-'))
-          throw new Error('无法识别 PDF 文件，请检查附件内容')
+          throw new Error(seaText('PdfError'))
         if (!active) return
         // 文件服务可能返回通用二进制类型，仅允许 PDF 在内嵌窗口中打开。
         objectUrl = URL.createObjectURL(pdf ? blob.slice(0, blob.size, 'application/pdf') : blob)
         setUrl(objectUrl)
       } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : '附件读取失败，请重试')
+        if (active) setError(e instanceof Error ? e.message : seaText('ReadAttachment'))
       }
     }
     // 跳过已卸载的预览，避免开发模式重复挂载时下载两次。
@@ -100,7 +101,7 @@ function AttachmentPreview({ id, name, close }: { id: number; name: string; clos
           className={css.previewImage}
           src={url}
           alt={name}
-          onError={() => setError('图片加载失败，请检查文件格式或重新上传')}
+          onError={() => setError(seaText('ImageError'))}
         />
       )}
     </Modal>

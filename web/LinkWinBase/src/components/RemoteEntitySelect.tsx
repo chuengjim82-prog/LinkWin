@@ -1,7 +1,7 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { Button, Select, Spin, type GetRef, type SelectProps } from 'antd'
-import type { EntityReader } from '@/api/crud'
+import type { EntityReader } from '@/api/Common/Crud'
 import styles from './RemoteEntitySelect.module.css'
 
 export type EntitySelectProps = Pick<

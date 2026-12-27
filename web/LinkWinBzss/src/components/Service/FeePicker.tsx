@@ -3,7 +3,8 @@ import EditorDrawer from '@shared/components/EditorDrawer'
 import { useState, type ReactNode } from 'react'
 import { Button, ConfigProvider, Checkbox, Input, Spin, Select, Tag } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
-import type { BaseService, Choice } from '@/api/feeItemX'
+import type { BaseService, Choice } from '@/types/Finis/FeeItemX'
+
 import useFeeName from '@/components/useFeeName'
 import local from './FeePicker.module.css'
 

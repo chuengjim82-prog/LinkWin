@@ -101,14 +101,20 @@ const cases = [
 const prelude = `
 import { fieldsFor } from './resources/fields'
 import type { FieldDef } from './resources/types'
-import { withAll } from './api/crud'
-import { userApi, appsInfoApi, companyApi, appsMenuApi } from './api/entities'
-import { companyToCreate } from './resources/forms/bzss'
-import { AppsMenuType } from './types/auth'
-import type { UserDto, UserCreateDto, AppsInfoUpdateDto, DataRoleUserDto, AppsMenuCreateDto } from './types/auth'
-import type { CompanyDto } from './types/bzss'
+import { withAll } from '@/api/Common/Crud'
+import {userApi} from '@/api/Auth/User'
+import {appsInfoApi} from '@/api/Auth/AppsInfo'
+import {companyApi} from '@/api/Basc/Company'
+import {appsMenuApi} from '@/api/Auth/AppsMenu'
+import { companyToCreate } from './resources/forms/Basc/Company'
+import {AppsMenuType} from '@/types/Auth/AppsMenu'
+import type {UserDto,UserCreateDto} from '@/types/Auth/User'
+import type {AppsInfoUpdateDto} from '@/types/Auth/AppsInfo'
+import type {DataRoleUserDto} from '@/types/Auth/DataRoleUser'
+import type {AppsMenuCreateDto} from '@/types/Auth/AppsMenu'
+import type {CompanyDto} from '@/types/Basc/Company'
 import type { UserForm, DataRoleUserForm, AppsMenuForm } from './resources/forms/auth'
-import type { CompanyForm } from './resources/forms/bzss'
+import type { CompanyForm } from './resources/forms/Basc/Company'
 declare const menuCreate: AppsMenuCreateDto
 declare const menuForm: AppsMenuForm
 appsMenuApi.create({ ...menuCreate, menuType: AppsMenuType.Directory })

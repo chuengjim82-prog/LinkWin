@@ -62,9 +62,10 @@ public class FunctionPermissionTests(TestDatabase db) : IClassFixture<TestDataba
         await items.InsertAsync(new CrudItem { CrudInfoId=delete, Method="DELETE", ApiPath=item.ApiPath, Action="delete" });
         await Assert.ThrowsAsync<BusinessException>(() => items.InsertAsync(new CrudItem {
             CrudInfoId=page, Method="PUT", ApiPath="/api/basc/company/{key}", Action="update" }));
-        Task<FunctionPermissions> Read() => FunctionPermissions.Load(config,1,uid,default);
+        Task<FunctionPermissions> Read() => FunctionPermissions.Load(new PermissionRepository(config),1,uid,default);
         const string route = "api/Basc/company/{key:int}";
-        using var services = new ServiceCollection().AddSingleton<IConfiguration>(config).BuildServiceProvider();
+        using var services = new ServiceCollection().AddSingleton<IConfiguration>(config)
+            .AddScoped<IPermissionRepository, PermissionRepository>().BuildServiceProvider();
         async Task<int> Invoke(bool forwarded, string method = "PUT")
         {
             var ctx = new DefaultHttpContext { RequestServices=services };

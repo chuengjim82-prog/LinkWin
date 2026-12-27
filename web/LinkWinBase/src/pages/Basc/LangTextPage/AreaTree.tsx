@@ -3,7 +3,7 @@ import { useState, type Key } from 'react'
 import { Button, Input, Select, Tree, Flex, Popconfirm, Tooltip } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import type { DataNode } from 'antd/es/tree'
-import type { LangAreaType, LanguageCatalog, LangArea } from '@/types/language'
+import type { LangAreaType, LanguageCatalog, LangArea } from '@/types/Basc/LanguageAdmin'
 import styles from './index.module.css'
 
 type Props = {

@@ -312,8 +312,15 @@ test('提单收件人手机卡片合并同名字段并保留文件操作', async
   expect(bounds.x).toBeCloseTo(search.x, 0)
   expect(bounds.width).toBeCloseTo(search.width, 0)
   expect(bounds.y - search.y - search.height).toBeLessThanOrEqual(16)
+  const picker = page.waitForEvent('filechooser')
   await card.getByText('商业登记证').click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  const chooser = await picker
+  await chooser.setFiles({
+    name: 'proof.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('test')
+  })
+  await expect(page.getByRole('dialog')).toContainText('proof.pdf')
 })
 
 test('提单收件人查询框填满按钮左侧空间并保持单行', async ({ page }) => {

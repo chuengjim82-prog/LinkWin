@@ -6,7 +6,7 @@ import { HomeOutlined, FolderOutlined, FileTextOutlined } from '@ant-design/icon
 import { businessPages } from '@/businessPages'
 import Workspace from '@shared/layouts/Workspace'
 import useSidebar, { type SidebarNode, type MenuStatus } from '@shared/layouts/useSidebar'
-import { fetchMenuTree } from '@/api/auth'
+import { fetchMenuTree } from '@/api/Auth/Login'
 import PageErrorBoundary, { PageLoading } from '@shared/components/PageErrorBoundary'
 import { useApp } from '@/store/AppContext'
 import { menuIcon } from './menuIcons'

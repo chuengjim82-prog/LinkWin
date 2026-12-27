@@ -1,7 +1,8 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import { Tag } from 'antd'
 import type { ReactNode } from 'react'
-import type { ParameterRow } from '@/api/parameters'
+import type { ParameterRow } from '@/types/Basc/Parameter'
+
 import styles from './index.module.css'
 export default function MobileCards({
   row,

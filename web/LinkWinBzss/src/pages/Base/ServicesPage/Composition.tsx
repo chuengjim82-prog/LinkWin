@@ -1,3 +1,6 @@
+import { loadServices, loadParts, appendServices } from '@/api/Base/Services'
+import type { Part } from '@/types/Base/Services'
+
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useServiceText, type ServiceText } from '@/i18n/serviceLanguage'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -6,23 +9,16 @@ import { serviceOrder } from '@/components/Resource/serviceList'
 import FormSection from '@shared/components/FormSection'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
-import { useEffectEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useMemo, useEffectEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Checkbox, Form, Alert, Tag, Empty, Spin, message } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
-import { ApiError, api } from '@/api'
-import { loadAll } from '@/api/loadAll'
+import { ApiError } from '@/api'
 import { type ResourceFormDef } from '@/resources'
 import { Actions, CatalogEditor } from '@/components/Resource/CatalogControls'
 import common from '@/components/Resource/ResourcePage.module.css'
 import guide from '@/components/Service/ServicesPage.module.css'
-import {
-  type Names,
-  useCatalogName,
-  type CatalogRow,
-  useServicePages,
-  useAllowedEditor
-} from './catalog'
+import { useCatalogName, type CatalogRow, useServicePages, useAllowedEditor } from './catalog'
 import { Unavailable, ServiceStatus } from './Controls'
 
 function compositionForm(text: ServiceText): ResourceFormDef {
@@ -43,15 +39,6 @@ function compositionForm(text: ServiceText): ResourceFormDef {
     ]
   }
 }
-type Part = {
-  servItemNames?: Names
-  id: number
-  servNameId: number
-  servItemId: number
-  servItemDisplayName: string
-  sortIndex: number | null
-  isActived: boolean
-} & Record<string, unknown>
 
 export function CompositionSettings({
   product,
@@ -86,10 +73,8 @@ export function CompositionSettings({
     const controller = new AbortController()
     const { signal } = controller
     Promise.all([
-      loadAll<CatalogRow>('/bzss/api/base/serv4-item', { servKindId: String(kindId) }, signal),
-      productId
-        ? loadAll<Part>('/bzss/api/base/services', { servNameId: String(productId) }, signal)
-        : Promise.resolve([])
+      loadServices(kindId, signal),
+      productId ? loadParts(productId, signal) : Promise.resolve([])
     ])
       .then(([items, rows]) => {
         if (signal.aborted) return
@@ -123,7 +108,8 @@ export function CompositionSettings({
       })
       .catch((error) => {
         if (signal.aborted) return
-        if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
+        if (error instanceof ApiError && error.status === 401)
+          void navigate('/login', { replace: true })
         else
           setData({
             kindId,
@@ -226,14 +212,12 @@ function AddPartsPage({
     if (saving || !ids.length) return
     setSaving(true)
     try {
-      await api('/bzss/api/base/services/append/' + product.id, {
-        method: 'POST',
-        body: JSON.stringify(ids)
-      })
+      await appendServices(product.id, ids)
       message.success(text('Serv3Name.Added', { count: ids.length }))
       saved(keepAdding && ids.length < options.length)
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) navigate('/login', { replace: true })
+      if (error instanceof ApiError && error.status === 401)
+        void navigate('/login', { replace: true })
       else setFailure(error instanceof Error ? error.message : text('Serv3Name.AddFailed'))
     } finally {
       setSaving(false)
@@ -251,7 +235,7 @@ function AddPartsPage({
       saving={saving}
       error={failure}
       submit={
-        <Button type="primary" loading={saving} disabled={!ids.length} onClick={save}>
+        <Button type="primary" loading={saving} disabled={!ids.length} onClick={() => void save()}>
           {ids.length ? text('Serv3Name.AddCount', { count: ids.length }) : text('Serv3Name.Add')}
         </Button>
       }
@@ -302,24 +286,23 @@ export function Composition({ product, close }: { product: CatalogRow; close: ()
     if (!desktop) listRef.current?.closest('main')?.scrollTo(0, scrollTop.current)
   }, [partId, desktop])
   const editing = rows.find((row) => row.id === Number(partId))
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [request, setRequest] = useState<{ options?: CatalogRow[] }>({})
+  const [settled, setSettled] = useState<{ key: object; error: string }>()
+  const requestKey = useMemo(
+    () => ({ id: product.id, servKindId: product.servKindId, navigate, request, text }),
+    [product.id, product.servKindId, navigate, request, text]
+  )
+  const loading = settled?.key !== requestKey
+  const error = settled?.key === requestKey ? settled.error : ''
   const refresh = () => setRequest(error ? {} : { options: items })
   const syncing = loading && !!request.options
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    setLoading(true)
-    setError('')
+    let failure = ''
     Promise.all([
-      loadAll<Part>('/bzss/api/base/services-view', { servNameId: String(product.id) }, signal),
-      request.options ??
-        loadAll<CatalogRow>(
-          '/bzss/api/base/serv4-item',
-          { servKindId: String(product.servKindId) },
-          signal
-        )
+      loadParts(product.id, signal, true),
+      request.options ?? loadServices(product.servKindId, signal)
     ])
       .then(([parts, options]) => {
         if (signal.aborted) return
@@ -333,14 +316,14 @@ export function Composition({ product, close }: { product: CatalogRow; close: ()
       })
       .catch((e) => {
         if (signal.aborted) return
-        if (e instanceof ApiError && e.status === 401) navigate('/login', { replace: true })
-        else setError(e instanceof Error ? e.message : loadFailed())
+        if (e instanceof ApiError && e.status === 401) void navigate('/login', { replace: true })
+        else failure = e instanceof Error ? e.message : loadFailed()
       })
       .finally(() => {
-        if (!signal.aborted) setLoading(false)
+        if (!signal.aborted) setSettled({ key: requestKey, error: failure })
       })
     return () => controller.abort()
-  }, [product.id, product.servKindId, navigate, request, text])
+  }, [requestKey, product.id, product.servKindId, navigate, request, text])
   const options = items
     .filter(
       (i) =>

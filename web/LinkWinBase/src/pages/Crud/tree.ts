@@ -1,5 +1,5 @@
 import type { Entity, TreeConfig } from '@/resources/types'
-import type { PagedResult } from '@/types/api'
+import type { PagedResult } from '@/types/Common/Api'
 import { fieldText } from './fieldText'
 
 export const ISSUE_GROUP = '__tree_issues__'

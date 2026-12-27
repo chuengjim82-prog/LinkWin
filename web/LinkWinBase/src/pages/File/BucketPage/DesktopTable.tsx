@@ -1,6 +1,6 @@
 import type { ListColumn } from '@shared/components/DataList'
 import useLanguage from '@shared/i18n/useLanguage'
-import type { Bucket } from '@/types/file'
+import type { Bucket } from '@/types/File/File'
 import { formatUtcLocal, bucketKindOptions } from '@/resources/file'
 
 export function useDesktopColumns(): ListColumn<Bucket>[] {

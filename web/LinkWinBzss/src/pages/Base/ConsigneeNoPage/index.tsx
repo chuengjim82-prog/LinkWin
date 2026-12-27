@@ -1,9 +1,9 @@
+import { consigneeNoPath, deleteLetter } from '@/api/Base/ConsigneeNo'
 import { useRef, useState } from 'react'
 import { message } from 'antd'
 import DataList from '@shared/components/DataList'
 import SearchBar from '@shared/components/SearchBar'
 import useLanguage from '@shared/i18n/useLanguage'
-import { api } from '@/api'
 import { usePagedList } from '@/components/usePagedList'
 import { useColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
@@ -32,7 +32,7 @@ export default function ConsigneeNoPage() {
     refresh,
     syncPage,
     syncing
-  } = usePagedList<Row>('/bzss/api/base/consignee-no')
+  } = usePagedList<Row>(consigneeNoPath)
   const [draft, setDraft] = useState(keyword)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editing, setEditing] = useState<Row | null | undefined>(undefined)
@@ -45,7 +45,7 @@ export default function ConsigneeNoPage() {
   }
   async function remove(row: Row) {
     try {
-      await api(`/bzss/api/base/consignee-no/${row.id}`, { method: 'DELETE' })
+      await deleteLetter(row.id)
       message.success(ui('Message.Deleted'))
       syncPage()
     } catch (error) {

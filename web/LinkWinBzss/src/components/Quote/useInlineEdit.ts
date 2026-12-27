@@ -1,3 +1,4 @@
+import { getQuoteText } from '@/i18n/useQuoteText'
 import { useRef, useState } from 'react'
 import useLanguage from '@shared/i18n/useLanguage'
 import { resolveCurrency } from './currencyCodes'
@@ -150,7 +151,7 @@ export default function useInlineEdit<T extends Row>(
     } catch (error) {
       show({
         ...edit,
-        error: error instanceof Error ? error.message : '请检查输入'
+        error: error instanceof Error ? error.message : getQuoteText('CheckInput')
       })
       return Promise.resolve(false)
     }
@@ -228,7 +229,7 @@ export default function useInlineEdit<T extends Row>(
         ...createDraft({ row: updated, field: product }),
         original,
         open: true,
-        error: '请选择产品服务后保存'
+        error: getQuoteText('SelectService')
       })
       return
     }

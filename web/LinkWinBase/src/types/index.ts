@@ -1,2 +1,2 @@
-export type { ApiResponse, PagedQuery, PagedResult } from './api'
-export type { LoginRequest, LoginResult, MenuNode } from './auth'
+export type { ApiResponse, PagedQuery, PagedResult } from '@/types/Common/Api'
+export type { LoginRequest, LoginResult, MenuNode } from '@/types/Auth/Login'

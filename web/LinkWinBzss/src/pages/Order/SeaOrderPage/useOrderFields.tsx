@@ -1,3 +1,5 @@
+import { fieldLabel } from '@/i18n/seaFields'
+import { seaText } from '@/i18n/seaText'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import drawer from '@shared/components/EditorDrawer.module.css'
@@ -11,7 +13,6 @@ import DataList, { ListActions } from '@shared/components/DataList'
 import {
   consigneeFields,
   fields,
-  labels,
   option,
   source,
   type Detail,
@@ -31,7 +32,7 @@ const numeric =
     ' '
   )
 const caption = (k: string) =>
-  labels[k] +
+  fieldLabel(k) +
   (['GrossWeight', 'NWeight', 'GWeight'].includes(k)
     ? ' (kg)'
     : ['Volume', 'Measurement'].includes(k)
@@ -50,16 +51,16 @@ function newLine(draft: ReturnType<typeof init>, type: LineType, id: number): Li
 function lineErrors(type: LineType, row: Line, rows: Line[]): Record<string, string> {
   const errors: Record<string, string> = {}
   if (type === 'goods') {
-    if (!String(row.GoodsName ?? '').trim()) errors.GoodsName = '请填写商品名称'
-    if (!/^[a-z]{3}$/i.test(String(row.Currency ?? ''))) errors.Currency = '币种须为三位字母代码'
+    if (!String(row.GoodsName ?? '').trim()) errors.GoodsName = seaText('RequireGoods')
+    if (!/^[a-z]{3}$/i.test(String(row.Currency ?? ''))) errors.Currency = seaText('CurrencyLength')
   } else {
     const number = (item: Line) =>
       String(item.ContainerNo ?? '')
         .replace(/\s/g, '')
         .toUpperCase()
-    if (!number(row)) errors.ContainerNo = '请填写柜号'
+    if (!number(row)) errors.ContainerNo = seaText('RequireBox')
     else if (rows.some((item) => item.id !== row.id && number(item) === number(row)))
-      errors.ContainerNo = '柜号重复'
+      errors.ContainerNo = seaText('DuplicateBox')
   }
   return errors
 }
@@ -110,8 +111,8 @@ export function useOrderFields({
   const [nextId, setNextId] = useState(-1)
   function textPlaceholder(row: Row, k: string) {
     return k === 'VatNo' && row.ConsigneeId && !consigneeFields(o.consignees, row.ConsigneeId).VatNo
-      ? '未登记税号，可手动填写'
-      : '请输入'
+      ? seaText('VatHint')
+      : seaText('Input')
   }
   function changedRow(row: Row, k: string, value: Value) {
     const updated: Row = { ...row, [k]: value }
@@ -176,7 +177,13 @@ export function useOrderFields({
             if (open && reloadIfEmpty && !options.length && !loadingOptions) onReloadOptions()
           }}
           showSearch={{ optionFilterProp: 'label' }}
-          placeholder={k === 'ContainerId' ? (bulk ? '无需分柜' : '待分柜') : ui('Form.Select')}
+          placeholder={
+            k === 'ContainerId'
+              ? bulk
+                ? seaText('NoSplit')
+                : seaText('AwaitingSplit')
+              : ui('Form.Select')
+          }
           value={
             (k === 'ServTypeId' || k === 'ConsigneeId') && v === 0 ? undefined : (v ?? undefined)
           }
@@ -203,8 +210,8 @@ export function useOrderFields({
           value={v == null ? undefined : String(v)}
           onChange={(x) => set(x == null ? null : x === 'true')}
           options={[
-            { label: '是', value: 'true' },
-            { label: '否', value: 'false' }
+            { label: seaText('Yes'), value: 'true' },
+            { label: seaText('No'), value: 'false' }
           ]}
         />
       )
@@ -299,7 +306,7 @@ export function useOrderFields({
     return (
       <EditorDrawer
         mobileDrawer
-        title={(creating ? '新增' : '编辑') + name}
+        title={(creating ? seaText('New') : seaText('Edit')) + name}
         onCancel={() => openLine()}
         formId={formId}
         saving={busy}
@@ -342,18 +349,18 @@ export function useOrderFields({
   }
   function list(t: 'box' | 'goods') {
     const rows = draft[t],
-      name = t === 'box' ? '货柜' : '商品'
+      name = t === 'box' ? seaText('Container') : seaText('Goods')
     function add() {
       openLine(newLine(draft, t, nextId))
     }
     function remove(row: Line) {
       if (t === 'box' && draft.goods.some((g) => g.ContainerId === row.id))
-        return message.warning('请先重新分配该柜的商品')
+        return message.warning(seaText('Reassign'))
       if (
         t === 'box' &&
         [...(d?.files ?? []), ...(d?.costs ?? [])].some((r) => r.ContainerId === row.id)
       )
-        return message.warning('该柜已有附件或费用')
+        return message.warning(seaText('HasEntries'))
       mark()
       setDraft({ ...draft, [t]: rows.filter((r) => r.id !== row.id) })
     }
@@ -363,9 +370,9 @@ export function useOrderFields({
           <span>
             {t === 'box'
               ? bulk
-                ? '散装船无需分柜'
+                ? seaText('Bulk')
                 : summary.boxes
-              : '商品合计 ' + (summary.amount || '—')}
+              : seaText('GoodsSum') + ' ' + (summary.amount || '—')}
           </span>
           <Button type="primary" onClick={add}>
             {ui('Button.Create')}
@@ -376,7 +383,12 @@ export function useOrderFields({
           key={t}
           dataSource={rows}
           columns={[
-            { key: 'id', title: '序号', width: 56, render: (r) => rows.indexOf(r) + 1 },
+            {
+              key: 'id',
+              title: seaText('Sequence'),
+              width: 56,
+              render: (r) => rows.indexOf(r) + 1
+            },
             ...main[t].map((k) => ({
               key: k,
               title: caption(k),
@@ -394,8 +406,8 @@ export function useOrderFields({
             <ListActions
               label={name}
               edit={() => openLine(r)}
-              deleteHint={'移除' + name}
-              confirm={{ title: '移除此行' + name + '？', onConfirm: () => void remove(r) }}
+              deleteHint={seaText('Remove') + name}
+              confirm={{ title: seaText('RemoveLine', { name }), onConfirm: () => void remove(r) }}
             />
           )}
         />
