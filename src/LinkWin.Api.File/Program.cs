@@ -78,6 +78,7 @@ builder.Services.AddLinkWinSwagger("LinkWin.Api.File", bearer: false);
 builder.Services.AddLinkWinHealthChecks(config, DbKeys.File);
 
 var app = builder.Build();
+UploadBufferDirectory.Configure(storageRoot, app.Logger);
 app.UseLinkWinMiddlewares();
 app.UseAuthentication();
 app.UseMiddleware<SessionValidationMiddleware>();
