@@ -22,7 +22,7 @@ public sealed class SessionRepository(IConfiguration config) : ISessionRepositor
         cmd.CommandText = """
             DECLARE @today date=CONVERT(date,GETDATE());
             SELECT COALESCE(a.AppsCode,''),COALESCE(a.AppsCode,''),u.IsAdmin,a.Id,a.WebUrl,u.[Language],a.NameLtId,
-                CONVERT(bit,ISNULL(g.AppAdmin,0)),u.AvatarId
+                CONVERT(bit,ISNULL(g.AppAdmin,0)),u.AvatarId,u.[TimeZone]
             FROM dbo.tb_Auth_AppsInfo a CROSS JOIN dbo.tb_Auth_User u
             OUTER APPLY (SELECT MAX(CONVERT(int,au.IsAdmin)) AppAdmin FROM dbo.tb_Auth_AppsUser au
                 WHERE au.UserId=u.Id AND au.AppsId=a.Id AND au.IsDeleted=0
@@ -43,7 +43,8 @@ public sealed class SessionRepository(IConfiguration config) : ISessionRepositor
         while (await reader.ReadAsync())
             list.Add(new(reader.GetString(0).ToUpperInvariant(), reader.GetString(1),
                 reader.GetBoolean(2), Convert.ToInt32(reader[3]), reader.IsDBNull(4) ? null : reader.GetString(4),
-                reader.IsDBNull(5) ? null : Convert.ToInt32(reader[5]), reader.GetInt32(6), reader.GetBoolean(7), reader.GetInt32(8)));
+                reader.IsDBNull(5) ? null : Convert.ToInt32(reader[5]), reader.GetInt32(6), reader.GetBoolean(7), reader.GetInt32(8),
+                reader.IsDBNull(9) ? null : reader.GetString(9)));
         return list;
     }
 

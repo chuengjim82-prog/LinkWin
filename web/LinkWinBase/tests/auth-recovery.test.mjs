@@ -315,6 +315,64 @@ function unauthorized(request, transport) {
   } else request.resolve(response)
 }
 
+async function pendingSessionCheck() {
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(pending.length, 1)
+  const check = pending.shift()
+  assert.equal(check.config.url, '/auth/me')
+  assert.equal(check.config.method, 'get')
+  return check
+}
+
+test('Docs 并发 401 只向 Base 核实一次，登录有效时原请求失败但不退出或重发', async () => {
+  await beginSession()
+  location.hash = '#/ocrai/ai-model'
+  const session = sessions.captureRequestSession()
+  const list = await issueRequest(() => api.apiGet('/docs/api/ocrai/ai-model'))
+  const save = await issueRequest(() => api.apiPost('/docs/api/ocrai/ai-model', {}))
+  unauthorized(list.request, 'http')
+  unauthorized(save.request, 'business')
+  const check = await pendingSessionCheck()
+  check.resolve({ config: check.config, status: 200, data: { code: 0, data: { userId: '1' } } })
+  assert.deepEqual(await Promise.all([list.result, save.result]), [
+    { failed: true },
+    { failed: true }
+  ])
+  assert.equal(sessions.captureRequestSession(), session)
+  assert.equal(location.hash, '#/ocrai/ai-model')
+  assert.equal(recovery.loginRecovery.read().state.kind, 'empty')
+  assert.equal(notices.length, 1)
+  assert.equal(pending.length, 0)
+})
+
+test('Docs 和 Base 都返回 401 时仍退出并保留 AI 页回跳地址', async () => {
+  await beginSession()
+  location.hash = '#/ocrai/ai-model-price'
+  const list = await issueRequest(() => api.apiGet('/docs/api/ocrai/ai-model-price'))
+  unauthorized(list.request, 'http')
+  unauthorized(await pendingSessionCheck(), 'http')
+  assert.deepEqual(await list.result, { failed: true })
+  assert.equal(sessions.captureRequestSession().record, null)
+  assert.equal(location.hash, '#/login')
+  assert.equal(recovery.loginRecovery.read().state.record.target, '/ocrai/ai-model-price')
+})
+
+test('Docs 核实会话期间切换账号，旧的 Base 401 不影响新登录', async () => {
+  await beginSession()
+  const list = await issueRequest(() => api.apiGet('/docs/api/ocrai/ai-model'))
+  unauthorized(list.request, 'business')
+  const check = await pendingSessionCheck()
+  const next = await sessions.saveSession(
+    { userName: 'bob', nickName: '新账号' },
+    'new-test-token',
+    sessions.captureRequestSession()
+  )
+  unauthorized(check, 'http')
+  assert.deepEqual(await list.result, { failed: true })
+  assert.equal(sessions.captureRequestSession(), next)
+  assert.equal(notices.length, 0)
+})
+
 for (const transport of ['http', 'business']) {
   test(`${transport} 401 记录原账号及完整地址，重复响应不覆盖恢复记录`, async () => {
     await beginSession()

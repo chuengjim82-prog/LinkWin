@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => ({
     port: 6670,
     strictPort: true,
     proxy: {
-      '^/(base|bzss|file)/api(?:/|[?]|$)': {
+      '^/(base|bzss|file|docs)/api(?:/|[?]|$)': {
         target: loadEnv(mode, import.meta.dirname).VITE_PROXY_TARGET || 'http://localhost:6600',
         changeOrigin: true
       }

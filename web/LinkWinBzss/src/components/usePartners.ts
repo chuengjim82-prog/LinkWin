@@ -112,7 +112,10 @@ export function usePartnerSearch(kind: Kind, value?: number) {
         )
           setQuery({ ...query, page: query.page + 1 })
       },
-      options: rows.map((row) => ({ value: row.id, label: row.code + '-' + row.nameCn })),
+      options: rows.map((row) => ({
+        value: row.id,
+        label: row.code + '-' + (row.displayName || row.nameCn)
+      })),
       labelRender: ({
         value,
         label: current
@@ -121,7 +124,7 @@ export function usePartnerSearch(kind: Kind, value?: number) {
         label?: React.ReactNode
       }) => {
         const row = items.get(Number(value))
-        return row ? row.code + '-' + row.nameCn : (current ?? value)
+        return row ? row.code + '-' + (row.displayName || row.nameCn) : (current ?? value)
       }
     }
   }

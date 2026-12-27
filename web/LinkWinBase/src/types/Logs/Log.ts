@@ -12,6 +12,7 @@ export interface LogQuery {
   isSuccess?: boolean
   loginOnly?: boolean
   loginSlot?: number
+  timeZone?: string
 }
 export interface LogBucket {
   kind: LogKind
@@ -21,7 +22,7 @@ export interface LogBucket {
   total: number
 }
 export type DashboardData = { buckets: LogBucket[]; recent: LogRow[] }
-export type DashboardFilter = { start: string; end: string; appsCode?: string }
+export type DashboardFilter = { start: string; end: string; appsCode?: string; timeZone?: string }
 export interface LogRow {
   id: number
   createTime: string

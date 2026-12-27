@@ -431,6 +431,37 @@ test('编号输入遵循后台上限，快速切换可丢弃慢请求，列表�
   expect(requests.at(-1)).toEqual({ scope: 'container', code: 30, page: 1, size: 20 })
 })
 
+test('切换时区后海运列表与 CSV 同步显示当地时间，订单日期保持不变', async ({ page }) => {
+  const items = [
+    {
+      OrderId: 88,
+      OrderNo: 'HY-88',
+      OrderStatus: 30,
+      ETA: '2026-12-27T22:52:49',
+      OrderDate: '2026-12-27T00:00:00'
+    }
+  ]
+  await openList(page, () => ({
+    code: 0,
+    data: { items, total: 1, primary: [], stages: [], counts: [] }
+  }))
+  await page.route('**/base/api/auth/time-zones', (r) =>
+    r.fulfill({ json: { code: 0, data: [{ code: 'Asia/Riyadh', name: '利雅得' }] } })
+  )
+  await page.route('**/base/api/auth/time-zone', (r) => {
+    expect(r.request().postDataJSON()).toEqual({ timeZone: 'Asia/Riyadh' })
+    return r.fulfill({ json: { code: 0, data: null } })
+  })
+  await page.getByRole('button', { name: /^时区/ }).click()
+  await page.getByText('利雅得', { exact: true }).click()
+  await expect(page.getByText('2026-12-28 01:52', { exact: true }).first()).toBeAttached()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: '导出' }).click()
+  const csv = await readFile(await (await download).path(), 'utf8')
+  expect(csv).toContain('"2026-12-28 01:52"')
+  expect(csv).toContain('"2026-12-27"')
+})
+
 test('订单和货柜分别记忆显示列，导出使用同一筛选及独立列并逐页读取', async ({ page }) => {
   const requests = await openList(page, (query) => {
     if (query.size !== 500 || query.scope !== 'container') return

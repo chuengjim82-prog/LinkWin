@@ -1,3 +1,4 @@
+using LinkWin.Repository.Localization;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Ent.Bzss.Base;
@@ -17,11 +18,8 @@ public class SuppCustPortRepository : ISuppCustPortRepository
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where(x =>
-                (x.Code != null && x.Code.StartsWith(kw)) ||
-                (x.NameEn != null && x.NameEn.Contains(kw)) ||
-                (x.NameCn != null && x.NameCn.Contains(kw)) ||
-                (x.NameLc != null && x.NameLc.Contains(kw)));
+            select = select.Where("(CHARINDEX(@kw, Code) = 1 OR CHARINDEX(@kw, NameLc) > 0 OR "
+                + DataNameStore.Bzss.Matches() + ")", new { kw });
         }
         var total = await select.CountAsync(ct);
         var items = await select.OrderBy(x => x.Code).OrderBy(x => x.Id).Page(page, size).ToListAsync(ct);

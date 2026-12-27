@@ -1,3 +1,4 @@
+import { currentZone, setZonePreference } from '../timeZone'
 import { referenceTexts } from './reference'
 import { common, formatText, type CommonKey, type Parameters } from './common'
 import { sso } from '@/sso'
@@ -10,6 +11,7 @@ function isCommonKey(key: string): key is CommonKey {
 type GuestLanguage = 'zh' | 'en' | 'ar'
 let guestLanguage: GuestLanguage = 'zh'
 function snapshot(login: Login | null, resources: LanguageResources, languages: LanguageOption[]) {
+  setZonePreference(login?.timeZone)
   const langCode = login?.langCode || (login ? 'zh' : guestLanguage)
   const base = langCode.toLowerCase().split('-')[0]
   const index = base === 'ar' ? 2 : base === 'en' ? 1 : 0
@@ -32,6 +34,8 @@ function snapshot(login: Login | null, resources: LanguageResources, languages: 
     language: login?.language,
     langName: login?.langName || '中文',
     preference: login?.languagePreference,
+    timeZone: currentZone(),
+    zonePreference: login?.timeZone ?? null,
     rtl: login?.isFromRtl ?? base === 'ar',
     languages,
     defaultCode: languages.find((l) => l.isDefault)?.langCode ?? 'zh',

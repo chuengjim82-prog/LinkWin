@@ -472,7 +472,7 @@ function QuoteList<Row extends ListRecord>({
 
   const partnerName = (id: number) => {
     const partner = partners.find((item) => item.id === id)
-    return partner ? `${partner.code}-${partner.nameCn}` : String(id)
+    return partner ? `${partner.code}-${partner.displayName || partner.nameCn}` : String(id)
   }
   async function deleteRecord(id: number) {
     try {

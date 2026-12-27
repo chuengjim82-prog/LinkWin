@@ -15,7 +15,7 @@ public sealed partial class SeaOrderService
     }
 
     const string HeaderFields = "CustomerId* ServTypeId* ServNameId* CustAgentId* OrderDate* Remark";
-    const string BillFields = "WaybillNo* BookingNo CarrierId Vessel VoyageNo OriginPortId DestPortId CustomsPortId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt ShipperName ShipperAddress ConsigneeId* ConsigneeName ConsigneeAddress VatNo Packages GrossWeight Volume Remark";
+    const string BillFields = "WaybillNo* BookingNo CarrierId Vessel VoyageNo OriginPortName DestPortName CustomsPortId CustomsId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt ShipperName ShipperAddress ConsigneeId* BrokerAuthCode* ConsigneeName Packages GrossWeight Volume Remark";
     const string InvoiceFields = "InvoiceNo* InvoiceDate Exporter BussType TransType DealDetails Currency* TtlAmount IsPaymentVoucher Remark";
     const string GoodsFields = "LineNo GoodsName* GoodsSpec HsCode CountryName SaberNo Unit Quantity Price Amount Currency* NWeight GWeight Measurement Remark";
     const string BoxFields = "ContainerNo* SizeType SealNo Packages GrossWeight Volume DeliveryAddress ReceiverName ReceiverPhone Remark";
@@ -38,6 +38,8 @@ public sealed partial class SeaOrderService
             {
                 Require(!field.EndsWith('*'), key switch
                 {
+                    "BrokerAuthCode" when data.Number("CustomsPortId") <= 0 => "请选择清关口岸",
+                    "BrokerAuthCode" => "请选择清关授权码",
                     "WaybillNo" => "请填写提单号",
                     "InvoiceNo" => "请填写发票号",
                     "Currency" => "请填写币种",
@@ -45,7 +47,7 @@ public sealed partial class SeaOrderService
                 });
                 data[key] = null;
             }
-            else if (key is "CustAgentId" or "CustomerId" or "ServNameId" or "CarrierId" or "OriginPortId" or "DestPortId" or "CustomsPortId" or "YardId" or "ReturnYardId")
+            else if (key is "CustAgentId" or "CustomerId" or "ServNameId" or "CarrierId" or "CustomsPortId" or "CustomsId" or "YardId" or "ReturnYardId")
             {
                 Require(int.TryParse(value, out var referenceId) && referenceId > 0, key + " 必须为 1 至 2147483647 的整数");
                 data[key] = referenceId;
@@ -57,7 +59,9 @@ public sealed partial class SeaOrderService
             }
             else if (key.EndsWith("At") || key.EndsWith("Time") || key.EndsWith("Date") || key is "LastReturnDay" or "ETD" or "ETA")
             {
-                Require(DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var at), "日期时间无效 " + key);
+                var styles = key.EndsWith("Date") || key == "LastReturnDay"
+                    ? DateTimeStyles.None : DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
+                Require(DateTime.TryParse(value, CultureInfo.InvariantCulture, styles, out var at), "日期时间无效 " + key);
                 data[key] = at;
             }
             else if (key is "NeedReturn" or "IsPaymentVoucher")
@@ -121,10 +125,27 @@ public sealed partial class SeaOrderService
         return kind;
     }
 
+    async Task ValidateBrokerCode(Row bill)
+    {
+        Require(bill.Number("CustomsPortId") > 0, "请选择清关口岸");
+        var code = bill.Text("BrokerAuthCode").Trim();
+        Require(code.Length > 0, "请选择清关授权码");
+        var codes = await db.BrokerCodesAsync((int)bill.Number("ConsigneeId"), (int)bill.Number("CustomsPortId"));
+        Require(codes.Contains(code, StringComparer.Ordinal), "清关授权码无效，请按收货主体和清关口岸重新选择");
+    }
+
     async Task<Row> PrepareBill(SeaCommand cmd)
     {
         var data = Fields(cmd, BillFields);
+        foreach (var (field, label) in new[] { ("OriginPortName", "起运港"), ("DestPortName", "目的港") })
+        {
+            if (data[field] is string port)
+                Require(port.Length <= 100 && await db.FitsPortNameAsync(port), $"{label}名称超过 100 字节或包含不支持的字符");
+        }
         Require(await db.IsConsigneeAsync((int)data["ConsigneeId"]!), "请选择有效的收货主体");
+        await ValidateBrokerCode(data);
+        if (data["CustomsId"] is int customsId)
+            Require(await db.IsCustomsAsync(customsId), "请选择有效的海关");
         if (data["CarrierId"] is int carrierId)
             Require(await db.IsCarrierAsync(carrierId), "请选择有效的船公司");
         return data;
@@ -420,7 +441,7 @@ public sealed partial class SeaOrderService
                 break;
             case "bulkClose":
                 Require(order.Text("TypeCode") == "XZC" && boxes.Count == 0 && status == 30 && stage is 30 or 40 && reason != "", "请核对散装船完结依据");
-                changes["Statusi"] = 90; changes["Status1"] = 90; changes["ClosedAt"] = DateTime.Now; break;
+                changes["Statusi"] = 90; changes["Status1"] = 90; changes["ClosedAt"] = DateTime.UtcNow; break;
             default:
                 Require(status == 30 && stage is 30 or 40 or 50 && box != null, "请选择当前订单的有效货柜");
                 var targets = new List<Row> { box! };

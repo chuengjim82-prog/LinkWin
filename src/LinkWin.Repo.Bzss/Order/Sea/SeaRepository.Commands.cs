@@ -19,8 +19,18 @@ public sealed partial class SeaRepository
     public async Task<bool> IsCustAgentAsync(int id) =>
         (await Query("select Id from dbo.vw_Base_SuppCustAgent where Id=@id", new { id })).Count == 1;
 
+    public async Task<bool> IsCustomsAsync(int id) =>
+        (await Query("select top (1) Id from dbo.vw_Base_SuppCustoms where Id=@id", new { id })).Count == 1;
+
     public async Task<bool> IsCarrierAsync(int id) =>
         (await Query("select Id from dbo.vw_Base_SuppShipping where Id=@id", new { id })).Count == 1;
+
+    // 按当前数据库代码页校验 varchar(100)，防止截断或字符被替换为问号。
+    public async Task<bool> FitsPortNameAsync(string name) =>
+        (await Query("""
+            SELECT 1 AS Fits WHERE DATALENGTH(CONVERT(varchar(max),@name))<=100
+              AND CONVERT(nvarchar(max),CONVERT(varchar(max),@name)) COLLATE Latin1_General_100_BIN2=@name
+            """, new { name })).Count == 1;
 
     public async Task<bool> IsConsigneeAsync(int id) =>
         (await Query("select Id from dbo.tb_Base_Consignee where Id=@id and IsDeleted=0 and IsActived=1", new { id })).Count == 1;

@@ -270,7 +270,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     if (field.formControl === 'dataRole')
       return dataRoleOptions.label(resource.relations?.dataRoleId?.(row))
     if (field.formControl === 'dataInfoId')
-      return dataInfoOptions.label(resource.relations?.dataInfoId?.(row))
+      return dataInfoOptions.label(resource.relations?.dataInfoId?.(row), 'name')
     if (field.formControl === 'crudType')
       return (
         featureTypes(reference.text).find((option) => option.value === value)?.label ??
@@ -296,7 +296,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     if (field.formControl === 'department')
       return departmentLabel(resource.relations?.departmentId?.(row))
     if (field.formControl === 'crudInfo' && resource.relations?.crudId)
-      return crudInfoLabel(resource.relations.crudId(row))
+      return crudInfoLabel(resource.relations.crudId(row), isMenu)
     if (value === null || value === undefined || value === '') return ''
     return highlight(fieldText(value))
   }
@@ -489,7 +489,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     }
   }
 
-  const twoColumnForm = countResourceFormFields(resource) > 6
+  const twoColumnForm = !drawerEditor && countResourceFormFields(resource) > 6
   const editorTitle = actionName(ui(editingId ? 'Button.Edit' : 'Button.Create'), resource.title)
   const guard = useEditGuard(() => setOpen(false), formSession)
   const closeEditor = () => {
@@ -683,7 +683,6 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         open && (
           <EditorDrawer
             mobileDrawer
-            width={twoColumnForm ? 640 : 520}
             title={editorTitle}
             onCancel={closeEditor}
             saving={saving}

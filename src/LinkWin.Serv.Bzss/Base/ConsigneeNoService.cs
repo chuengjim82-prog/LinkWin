@@ -1,4 +1,5 @@
 using LinkWin.Repository;
+using LinkWin.Core.Localization;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Bzss.Base;
 using LinkWin.Repo.Bzss.Base;
@@ -11,17 +12,39 @@ public partial class ConsigneeNoService : IConsigneeNoService
 {
     private readonly IConsigneeNoRepository _repo;
 
-    public ConsigneeNoService(IConsigneeNoRepository repo) => _repo = repo;
+    private readonly ILangTextService? _texts;
+
+    private readonly ICustPortRepository? _ports;
+
+    public ConsigneeNoService(IConsigneeNoRepository repo, ILangTextService? texts = null, ICustPortRepository? ports = null)
+    {
+        _repo = repo;
+        _texts = texts;
+        _ports = ports;
+    }
+
+    private async Task ResolvePorts(List<ConsigneeNoRow> rows, CancellationToken ct)
+    {
+        if (_texts == null || rows.Count == 0) return;
+        var names = await _texts.GetDisplayTextsAsync(rows.Select(x => x.PortTextId).OfType<int>().Distinct(), ct);
+        foreach (var row in rows)
+            if (row.PortTextId is int id && names.TryGetValue(id, out var name)) row.CustPortName = name;
+    }
 
     public async Task<ConsigneeNoDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var row = await _repo.GetWithNamesAsync(id, ct);
-        return row == null ? null : Map(row);
+        if (row == null) return null;
+        await ResolvePorts([row], ct);
+        return Map(row);
     }
 
     public async Task<PagedResult<ConsigneeNoDto>> PageAsync(ConsigneeNoQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
+        var keyword = KeywordQueryExtensions.Normalize(q.Keyword);
+        List<int> portIds = keyword != null && _ports != null ? await _ports.FindByNameAsync(keyword, ct) : [];
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, keyword, portIds, ct);
+        await ResolvePorts(items, ct);
         var dtos = items.Select(Map).ToList();
         return new PagedResult<ConsigneeNoDto> { Total = total, Items = dtos };
     }

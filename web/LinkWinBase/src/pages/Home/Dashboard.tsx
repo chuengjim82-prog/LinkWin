@@ -9,6 +9,7 @@ import {
   ArrowLeftOutlined
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { formatInstant } from '@shared/timeZone'
 import type { DashboardFilter, DashboardData, LogKind } from '@/types/Logs/Log'
 import { loadDashboard, logApplications } from '@/api/Logs/Log'
 import { period, summarize, logPath } from './stats'
@@ -54,6 +55,7 @@ const Report = memo(function Report({
   const { data, filter } = snapshot
   const stats = summarize(data.buckets, filter)
   function open(kind: LogKind, extra?: Record<string, string>) {
+    if (extra?.start && extra.start === extra.end) return
     void navigate(logPath(kind, filter, extra))
   }
   return (
@@ -97,7 +99,7 @@ const Report = memo(function Report({
                   open('exception', r.traceId ? { traceId: r.traceId } : { keyword: r.category })
                 }
               >
-                <time>{dayjs(r.createTime).format('MM-DD HH:mm')}</time>
+                <time>{formatInstant(r.createTime).slice(5, 16)}</time>
                 <span>{r.category?.split('.').at(-1)}</span>
                 <small>{r.appsName || r.appsCode || r.serviceName}</small>
               </button>
@@ -120,13 +122,15 @@ export default function Dashboard() {
   const {
     ui,
     langCode,
+    timeZone,
     reference: { text }
   } = useLanguage()
   const [days, setDays] = useState(7)
   const [custom, setCustom] = useState<[string, string]>()
   const [app, setApp] = useState('')
   const [apps, setApps] = useState(new Map<string, string>())
-  const [snapshot, setSnapshot] = useState<Snapshot>()
+  const [latest, setSnapshot] = useState<Snapshot>()
+  const snapshot = latest?.filter.timeZone === timeZone ? latest : undefined
   const [error, setError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [revision, setRevision] = useState(0)
@@ -162,11 +166,11 @@ export default function Dashboard() {
       if (pending || signal.aborted) return
       pending = true
       setLoading(true)
-      const filter = { ...period(days, custom), ...(app ? { appsCode: app } : {}) }
+      const filter = { ...period(days, custom, timeZone), ...(app ? { appsCode: app } : {}) }
       try {
         const data = await loadDashboard(filter, signal)
         if (!signal.aborted) {
-          setSnapshot({ filter, data, updated: dayjs().format('HH:mm:ss') })
+          setSnapshot({ filter, data, updated: formatInstant(Date.now(), timeZone).slice(11) })
           setError(false)
         }
       } catch {
@@ -187,7 +191,7 @@ export default function Dashboard() {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', tick)
     }
-  }, [days, custom, app, revision])
+  }, [days, custom, app, revision, timeZone])
   function reset() {
     setSnapshot(undefined)
     setError(false)
@@ -239,7 +243,7 @@ export default function Dashboard() {
             placeholder={[text('LogDashboard.Start'), text('LogDashboard.End')]}
             value={custom ? [dayjs(custom[0]), dayjs(custom[1])] : null}
             disabledDate={(d, { from }) =>
-              d.isAfter(dayjs(), 'day') ||
+              d.isAfter(dayjs(formatInstant(Date.now(), timeZone)), 'day') ||
               (!!from && Math.abs(d.startOf('day').diff(from.startOf('day'), 'day')) > 30)
             }
             onChange={(v) => {

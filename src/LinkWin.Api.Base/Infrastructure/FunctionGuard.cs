@@ -42,7 +42,10 @@ public static class FunctionGuard
                 }
                 var access = await FunctionPermissions.Load(ctx.RequestServices.GetRequiredService<IPermissionRepository>(),
                     app.Id, int.Parse(ctx.User.FindFirst("sub")!.Value), ctx.RequestAborted);
-                if (!access.Allows(method, route) || (route != local && !access.Allows(ctx.Request.Method, local)))
+                var allowed = LinkWin.Core.FunctionRoute.Normalize(route).StartsWith("/api/ocrai/", StringComparison.Ordinal)
+                    ? access.ExplicitlyAllows(method, route)
+                    : access.Allows(method, route);
+                if (!allowed || (route != local && !access.Allows(ctx.Request.Method, local)))
                 {
                     ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
                     return;

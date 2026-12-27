@@ -1,3 +1,4 @@
+import { formatInstant } from '@shared/timeZone'
 import { actionLabel } from '@/i18n/seaFields'
 import { seaText } from '@/i18n/seaText'
 import type { Detail, Options, Row, StatusDef, Value } from '@/types/Order/SeaOrder'
@@ -161,7 +162,7 @@ export function statusTabs(o: Options, filters: { servTypeId?: number; servNameI
 
 export const fields: Record<string, string> = {
   create: 'CustomerId* OrderDate* ServTypeId* ServNameId* CustAgentId* Remark',
-  bill: 'WaybillNo* BookingNo CarrierId Vessel VoyageNo CustomsPortId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt OriginPortId DestPortId ConsigneeId* ConsigneeName ConsigneeAddress VatNo ShipperName ShipperAddress Packages GrossWeight Volume Remark',
+  bill: 'WaybillNo* BookingNo CarrierId Vessel VoyageNo CustomsPortId CustomsId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt OriginPortName DestPortName ConsigneeId* BrokerAuthCode* ConsigneeName ShipperName ShipperAddress Packages GrossWeight Volume Remark',
   invoice:
     'InvoiceNo* InvoiceDate Exporter BussType TransType DealDetails Currency* TtlAmount IsPaymentVoucher Remark',
   goods:
@@ -280,19 +281,16 @@ export function orderActions(d: Detail, approve: boolean, o: Options) {
 }
 export function consigneeFields(consignees: Row[], id: Value | undefined) {
   const row = id ? consignees.find((item) => Number(item.Id) === Number(id)) : undefined
-  if (!row) return { VatNo: '' }
-  // 海运选项使用数据库列名，收货主体资料使用小驼峰字段名。税号按文本保留前导零。
-  const vat = row.CustVatNo ?? row.CustVATNo ?? row.custVatNo
-  return {
-    ConsigneeName: String(row.NameEn ?? ''),
-    ConsigneeAddress: String(row.Address ?? ''),
-    VatNo: String(vat ?? '').trim()
-  }
+  return { ConsigneeName: String(row?.NameEn ?? '') }
 }
 export function option(row: Row) {
   return {
     value: Number(row.Id),
-    label: [row.Code, row.DisplayName || row.NameCn || row.NameEn || row.NameLc || row.ContainerNo]
+    label: [
+      row.Num?.toString(),
+      row.Code,
+      row.DisplayName || row.NameCn || row.NameEn || row.NameLc || row.ContainerNo
+    ]
       .filter(Boolean)
       .join(' · ')
   }
@@ -327,6 +325,7 @@ export function source(key: string, o: Options, d?: Detail) {
     ServTypeId: o.types,
     ConsigneeId: o.consignees,
     CustomsPortId: o.ports,
+    CustomsId: o.customs ?? [],
     FeeItemId: o.fees,
     ContainerId: d?.boxes
   }
@@ -348,7 +347,7 @@ export function displayStatus(r: Row, k: string) {
   }
   return r[k]
 }
-export function format(r: Row, k: string, o: Options, d?: Detail): string {
+export function format(r: Row, k: string, o: Options, d?: Detail, timeZone?: string): string {
   const v = displayStatus(r, k)
   if (k === 'CustomerName' && r.CustomerCode) {
     return [r.CustomerCode, v].filter(Boolean).join(' · ')
@@ -369,7 +368,9 @@ export function format(r: Row, k: string, o: Options, d?: Detail): string {
     return code ? seaText(code) : String(v)
   }
   if (typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v))
-    return v.replace('T', ' ').slice(0, k.endsWith('Date') || k === 'LastReturnDay' ? 10 : 16)
+    return k.endsWith('Date') || k === 'LastReturnDay'
+      ? v.slice(0, 10)
+      : formatInstant(v, timeZone).slice(0, 16)
   return String(v)
 }
 

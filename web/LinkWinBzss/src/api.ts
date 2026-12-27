@@ -1,3 +1,4 @@
+import { currentZone } from '@shared/timeZone'
 import { optionsCache } from '@/api/Common/OptionCache'
 import { clearSession } from './session'
 import { sso } from './sso'
@@ -36,7 +37,10 @@ export async function api(path: string, init: RequestInit = {}): Promise<unknown
   const headers = new Headers(init.headers)
   if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   const token = await sso.token()
-  if (token) headers.set('Authorization', `Bearer ${token}`)
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+    headers.set('X-LinkWin-TimeZone', currentZone())
+  }
 
   const response = await fetch(resolveUrl(path), { ...init, headers })
   const body = readEnvelope(await response.json().catch(() => null))

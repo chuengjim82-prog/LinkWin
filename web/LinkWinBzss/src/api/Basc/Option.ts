@@ -1,8 +1,11 @@
-import type { SupplierType } from '@/types/Basc/Option'
+import type { OptionItem, SupplierType } from '@/types/Basc/Option'
 import { loadAll } from '@/api/Common/LoadAll'
 import type { FeeItem } from '@/types/Finis/FeeItem'
 export const loadPayTypes = (signal: AbortSignal) =>
   loadAll<FeeItem & { itemCode: string }>('/base/api/basc/option/PayFeeType', {}, signal)
+
+export const loadPortTypes = (signal: AbortSignal) =>
+  loadAll<OptionItem>('/base/api/basc/option/PortType', {}, signal)
 
 const codeLimit = 50
 export class SupplierListChanged extends Error {}

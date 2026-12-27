@@ -15,6 +15,7 @@ public class Serv4ItemAttnDto : IDataNameDto
     public bool IsNeedful { get; set; } = true;
     public bool NeAudit { get; set; }
     public bool NeExtract { get; set; }
+    public string? OcrAction { get; set; }
     public string? Remark { get; set; }
     public bool IsDeleted { get; set; }
     public int CreatorId { get; set; }

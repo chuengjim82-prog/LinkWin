@@ -3,11 +3,9 @@ namespace LinkWin.Dtos.Bzss.Base;
 public class SupplierCreateDto
 {
     public string Code { get; set; } = "";
-    public string NameEn { get; set; } = "";
-    public string NameCn { get; set; } = "";
-    public string NameLc { get; set; } = "";
+    public Dictionary<string, string?> Names { get; set; } = [];
     public int CountryId { get; set; }
-    public string SuppType { get; set; } = "";
+    public string[] SuppTypes { get; set; } = [];
     public int? SortIndex { get; set; }
     public string? Contact { get; set; }
     public string? Phone { get; set; }

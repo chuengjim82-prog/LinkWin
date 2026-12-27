@@ -38,10 +38,29 @@ public partial class ConsigneeRepository : RepositoryBase<Consignee, int>, ICons
         return (total, items);
     }
 
-    public async Task<int> InsertWithFilesAsync(Consignee entity, IReadOnlyList<string> attnTypes)
+    public async Task<int> InsertWithFilesAsync(Consignee entity, IReadOnlyList<string> attnTypes, bool fromBill = false)
     {
         using var unit = Fsql.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();
+        if (fromBill)
+        {
+            // 核对期间其他人也可能新增同名档案。锁至事务提交，不重复生成附件行。
+            var matches = await Fsql.Ado.QueryAsync<Consignee>(tx, """
+                SELECT Id,NameEn,Code,IsActived FROM dbo.tb_Base_Consignee WITH(UPDLOCK,HOLDLOCK)
+                WHERE IsDeleted=0 AND (UPPER(REPLACE(NameEn,' ',''))=UPPER(REPLACE(@NameEn,' ','')) OR Code=@Code)
+                """, new { entity.NameEn,entity.Code });
+            var same = matches.Where(x => string.Equals(System.Text.RegularExpressions.Regex.Replace(x.NameEn.Trim(), @"\s+", " "),
+                entity.NameEn,StringComparison.OrdinalIgnoreCase)).ToList();
+            if (same.Count > 1) throw new BusinessException("存在同名收件人，请重新核对并手动选择");
+            if (same.Count == 1)
+            {
+                if (!same[0].IsActived) throw new BusinessException("同名收件人已停用，请先在收件人档案中核对");
+                unit.Commit();
+                return same[0].Id;
+            }
+            if (matches.Any(x => string.Equals(x.Code,entity.Code,StringComparison.OrdinalIgnoreCase)))
+                throw new BusinessException("收件人编码已存在，请修改编码");
+        }
         var now = DateTime.UtcNow;
         entity.IsDeleted = false;
         entity.CreatorId = Current.UserId;

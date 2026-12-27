@@ -17,24 +17,25 @@ public partial class ConsigneeNoRepository : RepositoryBase<ConsigneeNo, int>, I
     public Task<int> UpdateAsync(ConsigneeNo entity, ConsigneeNo? before = null) => UpdateEntityAsync(entity, before);
     public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
-    private ISelect<ConsigneeNo, Consignee, SuppCustPort> WithNames() =>
-        Fsql.Select<ConsigneeNo, Consignee, SuppCustPort>()
+    private ISelect<ConsigneeNo, Consignee, CustPort> WithNames() =>
+        Fsql.Select<ConsigneeNo, Consignee, CustPort>()
             .LeftJoin((a, c, p) => a.ConsigneeId == c.Id)
-            .LeftJoin((a, c, p) => a.CustPortId == p.Id)
+            .LeftJoin((a, c, p) => a.CustPortId == p.Id && !p.IsDeleted)
             .Where((a, c, p) => !a.IsDeleted);
 
-    private static readonly System.Linq.Expressions.Expression<Func<ConsigneeNo, Consignee, SuppCustPort, ConsigneeNoRow>>
+    private static readonly System.Linq.Expressions.Expression<Func<ConsigneeNo, Consignee, CustPort, ConsigneeNoRow>>
         Projection = (a, c, p) => new ConsigneeNoRow
         {
             Entity = a,
             ConsigneeName = c.NameEn,
-            CustPortName = p.NameEn
+            CustPortName = p.Code,
+            PortTextId = (int?)p.NameLtId
         };
 
     public async Task<ConsigneeNoRow?> GetWithNamesAsync(int id, CancellationToken ct = default) =>
         (await WithNames().Where((a, c, p) => a.Id == id).Limit(1).ToListAsync(Projection, ct)).FirstOrDefault();
 
-    public async Task<(long total, List<ConsigneeNoRow> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
+    public async Task<(long total, List<ConsigneeNoRow> items)> PageAsync(int page, int size, string? keyword, List<int> portIds, CancellationToken ct = default)
     {
         var select = WithNames();
         var kw = KeywordQueryExtensions.Normalize(keyword);
@@ -50,9 +51,7 @@ public partial class ConsigneeNoRepository : RepositoryBase<ConsigneeNo, int>, I
                     (c.Code != null && c.Code.StartsWith(kw)) ||
                     (c.NameEn != null && c.NameEn.Contains(kw)) ||
                     (c.NameLc != null && c.NameLc.Contains(kw)))) ||
-                (p.Code != null && p.Code.StartsWith(kw)) ||
-                (p.NameEn != null && p.NameEn.Contains(kw)) ||
-                (p.NameCn != null && p.NameCn.Contains(kw)));
+                (p.Code != null && p.Code.StartsWith(kw)) || p.Num.ToString() == kw || portIds.Contains(a.CustPortId));
         }
 
         var total = await select.CountAsync(ct);

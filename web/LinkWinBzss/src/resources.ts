@@ -7,7 +7,15 @@ export type FieldDef = {
   required?: boolean
   maxLength?: number
   integer?: boolean
-  control?: 'multiLang' | 'country' | 'city' | 'optionType' | 'suppType' | 'feeItem' | 'lookup'
+  control?:
+    | 'multiLang'
+    | 'country'
+    | 'city'
+    | 'optionType'
+    | 'suppType'
+    | 'suppTypes'
+    | 'feeItem'
+    | 'lookup'
   options?: { value: number | string; label: string; searchText?: string; disabled?: boolean }[]
   /** 新增时的初始值。编辑仍使用接口返回的原值。 */
   defaultValue?: string | number | boolean | null
@@ -197,6 +205,7 @@ export const resources: ResourceDef[] = [
       { dataIndex: 'isNeedful', title: '是否必须' },
       { dataIndex: 'neAudit', title: '需要审核' },
       { dataIndex: 'neExtract', title: '提取内容' },
+      { dataIndex: 'ocrAction', title: '识别分类编码' },
       { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
@@ -221,6 +230,7 @@ export const resources: ResourceDef[] = [
       { name: 'isNeedful', label: '是否必须', type: 'bool', defaultValue: true },
       { name: 'neAudit', label: '需要审核', type: 'bool', defaultValue: false },
       { name: 'neExtract', label: '提取内容', type: 'bool', defaultValue: false },
+      { name: 'ocrAction', label: '识别分类编码', type: 'text', maxLength: 64 },
       { name: 'remark', label: '备注', type: 'textarea', maxLength: 255 }
     ]
   },

@@ -47,7 +47,7 @@ function quoteFacts({
     saved && (
       <>
         <span>
-          {text('Supplier')} <b>{partner?.nameCn || saved.supplierId}</b>
+          {text('Supplier')} <b>{partner?.displayName || saved.supplierId}</b>
         </span>
         <span>
           {text('Template')} <b>{templateRow?.bjName || templateRow?.bjCode || saved.cgBjTplId}</b>
@@ -294,7 +294,6 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
       <>
         <SaveGuard editor={inline} form={formSave} />
         <BjCreatePage<InfoValues>
-          twoColumn
           title={actionName(ui('Button.Create'), text('PurchaseQuote'))}
           path="/finscg/bj-info"
           id="cg-bj-quotes-info"
@@ -349,7 +348,6 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
-          twoColumn
           title={actionName(ui('Button.Edit'), text('PurchaseQuote'))}
           onCancel={itemEditor.close}
           saving={saving}

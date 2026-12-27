@@ -26,7 +26,7 @@ function csv(value: string) {
 
 export default function useSeaToolbar({ options, query, disabled, columns }: Props) {
   const can = useFunctionAccess()
-  const { tr, ui, label } = useSeaText()
+  const { tr, ui, label, timeZone } = useSeaText()
   const navigate = useNavigate()
   const [exporting, setExporting] = useState(false)
   const request = useRef<AbortController | null>(null)
@@ -65,7 +65,9 @@ export default function useSeaToolbar({ options, query, disabled, columns }: Pro
         for (const row of result.items) {
           if (seen.has(row.id)) throw new Error(incomplete)
           seen.add(row.id)
-          lines.push(fields.map((key) => csv(format(row, key, options))).join(','))
+          lines.push(
+            fields.map((key) => csv(format(row, key, options, undefined, timeZone))).join(',')
+          )
         }
         if (seen.size === expected) break
       }

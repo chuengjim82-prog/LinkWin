@@ -61,6 +61,7 @@ const menuIcons: Record<string, ReactNode> = {
   '/basc/company': <BankOutlined />,
   '/basc/country': <GlobalOutlined />,
   '/basc/city': <CompassOutlined />,
+  '/base/cust-port': <EnvironmentOutlined />,
   '/base/services': <TagsOutlined />,
   '/base/serv4-item-attn': <PaperClipOutlined />,
   '/finis/fee-item': <AccountBookOutlined />,
@@ -183,7 +184,8 @@ export function Shell() {
     '/finsxs/bj-info': quoteText('SalesQuotes'),
     '/finsxs/bj-tpl-info': quoteText('SalesTemplates')
   }
-  const fallbackTitle = quoteTitles[activePath] ?? businessPage?.title
+  const fallbackTitle =
+    quoteTitles[activePath] ?? reference.page(activePath)?.title ?? businessPage?.title
   const { chain } = sidebar
   const current = chain.at(-1)
   const title = creatingSeaOrder

@@ -124,7 +124,6 @@ export function CatalogEditor({
   moreFields?: string[]
 }) {
   const { ui } = useLanguage()
-  const twoColumn = props.resource.fields.length > 6
   const stacked = [
     'country',
     'city',
@@ -133,11 +132,7 @@ export function CatalogEditor({
     'customers',
     'serv4-item-costs'
   ].includes(props.resource.key ?? '')
-  const formClass = twoColumn
-    ? `${editor.fields} ${editor.twoColumn}`
-    : stacked
-      ? `${editor.fields} ${editor.stacked}`
-      : editor.fields
+  const formClass = stacked ? `${editor.fields} ${editor.stacked}` : editor.fields
   return (
     <ResourceDialog
       {...props}
@@ -147,13 +142,7 @@ export function CatalogEditor({
               names: moreFields,
               render: (fields) => (
                 <FormSection title={ui('Form.Settings')}>
-                  <div
-                    className={
-                      moreFields.length > 3 ? `${editor.fields} ${editor.twoColumn}` : editor.fields
-                    }
-                  >
-                    {fields}
-                  </div>
+                  <div className={editor.fields}>{fields}</div>
                 </FormSection>
               )
             }
@@ -168,7 +157,6 @@ export function CatalogEditor({
         render: (form, title, saving, formId, error, continueAdding, cancel) => (
           <EditorDrawer
             mobileDrawer={mobileDrawer}
-            width={twoColumn ? 640 : 520}
             title={title}
             onCancel={cancel}
             saving={saving}

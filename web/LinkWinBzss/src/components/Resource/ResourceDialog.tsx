@@ -143,7 +143,14 @@ export function ResourceDialog({
   }
   function renderControl(field: FieldDef, fees?: ReturnType<NonNullable<Props['feeItemOptions']>>) {
     if (field.control === 'multiLang')
-      return <MultiLangInput key={field.name} name={field.name} label={field.label} />
+      return (
+        <MultiLangInput
+          key={field.name}
+          name={field.name}
+          label={field.label}
+          maxLength={field.maxLength ?? 250}
+        />
+      )
     return (
       <Form.Item
         key={field.name}
@@ -165,7 +172,9 @@ export function ResourceDialog({
         }
         valuePropName={field.type === 'bool' ? 'checked' : 'value'}
       >
-        {field.control === 'suppType' ? (
+        {field.control === 'suppTypes' ? (
+          <SuppTypeSelect multiple />
+        ) : field.control === 'suppType' ? (
           <SuppTypeSelect />
         ) : field.control === 'lookup' ? (
           <Select
@@ -348,6 +357,7 @@ function toFormValue(field: FieldDef, value: FormValues[string]): FormValues[str
 }
 
 function normalize(field: FieldDef, value: FormValues[string]) {
+  if (field.control === 'suppTypes') return Array.isArray(value) ? value : []
   if (field.control === 'multiLang') {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
     return Object.fromEntries(

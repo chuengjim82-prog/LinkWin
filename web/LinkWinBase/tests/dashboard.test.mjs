@@ -1,15 +1,30 @@
 import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
 import { after, test } from 'node:test'
 import { createServer } from 'vite'
 
 const server = await createServer({
   configFile: false,
+  resolve: { alias: { '@shared': fileURLToPath(new URL('../../shared', import.meta.url)) } },
   optimizeDeps: { noDiscovery: true, include: [] },
   server: { middlewareMode: true, hmr: false, ws: false }
 })
 after(() => server.close())
 const { period, summarize, logPath } = await server.ssrLoadModule('/src/pages/Home/stats.ts')
 const range = period(7, ['2026-12-01', '2026-12-07'])
+
+test('按当地午夜查询，夏令时切换日的统计与下钻边界一致', () => {
+  const spring = period(1, ['2026-03-08', '2026-03-08'], 'America/New_York')
+  assert.equal(spring.start, '2026-03-08T05:00:00.000Z')
+  assert.equal(spring.end, '2026-03-09T04:00:00.000Z')
+  assert.equal(summarize([], spring).labels.length, 24)
+  const fall = period(1, ['2026-11-01', '2026-11-01'], 'America/New_York')
+  assert.equal(fall.end, '2026-11-02T05:00:00.000Z')
+  assert.deepEqual(summarize([], fall).loginInterval(1), {
+    start: '2026-11-01T05:00:00.000Z',
+    end: '2026-11-01T07:00:00.000Z'
+  })
+})
 test('无数据时保留五张统计卡和完整时段', () => {
   const s = summarize([], range)
   assert.deepEqual(

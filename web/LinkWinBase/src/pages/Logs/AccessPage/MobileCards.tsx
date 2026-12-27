@@ -1,3 +1,4 @@
+import { formatInstant } from '@shared/timeZone'
 import type { LogRow } from '@/types/Logs/Log'
 
-export const cardLabel = (r: LogRow) => r.summary || r.createTime
+export const cardLabel = (r: LogRow) => r.summary || formatInstant(r.createTime)

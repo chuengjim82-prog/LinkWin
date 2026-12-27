@@ -326,7 +326,6 @@ function TemplateEditor({
       <>
         <SaveGuard editor={inline} form={formSave} />
         <BjCreatePage<InfoValues>
-          twoColumn
           title={actionName(ui('Button.Create'), text('PurchaseTemplate'))}
           path="/finscg/bj-tpl-info"
           id="purchase-template-info"
@@ -378,7 +377,6 @@ function TemplateEditor({
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
-          twoColumn
           title={actionName(ui('Button.Edit'), text('PurchaseTemplate'))}
           onCancel={itemEditor.close}
           saving={saving}

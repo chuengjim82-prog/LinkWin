@@ -2,21 +2,19 @@ import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import { appsInfoApi } from '@/api/Auth/AppsInfo'
 import { userApi } from '@/api/Auth/User'
-import { appLabel, userLabel } from '@/components/appsUser'
+import { userLabel } from '@/components/appsUser'
 import { fieldText } from './fieldText'
 
 type Relation = 'appsId' | 'userId'
-const entityNames = { appsId: '应用', userId: '用户' }
 
 export function useAppsUserLabels<E>(
   rows: E[],
   getAppsId: ((row: E) => number | null) | undefined,
   getUserId: ((row: E) => number | null) | undefined
 ) {
-  const { reference } = useLanguage()
-  const app = reference.text('AppsMenu.appsId'),
-    missing = reference.text('AppsMenu.Missing'),
-    failed = reference.text('AppsMenu.NameFailed')
+  const { reference, langCode } = useLanguage()
+  const missing = reference.text('AppsMenu.Missing')
+  const failed = reference.text('AppsMenu.NameFailed')
   const [result, setResult] = useState<{ rows: E[]; labels: Map<string, string> }>()
 
   useEffect(() => {
@@ -41,17 +39,16 @@ export function useAppsUserLabels<E>(
         try {
           if (field === 'appsId') {
             const app = await appsInfoApi.detail(id)
-            label = app ? appLabel(app) : `${app}（${id}，${missing}）`
+            label = app
+              ? app.names?.[langCode]?.trim() || app.appsName?.trim() || app.appsCode || '—'
+              : missing
           } else {
             const user = await userApi.detail(id)
             label = user ? userLabel(user) : `用户（${id}，不存在或已删除）`
           }
         } catch {
           // 请求封装负责错误提示，名称失败不影响列表和原关联值。
-          label =
-            field === 'appsId'
-              ? `${app}（${id}，${failed}）`
-              : `${entityNames[field]}（${id}，名称加载失败）`
+          label = field === 'appsId' ? failed : `用户（${id}，名称加载失败）`
         }
         if (cancelled) return
         labels.set(`${field}:${id}`, label)
@@ -63,7 +60,7 @@ export function useAppsUserLabels<E>(
     return () => {
       cancelled = true
     }
-  }, [rows, getAppsId, getUserId, app, missing, failed])
+  }, [rows, getAppsId, getUserId, langCode, missing, failed])
 
   return (field: Relation, value: number | null | undefined) => {
     if (value == null) return ''
@@ -72,8 +69,8 @@ export function useAppsUserLabels<E>(
     return (
       label ??
       (field === 'appsId'
-        ? `${app}（${fieldText(value)}，${reference.text('AppsMenu.Loading')}）`
-        : `${entityNames[field]}（${fieldText(value)}，正在加载）`)
+        ? reference.text('AppsMenu.Loading')
+        : `用户（${fieldText(value)}，正在加载）`)
     )
   }
 }

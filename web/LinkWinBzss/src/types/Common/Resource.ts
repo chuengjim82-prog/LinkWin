@@ -1,6 +1,6 @@
 export type FormValues = Record<
   string,
-  string | number | number[] | boolean | null | undefined | Record<string, string | null>
+  string | number | number[] | string[] | boolean | null | undefined | Record<string, string | null>
 >
 export type ResourceRow = FormValues & {
   id: number

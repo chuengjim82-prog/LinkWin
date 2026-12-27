@@ -5,6 +5,8 @@ namespace LinkWin.Repo.Base.Auth;
 
 public partial interface IUserRepository : IRepository
 {
+    Task<List<LinkWin.Ent.Base.Basc.OptionItem>> TimeZonesAsync(CancellationToken ct);
+    Task SetMyTimeZoneAsync(string? code, CancellationToken ct);
     Task SetMyAvatarAsync(int avatarId, CancellationToken ct);
     Task SetMyLanguageAsync(int? language, CancellationToken ct);
     Task<User?> GetAsync(int id, CancellationToken ct = default);

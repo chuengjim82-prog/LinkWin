@@ -59,6 +59,7 @@ export async function loadCrudRelationOptions(
     // 异常父链提升到根节点，避免历史关联无法展示或选择。
     pId: model.issues.get(row.id) ? 0 : row.parentId,
     value: row.id,
+    name: row.name,
     title:
       kind === 'dataInfoId' && text
         ? text('CrudInfo.ResourceLabel', {

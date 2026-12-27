@@ -2,9 +2,9 @@ using OfficeOpenXml;
 
 namespace LinkWin.Excel;
 
-public class ExcelExportService : IExcelExportService
+public class ExcelExportService(TimeZoneInfo? defaultTimeZone = null) : IExcelExportService
 {
-    public byte[] GenerateXlsx<T>(string sheetName, IList<ExcelColumn<T>> columns, IList<T> data)
+    public byte[] GenerateXlsx<T>(string sheetName, IList<ExcelColumn<T>> columns, IList<T> data, TimeZoneInfo? timeZone = null)
     {
         ExcelPackage.License.SetNonCommercialPersonal("LinkWin");
         using var package = new ExcelPackage();
@@ -37,7 +37,25 @@ public class ExcelExportService : IExcelExportService
             for (int c = 0; c < columns.Count; c++)
             {
                 var val = columns[c].ValueGetter(data[r]);
-                sheet.Cells[row, c + 1].Value = val;
+                var cell = sheet.Cells[row, c + 1];
+                var utc = val switch
+                {
+                    DateTimeOffset dto => dto.UtcDateTime,
+                    DateTime dt when dt.Kind == DateTimeKind.Utc => dt,
+                    DateTime dt when columns[c].IsUtcInstant => DateTime.SpecifyKind(dt, DateTimeKind.Utc),
+                    _ => (DateTime?)null
+                };
+                if (utc.HasValue)
+                {
+                    cell.Value = TimeZoneInfo.ConvertTimeFromUtc(utc.Value, timeZone ?? defaultTimeZone ?? TimeZoneInfo.Utc);
+                    cell.Style.Numberformat.Format = "yyyy-mm-dd hh:mm:ss";
+                }
+                else if (val is DateOnly date)
+                {
+                    cell.Value = date.ToDateTime(TimeOnly.MinValue);
+                    cell.Style.Numberformat.Format = "yyyy-mm-dd";
+                }
+                else cell.Value = val;
             }
         }
 

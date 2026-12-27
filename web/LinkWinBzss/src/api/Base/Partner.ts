@@ -17,7 +17,7 @@ export function loadPartnerPage(kind: Kind, params: URLSearchParams) {
           !Number.isSafeInteger(item?.id) ||
           item.id <= 0 ||
           typeof item.code !== 'string' ||
-          typeof item.nameCn !== 'string'
+          typeof (item.displayName ?? item.nameCn) !== 'string'
       )
     )
       throw new Error(getQuoteText('InvalidPartner'))

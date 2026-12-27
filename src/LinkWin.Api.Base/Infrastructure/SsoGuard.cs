@@ -45,7 +45,7 @@ public static class SsoGuard
             var grants = (List<AppGrant>)ctx.Items["grants"]!;
             if ((write && managesAccess && !grants.Any(x => x.IsAdmin))
                 || (action == "/menus" && !string.Equals(ctx.Request.Query["appsCode"], code, StringComparison.OrdinalIgnoreCase))
-                || (code != "BASE" && action is not ("/menus" or "/apps" or "/me" or "/languages" or "/language" or "/language-resources" or "/avatar" or "/change-password" or "/logout" or "/refresh" or "/login")))
+                || (code != "BASE" && action is not ("/menus" or "/apps" or "/me" or "/time-zones" or "/time-zone" or "/languages" or "/language" or "/language-resources" or "/avatar" or "/change-password" or "/logout" or "/refresh" or "/login")))
             {
                 ctx.Response.StatusCode = 403;
                 return;

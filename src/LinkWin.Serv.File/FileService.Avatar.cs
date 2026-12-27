@@ -66,6 +66,7 @@ public partial class FileService
             throw new BusinessException("头像不存在", ApiCodes.NotFound);
         var bucket = await RequireBucketAsync(area.BucketId, ct);
         var key = ObjectKeys.Build(area, file.OwnerId, file.FileNameN);
-        return (await _store.OpenReadAsync(bucket.BucketName!, key, ct), file.FileType!);
+        var content = await _store.OpenSmallReadAsync(bucket.BucketName!, key, (int)file.FileSize!.Value, ct);
+        return (content, file.FileType!);
     }
 }

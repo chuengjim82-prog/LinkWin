@@ -1,6 +1,6 @@
 # LinkWin 订单设计交接
 
-> 海运订单页面请优先阅读 [订单与状态表开发交接](SeaOrderStatusHandoff.md)，其中包含两级导航、服务关联、多语言和待办计数规则。
+> 2026-12-27 更新。请先读 [三类业务订单管理与产品服务设计方案](OrderManagementPlan.md) 和 [海运配置流程](SeaOrderConfiguredFlow.md)。下文及 [早期状态交接](SeaOrderStatusHandoff.md) 保留为历史参考。现行状态定义使用 tb_Base_Serv5Status。
 
 订单表方案见同目录 OrderDesign.md。基础表名称已按用户提供的命名核对，2026-12-17 已在 LinkWinBzss 建表并部署视图。请先读 [海运订单 UI 与两条流程图](OrderHyUI.md)，再结合 [数据设计](OrderDesign.md)、[实际建表脚本](../sql/OrderSchema.sql) 和 [视图](../sql/vw_Order_BaseInfoHy.sql) 开发。无需重新建表。销售与采购均按产品服务报价。
 

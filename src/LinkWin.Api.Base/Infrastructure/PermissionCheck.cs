@@ -62,6 +62,7 @@ internal static class PermissionCheck
             // 登录用户自助头像与按登录应用解析的选项读取无需分配管理权限。
             if (!(app == "BASE" && route is { Method: "GET", Path: "/api/basc/option/{id}" }) &&
                 route is not ({ Method: "PUT", Path: "/api/auth/avatar" } or
+                    { Method: "GET", Path: "/api/auth/time-zones" } or { Method: "PUT", Path: "/api/auth/time-zone" } or
                     { Method: "POST", Path: "/api/file/avatar" } or { Method: "GET", Path: "/api/file/avatar/{id}" }) &&
                 !route.Deferred && !map.Contains(route) &&
                 !(route.Method == "HEAD" && map.Contains(route with { Method = "GET" })))

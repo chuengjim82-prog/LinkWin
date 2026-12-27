@@ -23,6 +23,7 @@ public sealed partial class SeaRepository
         """;
     const string AttachmentSelect = $"""
         select a.Id,a.OrderId,scope.ContainerId,a.ServItemAttnId,a.AttnType,t.NameLtId,a.IsNeedful,a.NeAudit,a.NeExtract,
+            CASE WHEN t.IsDeleted=0 AND t.NeExtract=1 THEN t.OcrAction END OcrAction,
             a.IsExtract,a.IsAudit,a.IsQuoted,a.FormFileId,a.FileNameO,a.FileNameN,a.IsUpload,a.UploadTime,
             a.AuditResult,a.AuditerId,a.AuditTime,a.AuditMemo,a.Remark,a.CreatorNic,a.CreateTime
         from {AttachmentWithTemplate}
@@ -40,14 +41,14 @@ public sealed partial class SeaRepository
     // The editor and command audit snapshots need the same business fields and version tokens.
     const string HeaderColumns = """
         b.Id,b.OrderNo,b.OrderDate,b.CustomerId,b.ServKindId,b.ServTypeId,b.ServNameId,
-        b.CustAgentId,b.BrokerAuthCode,b.DeclarationNo,b.ClearanceTime,b.DeclareDocNo,b.BookingNo,
+        b.CustAgentId,b.DeclarationNo,b.ClearanceTime,b.DeclareDocNo,b.BookingNo,
         b.TransAgentId,b.TransAgentDept,b.NeedDelivery,
         b.XsBjInfoId,b.SaleManId,b.OperatorId,b.Statusi,isnull(b.Status1,0) Status1,b.ClosedAt,b.Remark,b.RowVer
         """;
     const string BillColumns = """
-        Id,OrderId,BookingNo,WaybillNo,CarrierId,Vessel,VoyageNo,OriginPortId,DestPortId,CustomsPortId,
+        Id,OrderId,BookingNo,WaybillNo,CarrierId,Vessel,VoyageNo,OriginPortName,DestPortName,CustomsPortId,CustomsId,
         ETD,ETA,ArrivedAt,DischargedAt,ManifestConfirmedAt,SplitAt,ShipperName,ShipperAddress,
-        ConsigneeId,ConsigneeName,ConsigneeAddress,VatNo,Packages,GrossWeight,Volume,ClearanceMode,
+        ConsigneeId,BrokerAuthCode,ConsigneeName,Packages,GrossWeight,Volume,ClearanceMode,
         BrokerId,MasarSeenAt,DeadlineAt,DeclarationNo,ExternalRefNo,SubmittedAt,AcceptedAt,FailureReason,Remark
         """;
     const string InvoiceColumns = """
@@ -75,15 +76,30 @@ public sealed partial class SeaRepository
     public async Task<bool> IsAdminAsync() =>
         (await Query(AdminSql, new { uid = user.UserId })).Count == 1;
 
+    public async Task<string[]> BrokerCodesAsync(int consigneeId, int custPortId, CancellationToken ct = default)
+    {
+        var rows = await ReadBatchAsync(new { consigneeId, custPortId }, ct, ("codes", """
+            SELECT DISTINCT LTRIM(RTRIM(n.AuthzNo)) AS AuthzNo
+            FROM dbo.tb_Base_ConsigneeNo n
+            JOIN dbo.tb_Base_Consignee c ON c.Id=n.ConsigneeId AND c.IsDeleted=0 AND c.IsActived=1
+            JOIN dbo.tb_Base_CustPort p ON p.Id=n.CustPortId AND p.IsActived=1 AND p.IsDeleted=0
+            WHERE n.ConsigneeId=@consigneeId AND n.CustPortId=@custPortId
+              AND n.IsDeleted=0 AND n.IsActived=1 AND n.AuthzNo<>''
+            ORDER BY AuthzNo
+            """));
+        return rows["codes"].Select(x => x.Text("AuthzNo")).ToArray();
+    }
+
     public Task<Dictionary<string, List<Row>>> OptionsAsync(bool configuredApprover, CancellationToken ct) =>
         ReadBatchAsync(new { uid = user.UserId }, ct,
             ("approval", configuredApprover ? "select 1 Id" : AdminSql),
             ("customers", "select Id,Code,NameCn from dbo.tb_Base_Customer where IsDeleted=0 and IsActived=1"),
-            ("custAgents", "select Id,Code,NameCn,NameEn,NameLc from dbo.vw_Base_SuppCustAgent order by Code,Id"),
-            ("carriers", "select Id,Code,NameCn,NameEn,NameLc from dbo.vw_Base_SuppShipping order by Code,Id"),
-            ("suppliers", "select Id,Code,NameCn from dbo.tb_Base_Supplier where IsDeleted=0 and IsActived=1"),
-            ("ports", "select Id,Code,NameEn,NameCn from dbo.vw_Base_SuppCustPort where IsActived=1"),
-            ("consignees", "select Id,Code,NameEn,Address,CustVatNo from dbo.tb_Base_Consignee where IsDeleted=0 and IsActived=1"),
+            ("custAgents", "select Id,Code,NameCn,NameEn,NameLc,NameLtId from dbo.vw_Base_SuppCustAgent order by Code,Id"),
+            ("customs", "select distinct Id,Code,NameCn,NameEn,NameLc,NameLtId from dbo.vw_Base_SuppCustoms order by Code,Id"),
+            ("carriers", "select Id,Code,NameCn,NameEn,NameLc,NameLtId from dbo.vw_Base_SuppShipping order by Code,Id"),
+            ("suppliers", "select Id,Code,NameLtId from dbo.vw_Base_Supplier"),
+            ("ports", "select Id,Code,NameLtId,Num from dbo.tb_Base_CustPort where IsActived=1 and IsDeleted=0 order by SortIndex,Id"),
+            ("consignees", "select Id,Code,NameEn from dbo.tb_Base_Consignee where IsDeleted=0 and IsActived=1"),
             ("types", $"select Id,Code,NameLtId from dbo.tb_Base_Serv2Type where ServKindId in ({Kind}) and IsDeleted=0 and IsActived=1"),
             ("statuses", $"""
                 select d.Id,d.ParentId,(select p.Statusi from dbo.tb_Base_Serv5Status p where p.Id=d.ParentId and p.IsDeleted=0) ParentStatus,
@@ -228,7 +244,7 @@ public sealed partial class SeaRepository
                 declare @product int = (select ServNameId from dbo.tb_Order_BaseInfo where Id=@id and isnull(IsDeleted,0)=0);
                 {PartsSql}
                 """),
-            ("bill", $"select {BillColumns} from dbo.{Bill} where OrderId=@id and IsDeleted=0"),
+            ("bill", $"select {BillColumns},(select Code from dbo.vw_Base_SuppShipping where Id=w.CarrierId) CarrierCode from dbo.{Bill} w where OrderId=@id and IsDeleted=0"),
             ("invoice", $"select {InvoiceColumns} from dbo.{Invoice} where OrderId=@id and IsDeleted=0"),
             ("boxes", $"select {BoxColumns} from dbo.{Box} where OrderId=@id and IsDeleted=0 order by Id"),
             ("goods", $"select {GoodsColumns} from dbo.{Goods} where OrderId=@id and IsDeleted=0 order by [LineNo],Id"),

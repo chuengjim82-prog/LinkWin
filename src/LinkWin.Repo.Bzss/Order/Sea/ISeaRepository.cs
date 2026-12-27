@@ -15,7 +15,10 @@ public interface ISeaRepository : IRepository, IAsyncDisposable
     Task<Row> ReadProductAsync(long product, long type, long customer);
     Task<List<Row>> ReadPartsAsync(long product);
     Task<bool> IsCustAgentAsync(int id);
+    Task<bool> IsCustomsAsync(int id);
     Task<bool> IsCarrierAsync(int id);
+    Task<string[]> BrokerCodesAsync(int consigneeId, int custPortId, CancellationToken ct = default);
+    Task<bool> FitsPortNameAsync(string name);
     Task<bool> IsConsigneeAsync(int id);
     Task<long?> FindCreatedOrderAsync(Guid requestId);
     Task<List<Row>> ReadFlowAsync(long kind, long type, long product);

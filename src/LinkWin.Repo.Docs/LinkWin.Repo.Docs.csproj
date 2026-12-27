@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../LinkWin.Dtos.Docs/LinkWin.Dtos.Docs.csproj" />
+    <ProjectReference Include="../LinkWin.Ent.Docs/LinkWin.Ent.Docs.csproj" />
+    <ProjectReference Include="../LinkWin.Repository/LinkWin.Repository.csproj" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+  </ItemGroup>
+</Project>

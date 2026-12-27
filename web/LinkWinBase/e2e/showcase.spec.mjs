@@ -40,6 +40,20 @@ test('组件展示与手册使用普通数据库菜单，无需管理员或日�
   await expect(page.getByRole('checkbox', { name: '保存后继续新增' })).toBeVisible()
 })
 
+test('系统切换预览在新标签页打开组件手册', async ({ context, page }) => {
+  const { menus } = await installWorkspace(context)
+  menus.push(developerGroup())
+  await loginWorkspace(page)
+  await page.goto('/#/dev/components?component=SystemSwitch')
+  await page.getByRole('main').getByRole('button', { name: '切换系统' }).click()
+  const opened = context.waitForEvent('page')
+  await page.getByRole('menuitem', { name: '组件手册（模拟）' }).click()
+  const tab = await opened
+  await expect(tab).toHaveURL('/#/dev/component-guide?component=SystemSwitch')
+  await expect(tab.getByRole('heading', { name: '组件手册' })).toBeVisible({ timeout: 20000 })
+  await expect(page).toHaveURL('/#/dev/components?component=SystemSwitch')
+})
+
 test('已登录时可直接访问组件手册且不会生成虚拟菜单', async ({ context, page }) => {
   const { menus } = await installWorkspace(context)
   // 仅授权手册本身，验证直达页面时不会额外生成“开发管理”分组。

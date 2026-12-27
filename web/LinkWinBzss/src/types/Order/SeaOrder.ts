@@ -40,6 +40,7 @@ export type Options = {
   suppliers: Row[]
   custAgents: Row[]
   carriers: Row[]
+  customs: Row[]
   fees: Row[]
   canApprove: boolean
 }

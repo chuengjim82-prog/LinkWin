@@ -27,7 +27,7 @@ SQL Server 普通主键 Id 为 bigint IDENTITY。外键 bigint，编号 nvarchar
 |---|---|---|
 | 委托 | Id, OrderNo, OrderDate, CustomerId | OrderNo 按 OrderNoHY 规则生成，当前主表无订单号唯一索引，CustomerId 引用 tb_Base_Customer |
 | 产品 | ServKindId, ServTypeId, ServNameId | 分别关联 tb_Base_Serv1Kind、tb_Base_Serv2Type、tb_Base_Serv3Name。子类型与产品平行，均须归属所选业务类型。海运业务子类必填，新增和编辑均需选择有效子类 |
-| 清关 | CustAgentId, BrokerAuthCode?, DeclarationNo?, ClearanceTime?, DeclareDocNo? | 清关代理必填，从 vw_Base_SuppCustAgent 选择 |
+| 清关 | CustAgentId, DeclarationNo?, ClearanceTime?, DeclareDocNo? | 清关代理必填，从 vw_Base_SuppCustAgent 选择 |
 | 运输 | BookingNo?, TransAgentId?, TransAgentDept?, NeedDelivery? | BookingNo 为预约订单号，与提单订舱号分开。保存订单基础信息时按产品是否包含 HYPS 确定 NeedDelivery |
 | 报价与人员 | XsBjInfoId?, SaleManId?, OperatorId? | 采购按费用行选择供应商和报价 |
 | 状态 | Statusi, Status1?, ClosedAt?, Remark? | Statusi 为订单管理状态，Status1 为业务阶段 |
@@ -53,9 +53,9 @@ Id 为 bigint 自增主键，OrderId 关联订单，过滤唯一索引限制每�
 
 | 分组 | 字段 |
 |---|---|
-| 运输 | Id, OrderId, WaybillNo, BookingNo, CarrierId, Vessel, VoyageNo, OriginPortId, DestPortId, CustomsPortId |
+| 运输 | Id, OrderId, WaybillNo, BookingNo, CarrierId, Vessel, VoyageNo, OriginPortName, DestPortName, CustomsPortId, CustomsId, BrokerAuthCode |
 | 时间 | ETD, ETA, ArrivedAt, DischargedAt, ManifestConfirmedAt, SplitAt |
-| 收发货 | ShipperName, ShipperAddress, ConsigneeId, ConsigneeName, ConsigneeAddress, VatNo |
+| 收发货 | ShipperName, ShipperAddress, ConsigneeId, ConsigneeName |
 | 提单申报总量 | Packages, GrossWeight, Volume |
 | 清关 | ClearanceMode, BrokerId, MasarSeenAt, DeadlineAt, DeclarationNo, ExternalRefNo, SubmittedAt, AcceptedAt, FailureReason, Remark |
 

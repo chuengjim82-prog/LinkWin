@@ -1,3 +1,4 @@
+using FreeSql;
 using LinkWin.Api.Shared.Services;
 using LinkWin.Core.Dtos;
 using LinkWin.Ent.Base.Auth;
@@ -17,9 +18,13 @@ public class CustomerSupplierScopeTests
         await using var db = new TestDatabase();
         await db.InitializeAsync(includeFixtures: false);
         var orm = db.Orm;
-        orm.CodeFirst.SyncStructure(typeof(Customer), typeof(Supplier), typeof(AppsInfo), typeof(User),
+        orm.CodeFirst.SyncStructure(typeof(Customer), typeof(Supplier), typeof(SupplierType), typeof(AppsInfo), typeof(User),
             typeof(CrudInfo), typeof(DataInfo), typeof(DataRole), typeof(DataRoleUser), typeof(DataRoleRule),
             typeof(DataRoleRuleItem), typeof(Department), typeof(DeptEmpl), typeof(Employee), typeof(Company));
+        // 语言表也放在本次隔离测试库中，不访问开发库。
+        orm.CodeFirst.SyncStructure(typeof(LangArea), typeof(LangText), typeof(LangTextItem), typeof(Language));
+        orm.Aop.CommandBefore += (_, e) =>
+            e.Command.CommandText = e.Command.CommandText.Replace("LinkWinBase.dbo.", "dbo.");
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             { ["Db:Base"] = db.Config["Db:Bzss"] }).Build();
         var today = DateTime.Today;
@@ -104,6 +109,39 @@ public class CustomerSupplierScopeTests
         var deniedS = people[peer].Supplier;
         Assert.Equal(allowedC, Assert.Single((await c.PageAsync(1, 10, null, [allowedC, deniedC])).items).Id);
         Assert.Equal(allowedS, Assert.Single((await s.PageAsync(1, 10, null, [allowedS, deniedS])).items).Id);
+        foreach (var supplierId in new[] { allowedS, deniedS })
+        {
+            foreach (var code in new[] { "CustAgent", "TransAgent", "Inactive", "Deleted" })
+                await Add(new SupplierType
+                {
+                    SupplierId = supplierId, SuppType = code, CreateTime = today,
+                    IsActived = code != "Inactive", IsDeleted = code == "Deleted"
+                });
+        }
+        foreach (var code in new[] { "CustAgent", "TransAgent" })
+        {
+            var filtered = await s.PageAsync(1, 10, null, suppType: code);
+            Assert.Equal(1, filtered.total);
+            Assert.Equal(allowedS, Assert.Single(filtered.items).Id);
+        }
+        Assert.Empty((await s.PageAsync(1, 10, null, suppType: "Inactive")).items);
+        Assert.Empty((await s.PageAsync(1, 10, null, suppType: "Deleted")).items);
+        Assert.Equal(2, (await s.TypesAsync([allowedS], default)).Count);
+        orm.CodeFirst.SyncStructure(typeof(OptionKind), typeof(OptionItem));
+        var kind = await Add(new OptionKind { AppsId = app, KindCode = "SuppType", CreateTime = today });
+        await Add(new OptionItem { KindId = kind, ItemCode = "Warehouse", CreateTime = today });
+        using (var work = orm.CreateUnitOfWork())
+        {
+            var tx = work.GetOrBeginTransaction();
+            await s.PrepareAsync(allowedS, tx);
+            await s.ReplaceTypesAsync(allowedS, ["CustAgent", "Warehouse"], tx);
+            work.Commit();
+        }
+        var saved = await s.TypesAsync([allowedS], default);
+        Assert.Equal(["CustAgent", "Warehouse"], saved.Select(x => x.SuppType).ToArray());
+        Assert.Empty((await s.PageAsync(1, 10, null, suppType: "TransAgent")).items);
+        Assert.Equal(allowedS, Assert.Single((await s.PageAsync(1, 10, "Warehouse")).items).Id);
+
         static async Task Forbidden(Func<Task> action) =>
             Assert.Equal(ApiCodes.Forbidden, (await Assert.ThrowsAsync<BusinessException>(action)).Code);
         await Forbidden(() => c.GetAsync(deniedC));

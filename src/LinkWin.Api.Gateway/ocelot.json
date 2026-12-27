@@ -19,6 +19,15 @@
       ]
     },
     {
+      "UpstreamPathTemplate": "/docs/{everything}",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Options" ],
+      "DownstreamPathTemplate": "/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "localhost", "Port": 6601 }
+      ]
+    },
+    {
       "UpstreamPathTemplate": "/file/{everything}",
       "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Options" ],
       "DownstreamPathTemplate": "/{everything}",
@@ -45,6 +54,16 @@
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         { "Host": "localhost", "Port": 6603 }
+      ]
+    },
+    {
+      "Priority": 1,
+      "UpstreamPathTemplate": "/docs/swagger/{everything}",
+      "UpstreamHttpMethod": [ "Get" ],
+      "DownstreamPathTemplate": "/swagger/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "localhost", "Port": 6601 }
       ]
     },
     {

@@ -50,7 +50,6 @@ erDiagram
 | ServNameId | int | 否 | — | — |
 | CustomerId | int | 否 | — | — |
 | CustAgentId | int | 否 | — | — |
-| BrokerAuthCode | varchar(50) | 是 | — | — |
 | DeclarationNo | varchar(50) | 是 | — | — |
 | ClearanceTime | datetime | 是 | — | — |
 | DeclareDocNo | varchar(50) | 是 | — | — |
@@ -89,9 +88,11 @@ erDiagram
 | CarrierId | int | 是 | — | — |
 | Vessel | nvarchar(200) | 是 | — | — |
 | VoyageNo | nvarchar(64) | 是 | — | — |
-| OriginPortId | int | 是 | — | — |
-| DestPortId | int | 是 | — | — |
+| OriginPortName | varchar(100) | 是 | — | — |
+| DestPortName | varchar(100) | 是 | — | — |
 | CustomsPortId | int | 是 | — | — |
+| CustomsId | int | 是 | — | 海关，关联 vw_Base_SuppCustoms.Id |
+| BrokerAuthCode | varchar(50) | 是 | — | 提单必填，按收货主体和清关口岸选择 |
 | ETD | datetime2(3) | 是 | — | — |
 | ETA | datetime2(3) | 是 | — | — |
 | ArrivedAt | datetime2(3) | 是 | — | — |
@@ -102,8 +103,6 @@ erDiagram
 | ShipperAddress | nvarchar(500) | 是 | — | — |
 | ConsigneeId | int | 是 | — | — |
 | ConsigneeName | nvarchar(200) | 是 | — | — |
-| ConsigneeAddress | nvarchar(500) | 是 | — | — |
-| VatNo | nvarchar(64) | 是 | — | — |
 | Packages | int | 是 | — | — |
 | GrossWeight | decimal(19,4) | 是 | — | — |
 | Volume | decimal(19,4) | 是 | — | — |
@@ -447,9 +446,10 @@ erDiagram
 | CarrierId | int | 是 | — | — |
 | Vessel | nvarchar(200) | 是 | — | — |
 | VoyageNo | nvarchar(64) | 是 | — | — |
-| OriginPortId | int | 是 | — | — |
-| DestPortId | int | 是 | — | — |
+| OriginPortName | varchar(100) | 是 | — | — |
+| DestPortName | varchar(100) | 是 | — | — |
 | CustomsPortId | int | 是 | — | — |
+| CustomsId | int | 是 | — | 海关，关联 vw_Base_SuppCustoms.Id |
 | ConsigneeId | int | 是 | — | — |
 | ConsigneeName | nvarchar(200) | 是 | — | — |
 | ETD | datetime2(3) | 是 | — | — |

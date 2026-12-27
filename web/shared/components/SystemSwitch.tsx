@@ -45,7 +45,7 @@ export default function SystemSwitch({
           </span>
         ),
         onClick: () => {
-          if (href) window.location.assign(href)
+          if (href) window.open(href, '_blank', 'noopener,noreferrer')
         }
       }))
     : [{ key: 'status', disabled: true, label: status }]

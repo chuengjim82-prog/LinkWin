@@ -3,5 +3,6 @@
     <ProjectReference Include="../../src/LinkWin.Serv.Base/LinkWin.Serv.Base.csproj" />
     <ProjectReference Include="../../src/LinkWin.Service/LinkWin.Service.csproj" />
     <ProjectReference Include="../../src/LinkWin.Serv.File/LinkWin.Serv.File.csproj" />
+    <ProjectReference Include="../../src/LinkWin.Serv.Docs/LinkWin.Serv.Docs.csproj" />
   </ItemGroup>
 </Project>

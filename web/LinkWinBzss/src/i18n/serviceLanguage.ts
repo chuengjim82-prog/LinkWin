@@ -85,6 +85,7 @@ const texts = {
   'Serv4ItemAttn.fileType': ['文件类型', 'File type', 'نوع الملف'],
   'Serv4ItemAttn.isNeedful': ['是否必须', 'Required', 'إلزامي'],
   'Serv4ItemAttn.neAudit': ['需要审核', 'Review required', 'يتطلب مراجعة'],
+  'Serv4ItemAttn.ocrAction': ['识别分类编码', 'OCR category code', 'رمز فئة التعرف'],
   'Serv4ItemAttn.neExtract': ['提取内容', 'Extract content', 'استخراج المحتوى'],
   'Serv4ItemAttn.NoMatch': ['未找到匹配的附件', 'No matching attachments', 'لا توجد مرفقات مطابقة'],
   'Serv4ItemAttn.Empty': [

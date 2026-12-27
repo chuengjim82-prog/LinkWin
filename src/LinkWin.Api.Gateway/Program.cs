@@ -70,6 +70,7 @@ app.UseSwaggerUI(c =>
 {
     c.SwaggerEndpoint("/base/swagger/v1/swagger.json", "Base API");
     c.SwaggerEndpoint("/bzss/swagger/v1/swagger.json", "Bzss API");
+    c.SwaggerEndpoint("/docs/swagger/v1/swagger.json", "Docs API");
     c.SwaggerEndpoint("/file/swagger/v1/swagger.json", "File API");
     c.RoutePrefix = "swagger";
 });

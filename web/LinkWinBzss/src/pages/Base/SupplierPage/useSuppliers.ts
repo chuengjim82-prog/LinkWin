@@ -14,11 +14,10 @@ import type Editor from './Editor'
 export type Supplier = {
   id: number
   code: string
-  nameEn: string
-  nameCn: string
-  nameLc: string
+  names: Record<string, string | null>
+  displayName?: string
   countryId: number
-  suppType: string
+  suppTypes: string[]
   sortIndex?: number | null
   contact?: string | null
   phone?: string | null
@@ -65,11 +64,9 @@ export function useSuppliers() {
     }
     const {
       code,
-      nameEn,
-      nameCn,
-      nameLc,
+      names,
       countryId,
-      suppType: category,
+      suppTypes: category,
       sortIndex,
       contact,
       phone,
@@ -80,11 +77,11 @@ export function useSuppliers() {
     } = body
     if (
       typeof code !== 'string' ||
-      typeof nameEn !== 'string' ||
-      typeof nameCn !== 'string' ||
-      typeof nameLc !== 'string' ||
+      !names ||
+      typeof names !== 'object' ||
+      Array.isArray(names) ||
       typeof countryId !== 'number' ||
-      typeof category !== 'string' ||
+      !Array.isArray(category) ||
       typeof isActived !== 'boolean'
     ) {
       list.syncPage()
@@ -95,11 +92,9 @@ export function useSuppliers() {
       ...editing,
       id,
       code,
-      nameEn,
-      nameCn,
-      nameLc,
+      names,
       countryId,
-      suppType: category,
+      suppTypes: category.map(String),
       isActived,
       sortIndex: typeof sortIndex === 'number' ? sortIndex : null,
       contact: optional(contact),
@@ -119,7 +114,8 @@ export function useSuppliers() {
   }
   const labels = new Map(types.options.map((option) => [option.value, option.label]))
   const names = new Map(countries.options?.map((option) => [option.value, option.label]))
-  const category = (row: Supplier) => labels.get(row.suppType?.trim()) ?? row.suppType
+  const category = (row: Supplier) =>
+    (row.suppTypes ?? []).map((code) => labels.get(code) ?? code).join(' / ') || '—'
   function country(row: Supplier) {
     if (row.countryId == null) return '—'
     if (countries.error) return ui('Message.LoadFailed')

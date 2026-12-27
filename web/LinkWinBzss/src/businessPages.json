@@ -40,6 +40,11 @@
     "title": "客户信息"
   },
   {
+    "name": "Base/CustPortPage",
+    "path": "/base/cust-port",
+    "title": "清关口岸"
+  },
+  {
     "name": "Base/Serv4ItemAttnPage",
     "path": "/base/serv4-item-attn",
     "title": "产品服务附件"

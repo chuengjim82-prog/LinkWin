@@ -8,7 +8,7 @@ const server = await createServer({
   configFile: false,
   optimizeDeps: { noDiscovery: true, include: [] },
   server: { middlewareMode: true, hmr: false, ws: false },
-  resolve: { alias: { '@': path.resolve('src') } }
+  resolve: { alias: { '@': path.resolve('src'), '@shared': path.resolve('../shared') } }
 })
 after(() => server.close())
 const authForms = await server.ssrLoadModule('/src/resources/forms/auth.ts')

@@ -217,7 +217,14 @@ for (const [path, endpoint, label] of [
         { id: 3, itemCode: 'TRUCK', names: { zh: '运输公司', en: 'Carrier', ar: 'الناقل' } }
       ],
       customer: [{ ...company, cityName: '深圳' }],
-      supplier: [{ ...company, nameLc: 'شركة الاختبار', suppType: 'TRUCK' }],
+      supplier: [
+        {
+          ...common,
+          code: 'ABC',
+          names: { zh: '测试公司', en: 'Acme', ar: 'شركة الاختبار' },
+          suppTypes: ['TRUCK']
+        }
+      ],
       'cs-receiver': [{ ...common, customerId: 123 }]
     }
     await page.route(/^https?:\/\/[^/]+\/(base\/|bzss\/)?api\//, async (route) => {
@@ -275,9 +282,18 @@ for (const [path, endpoint, label] of [
       .first()
       .click()
     const dialog = page.getByRole('dialog')
-    const input = dialog.getByRole('textbox', { name: label, exact: true })
+    const input =
+      endpoint === 'supplier'
+        ? dialog.locator('input[lang=en]')
+        : dialog.getByRole('textbox', { name: label, exact: true })
     await expect(input).toHaveValue(endpoint === 'cs-receiver' ? 'Jim' : 'Acme')
-    const field = dialog.locator('label').filter({ hasText: label })
+    const field =
+      endpoint === 'supplier'
+        ? dialog
+            .locator('.ant-form-item')
+            .filter({ has: page.locator('input[lang=en]') })
+            .locator('label')
+        : dialog.locator('label').filter({ hasText: label })
     await expect
       .poll(
         async () =>
@@ -436,8 +452,8 @@ test('清关授权码阿语界面保留原始选项、名称与授权函绑定',
     if (path.endsWith('/consignee-no')) data = { items: [row], total: 1 }
     if (path.endsWith('/consignee'))
       data = { items: [{ id: 2, code: 'C', nameEn: 'Acme', nameLc: 'شركة' }], total: 1 }
-    if (path.endsWith('/supp-cust-port'))
-      data = { items: [{ id: 3, code: 'P', nameEn: 'Jeddah', nameLc: 'جدة' }], total: 1 }
+    if (path.endsWith('/cust-port'))
+      data = { items: [{ id: 3, code: 'P', displayName: 'Jeddah', isActived: true }], total: 1 }
     if (path.endsWith('/consignee-no/9')) writes.push(req.postDataJSON())
     if (path.endsWith('/bucket')) data = { items: [{ bucketName: 'fixture' }] }
     if (path.endsWith('/file/upload')) {

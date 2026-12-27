@@ -45,6 +45,13 @@
 - [Naming](../../src/LinkWin.CodeGen/Naming.cs) 统一推导类名和资源名，[ControllerGenerator](../../src/LinkWin.CodeGen/Generators/ControllerGenerator.cs) 复用推导结果生成文件名、类名、构造函数和路由。变更规则时同步更新 [ControllerNamingTests](../../tests/LinkWin.IntegrationTests/ControllerNamingTests.cs)。
 - 已发布接口改名时，检查分部类、类型引用、授权检查、测试、两个前端的调用和菜单、数据库权限与初始化脚本。地址切换按下文的同步流程执行，不保留旧地址别名。
 
+## UTC 时间与用户时区
+
+- 时间点按 UTC 写入，使用 `DateTime.UtcNow` 或 `DateTimeOffset.UtcDateTime`。接口接收带偏移的日期时间，统一转换到 UTC 后比较和存储。数据库读出的无 Kind 时间点按 UTC 解释，优先返回带 Z 的 ISO 8601。日历日期单独处理，生日、业务日期、有效期不换算。
+- [系统时区迁移](../sql/SystemTimeZone.sql) 在 Base 服务升级前执行。公共选项 `TimeZone` 使用 IANA 编码，`tb_Auth_User.TimeZone` 为 NULL 时由客户端跟随浏览器。仅允许用户通过个人偏好接口修改自己的时区，普通资料编辑不得覆盖。偏好不参与授权和会话过期判断。
+- 统计、查询和导出采用客户端的有效时区，通过 `DisplayTimeZone.Resolve` 校验，缺省保持 UTC。按当地日历独立计算起止边界，使用 `>= start AND < end` 过滤原始 UTC 列，分桶与下钻采用同一时区，覆盖夏令时变化及非整小时偏移。
+- Base 的 Excel 服务默认使用账号时区，跟随系统时读取客户端的 `X-LinkWin-TimeZone`，离线导出显式将有效时区传给 `GenerateXlsx`。UTC DateTime 和 DateTimeOffset 自动转换，数据库返回的无 Kind 时间点需显式设置列属性 `IsUtcInstant`。纯日期列使用 DateOnly 或日历值。
+
 ## 文件服务
 
 存储桶和文件区域使用 `int` 主键，文件、上传会话和分片使用 `long` 主键。存储桶的普通查询只返回 `IsDeleted` 为 0 或 NULL 的记录。更新时再检查删除标记和受影响行数，避免并发修改恢复已删除记录。

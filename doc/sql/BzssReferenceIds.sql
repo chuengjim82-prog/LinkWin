@@ -23,8 +23,6 @@ INSERT @plan VALUES
 (N'tb_Order_BaseInfo',N'OperatorId'),
 (N'tb_Order_TrackingInfo',N'OperatorId'),
 (N'tb_Order_Waybill',N'CarrierId'),
-(N'tb_Order_Waybill',N'OriginPortId'),
-(N'tb_Order_Waybill',N'DestPortId'),
 (N'tb_Order_Waybill',N'CustomsPortId');
 
 BEGIN TRY
@@ -56,11 +54,11 @@ BEGIN TRY
     IF @ddl IS NOT NULL EXEC sys.sp_executesql @ddl;
     EXEC sys.sp_refreshview N'dbo.vw_Order_BaseInfoHy';
     IF (SELECT COUNT(*) FROM @plan p JOIN sys.columns c ON c.object_id=OBJECT_ID('dbo.'+p.tbl)
-        AND c.name=p.col AND TYPE_NAME(c.user_type_id)=@target AND c.is_nullable=1)<>11
+        AND c.name=p.col AND TYPE_NAME(c.user_type_id)=@target AND c.is_nullable=1)<>9
         THROW 51003, 'Column verification failed', 1;
     IF (SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID('dbo.vw_Order_BaseInfoHy')
-        AND name IN ('SaleManId','OperatorId','CarrierId','OriginPortId','DestPortId','CustomsPortId')
-        AND TYPE_NAME(user_type_id)=@target)<>6
+        AND name IN ('SaleManId','OperatorId','CarrierId','CustomsPortId')
+        AND TYPE_NAME(user_type_id)=@target)<>4
         THROW 51004, 'View metadata verification failed', 1;
     INSERT #MigratedIds EXEC sys.sp_executesql @snapshot;
     IF EXISTS(SELECT * FROM #OriginalIds EXCEPT SELECT * FROM #MigratedIds)

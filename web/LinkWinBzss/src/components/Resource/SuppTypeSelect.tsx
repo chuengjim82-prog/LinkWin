@@ -1,21 +1,18 @@
 import useLanguage from '@shared/i18n/useLanguage'
 import { Select } from 'antd'
 import { useSupplierTypes } from '@/components/useSupplierTypes'
-export default function SuppTypeSelect({
-  filter = false,
-  shortLabel,
-  source,
-  id,
-  value,
-  onChange
-}: {
+type Props = {
   filter?: boolean
   shortLabel?: string | undefined
   source?: ReturnType<typeof useSupplierTypes>
   id?: string
-  value?: string | number | boolean | null
-  onChange?: (value: string | undefined) => void
-}) {
+} & (
+  | { multiple?: false; value?: string | undefined; onChange?: (value: string | undefined) => void }
+  | { multiple: true; value?: string[]; onChange?: (value: string[]) => void }
+)
+export default function SuppTypeSelect(props: Props) {
+  const { multiple, filter = false, shortLabel, source, id, value } = props
+
   const {
     ui,
     reference: { text }
@@ -23,9 +20,10 @@ export default function SuppTypeSelect({
   const local = useSupplierTypes(!source)
   const { options: choices, loading, failed, retry } = source ?? local
   const options = [...choices]
-  const current = typeof value === 'string' ? value.trim() : ''
-  if (current && !options.some((option) => option.value === current)) {
-    options.push({ value: current, label: current, search: current })
+  const selected = Array.isArray(value) ? value : value ? [value] : []
+  for (const code of selected) {
+    if (!options.some((option) => option.value === code))
+      options.push({ value: code, label: code, search: code })
   }
 
   return (
@@ -34,7 +32,8 @@ export default function SuppTypeSelect({
       aria-label={filter ? text('FeeItem.Supplier') : undefined}
       allowClear
       loading={loading}
-      value={current || undefined}
+      mode={multiple ? 'multiple' : undefined}
+      value={multiple ? selected : selected[0]}
       options={options}
       showSearch={{
         filterOption: (input, option) =>
@@ -54,7 +53,10 @@ export default function SuppTypeSelect({
           text('FeeItem.NoSupplier')
         )
       }
-      onChange={(next) => onChange?.(typeof next === 'string' ? next : undefined)}
+      onChange={(next) => {
+        if (props.multiple) props.onChange?.(Array.isArray(next) ? next : [])
+        else props.onChange?.(typeof next === 'string' ? next : undefined)
+      }}
     />
   )
 }

@@ -1,0 +1,25 @@
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--app-surface);
+}
+.card {
+  container-type: inline-size;
+  padding: 12px;
+  border-block-end: 1px solid var(--app-divider);
+  overflow-wrap: anywhere;
+}
+.filter {
+  min-width: 130px;
+}
+.json {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+  border: 1px solid var(--app-divider);
+  border-radius: 8px;
+  padding: 12px;
+}

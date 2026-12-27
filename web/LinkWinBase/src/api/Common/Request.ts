@@ -1,4 +1,5 @@
 import { sso } from '@/sso'
+import { getLanguage } from '@shared/i18n/languageStore'
 import axios, {
   type AxiosInstance,
   type AxiosResponse,
@@ -54,6 +55,7 @@ const fileRequest = axios.create({
 
 const ERROR_MESSAGE_KEY = 'api-request-error'
 const requestSessions = new WeakMap<object, RequestSession>()
+const docsSessionChecks = new WeakMap<RequestSession, Promise<void>>()
 
 export class ApiProtocolError extends Error {}
 
@@ -63,12 +65,41 @@ export function invalidApiResponse(): never {
   throw error
 }
 
-async function handleUnauthorized(config: object | undefined) {
+// Docs 自身的认证故障也会返回 401。由 Base 确认会话是否过期，不重放原始业务请求。
+function checkDocsSession(session: RequestSession) {
+  const pending = docsSessionChecks.get(session)
+  if (pending) return pending
+  const check = apiGet<unknown>('/auth/me')
+    .then(
+      () => {
+        if (isCurrentRequestSession(session))
+          message.error({
+            content: getLanguage().ui('Message.DocsAuthFailed'),
+            key: ERROR_MESSAGE_KEY
+          })
+      },
+      () => {
+        // Base 的 401 由同一拦截器执行退出和回跳，其他错误也已由请求层处理。
+      }
+    )
+    .finally(() => docsSessionChecks.delete(session))
+  docsSessionChecks.set(session, check)
+  return check
+}
+
+async function handleUnauthorized(
+  config: InternalAxiosRequestConfig<unknown, unknown> | undefined
+) {
   const session = config && requestSessions.get(config)
   if (!session) return false
   // 即使服务端再次签发相同 token，旧会话响应也不能清除新登录态。
   if (!isCurrentRequestSession(session)) return true
   if (session.record?.status !== 'authenticated') return false
+
+  if (config?.url?.startsWith('/docs/api/')) {
+    await checkDocsSession(session)
+    return true
+  }
 
   sso.reset()
   const userName = session.record.user.userName
@@ -93,7 +124,10 @@ async function handleUnauthorized(config: object | undefined) {
 function bindApiClient(client: AxiosInstance) {
   client.interceptors.request.use(async (config: InternalAxiosRequestConfig<unknown, unknown>) => {
     // 业务接口路径已包含网关前缀，避免再拼接 /base/api。
-    if (client === request && config.url?.startsWith('/bzss/api/')) {
+    if (
+      client === request &&
+      (config.url?.startsWith('/bzss/api/') || config.url?.startsWith('/docs/api/'))
+    ) {
       const origin = apiOrigin()
       config.baseURL = isRelativeApiBase(origin) ? '' : origin
     }
@@ -105,6 +139,7 @@ function bindApiClient(client: AxiosInstance) {
       assertCurrentRequestSession(session)
       if (!token) throw new StaleSessionError()
       config.headers.Authorization = `Bearer ${token}`
+      if (client === request) config.headers.set('X-LinkWin-TimeZone', getLanguage().timeZone)
     }
     return config
   })

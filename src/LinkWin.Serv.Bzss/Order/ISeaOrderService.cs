@@ -5,6 +5,7 @@ namespace LinkWin.Serv.Bzss.Order;
 
 public interface ISeaOrderService : IService
 {
+    Task<object> BrokerCodes(int consigneeId, int custPortId, CancellationToken ct = default);
     Task<object> Options(CancellationToken ct = default);
     Task<object> Search(SeaSearch query, CancellationToken ct = default);
     Task<object> Detail(long id, CancellationToken ct = default);

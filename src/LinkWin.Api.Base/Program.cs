@@ -29,6 +29,13 @@ builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
 
 builder.Services.AddLinkWinRepositories(typeof(UserRepository).Assembly);
 builder.Services.AddLinkWinServices(typeof(UserService).Assembly);
+builder.Services.AddScoped<IExcelExportService>(services =>
+{
+    var http = services.GetRequiredService<IHttpContextAccessor>().HttpContext;
+    var device = http?.Request.Headers["X-LinkWin-TimeZone"].FirstOrDefault();
+    var profile = (http?.Items["grants"] as List<AppGrant>)?.FirstOrDefault();
+    return new ExcelExportService(LinkWin.Core.Localization.DisplayTimeZone.Resolve(profile?.TimeZone ?? device));
+});
 builder.Services.AddLinkWinExcel();
 builder.Services.AddMapster();
 

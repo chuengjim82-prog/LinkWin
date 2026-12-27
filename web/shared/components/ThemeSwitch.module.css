@@ -32,6 +32,18 @@
     display: none;
   }
 }
+.zoneOption {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  max-width: min(330px, calc(100vw - 56px));
+  overflow-wrap: anywhere;
+}
+.zoneOption > :last-child {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .option {
   display: inline-flex;
   align-items: center;

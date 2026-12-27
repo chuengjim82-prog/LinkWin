@@ -2,6 +2,7 @@ namespace LinkWin.Dtos.Base.Auth;
 
 public class LoginResultDto
 {
+    public string? TimeZone { get; set; }
     public int? LanguagePreference { get; set; }
     public int Language { get; set; }
     public string LangCode { get; set; } = "";

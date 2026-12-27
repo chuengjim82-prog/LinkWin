@@ -1,5 +1,9 @@
 import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc'
+import { currentZone, formatInstant, wallToUtc } from '@shared/timeZone'
 import type { LogBucket, LogKind, DashboardFilter } from '@/types/Logs/Log'
+
+dayjs.extend(utc)
 
 export const metrics = [
   ['login', 'cyan'],
@@ -8,18 +12,22 @@ export const metrics = [
   ['exception', 'red'],
   ['data-change', 'orange']
 ] as const
-export function period(days: number, custom?: [string, string]) {
-  const start = custom
-    ? dayjs(custom[0])
-    : dayjs()
-        .startOf('day')
-        .subtract(days - 1, 'day')
-  const end = (custom ? dayjs(custom[1]) : dayjs()).startOf('day').add(1, 'day')
-  return { start: start.toISOString(), end: end.toISOString() }
+// 使用 UTC 模式做纯日历运算，避免浏览器自身的夏令时改变所选地区的日期。
+export function period(days: number, custom?: [string, string], timeZone = currentZone()) {
+  const today = dayjs.utc(formatInstant(Date.now(), timeZone).slice(0, 10))
+  const start = custom ? dayjs.utc(custom[0]) : today.subtract(days - 1, 'day')
+  const end = (custom ? dayjs.utc(custom[1]) : today).add(1, 'day')
+  return {
+    start: wallToUtc(start.format('YYYY-MM-DD'), timeZone),
+    end: wallToUtc(end.format('YYYY-MM-DD'), timeZone),
+    timeZone
+  }
 }
+
 export function summarize(rows: LogBucket[], filter: DashboardFilter) {
-  const start = dayjs(filter.start)
-  const days = dayjs(filter.end).diff(start, 'day')
+  const zone = filter.timeZone ?? currentZone()
+  const start = dayjs.utc(formatInstant(filter.start, zone).slice(0, 10))
+  const days = dayjs.utc(formatInstant(filter.end, zone).slice(0, 10)).diff(start, 'day')
   const hourly = days === 1
   const labels = Array.from({ length: hourly ? 24 : days }, (_, i) =>
     hourly ? String(i).padStart(2, '0') + ':00' : start.add(i, 'day').format('MM/DD')
@@ -83,15 +91,16 @@ export function summarize(rows: LogBucket[], filter: DashboardFilter) {
           { name: '其他', value: exceptions.slice(6).reduce((n, x) => n + x.value, 0) }
         ]
       : exceptions
-  function interval(index: number) {
-    const unit = hourly ? 'hour' : 'day'
+  function interval(index: number, unit: 'hour' | 'day' = hourly ? 'hour' : 'day') {
     const from = start.add(index, unit)
-    return { start: from.toISOString(), end: from.add(1, unit).toISOString() }
+    return {
+      start: wallToUtc(from.format('YYYY-MM-DD HH:mm:ss'), zone),
+      end: wallToUtc(from.add(1, unit).format('YYYY-MM-DD HH:mm:ss'), zone)
+    }
   }
   function loginInterval(index: number): Record<string, string> {
     if (Math.floor(index / 24) + 7 < days) return { loginSlot: String(index) }
-    const from = start.add(index, 'hour')
-    return { start: from.toISOString(), end: from.add(1, 'hour').toISOString() }
+    return interval(index, 'hour')
   }
   return {
     cards,

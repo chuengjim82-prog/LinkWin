@@ -13,6 +13,10 @@ public class SeaOrderController(ISeaOrderService service) : ControllerBase
     [HttpGet("options")]
     public Task<object> Options() => service.Options(HttpContext.RequestAborted);
 
+    [HttpGet("broker-codes")]
+    public Task<object> BrokerCodes(int consigneeId, int custPortId) =>
+        service.BrokerCodes(consigneeId, custPortId, HttpContext.RequestAborted);
+
     [HttpPost("search")]
     public Task<object> Search(SeaSearch query) => service.Search(query, HttpContext.RequestAborted);
 

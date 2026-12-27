@@ -81,16 +81,12 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
     form.resetFields()
   }, [form])
 
-  const useTwoColumn = twoColumn ?? countResourceFormFields(resource) > 6
+  const useTwoColumn = layout !== 'drawer' && (twoColumn ?? countResourceFormFields(resource) > 6)
   const formClassName =
     layout === 'drawer'
-      ? useTwoColumn
-        ? `${drawerStyles.fields} ${drawerStyles.twoColumn}`
-        : `${drawerStyles.fields} ${drawerStyles.stacked} ${styles.drawerForm}`
-      : layout === 'vertical'
-        ? useTwoColumn
-          ? `${drawerStyles.fields} ${drawerStyles.twoColumn}`
-          : drawerStyles.fields
+      ? `${drawerStyles.fields} ${drawerStyles.stacked} ${styles.drawerForm}`
+      : layout === 'vertical' && !useTwoColumn
+        ? drawerStyles.fields
         : useTwoColumn
           ? `${dialog.form ?? ''} ${dialog.twoColumn ?? ''}`
           : (dialog.form ?? '')
@@ -336,7 +332,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
           <Form.Item name="employeeId" label={reference.text('User.employeeName')}>
             <EmployeePicker userId={editingId} disabled={!active || saving} />
           </Form.Item>
-          <div className={drawerStyles.fullSpan}>
+          <div className={useTwoColumn ? dialog.fullSpan : undefined}>
             <Form.Item name="grants" noStyle>
               <UserAppGrants userId={editingId} disabled={!active || saving} />
             </Form.Item>

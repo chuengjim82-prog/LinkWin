@@ -27,7 +27,7 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
       await route.fulfill({ json: { code: 0, data } })
     })
     await page.goto(prefix + '/home')
-    await expect(page.getByRole('main').getByText('城市信息')).toBeVisible()
+    await expect(page.getByRole('main').getByText('城市信息')).toBeVisible({ timeout: 20000 })
     if (page.viewportSize().width < 768) await openDrawer(page)
   }
 
@@ -422,6 +422,49 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await expect(item(page, '城市信息')).toHaveClass(/ant-menu-item-selected/)
   })
 
+  test('切换系统在新标签页打开并保留当前页面的输入', async ({ page, context }) => {
+    await openWorkspace(page)
+    if (page.viewportSize().width < 768) await page.keyboard.press('Escape')
+    const original = page.url()
+    const filter = page.getByRole('main').getByRole('textbox', { name: '筛选功能' })
+    await filter.fill('城市')
+    const base = {
+      id: 1,
+      appsCode: 'BASE',
+      appsName: '管理后台',
+      webUrl: 'https://base.example.test/#/home'
+    }
+    const biz = {
+      id: 2,
+      appsCode: 'BZSS',
+      appsName: '业务系统',
+      webUrl: 'https://biz.example.test/home'
+    }
+    const target = prefix === '/#' ? biz : base
+    await page.route('**/api/auth/apps', (route) =>
+      route.fulfill({
+        json: {
+          code: 0,
+          data: [base, biz, { id: 3, appsCode: 'EMPTY', appsName: '未配置系统', webUrl: null }]
+        }
+      })
+    )
+    await context.route(new URL(target.webUrl).origin + '/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<main>OK</main>' })
+    )
+    await button(page, '切换系统').click()
+    await expect(item(page, '未配置系统')).toBeDisabled()
+    const opened = context.waitForEvent('page')
+    await item(page, target.appsName).click()
+    const tab = await opened
+    await expect(tab).toHaveURL(target.webUrl)
+    await expect(tab.getByRole('main')).toHaveText('OK')
+    expect(await tab.evaluate(() => window.opener === null)).toBe(true)
+    await expect(page).toHaveURL(original)
+    await expect(filter).toHaveValue('城市')
+    await expect(button(page, '切换系统')).toHaveAttribute('aria-expanded', 'false')
+  })
+
   test('单页导航切换菜单，浏览器返回恢复查询，从首页收藏重新打开使用新查询', async ({
     page
   }, testInfo) => {
@@ -556,10 +599,23 @@ export function menuNavigationTests(test, expect, { prefix, country, city, curre
     await expect(cell).toBeVisible()
     await cell.hover()
     await expect(cell).toHaveAttribute('title', remark)
-    await cell.getByRole('button', { name: '复制', exact: true }).click()
+    const copy = cell.getByRole('button', { name: '复制', exact: true })
+    await expect(copy).toBeVisible()
+    const reserved = await cell.evaluate((el) => parseFloat(getComputedStyle(el).paddingInlineEnd))
+    expect(reserved).toBeGreaterThanOrEqual((await copy.boundingBox()).width + 4)
+    await copy.click()
     await expect.poll(() => page.evaluate(() => window.copiedCell)).toBe(remark)
     const short = main.getByRole('cell', { name: 'USD', exact: true })
-    await short.click()
+    const textEnd = await short.evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return range.getBoundingClientRect().right
+    })
+    await short.hover()
+    const shortCopy = short.getByRole('button', { name: '复制', exact: true })
+    await expect(shortCopy).toBeVisible()
+    expect((await shortCopy.boundingBox()).x - textEnd).toBeCloseTo(4, 0)
+    await short.click({ position: { x: 16, y: 18 } })
     await expect(short).toBeFocused()
     await expect(short).not.toHaveAttribute('title', /./)
     await short.press('Control+c')

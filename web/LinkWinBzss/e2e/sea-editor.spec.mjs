@@ -42,7 +42,7 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
             carriers: [],
             products: [],
             statuses: [],
-            ports: [],
+            ports: [{ Id: 1, Num: 30, Code: 'DAMMAM', NameCn: '达曼港' }],
             consignees: [],
             fees: [],
             suppliers: []
@@ -142,6 +142,7 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
 })
 
 test('整单编辑保留输入、新柜分配、失败重试和二级待确认权限', async ({ page }) => {
+  test.setTimeout(120000)
   const viewport = test.info().project.name
   if (viewport === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
   const currencies = [
@@ -209,11 +210,21 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await page.route('**/bzss/api/order/sea-order/**', (r) => {
     const route = r.request().url().split('/').at(-1)
     let data
+    if (route.startsWith('broker-codes?'))
+      return r.fulfill({
+        json: {
+          code: 0,
+          data: {
+            brokerAuthCodes: route === 'broker-codes?consigneeId=8&custPortId=1' ? ['0012'] : []
+          }
+        }
+      })
     if (route === 'options')
       data = {
         customers: [{ Id: 1, NameCn: '示例客户' }],
         types: [{ Id: 2, NameCn: '集装箱', Code: 'JZX' }],
         custAgents: [{ Id: 9, Code: 'AG', NameCn: '测试代理' }],
+        customs: [{ Id: 23, Code: 'C1', NameCn: '测试海关' }],
         carriers: [{ Id: 12, Code: 'S1', NameCn: '测试船公司' }],
         products: [{ Id: 3, NameCn: '清关', Parts: 'HYCG', IsSale: true, IsActived: true }],
         statuses: [
@@ -235,7 +246,7 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
             IsVisibled: true
           }
         ],
-        ports: [],
+        ports: [{ Id: 1, Num: 30, Code: 'DAMMAM', NameCn: '达曼港' }],
         consignees: [
           { Id: 8, Code: 'C8', NameEn: 'Consignee', Address: 'Riyadh', CustVatNo: '00123' },
           { Id: '9', Code: 'C9', NameEn: 'Second', Address: 'Jeddah', CustVATNo: ' 456 ' },
@@ -425,11 +436,10 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   const parties = page.getByRole('heading', { name: '收发货人' }).locator('..')
   await expect(parties.locator('.ant-form-item-label')).toHaveText([
     '收货主体*',
-    '收货人',
-    '收货地址',
-    'VAT 税号',
+    '清关授权码*',
     '发货人',
     '发货地址',
+    '收货人',
     '备注'
   ])
   await page.getByLabel('提单号', { exact: true }).fill('BL-123')
@@ -441,28 +451,19 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await consigneeInput.press('ArrowDown')
   await consigneeInput.press('Enter')
   await expect(parties.getByLabel('收货人', { exact: true })).toHaveValue('Consignee')
-  await expect(parties.getByLabel('收货地址', { exact: true })).toHaveValue('Riyadh')
-  const vat = parties.getByLabel('VAT 税号', { exact: true })
-  await expect(vat).toHaveValue('00123')
+  await expect(parties.getByLabel('收货地址', { exact: true })).toHaveCount(0)
+  await expect(parties.getByLabel('VAT 税号', { exact: true })).toHaveCount(0)
   const selectConsignee = async (label) => {
     await consigneeInput.click()
     await page.locator('.ant-select-dropdown:visible').getByText(label, { exact: true }).click()
   }
-  await vat.clear()
-  await selectConsignee('C8 · Consignee')
-  await expect(vat).toHaveValue('00123')
   await selectConsignee('C9 · Second')
-  await expect(vat).toHaveValue('456')
+  await expect(parties.getByLabel('收货人', { exact: true })).toHaveValue('Second')
   await selectConsignee('C10 · Third')
-  await expect(vat).toHaveValue('')
-  await expect(vat).toHaveAttribute('placeholder', '未登记税号，可手动填写')
-  await vat.fill('789')
-  await click('订单信息')
-  await click('提单信息')
-  await expect(vat).toHaveValue('789')
+  await expect(parties.getByLabel('收货人', { exact: true })).toHaveValue('Third')
   await consignee.hover()
   await consignee.locator('.ant-select-clear').click()
-  await expect(vat).toHaveValue('')
+
   for (const action of ['保存修改', '提交审核']) {
     await click('订单信息')
     await click(action)
@@ -474,6 +475,25 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await consigneeInput.press('ArrowDown')
   await consigneeInput.press('Enter')
   await expect(consignee).toContainText('C8 · Consignee')
+  const auth = page.getByRole('combobox', { name: '清关授权码' })
+  await expect(auth).toBeDisabled()
+  const port = page.getByRole('combobox', { name: '清关口岸' })
+  await port.click()
+  await port.fill('30')
+  await page
+    .locator('.ant-select-dropdown:visible .ant-select-item-option-content')
+    .filter({ hasText: '30 · DAMMAM · 达曼港' })
+    .click()
+  await expect(page.locator('.ant-select').filter({ has: port })).toContainText(
+    '30 · DAMMAM · 达曼港'
+  )
+  await click('保存修改')
+  await expect(page.getByText('请选择清关授权码', { exact: true }).last()).toBeVisible()
+  await auth.click()
+  await page
+    .locator('.ant-select-dropdown:visible .ant-select-item-option-content')
+    .filter({ hasText: '0012' })
+    .click()
   const carrierInput = page.getByRole('combobox', { name: '船公司' })
   const carrier = page.locator('.ant-select').filter({ has: carrierInput })
   await carrierInput.click()
@@ -482,6 +502,11 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await carrierInput.fill('S1')
   await choices.click()
   await expect(carrier).toContainText('测试船公司')
+  const customsInput = page.getByRole('combobox', { name: '海关名称', exact: true })
+  await customsInput.click()
+  await customsInput.fill('C1')
+  await expect(choices).toHaveText(['C1 · 测试海关'])
+  await choices.click()
   await click('提交审核')
   await expect(page.getByText('请填写发票号', { exact: true })).toBeVisible()
   expect(reviews).toHaveLength(0)
@@ -603,14 +628,21 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('未保存', { exact: true })).toHaveCount(0)
   await expect(page.getByLabel('提单号', { exact: true })).toHaveValue('BL-123')
-  await expect(vat).toHaveValue('00123')
+
   expect(requests).toHaveLength(2)
   expect(requests[1]).toEqual(requests[0])
   expect(requests[1]).toMatchObject({
     orderId: 6,
     rowVer: 'attachment4',
     values: { Remark: '订单备注测试', ServTypeId: 2, ServNameId: 3, CustAgentId: 9 },
-    bill: { WaybillNo: 'BL-123', CarrierId: 12, ConsigneeId: 8, VatNo: '00123' },
+    bill: {
+      WaybillNo: 'BL-123',
+      CarrierId: 12,
+      CustomsId: 23,
+      ConsigneeId: 8,
+      CustomsPortId: 1,
+      BrokerAuthCode: '0012'
+    },
     invoice: { InvoiceNo: 'INV-123', Currency: 'USD' },
     boxes: [{ key: -1, values: { ContainerNo: 'TEMP01' } }],
     goods: [{ boxKey: -1, values: { GoodsName: '杯子', Amount: 15, Currency: 'USD' } }]

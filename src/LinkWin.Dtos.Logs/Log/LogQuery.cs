@@ -8,6 +8,7 @@ public sealed class LogQuery
     [Range(1, 200)] public int Size { get; set; } = 20;
     public DateTimeOffset? Start { get; set; }
     public DateTimeOffset? End { get; set; }
+    [MaxLength(100)] public string? TimeZone { get; set; }
     [MaxLength(50)] public string? AppsCode { get; set; }
     [MaxLength(128)] public string? UserName { get; set; }
     public int? UserId { get; set; }

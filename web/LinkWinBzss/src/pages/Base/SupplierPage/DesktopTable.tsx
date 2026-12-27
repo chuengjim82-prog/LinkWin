@@ -2,7 +2,6 @@ import type { ListColumn } from '@shared/components/DataList'
 import type { Supplier } from './useSuppliers'
 import type { ResourceDef } from '@/resources'
 import useLanguage from '@shared/i18n/useLanguage'
-import { partnerNames } from '@/components/partnerNames'
 import { Tag } from 'antd'
 import styles from '@/components/Resource/ResourcePage.module.css'
 
@@ -11,10 +10,10 @@ export function useColumns(
   country: (row: Supplier) => string,
   category: (row: Supplier) => string
 ): ListColumn<Supplier>[] {
-  const { base, ui, reference } = useLanguage()
+  const { langCode, defaultCode, ui, reference } = useLanguage()
   const title = (key: string) => resource.columns.find((c) => c.dataIndex === key)?.title ?? key
   function column(
-    key: keyof Supplier,
+    key: Exclude<keyof Supplier, 'names' | 'suppTypes'>,
     width: number,
     render: ListColumn<Supplier>['render'] = (r) => r[key] ?? '—'
   ): ListColumn<Supplier> {
@@ -27,7 +26,9 @@ export function useColumns(
       title: reference.text('Supplier.Name'),
       width: 260,
       render: (row) => {
-        const [primary, ...others] = partnerNames(row, base)
+        const names = row.names ?? {}
+        const primary = names[langCode] || names[defaultCode] || names.zh || row.displayName
+        const others = [...new Set(Object.values(names).filter((name) => name && name !== primary))]
         return primary ? (
           <div className={styles.partnerName}>
             <bdi>{primary}</bdi>
@@ -45,7 +46,7 @@ export function useColumns(
       }
     },
     column('countryId', 200, country),
-    column('suppType', 140, category),
+    { key: 'suppType', title: title('suppType'), width: 220, render: category },
     column('sortIndex', 82),
     column('contact', 140),
     column('phone', 150),

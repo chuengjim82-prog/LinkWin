@@ -27,6 +27,11 @@ export const common = {
   'Form.AllResults': ['全部结果', 'All results', 'كل النتائج'],
   'Form.Account': ['账号或昵称', 'Account or nickname', 'الحساب أو الاسم المستعار'],
   'Message.ReloadCountry': ['重新加载国家', 'Reload countries', 'إعادة تحميل الدول'],
+  'Button.TimeZone': ['时区', 'Time zone', 'المنطقة الزمنية'],
+  'Button.ZoneLoading': ['正在加载时区…', 'Loading time zones…', 'جارٍ تحميل المناطق الزمنية…'],
+  'Button.ZoneFailed': ['时区加载失败，请重试', 'Could not load time zones. Try again.', 'تعذّر تحميل المناطق الزمنية. أعد المحاولة.'],
+  'Button.ZoneSaveFailed': ['切换时区失败，请重试', 'Could not change time zone. Try again.', 'تعذّر تغيير المنطقة الزمنية. أعد المحاولة.'],
+  'Button.BrowserZone': ['跟随系统', 'Use device time zone', 'اتباع توقيت الجهاز'],
   'Button.Language': ['切换语言', 'Change language', 'تغيير اللغة'],
   'Button.Follow': ['跟随系统默认语言', 'Use system default', 'اتباع لغة النظام'],
   'Button.Failed': [
@@ -277,6 +282,11 @@ export const common = {
     'تعذر الحفظ. أعد المحاولة.'
   ],
   'Message.LoadFailed': ['加载失败', 'Could not load', 'تعذر التحميل'],
+  'Message.DocsAuthFailed': [
+    '文档服务认证失败，请稍后重试。其他功能仍可使用。',
+    'Document service authentication failed. Try again later. Other features are still available.',
+    'تعذر التحقق من الهوية في خدمة المستندات. حاول لاحقًا. لا تزال الميزات الأخرى متاحة.'
+  ],
   'Message.PageFailed': ['页面加载失败', 'Page could not load', 'تعذر تحميل الصفحة'],
   'Message.PageRecovery': [
     '请检查网络连接，然后重新加载页面。',

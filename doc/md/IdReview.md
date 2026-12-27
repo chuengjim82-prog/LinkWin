@@ -122,9 +122,9 @@
 | tb_Order_BaseInfo | OperatorId | 由客户 MercherId 带入 |
 | tb_Order_TrackingInfo | OperatorId | 当前登录用户 |
 | tb_Order_Waybill | CarrierId | 船公司，按供应商选择 |
-| tb_Order_Waybill | OriginPortId | 起运港编号，保留数字输入 |
-| tb_Order_Waybill | DestPortId | 目的港编号，保留数字输入 |
-| tb_Order_Waybill | CustomsPortId | 清关口岸，沿用 vw_Base_SuppCustPort |
+| tb_Order_Waybill | OriginPortName | 起运港名称，文本输入 |
+| tb_Order_Waybill | DestPortName | 目的港名称，文本输入 |
+| tb_Order_Waybill | CustomsPortId | 清关口岸，与 tb_Base_ConsigneeNo.CustPortId 同取 tb_Base_CustPort.Id |
 
 文件 OwnerId 可指向多类单据，继续保留 bigint。认证会话 SessionId 是 GUID，分片 SessionId 指向上传会话的 bigint 主键。
 

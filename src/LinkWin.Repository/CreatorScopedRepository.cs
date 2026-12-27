@@ -38,9 +38,11 @@ public abstract class CreatorScopedRepository<T>(
         return row;
     }
 
+    protected async Task RequireCreatorAsync(int creator) => Require(await Allowed(default), creator);
+
     protected async Task<int> InsertScopedAsync(T row)
     {
-        Require(await Allowed(default), Current.UserId);
+        await RequireCreatorAsync(Current.UserId);
         return await InsertEntityAsync(row);
     }
 

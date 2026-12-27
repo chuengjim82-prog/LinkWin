@@ -25,6 +25,7 @@ public static class DatabaseServiceCollectionExtensions
         {
             DbKeys.Base => "Db:Base",
             DbKeys.Bzss => "Db:Bzss",
+            DbKeys.Docs => "Db:Docs",
             DbKeys.File => "Db:File",
             DbKeys.Logs => "Db:Logs",
             _ => throw new ArgumentOutOfRangeException(nameof(dbKey), dbKey, "未配置数据库映射")

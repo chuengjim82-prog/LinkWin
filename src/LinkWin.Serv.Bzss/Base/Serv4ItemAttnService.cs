@@ -53,6 +53,9 @@ public partial class Serv4ItemAttnService(IServ4ItemAttnRepository repo, ILangTe
             var area = await repo.AreaAsync(row, tx);
             dto.Adapt(row);
             row.AttnType = dto.AttnType.Trim();
+            row.OcrAction = string.IsNullOrWhiteSpace(dto.OcrAction) ? null : dto.OcrAction.Trim();
+            if (row.OcrAction != null && !System.Text.RegularExpressions.Regex.IsMatch(row.OcrAction, @"^[A-Za-z][A-Za-z0-9_]{0,63}$"))
+                throw new BusinessException("识别分类编码格式错误");
             if (!id.HasValue)
             {
                 row.NameLtId = await name.ReserveAsync(session, area, row.AttnType, row.SortIndex);

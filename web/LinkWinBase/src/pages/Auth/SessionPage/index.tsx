@@ -1,3 +1,4 @@
+import { utcInstant } from '@shared/timeZone'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import { usePageSize } from '@shared/hooks/useListPreferences'
@@ -15,15 +16,17 @@ export default function SessionPage() {
   const {
     ui,
     base,
+    timeZone,
     reference: { text }
   } = useLanguage()
   usePageTitle(text('Session.Title'))
   const formatter = new Intl.DateTimeFormat(base === 'ar' ? 'ar' : base === 'en' ? 'en' : 'zh-CN', {
+    timeZone,
     dateStyle: 'short',
     timeStyle: 'medium',
     calendar: 'gregory'
   })
-  const time = (value: string) => formatter.format(new Date(value))
+  const time = (value: string) => formatter.format(utcInstant(value))
   const [rows, setRows] = useState<SessionRow[]>([])
   const [keyword, setKeyword] = useState('')
   const [revision, setRevision] = useState(0)

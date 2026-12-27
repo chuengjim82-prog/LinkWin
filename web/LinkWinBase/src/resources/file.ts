@@ -1,3 +1,5 @@
+import { currentZone, utcInstant } from '@shared/timeZone'
+
 const bucketKinds = ['Local', 'Aliyun', 'Tencent'] as const
 export type BucketKind = (typeof bucketKinds)[number]
 export function bucketKindOptions(text: (key: `Bucket.${BucketKind}`) => string) {
@@ -6,9 +8,8 @@ export function bucketKindOptions(text: (key: `Bucket.${BucketKind}`) => string)
 
 export function formatUtcLocal(value: string | undefined, locale = 'zh-CN') {
   if (!value) return ''
-  const hasZone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value)
-  const date = new Date(hasZone ? value : `${value.replace(' ', 'T')}Z`)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(locale)
+  const date = utcInstant(value)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(locale, { timeZone: currentZone() })
 }
 
 export function formatSize(size?: number) {

@@ -15,7 +15,7 @@ import { FormValueError } from '@/resources/formValues'
 import type { ListColumn } from '@shared/components/DataList'
 import type { ReactNode } from 'react'
 import { useResourceQuery } from './useResourceQuery'
-import ResourceEditForm, { countResourceFormFields } from './ResourceEditForm'
+import ResourceEditForm from './ResourceEditForm'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import useMediaQuery from '@shared/components/useMediaQuery'
 import searchStyles from '../SingleLineSearch.module.css'
@@ -139,7 +139,6 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
     )
   }
   const saving = busy === 'save'
-  const twoColumnForm = countResourceFormFields(resource) > 6
   return (
     <section className={listStyles.page} aria-label={pageText?.manage ?? resource.title + '管理'}>
       <DataList<E>
@@ -218,7 +217,6 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
       {editor && (
         <EditorDrawer
           mobileDrawer
-          width={twoColumnForm ? 640 : 520}
           formId={formId}
           title={actionName(
             ui(editor.id === null ? 'Button.Create' : 'Button.Edit'),
@@ -236,7 +234,7 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
         >
           <ResourceEditForm
             layout={inlineLabels ? 'drawer' : 'vertical'}
-            twoColumn={twoColumnForm}
+            twoColumn={false}
             key={editor.version}
             onEdited={guard.mark}
             formId={formId}

@@ -68,6 +68,13 @@ public sealed class TestDatabase : IAsyncLifetime
             await Sql(Script("FileMaintenance.sql"));
             await Sql(Script("FileMaintenance.sql"));
             await Sql(Script("Fixtures.sql"));
+            foreach (var code in new[] { "AUTH", "OFF", "DEL" })
+                await Orm.Insert(new ConsigneeNo
+                {
+                    ConsigneeId = 1, CustPortId = 3, AuthzNo = code,
+                    IsActived = code != "OFF", IsDeleted = code == "DEL",
+                    BegDate = DateTime.Today, EndDate = DateTime.Today.AddDays(7)
+                }).ExecuteAffrowsAsync();
 
             // Run the repository's SQLCMD schema and view, keeping the database guard in place.
             var schema = Script("OrderSchema.sql").Replace(":ON ERROR EXIT", "")

@@ -79,8 +79,8 @@ public partial class UserRepository
             entity.UpdaterNic = Current.UserNic;
             entity.UpdateTime = now;
             var update = Fsql.Update<User>().WithTransaction(tx).SetSource(entity);
-            if (setLanguage) update.IgnoreColumns(u => u.AvatarId);
-            else update.IgnoreColumns(u => new { u.Language, u.AvatarId });
+            if (setLanguage) update.IgnoreColumns(u => new { u.AvatarId, u.TimeZone });
+            else update.IgnoreColumns(u => new { u.Language, u.AvatarId, u.TimeZone });
             var count = await update.Where(u => !u.IsDeleted).ExecuteAffrowsAsync();
             if (count != 1) throw new BusinessException("用户不存在或已删除", ApiCodes.NotFound);
         }

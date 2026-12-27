@@ -1,4 +1,5 @@
 -- 在 LinkWinBzss 执行。原地迁移，保留定义、语言、菜单和授权记录的主键。
+-- 旧版已迁移的环境只需执行 DropOrderDefStatusSynonyms.sql 清理旧同义词。
 SET XACT_ABORT ON;
 SET NOCOUNT ON;
 SET LOCK_TIMEOUT 10000;
@@ -24,15 +25,12 @@ BEGIN TRY
         IF INDEXPROPERTY(OBJECT_ID('dbo.tb_Base_Serv4ItemStatus'),'IX_tb_Base_Serv4ItemStatus_DefStatusId','IndexId') IS NOT NULL
             EXEC sys.sp_rename 'dbo.tb_Base_Serv4ItemStatus.IX_tb_Base_Serv4ItemStatus_DefStatusId','IX_tb_Base_Serv4ItemStatus_ServStatusId','INDEX';
 
-        -- 继续使用原视图的连接条件，包含已删除的关联资料。兼容旧版列表读取。
-        EXEC('CREATE SYNONYM dbo.tb_Order_DefStatus FOR dbo.tb_Base_Serv5Status');
+        -- 保留原视图的连接条件，将引用统一更新为新名称。
         EXEC sys.sp_rename 'dbo.vw_Order_DefStatus','vw_Base_Serv5Status','OBJECT';
         SET @v=REPLACE(@v,'Order_DefStatus','Base_Serv5Status');
         SET @v=N'ALTER VIEW '+SUBSTRING(@v,CHARINDEX('VIEW ',@v)+5,LEN(@v));
         EXEC sys.sp_executesql @v;
-        EXEC('CREATE SYNONYM dbo.vw_Order_DefStatus FOR dbo.vw_Base_Serv5Status');
         SET @link=REPLACE(REPLACE(@link,'tb_Order_DefStatus','tb_Base_Serv5Status'),'DefStatusId','ServStatusId');
-        SET @link=REPLACE(@link,'a.ServStatusId,','a.ServStatusId, a.ServStatusId AS DefStatusId,');
         SET @link=N'ALTER VIEW '+SUBSTRING(@link,CHARINDEX('VIEW ',@link)+5,LEN(@link));
         EXEC sys.sp_executesql @link;
     END;

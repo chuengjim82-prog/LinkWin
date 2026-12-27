@@ -40,7 +40,16 @@ public partial class ConsigneeService : IConsigneeService
     }
 
     public Task<int> CreateAsync(ConsigneeCreateDto dto)
-        => _repo.InsertWithFilesAsync(dto.Adapt<Consignee>(), FileAttnTypes);
+    {
+        var entity = dto.Adapt<Consignee>();
+        if (dto.FromBill)
+        {
+            entity.NameEn = System.Text.RegularExpressions.Regex.Replace(dto.NameEn.Trim(), @"\s+", " ");
+            entity.Code = dto.Code.Trim();
+            entity.IsActived = true;
+        }
+        return _repo.InsertWithFilesAsync(entity, FileAttnTypes, dto.FromBill);
+    }
 
     public async Task UpdateAsync(int id, ConsigneeUpdateDto dto)
     {

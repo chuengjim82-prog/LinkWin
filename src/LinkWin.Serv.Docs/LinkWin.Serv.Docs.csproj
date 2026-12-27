@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../LinkWin.Dtos.Docs/LinkWin.Dtos.Docs.csproj" />
+    <ProjectReference Include="../LinkWin.Repo.Docs/LinkWin.Repo.Docs.csproj" />
+  </ItemGroup>
+</Project>

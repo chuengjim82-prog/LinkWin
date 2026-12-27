@@ -4,11 +4,14 @@ import EditorDrawer from '@shared/components/EditorDrawer'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import drawer from '@shared/components/EditorDrawer.module.css'
 import useLanguage from '@shared/i18n/useLanguage'
+import BrokerAuthSelect from './BrokerAuthSelect'
 import CurrencyInput from '@/components/Quote/CurrencyInput'
 import { DownOutlined } from '@ant-design/icons'
 import { useState, type RefObject } from 'react'
 import { Button, DatePicker, Form, Input, InputNumber, Select, message } from 'antd'
 import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc'
+import { formatInstant, wallToUtc } from '@shared/timeZone'
 import DataList, { ListActions } from '@shared/components/DataList'
 import {
   consigneeFields,
@@ -82,6 +85,8 @@ type OrderFields = {
   summary: ReturnType<typeof checks>
   mark: () => void
 }
+dayjs.extend(utc)
+
 export function useOrderFields({
   d,
   o,
@@ -109,13 +114,10 @@ export function useOrderFields({
   const [keepAdding, setKeepAdding] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [nextId, setNextId] = useState(-1)
-  function textPlaceholder(row: Row, k: string) {
-    return k === 'VatNo' && row.ConsigneeId && !consigneeFields(o.consignees, row.ConsigneeId).VatNo
-      ? seaText('VatHint')
-      : seaText('Input')
-  }
   function changedRow(row: Row, k: string, value: Value) {
     const updated: Row = { ...row, [k]: value }
+    if ((k === 'ConsigneeId' || k === 'CustomsPortId') && row[k] !== value)
+      updated.BrokerAuthCode = null
     if (k === 'ConsigneeId') Object.assign(updated, consigneeFields(o.consignees, value))
     if (tab === 'goods' && ['Quantity', 'Price'].includes(k)) {
       updated.Amount =
@@ -144,6 +146,16 @@ export function useOrderFields({
       disabled: busy || (tab === 'create' && locked),
       style: { width: '100%' }
     }
+    if (k === 'BrokerAuthCode')
+      return (
+        <BrokerAuthSelect
+          {...props}
+          consigneeId={Number(row.ConsigneeId)}
+          custPortId={Number(row.CustomsPortId)}
+          value={typeof v === 'string' ? v : undefined}
+          onChange={set}
+        />
+      )
     if (k === 'Currency')
       return (
         <CurrencyInput
@@ -166,7 +178,7 @@ export function useOrderFields({
       )
     const options: Row[] | undefined =
       k === 'ContainerId' ? draft.box.map((r) => ({ ...r, Id: r.id })) : source(k, o)
-    const reloadIfEmpty = k === 'CustAgentId' || k === 'CarrierId' || k === 'ConsigneeId'
+    const reloadIfEmpty = ['CustAgentId', 'CarrierId', 'CustomsId', 'ConsigneeId'].includes(k)
     if (options)
       return (
         <Select
@@ -188,12 +200,6 @@ export function useOrderFields({
             (k === 'ServTypeId' || k === 'ConsigneeId') && v === 0 ? undefined : (v ?? undefined)
           }
           onChange={set}
-          onSelect={(id) => {
-            // 再次选择同一主体时 Select 不触发 onChange，只补空白税号。
-            if (k !== 'ConsigneeId' || id !== v || row.VatNo) return
-            const { VatNo } = consigneeFields(o.consignees, id)
-            if (VatNo) update(row, 'VatNo', VatNo)
-          }}
           options={options.map((r) => ({
             ...option(r),
             disabled:
@@ -215,15 +221,25 @@ export function useOrderFields({
           ]}
         />
       )
-    const time = k.endsWith('At') || k === 'ETD' || k === 'ETA'
+    const time = k.endsWith('At') || k.endsWith('Time') || k === 'ETD' || k === 'ETA'
     if (time || k.endsWith('Date'))
       return (
         <DatePicker
           {...props}
-          value={v ? dayjs(String(v)) : null}
+          value={
+            v ? (time ? dayjs.utc(formatInstant(String(v))) : dayjs(String(v).slice(0, 10))) : null
+          }
           showTime={time}
           format={time ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD'}
-          onChange={(x) => set(x ? x.format(time ? 'YYYY-MM-DDTHH:mm:ss' : 'YYYY-MM-DD') : null)}
+          onChange={(x) =>
+            set(
+              x
+                ? time
+                  ? wallToUtc(x.format('YYYY-MM-DDTHH:mm:ss'))
+                  : x.format('YYYY-MM-DD')
+                : null
+            )
+          }
         />
       )
     if (numeric.includes(k) || k.endsWith('Id')) {
@@ -232,7 +248,6 @@ export function useOrderFields({
         <InputNumber
           {...props}
           min={integer ? 1 : 0}
-          max={k === 'OriginPortId' || k === 'DestPortId' ? 2147483647 : undefined}
           controls={false}
           precision={integer ? 0 : undefined}
           value={v == null ? null : Number(v)}
@@ -253,8 +268,8 @@ export function useOrderFields({
       <Input
         {...props}
         allowClear
-        maxLength={500}
-        placeholder={textPlaceholder(row, k)}
+        maxLength={['OriginPortName', 'DestPortName'].includes(k) ? 100 : 500}
+        placeholder={seaText('Input')}
         value={String(v ?? '')}
         onChange={(e) => set(e.target.value)}
       />
@@ -351,7 +366,13 @@ export function useOrderFields({
     const rows = draft[t],
       name = t === 'box' ? seaText('Container') : seaText('Goods')
     function add() {
-      openLine(newLine(draft, t, nextId))
+      openLine(
+        newLine(
+          draft,
+          t,
+          draft[t].reduce((n, r) => Math.min(n, r.id - 1), nextId)
+        )
+      )
     }
     function remove(row: Line) {
       if (t === 'box' && draft.goods.some((g) => g.ContainerId === row.id))

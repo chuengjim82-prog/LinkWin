@@ -1,0 +1,130 @@
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  height: 72vh;
+}
+.preview,
+.review {
+  min-width: 0;
+  overflow: auto;
+}
+.preview iframe,
+.preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: 0;
+}
+.review {
+  padding-inline-end: 10px;
+  overflow-wrap: anywhere;
+}
+.reviewTabs > :global(.ant-tabs-nav) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--app-surface);
+  margin-bottom: 10px;
+}
+.reviewTabs :global(.ant-alert) {
+  margin-block-end: 8px;
+}
+.review h3 {
+  margin-block: 16px 8px;
+}
+.field {
+  display: grid;
+  grid-template-columns: minmax(105px, 34%) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding-block: 5px;
+}
+.field :global(.ant-input-number),
+.field :global(.ant-select) {
+  width: 100%;
+}
+.field small {
+  display: block;
+  color: var(--app-text-secondary);
+}
+.field .warn {
+  color: var(--app-warning);
+}
+.box {
+  border: 1px solid var(--app-divider);
+  border-radius: 8px;
+  padding: 10px;
+  margin-block: 8px;
+}
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  position: sticky;
+  bottom: 0;
+  background: var(--app-surface);
+  padding-block: 8px;
+  z-index: 1;
+}
+@media (min-width: 768px) {
+  .billModal {
+    --review-heading: 36px;
+    --review-gap: 8px;
+  }
+  .billModal :global(.ant-modal-header) {
+    margin-block-end: var(--review-gap);
+  }
+  .billModal :global(.ant-modal-title) {
+    display: flex;
+    align-items: center;
+    min-height: var(--review-heading);
+    width: calc(50% - 8px);
+  }
+  /* 右栏从标题行开始，页签和合计固定，只有当前页内容滚动。 */
+  .billModal .review {
+    display: flex;
+    flex-direction: column;
+    margin-block-start: calc(-1 * (var(--review-heading) + var(--review-gap)));
+    overflow: hidden;
+    padding-inline-end: 0;
+  }
+  .billModal .reviewTabs {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .billModal .reviewTabs > :global(.ant-tabs-nav) {
+    height: var(--review-heading);
+    margin-block-end: var(--review-gap);
+    margin-inline-end: 40px;
+  }
+  .billModal .reviewTabs :global(.ant-tabs-tab) {
+    padding-block: 0;
+  }
+  .billModal .reviewTabs > :global(.ant-tabs-body-holder) {
+    min-height: 0;
+    overflow: auto;
+    padding-inline-end: 10px;
+  }
+  .billModal .totals {
+    position: static;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 767px) {
+  .grid {
+    display: block;
+    height: 65dvh;
+    overflow: auto;
+  }
+  .preview {
+    height: 25dvh;
+  }
+  .review {
+    overflow: visible;
+    padding-inline-end: 0;
+  }
+  .field {
+    grid-template-columns: 1fr;
+  }
+}

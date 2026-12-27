@@ -6,6 +6,9 @@ namespace LinkWin.Ent.Base.Auth;
 [Table(Name = "tb_Auth_User")]
 public class User : AuditEntity<int>
 {
+    [Column(StringLength = 100, DbType = "varchar(100)")]
+    public string? TimeZone { get; set; }
+
     public int? Language { get; set; }
 
     public string UserName { get; set; } = "";

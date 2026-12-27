@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode, type RefObject } from 'react'
 import { Tag } from 'antd'
-import dayjs from 'dayjs'
+import { utcInstant, formatInstant } from '@shared/timeZone'
 import type { ListColumn } from '@shared/components/DataList'
 import type { Options } from '@/types/Order/SeaOrder'
 import { displayStatus, format, statusDef } from './model'
@@ -96,7 +96,7 @@ export function useSeaTable(
     }
     if (key === 'Progress') return <Progress row={row} value={value} />
     if (key === 'DeadlineAt' && row.OrderStage === 20 && row.DeadlineAt) {
-      const mins = Math.ceil((dayjs(row.DeadlineAt).valueOf() - now) / 60000)
+      const mins = Math.ceil((utcInstant(row.DeadlineAt).valueOf() - now) / 60000)
       if (Number.isFinite(mins)) {
         const text =
           mins <= 0
@@ -114,7 +114,13 @@ export function useSeaTable(
     }
     if (key === 'LastReturnDay' && row.ContainerStatus === 80 && row.LastReturnDay) {
       return (
-        <Tag color={dayjs(row.LastReturnDay).endOf('day').valueOf() < now ? 'red' : 'orange'}>
+        <Tag
+          color={
+            String(row.LastReturnDay).slice(0, 10) < formatInstant(now).slice(0, 10)
+              ? 'red'
+              : 'orange'
+          }
+        >
           {value}
         </Tag>
       )

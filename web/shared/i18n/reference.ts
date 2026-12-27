@@ -23,6 +23,43 @@ const texts = {
   ...optionFee,
   ...partner,
   ...consignee,
+  'CustPort.Title': ['清关口岸', 'Customs ports', 'منافذ التخليص الجمركي'],
+  'CustPort.Manage': ['清关口岸管理', 'Manage customs ports', 'إدارة منافذ التخليص الجمركي'],
+  'CustPort.Create': ['新增清关口岸', 'Add customs port', 'إضافة منفذ تخليص جمركي'],
+  'CustPort.Edit': ['编辑清关口岸', 'Edit customs port', 'تعديل منفذ التخليص الجمركي'],
+  'CustPort.num': ['编号', 'Number', 'الرقم'],
+  'CustPort.code': ['编码', 'Code', 'الرمز'],
+  'CustPort.names': ['口岸名称', 'Port name', 'اسم المنفذ'],
+  'CustPort.countryId': ['所在国家', 'Country', 'الدولة'],
+  'CustPort.portType': ['口岸类型', 'Port type', 'نوع المنفذ'],
+  'CustPort.sortIndex': ['排序', 'Sort order', 'الترتيب'],
+  'CustPort.contact': ['联系人', 'Contact person', 'جهة الاتصال'],
+  'CustPort.phone': ['联系电话', 'Phone', 'رقم الهاتف'],
+  'CustPort.address': ['联系地址', 'Address', 'العنوان'],
+  'CustPort.isActived': ['启用', 'Enabled', 'مفعّل'],
+  'CustPort.remark': ['备注', 'Remarks', 'ملاحظات'],
+  'CustPort.AllTypes': ['全部类型', 'All types', 'كل الأنواع'],
+  'CustPort.NoTypes': [
+    '请先在选项管理中配置口岸类型',
+    'Configure port types in Options first.',
+    'يرجى إعداد أنواع المنافذ في إدارة الخيارات أولاً.'
+  ],
+  'CustPort.InvalidType': [
+    '请选择有效的口岸类型',
+    'Select a valid port type.',
+    'اختر نوع منفذ صالحًا.'
+  ],
+  'CustPort.InvalidCountry': ['请选择有效的国家', 'Select a valid country.', 'اختر دولة صالحة.'],
+  'CustPort.DuplicateCode': [
+    '口岸编码已存在，请刷新后选择已有口岸',
+    'This port code already exists. Refresh and select the existing port.',
+    'رمز المنفذ موجود بالفعل. حدّث القائمة واختر المنفذ الموجود.'
+  ],
+  'CustPort.InUse': [
+    '该清关口岸已被授权码或提单引用，无法删除',
+    'This port is in use by an authorization code or a waybill and cannot be deleted.',
+    'لا يمكن حذف هذا المنفذ لارتباطه برمز تفويض أو بوليصة شحن.'
+  ],
   'Country.Title': ['国家信息', 'Country', 'الدولة'],
   'Country.Manage': ['国家信息管理', 'Manage countries', 'إدارة الدول'],
   'Country.code2': ['二字码', 'Two-letter code', 'رمز من حرفين'],
@@ -82,6 +119,7 @@ const areas = new Map<
   | 'Company'
   | 'Country'
   | 'City'
+  | 'CustPort'
   | 'Currency'
   | 'Customer'
   | 'Supplier'
@@ -100,6 +138,7 @@ const areas = new Map<
   ['/basc/company', 'Company'],
   ['/basc/country', 'Country'],
   ['/basc/city', 'City'],
+  ['/base/cust-port', 'CustPort'],
   ['/basc/currency', 'Currency'],
   ['/base/consignee', 'Consignee'],
   ['/base/customer', 'Customer'],

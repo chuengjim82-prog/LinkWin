@@ -89,6 +89,7 @@ export default function Charts({ stats, apps, open }: Props) {
   } = useLanguage()
   const { labels, access, heat, changes, rose, modules } = stats
   const dayFormat = new Intl.DateTimeFormat(base === 'ar' ? 'ar' : base === 'en' ? 'en' : 'zh', {
+    timeZone: 'UTC',
     weekday: 'short'
   })
   const weekdays = stats.weekdays.map((day) => dayFormat.format(day))

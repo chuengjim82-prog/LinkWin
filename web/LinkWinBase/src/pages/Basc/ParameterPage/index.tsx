@@ -176,7 +176,6 @@ export default function ParameterPage() {
       {editor !== undefined && (
         <EditorDrawer
           mobileDrawer
-          width={640}
           formId="parameter-editor"
           title={editor ? text('Parameter.Edit') : text('Parameter.Create')}
           onCancel={() => {
@@ -193,7 +192,7 @@ export default function ParameterPage() {
             onValuesChange={guard.mark}
             id="parameter-editor"
             layout="vertical"
-            className={`${drawerStyles.fields} ${drawerStyles.twoColumn}`}
+            className={drawerStyles.fields}
             disabled={saving}
             initialValues={editor ?? { appsId: 0, isSysParam: false, sortIndex: 0 }}
             onFinish={(data) => void write(data)}

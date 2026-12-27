@@ -37,19 +37,17 @@ public class GlobalExceptionMiddleware
         }
         catch (Exception ex)
         {
-            var (code, message) = ex switch
-            {
-                BusinessException business => (business.Code, business.Message),
-                UnauthorizedAccessException => (ApiCodes.Unauthorized, ex.Message),
-                _ => (ApiCodes.ServerError, "服务器内部错误")
-            };
+            // 系统拒绝文件访问属于服务端故障。不能用 401 让用户重新登录或把本机路径返回给客户端。
+            var (code, message) = ex is BusinessException business
+                ? (business.Code, business.Message)
+                : (ApiCodes.ServerError, "服务器内部错误");
             ctx.Items["log.code"] = code;
-            if (ex is not (BusinessException or UnauthorizedAccessException))
+            if (ex is not BusinessException)
             {
                 ctx.Items["log.exception"] = ex;
                 _logger.LogError(ex, "Unhandled exception, TraceId {TraceId}", ctx.TraceIdentifier);
             }
-            else if (ex is BusinessException)
+            else
             {
                 _logger.LogWarning(ex, "BusinessException {Code}, TraceId {TraceId}", code, ctx.TraceIdentifier);
             }

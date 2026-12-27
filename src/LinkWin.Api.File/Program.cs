@@ -86,5 +86,6 @@ app.UseLinkWinSwagger();
 app.MapControllers().RequireAuthorization();
 app.MapHealthChecks("/health");
 Log.Information("对象存储: {Summary}", objectStore.Summary);
+Log.Information("文件服务模块版本: {ModuleId}", typeof(FileService).Module.ModuleVersionId);
 Log.Information("LinkWin.Api.File starting on {Url}", "http://localhost:6604");
 app.Run();

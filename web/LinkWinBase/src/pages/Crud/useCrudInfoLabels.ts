@@ -24,7 +24,7 @@ export function useCrudInfoLabels<E>(rows: E[], getId: ((row: E) => number | nul
         // 不完整的全量响应不能把尚未返回的功能误报为已删除。
         validateTreeResult(data)
         const labels = new Map(
-          data.items.map((info) => [Number(info.id), `${info.crudName || unnamed}（${info.id}）`])
+          data.items.map((info) => [Number(info.id), info.crudName || unnamed])
         )
         setResult({ rows, labels, failed: false })
       })
@@ -37,17 +37,17 @@ export function useCrudInfoLabels<E>(rows: E[], getId: ((row: E) => number | nul
     }
   }, [rows, getId, unnamed])
 
-  return (value: number | null | undefined) => {
+  return (value: number | null | undefined, nameOnly = false) => {
     if (value == null) return ''
     const current = result?.rows === rows ? result : undefined
+    const name = current?.labels.get(value)
+    if (name != null) return nameOnly ? name : `${name}（${value}）`
     const stateText = !current
       ? reference.text('AppsMenu.Loading')
       : current.failed
         ? reference.text('AppsMenu.NameFailed')
         : reference.text('AppsMenu.Missing')
-    return (
-      current?.labels.get(value) ??
-      `${reference.text('AppsMenu.crudInfoId')}（${fieldText(value)}，${stateText}）`
-    )
+    const detail = nameOnly ? stateText : `${fieldText(value)}，${stateText}`
+    return `${reference.text('AppsMenu.crudInfoId')}（${detail}）`
   }
 }

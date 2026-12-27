@@ -51,6 +51,21 @@ export default function AttachmentLink({
 }
 
 function AttachmentPreview({ id, name, close }: { id: number; name: string; close: () => void }) {
+  return (
+    <Modal
+      open
+      centered
+      title={<bdi className={css.previewName}>{name}</bdi>}
+      width={/\.pdf$/i.test(name) ? 960 : 800}
+      onCancel={close}
+      footer={null}
+    >
+      <AttachmentContent id={id} name={name} />
+    </Modal>
+  )
+}
+
+export function AttachmentContent({ id, name }: { id: number; name: string }) {
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const pdf = /\.pdf$/i.test(name)
@@ -82,14 +97,7 @@ function AttachmentPreview({ id, name, close }: { id: number; name: string; clos
   }, [id, pdf])
 
   return (
-    <Modal
-      open
-      centered
-      title={<bdi className={css.previewName}>{name}</bdi>}
-      width={pdf ? 960 : 800}
-      onCancel={close}
-      footer={null}
-    >
+    <>
       {error ? (
         <Alert type="error" title={error} />
       ) : !url ? (
@@ -104,6 +112,6 @@ function AttachmentPreview({ id, name, close }: { id: number; name: string; clos
           onError={() => setError(seaText('ImageError'))}
         />
       )}
-    </Modal>
+    </>
   )
 }

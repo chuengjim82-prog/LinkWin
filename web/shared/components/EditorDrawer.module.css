@@ -204,55 +204,22 @@
   grid-template-columns: 1fr;
 }
 @media (min-width: 768px) {
-  .fields:not(.stacked):not(.twoColumn) > :global(.ant-form-item) :global(.ant-form-item-row) {
+  .fields:not(.stacked) > :global(.ant-form-item) :global(.ant-form-item-row) {
     display: grid;
     grid-template-columns: 96px minmax(0, 1fr);
     align-items: start;
   }
-  .fields:not(.stacked):not(.twoColumn) > :global(.ant-form-item) :global(.ant-form-item-label) {
+  .fields:not(.stacked) > :global(.ant-form-item) :global(.ant-form-item-label) {
     padding: 4px 8px 4px 0;
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: start;
   }
-  .fields.fields:not(.twoColumn) > .toggle {
+  .fields.fields > .toggle {
     padding: 0;
     background: transparent;
   }
-  .fields.fields:not(.twoColumn) > .toggle :global(.ant-form-item-control-input) {
+  .fields.fields > .toggle :global(.ant-form-item-control-input) {
     min-height: var(--ant-control-height, 40px);
-  }
-  /* 字段较多的桌面表单自动排为双列紧凑网格，长文本与分组块自动通栏。 */
-  .twoColumn {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 16px;
-    align-items: start;
-  }
-  .twoColumn > .fullSpan,
-  .twoColumn > :global(.ant-form-item:has(textarea)),
-  .twoColumn > :global(.ant-form-item:has(.ant-checkbox-group)),
-  .twoColumn > :global(div:not(.ant-form-item)) {
-    grid-column: 1 / -1;
-  }
-  .twoColumn > :global(.ant-form-item) :global(.ant-form-item-row) {
-    display: flex;
-    flex-direction: column;
-  }
-  .twoColumn > :global(.ant-form-item) :global(.ant-form-item-label) {
-    padding: 0 0 6px;
-    text-align: start;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .twoColumn > .toggle :global(.ant-form-item-row) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-  }
-  .twoColumn > .toggle {
-    align-self: end;
-    min-height: var(--ant-control-height, 40px);
-    padding: 3px 10px;
   }
 }

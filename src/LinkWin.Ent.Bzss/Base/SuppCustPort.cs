@@ -10,6 +10,8 @@ public class SuppCustPort
 
     public string Code { get; set; } = "";
 
+    public int NameLtId { get; set; }
+
     public string NameEn { get; set; } = "";
 
     public string NameCn { get; set; } = "";

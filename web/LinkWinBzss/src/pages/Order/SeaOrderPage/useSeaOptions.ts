@@ -13,6 +13,7 @@ const empty: Options = {
   suppliers: [],
   custAgents: [],
   carriers: [],
+  customs: [],
   consignees: [],
   ports: [],
   fees: [],

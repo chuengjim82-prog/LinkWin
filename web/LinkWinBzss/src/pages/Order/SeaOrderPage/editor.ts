@@ -67,6 +67,12 @@ export async function validate(
         const k = f.replace('*', '')
         if ((k === 'ServTypeId' || k === 'ConsigneeId') && !(Number(row[k]) > 0))
           return error(seaText('Select', { name: fieldLabel(k) }))
+        if (k === 'BrokerAuthCode' && (!(Number(row.CustomsPortId) > 0) || blank(row[k])))
+          return error(
+            seaText('Select', {
+              name: fieldLabel(Number(row.CustomsPortId) > 0 ? k : 'CustomsPortId')
+            })
+          )
         if (f.endsWith('*') && blank(row[k]))
           return error(seaText('Enter', { name: fieldLabel(k) }))
         if (k === 'Currency') {

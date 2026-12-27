@@ -21,6 +21,7 @@ public class Serv4ItemAttn : NullableTimeAuditEntity<long>
     public bool NeAudit { get; set; }
 
     public bool NeExtract { get; set; }
+    public string? OcrAction { get; set; }
 
     public string? Remark { get; set; }
 }

@@ -62,7 +62,25 @@ public class ApiPipelineTests
         Assert.False(http.Items.ContainsKey("log.exception"));
     }
 
+    [Fact]
+    public async Task FileAccessFailureIsLoggedWithoutExposingPathsOrExpiringTheSession()
+    {
+        var http = new DefaultHttpContext { TraceIdentifier = "upload-trace" };
+        using var body = new MemoryStream();
+        http.Response.Body = body;
+        var error = new UnauthorizedAccessException("Access denied to private-temp-path");
+        await Invoke(http, error);
+
+        Assert.Equal(500, http.Response.StatusCode);
+        Assert.Same(error, http.Items["log.exception"]);
+        using var json = JsonDocument.Parse(body.ToArray());
+        Assert.Equal(ApiCodes.ServerError, json.RootElement.GetProperty("code").GetInt32());
+        Assert.Equal("upload-trace", json.RootElement.GetProperty("traceId").GetString());
+        Assert.DoesNotContain("private-temp-path", json.RootElement.GetRawText());
+    }
+
     [Theory]
+    [InlineData(ApiCodes.Unauthorized, 401)]
     [InlineData(ApiCodes.NotFound, 404)]
     [InlineData(ApiCodes.Conflict, 409)]
     [InlineData(ApiCodes.SessionInvalidated, 401)]

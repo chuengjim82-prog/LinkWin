@@ -1,6 +1,7 @@
 import { fieldLabel } from '@/i18n/seaFields'
 import { seaText } from '@/i18n/seaText'
 import { attachmentName } from './model'
+import { FormBrokerAuthSelect } from './BrokerAuthSelect'
 import AttachmentLink from './AttachmentLink'
 import useSeaText from './useSeaText'
 import useFilePicker from '@shared/useFilePicker'
@@ -19,6 +20,8 @@ import {
   message
 } from 'antd'
 import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc'
+import { formatInstant, wallToUtc } from '@shared/timeZone'
 import { uploadFormFile } from '@/api/File/FormFile'
 import { seaOrderFileTarget } from './attachmentTarget'
 import {
@@ -41,6 +44,8 @@ import styles from './index.module.css'
 export type Edit = { action: string; row?: Row; box?: Row; doc?: string; file?: File }
 type CommandFields = {
   ConsigneeId?: number
+  BrokerAuthCode?: string
+  CustomsPortId?: number
   FeeItemId?: number
   ContainerId?: number
   AuditResult?: number
@@ -50,12 +55,11 @@ type CommandFields = {
   Quantity?: number
   Price?: number
   UnitPrice?: number
-  VatNo?: string
   ConsigneeName?: string
-  ConsigneeAddress?: string
   Unit?: string
   Amount?: number
 }
+dayjs.extend(utc)
 const isDate = (k: string) => k.endsWith('Date') || k === 'LastReturnDay'
 const isTime = (k: string) => k.endsWith('At') || k.endsWith('Time') || k === 'ETD' || k === 'ETA'
 function commandDefaults(edit: Edit, d?: Detail) {
@@ -79,7 +83,7 @@ function commandDefaults(edit: Edit, d?: Detail) {
   const entries = spec.split(' ').filter(Boolean)
   const split = box?.Statusi === 0 && ['inspect', 'release', 'sign'].includes(a)
   const defaults: Record<string, string | number | boolean | null | undefined | dayjs.Dayjs> = {
-    OrderDate: dayjs(),
+    OrderDate: dayjs().format('YYYY-MM-DD'),
     Currency: d?.invoice?.Currency || 'SAR',
     Direction: 1,
     Quantity: 1,
@@ -101,9 +105,13 @@ function commandDefaults(edit: Edit, d?: Detail) {
     const k = field.replace('*', '')
     if (isDate(k) || isTime(k))
       defaults[k] = defaults[k]
-        ? dayjs(String(defaults[k]))
+        ? isTime(k)
+          ? dayjs.utc(formatInstant(String(defaults[k])))
+          : dayjs(String(defaults[k]).slice(0, 10))
         : field.endsWith('*') && !k.includes('Appointment')
-          ? dayjs()
+          ? isTime(k)
+            ? dayjs.utc(formatInstant(Date.now()))
+            : dayjs()
           : undefined
   }
   return { candidates, delivery, missing, entries, split, defaults, docs }
@@ -119,6 +127,7 @@ function useCommandFields(
   const { docs, delivery } = config
   const returnDocs = a === 'returnDocs'
   function input(k: string) {
+    if (k === 'BrokerAuthCode') return <FormBrokerAuthSelect />
     const rows = source(k, o, d)
     if (rows)
       return (
@@ -176,8 +185,6 @@ function useCommandFields(
           style={{ width: '100%' }}
         />
       )
-    if (k === 'OriginPortId' || k === 'DestPortId')
-      return <InputNumber min={1} max={2147483647} precision={0} style={{ width: '100%' }} />
     if (
       k.endsWith('Id') ||
       [
@@ -197,7 +204,9 @@ function useCommandFields(
       ].includes(k)
     )
       return <InputNumber min={0} style={{ width: '100%' }} />
-    return <Input allowClear maxLength={500} />
+    return (
+      <Input allowClear maxLength={['OriginPortName', 'DestPortName'].includes(k) ? 100 : 500} />
+    )
   }
   function renderField(f: string) {
     const k = f.replace('*', '')
@@ -386,7 +395,9 @@ export default function Command({
           Object.entries(values).map(([key, value]) => [
             key,
             dayjs.isDayjs(value)
-              ? value.format(isDate(key) ? 'YYYY-MM-DD' : 'YYYY-MM-DDTHH:mm:ss')
+              ? isDate(key)
+                ? value.format('YYYY-MM-DD')
+                : wallToUtc(value.format('YYYY-MM-DDTHH:mm:ss'))
               : value
           ])
         )
@@ -460,6 +471,8 @@ export default function Command({
         initialValues={defaults}
         onValuesChange={(changed: CommandFields, all: CommandFields) => {
           if (changed.AuditResult === 1) form.setFields([{ name: 'AuditMemo', errors: [] }])
+          if ('ConsigneeId' in changed || 'CustomsPortId' in changed)
+            form.setFieldValue('BrokerAuthCode', undefined)
           if ('ConsigneeId' in changed)
             form.setFieldsValue(consigneeFields(o.consignees, changed.ConsigneeId))
           if (changed.FeeItemId)

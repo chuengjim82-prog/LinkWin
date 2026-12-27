@@ -287,7 +287,6 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
   if (!id)
     return (
       <BjCreatePage<InfoValues>
-        twoColumn
         title={actionName(ui('Button.Create'), text('SalesQuote'))}
         path="/finsxs/bj-info"
         id="bj-quotes-info"
@@ -341,7 +340,6 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
-          twoColumn
           title={actionName(ui('Button.Edit'), text('SalesQuote'))}
           onCancel={itemEditor.close}
           saving={saving}

@@ -8,7 +8,6 @@ type Props<T> = Pick<FormProps<T>, 'form' | 'initialValues' | 'onFinish'> & {
   id: string
   saving: boolean
   width?: number
-  twoColumn?: boolean
   onCancel: () => void
   children: ReactNode
 }
@@ -18,7 +17,6 @@ export default function BjInfoDrawer<T extends object>({
   id,
   saving,
   width,
-  twoColumn = false,
   onCancel,
   children,
   form,
@@ -29,13 +27,7 @@ export default function BjInfoDrawer<T extends object>({
   const initialized = useRef(false)
   const [localForm] = Form.useForm<T>()
   return (
-    <EditorDrawer
-      title={title}
-      width={width ?? (twoColumn ? 640 : 520)}
-      onCancel={onCancel}
-      saving={saving}
-      formId={id}
-    >
+    <EditorDrawer title={title} width={width} onCancel={onCancel} saving={saving} formId={id}>
       <Form<T>
         {...props}
         id={id}
@@ -46,7 +38,7 @@ export default function BjInfoDrawer<T extends object>({
             instance.resetFields()
           }
         }}
-        className={twoColumn ? `${editor.fields} ${editor.twoColumn}` : editor.fields}
+        className={editor.fields}
         layout="vertical"
         disabled={saving}
         scrollToFirstError={{ focus: true, block: 'center' }}

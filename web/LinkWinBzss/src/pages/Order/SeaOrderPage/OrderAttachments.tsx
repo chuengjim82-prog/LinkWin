@@ -19,6 +19,8 @@ import {
   type Detail,
   type Row
 } from './model'
+import { isBill, isInvoice } from './useBillTask'
+import useSeaText from './useSeaText'
 import AttachmentLink from './AttachmentLink'
 import css from './Editor.module.css'
 
@@ -48,6 +50,7 @@ type Props = {
 } & (
   | {
       mode?: 'edit'
+      recognition: (row: Row) => ReactNode
       productChanged: boolean
       onSaved: (file: Row, rowVer: string) => void
     }
@@ -61,6 +64,7 @@ type Props = {
 )
 
 export default function OrderAttachments(props: Props) {
+  const { tr } = useSeaText()
   const { order, busy, onBusy } = props
   const productChanged = props.mode !== 'detail' && props.productChanged
   const supplement = props.mode === 'detail' && !props.editable
@@ -150,6 +154,19 @@ export default function OrderAttachments(props: Props) {
         : { disabled: busy || productChanged, onClick: () => pick(row) }
     return { proof, uploadProps }
   }
+  function billAction(row: Row, proof: boolean) {
+    return (
+      props.mode !== 'detail' &&
+      !readOnly &&
+      !proof &&
+      !productChanged &&
+      uploaded(row) &&
+      props.recognition(row)
+    )
+  }
+  function billNotice(row: Row, proof: boolean) {
+    return props.mode !== 'detail' && (isBill(row) || isInvoice(row)) && !readOnly && !proof
+  }
   function auditTag(row: Row) {
     const reviewed = !!row.IsAudit
     const passed = row.AuditResult === 1
@@ -220,6 +237,16 @@ export default function OrderAttachments(props: Props) {
                   <AttachmentLink row={row} />
                 </div>
               )}
+              {billNotice(row, proof) && (
+                <small>
+                  {tr(
+                    'AiAuto',
+                    '上传后自动提交至百炼识别，可在此核对结果',
+                    'Uploaded documents are sent to Bailian for recognition. Review results here.',
+                    'تُرسل الوثيقة إلى Bailian للتعرف بعد الرفع. راجع النتيجة هنا.'
+                  )}
+                </small>
+              )}
               {props.mode === 'detail' && props.renderInfo(row)}
             </div>
             <Space wrap>
@@ -232,6 +259,7 @@ export default function OrderAttachments(props: Props) {
                   {seaText('Review')}
                 </Button>
               )}
+              {billAction(row, proof)}
               {readOnly ? null : !uploadProps ? (
                 <span>{proof ? seaText('EditInBox') : seaText('Referenced')}</span>
               ) : (

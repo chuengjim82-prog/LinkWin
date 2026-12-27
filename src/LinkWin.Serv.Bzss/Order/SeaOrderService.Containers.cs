@@ -10,7 +10,7 @@ public sealed partial class SeaOrderService
     async Task Split(SeaCommand cmd, List<Row> boxes, List<Row> targets, Row bill, Row order)
     {
         var id = cmd.OrderId;
-        var now = DateTime.Now;
+        var now = DateTime.UtcNow;
         Require(boxes.All(x => x.Number("Statusi") == 0) && bill.Count > 0 && cmd.Values.GetValueOrDefault("Manifest").ToString() == "True", "请确认完整柜清单");
         await db.Update(Bill, id, bill.Number("Id"), new() { ["SplitAt"] = now });
         order["Status1"] = 50;
@@ -28,7 +28,7 @@ public sealed partial class SeaOrderService
         var cid = box.Number("Id");
         var state = box.Number("Statusi");
         var through = bill.Number("ClearanceMode") == 3;
-        var now = DateTime.Now;
+        var now = DateTime.UtcNow;
         if (stage == 50) Require(state != 0 && bill.GetValueOrDefault("SplitAt") != null);
         var pending = state is 0 or 10;
         var data = new Row();

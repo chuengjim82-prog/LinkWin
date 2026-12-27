@@ -1,6 +1,7 @@
 using FreeSql;
 using Microsoft.Data.SqlClient;
 using LinkWin.Dtos.Logs;
+using LinkWin.Core.Localization;
 using LinkWin.Ent.Logs;
 using LinkWin.Repository;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,14 +12,25 @@ public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db) 
 {
     private const string LoginAttempts = " AND LoginType IN ('LoginSuccess','LoginFail')";
 
-    public async Task<LogDashboard> Dashboard(DateTime from, DateTime to, string? appsCode, CancellationToken ct = default)
+    // 按当地钟面分桶，筛选始终保留 UTC 范围以便使用 CreateTime 索引。
+    private static string HourExpression(bool fixedOffset) => fixedOffset
+        ? "DATEDIFF(hour, @wallStart, DATEADD(minute, @offsetMinutes, CreateTime))"
+        : "DATEDIFF(hour, @wallStart, CONVERT(datetime2, CreateTime AT TIME ZONE 'UTC' AT TIME ZONE @zoneId))";
+
+    private static string WindowsId(TimeZoneInfo zone) =>
+        TimeZoneInfo.TryConvertIanaIdToWindowsId(zone.Id, out var windows) ? windows : zone.Id;
+
+    public async Task<LogDashboard> Dashboard(DateTime from, DateTime to, string? appsCode, TimeZoneInfo zone, CancellationToken ct = default)
     {
         var where = "WHERE CreateTime >= @fromTime AND CreateTime < @toTime";
         if (!string.IsNullOrWhiteSpace(appsCode)) where += " AND AppsCode=@apps";
-        var args = new { fromTime = from, toTime = to, apps = appsCode };
-        // Keep hourly login counts for the heatmap. Other series use days for multi-day ranges.
-        const string hour = "DATEDIFF(hour, @fromTime, CreateTime)";
-        var bucket = (to - from).TotalDays <= 1 ? hour : $"({hour} / 24) * 24";
+        var wallStart = TimeZoneInfo.ConvertTimeFromUtc(from, zone);
+        var wallEnd = TimeZoneInfo.ConvertTimeFromUtc(to, zone);
+        var offset = zone.GetUtcOffset(from);
+        var args = new { fromTime = from, toTime = to, apps = appsCode, wallStart,
+            offsetMinutes = (int)offset.TotalMinutes, zoneId = WindowsId(zone) };
+        var hour = HourExpression(offset == zone.GetUtcOffset(to) && offset == zone.GetUtcOffset(from + (to - from) / 2));
+        var bucket = (wallEnd - wallStart).TotalDays <= 1 ? hour : $"({hour} / 24) * 24";
         var buckets = await db.Ado.QueryAsync<LogBucket>($"""
             SELECT 'login' Kind, {hour} HourOffset, NULL Label, NULL ChangeType, COUNT_BIG(*) Total
             FROM dbo.tb_Logs_Login {where}{LoginAttempts} GROUP BY {hour}
@@ -86,8 +98,9 @@ public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db) 
         var where = $"FROM dbo.tb_Logs_{table} WHERE CreateTime >= @fromTime AND CreateTime < @toTime";
         if (!string.IsNullOrWhiteSpace(q.AppsCode)) where += " AND AppsCode=@apps";
         if (table == "Login" && q.LoginOnly) where += LoginAttempts;
+        var zone = q.LoginSlot.HasValue ? DisplayTimeZone.Resolve(q.TimeZone) : TimeZoneInfo.Utc;
         if (table == "Login" && q.LoginSlot.HasValue)
-            where += " AND DATEDIFF(hour, @fromTime, CreateTime) % 168 = @slot";
+            where += $" AND {HourExpression(false)} % 168 = @slot";
         if (!string.IsNullOrWhiteSpace(q.TraceId)) where += " AND TraceId=@trace";
         if (q.UserId.HasValue) where += " AND UserId=@uid";
         if (!string.IsNullOrWhiteSpace(q.UserName)) where += " AND (CHARINDEX(@account,UserName)>0 OR CHARINDEX(@account,NickName)>0)";
@@ -96,6 +109,7 @@ public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db) 
         if (q.IsSuccess.HasValue && table is "Login" or "Operation" or "Access") where += " AND IsSuccess=@success";
         if (table=="Access" && !string.IsNullOrWhiteSpace(q.RequestMethod)) where += " AND RequestMethod=@method";
         var args = new { fromTime=from, toTime=to, apps=q.AppsCode, trace=q.TraceId, uid=q.UserId, slot=q.LoginSlot,
+            wallStart = TimeZoneInfo.ConvertTimeFromUtc(from, zone), zoneId = WindowsId(zone),
             account=q.UserName, kw=q.Keyword, success=q.IsSuccess, method=q.RequestMethod, skip=(q.Page-1)*q.Size, take=q.Size };
         var total = Convert.ToInt64(await db.Ado.ExecuteScalarAsync("SELECT COUNT_BIG(*) "+where,args, ct));
         var rows = await db.Ado.QueryAsync<LogSummary>($"""

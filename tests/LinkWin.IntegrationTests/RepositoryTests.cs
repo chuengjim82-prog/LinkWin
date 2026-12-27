@@ -68,14 +68,15 @@ public class RepositoryTests(TestDatabase db)
     {
         var repo = new ConsigneeNoRepository(db.Orm, db.User);
         var service = new ConsigneeNoService(repo);
-        var id = await repo.InsertAsync(Authorization("active"));
+        await db.Sql("INSERT dbo.tb_Base_Consignee VALUES (4,'TEST','alpha-test','local',NULL,NULL,0,1)");
+        var id = await repo.InsertAsync(Authorization("active", 4));
         await repo.InsertAsync(Authorization("inactive", 2));
         var orphan = await repo.InsertAsync(Authorization("missing", 99));
-        var page = await service.PageAsync(new() { Keyword = " alpha " });
+        var page = await service.PageAsync(new() { Keyword = " alpha-test " });
         var row = Assert.Single(page.Items);
         Assert.Equal(id, row.Id);
-        Assert.Equal("alpha", row.ConsigneeName);
-        Assert.Equal("harbor", row.CustPortName);
+        Assert.Equal("alpha-test", row.ConsigneeName);
+        Assert.Equal("PP", row.CustPortName);
         Assert.Equal(0, (await service.PageAsync(new() { Keyword = "deleted" })).Total);
         Assert.Equal(3, (await service.PageAsync(new() { Keyword = "PP", Size = 1 })).Total);
         Assert.Equal("missing", (await service.GetAsync(orphan))?.AuthzNo);

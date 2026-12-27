@@ -23,6 +23,7 @@ import {
   type Row
 } from './model'
 import { checks, init, payload, tabs, validate, type Tab } from './editor'
+import useBillWorkflow from './useBillWorkflow'
 import OrderAttachments from './OrderAttachments'
 import css from './Editor.module.css'
 import { useOrderFields } from './useOrderFields'
@@ -62,13 +63,9 @@ const groups = {
   bill: [
     [
       'Sailing',
-      'WaybillNo BookingNo CarrierId Vessel VoyageNo OriginPortId DestPortId CustomsPortId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt'
+      'WaybillNo BookingNo CarrierId Vessel VoyageNo OriginPortName DestPortName CustomsPortId CustomsId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt Packages GrossWeight Volume'
     ],
-    ['Cargo', 'Packages GrossWeight Volume'],
-    [
-      'Parties',
-      'ConsigneeId ConsigneeName ConsigneeAddress VatNo ShipperName ShipperAddress Remark'
-    ]
+    ['Parties', 'ConsigneeId BrokerAuthCode ShipperName ShipperAddress ConsigneeName Remark']
   ],
   invoice: [
     ['Invoice', 'InvoiceNo InvoiceDate Exporter BussType TransType DealDetails'],
@@ -156,6 +153,11 @@ export default function OrderEditor({
     summary,
     mark
   })
+  const ai = useBillWorkflow(d, draft, o, busy, onReloadOptions, (next, target) => {
+    setDraft(next)
+    mark()
+    changeTab(target)
+  })
   async function reloadSavedOrder() {
     setPending('reload')
     try {
@@ -206,6 +208,7 @@ export default function OrderEditor({
       const id = await post<number>(action, payload(draft, requestId, d))
       message.success(action === 'submit-review' ? seaText('Submitted') : seaText('Saved'))
       setDirty(false)
+      await ai.afterSave()
       saved(id, action)
       if (d && action === 'save') await reloadSavedOrder()
     } catch (e) {
@@ -237,7 +240,11 @@ export default function OrderEditor({
               if (value) setError('')
               setPending(value ? 'attachment' : undefined)
             }}
-            onSaved={onAttachmentSaved}
+            onSaved={(file, version) => {
+              onAttachmentSaved(file, version)
+              ai.uploaded(file)
+            }}
+            recognition={ai.recognition}
           />
         )
       ) : tab === 'box' || tab === 'goods' ? (
@@ -322,7 +329,11 @@ export default function OrderEditor({
           ))}
         </div>
       </div>
-      <div className={css.tabBody}>{form}</div>
+      {ai.modal}
+      <div className={css.tabBody}>
+        {ai.error && tab === 'attachments' && <Alert showIcon type="warning" title={ai.error} />}
+        {form}
+      </div>
       <footer ref={footer} className={css.footer}>
         {needsReload && (
           <Alert

@@ -18,14 +18,18 @@ import {
 } from 'antd'
 import DataList, { type ListColumn } from '@shared/components/DataList'
 import dayjs, { type Dayjs } from 'dayjs'
+import utc from 'dayjs/plugin/utc'
+import { formatInstant, supportedZone, utcInstant, wallToUtc } from '@shared/timeZone'
 import type { LogKind, LogDetail, LogQuery, LogRow } from '@/types/Logs/Log'
 import { getLog, listLogs } from '@/api/Logs/Log'
 import styles from './index.module.css'
 
+dayjs.extend(utc)
 const kinds: LogKind[] = ['login', 'access', 'operation', 'exception', 'data-change']
 function useLogText() {
   const {
     ui,
+    timeZone,
     reference: { text }
   } = useLanguage()
   const labels: Record<string, string> = {
@@ -115,7 +119,7 @@ function useLogText() {
     if (typeof value === 'boolean') return ui(value ? 'Form.Yes' : 'Form.No')
     return formatValue(value)
   }
-  return { labels, names, pretty, text, ui }
+  return { labels, names, pretty, text, ui, timeZone }
 }
 function parse(value: unknown): unknown {
   if (typeof value !== 'string') return value
@@ -166,9 +170,8 @@ function Changes({ data }: { data: LogDetail }) {
   )
 }
 function date(value: string) {
-  return dayjs(/[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : value + 'Z').format(
-    'YYYY-MM-DD HH:mm:ss.SSS'
-  )
+  const instant = utcInstant(value)
+  return formatInstant(instant) + '.' + String(instant.getUTCMilliseconds()).padStart(3, '0')
 }
 function Detail({ data, kind }: { data: LogDetail; kind: LogKind }) {
   const { labels, pretty, text } = useLogText()
@@ -261,23 +264,31 @@ function List({
   params: URLSearchParams
   apply: (q: URLSearchParams) => void
 }) {
-  const { ui, text, names } = useLogText()
+  const { ui, text, names, timeZone } = useLogText()
   const pageTitle = usePageTitle(text(`Log.${kind}`))
   const [draft, setDraft] = useState(() => Object.fromEntries(params))
-  const [range, setRange] = useState<[Dayjs, Dayjs]>(() => [
-    params.has('start') ? dayjs(params.get('start')) : dayjs().subtract(7, 'day'),
-    params.has('end') ? dayjs(params.get('end')) : dayjs()
+  const slotZone = draft.timeZone && supportedZone(draft.timeZone) ? draft.timeZone : timeZone
+  const [bounds, setBounds] = useState<[string, string]>(() => [
+    params.get('start') || dayjs().subtract(7, 'day').toISOString(),
+    params.get('end') || new Date().toISOString()
   ])
+  const range: [Dayjs, Dayjs] = [
+    dayjs.utc(formatInstant(bounds[0], timeZone)),
+    dayjs.utc(formatInstant(bounds[1], timeZone))
+  ]
   function buildQuery(values: URLSearchParams): LogQuery {
     return {
       ...(kind === 'login' && values.has('loginSlot')
-        ? { loginSlot: Number(values.get('loginSlot')) }
+        ? {
+            loginSlot: Number(values.get('loginSlot')),
+            timeZone: slotZone
+          }
         : {}),
       ...(kind === 'login' && values.get('loginOnly') === 'true' ? { loginOnly: true } : {}),
       page: 1,
       size: readPageSize('logs/' + kind),
-      start: range[0].toISOString(),
-      end: range[1].toISOString(),
+      start: bounds[0],
+      end: bounds[1],
       ...Object.fromEntries(
         ['appsCode', 'userName', 'traceId', 'keyword', 'requestMethod']
           .filter((k) => values.get(k))
@@ -291,8 +302,8 @@ function List({
   function searchParams() {
     const q = new URLSearchParams()
     for (const [k, v] of Object.entries(draft)) if (v.trim()) q.set(k, v.trim())
-    q.set('start', range[0].toISOString())
-    q.set('end', range[1].toISOString())
+    q.set('start', bounds[0])
+    q.set('end', bounds[1])
     q.set('r', Date.now().toString())
     return q
   }
@@ -428,7 +439,13 @@ function List({
         onChange={(v) => {
           if (v?.[0] && v[1]) {
             update('loginSlot')
-            setRange([v[0], v[1]])
+            const toUtc = (value: Dayjs, index: 0 | 1) => {
+              const wall = value.format('YYYY-MM-DD HH:mm:ss')
+              return wall === range[index].format('YYYY-MM-DD HH:mm:ss')
+                ? bounds[index]
+                : wallToUtc(wall, timeZone)
+            }
+            setBounds([toUtc(v[0], 0), toUtc(v[1], 1)])
             auto.schedule('')
           }
         }}
@@ -441,7 +458,11 @@ function List({
             auto.schedule('')
           }}
         >
-          {range[0].add(Number(draft.loginSlot), 'hour').format('ddd HH:00')}
+          {dayjs
+            .utc(formatInstant(bounds[0], slotZone))
+            .add(Number(draft.loginSlot), 'hour')
+            .format('ddd HH:00')}
+          {slotZone !== timeZone ? ' · ' + slotZone : ''}
         </Tag>
       )}
       {select('appsCode', ui('Form.AllApps'), [

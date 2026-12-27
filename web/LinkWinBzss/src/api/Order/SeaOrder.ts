@@ -14,6 +14,13 @@ import { statusPath } from '@/api/Base/Serv5Status'
 
 export const root = '/bzss/api/order/sea-order'
 
+export function brokerCodes(consigneeId: number, custPortId: number, signal: AbortSignal) {
+  return api<{ brokerAuthCodes: string[] }>(
+    root + '/broker-codes?consigneeId=' + consigneeId + '&custPortId=' + custPortId,
+    { signal, cache: 'no-store' }
+  )
+}
+
 export function post<T>(name: string, data: object, signal?: AbortSignal) {
   return api<T>(root + '/' + name, { method: 'POST', body: JSON.stringify(data), signal })
 }

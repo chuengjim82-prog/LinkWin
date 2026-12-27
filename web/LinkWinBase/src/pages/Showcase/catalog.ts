@@ -115,11 +115,11 @@ return (
     'EditorDrawer',
     '编辑抽屉',
     '表单与操作',
-    '桌面从行尾方向打开，手机默认切换为独立表单，操作栏贴住可视区域底部。支持通过 EditorDrawer.module.css 的 twoColumn 在桌面为超过 6 个字段的表单启用双列紧凑网格（长文本与分组自动通栏）。',
+    '桌面从行尾方向打开，手机默认切换为独立表单，操作栏贴住可视区域底部。桌面和手机均按一个字段一行排列，折叠分组内也保持单列。',
     {
       title: 'string · 编辑标题',
       onCancel: '() => void · 退出编辑',
-      width: 'number | string · 桌面宽度，单列默认 520，双列宽表单建议 640',
+      width: 'number | string · 桌面宽度，默认 520',
       formId: 'string · 关联表单并显示保存按钮',
       footerStart: 'ReactNode · 操作栏左侧内容',
       saving: 'boolean · 提交中',
@@ -171,7 +171,7 @@ return (
     'DataList',
     '通用列表',
     '数据展示',
-    '桌面采用高密度表格，操作列表头提供列设置且按 resourceKey 持久化显示列；每页条数配合 usePageSize 持久化（20/50/100）。手机保留全部卡片字段，切换布局不丢失查询。',
+    '桌面表格悬停时在文字旁显示复制按钮，长文本可复制全文。操作列表头提供列设置，按 resourceKey 保存显示列，配合 usePageSize 保存每页条数（20/50/100）。手机保留全部卡片字段，切换布局不丢失查询。',
     {
       dataSource: 'T[] · 每条数据需要唯一 id',
       columns: 'ListColumn<T>[] · 列定义，align 可指定对齐方式',
@@ -487,7 +487,7 @@ const { pick, inputProps, selection, clear } = useUploadSelection<number>()
     'SystemSwitch',
     '系统切换',
     '系统与外观',
-    '读取可用系统。工作区顶栏默认使用 iconOnly 图标模式。示例链接已禁用，避免离开预览。',
+    '选择系统后在浏览器新标签页打开，当前页面保持不变。顶栏默认使用 iconOnly 图标模式。预览用组件手册模拟目标系统，未配置地址的选项不可点击。',
     {
       sso: '提供 listApps() 方法的单点登录客户端',
       iconOnly: 'boolean · 仅显示图标并以 Tooltip 显示说明'

@@ -24,6 +24,7 @@ public sealed partial class SeaOrderService
         {
             if (forReview) Require(!string.IsNullOrWhiteSpace(bill.Text("WaybillNo")), "请填写提单号");
             Require(bill.Number("ConsigneeId") > 0, "请选择收货主体");
+            await ValidateBrokerCode(bill);
         }
         if (input?.Invoice != null)
         {

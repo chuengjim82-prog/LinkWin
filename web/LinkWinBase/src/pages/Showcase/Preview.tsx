@@ -179,7 +179,7 @@ export default function Preview({ name }: { name: string }) {
               </Button>
             )}
             columns={[
-              { key: 'name', title: '名称', render: (row) => row.name },
+              { key: 'name', title: '名称', render: (row) => <bdi dir="auto">{row.name}</bdi> },
               { key: 'code', title: '编码', render: (row) => row.code }
             ]}
             onSearch={setText}
@@ -286,8 +286,12 @@ export default function Preview({ name }: { name: string }) {
           sso={{
             listApps: () =>
               Promise.resolve([
-                { key: 'base', name: '基础系统', href: null },
-                { key: 'bzss', name: '业务系统', href: null }
+                {
+                  key: 'guide',
+                  name: '组件手册（模拟）',
+                  href: '#/dev/component-guide?component=SystemSwitch'
+                },
+                { key: 'bzss', name: '业务系统（模拟）', href: null }
               ])
           }}
         />

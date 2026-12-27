@@ -24,6 +24,7 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
     {
         if (!request.HasJsonContentType() || request.ContentLength is not (>0 and <=16384) ||
             request.Path.StartsWithSegments("/api/auth") ||
+            request.Path.StartsWithSegments("/api/ocrai/ai-provider") ||
             !(config.GetSection("Logs:BodyPaths").Get<string[]>() ?? []).Contains(request.Path.Value,StringComparer.OrdinalIgnoreCase))
             return null;
         request.EnableBuffering();
@@ -144,7 +145,7 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
                 BusinessId=Clip((req.RouteValues["id"]??items["log.id"])?.ToString(),100),
                 OperationContent=requestPath,IsSuccess=ok,ResultMessage=message});
         foreach(var change in changes)
-            await EmitAsync(new DataChangeLog { DatabaseName=env.ApplicationName switch {"LinkWin.Api.File"=>"LinkWinFile","LinkWin.Api.Bzss"=>"LinkWinBzss",_=>"LinkWinBase"},
+            await EmitAsync(new DataChangeLog { DatabaseName=env.ApplicationName switch {"LinkWin.Api.Docs"=>"LinkWinDocs","LinkWin.Api.File"=>"LinkWinFile","LinkWin.Api.Bzss"=>"LinkWinBzss",_=>"LinkWinBase"},
                 TableName=change.Table,TableDesc=controller,RecordId=change.Id,ChangeType=change.Kind,
                 BeforeData=change.Before,AfterData=change.After,ChangedFields=change.Fields});
     }

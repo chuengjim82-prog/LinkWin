@@ -10,6 +10,7 @@ import {
 } from '@ant-design/icons'
 import { sso } from '@/sso'
 import type { PasswordChange } from '../sso'
+import TimeZoneSwitcher from '../components/TimeZoneSwitcher'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import ThemeSwitch from '../components/ThemeSwitch'
 import SystemSwitch from '../components/SystemSwitch'
@@ -298,6 +299,7 @@ export default function HeaderBar({
         </div>
       </div>
       <div className={styles.actions}>
+        <TimeZoneSwitcher />
         <SystemSwitch sso={sso} iconOnly />
         <LanguageSwitcher iconOnly />
         <ThemeSwitch iconOnly />

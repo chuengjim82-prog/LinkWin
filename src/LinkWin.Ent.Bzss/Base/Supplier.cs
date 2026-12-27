@@ -1,22 +1,17 @@
+using LinkWin.Core.Localization;
 using FreeSql.DataAnnotations;
 using LinkWin.Entity;
 
 namespace LinkWin.Ent.Bzss.Base;
 
 [Table(Name = "tb_Base_Supplier")]
-public class Supplier : AuditEntity<int>
+public class Supplier : AuditEntity<int>, IDataNameRow
 {
     public string Code { get; set; } = "";
 
-    public string NameEn { get; set; } = "";
-
-    public string NameCn { get; set; } = "";
-
-    public string NameLc { get; set; } = "";
+    public int NameLtId { get; set; }
 
     public int CountryId { get; set; }
-
-    public string SuppType { get; set; } = "";
 
     public int? SortIndex { get; set; }
 

@@ -19,7 +19,7 @@ public sealed class SsoSessions(ISessionRepository repository)
     {
         var rows = await repository.GrantsAsync(userId, session, includeLinkedApps);
         return rows.Select(row => new AppGrant(row.AppsCode, row.AppsName, row.IsAdmin, row.Id, row.WebUrl,
-            row.Preference, row.NameLtId, row.AppAdmin, row.AvatarId)).ToList();
+            row.Preference, row.NameLtId, row.AppAdmin, row.AvatarId, row.TimeZone)).ToList();
     }
 
     public static AppGrant Require(List<AppGrant> grants, string code)

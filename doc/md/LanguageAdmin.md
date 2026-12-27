@@ -1,5 +1,7 @@
 # 多语言管理与用户语言
 
+先看 [多语言设计总览](LanguageDesign.md) 了解四表关系、资源分类、语言回退和业务接入。本文用于查阅管理操作、各模块脚本与部署顺序。
+
 ## 环境和入口
 
 使用 LinkWinBase 已有的 tb_Basc_Language、tb_Basc_LangArea、tb_Basc_LangText、tb_Basc_LangTextItem 四表。按下文「导航菜单和页面标题」中的部署顺序执行 [LanguageSetup.sql](../sql/LanguageSetup.sql)，补齐 zh、en、ar 和 Base 菜单。脚本保留已有语言设置，初始化需要有效的 BASE 应用和管理员。旧的 BascLangText.sql 三表草案已停用。
@@ -191,7 +193,7 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 在 LinkWinBase 执行 [PartnerUILanguage.sql](../sql/PartnerUILanguage.sql)，初始化 Page.Customer、Page.Supplier 和 Page.CsReceiver（AppsId=0，AreaType=1）。脚本可重复执行，保留已有译文。Name 为列表合并名称列的标题，nameCn、nameEn、nameLc 分别用于编辑表单。城市选择器的提示使用 Page.Customer 资源，维护时保留 {limit}、{name}、{error} 等占位符。
 
-客户和供应商仍保存独立的登记名称。中文界面优先中文名，英文界面优先英文名。阿语界面优先显示含阿拉伯文字母的本地名，否则优先英文名。这是按文字判断的显示规则，无法准确识别语言。列表副行保留其他不重复的名称。供应商类别显示译名，提交选项编码。收货地址仍按客户 ID 关联。
+客户仍保存独立的登记名称。中文界面优先中文名，英文界面优先英文名。阿语界面优先显示含阿拉伯文字母的本地名，否则优先英文名。这是按文字判断的显示规则，无法准确识别语言。列表副行保留其他不重复的名称。供应商通过 [SupplierTypesAndNames.sql](../sql/SupplierTypesAndNames.sql) 迁移至 Base.Supplier 数据模块，名称使用 names 和 NameLtId，中文必填。类别提交 suppTypes 编码数组，查询仍用 suppType 单值筛选。tb_Base_SuppType 仅启用且未删除的关联生效，完成迁移后执行 [DropSupplierLegacyColumns.sql](../sql/DropSupplierLegacyColumns.sql)，删除供应商表的 NameEn、NameCn、NameLc、SuppType。视图中的名称来自语言表，类别来自关联表。收货地址仍按客户 ID 关联。
 
 ## 提单收件人与相关文件
 

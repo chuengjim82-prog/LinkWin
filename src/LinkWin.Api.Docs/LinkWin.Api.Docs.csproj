@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../LinkWin.Serv.Docs/LinkWin.Serv.Docs.csproj" />
+    <ProjectReference Include="../LinkWin.Api.Shared/LinkWin.Api.Shared.csproj" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.Console" />
+  </ItemGroup>
+  <PropertyGroup>
+    <AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
+    <UserSecretsId>LinkWin.Api.Docs-66b37341</UserSecretsId>
+  </PropertyGroup>
+</Project>

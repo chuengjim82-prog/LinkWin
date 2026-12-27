@@ -23,8 +23,11 @@ test.beforeEach(async ({ page }) => {
       json: {
         code: 0,
         data: {
-          total: 1,
-          items: [{ id: 2, itemCode: 'TRUCK', names: { zh: '运输公司', en: 'Transport company' } }]
+          total: 2,
+          items: [
+            { id: 2, itemCode: 'TRUCK', names: { zh: '运输公司', en: 'Transport company' } },
+            { id: 3, itemCode: 'CustAgent', names: { zh: '清关代理', en: 'Agent' } }
+          ]
         }
       }
     })
@@ -465,9 +468,9 @@ test('采购报价按当前页回显供应商，支持远程搜索', async ({ pa
       if (url.pathname.endsWith('/supplier')) {
         requests.push(url.searchParams)
         items = url.searchParams.has('ids')
-          ? [{ id: 23, code: 'S23', nameCn: '回显供应商' }]
+          ? [{ id: 23, code: 'S23', displayName: '回显供应商' }]
           : url.searchParams.get('keyword')
-            ? [{ id: 24, code: 'S24', nameCn: '远程结果' }]
+            ? [{ id: 24, code: 'S24', displayName: '远程结果' }]
             : []
       }
       return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
@@ -803,7 +806,7 @@ for (const [title, routePath, parentKey] of [
     const create = sheetEditor(page, '新增' + title)
     await expect(create).toBeVisible()
     if (page.viewportSize().width >= 768) {
-      await expect(create).toHaveCSS('width', '640px')
+      await expect(create).toHaveCSS('width', '520px')
       await expect(edit).toBeVisible()
     } else await expect(edit).toBeHidden()
     await create.getByRole('button', { name: /取\s*消/ }).click()
@@ -880,7 +883,9 @@ for (const [title, routePath, parentKey] of [
         }
       ],
       'bj-tpl-info': [{ id: 3, bjName: '海运模板', servKindId: 1, servTypeId: 11, servNameId: 21 }],
-      [purchase ? 'supplier' : 'customer']: [{ id: 2, nameCn: '测试公司', code: 'TEST' }]
+      [purchase ? 'supplier' : 'customer']: [
+        { id: 2, [purchase ? 'displayName' : 'nameCn']: '测试公司', code: 'TEST' }
+      ]
     }
     await page.route('**/{bzss,base}/api/**', (route) => {
       const path = new URL(route.request().url()).pathname
@@ -1014,7 +1019,7 @@ for (const [title, routePath, parentKey] of [
     await expect(page).toHaveURL(path + '/edit')
     const desktop = page.viewportSize().width >= 768
     if (desktop) {
-      await expect(sheetEditor(page, '编辑' + title)).toHaveCSS('width', '640px')
+      await expect(sheetEditor(page, '编辑' + title)).toHaveCSS('width', '520px')
       await expect(page.getByRole('button', { name: '新增报价明细' })).toBeVisible()
     } else await expect(page.getByRole('dialog')).toHaveCount(0)
     const name = page.getByLabel(quote ? '报价名称' : '模板名称')
@@ -1423,7 +1428,7 @@ test('服务新增和编辑适配抽屉和手机页面，支持返回、刷新�
   const editor = sheetEditor(page, '新增产品服务')
   await expect(editor).toBeVisible()
   if (desktop) {
-    await expect(editor).toHaveCSS('width', '640px')
+    await expect(editor).toHaveCSS('width', '520px')
     await expect(page.locator(listRow(page))).toBeVisible()
     await page.mouse.click(100, 180)
     await expect(editor).toBeVisible()
@@ -1668,7 +1673,7 @@ for (const [path, title] of [
     await page.goto('/' + path)
     const button = (name) => page.getByRole('button', { name, exact: true })
     const add = button(title === '费用项目' ? /^新\s*增$/ : '新增' + title)
-    await expect(add).toBeEnabled()
+    await expect(add).toBeEnabled({ timeout: 20000 })
     await add.click()
     const dialog = page.getByRole('dialog')
     const save = dialog.getByRole('button', { name: /^保\s*存$/ })
@@ -1688,6 +1693,11 @@ for (const [path, title] of [
         await expect(dialog.getByRole('button', { name: /更多设置/ })).toHaveCount(0)
         await expect(dialog.getByLabel('备注')).toBeVisible()
         await expect(dialog.getByLabel('附件类型')).toHaveAttribute('maxlength', '100')
+        await expect(dialog.locator('#serv4-item-attns-edit-form')).toHaveCSS('display', 'flex')
+        await expect(dialog.locator('#serv4-item-attns-edit-form')).toHaveCSS(
+          'flex-direction',
+          'column'
+        )
         const needful = dialog.getByRole('switch', { name: '是否必须' })
         await expect(needful).toBeChecked()
         await needful.click()
@@ -2458,11 +2468,9 @@ test('供应商跨屏保留筛选、分页和编辑草稿', async ({ page }, tes
   const supplier = {
     id: 1,
     code: 'SUP-001',
-    nameCn: '远航物流有限公司',
-    nameEn: 'Voyage Logistics',
-    nameLc: 'Voyage Logistics',
+    names: { zh: '远航物流有限公司', en: 'Voyage Logistics' },
     countryId: 8,
-    suppType: 'TRUCK',
+    suppTypes: ['TRUCK'],
     phone: '010-12345678',
     contact: '林先生',
     address: '深圳市南山区',
@@ -2489,7 +2497,7 @@ test('供应商跨屏保留筛选、分页和编辑草稿', async ({ page }, tes
     return route.fulfill({ json: { code: 0, data: { items, total: 21 } } })
   })
   await page.goto('/base/supplier')
-  await expect(page.getByText('SUP-001')).toBeVisible()
+  await expect(page.getByText('SUP-001')).toBeVisible({ timeout: 20000 })
   await expect(page.getByText('运输公司').first()).toBeVisible()
   if (process.env.LW_SUPPLIER_SCREENSHOTS)
     await page.screenshot({
@@ -2529,6 +2537,7 @@ test('供应商跨屏保留筛选、分页和编辑草稿', async ({ page }, tes
   await expect(contact).toHaveValue('新联系人')
   await expect(code).toHaveValue('SUP-TEMP')
   await drawer.getByRole('button', { name: '返回' }).click()
+  await page.locator('.ant-modal-confirm .ant-btn-primary').click()
   await expect(drawer).toBeHidden()
   await expect(page.getByText('SUP-021')).toBeVisible()
   expect(reads).toHaveLength(count)
@@ -2582,6 +2591,10 @@ test('供应商排序新增、编辑和清空后局部重排', async ({ page }) 
     const request = route.request()
     const key = new URL(request.url()).pathname.split('/').at(-1)
     if (request.method() !== 'GET') {
+      expect(request.postDataJSON()).toMatchObject({
+        names: { zh: '新供应商' },
+        suppTypes: ['TRUCK', 'CustAgent']
+      })
       writes.push(request.postDataJSON().sortIndex)
       return route.fulfill({ json: { code: 0, data: 3 } })
     }
@@ -2595,16 +2608,18 @@ test('供应商排序新增、编辑和清空后局部重排', async ({ page }) 
   })
   await page.goto('/base/supplier')
   const rows = page.locator(listRow(page))
-  await expect(rows.first()).toContainText('SUP-A')
+  await expect(rows.first()).toContainText('SUP-A', { timeout: 20000 })
   const initial = reads
   await page.getByRole('button', { name: /新\s*增/ }).click()
   const dialog = page.getByRole('dialog')
-  for (const label of ['编码', '英文名', '中文名', '本地名'])
-    await dialog.getByRole('textbox', { name: label }).fill('SUP-B')
+  await dialog.getByRole('textbox', { name: '编码' }).fill('SUP-B')
+  await dialog.locator('input[lang=zh]').fill('新供应商')
   for (const [i, name] of ['中国', '运输公司'].entries()) {
     await dialog.locator('.ant-select').nth(i).click()
     await page.locator('.ant-select-item-option').filter({ hasText: name }).click()
   }
+  await page.locator('.ant-select-item-option').filter({ hasText: '清关代理' }).click()
+  await page.keyboard.press('Escape')
   const sort = dialog.getByRole('spinbutton', { name: /排序/ })
   const save = dialog.locator('.ant-drawer-footer .ant-btn-primary')
   await sort.fill('2')

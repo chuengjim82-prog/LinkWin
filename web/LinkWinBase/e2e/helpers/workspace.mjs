@@ -122,7 +122,7 @@ function records() {
       id: 2,
       appsId: 1,
       parentId: 1,
-      crudInfoId: null,
+      crudInfoId: 1,
       menuCode: 'users',
       menuName: '用户维护',
       names: { zh: '用户维护', en: 'User Management', ar: 'إدارة المستخدمين' },

@@ -69,7 +69,10 @@ export default function Editor({
           }))
         )
         setPorts(
-          portRows.map((item) => ({ value: item.id, label: `${item.code} ${item.nameEn}`.trim() }))
+          portRows.map((item) => ({
+            value: item.id,
+            label: `${item.code} ${item.displayName}`.trim()
+          }))
         )
       })
       .catch((error: unknown) => {
@@ -138,7 +141,6 @@ export default function Editor({
     <EditorDrawer
       mobileDrawer
       showBack
-      width={640}
       title={actionName(ui(editing ? 'Button.Edit' : 'Button.Create'), text('ConsigneeNo.Title'))}
       formId="consignee-no-form"
       saving={saving}
@@ -158,7 +160,7 @@ export default function Editor({
         labelAlign="start"
         disabled={saving}
         scrollToFirstError={{ focus: true }}
-        className={`${drawer.fields} ${drawer.twoColumn}`}
+        className={drawer.fields + ' ' + drawer.stacked}
         initialValues={initialValues}
         onFinish={(values) => void save(values)}
       >

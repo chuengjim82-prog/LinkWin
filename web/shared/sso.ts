@@ -1,3 +1,4 @@
+export type TimeZoneOption = { code: string; name: string }
 export type SessionLanguage = {
   language: number
   langCode: string
@@ -7,6 +8,7 @@ export type SessionLanguage = {
 export type LanguageOption = SessionLanguage & { isDefault: boolean }
 export type LanguageResources = Record<string, Record<string, string>>
 type Preference = {
+  timeZone?: string | null
   avatarId?: number
   languagePreference?: number | null
   languageVersion?: string
@@ -55,7 +57,9 @@ export function sessionLanguage(data: unknown): Partial<SessionLanguage> {
 }
 
 function preferences(value: object): Preference {
-  const result: Preference = {}
+  const result: Preference = {
+    timeZone: 'timeZone' in value && typeof value.timeZone === 'string' ? value.timeZone : null
+  }
   if (
     'avatarId' in value &&
     typeof value.avatarId === 'number' &&
@@ -177,9 +181,13 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     signal?: AbortSignal
   ): Promise<unknown> {
     const read =
-      path === 'me' || path === 'apps' || path === 'languages' || path === 'language-resources'
+      path === 'me' ||
+      path === 'apps' ||
+      path === 'time-zones' ||
+      path === 'languages' ||
+      path === 'language-resources'
     const upload = path === 'avatar' && body instanceof FormData
-    const preference = path === 'language' || path === 'avatar'
+    const preference = path === 'time-zone' || path === 'language' || path === 'avatar'
     const response = await fetch(upload ? avatarUrl : root + '/' + path, {
       method: read ? 'GET' : preference && !upload ? 'PUT' : 'POST',
       credentials: read || preference ? 'omit' : 'include',
@@ -282,6 +290,7 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
             ...preferences(me)
           }
           if (
+            next.timeZone !== active.timeZone ||
             next.avatarId !== active.avatarId ||
             next.language !== active.language ||
             next.langCode !== active.langCode ||
@@ -513,6 +522,28 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       if (revision !== generation) throw new Error('会话已变化')
       if (!isResources(result)) throw new Error('语言资源响应无效')
       return result
+    },
+    async timeZones() {
+      const revision = generation
+      if (!(await this.token()) || revision !== generation) throw new Error('请先登录')
+      const result = await request('time-zones')
+      if (!Array.isArray(result) || revision !== generation) throw new Error('时区响应无效')
+      return result.filter(
+        (item: unknown): item is TimeZoneOption =>
+          isObject(item) &&
+          'code' in item &&
+          typeof item.code === 'string' &&
+          'name' in item &&
+          typeof item.name === 'string'
+      )
+    },
+    async setTimeZone(timeZone: string | null) {
+      const revision = generation
+      if (!(await this.token()) || revision !== generation) throw new Error('请先登录')
+      await request('time-zone', { timeZone })
+      if (revision !== generation || !current) throw new Error('会话已变化')
+      publish({ ...current, timeZone })
+      channel?.postMessage('change')
     },
     async languages() {
       if (!(await this.token())) throw new Error('请先登录')

@@ -32,8 +32,8 @@ export function useCrudRelationOptions(kind: CrudRelationKind, active: boolean, 
     }
   }, [request])
   const options = current?.options ?? []
-  const labels = useMemo(
-    () => new Map(current?.options.map((item) => [item.id, item.title])),
+  const optionsById = useMemo(
+    () => new Map(current?.options.map((item) => [item.id, item])),
     [current]
   )
   const name = crudRelationNames[kind]
@@ -42,22 +42,26 @@ export function useCrudRelationOptions(kind: CrudRelationKind, active: boolean, 
     loading,
     failed: current?.failed ?? false,
     retry: () => setRetry((count) => count + 1),
-    label: (id: number | null | undefined) => {
+    label: (id: number | null | undefined, format: 'name' | 'title' = 'title') => {
       if (id == null) return ''
+      const option = optionsById.get(id)
+      if (text && format === 'name') {
+        if (option) return option.name || text('CrudInfo.ResourceUnnamed')
+        if (loading) return text('AppsMenu.Loading')
+        return text(current?.failed ? 'CrudInfo.ResourceFailed' : 'AppsMenu.Missing')
+      }
+      if (option) return option.title
       if (text)
-        return (
-          labels.get(id) ??
-          text(
-            loading
-              ? 'CrudInfo.ResourceLoading'
-              : current?.failed
-                ? 'CrudInfo.ResourceError'
-                : 'CrudInfo.ResourceGone',
-            { id }
-          )
+        return text(
+          loading
+            ? 'CrudInfo.ResourceLoading'
+            : current?.failed
+              ? 'CrudInfo.ResourceError'
+              : 'CrudInfo.ResourceGone',
+          { id }
         )
       const state = loading ? '正在加载' : current?.failed ? '加载失败' : '不存在'
-      return labels.get(id) ?? `${name}${state}（编号：${id}）`
+      return `${name}${state}（编号：${id}）`
     }
   }
 }

@@ -429,6 +429,7 @@ test('菜单应用页签即时筛选，查询保留应用，重置返回全部',
   await page.getByRole('button', { name: '全部展开' }).click()
   const rows = page.locator('article[data-row-key], tr[data-row-key]')
   await expect(rows.getByText('演示应用', { exact: true })).toHaveCount(2)
+  await expect(rows.getByText('演示功能', { exact: true })).toBeVisible()
   await expect(other).toBeVisible()
   await app.click()
   await expect(other).toBeHidden()
@@ -450,7 +451,7 @@ test('菜单顶级和子级新增共用抽屉，保留父级联动', async ({ pa
   if (page.viewportSize().width >= 1153) {
     const input = await bar.getByRole('textbox', { name: '关键字' }).boundingBox()
     const add = await bar.getByRole('button', { name: '新增顶级' }).boundingBox()
-    expect(Math.abs(input.y - add.y)).toBeLessThan(5)
+    expect(Math.abs(input.y + input.height / 2 - (add.y + add.height / 2))).toBeLessThan(5)
   } else {
     const bounds = await bar.boundingBox()
     const buttons = await bar
@@ -474,13 +475,7 @@ test('菜单顶级和子级新增共用抽屉，保留父级联动', async ({ pa
   const secondRow = drawer.locator('.ant-form-item-row').nth(1)
   const firstBox = await appRow.boundingBox()
   const secondBox = await secondRow.boundingBox()
-  if (page.viewportSize().width >= 768) {
-    // 超过 6 个字段的桌面编辑抽屉采用双列紧凑网格，首行两列并排对齐。
-    expect(Math.abs(firstBox.y - secondBox.y)).toBeLessThan(2)
-    expect(firstBox.x + firstBox.width).toBeLessThanOrEqual(secondBox.x + 1)
-  } else {
-    expect(secondBox.y).toBeGreaterThanOrEqual(firstBox.y + firstBox.height - 1)
-  }
+  expect(secondBox.y).toBeGreaterThanOrEqual(firstBox.y + firstBox.height - 1)
   await expect(drawer.getByRole('checkbox')).toBeVisible()
   await expect(drawer.getByText('目录', { exact: true })).toBeVisible()
   await cancel(drawer)
@@ -899,8 +894,20 @@ test('应用名称编辑保留中文和阿文并提交多语言值', async ({ pa
   await expect(modal).toBeHidden()
 })
 
+test('功能列表仅显示数据资源名称，编辑时保留编号', async ({ page }) => {
+  const resources = backends.get(page).data.get('/auth/data-info')
+  resources.push({ ...resources[0], id: 17, dataType: 2, displayName: '公司主体' })
+  await openResource(page, '/auth/crud-info', '功能')
+  const rows = page.locator('article[data-row-key], tr[data-row-key]')
+  await expect(rows.getByText('公司主体', { exact: true })).toBeVisible()
+  await rows.getByRole('button', { name: '编辑', exact: true }).first().click()
+  const modal = page.getByRole('dialog', { name: '编辑功能' })
+  await expect(modal.getByText('公司主体（编号：17）', { exact: true })).toBeVisible()
+})
+
 test('功能树支持译文搜索和多语言编辑，保留已有资源关联', async ({ page }) => {
   await openResource(page, '/auth/crud-info', '功能')
+  await expect(page.getByText('不存在或已删除', { exact: true })).toBeVisible()
   const keyword = page.getByRole('textbox', { name: '关键字' })
   for (const value of ['not found', 'Demo feature', 'وظيفة تجريبية']) {
     await keyword.fill(value)
@@ -932,6 +939,9 @@ test('功能树支持译文搜索和多语言编辑，保留已有资源关联',
 
 test('数据资源树支持译文搜索和多语言编辑，保留目录类型', async ({ page }) => {
   await openResource(page, '/auth/data-info', '数据资源')
+  if (page.viewportSize().width >= 768) {
+    await expect(page.getByRole('cell', { name: '演示应用', exact: true })).toBeVisible()
+  }
   const keyword = page.getByRole('textbox', { name: '关键字' })
   for (const value of ['not found', 'Demo feature', 'وظيفة تجريبية']) {
     await keyword.fill(value)

@@ -1,4 +1,5 @@
 using LinkWin.Core.Dtos;
+using LinkWin.Core.Localization;
 using LinkWin.Dtos.Logs;
 using LinkWin.Ent.Logs;
 using LinkWin.Repo.Logs;
@@ -9,10 +10,11 @@ public sealed class LogService(ILogRepository repo) : ILogService
 {
     public Task<LogDashboard> Dashboard(DashboardQuery query, CancellationToken ct = default)
     {
+        var zone = DisplayTimeZone.Resolve(query.TimeZone);
         if (query.Start is not { } start || query.End is not { } end || end <= start ||
-            end - start > TimeSpan.FromDays(31))
+            TimeZoneInfo.ConvertTime(end, zone).DateTime - TimeZoneInfo.ConvertTime(start, zone).DateTime > TimeSpan.FromDays(31))
             throw new BusinessException("请选择 1 至 31 天的统计范围");
-        return repo.Dashboard(start.UtcDateTime, end.UtcDateTime, query.AppsCode, ct);
+        return repo.Dashboard(start.UtcDateTime, end.UtcDateTime, query.AppsCode, zone, ct);
     }
 
     public async Task<PagedResult<LogSummary>> List<T>(LogQuery q, CancellationToken ct = default) where T : LogEntry

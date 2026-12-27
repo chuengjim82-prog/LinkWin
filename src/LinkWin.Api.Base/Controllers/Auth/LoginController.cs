@@ -88,6 +88,7 @@ public class LoginController : ControllerBase
         HttpContext.Items["log.appName"] = name;
         var result = _svc.Issue(user, session, grant.AppsCode, grant.Id, name);
         result.AvatarId = grant.AvatarId;
+        result.TimeZone = grant.TimeZone;
         result.LanguagePreference = grant.Preference;
         result.Language = option.Language;
         result.LangCode = option.LangCode;
@@ -113,10 +114,18 @@ public class LoginController : ControllerBase
         var profile = ((List<AppGrant>)HttpContext.Items["grants"]!)[0];
         return new { userId = User.FindFirst("sub")!.Value, nickName = User.Identity!.Name,
             appsCode = User.FindFirst("app")!.Value, language.Language, language.LangCode,
-            profile.AvatarId,
+            profile.AvatarId, profile.TimeZone,
             languagePreference = profile.Preference, languageVersion = cache.Version,
             language.LangName, language.IsFromRtl };
     }
+
+    [HttpGet("time-zones"), Authorize]
+    public Task<List<TimeZoneOptionDto>> TimeZones([FromServices] IUserService users, CancellationToken ct)
+        => users.TimeZonesAsync(ct);
+
+    [HttpPut("time-zone"), Authorize]
+    public Task SetTimeZone([FromBody] TimeZonePreferenceDto input, [FromServices] IUserService users, CancellationToken ct)
+        => users.SetMyTimeZoneAsync(input.TimeZone, ct);
 
     [HttpGet("languages"), Authorize]
     public Task<IReadOnlyList<LanguageOption>> Languages(CancellationToken ct) => _languages.GetLanguagesAsync(ct);

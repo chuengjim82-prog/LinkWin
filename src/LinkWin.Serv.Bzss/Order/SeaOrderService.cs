@@ -15,10 +15,17 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
     bool ConfiguredApprover => config.GetSection("SeaOrders:Approvers").Get<int[]>()?.Contains(user.UserId) == true;
     Task<bool> CanApprove() => ConfiguredApprover ? Task.FromResult(true) : db.IsAdminAsync();
 
+    public async Task<object> BrokerCodes(int consigneeId, int custPortId, CancellationToken ct = default)
+    {
+        Require(consigneeId > 0 && custPortId > 0, "请选择收货主体和清关口岸");
+        return new { brokerAuthCodes = await db.BrokerCodesAsync(consigneeId, custPortId, ct) };
+    }
+
     public async Task<object> Options(CancellationToken ct = default)
     {
         var rows = await db.OptionsAsync(ConfiguredApprover, ct);
-        await ResolveCatalogAsync(rows["types"].Concat(rows["products"]).Concat(rows["statuses"]).ToList(), ct, ("NameLtId", "DisplayName"));
+        await ResolveCatalogAsync(rows["suppliers"].Concat(rows["custAgents"]).Concat(rows["carriers"])
+            .Concat(rows["customs"]).Concat(rows["ports"]).Concat(rows["types"]).Concat(rows["products"]).Concat(rows["statuses"]).ToList(), ct, ("NameLtId", "DisplayName"));
         var fees = rows["fees"];
         if (texts != null)
         {
@@ -39,7 +46,7 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
             canApprove = rows["approval"].Count == 1,
             statuses = rows["statuses"],
             customers = rows["customers"], suppliers = rows["suppliers"], custAgents = rows["custAgents"],
-            carriers = rows["carriers"], ports = rows["ports"],
+            carriers = rows["carriers"], customs = rows["customs"], ports = rows["ports"],
             consignees = rows["consignees"], types = rows["types"], products = rows["products"], fees = rows["fees"]
         };
     }
