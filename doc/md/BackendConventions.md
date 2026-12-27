@@ -11,6 +11,13 @@
 - SQL 和 FreeSql 查询放在仓储，业务校验和状态流转放在服务。海运订单的多步写入复用同一个作用域内的仓储和事务。收货人及附件、多语言数据也各自保留原来的跨表事务。
 - 主键类型跟随表结构。有标准审计列的实体继承相应的泛型基类，复用主键映射。视图、投影和非自增主键保留专用映射。
 
+## DTO 目录与命名空间
+
+- 业务 DTO 使用 `src/LinkWin.Dtos.<项目>/<模块>/<实体名>/<类型名>.cs`。同一实体的查询、新增、修改、列表、批量写入和视图 DTO 放在同一目录。实体名沿用 PascalCase，保留数字和原有结尾。
+- 以 [Auth/AppsInfo](../../src/LinkWin.Dtos.Base/Auth/AppsInfo/) 为例，目录内包含 `AppsInfoDto.cs`、`AppsInfoCreateDto.cs`、`AppsInfoUpdateDto.cs` 和 `AppsInfoQueryDto.cs`。命名空间保持 `LinkWin.Dtos.Base.Auth`，不追加实体目录名。采购和销售的同名 DTO 分别放在 `FinsCg/BjInfo/` 和 `FinsXs/BjInfo/`。
+- 专用请求和返回类型按所属业务归组，例如 `Order/SeaOrder/`。跨实体共用类型放在所属模块或项目的 `Common/`。File、Logs 等没有模块层的项目直接按业务分目录，例如 `LinkWin.Dtos.File/Upload/` 和 `LinkWin.Dtos.Logs/LogDashboard/`。归组目录不改变命名空间。
+- [DtoGenerator](../../src/LinkWin.CodeGen/Generators/DtoGenerator.cs) 使用 `TableInfo.Module` 和 `EntityName` 确定输出目录，命名空间只到模块。已有费用 DTO 继续归入 Bzss 的 `Base` 模块。修改模板或目录后运行 [ControllerNamingTests](../../tests/LinkWin.IntegrationTests/ControllerNamingTests.cs) 和 [LayerConventionTests](../../tests/LinkWin.IntegrationTests/LayerConventionTests.cs)。
+
 ## API 控制器命名
 
 ### 单实体控制器

@@ -34,6 +34,31 @@ public class LayerConventionTests
         }
     }
 
+    [Theory]
+    [InlineData("Base")]
+    [InlineData("Bzss")]
+    [InlineData("File")]
+    [InlineData("Logs")]
+    public void DtosUseBusinessFoldersWithoutExtendingNamespaces(string area)
+    {
+        var project = $"LinkWin.Dtos.{area}";
+        var root = Path.Combine(SourceRoot(), project);
+        var entityDto = new Regex(@"^(.+?)(?:BatchCreate|Create|Update|Query|Write|Search|View)Dto$");
+        foreach (var path in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
+        {
+            var parts = Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar);
+            if (parts[0] is "obj" or "bin") continue;
+            var hasModule = (area is "Base" or "Bzss") && parts[0] != "Common";
+            Assert.True(parts.Length == (hasModule ? 3 : 2), path);
+            var expected = hasModule ? $"{project}.{parts[0]}" : project;
+            Assert.Contains($"namespace {expected};", File.ReadAllText(path));
+
+            var match = entityDto.Match(Path.GetFileNameWithoutExtension(path));
+            if (match.Success)
+                Assert.True(parts[^2] == match.Groups[1].Value, path);
+        }
+    }
+
     [Fact]
     public void AuthenticationInfrastructureDelegatesSqlToRepositories()
     {

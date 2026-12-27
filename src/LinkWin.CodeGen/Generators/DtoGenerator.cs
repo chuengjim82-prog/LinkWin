@@ -10,7 +10,7 @@ public class DtoGenerator
 
     public void Generate(TableInfo t, ScaffoldPlan plan)
     {
-        var dir = Path.Combine(DtosProjectPath, t.Module);
+        var dir = Path.Combine(DtosProjectPath, t.Module, t.EntityName);
 
         plan.Add(Path.Combine(dir, $"{t.EntityName}Dto.cs"), BuildDto(t));
         plan.Add(Path.Combine(dir, $"{t.EntityName}CreateDto.cs"), BuildCreateDto(t));

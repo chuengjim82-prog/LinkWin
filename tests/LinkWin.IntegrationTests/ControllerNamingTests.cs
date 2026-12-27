@@ -37,9 +37,11 @@ public class ControllerNamingTests
                 ApiProjectPath = output.FullName
             };
             generator.Generate(table, plan);
+            var dtoRoot = Path.Combine(output.FullName, "Dtos");
+            new DtoGenerator { Target = generator.Target, DtosProjectPath = dtoRoot }.Generate(table, plan);
             Assert.True(plan.Apply(tableName, preview: false));
 
-            var file = Assert.Single(output.EnumerateFiles("*.cs", SearchOption.AllDirectories));
+            var file = Assert.Single(output.EnumerateFiles("*Controller.cs", SearchOption.AllDirectories));
             Assert.Equal(Path.Combine("Controllers", module, controller + ".cs"),
                 Path.GetRelativePath(output.FullName, file.FullName));
             var source = File.ReadAllText(file.FullName);
@@ -51,6 +53,16 @@ public class ControllerNamingTests
             Assert.Contains($"public {controller}(I{table.EntityName}Service svc)", source);
             Assert.Contains($"[Route(\"{route}\")]", source);
             Assert.DoesNotContain("\r", source);
+
+            var dtoDir = Path.Combine(dtoRoot, dependencyModule, table.EntityName);
+            foreach (var suffix in new[] { "Dto", "CreateDto", "UpdateDto", "QueryDto" })
+            {
+                var name = table.EntityName + suffix;
+                var dto = File.ReadAllText(Path.Combine(dtoDir, name + ".cs"));
+                Assert.Contains($"namespace LinkWin.Dtos.{area}.{dependencyModule};", dto);
+                Assert.Contains($"public class {name}", dto);
+                Assert.DoesNotContain("\r", dto);
+            }
         }
         finally
         {
