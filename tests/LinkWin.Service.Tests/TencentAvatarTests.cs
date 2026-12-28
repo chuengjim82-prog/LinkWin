@@ -23,6 +23,24 @@ public class TencentAvatarTests
     }, client);
 
     [Theory]
+    [InlineData(458574)]
+    [InlineData(16 * 1024 * 1024)]
+    public async Task OrderAttachmentUsesSignedReadWithoutSdkTempFile(int size)
+    {
+        const string key = "BZSS/Order/OdrHy/5/test.pdf";
+        using var client = new HttpClient(new Handler(request =>
+        {
+            Assert.Equal("/" + key, request.RequestUri!.AbsolutePath);
+            Assert.True(request.Headers.Contains("Authorization"));
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[size]) };
+        }));
+        IObjectStore store = Store(client);
+        await using var stream = await store.OpenContentAsync("test", key, size);
+        Assert.Equal(size, stream.Length);
+        Assert.IsType<MemoryStream>(stream);
+    }
+
+    [Theory]
     [InlineData(144834)]
     [InlineData(UserAvatar.MaxBytes)]
     public async Task SignedReadAcceptsCompleteImageWithoutCosRequestId(int length)

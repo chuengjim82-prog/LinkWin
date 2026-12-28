@@ -21,9 +21,35 @@ public sealed class RecognitionSource(IHttpContextAccessor accessor, IHttpClient
         using var request = new HttpRequestMessage(HttpMethod.Get, $"api/file/file/{fileId}/content");
         request.Headers.TryAddWithoutValidation("Authorization", Context.Request.Headers.Authorization.ToString());
         using var response = await client.SendAsync(request, ct);
-        if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType == "application/json")
-            throw new BusinessException("读取单据附件失败");
+        if (!response.IsSuccessStatusCode)
+            throw FileError((int)response.StatusCode, "HTTP");
+        if (response.Content.Headers.ContentType?.MediaType is "application/json" or "application/problem+json")
+        {
+            // File 的业务错误可能以 HTTP 200 返回，不向前端透传存储地址、签名或异常正文。
+            try
+            {
+                using var json = await response.Content.ReadFromJsonAsync<JsonDocument>(ct);
+                if (json?.RootElement is { ValueKind: JsonValueKind.Object } root &&
+                    root.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.Number &&
+                    code.TryGetInt32(out var value))
+                    throw FileError(value, "业务码");
+            }
+            catch (JsonException) { }
+            throw new BusinessException("读取单据附件失败，文件服务未返回文件内容");
+        }
         return await response.Content.ReadAsByteArrayAsync(ct);
+    }
+
+    private static BusinessException FileError(int code, string category)
+    {
+        var reason = code switch
+        {
+            ApiCodes.Unauthorized or ApiCodes.Forbidden or ApiCodes.SessionInvalidated => "请检查文件访问权限或登录状态",
+            ApiCodes.NotFound => "文件不存在，请核对附件",
+            ApiCodes.BadGateway => "请管理员检查文件服务的存储读取权限及下载日志",
+            _ => "请联系管理员检查文件服务日志"
+        };
+        return new BusinessException($"读取单据附件失败（文件服务{category} {code}），{reason}");
     }
 
     public async Task<string> VerifyAsync(string source, int businessId, int attachmentId, int fileId, CancellationToken ct) =>

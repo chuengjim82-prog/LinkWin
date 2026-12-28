@@ -7,6 +7,12 @@ public interface IObjectStore
 
     Task SaveAsync(string bucketName, string objectKey, Stream content, CancellationToken ct = default);
     Task<Stream> OpenReadAsync(string bucketName, string objectKey, CancellationToken ct = default);
+    // 覆盖 Docs 的 16 MiB 附件上限。只使用服务端文件记录的长度。
+    const int MaxBufferedDownload = 16 * 1024 * 1024;
+    Task<Stream> OpenContentAsync(string bucketName, string objectKey, long? size, CancellationToken ct = default) =>
+        size is > 0 and <= MaxBufferedDownload
+            ? OpenSmallReadAsync(bucketName, objectKey, (int)size.Value, ct)
+            : OpenReadAsync(bucketName, objectKey, ct);
     // 已知大小的小文件可直接读入内存。支持直接返回流的存储保持原有实现。
     Task<Stream> OpenSmallReadAsync(string bucketName, string objectKey, int expectedBytes, CancellationToken ct = default) =>
         OpenReadAsync(bucketName, objectKey, ct);

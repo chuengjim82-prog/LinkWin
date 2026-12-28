@@ -28,7 +28,7 @@ public class FileController : ControllerBase
     public async Task<IActionResult> Content(long id, CancellationToken ct)
     {
         var (file, bucket, objectKey) = await _files.OpenAsync(id, HttpContext.RequestAborted);
-        var stream = await _store.OpenReadAsync(bucket.BucketName!, objectKey, ct);
+        var stream = await _store.OpenContentAsync(bucket.BucketName!, objectKey, file.FileSize, ct);
         return File(stream, string.IsNullOrWhiteSpace(file.FileType) ? "application/octet-stream" : file.FileType, file.FileNameO);
     }
 

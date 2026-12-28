@@ -52,7 +52,7 @@ public sealed class TencentObjectStore : IObjectStore
     public async Task<Stream> OpenSmallReadAsync(string bucketName, string objectKey, int expectedBytes, CancellationToken ct = default)
     {
         EnsureBucket(bucketName);
-        if (expectedBytes is <= 0 or > CloudTransfer.MaxPartSize)
+        if (expectedBytes is <= 0 or > IObjectStore.MaxBufferedDownload)
             throw new BusinessException("文件大小超出内存读取范围");
 
         // COS SDK 的下载器会将缺少请求标识的 200 当作异常。保留 SDK 签名，服务端按文件记录限量读取。
@@ -63,14 +63,18 @@ public sealed class TencentObjectStore : IObjectStore
         if (!request.Headers.TryAddWithoutValidation("Authorization", signature))
             throw new BusinessException("腾讯云 COS 读取请求创建失败", ApiCodes.BadGateway);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        timeout.CancelAfter(TimeSpan.FromSeconds(expectedBytes > CloudTransfer.MaxPartSize ? 25 : 10));
         try
         {
             using var response = await _downloads.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             if (response.StatusCode == HttpStatusCode.NotFound)
                 throw new BusinessException("文件内容不存在", ApiCodes.NotFound);
             if (response.StatusCode != HttpStatusCode.OK)
+            {
+                Serilog.Log.Warning("COS 读取失败，HTTP {Status}，请求 ID {RequestId}", (int)response.StatusCode,
+                    response.Headers.TryGetValues("x-cos-request-id", out var ids) ? ids.FirstOrDefault() : null);
                 throw new BusinessException($"腾讯云 COS 读取文件失败（HTTP {(int)response.StatusCode}）", ApiCodes.BadGateway);
+            }
             if (response.Content.Headers.ContentLength is long length && length != expectedBytes)
                 throw new BusinessException("文件内容与记录大小不符", ApiCodes.BadGateway);
 
