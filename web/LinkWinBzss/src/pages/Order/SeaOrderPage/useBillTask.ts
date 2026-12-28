@@ -63,7 +63,14 @@ export function useBillTask(order: Detail | undefined, kind: 'BL' | 'Invoice') {
     )
     async function failedTask(task: BillTask) {
       let error = failed + (task.errorCode ? ' · ' + task.errorCode : '')
-      if (task.errorCode === 'RendererUnavailable') {
+      if (task.errorCode === 'PdfWorkspaceUnavailable') {
+        error = tr(
+          'AiPdfWorkspaceUnavailable',
+          'PDF 临时目录不可用，请管理员检查 Docs 的 Ai__PdfTempDirectory 配置、修改权限和磁盘空间。',
+          'Check the Docs PDF workspace (Ai__PdfTempDirectory), modify permissions and disk space.',
+          'تحقق من مجلد ملفات PDF المؤقت (Ai__PdfTempDirectory) وأذونات التعديل ومساحة القرص.'
+        )
+      } else if (task.errorCode === 'RendererUnavailable') {
         error = tr(
           'AiRendererUnavailable',
           '附件已上传，识别服务无法启动 PDF 转图工具。请联系管理员检查 pdftoppm 路径和执行权限，修复后重新识别。',

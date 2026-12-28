@@ -3,10 +3,58 @@ using LinkWin.Serv.Docs.Ai;
 
 namespace LinkWin.Api.Docs.Ai;
 
-public sealed class DocumentRenderer(IConfiguration config)
+public sealed class DocumentRenderer(IConfiguration config, ILogger<DocumentRenderer> logger)
 {
     public const int MaxBytes = 16 * 1024 * 1024;
     private const int MaxPages = 8;
+
+    // IIS 应用池不一定能访问系统 TEMP。显式指定目录时不把单据写到其他位置。
+    private DirectoryInfo CreateWorkspace()
+    {
+        var root = config["Ai:PdfTempDirectory"]?.Trim();
+        if (string.IsNullOrEmpty(root))
+        {
+            try { return Directory.CreateTempSubdirectory("lw-docs-"); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                root = Path.Combine(AppContext.BaseDirectory, "App_Data", "PdfTemp");
+            }
+        }
+        try
+        {
+            var path = Path.GetFullPath(root, AppContext.BaseDirectory);
+            return Directory.CreateDirectory(Path.Combine(path, Guid.NewGuid().ToString("N")));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            logger.LogError(ex, "无法创建 PDF 临时目录 {Root}，请检查 Ai__PdfTempDirectory 和应用池修改权限", root);
+            throw new RecognitionException("PdfWorkspaceUnavailable");
+        }
+    }
+
+    private async Task<T> WithPdfAsync<T>(byte[] input, Func<DirectoryInfo, string, Task<T>> run, CancellationToken ct)
+    {
+        var dir = CreateWorkspace();
+        try
+        {
+            var file = Path.Combine(dir.FullName, "input.pdf");
+            await File.WriteAllBytesAsync(file, input, ct);
+            return await run(dir, file);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            logger.LogError(ex, "PDF 临时文件读写失败，请检查目录权限和剩余空间");
+            throw new RecognitionException("PdfWorkspaceUnavailable");
+        }
+        finally
+        {
+            try { dir.Delete(true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogError(ex, "PDF 临时目录清理失败，请检查删除权限并清理 {Directory}", dir.FullName);
+            }
+        }
+    }
 
     private string Renderer
     {
@@ -24,11 +72,8 @@ public sealed class DocumentRenderer(IConfiguration config)
         if (input.Length is 0 or > MaxBytes) throw new RecognitionException("FileSize");
         if (input.AsSpan().StartsWith("%PDF-"u8))
         {
-            var dir = Directory.CreateTempSubdirectory("lw-docs-");
-            try
+            return await WithPdfAsync(input, async (dir, file) =>
             {
-                var file = Path.Combine(dir.FullName, "input.pdf");
-                await File.WriteAllBytesAsync(file, input, ct);
                 using var proc = new Process
                 {
                     StartInfo = new ProcessStartInfo(Renderer)
@@ -54,8 +99,7 @@ public sealed class DocumentRenderer(IConfiguration config)
                 if (files.Length > MaxPages || files.Sum(f => f.Length) > MaxBytes)
                     throw new RecognitionException("PdfLimit");
                 return files.Select(f => Encode(File.ReadAllBytes(f.FullName))).ToArray();
-            }
-            finally { dir.Delete(true); }
+            }, ct);
         }
         return [Encode(input)];
     }
@@ -94,11 +138,16 @@ public sealed class DocumentRenderer(IConfiguration config)
         }};
         if (invoice) process.StartInfo.ArgumentList.Add("-layout");
         // Windows 上部分 pdftotext 版本无法从管道读取 PDF，使用独立临时文件。
-        var dir = Directory.CreateTempSubdirectory("lw-text-");
         try
         {
-            var file = Path.Combine(dir.FullName, "input.pdf");
-            await File.WriteAllBytesAsync(file, input, timeout.Token);
+            return await WithPdfAsync(input, Extract, timeout.Token);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested &&
+            ex is OperationCanceledException or System.ComponentModel.Win32Exception) { return ""; }
+
+        async Task<string> Extract(DirectoryInfo dir, string file)
+        {
+            process.StartInfo.WorkingDirectory = dir.FullName;
             process.StartInfo.ArgumentList.Add(file);
             process.StartInfo.ArgumentList.Add("-");
             if (!process.Start()) return "";
@@ -118,9 +167,6 @@ public sealed class DocumentRenderer(IConfiguration config)
                 await process.WaitForExitAsync();
             }
         }
-        catch (Exception ex) when (!ct.IsCancellationRequested &&
-            ex is IOException or OperationCanceledException or System.ComponentModel.Win32Exception) { return ""; }
-        finally { dir.Delete(true); }
     }
 
     private static string Encode(byte[] data)

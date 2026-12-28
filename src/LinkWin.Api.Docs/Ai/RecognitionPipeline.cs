@@ -25,7 +25,13 @@ public sealed class RecognitionPipeline(IOcrAiAdminRepository admin, IDataProtec
             (p.ActionCode == null && row.AttnType == action && action is not ("BL" or "Invoice"))).ToList();
         var match = ProfileRules.Choose(available, action, manual, carrier, "");
         if (match.Reason == "NoMatch" && match.Mode == "Default" && available.Count > 1)
-            match = ProfileRules.Choose(available,action,null,carrier,await renderer.TextAsync(input,ct));
+        {
+            try { match = ProfileRules.Choose(available,action,null,carrier,await renderer.TextAsync(input,ct)); }
+            catch (RecognitionException ex) when (ex.Message == "PdfWorkspaceUnavailable")
+            {
+                throw new BusinessException("PDF 临时目录不可用，请检查 Docs 的 Ai__PdfTempDirectory 配置、应用池修改权限和磁盘空间。");
+            }
+        }
         var profile = match.Profile;
         ProfileRules.Validate(profile);
         row.ProfileId = profile.Id;

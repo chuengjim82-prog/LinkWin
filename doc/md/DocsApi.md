@@ -52,6 +52,15 @@
 
 ## 模型与附件
 
+### IIS 临时目录
+
+PDF 方案匹配、文字提取和转图共用同一套临时目录配置。建议将 Docs 应用池环境变量
+`Ai__PdfTempDirectory` 设为独立的非公开目录（例如 `D:\LinkWinData\DocsTemp`），
+只给实际 Docs 应用池账号该目录的修改权限，允许创建、读取和删除。修改配置后回收应用池。
+未配置时先使用系统 TEMP，创建子目录失败时改用 Docs 发布目录下的 `App_Data\PdfTemp`。
+显式配置不可用时返回 `PdfWorkspaceUnavailable`，检查磁盘空间和权限。
+每次处理使用独立子目录，结束后清理。清理失败会写错误日志，需及时处理残留单据。
+
 已接入 BL 和 Invoice 识别。Docs 使用当前请求的用户令牌向 File 读取已核对的附件，使用 ASP.NET Core Data Protection 加密，连同服务商、模型和提示词版本一起入队，不保存登录令牌。后台领取后将 PDF 在本机转为图像，连同提取指令发送给配置的视觉模型。结果和校验信息作为普通业务 JSON 留在 LinkWinDocs，请控制数据库访问权限。任务完成、最终失败或由仓储标记失效后清空 InputPayload。
 
 - OcrAi.sql 会为旧库补齐加密输入字段。
