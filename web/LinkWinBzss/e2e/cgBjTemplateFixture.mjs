@@ -1,3 +1,4 @@
+import { pricingOptions } from './pricingOptions.mjs'
 const path = '/finscg/bj-tpl-info'
 const infoApi = '/bzss/api/finscg/bj-tpl-info'
 const itemApi = '/bzss/api/finscg/bj-tpl-item'
@@ -39,13 +40,13 @@ async function mockTemplates(page, count = 2) {
     cgBjTplId: 1,
     feeItemId: 31,
     unit: '票',
-    begQty: 0,
-    endQty: 10,
+    recMethod: 2,
+    priceMode: 2,
+    tiers: [],
     price: 125.25,
     currency: 'CNY',
     withTax: false,
     taxRate: 0,
-    isPayOn: false,
     remark: '按实际计费',
     creatorId: 100
   }
@@ -97,6 +98,7 @@ async function mockTemplates(page, count = 2) {
     const target = url.pathname
     const ok = (data) => route.fulfill({ json: { code: 0, data } })
     const list = (items) => ok({ items, total: items.length })
+    if (url.pathname.includes('/basc/option/')) return ok(pricingOptions(url.pathname))
     if (target.endsWith('/basc/currency'))
       return list([
         { code: 'CNY', displayName: '人民币' },

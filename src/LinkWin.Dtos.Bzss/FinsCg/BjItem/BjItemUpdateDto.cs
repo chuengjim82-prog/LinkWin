@@ -4,9 +4,9 @@ public class BjItemUpdateDto
 {
     public int CgBjInfoId { get; set; }
     public int FeeItemId { get; set; }
-    public bool IsPayOn { get; set; }
-    public int BegQty { get; set; }
-    public int EndQty { get; set; }
+    public int RecMethod { get; set; } = 2;
+    public int PriceMode { get; set; } = 2;
+    public List<BjPriceTierDto> Tiers { get; set; } = [];
     public decimal Price { get; set; }
     public string Currency { get; set; } = "";
     public string Unit { get; set; } = "";

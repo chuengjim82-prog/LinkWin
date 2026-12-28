@@ -51,18 +51,26 @@ function newLine(draft: ReturnType<typeof init>, type: LineType, id: number): Li
     LineNo: 1 + draft.goods.reduce((n, r) => Math.max(n, Number(r.LineNo ?? 0)), 0)
   }
 }
-function lineErrors(type: LineType, row: Line, rows: Line[]): Record<string, string> {
+function lineErrors(
+  type: LineType,
+  row: Line,
+  rows: Line[],
+  partial: boolean
+): Record<string, string> {
   const errors: Record<string, string> = {}
   if (type === 'goods') {
-    if (!String(row.GoodsName ?? '').trim()) errors.GoodsName = seaText('RequireGoods')
-    if (!/^[a-z]{3}$/i.test(String(row.Currency ?? ''))) errors.Currency = seaText('CurrencyLength')
+    if (!partial && !String(row.GoodsName ?? '').trim()) errors.GoodsName = seaText('RequireGoods')
+    const currency = String(row.Currency ?? '').trim()
+    if ((!partial || currency) && !/^[a-z]{3}$/i.test(currency))
+      errors.Currency = seaText('CurrencyLength')
   } else {
     const number = (item: Line) =>
       String(item.ContainerNo ?? '')
         .replace(/\s/g, '')
         .toUpperCase()
-    if (!number(row)) errors.ContainerNo = seaText('RequireBox')
-    else if (rows.some((item) => item.id !== row.id && number(item) === number(row)))
+    if (!number(row)) {
+      if (!partial) errors.ContainerNo = seaText('RequireBox')
+    } else if (rows.some((item) => item.id !== row.id && number(item) === number(row)))
       errors.ContainerNo = seaText('DuplicateBox')
   }
   return errors
@@ -296,7 +304,7 @@ export function useOrderFields({
     const creating = !draft[t].some((item) => item.id === row.id)
     const formId = 'sea-' + t + '-form'
     function saveLine() {
-      const issues = lineErrors(t, row, draft[t])
+      const issues = lineErrors(t, row, draft[t], !!d)
       setErrors(issues)
       const invalid = Object.keys(issues)[0]
       if (invalid) {

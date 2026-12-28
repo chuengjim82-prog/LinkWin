@@ -1,3 +1,5 @@
+import type { ItemValues } from '@/types/Common/BjItem'
+
 export type Template = {
   id: number
   bjCode: string
@@ -8,19 +10,9 @@ export type Template = {
   remark?: string
   isActived: boolean
 }
-export type TemplateItem = {
+export type TemplateItem = ItemValues & {
   id: number
   xsBjTplId: number
-  feeItemId: number
-  isPayOn: boolean
-  begQty: number
-  endQty: number
-  price: number
-  currency: string
-  unit: string
-  withTax: boolean
-  taxRate: number
-  remark?: string
 }
 export type InfoValues = {
   bjCode: string

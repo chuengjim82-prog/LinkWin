@@ -194,7 +194,7 @@ test.describe('采购报价明细行内编辑', () => {
     wait.resolve()
     await expect(field(row, '税率')).toBeFocused()
     await field(row, '税率').fill('0.13')
-    // 列顺序为 含税 -> VAT -> 代缴，从税率回退一格验证含税开关焦点与提交。
+    // 列顺序为 含税 -> VAT，从税率回退一格验证含税开关焦点与提交。
     await field(row, '税率').press('Shift+Tab')
     const taxed = row.getByRole('switch', { name: '含税' })
     await expect(taxed).toBeFocused()
@@ -207,12 +207,12 @@ test.describe('采购报价明细行内编辑', () => {
         cgBjInfoId: 1,
         feeItemId: 31,
         unit: '票',
-        begQty: 0,
-        endQty: 10,
+        recMethod: 2,
+        priceMode: 2,
+        tiers: [],
         price: 129.355,
         currency: 'CNY',
         taxRate: 0.13,
-        isPayOn: false,
         withTax: true,
         remark: '按实际计费'
       }

@@ -41,5 +41,4 @@ public interface ISeaRepository : IRepository, IAsyncDisposable
     Task<List<Row>> LockGoodsAsync(long id);
     Task<bool> HasContainerServicesAsync(long cid);
     Task<bool> HasOrphanedGoodsAsync(long id);
-    Task<bool> HasInvalidCurrencyAsync(long id, string? currency);
 }

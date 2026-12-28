@@ -63,7 +63,14 @@ export function useBillTask(order: Detail | undefined, kind: 'BL' | 'Invoice') {
     )
     async function failedTask(task: BillTask) {
       let error = failed + (task.errorCode ? ' · ' + task.errorCode : '')
-      if (task.errorCode === 'ProviderInteractiveOnly') {
+      if (task.errorCode === 'RendererUnavailable') {
+        error = tr(
+          'AiRendererUnavailable',
+          '附件已上传，识别服务无法启动 PDF 转图工具。请联系管理员检查 pdftoppm 路径和执行权限，修复后重新识别。',
+          'File uploaded. Check the pdftoppm path and permissions on the recognition server, then retry.',
+          'تم رفع الملف. تحقق من مسار وأذونات pdftoppm على خادم التعرف ثم أعد المحاولة.'
+        )
+      } else if (task.errorCode === 'ProviderInteractiveOnly') {
         error = tr(
           'AiInteractiveOnly',
           '当前百炼套餐仅限交互式工具。请在 AI 管理中改用百炼按量付费地址和配套密钥，再重新识别。',
@@ -114,6 +121,8 @@ export function useBillTask(order: Detail | undefined, kind: 'BL' | 'Invoice') {
     async function process() {
       let task = force ? null : await latest(source, signal)
       if (task && !sameSource(task, source)) throw new Error(failed)
+      // 用户主动点击时跳过旧的转图失败记录。轮询中新发生的失败仍正常提示，不循环重试。
+      if (task?.statusi === 3 && task.errorCode === 'RendererUnavailable') task = null
       const id = task?.id ?? (await start(source, newRequestId(), signal, profileCode))
       if (!Number.isSafeInteger(id) || id <= 0) throw new Error(failed)
       const end = Date.now() + 600000

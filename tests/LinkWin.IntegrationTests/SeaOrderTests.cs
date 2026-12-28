@@ -427,6 +427,52 @@ public class SeaOrderTests(TestDatabase db)
     }
 
     [SqlFact]
+    public async Task DraftAllowsMissingFieldsAndReviewChecksStoredRows()
+    {
+        await using var repo = new SeaRepository(db.Config, db.User);
+        var service = new SeaOrderService(repo, db.User, db.Config, new CodexRepository(db.Orm, db.User));
+        var full = Draft("BL-PARTIAL");
+        var empty = full with { Bill = null, Invoice = null, Boxes = [], Goods = [] };
+        var id = await service.SaveEditor(empty);
+        await SetBillRequired(id, false);
+        async Task<JsonElement> Detail() => JsonSerializer.SerializeToElement(await service.Detail(id));
+        async Task<SeaEditor> Edit() => empty with {
+            OrderId = id, RequestId = Guid.NewGuid(),
+            RowVer = (await Detail()).GetProperty("header").GetProperty("RowVer").GetString()
+        };
+        await service.SaveEditor((await Edit()) with {
+            Values = Values(new { Remark = "partial" }),
+            Bill = Values(new { WaybillNo = "BL-PARTIAL", ConsigneeId = 1 }),
+            Invoice = Values(new { TtlAmount = 120 }),
+            Boxes = [new(-1, null, null, Values(new { Packages = 2 })), new(-2, null, null, Values(new { Packages = 3 }))],
+            Goods = [new(-3, -1, null, Values(new { Quantity = 1 }))]
+        });
+        var saved = await Detail();
+        Assert.Equal("partial", saved.GetProperty("header").GetProperty("Remark").GetString());
+        Assert.Equal(2, saved.GetProperty("boxes").GetArrayLength());
+        Assert.Single(saved.GetProperty("goods").EnumerateArray());
+        await service.SaveEditor(await Edit());
+        var review = await Edit();
+        var missing = await Assert.ThrowsAsync<BusinessException>(() => service.SubmitForReview(review));
+        Assert.Contains("清关口岸", missing.Message);
+        // 选好口岸但没有授权码，切到发票页单独保存时不再发送提单。
+        await service.SaveEditor(review with {
+            RequestId = Guid.NewGuid(),
+            Bill = Values(new { WaybillNo = "BL-PARTIAL", ConsigneeId = 1, CustomsPortId = 3, BrokerAuthCode = " " })
+        });
+        await service.SaveEditor((await Edit()) with { Invoice = full.Invoice });
+        var afterInvoice = await Detail();
+        Assert.Equal("INV", afterInvoice.GetProperty("invoice").GetProperty("InvoiceNo").GetString());
+        Assert.Equal(3, afterInvoice.GetProperty("bill").GetProperty("CustomsPortId").GetInt32());
+        review = await Edit();
+        missing = await Assert.ThrowsAsync<BusinessException>(() => service.SubmitForReview(review));
+        Assert.Contains("清关授权码", missing.Message);
+        missing = await Assert.ThrowsAsync<BusinessException>(() => service.SubmitForReview(review with { Bill = full.Bill, Invoice = full.Invoice }));
+        Assert.Contains("柜号", missing.Message);
+        Assert.Equal(10, (await Detail()).GetProperty("header").GetProperty("Statusi").GetInt32());
+    }
+
+    [SqlFact]
     public async Task WaybillRequiresConsigneeButOrderCanBeCreatedWithoutWaybill()
     {
         await using var repo = new SeaRepository(db.Config, db.User);
@@ -448,7 +494,7 @@ public class SeaOrderTests(TestDatabase db)
         Assert.Equal(new[] { "AUTH" }, await repo.BrokerCodesAsync(1, 3));
         Assert.Empty(await repo.BrokerCodesAsync(1, 2));
         Assert.Empty(await repo.BrokerCodesAsync(2, 3));
-        foreach (var code in new[] { "", "OFF", "DEL", "UNKNOWN" })
+        foreach (var code in new[] { "OFF", "DEL", "UNKNOWN" })
         {
             var bill = Values(new { WaybillNo = "BL-CONSIGNEE", ConsigneeId = 1, CustomsPortId = 3, BrokerAuthCode = code });
             var error = await Assert.ThrowsAsync<BusinessException>(() => service.SaveEditor(edit with { Bill = bill }));

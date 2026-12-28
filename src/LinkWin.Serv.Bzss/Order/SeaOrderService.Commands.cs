@@ -20,7 +20,7 @@ public sealed partial class SeaOrderService
     const string GoodsFields = "LineNo GoodsName* GoodsSpec HsCode CountryName SaberNo Unit Quantity Price Amount Currency* NWeight GWeight Measurement Remark";
     const string BoxFields = "ContainerNo* SizeType SealNo Packages GrossWeight Volume DeliveryAddress ReceiverName ReceiverPhone Remark";
     // Keep the write allowlist separate for each operation. A star marks mandatory input.
-    static Row Fields(SeaCommand command, string spec)
+    static Row Fields(SeaCommand command, string spec, bool draft = false)
     {
         var data = new Row();
         foreach (var field in spec.Split(' ', StringSplitOptions.RemoveEmptyEntries))
@@ -28,7 +28,8 @@ public sealed partial class SeaOrderService
             var key = field.TrimEnd('*');
             var raw = command.Values.GetValueOrDefault(key);
             var value = raw.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? "" : raw.ToString().Trim();
-            if (key is "ServTypeId" or "ConsigneeId")
+            if (draft && value == "") data[key] = null;
+            else if (key is "ServTypeId" or "ConsigneeId")
             {
                 Require(int.TryParse(value, out var selectedId) && selectedId > 0,
                     key == "ConsigneeId" ? "请选择收货主体" : "请选择业务子类");
@@ -110,12 +111,25 @@ public sealed partial class SeaOrderService
         });
     }
 
-    async Task<Row> Product(Row values)
+    async Task<Row> Product(Row values, bool draft = false)
     {
         var product = values.Number("ServNameId");
+        if (!draft)
+        {
+            Require(values.Number("CustomerId") > 0, "请选择客户");
+            Require(values.Number("ServTypeId") > 0, "请选择业务子类");
+            Require(product > 0, "请选择产品");
+        }
         var kind = await db.ReadProductAsync(product, values.Number("ServTypeId"), values.Number("CustomerId"));
+        Require(kind.Count > 0 && (values.Number("ServTypeId") == 0 || kind.Text("Code") is "JZX" or "XZC"),
+            "请选择有效的客户、业务子类和海运产品");
+        if (product == 0)
+        {
+            kind["NeedDelivery"] = false;
+            return kind;
+        }
         var parts = await db.ReadPartsAsync(product);
-        Require((kind.Text("Code") is "JZX" or "XZC") &&
+        Require(
             parts.Any(x => x.Text("Code") == "HYCG") &&
             parts.All(x => x.Text("Code") is "HYCG" or "HYPS" && x.Number("ServKindId") == kind.Number("Id") &&
             x.Number("IsActived") == 1 && x.Number("IsDeleted") == 0 && x["SortIndex"] != null)
@@ -127,6 +141,7 @@ public sealed partial class SeaOrderService
 
     async Task ValidateBrokerCode(Row bill)
     {
+        Require(bill.Number("ConsigneeId") > 0, "请选择收货主体");
         Require(bill.Number("CustomsPortId") > 0, "请选择清关口岸");
         var code = bill.Text("BrokerAuthCode").Trim();
         Require(code.Length > 0, "请选择清关授权码");
@@ -134,16 +149,17 @@ public sealed partial class SeaOrderService
         Require(codes.Contains(code, StringComparer.Ordinal), "清关授权码无效，请按收货主体和清关口岸重新选择");
     }
 
-    async Task<Row> PrepareBill(SeaCommand cmd)
+    async Task<Row> PrepareBill(SeaCommand cmd, bool draft = false)
     {
-        var data = Fields(cmd, BillFields);
+        var data = Fields(cmd, BillFields, draft);
         foreach (var (field, label) in new[] { ("OriginPortName", "起运港"), ("DestPortName", "目的港") })
         {
             if (data[field] is string port)
                 Require(port.Length <= 100 && await db.FitsPortNameAsync(port), $"{label}名称超过 100 字节或包含不支持的字符");
         }
-        Require(await db.IsConsigneeAsync((int)data["ConsigneeId"]!), "请选择有效的收货主体");
-        await ValidateBrokerCode(data);
+        if (data["ConsigneeId"] is int consigneeId)
+            Require(await db.IsConsigneeAsync(consigneeId), "请选择有效的收货主体");
+        if (!draft || data["BrokerAuthCode"] != null) await ValidateBrokerCode(data);
         if (data["CustomsId"] is int customsId)
             Require(await db.IsCustomsAsync(customsId), "请选择有效的海关");
         if (data["CarrierId"] is int carrierId)
@@ -151,10 +167,11 @@ public sealed partial class SeaOrderService
         return data;
     }
 
-    async Task PrepareHeader(Row data)
+    async Task PrepareHeader(Row data, bool draft = false)
     {
-        Require(await db.IsCustAgentAsync((int)data["CustAgentId"]!), "请选择有效的清关代理");
-        var context = await Product(data);
+        if (data["CustAgentId"] is int agentId)
+            Require(await db.IsCustAgentAsync(agentId), "请选择有效的清关代理");
+        var context = await Product(data, draft);
         data["NeedDelivery"] = context["NeedDelivery"];
         data["ServKindId"] = context.Number("Id");
         data["SaleManId"] = context["SaleManId"];
@@ -266,8 +283,9 @@ public sealed partial class SeaOrderService
                 Require(action == "confirm" ? status is 1 or 10 : open);
                 if (editable)
                 {
-                    changes = Fields(cmd, HeaderFields);
-                    await PrepareHeader(changes);
+                    var draft = action == "saveOrder";
+                    changes = Fields(cmd, HeaderFields, draft);
+                    await PrepareHeader(changes, draft);
                     if (action == "confirm" && !configured) changes["Statusi"] = 20;
                 }
                 else
@@ -283,10 +301,14 @@ public sealed partial class SeaOrderService
                 break;
             case "submit":
                 Require(status == 40);
+                Require(order["OrderDate"] != null, "请选择订单日期");
+                Require(order.Number("CustAgentId") > 0, "请选择清关代理");
                 await Product(order);
                 changes["Statusi"] = 10; break;
             case "confirm":
                 Require(status is 1 or 10);
+                Require(order["OrderDate"] != null, "请选择订单日期");
+                Require(order.Number("CustAgentId") > 0, "请选择清关代理");
                 await Product(order);
                 if (!configured) changes["Statusi"] = 20; break;
             case "approve": Require(status == 20 && await CanApprove(), "无审核权限或状态已改变"); changes["Statusi"] = 30; break;
@@ -456,7 +478,7 @@ public sealed partial class SeaOrderService
                     await OperateBox(cmd, target, boxes, bill, delivery, stage, changes);
                 break;
         }
-        if (changes.ContainsKey("ServNameId") && changes.Number("ServNameId") != product)
+        if (changes.Number("ServNameId") > 0 && changes.Number("ServNameId") != product)
             await db.SyncAttachmentsAsync(id, changes.Number("ServNameId"));
         // 按本次产品的附件清单检查，整单提交和直接确认共用同一校验顺序。
         if (action == "confirm")
@@ -472,6 +494,9 @@ public sealed partial class SeaOrderService
             var details = await db.ReadReviewDetailsAsync(id);
             Require(details.Number("HasBox") == 1, "提交审核前请至少添加一条货柜明细");
             Require(details.Number("HasGoods") == 1, "提交审核前请至少添加一条商品明细");
+            Require(details.Number("MissingContainerNo") == 0, "请填写柜号");
+            Require(details.Number("MissingGoodsName") == 0, "请填写商品名称");
+            Require(details.Number("MissingCurrency") == 0, "请填写商品币种");
             if (configured) await Advance(cmd, order, boxes, box, changes, true);
         }
         await db.Update(Header, id, id, changes);

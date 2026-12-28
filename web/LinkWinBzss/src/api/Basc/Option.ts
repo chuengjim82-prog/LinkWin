@@ -21,3 +21,6 @@ export async function loadSupplierTypeItems(signal: AbortSignal) {
     return true
   })
 }
+
+export const loadPricingOptions = (kind: 'RecMethod' | 'PriceMode') =>
+  loadAll<OptionItem>('/base/api/basc/option/' + kind)

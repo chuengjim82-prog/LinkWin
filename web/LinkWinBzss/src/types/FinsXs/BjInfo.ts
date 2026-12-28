@@ -1,3 +1,5 @@
+import type { ItemValues } from '@/types/Common/BjItem'
+
 export type Quote = {
   id: number
   statusi: number
@@ -16,19 +18,9 @@ export type Quote = {
   endDate: string
   remark?: string
 }
-export type QuoteItem = {
+export type QuoteItem = ItemValues & {
   id: number
   xsBjInfoId: number
-  feeItemId: number
-  isPayOn: boolean
-  begQty: number
-  endQty: number
-  price: number
-  currency: string
-  unit: string
-  withTax: boolean
-  taxRate: number
-  remark?: string
 }
 export type InfoValues = {
   bjCode: string

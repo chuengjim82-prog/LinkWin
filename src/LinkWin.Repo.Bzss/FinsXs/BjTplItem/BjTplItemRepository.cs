@@ -8,21 +8,21 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.FinsXs;
 
-public partial class BjTplItemRepository : RepositoryBase<BjTplItem, int>, IBjTplItemRepository
+public partial class BjTplItemRepository : BjPricedRepository<BjTplItem, BjTplItemDet>, IBjTplItemRepository
 {
     public BjTplItemRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
-        : base(fsql, currentUser) { }
+        : base(fsql, currentUser, x => x.XsBjTplId) { }
 
-    public Task<BjTplItem?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<BjTplItem?> GetAsync(int id, CancellationToken ct = default) => GetPricedAsync(id, ct);
     public Task<bool> HasItemsAsync(int templateId) =>
         Repo.Select.AnyAsync(x => !x.IsDeleted && x.XsBjTplId == templateId);
     public Task<bool> AllowsFeeAsync(int kindId, int typeId, int productId, int feeId) =>
         Fsql.Select<FeeItemXView>().ForQuote(Fsql, kindId, typeId, productId, false).AnyAsync(x => x.FeeItemId == feeId);
 
-    public Task<List<BjTplItem>> InsertBatchAsync(List<BjTplItem> rows) =>
-        BjItemBatch.InsertAsync(Fsql, Current, rows,
+    public override Task<List<BjTplItem>> InsertBatchAsync(List<BjTplItem> rows) =>
+        InsertPricedAsync(rows,
             rows.Select(x => x.FeeItemId).ToArray(), false, async tx =>
             {
                 var id = rows[0].XsBjTplId;
@@ -31,10 +31,6 @@ public partial class BjTplItemRepository : RepositoryBase<BjTplItem, int>, IBjTp
                     ?? throw new BusinessException("报价主表不存在", ApiCodes.NotFound);
                 return (header.ServKindId, header.ServTypeId, header.ServNameId);
             });
-
-    public Task<int> InsertAsync(BjTplItem entity) => InsertEntityAsync(entity);
-    public Task<int> UpdateAsync(BjTplItem entity, BjTplItem? before = null) => UpdateEntityAsync(entity, before);
-    public Task<int> SoftDeleteAsync(int id) => SoftDeleteByIdAsync(id);
 
     public async Task<(long total, List<BjTplItem> items)> PageAsync(int page, int size, string? keyword, int? xsBjTplId = null, CancellationToken ct = default)
     {
@@ -48,6 +44,7 @@ public partial class BjTplItemRepository : RepositoryBase<BjTplItem, int>, IBjTp
         }
         var total = await select.CountAsync(ct);
         var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync(ct);
+        await LoadTiersAsync(items, ct);
         return (total, items);
     }
 

@@ -7,10 +7,11 @@ public sealed partial class SeaRepository
     public Task<Row> ReadProductAsync(long product, long type, long customer) =>
         One($"""
             select k.Id,t.Code,c.SaleManId,c.MercherId from dbo.tb_Base_Serv1Kind k
-            join dbo.tb_Base_Serv2Type t on t.Id=@type and t.ServKindId=k.Id and t.IsActived=1 and t.IsDeleted=0
-            join dbo.tb_Base_Serv3Name p with(holdlock) on p.ServKindId=k.Id and p.IsSale=1 and p.IsActived=1 and p.IsDeleted=0
-            join dbo.tb_Base_Customer c on c.Id=@customer and c.IsDeleted=0 and c.IsActived=1
-            where k.Id in ({Kind}) and p.Id=@product
+            left join dbo.tb_Base_Serv2Type t on t.Id=@type and t.ServKindId=k.Id and t.IsActived=1 and t.IsDeleted=0
+            left join dbo.tb_Base_Serv3Name p with(holdlock) on p.Id=@product and p.ServKindId=k.Id and p.IsSale=1 and p.IsActived=1 and p.IsDeleted=0
+            left join dbo.tb_Base_Customer c on c.Id=@customer and c.IsDeleted=0 and c.IsActived=1
+            where k.Id in ({Kind}) and (@product=0 or p.Id is not null)
+              and (@type=0 or t.Id is not null) and (@customer=0 or c.Id is not null)
             """, new { product, type, customer });
 
     public Task<List<Row>> ReadPartsAsync(long product) =>
@@ -90,7 +91,10 @@ public sealed partial class SeaRepository
     public Task<Row> ReadReviewDetailsAsync(long id) =>
         One($"""
             select case when exists(select 1 from dbo.{Box} where OrderId=@id and IsDeleted=0) then 1 else 0 end HasBox,
-                   case when exists(select 1 from dbo.{Goods} where OrderId=@id and IsDeleted=0) then 1 else 0 end HasGoods
+                   case when exists(select 1 from dbo.{Goods} where OrderId=@id and IsDeleted=0) then 1 else 0 end HasGoods,
+                   case when exists(select 1 from dbo.{Box} where OrderId=@id and IsDeleted=0 and nullif(trim(ContainerNo),'') is null) then 1 else 0 end MissingContainerNo,
+                   case when exists(select 1 from dbo.{Goods} where OrderId=@id and IsDeleted=0 and nullif(trim(GoodsName),'') is null) then 1 else 0 end MissingGoodsName,
+                   case when exists(select 1 from dbo.{Goods} where OrderId=@id and IsDeleted=0 and nullif(trim(Currency),'') is null) then 1 else 0 end MissingCurrency
             """, new { id });
 
     public async Task<bool> HasOtherCurrencyAsync(long id, string? currency) =>
@@ -217,10 +221,4 @@ public sealed partial class SeaRepository
             left join dbo.tb_OdrHy_Container c on c.OrderId=g.OrderId and c.Id=g.ContainerId and c.IsDeleted=0
             where g.OrderId=@id and g.IsDeleted=0 and g.ContainerId is not null and c.Id is null
             """, new { id })).Count != 0;
-
-    public async Task<bool> HasInvalidCurrencyAsync(long id, string? currency) =>
-        (await Query("""
-            select top 1 Id from dbo.tb_OdrHy_GoodsInfo where OrderId=@id and IsDeleted=0
-            and (Currency is null or Currency<>@currency)
-            """, new { id, currency })).Count != 0;
 }

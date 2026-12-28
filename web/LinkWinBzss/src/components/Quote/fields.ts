@@ -23,6 +23,7 @@ export type Field<T extends Row> = {
   title: string
   align?: 'left' | 'center' | 'right'
   width: number
+  skip?: (row: T) => boolean
   display?: (row: T) => string
 } & (
   | { kind: 'text' | 'remark'; max: number }

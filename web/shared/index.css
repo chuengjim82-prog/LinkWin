@@ -1,3 +1,11 @@
+/* riyal@1.2.1 (MIT)，仅补齐沙特里亚尔符号。 */
+@font-face {
+  font-family: 'Riyal';
+  src: url('./fonts/riyal/riyal-regular.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+20C1;
+}
+
 *,
 *::before,
 *::after {
@@ -17,7 +25,8 @@ body {
   color: var(--app-text);
   background: var(--app-bg);
   font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    'Riyal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }

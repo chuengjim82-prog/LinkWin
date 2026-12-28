@@ -92,11 +92,11 @@ export function checkItem(parentId: number, ownerId: number, row: ItemValues & {
     !validId(row.feeItemId) ||
     !hasText(row.unit) ||
     row.unit.length > 50 ||
-    !Number.isInteger(row.begQty) ||
-    !Number.isInteger(row.endQty) ||
+    ![1, 2].includes(row.recMethod) ||
+    ![1, 2, 3].includes(row.priceMode) ||
+    !Array.isArray(row.tiers) ||
     typeof row.currency !== 'string' ||
     ![row.price, row.taxRate].every(Number.isFinite) ||
-    typeof row.isPayOn !== 'boolean' ||
     typeof row.withTax !== 'boolean' ||
     (row.remark != null && (typeof row.remark !== 'string' || row.remark.length > 255))
   ) {
@@ -113,11 +113,11 @@ export function itemInput(line: ItemValues, previous?: ItemValues) {
   return {
     feeItemId: line.feeItemId,
     unit: line.unit,
-    begQty: line.begQty,
-    endQty: line.endQty,
+    recMethod: line.recMethod,
+    priceMode: line.priceMode,
+    tiers: line.tiers,
     price: line.price,
     currency: line.currency,
-    isPayOn: line.isPayOn,
     withTax: line.withTax,
     taxRate: line.taxRate,
     remark: remarkInput(line.remark, previous?.remark) ?? undefined

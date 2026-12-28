@@ -50,7 +50,9 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
             throw new BusinessException("请选择同一报价下不重复的费用项目");
         var codes = await BjCurrency.ResolveAsync(currencies, input.Select(x => x.Currency));
         foreach (var line in input) line.Currency = codes[BjCurrency.Key(line.Currency)];
-        var saved = await _repo.InsertBatchAsync(input.Adapt<List<BjItem>>());
+        var entities = input.Adapt<List<BjItem>>();
+        foreach (var entity in entities) BjPricing.Validate(entity);
+        var saved = await _repo.InsertBatchAsync(entities);
         return saved.Adapt<List<BjItemDto>>();
     }
 
@@ -70,6 +72,7 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;
+        BjPricing.Validate(e);
         await ValidateServicesAsync(e);
         await _repo.UpdateAsync(e, before);
     }

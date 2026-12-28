@@ -75,6 +75,31 @@ public class QuoteFeeBatchTests(TestDatabase db)
         await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(lineId, Update(31, "箱")));
         await service.UpdateAsync(lineId, Update(31, "票"));
         Assert.Equal(25m, (await service.GetAsync(lineId))!.Price);
+        var step = Update(31, "票");
+        step.PriceMode = 3;
+        step.Tiers = [new() { BegQty = 1, EndQty = 5, Price = 10 }, new() { BegQty = 7, EndQty = 10, Price = 8.125m }];
+        await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(lineId, step));
+        step.Tiers[1].BegQty = 5;
+        await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(lineId, step));
+        step.Tiers[1].BegQty = 6;
+        await service.UpdateAsync(lineId, step);
+        var priced = (await service.GetAsync(lineId))!;
+        Assert.Equal(0, priced.Price);
+        Assert.Equal(8.125m, priced.Tiers[1].Price);
+        var actual = Update(31, "票");
+        actual.RecMethod = 1;
+        await service.UpdateAsync(lineId, actual);
+        var read = (await service.GetAsync(lineId))!;
+        Assert.Equal(1, read.PriceMode);
+        Assert.Equal(0, read.Price);
+        Assert.Empty(read.Tiers);
+        var tiered = Line(31);
+        tiered.PriceMode = 3;
+        tiered.Tiers = step.Tiers;
+        var created = await service.CreateAsync(tiered);
+        Assert.Equal(2, (await items.PageAsync(1, 20, null, id)).items.Single(x => x.Id == created).Tiers.Count);
+        await service.DeleteAsync(created);
+        Assert.False(await db.Orm.Select<LinkWin.Ent.Bzss.FinsCg.BjTplItemDet>().AnyAsync(x => !x.IsDeleted));
         Assert.Equal(2, (await items.PageAsync(1, 20, null, id)).total);
     }
 }

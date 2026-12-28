@@ -1,3 +1,4 @@
+import PricingFields from './PricingFields'
 import useLanguage from '@shared/i18n/useLanguage'
 import useQuoteText from '@/i18n/useQuoteText'
 import BjFeeFields from './BjFeeFields'
@@ -16,9 +17,9 @@ import view from './CgBjTemplatePage.module.css'
 export type { ItemValues }
 
 const emptyItem = {
-  isPayOn: false,
-  begQty: 0,
-  endQty: 0,
+  recMethod: 2,
+  priceMode: 2,
+  tiers: [],
   price: 0,
   currency: '',
   withTax: false,
@@ -32,39 +33,11 @@ function BjItemFields({ row, ...scope }: FeeScope & { row: ItemValues }) {
   return (
     <>
       <BjFeeFields fees={scope.fees} current={row.feeItemId} />
-      <Form.Item
-        className={editor.toggle}
-        label={text('PaidFor')}
-        name="isPayOn"
-        valuePropName="checked"
-      >
-        <Switch checkedChildren={ui('Form.Yes')} unCheckedChildren={ui('Form.No')} />
-      </Form.Item>
       <h2 className={view.group}>{text('Pricing')}</h2>
       <Form.Item label={text('Unit')} htmlFor="quote-item-unit">
         <Input id="quote-item-unit" value={row.unit} disabled />
       </Form.Item>
-      <Form.Item
-        label={text('From')}
-        name="begQty"
-        rules={[{ required: true, message: ui('Form.Fill', { name: text('From') }) }]}
-      >
-        <InputNumber style={{ width: '100%' }} inputMode="numeric" precision={0} />
-      </Form.Item>
-      <Form.Item
-        label={text('To')}
-        name="endQty"
-        rules={[{ required: true, message: ui('Form.Fill', { name: text('To') }) }]}
-      >
-        <InputNumber style={{ width: '100%' }} inputMode="numeric" precision={0} />
-      </Form.Item>
-      <Form.Item
-        label={text('UnitPrice')}
-        name="price"
-        rules={[{ required: true, message: ui('Form.Fill', { name: text('UnitPrice') }) }]}
-      >
-        <InputNumber style={{ width: '100%' }} inputMode="decimal" precision={3} />
-      </Form.Item>
+      <PricingFields />
       <Form.Item
         label={text('Money')}
         name="currency"
@@ -108,7 +81,8 @@ function BjItemFields({ row, ...scope }: FeeScope & { row: ItemValues }) {
   )
 }
 
-type Props = FeeScope & {
+type Props = {
+  scope: FeeScope
   row?: ItemValues
   optionsNotice?: ReactNode
   back: () => void
@@ -128,7 +102,7 @@ export function BjItemSheet({
   name,
   saving,
   onFinish,
-  ...options
+  scope
 }: Props) {
   const text = useQuoteText()
   const [keepAdding, setKeepAdding] = useState(continuing)
@@ -136,8 +110,8 @@ export function BjItemSheet({
   if (!row)
     return (
       <BjFeePicker
-        key={[options.kindId, options.typeId, options.productId].join(':')}
-        scope={options}
+        key={[scope.purchase, scope.kindId, scope.typeId, scope.productId].join(':')}
+        scope={scope}
         optionsNotice={optionsNotice}
         saving={saving}
         onCancel={back}
@@ -177,6 +151,8 @@ export function BjItemSheet({
             [
               {
                 ...values,
+                price: values.priceMode === 2 ? values.price : 0,
+                tiers: values.priceMode === 3 ? values.tiers : [],
                 feeItemId: row.feeItemId,
                 unit: row.unit,
                 currency: values.currency?.trim().toUpperCase() || ''
@@ -192,7 +168,7 @@ export function BjItemSheet({
           <strong>{name}</strong>
         </div>
         <h2 className={view.group}>{text('Services')}</h2>
-        <BjItemFields {...options} row={row} />
+        <BjItemFields {...scope} row={row} />
       </Form>
     </EditorDrawer>
   )

@@ -14,9 +14,19 @@ type Preference = {
   languageVersion?: string
 }
 export type Login = Partial<SessionLanguage> &
-  Preference & { token: string; userName: string; nickName: string; expiresIn: number }
+  Preference & {
+    token: string
+    userName: string
+    nickName: string
+    expiresIn: number
+  }
 export type PasswordChange = { oldPassword: string; newPassword: string }
-type Grant = { id: number; appsCode: string; appsName?: string | null; webUrl?: string | null }
+type Grant = {
+  id: number
+  appsCode: string
+  appsName?: string | null
+  webUrl?: string | null
+}
 export type SystemLink = { key: string; name: string; href: string | null }
 type App = 'BASE' | 'BZSS'
 type SessionChange = 'login' | 'logout'
@@ -499,6 +509,22 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     },
     reset,
     read: () => current,
+    async confirmExpired(token: string) {
+      const revision = generation
+      if (!current || token !== current.token) return false
+      try {
+        await request('me')
+        return false
+      } catch (e) {
+        return (
+          revision === generation &&
+          current?.token === token &&
+          e instanceof Error &&
+          'status' in e &&
+          e.status === 401
+        )
+      }
+    },
     async token() {
       if (!current) return undefined
       if (Date.now() >= renewAt) {
@@ -560,7 +586,11 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       const result = await request('language', { language })
       if (revision !== generation || !current) throw new Error('会话已变化')
       if (!isLanguage(result)) throw new Error('语言响应无效')
-      publish({ ...current, ...sessionLanguage(result), languagePreference: language })
+      publish({
+        ...current,
+        ...sessionLanguage(result),
+        languagePreference: language
+      })
       channel?.postMessage('change')
       return result
     },

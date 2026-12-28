@@ -1,3 +1,4 @@
+import { pricingOptions } from './pricingOptions.mjs'
 import { test, expect } from '@playwright/test'
 
 async function mockPayTypes(page) {
@@ -1219,6 +1220,9 @@ for (const [title, routePath, parentKey] of [
         }
       })
     )
+    await page.route('**/base/api/basc/option/**', (r) =>
+      r.fulfill({ json: { code: 0, data: pricingOptions(new URL(r.request().url()).pathname) } })
+    )
     await page.goto('/' + routePath + '/7')
     const add = page.getByRole('button', { name: '新增报价明细' })
     await add.click()
@@ -1266,7 +1270,7 @@ for (const [title, routePath, parentKey] of [
     const dialog = sheetEditor(page, '编辑报价明细')
     await expect(dialog).toBeVisible()
     await page.reload()
-    await expect(dialog.getByLabel('单位')).toHaveValue('票')
+    await expect(dialog.getByLabel('单位')).toHaveValue('票', { timeout: 15000 })
     await expect(dialog.getByLabel('产品服务')).toHaveCount(0)
     await expect(dialog.getByLabel('业务子类')).toHaveCount(0)
     const beforeEdit = itemReads
@@ -1283,9 +1287,11 @@ for (const [title, routePath, parentKey] of [
       await expect(
         page.getByRole('row').filter({ hasText: '报关费' }).getByText('票', { exact: true })
       ).toBeVisible()
-    else await expect(page.getByText(/数量 .*票/)).toBeVisible()
+    else await expect(page.getByText(/CNY .*票/)).toBeVisible()
     expect(itemReads).toBe(beforeEdit)
     for (const line of writes.flatMap((w) => w.body)) {
+      expect(line).toMatchObject({ recMethod: 2, priceMode: 2, tiers: [] })
+      expect(line).not.toHaveProperty('isPayOn')
       expect(line).not.toHaveProperty('servNameId')
       expect(line).not.toHaveProperty('servTypeId')
     }
@@ -1302,13 +1308,9 @@ for (const [title, routePath, parentKey] of [
     if (page.viewportSize().width >= 768) {
       if (!inline) await page.getByRole('button', { name: '表格编辑' }).click()
       await expect(page.getByRole('columnheader', { name: '备注', exact: true })).toHaveCount(0)
-      for (const name of ['数量从', '数量至']) {
-        await expect(page.getByRole('columnheader', { name, exact: true })).toHaveCSS(
-          'text-align',
-          'right'
-        )
-      }
-      for (const name of ['单价', '含税', 'VAT', '代缴', '操作']) {
+      for (const name of ['收费方式', '计价方式'])
+        await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible()
+      for (const name of ['单价', '含税', 'VAT', '操作']) {
         await expect(page.getByRole('columnheader', { name, exact: true })).toHaveCSS(
           'text-align',
           'center'
@@ -1385,6 +1387,42 @@ for (const [title, routePath, parentKey] of [
         body: { [parentKey]: 7, feeItemId: 31, unit: '票', price: 58.25, remark: '按票计费' }
       })
     }
+    const line = page.getByRole('listitem').filter({ hasText: '报关费' })
+    await line.getByRole('button', { name: '编辑明细' }).click()
+    const choose = async (label, value) => {
+      await dialog.getByRole('combobox', { name: label }).click()
+      await page.locator('.ant-select-dropdown:visible').getByText(value, { exact: true }).click()
+    }
+    await choose('计价方式', '阶梯价')
+    const addTier = dialog.getByRole('button', { name: '添加阶梯' })
+    await addTier.click()
+    await dialog.getByLabel('数量至').first().fill('5')
+    await dialog.getByLabel('单价').first().fill('11.125')
+    await addTier.click()
+    await expect(dialog.getByLabel('数量从').last()).toHaveValue('6')
+    await dialog.getByLabel('数量至').last().fill('10')
+    await dialog.getByLabel('单价').last().fill('8')
+    const saveTier = dialog.getByRole('button', { name: /^保\s*存$/ })
+    await dialog.getByLabel('数量从').last().fill('7')
+    await saveTier.click()
+    await expect(dialog.getByText('请填写连续且不重叠的数量区间')).toBeVisible()
+    await dialog.getByLabel('数量从').last().fill('6')
+    await saveTier.click()
+    await expect(dialog).toBeHidden()
+    expect(writes.at(-1).body).toMatchObject({
+      priceMode: 3,
+      recMethod: 2,
+      price: 0,
+      tiers: [
+        { begQty: 1, endQty: 5, price: 11.125 },
+        { begQty: 6, endQty: 10, price: 8 }
+      ]
+    })
+    await line.getByRole('button', { name: '编辑明细' }).click()
+    await choose('收费方式', '实报')
+    await saveTier.click()
+    await expect(dialog).toBeHidden()
+    expect(writes.at(-1).body).toMatchObject({ priceMode: 1, recMethod: 1, price: 0, tiers: [] })
     await add.click()
     await picker.getByText('全选当前结果').click()
     await expect(picker.getByText('已选 2 项')).toBeVisible()

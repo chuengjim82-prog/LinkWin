@@ -211,6 +211,21 @@ const texts = {
   Unit: ['单位', 'Unit', 'الوحدة'],
   UnitHint: ['例如：票、车、箱', 'Shipment, vehicle or container', 'مثال شحنة أو مركبة أو حاوية'],
   Fee: ['费用项目', 'Fee', 'بند الرسوم'],
+  RecMethod: ['收费方式', 'Charging method', 'طريقة احتساب الرسوم'],
+  PriceMode: ['计价方式', 'Pricing method', 'طريقة التسعير'],
+  AddTier: ['添加阶梯', 'Add tier', 'إضافة شريحة'],
+  RemoveTier: ['删除阶梯', 'Remove tier', 'حذف الشريحة'],
+  TierHint: [
+    '数量含起止值，下一档从上一档的结束数量加 1 开始。',
+    'Both bounds are inclusive. Each tier starts one unit after the previous one ends.',
+    'يشمل النطاق الطرفين، وتبدأ كل شريحة بعد نهاية السابقة بوحدة واحدة.'
+  ],
+  InvalidTier: [
+    '请填写连续且不重叠的数量区间',
+    'Enter consecutive, non-overlapping quantity ranges',
+    'أدخل نطاقات متتالية غير متداخلة'
+  ],
+  Tiers: ['{count} 档', '{count} tiers', '{count} شرائح'],
   Quantity: ['数量', 'Quantity', 'الكمية'],
   From: ['数量从', 'Min. quantity', 'الكمية من'],
   To: ['数量至', 'Max. quantity', 'الكمية إلى'],

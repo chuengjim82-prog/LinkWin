@@ -18,12 +18,12 @@ CREATE TABLE dbo.tb_Order_BaseInfo (
     [Statusi] tinyint NOT NULL,
     [Status1] tinyint NULL,
     [OrderNo] varchar(50) NOT NULL,
-    [OrderDate] datetime NOT NULL,
+    [OrderDate] datetime NULL,
     [ServKindId] int NOT NULL,
-    [ServTypeId] int NOT NULL,
-    [ServNameId] int NOT NULL,
-    [CustomerId] int NOT NULL,
-    [CustAgentId] int NOT NULL,
+    [ServTypeId] int NULL,
+    [ServNameId] int NULL,
+    [CustomerId] int NULL,
+    [CustAgentId] int NULL,
     [DeclarationNo] varchar(50) NULL,
     [ClearanceTime] datetime NULL,
     [DeclareDocNo] varchar(50) NULL,
@@ -133,7 +133,7 @@ CREATE INDEX IX_tb_Order_Waybill_ETA ON dbo.tb_Order_Waybill(ETA);
 CREATE TABLE dbo.tb_OdrHy_Container (
     [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [OrderId] bigint NOT NULL REFERENCES dbo.tb_Order_BaseInfo(Id),
-    [ContainerNo] nvarchar(64) NOT NULL,
+    [ContainerNo] nvarchar(64) NULL,
     [SizeType] nvarchar(64) NULL,
     [SealNo] nvarchar(64) NULL,
     [Packages] int NULL,
@@ -211,7 +211,7 @@ CREATE TABLE dbo.tb_OdrHy_Container (
     CHECK(LEN(ContainerNo)>0),
     CHECK(StorageOutTime IS NULL OR (StorageInTime IS NOT NULL AND StorageOutTime>=StorageInTime))
 );
-CREATE UNIQUE INDEX UX_tb_OdrHy_Container_OrderId_ContainerNo ON dbo.tb_OdrHy_Container(OrderId,ContainerNo) WHERE IsDeleted=0;
+CREATE UNIQUE INDEX UX_tb_OdrHy_Container_OrderId_ContainerNo ON dbo.tb_OdrHy_Container(OrderId,ContainerNo) WHERE IsDeleted=0 AND ContainerNo IS NOT NULL;
 CREATE INDEX IX_tb_OdrHy_Container_Statusi_OrderId ON dbo.tb_OdrHy_Container(Statusi,OrderId);
 CREATE INDEX IX_tb_OdrHy_Container_ContainerNo ON dbo.tb_OdrHy_Container(ContainerNo);
 
@@ -222,7 +222,7 @@ CREATE TABLE dbo.tb_OdrHy_GoodsInfo (
     [InvoiceId] bigint NULL,
     [ContainerId] bigint NULL,
     [LineNo] int NULL,
-    [GoodsName] nvarchar(500) NOT NULL,
+    [GoodsName] nvarchar(500) NULL,
     [GoodsSpec] nvarchar(500) NULL,
     [HsCode] nvarchar(64) NULL,
     [OriginCountryId] int NULL,

@@ -28,11 +28,19 @@ export function keys(tab: Tab) {
   return fields[tab].replaceAll('*', '').split(' ')
 }
 const blank = (v: unknown) => v == null || (typeof v === 'string' && !v.trim())
+function fieldValue(k: string, row: Row) {
+  return (k === 'ServTypeId' || k === 'ConsigneeId') && row[k] === 0 ? null : (row[k] ?? null)
+}
 function values(tab: Tab, row: Row) {
   return Object.fromEntries(
     keys(tab)
       .filter((k) => k !== 'ContainerId')
-      .map((k) => [k, row[k] ?? null])
+      .map((k) => [k, fieldValue(k, row)])
+  )
+}
+function emptyDocument(tab: Tab, row: Row) {
+  return (
+    (tab === 'bill' || tab === 'invoice') && !row.OrderId && keys(tab).every((k) => blank(row[k]))
   )
 }
 export async function validate(
@@ -41,6 +49,7 @@ export async function validate(
   forReview: boolean,
   original?: Detail
 ) {
+  const partial = !forReview && !!original
   const seen = new Set<string>()
   const checkedCurrencies = new Set<string>()
   const previousCurrencies = new Map(original?.goods.map((row) => [Number(row.Id), row.Currency]))
@@ -52,19 +61,14 @@ export async function validate(
       return { tab, text: seaText('AddFirst', { name: seaText(tabs[tab]) }) }
     for (const [index, row] of rows.entries()) {
       // 保存时允许暂不录入提单和发票，提交时空白页签也要逐项校验。
-      if (
-        !forReview &&
-        (tab === 'bill' || tab === 'invoice') &&
-        !row.OrderId &&
-        keys(tab).every((k) => blank(row[k]))
-      )
-        continue
+      if (!forReview && emptyDocument(tab, row)) continue
       const error = (text: string) => ({
         tab,
         text: Array.isArray(data) ? seaText('RowError', { row: index + 1, text }) : text
       })
       for (const f of fields[tab].split(' ')) {
         const k = f.replace('*', '')
+        if (partial && blank(fieldValue(k, row))) continue
         if ((k === 'ServTypeId' || k === 'ConsigneeId') && !(Number(row[k]) > 0))
           return error(seaText('Select', { name: fieldLabel(k) }))
         if (k === 'BrokerAuthCode' && (!(Number(row.CustomsPortId) > 0) || blank(row[k])))
@@ -89,6 +93,8 @@ export async function validate(
               return error(e instanceof Error ? e.message : seaText('CurrencyError'))
             }
           }
+          if (tab === 'goods' && draft.invoice.Currency && code !== draft.invoice.Currency)
+            return error(seaText('CurrencyMismatch'))
         }
         if (k === 'ContainerNo') {
           const no = String(row[k]).replace(/\s/g, '').toUpperCase()
@@ -96,8 +102,6 @@ export async function validate(
           seen.add(no)
         }
       }
-      if (tab === 'goods' && draft.invoice.Currency && row.Currency !== draft.invoice.Currency)
-        return error(seaText('CurrencyMismatch'))
     }
   }
 }

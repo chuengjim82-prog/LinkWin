@@ -1,3 +1,4 @@
+import type { Pricing } from '@/types/Common/BjItem'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
@@ -12,6 +13,7 @@ export default function useBjItemEditor<T extends { id: number }>(parent: string
     ? pathname.slice(base.length).match(/^(\d+)\/edit$/)?.[1]
     : undefined
   const row = id ? items.find((item) => item.id === Number(id)) : undefined
+  const [preset, setPreset] = useState<Pricing>()
   const [session, setSession] = useState(0)
   function open(suffix: string) {
     setSession(0)
@@ -37,9 +39,12 @@ export default function useBjItemEditor<T extends { id: number }>(parent: string
     finish,
     active: adding || !!id,
     missing: !!id && !row,
-    row,
+    row: row && preset ? { ...row, ...preset } : row,
     close,
     add: () => open('new'),
-    edit: (item: T) => open(item.id + '/edit')
+    edit: (item: T, pricing?: Pricing) => {
+      setPreset(pricing)
+      open(item.id + '/edit')
+    }
   }
 }

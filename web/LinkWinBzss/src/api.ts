@@ -45,6 +45,10 @@ export async function api(path: string, init: RequestInit = {}): Promise<unknown
   const response = await fetch(resolveUrl(path), { ...init, headers })
   const body = readEnvelope(await response.json().catch(() => null))
   if (response.status === 401 || body.code === 401) {
+    // 单据服务可能独立重启或配置不一致，仅在登录服务确认失效后清除会话。
+    if (path.startsWith('/docs/api/') && token && !(await sso.confirmExpired(token))) {
+      throw new ApiError('单据服务认证失败，请联系管理员检查服务配置。订单草稿已保留。', 503)
+    }
     clearSession()
     throw new ApiError(body.message || '登录已失效', 401)
   }

@@ -61,10 +61,10 @@ public sealed class TestDatabase : IAsyncLifetime
             if (!includeFixtures) return;
             Orm.CodeFirst.SyncStructure(typeof(Bucket), typeof(FileArea), typeof(FileForm), typeof(UploadSession),
                 typeof(UploadChunk), typeof(ConsigneeNo), typeof(LoginLog),
-                typeof(LinkWin.Ent.Bzss.FinsCg.BjTplInfo), typeof(LinkWin.Ent.Bzss.FinsCg.BjTplItem),
-                typeof(LinkWin.Ent.Bzss.FinsXs.BjTplInfo), typeof(LinkWin.Ent.Bzss.FinsXs.BjTplItem),
-                typeof(LinkWin.Ent.Bzss.FinsCg.BjInfo), typeof(LinkWin.Ent.Bzss.FinsCg.BjItem),
-                typeof(LinkWin.Ent.Bzss.FinsXs.BjInfo), typeof(LinkWin.Ent.Bzss.FinsXs.BjItem));
+                typeof(LinkWin.Ent.Bzss.FinsCg.BjTplInfo), typeof(LinkWin.Ent.Bzss.FinsCg.BjTplItemDet), typeof(LinkWin.Ent.Bzss.FinsCg.BjTplItem),
+                typeof(LinkWin.Ent.Bzss.FinsXs.BjTplInfo), typeof(LinkWin.Ent.Bzss.FinsXs.BjTplItemDet), typeof(LinkWin.Ent.Bzss.FinsXs.BjTplItem),
+                typeof(LinkWin.Ent.Bzss.FinsCg.BjInfo), typeof(LinkWin.Ent.Bzss.FinsCg.BjItemDet), typeof(LinkWin.Ent.Bzss.FinsCg.BjItem),
+                typeof(LinkWin.Ent.Bzss.FinsXs.BjInfo), typeof(LinkWin.Ent.Bzss.FinsXs.BjItemDet), typeof(LinkWin.Ent.Bzss.FinsXs.BjItem));
             await Sql(Script("FileMaintenance.sql"));
             await Sql(Script("FileMaintenance.sql"));
             await Sql(Script("Fixtures.sql"));

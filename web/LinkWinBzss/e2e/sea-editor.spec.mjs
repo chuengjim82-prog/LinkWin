@@ -280,7 +280,10 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
         rowVer: 'attachment' + changes.length
       }
     } else if (route === 'save') {
-      requests.push(r.request().postDataJSON())
+      const body = r.request().postDataJSON()
+      if (body.bill && !body.bill.CustomsPortId)
+        return r.fulfill({ json: { code: 500, message: '已收到未选口岸的草稿' } })
+      requests.push(body)
       if (requests.length === 1)
         return r.fulfill({ json: { code: 500, message: '保存失败，请重试' } })
       data = 6
@@ -337,16 +340,18 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   const input = page.getByRole('combobox', { name: '业务子类' })
   const subtype = page.locator('.ant-select').filter({ has: input })
   await expect(subtype).not.toHaveText('0')
-  await click('保存修改')
-  await expect(page.getByText('请选择业务子类', { exact: true })).toBeVisible()
+  await click('提交前检查')
+  await expect(page.getByText('提交审核前请上传必传附件：发票Invoice')).toBeVisible()
+  await click('订单信息')
   await input.press('ArrowDown')
   await input.press('Enter')
   await expect(subtype).toContainText('集装箱')
   await subtype.hover()
   await subtype.locator('.ant-select-clear').click()
   await expect(subtype).not.toContainText('集装箱')
-  await click('保存修改')
-  await expect(page.getByText('请选择业务子类', { exact: true })).toBeVisible()
+  await click('提交前检查')
+  await expect(page.getByText('提交审核前请上传必传附件：发票Invoice')).toBeVisible()
+  await click('订单信息')
   await input.press('ArrowDown')
   await input.press('Enter')
   await expect(subtype).toContainText('集装箱')
@@ -464,7 +469,7 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await consignee.hover()
   await consignee.locator('.ant-select-clear').click()
 
-  for (const action of ['保存修改', '提交审核']) {
+  for (const action of ['提交前检查', '提交审核']) {
     await click('订单信息')
     await click(action)
     await expect(page.getByText('请选择收货主体', { exact: true })).toBeVisible()
@@ -477,6 +482,8 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await expect(consignee).toContainText('C8 · Consignee')
   const auth = page.getByRole('combobox', { name: '清关授权码' })
   await expect(auth).toBeDisabled()
+  await click('保存修改')
+  await expect(page.getByText('已收到未选口岸的草稿')).toBeVisible()
   const port = page.getByRole('combobox', { name: '清关口岸' })
   await port.click()
   await port.fill('30')
@@ -487,7 +494,7 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await expect(page.locator('.ant-select').filter({ has: port })).toContainText(
     '30 · DAMMAM · 达曼港'
   )
-  await click('保存修改')
+  await click('提交前检查')
   await expect(page.getByText('请选择清关授权码', { exact: true }).last()).toBeVisible()
   await auth.click()
   await page
@@ -551,11 +558,15 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await dialog.getByRole('button', { name: '返回', exact: true }).click()
   await click('新增货柜')
   await expect(boxNumber).toHaveValue('')
+  await dialog.getByLabel('封号', { exact: true }).fill('SEAL')
   await saveBox.click()
-  await expect(dialog.getByText('请填写柜号')).toBeVisible()
+  await expect(dialog).toHaveCount(0)
+  await click('提交前检查')
+  await expect(page.locator('footer').filter({ hasText: '保存修改' })).toContainText('柜号')
+  await click('编辑货柜')
   await boxNumber.fill('TEMP01')
-  await dialog.getByLabel('保存后继续新增').check()
   await saveBox.click()
+  await click('新增货柜')
   await expect(boxNumber).toHaveValue('')
   await boxNumber.fill('temp01')
   await saveBox.click()
@@ -595,8 +606,6 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await dialog.getByRole('button', { name: '返回', exact: true }).click()
   await expect(active).toHaveText('商品明细')
   await click('新增商品')
-  await saveGoods.click()
-  await expect(dialog.getByText('请填写商品名称')).toBeVisible()
   await goodsName.fill('杯子')
   await dialog.locator('.ant-select').first().click()
   await page.locator('.ant-select-item-option-content').filter({ hasText: 'TEMP01' }).click()

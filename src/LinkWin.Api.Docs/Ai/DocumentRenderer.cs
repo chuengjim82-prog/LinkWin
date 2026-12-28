@@ -8,6 +8,17 @@ public sealed class DocumentRenderer(IConfiguration config)
     public const int MaxBytes = 16 * 1024 * 1024;
     private const int MaxPages = 8;
 
+    private string Renderer
+    {
+        get
+        {
+            var configured = config["Ai:PdfRenderer"]?.Trim();
+            if (configured is not (null or "" or "pdftoppm" or "pdftoppm.exe")) return configured;
+            var local = Path.Combine(AppContext.BaseDirectory, "pdftoppm.exe");
+            return OperatingSystem.IsWindows() && File.Exists(local) ? local : "pdftoppm";
+        }
+    }
+
     public async Task<string[]> RenderAsync(byte[] input, CancellationToken ct)
     {
         if (input.Length is 0 or > MaxBytes) throw new RecognitionException("FileSize");
@@ -20,7 +31,7 @@ public sealed class DocumentRenderer(IConfiguration config)
                 await File.WriteAllBytesAsync(file, input, ct);
                 using var proc = new Process
                 {
-                    StartInfo = new ProcessStartInfo(config["Ai:PdfRenderer"] ?? "pdftoppm")
+                    StartInfo = new ProcessStartInfo(Renderer)
                     {
                         UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true,
                         WorkingDirectory = dir.FullName,
@@ -49,37 +60,67 @@ public sealed class DocumentRenderer(IConfiguration config)
         return [Encode(input)];
     }
 
-    // 仅取首两页的文本层。扫描件或未安装工具时使用默认方案，不额外调用模型。
-    public async Task<string> TextAsync(byte[] input, CancellationToken ct)
+    // 方案匹配只取两页。发票提取检查全部页面，混合扫描件不能只提交有文字的页。
+    public Task<string> TextAsync(byte[] input, CancellationToken ct) => ReadTextAsync(input, false, ct);
+
+    public async Task<string> InvoiceTextAsync(byte[] input, CancellationToken ct)
+    {
+        if (input.Length is 0 or > MaxBytes) throw new RecognitionException("FileSize");
+        var text = await ReadTextAsync(input, true, ct);
+        if (text.Length is 0 or > 32000 || text.Contains('\uFFFD')) return "";
+        var content = text.TrimEnd('\r', '\n');
+        var pages = (content.EndsWith('\f') ? content[..^1] : content).Split('\f');
+        if (pages.Length > MaxPages) throw new RecognitionException("PdfLimit");
+        if (pages.Any(page => page.Count(char.IsLetterOrDigit) < 60)) return "";
+        if (!(text.Contains("invoice", StringComparison.OrdinalIgnoreCase) || text.Contains("发票")) ||
+            !(text.Contains("total", StringComparison.OrdinalIgnoreCase) || text.Contains("合计")) ||
+            !text.Any(char.IsDigit)) return "";
+        return text;
+    }
+
+    private async Task<string> ReadTextAsync(byte[] input, bool invoice, CancellationToken ct)
     {
         if (!input.AsSpan().StartsWith("%PDF-"u8)) return "";
-        var sibling = Path.Combine(Path.GetDirectoryName(config["Ai:PdfRenderer"]) ?? "", "pdftotext.exe");
+        var sibling = Path.Combine(Path.GetDirectoryName(Renderer) ?? "", "pdftotext.exe");
         var git = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Git","mingw64","bin","pdftotext.exe");
         var tool = config["Ai:PdfText"] ?? (File.Exists(sibling) ? sibling : File.Exists(git) ? git : "pdftotext");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(6));
         using var process = new Process { StartInfo = new ProcessStartInfo(tool)
         {
-            UseShellExecute=false, CreateNoWindow=true, RedirectStandardInput=true, RedirectStandardOutput=true,
+            UseShellExecute=false, CreateNoWindow=true, RedirectStandardOutput=true,
             RedirectStandardError=true, StandardOutputEncoding=System.Text.Encoding.UTF8,
-            ArgumentList = { "-q", "-l", "2", "-enc", "UTF-8", "-", "-" }
+            ArgumentList = { "-q", "-l", invoice ? (MaxPages + 1).ToString() : "2", "-enc", "UTF-8" }
         }};
+        if (invoice) process.StartInfo.ArgumentList.Add("-layout");
+        // Windows 上部分 pdftotext 版本无法从管道读取 PDF，使用独立临时文件。
+        var dir = Directory.CreateTempSubdirectory("lw-text-");
         try
         {
+            var file = Path.Combine(dir.FullName, "input.pdf");
+            await File.WriteAllBytesAsync(file, input, timeout.Token);
+            process.StartInfo.ArgumentList.Add(file);
+            process.StartInfo.ArgumentList.Add("-");
             if (!process.Start()) return "";
             using var stop = timeout.Token.Register(() => { try { if(!process.HasExited) process.Kill(true); } catch (InvalidOperationException) { } });
             process.BeginErrorReadLine();
             var output = new char[131072];
-            var read = process.StandardOutput.ReadBlockAsync(output.AsMemory(),timeout.Token);
-            await process.StandardInput.BaseStream.WriteAsync(input,timeout.Token);
-            process.StandardInput.Close();
-            var count = await read;
-            if (count==output.Length) { if(!process.HasExited) process.Kill(true); return ""; }
-            await process.WaitForExitAsync(timeout.Token);
-            return process.ExitCode==0 ? new string(output,0,count) : "";
+            try
+            {
+                var count = await process.StandardOutput.ReadBlockAsync(output.AsMemory(),timeout.Token);
+                if (count == output.Length) return "";
+                await process.WaitForExitAsync(timeout.Token);
+                return process.ExitCode == 0 ? new string(output,0,count) : "";
+            }
+            finally
+            {
+                if (!process.HasExited) process.Kill(true);
+                await process.WaitForExitAsync();
+            }
         }
         catch (Exception ex) when (!ct.IsCancellationRequested &&
             ex is IOException or OperationCanceledException or System.ComponentModel.Win32Exception) { return ""; }
+        finally { dir.Delete(true); }
     }
 
     private static string Encode(byte[] data)

@@ -12,7 +12,8 @@ internal static class BjItemBatch
 {
     internal static async Task<List<T>> InsertAsync<T>(IFreeSql db, ICurrentUser user,
         List<T> rows, int[] fees, bool purchase,
-        Func<DbTransaction, Task<(int Kind, int Type, int? Product)>> lockHeader)
+        Func<DbTransaction, Task<(int Kind, int Type, int? Product)>> lockHeader,
+        Func<DbTransaction, List<T>, Task> saveTiers)
         where T : class, IAuditEntity<int>, new()
     {
         using var unit = db.CreateUnitOfWork();
@@ -38,6 +39,7 @@ internal static class BjItemBatch
         }
         var inserted = await db.Insert(rows).WithTransaction(tx).ExecuteInsertedAsync();
         if (inserted.Count != rows.Count) throw new BusinessException("明细未完整保存，请重试");
+        await saveTiers(tx, inserted);
         unit.Commit();
         foreach (var row in inserted) AuditChanges.Record(null, row);
         return inserted;

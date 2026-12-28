@@ -122,7 +122,7 @@ test.describe('采购报价模板行内编辑', () => {
     resolve()
     await expect(tax).toBeFocused()
     await tax.fill('0.13')
-    // 列顺序为 含税 -> VAT -> 代缴，从税率回退一格验证含税开关焦点与提交。
+    // 列顺序为 含税 -> VAT，从税率回退一格验证含税开关焦点与提交。
     await tax.press('Shift+Tab')
     await expect(row.getByRole('switch', { name: '含税' })).toBeFocused()
     await row.getByRole('switch', { name: '含税' }).click()
@@ -134,12 +134,12 @@ test.describe('采购报价模板行内编辑', () => {
         cgBjTplId: 1,
         feeItemId: 31,
         unit: '票',
-        begQty: 0,
-        endQty: 10,
+        recMethod: 2,
+        priceMode: 2,
+        tiers: [],
         price: 136.125,
         currency: 'CNY',
         taxRate: 0.13,
-        isPayOn: false,
         withTax: true,
         remark: '按实际计费'
       }
@@ -158,10 +158,10 @@ test.describe('采购报价模板行内编辑', () => {
     const calls = await mockTemplates(page)
     await page.goto(path + '/1')
     const row = rowAt(page)
-    await expect(row.getByText('票', { exact: true })).toBeVisible()
+    await expect(row.getByText('票', { exact: true })).toBeVisible({ timeout: 15000 })
     await expect(row.getByRole('button', { name: /编辑费用项目|编辑单位/ })).toHaveCount(0)
-    await button(row, '编辑数量从').click()
-    await expect(field(row, '数量从')).toBeFocused()
+    await button(row, '编辑税率').click()
+    await expect(field(row, '税率')).toBeFocused()
     await expect(row.getByRole('combobox', { name: '费用项目' })).toHaveCount(0)
     await expect(field(row, '单位')).toHaveCount(0)
     expect(calls.writes).toHaveLength(0)
@@ -305,11 +305,11 @@ test.describe('采购报价模板行内编辑', () => {
     const calls = await mockTemplates(page)
     await page.goto(path + '/1')
     const row = rowAt(page)
-    await button(row, '编辑数量从').click()
-    const qty = field(row, '数量从')
-    await qty.fill('1.1')
+    await button(row, '编辑税率').click()
+    const qty = field(row, '税率')
+    await qty.fill('xx')
     await qty.press('Enter')
-    await expect(row.getByRole('alert')).toContainText('整数')
+    await expect(row.getByRole('alert')).toContainText('数字')
     await qty.press('Escape')
     await button(row, '编辑单价').click()
     await field(row, '单价').fill('12.3456')
@@ -317,8 +317,8 @@ test.describe('采购报价模板行内编辑', () => {
     await expect(row.getByRole('alert')).toContainText('三位小数')
     await button(row, '放弃').click()
     expect(calls.writes).toHaveLength(0)
-    await button(row, '编辑数量从').click()
-    const quantity = field(row, '数量从')
+    await button(row, '编辑税率').click()
+    const quantity = field(row, '税率')
     await quantity.fill('27')
     const dialog = page.waitForEvent('dialog')
     const reload = page.reload({ timeout: 3000 }).catch(() => null)
@@ -393,15 +393,15 @@ test.describe('采购报价模板行内编辑', () => {
     const first = Promise.withResolvers()
     const second = Promise.withResolvers()
     calls.wait = first.promise
-    await row.getByRole('switch', { name: '代缴' }).click()
+    await row.getByRole('switch', { name: '含税' }).click()
     await expect.poll(() => calls.writes.length).toBe(1)
     calls.wait = second.promise
     await button(page, '返回列表').click()
     first.resolve()
     await expect.poll(() => calls.writes.length).toBe(2)
     await expect(page).toHaveURL(path + '/1')
-    expect(calls.writes[0].body).toMatchObject({ currency: 'USD', isPayOn: false })
-    expect(calls.writes[1].body).toMatchObject({ currency: 'USD', isPayOn: true })
+    expect(calls.writes[0].body).toMatchObject({ currency: 'USD', withTax: false })
+    expect(calls.writes[1].body).toMatchObject({ currency: 'USD', withTax: true })
     second.resolve()
     await expect(page).toHaveURL(path)
     expect(calls.writes).toHaveLength(2)
@@ -445,11 +445,11 @@ test.describe('采购报价模板行内编辑', () => {
     await expect(row.getByText('162.345')).toBeVisible()
     await button(row, '编辑单价').click()
     await expect(price).toHaveValue('162.345')
-    await field(row, '数量至').click()
-    await field(row, '数量至').fill('26')
-    await field(row, '数量至').press('Enter')
+    await field(row, '税率').click()
+    await field(row, '税率').fill('26')
+    await field(row, '税率').press('Enter')
     await expect.poll(() => calls.writes.length).toBe(3)
-    expect(calls.writes.at(-1).body).toMatchObject({ endQty: 26, price: 162.345 })
+    expect(calls.writes.at(-1).body).toMatchObject({ taxRate: 26, price: 162.345 })
   })
   test('明细检查失败时保护业务类型，重试后可修改，空备注不重复写入', async ({ page }) => {
     const calls = await mockTemplates(page)

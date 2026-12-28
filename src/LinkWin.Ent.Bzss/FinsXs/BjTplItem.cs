@@ -1,22 +1,11 @@
 using FreeSql.DataAnnotations;
-using LinkWin.Entity;
 
 namespace LinkWin.Ent.Bzss.FinsXs;
 
 [Table(Name = "tb_FinsXs_BjTplItem")]
-public class BjTplItem : CreateDeleteEntity<int>
+public class BjTplItem : BjPricedItem<BjTplItemDet>
 {
     public int XsBjTplId { get; set; }
-
-    public int FeeItemId { get; set; }
-
-    public bool IsPayOn { get; set; }
-
-    public int BegQty { get; set; }
-
-    public int EndQty { get; set; }
-
-    public decimal Price { get; set; }
 
     public string Currency { get; set; } = "";
 
@@ -24,6 +13,7 @@ public class BjTplItem : CreateDeleteEntity<int>
 
     public bool WithTax { get; set; }
 
+    [Column(DbType = "decimal(18,3)")]
     public decimal TaxRate { get; set; }
 
     public string? Remark { get; set; }

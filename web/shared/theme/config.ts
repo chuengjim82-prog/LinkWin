@@ -32,7 +32,7 @@ function createTheme(palette: AppPalette, dark: boolean, mobile: boolean): Theme
       controlOutline: palette.focus,
       controlOutlineWidth: dark ? 3 : 2,
       fontFamily:
-        "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+        "'Riyal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
       fontSize: 14,
       borderRadius: palette.radius,
       borderRadiusLG: dark ? 6 : 16,

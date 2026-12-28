@@ -13,8 +13,23 @@ using LinkWin.Repository;
 using LinkWin.Serv.Docs.Doc;
 using Serilog;
 
-var builder = WebApplication.CreateBuilder(args);
+var startup = new WebApplicationOptions { Args = args };
+#if DEBUG
+// Visual Studio 直接启动项目输出时可能未传入启动配置。仅在本地源码目录下补齐默认环境。
+if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")) &&
+    string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")) &&
+    !args.Any(arg => arg.TrimStart('-', '/').Split('=')[0].Equals("environment", StringComparison.OrdinalIgnoreCase)) &&
+    File.Exists(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "LinkWin.Api.Docs.csproj")))
+{
+    startup = new WebApplicationOptions { Args = args, EnvironmentName = Environments.Development };
+}
+#endif
+var builder = WebApplication.CreateBuilder(startup);
 var config = builder.Configuration;
+#if DEBUG
+if (builder.Environment.IsDevelopment())
+    LocalAuthentication.UseBaseJwt(config);
+#endif
 builder.Host.UseSerilog((ctx, log) => log.ReadFrom.Configuration(ctx.Configuration).WriteTo.Console());
 builder.Services.AddLinkWinDatabase(config, DbKeys.Docs);
 builder.Services.AddLinkWinLogs(config, DbKeys.Docs);

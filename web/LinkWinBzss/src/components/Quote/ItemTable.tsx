@@ -1,12 +1,13 @@
+import usePricingOptions from './usePricingOptions'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
-import { Button, Popconfirm } from 'antd'
+import { Button, Popconfirm, Select } from 'antd'
 import { DeleteOutlined, DownOutlined, EditOutlined } from '@ant-design/icons'
 import DataList from '@shared/components/DataList'
 import useFeeName from '@/components/useFeeName'
 import type { FeeScope } from './useQuoteFees'
-import type { ItemValues } from '@/types/Common/BjItem'
+import type { ItemValues, Pricing } from '@/types/Common/BjItem'
 import type { Field } from './fields'
 import { inlineColumns, InlineActions } from './InlineCells'
 import type { InlineEdit } from './useInlineEdit'
@@ -18,7 +19,7 @@ type Props<T extends Item> = {
   rows: T[]
   scope: FeeScope
   editor: InlineEdit<T>
-  edit: (row: T) => void
+  edit: (row: T, pricing?: Pricing) => void
   remove: (row: T) => Promise<void>
 }
 
@@ -38,7 +39,7 @@ export default function ItemTable<T extends Item>({
   const text = useQuoteText()
   const can = useFunctionAccess()
   const { base } = useLanguage()
-  const quantityWidth = base === 'zh' ? 82 : 116
+  const { methods, modes, loading } = usePricingOptions()
   const switchWidth = base === 'zh' ? 64 : 130
   const { feeName } = useFeeName()
   const names = new Map(scope.fees.map((f) => [f.id, feeName(f)]))
@@ -50,10 +51,9 @@ export default function ItemTable<T extends Item>({
     kind: 'currency'
   }
   const fields: Field<T>[] = [
-    { key: 'begQty', title: text('From'), width: quantityWidth, kind: 'integer', align: 'right' },
-    { key: 'endQty', title: text('To'), width: quantityWidth, kind: 'integer', align: 'right' },
     {
       key: 'price',
+      skip: (row) => row.priceMode !== 2,
       title: text('UnitPrice'),
       align: 'right',
       width: 108,
@@ -62,8 +62,7 @@ export default function ItemTable<T extends Item>({
     },
     currencyField,
     { key: 'withTax', title: text('WithTax'), width: switchWidth, kind: 'switch', align: 'center' },
-    { key: 'taxRate', title: text('TaxRate'), width: 120, kind: 'decimal', align: 'right' },
-    { key: 'isPayOn', title: text('PaidFor'), width: switchWidth, kind: 'switch', align: 'center' }
+    { key: 'taxRate', title: text('TaxRate'), width: 120, kind: 'decimal', align: 'right' }
   ]
   // 仅合并展示，Tab 导航和失焦保存仍按独立字段处理。
   const cells = inlineColumns(rows, fields, editor)
@@ -77,7 +76,39 @@ export default function ItemTable<T extends Item>({
       width: 134,
       render: (row) => names.get(row.feeItemId) || '#' + row.feeItemId
     },
-    { key: 'unit', title: text('Unit'), width: 74, render: (row) => row.unit }
+    { key: 'unit', title: text('Unit'), width: 74, render: (row) => row.unit },
+    {
+      key: 'recMethod',
+      title: text('RecMethod'),
+      width: base === 'zh' ? 116 : 170,
+      render: (row) => (
+        <Select
+          style={{ width: '100%' }}
+          aria-label={text('RecMethod')}
+          value={row.recMethod}
+          loading={loading}
+          disabled={actionsDisabled}
+          options={methods}
+          onChange={(recMethod) => edit(row, { recMethod, priceMode: recMethod === 1 ? 1 : 2 })}
+        />
+      )
+    },
+    {
+      key: 'priceMode',
+      title: text('PriceMode'),
+      width: base === 'zh' ? 116 : 170,
+      render: (row) => (
+        <Select
+          style={{ width: '100%' }}
+          aria-label={text('PriceMode')}
+          value={row.priceMode}
+          loading={loading}
+          disabled={actionsDisabled || row.recMethod === 1}
+          options={modes.filter((o) => (row.recMethod === 1 ? o.value === 1 : o.value !== 1))}
+          onChange={(priceMode) => edit(row, { recMethod: row.recMethod, priceMode })}
+        />
+      )
+    }
   )
   const currency = cells.find((cell) => cell.key === 'currency')
   const currencyDraft = editor.draft?.field.kind === 'currency' ? editor.draft : undefined
@@ -91,7 +122,15 @@ export default function ItemTable<T extends Item>({
           width: 208,
           render: (row: T) => (
             <div className={styles.pricing}>
-              {cell.render(row)}
+              {row.priceMode === 3 ? (
+                <Button type="link" disabled={actionsDisabled} onClick={() => edit(row)}>
+                  {text('Tiers', { count: row.tiers.length })}
+                </Button>
+              ) : row.priceMode === 1 ? (
+                <span>0.00</span>
+              ) : (
+                cell.render(row)
+              )}
               <div className={styles.currency}>
                 {currency.render(row)}
                 <button

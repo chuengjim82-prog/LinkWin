@@ -290,19 +290,20 @@ export function inlineColumns<T extends Row>(
   function move(row: T, index: number, back: boolean) {
     const step = back ? -1 : 1
     let next = index + step
-    let candidate = fields[next]
-    while (candidate?.kind === 'select' && candidate.locked) {
+    let record = row
+    while (true) {
+      if (!fields[next]) {
+        record = rows[rows.findIndex((r) => r.id === record.id) + step]
+        if (!record) return false
+        next = back ? fields.length - 1 : 0
+      }
+      const field = fields[next]
+      if (!field.skip?.(record) && !(field.kind === 'select' && field.locked)) {
+        editor.start(record, field, back ? 'shiftTab' : 'tab')
+        return true
+      }
       next += step
-      candidate = fields[next]
     }
-    const record = fields[next] ? row : rows[rows.findIndex((r) => r.id === row.id) + step]
-    if (!record) return false
-    editor.start(
-      record,
-      fields[next] ?? fields[back ? fields.length - 1 : 0],
-      back ? 'shiftTab' : 'tab'
-    )
-    return true
   }
   const columns: ListColumn<T>[] = fields.map((field, index) => ({
     key: field.key,

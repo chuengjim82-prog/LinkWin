@@ -377,9 +377,7 @@ function TemplateEditor({
       ) : (
         itemEditor.active && (
           <BjItemSheet
-            purchase={false}
-            kindId={scope.kindId}
-            typeId={scope.typeId}
+            scope={scope}
             key={itemEditing?.id ? 'edit-' + itemEditing.id : 'new-' + itemEditor.session}
             continuing={!itemEditing && itemEditor.session > 0}
             row={itemEditing}
@@ -388,8 +386,6 @@ function TemplateEditor({
             name={saved?.bjName ?? ''}
             saving={saving}
             onFinish={saveItem}
-            productId={scope.productId}
-            fees={fees}
           />
         )
       )}

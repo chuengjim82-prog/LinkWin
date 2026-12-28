@@ -1,14 +1,18 @@
 import { test, expect } from '@playwright/test'
 
-for (const variant of ['existing', 'new', 'invoice'])
+for (const variant of ['existing', 'new', 'invoice', 'auth', 'retry'])
   test(
-    variant === 'new'
-      ? '未匹配时保存收件人并回填新 ID'
-      : variant === 'invoice'
-        ? '发票单独核对，保护原值并在保存后记录采用字段'
-        : '上传提单后核对并填入草稿，保留已有值及货柜关联，订单保存后同步采用记录',
+    variant === 'retry'
+      ? '发票智能识别跳过旧转图错误并只提交一次'
+      : variant === 'auth'
+        ? '智能识别仅在登录服务确认会话过期时退出'
+        : variant === 'new'
+          ? '未匹配时保存收件人并回填新 ID'
+          : variant === 'invoice'
+            ? '发票单独核对，保护原值并在保存后记录采用字段'
+            : '上传提单后核对并填入草稿，保留已有值及货柜关联，订单保存后同步采用记录',
     async ({ page }, testInfo) => {
-      const invoice = variant === 'invoice'
+      const invoice = variant === 'invoice' || variant === 'retry'
       const creating = variant === 'new'
       const created = []
       const carriers = []
@@ -82,6 +86,8 @@ for (const variant of ['existing', 'new', 'invoice'])
         IsNeedful: true,
         FormFileId: 0
       }
+      if (variant === 'auth' || variant === 'retry')
+        Object.assign(file, { FormFileId: 1001, IsUpload: true, FileNameO: 'test.png' })
       const requests = [],
         calls = [],
         receipt = []
@@ -256,6 +262,37 @@ for (const variant of ['existing', 'new', 'invoice'])
       await page.goto('/order/sea-order')
       await click('编辑')
       await click('订单附件')
+      if (variant === 'retry') {
+        await page.route('**/docs/api/doc/recognition/latest**', (r) =>
+          ok(r, {
+            id: 23,
+            statusi: 3,
+            errorCode: 'RendererUnavailable',
+            businessId: 6,
+            attachmentId: 71,
+            formFileId: 1001
+          })
+        )
+        await click('智能识别')
+        await expect(page.getByRole('dialog', { name: '核对发票识别结果' })).toBeVisible()
+        expect(calls).toHaveLength(1)
+        expect(requests).toHaveLength(0)
+        return
+      }
+      if (variant === 'auth') {
+        let expired = false
+        await page.route('**/base/api/auth/me', (r) =>
+          expired ? r.fulfill({ status: 401 }) : ok(r, { id: 1 })
+        )
+        await page.route('**/docs/api/doc/recognition/latest**', (r) => r.fulfill({ status: 401 }))
+        await click('智能识别')
+        await expect(page.getByText(/单据服务认证失败/)).toBeVisible()
+        await expect(page).toHaveURL(/sea-order/)
+        expired = true
+        await click('智能识别')
+        await expect(page).toHaveURL(/login/)
+        return
+      }
       const choose = page.waitForEvent('filechooser')
       await click(invoice ? '上传 · 发票Invoice' : '上传 · 提单B/L')
       await (

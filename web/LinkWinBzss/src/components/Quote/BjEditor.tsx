@@ -1,3 +1,4 @@
+import usePricingOptions from './usePricingOptions'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useQuoteText from '@/i18n/useQuoteText'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -104,6 +105,7 @@ function BjDetail<T extends ItemRow>({
   const text = useQuoteText()
   const { ui, actionName } = useLanguage()
   const { feeName } = useFeeName()
+  const { methods, modes } = usePricingOptions()
   const can = useFunctionAccess()
   const canEdit = can('edit') && can('update')
   const canAddLine = can('create') && (!!saved?.servNameId || canEdit)
@@ -250,24 +252,30 @@ function BjDetail<T extends ItemRow>({
               </div>
               <div className={view.qty}>
                 <span>
-                  {text('Quantity')}{' '}
-                  <bdi dir="ltr">
-                    {row.begQty} – {row.endQty}
-                  </bdi>{' '}
-                  {row.unit}
+                  {methods.find((x) => x.value === row.recMethod)?.label}{' '}
+                  {row.recMethod === 2 && (
+                    <>· {modes.find((x) => x.value === row.priceMode)?.label}</>
+                  )}
                 </span>
                 <small>
                   {row.withTax ? text('WithTax') : text('WithoutTax')} · {text('TaxRate')}{' '}
-                  {row.taxRate} · {row.isPayOn ? text('PaidFor') : text('NotPaidFor')}
+                  {row.taxRate}%
                 </small>
               </div>
               <div className={view.price}>
                 <strong>
-                  {row.price?.toLocaleString('zh-CN', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 3
-                  })}
+                  {row.priceMode === 3
+                    ? text('Tiers', { count: row.tiers.length })
+                    : row.price?.toLocaleString('zh-CN', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 3
+                      })}
                 </strong>
+                {row.tiers?.map((t) => (
+                  <small key={t.begQty} dir="ltr">
+                    {t.begQty} – {t.endQty} · {t.price}
+                  </small>
+                ))}
                 <small>
                   {text('Money')} {row.currency || '—'} / {row.unit}
                 </small>
