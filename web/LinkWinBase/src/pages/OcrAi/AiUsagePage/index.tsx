@@ -1,14 +1,16 @@
 import { formatInstant } from '@shared/timeZone'
 import { useCallback } from 'react'
-import { Button, InputNumber, DatePicker } from 'antd'
+import { Button, DatePicker, Tabs } from 'antd'
 import dayjs from 'dayjs'
 import DataList from '@shared/components/DataList'
 import SearchBar from '@shared/components/SearchBar'
 import { usePageTitle } from '@/branding'
+import { useAiAppTabs } from '@/components/OcrAi/useAiAppTabs'
 import { useAiList } from '@/components/OcrAi/useAiList'
 import { useAiText, amount } from '@/components/OcrAi/useAiText'
 import { useLookup } from '@/components/OcrAi/useLookup'
 import { list, summary } from '@/api/OcrAi/AiUsage'
+import crudStyles from '@/pages/Crud/Crud.module.css'
 import { useColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
 import styles from './index.module.css'
@@ -28,6 +30,7 @@ export default function AiUsagePage() {
     change,
     filters
   } = useAiList('/ocrai/ai-usage', loadCalls, () => formatInstant(Date.now(), timeZone).slice(0, 7))
+  const apps = useAiAppTabs(query.appId, change)
   const load = useCallback(
     (signal: AbortSignal) => summary({ ...query, timeZone }, signal),
     [query, timeZone]
@@ -38,6 +41,8 @@ export default function AiUsagePage() {
     : [{ currency: '', amount: null, calls: 0, successes: 0, unpriced: 0, tokens: null }]
   return (
     <section className={styles.page} aria-label={title}>
+      <Tabs className={crudStyles.appTabs ?? ''} {...apps.tabs} />
+      {apps.failure}
       <DataList
         {...props}
         columns={columns}
@@ -51,14 +56,6 @@ export default function AiUsagePage() {
                 aria-label={text('month')}
                 value={dayjs(query.month)}
                 onChange={(d) => d && change({ month: d.format('YYYY-MM') })}
-              />
-              <InputNumber
-                aria-label={text('appId')}
-                placeholder={text('appId')}
-                min={1}
-                precision={0}
-                value={query.appId ?? null}
-                onChange={(v) => change({ appId: v ?? undefined })}
               />
             </SearchBar>
             {stats.error ? (
@@ -85,7 +82,6 @@ export default function AiUsagePage() {
             )}
           </div>
         }
-
         cardClassName={styles.card}
         cardLabel={(item) => String(item.modelName)}
         cardContent={(item, actions) => (

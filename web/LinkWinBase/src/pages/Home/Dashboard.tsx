@@ -11,7 +11,8 @@ import {
 import dayjs from 'dayjs'
 import { formatInstant } from '@shared/timeZone'
 import type { DashboardFilter, DashboardData, LogKind } from '@/types/Logs/Log'
-import { loadDashboard, logApplications } from '@/api/Logs/Log'
+import { fetchGrantedApps } from '@/api/Auth/Login'
+import { loadDashboard } from '@/api/Logs/Log'
 import { period, summarize, logPath } from './stats'
 import styles from './Dashboard.module.css'
 
@@ -141,7 +142,7 @@ export default function Dashboard() {
       if (!active) return
       // 图表依赖和统计请求并行加载，预加载失败时由 lazy 在渲染时重试。
       void loadCharts().catch(() => undefined)
-      void logApplications()
+      void fetchGrantedApps()
         .then((rows) => {
           if (active)
             setApps(

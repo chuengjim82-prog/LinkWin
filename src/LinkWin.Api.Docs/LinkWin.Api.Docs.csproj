@@ -7,6 +7,15 @@
   </ItemGroup>
   <PropertyGroup>
     <AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
+    <DocsPopplerRoot Condition="'$(DocsPopplerRoot)' == ''">$(MSBuildProjectDirectory)/../../artifacts/poppler</DocsPopplerRoot>
     <UserSecretsId>LinkWin.Api.Docs-66b37341</UserSecretsId>
   </PropertyGroup>
+  <ItemGroup Condition="Exists('$(DocsPopplerRoot)/Library/bin/pdftoppm.exe')">
+    <Content Include="$(DocsPopplerRoot)/**/*" Link="tools/poppler/%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckPdfTools" BeforeTargets="Publish" Condition="'$(OS)' == 'Windows_NT'">
+    <Warning Condition="!Exists('$(DocsPopplerRoot)/Library/bin/pdftoppm.exe') Or !Exists('$(DocsPopplerRoot)/Library/bin/pdftotext.exe')"
+             Text="Docs 发布未包含完整 PDF 工具，请设置 DocsPopplerRoot 或在服务器配置 Ai__PdfRenderer 和 Ai__PdfText。" />
+  </Target>
 </Project>

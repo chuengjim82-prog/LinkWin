@@ -19,9 +19,6 @@ export const logTitles = {
 export function loadDashboard(filter: DashboardFilter, signal?: AbortSignal) {
   return apiGet<DashboardData, DashboardFilter>('/logs/dashboard', filter, signal)
 }
-export function logApplications() {
-  return apiGet<{ appsCode: string; appsName: string }[]>('/auth/apps')
-}
 
 export function listLogs(kind: LogKind, query: LogQuery) {
   return apiGet<{ total: number; items: LogRow[] }, LogQuery>('/logs/' + kind, query)

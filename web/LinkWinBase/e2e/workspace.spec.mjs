@@ -971,3 +971,25 @@ test('数据资源树支持译文搜索和多语言编辑，保留目录类型',
     expect(body).not.toHaveProperty(field)
   await expect(modal).toBeHidden()
 })
+
+test('单元格快捷复制开关在刷新后保持选择', async ({ page }) => {
+  await openResource(page, '/auth/user', '用户')
+  const toggle = page.getByRole('button', { name: /单元格快捷复制/ })
+  if (page.viewportSize().width < 768) {
+    await expect(toggle).toHaveCount(0)
+    return
+  }
+  const cell = page.locator('tbody td').filter({ hasText: 'user01' }).first()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await cell.hover()
+  await expect(cell.locator('[data-cell-copy]')).toBeVisible()
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await page.reload()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false', { timeout: 20000 })
+  await cell.hover()
+  await expect(cell.locator('[data-cell-copy]')).toHaveCount(0)
+  await toggle.click()
+  await cell.hover()
+  await expect(cell.locator('[data-cell-copy]')).toBeVisible()
+})

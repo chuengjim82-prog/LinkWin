@@ -4,6 +4,14 @@
 
 ## 识别方案及数据库升级
 
+### 识别队列与密钥
+
+已有库在排空任务后执行 [OcrAiQueueHost.sql](../sql/OcrAiQueueHost.sql)，然后更新所有连接该库的 Docs 实例，包括本机调试实例。旧版本会忽略队列来源。新建库已包含此字段。
+
+SQL Server 在插入时用 `HOST_NAME()` 写入 `QueueHost`，领取及超时接管均按相同值筛选。该值仅用于分流，不能作为权限依据。不同机器默认相互隔离。若同机的多个应用池使用独立密钥环，请为各自的 Docs 数据库连接设置不同且稳定的 `Workstation ID`。切换主机或更改该标识前先排空任务。
+
+同一队列的进程必须能在重启后读取原 Data Protection 密钥环。队列分流不会同步服务商密钥。若不同环境的服务商配置也需要独立管理，使用独立的 Docs 库。`InputProtection` 表示任务附件无法解密，修复后从原附件重新识别。`ProviderKeyUnavailable` 表示当前实例无法打开服务商凭据，需检查密钥环，避免用其他环境的密钥覆盖原配置。
+
 现有环境先暂停入队、排空任务并备份。确保已运行 OcrAi.sql，在 LinkWinDocs 依次执行 [OcrAiInt.sql](../sql/OcrAiInt.sql) 和 [OcrAiProfile.sql](../sql/OcrAiProfile.sql)，在 LinkWinBase 执行 [OcrAiMenus.sql](../sql/OcrAiMenus.sql)。新环境先按下节建库。三个数据库在同一 SQL Server 实例，Docs 读取 LinkWinBase 的语言数据，发布方案需要写入语言文本及译文权限。同步更新 Docs、Bzss 和两个前端。普通角色按需授权。
 
 - Docs 表中 ID 和单次 TotalTokens 为 int。外部业务与附件 ID 必须在 1 至 2147483647 范围内，汇总用宽整数。迁移会检查数值、自增序列、在途任务和记录数。若需恢复旧列类型，在维护窗口将 OcrAiInt.sql 的 @wide 改为 1 执行，并同步回退相关二进制。此操作保留新增方案与历史版本。
@@ -60,6 +68,19 @@ PDF 方案匹配、文字提取和转图共用同一套临时目录配置。建�
 未配置时先使用系统 TEMP，创建子目录失败时改用 Docs 发布目录下的 `App_Data\PdfTemp`。
 显式配置不可用时返回 `PdfWorkspaceUnavailable`，检查磁盘空间和权限。
 每次处理使用独立子目录，结束后清理。清理失败会写错误日志，需及时处理残留单据。
+
+### Windows x64 发布 PDF 工具
+
+首次在新工作区发布前，用 PowerShell 7 在仓库根目录运行
+`./scripts/PrepareDocsPoppler.ps1`。离线可加 `-Archive <Release-26.09.0-0.zip 的路径>`。
+脚本校验固定版本的 SHA-256，并将两个程序、运行库和字符映射放在
+`artifacts/poppler`。此目录不入库。之后 Visual Studio 和 dotnet publish 会复制到
+`tools/poppler`。构建机也可传入 `-p:DocsPopplerRoot=<包含 Library 和 share 的目录>`。
+
+部署时保留目录结构，应用池需要对工具目录有读取和执行权限。默认优先使用
+`tools/poppler/Library/bin/pdftoppm.exe` 和同目录的 `pdftotext.exe`。
+若配置过 `Ai__PdfRenderer` 或 `Ai__PdfText` 的自定义完整路径，更新或移除旧路径。
+回收 Docs 应用池后再重新识别。工具启动失败时查看 Docs 日志中的程序路径和系统错误码。
 
 已接入 BL 和 Invoice 识别。Docs 使用当前请求的用户令牌向 File 读取已核对的附件，使用 ASP.NET Core Data Protection 加密，连同服务商、模型和提示词版本一起入队，不保存登录令牌。后台领取后将 PDF 在本机转为图像，连同提取指令发送给配置的视觉模型。结果和校验信息作为普通业务 JSON 留在 LinkWinDocs，请控制数据库访问权限。任务完成、最终失败或由仓储标记失效后清空 InputPayload。
 

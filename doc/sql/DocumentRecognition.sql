@@ -27,6 +27,7 @@ BEGIN TRY
         FormFileId int NOT NULL,
         AttnType varchar(50) NOT NULL,          -- 附件类型快照，如 BL
         InputPayload varbinary(max) NULL,      -- 加密任务输入，完成、失败或失效时清除
+        QueueHost nvarchar(128) NULL CONSTRAINT DF_OcrAi_Recognition_QueueHost DEFAULT (HOST_NAME()),
         FileHash binary(32) NULL,              -- 原文件 SHA-256，不跨业务单据自动复用
         SchemaVersion varchar(32) NOT NULL,    -- 对应单据的输出结构版本
         Provider varchar(64) NULL,

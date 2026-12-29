@@ -1,13 +1,15 @@
 import { useCallback, useState } from 'react'
-import { Button, InputNumber, Select, Spin } from 'antd'
+import { Button, Select, Spin, Tabs } from 'antd'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import DataList from '@shared/components/DataList'
 import SearchBar from '@shared/components/SearchBar'
 import { usePageTitle } from '@/branding'
+import { useAiAppTabs } from '@/components/OcrAi/useAiAppTabs'
 import { useAiList } from '@/components/OcrAi/useAiList'
 import { useAiText } from '@/components/OcrAi/useAiText'
 import { useLookup } from '@/components/OcrAi/useLookup'
 import { list, detail } from '@/api/OcrAi/Recognition'
+import crudStyles from '@/pages/Crud/Crud.module.css'
 import { useColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
 import styles from './index.module.css'
@@ -69,9 +71,12 @@ export default function RecognitionPage() {
   usePageTitle(title)
   const columns = useColumns()
   const { list: props, query, change, filters } = useAiList('/ocrai/recognition', list)
+  const apps = useAiAppTabs(query.appId, change)
   const [id, show] = useState<number>()
   return (
     <section className={styles.page} aria-label={title}>
+      <Tabs className={crudStyles.appTabs ?? ''} {...apps.tabs} />
+      {apps.failure}
       <DataList
         {...props}
         columns={columns}
@@ -87,14 +92,6 @@ export default function RecognitionPage() {
                 value={query.status}
                 options={statuses.map((label, value) => ({ label, value }))}
                 onChange={(status: number | undefined) => change({ status })}
-              />
-              <InputNumber
-                aria-label={text('appId')}
-                placeholder={text('appId')}
-                min={1}
-                precision={0}
-                value={query.appId ?? null}
-                onChange={(v) => change({ appId: v ?? undefined })}
               />
             </SearchBar>
           </div>

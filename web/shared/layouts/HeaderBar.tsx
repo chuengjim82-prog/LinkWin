@@ -1,6 +1,18 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Alert, Breadcrumb, Button, Dropdown, Form, Input, Modal, Tooltip, Typography, message } from 'antd'
 import {
+  Alert,
+  Breadcrumb,
+  Button,
+  Dropdown,
+  Form,
+  Input,
+  Modal,
+  Tooltip,
+  Typography,
+  message
+} from 'antd'
+import {
+  CopyOutlined,
   DownOutlined,
   KeyOutlined,
   LogoutOutlined,
@@ -233,6 +245,7 @@ type HeaderProps = AccountProps &
     brand: ReactNode
     trail: string[]
     menuTools?: ReactNode
+    cellCopy: { enabled: boolean; toggle: () => void }
   }
 
 export default function HeaderBar({
@@ -244,11 +257,13 @@ export default function HeaderBar({
   brand,
   trail,
   menuTools,
+  cellCopy,
   name,
   onChangePassword,
   onLogout
 }: HeaderProps) {
-  const { label, rtl } = useLanguage()
+  const { label, rtl, ui } = useLanguage()
+  const copyTitle = ui(cellCopy.enabled ? 'Button.DisableCellCopy' : 'Button.EnableCellCopy')
   const title = label(mobile ? 'Navigation' : collapsed ? 'Expand' : 'Collapse')
   const navButton = (
     <Button
@@ -300,6 +315,18 @@ export default function HeaderBar({
       </div>
       <div className={styles.actions}>
         <TimeZoneSwitcher />
+        {!mobile && (
+          <Tooltip title={copyTitle} placement="bottom">
+            <Button
+              type="text"
+              icon={<CopyOutlined aria-hidden />}
+              className={styles.cellCopy ?? ''}
+              aria-label={copyTitle}
+              aria-pressed={cellCopy.enabled}
+              onClick={cellCopy.toggle}
+            />
+          </Tooltip>
+        )}
         <SystemSwitch sso={sso} iconOnly />
         <LanguageSwitcher iconOnly />
         <ThemeSwitch iconOnly />

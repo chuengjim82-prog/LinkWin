@@ -1,9 +1,20 @@
 import { test, expect } from '@playwright/test'
 
-for (const variant of ['existing', 'new', 'invoice', 'auth', 'retry'])
+for (const variant of [
+  'existing',
+  'new',
+  'invoice',
+  'auth',
+  'RendererUnavailable',
+  'InputProtection',
+  'PdfWorkspaceUnavailable'
+]) {
+  const retry = ['RendererUnavailable', 'InputProtection', 'PdfWorkspaceUnavailable'].includes(
+    variant
+  )
   test(
-    variant === 'retry'
-      ? '发票智能识别跳过旧转图错误并只提交一次'
+    retry
+      ? `发票智能识别跳过旧错误 ${variant} 并只提交一次`
       : variant === 'auth'
         ? '智能识别仅在登录服务确认会话过期时退出'
         : variant === 'new'
@@ -12,7 +23,7 @@ for (const variant of ['existing', 'new', 'invoice', 'auth', 'retry'])
             ? '发票单独核对，保护原值并在保存后记录采用字段'
             : '上传提单后核对并填入草稿，保留已有值及货柜关联，订单保存后同步采用记录',
     async ({ page }, testInfo) => {
-      const invoice = variant === 'invoice' || variant === 'retry'
+      const invoice = variant === 'invoice' || retry
       const creating = variant === 'new'
       const created = []
       const carriers = []
@@ -86,7 +97,7 @@ for (const variant of ['existing', 'new', 'invoice', 'auth', 'retry'])
         IsNeedful: true,
         FormFileId: 0
       }
-      if (variant === 'auth' || variant === 'retry')
+      if (variant === 'auth' || retry)
         Object.assign(file, { FormFileId: 1001, IsUpload: true, FileNameO: 'test.png' })
       const requests = [],
         calls = [],
@@ -262,12 +273,12 @@ for (const variant of ['existing', 'new', 'invoice', 'auth', 'retry'])
       await page.goto('/order/sea-order')
       await click('编辑')
       await click('订单附件')
-      if (variant === 'retry') {
+      if (retry) {
         await page.route('**/docs/api/doc/recognition/latest**', (r) =>
           ok(r, {
             id: 23,
             statusi: 3,
-            errorCode: 'RendererUnavailable',
+            errorCode: variant,
             businessId: 6,
             attachmentId: 71,
             formFileId: 1001
@@ -482,3 +493,4 @@ for (const variant of ['existing', 'new', 'invoice', 'auth', 'retry'])
       expect(receipt[0].previousVersion).toBe('b')
     }
   )
+}

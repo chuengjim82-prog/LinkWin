@@ -15,10 +15,11 @@ public sealed class RecognitionQueue(IConfiguration config) : IRecognitionQueue
         await using var conn = Connect();
         await conn.OpenAsync(ct);
         await using var cmd = conn.CreateCommand();
+        // 文件使用入队主机的 Data Protection 密钥。主机名只用于任务分流，不作为授权凭证。
         cmd.CommandText = """
             ;WITH candidate AS (
                 SELECT TOP (1) * FROM dbo.tb_OcrAi_Recognition WITH (UPDLOCK,READPAST,READCOMMITTEDLOCK)
-                WHERE InvalidatedAt IS NULL AND
+                WHERE QueueHost=HOST_NAME() AND InvalidatedAt IS NULL AND
                   ((Statusi=0 AND NextRunAt<=SYSUTCDATETIME()) OR (Statusi=1 AND LeaseUntil<=SYSUTCDATETIME()))
                 ORDER BY NextRunAt,Id
             )

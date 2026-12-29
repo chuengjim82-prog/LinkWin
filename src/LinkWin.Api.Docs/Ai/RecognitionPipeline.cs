@@ -65,7 +65,13 @@ public sealed class RecognitionPipeline(IOcrAiAdminRepository admin, IDataProtec
         var protocol = connection.Protocol;
         var provider = providers.SingleOrDefault(p => p.Protocol == protocol)
             ?? throw new RecognitionException("ProviderUnavailable");
-        var input = Protector(row).Unprotect(row.InputPayload ?? throw new RecognitionException("MissingInput"));
+        byte[] input;
+        try { input = Protector(row).Unprotect(row.InputPayload ?? throw new RecognitionException("MissingInput")); }
+        catch (CryptographicException)
+        {
+            logger.LogError("识别任务 {Id} 在 {Host} 无法解密输入，请检查 Docs 密钥环及应用池身份", row.Id, Environment.MachineName);
+            throw new RecognitionException("InputProtection");
+        }
         var text = schema is InvoiceSchema ? await renderer.InvoiceTextAsync(input, ct) : "";
         var pages = text.Length == 0 ? await renderer.RenderAsync(input, ct) : Array.Empty<string>();
         if (text.Length > 0)

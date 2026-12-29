@@ -34,7 +34,6 @@ public sealed class RecognitionJob(IRecognitionQueue queue, IRecognitionPipeline
                     HttpRequestException => "NetworkError",
                     JsonException => "InvalidJson",
                     System.ComponentModel.Win32Exception => "RendererUnavailable",
-                    System.Security.Cryptography.CryptographicException => "InputProtection",
                     _ => "ProcessingError"
                 };
                 logger.LogWarning("识别任务 {Id} 第 {Attempt} 次处理失败 {Code}", row.Id, row.AttemptCount, row.ErrorCode);

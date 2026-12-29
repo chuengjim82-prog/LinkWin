@@ -3,8 +3,12 @@ import { SupersededLoginError, type LanguageOption } from '@shared/sso'
 import { apiGet, invalidApiResponse } from '@/api/Common/Request'
 import { appsCode, sso } from '@/sso'
 import { message } from 'antd'
-import type { MenuNode } from '@/types/Auth/Login'
+import type { GrantedApp, MenuNode } from '@/types/Auth/Login'
 import type { UserAppOption } from '@/types/Auth/User'
+
+export function fetchGrantedApps(signal?: AbortSignal) {
+  return apiGet<GrantedApp[]>('/auth/apps', undefined, signal)
+}
 
 export async function fetchLanguages() {
   const options = await apiGet<LanguageOption[]>('/auth/languages')

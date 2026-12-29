@@ -41,6 +41,123 @@ test('登录回到 AI 模型页时 Docs 认证异常不会退出有效的管理�
   await expect(page.getByRole('heading', { name: /^欢迎，/ })).toBeVisible()
 })
 
+test('AI识别记录按应用页签筛选，保留状态和关键字并回到第一页', async ({
+  page,
+  context
+}, testInfo) => {
+  await installAiWorkspace(context)
+  const queries = []
+  await context.route('**/docs/api/ocrai/recognition*', (route) => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams)
+    queries.push(query)
+    return route.fulfill({
+      json: success({
+        items: [{ id: 11, appId: Number(query.appId ?? 1), statusi: 2, modelName: 'Vision' }],
+        total: 62
+      })
+    })
+  })
+  await loginWorkspace(page)
+  await page.goto('/#/ocrai/recognition')
+  const all = page.getByRole('tab', { name: '全部应用' })
+  const business = page.getByRole('tab', { name: '业务系统' })
+  const keyword = page.getByPlaceholder('任务、业务 ID、单据类型或创建人')
+  await expect(all).toHaveAttribute('aria-selected', 'true')
+  await expect(business).toBeVisible()
+  await expect(page.getByRole('spinbutton', { name: '应用 ID' })).toHaveCount(0)
+  await page.getByRole('combobox', { name: '状态' }).click()
+  await page.locator('.ant-select-item-option').filter({ hasText: '识别成功' }).click()
+  await keyword.fill('Vision')
+  await expect.poll(() => queries.at(-1)).toMatchObject({ keyword: 'Vision', status: '2' })
+  await page.locator('.ant-pagination-next').click()
+  await expect.poll(() => queries.at(-1)?.page).toBe('2')
+  await business.click()
+  await expect
+    .poll(() => queries.at(-1))
+    .toMatchObject({
+      appId: '7',
+      page: '1',
+      status: '2',
+      keyword: 'Vision'
+    })
+  await expect(business).toHaveAttribute('aria-selected', 'true')
+  await noPageOverflow(page)
+  await page.screenshot({ path: testInfo.outputPath('recognition-tabs.png') })
+  await all.click()
+  await expect.poll(() => queries.at(-1)?.appId).toBeUndefined()
+  await business.click()
+  await expect.poll(() => queries.at(-1)?.appId).toBe('7')
+  await page.getByRole('button', { name: '重置' }).click()
+  await expect(all).toHaveAttribute('aria-selected', 'true')
+  await expect(keyword).toHaveValue('')
+  await expect.poll(() => queries.at(-1)?.status).toBeUndefined()
+  expect(queries.at(-1)?.appId).toBeUndefined()
+})
+
+test('AI费用统计切换应用时汇总和明细使用相同的月份与关键字', async ({
+  page,
+  context
+}, testInfo) => {
+  await installAiWorkspace(context)
+  const queries = {}
+  await context.route('**/docs/api/ocrai/ai-usage*', handleUsage)
+  await context.route('**/docs/api/ocrai/ai-usage/summary*', handleUsage)
+  function handleUsage(route) {
+    const url = new URL(route.request().url())
+    const query = Object.fromEntries(url.searchParams)
+    const summary = url.pathname.endsWith('/summary')
+    queries[summary ? 'summary' : 'list'] = query
+    const business = query.appId === '7'
+    const row = {
+      id: 1,
+      appId: business ? 7 : 1,
+      modelName: business ? 'Vision-BZSS' : 'Vision-BASE'
+    }
+    return route.fulfill({
+      json: success(
+        summary
+          ? [
+              {
+                currency: 'CNY',
+                amount: business ? 3.25 : 8.5,
+                calls: 2,
+                successes: 2,
+                unpriced: 0,
+                tokens: 90
+              }
+            ]
+          : { items: [row], total: 1 }
+      )
+    })
+  }
+  await loginWorkspace(page)
+  await page.goto('/#/ocrai/ai-usage')
+  const all = page.getByRole('tab', { name: '全部应用' })
+  const business = page.getByRole('tab', { name: '业务系统' })
+  const keyword = page.getByPlaceholder('任务 ID、模型、服务商或单据类型')
+  await expect(all).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('spinbutton', { name: '应用 ID' })).toHaveCount(0)
+  await expect(page.getByText('8.50 CNY')).toBeVisible()
+  await expect(page.getByText('Vision-BASE', { exact: true }).first()).toBeVisible()
+  const { month, timeZone } = queries.list
+  await keyword.fill('Vision')
+  await expect.poll(() => queries.summary.keyword).toBe('Vision')
+  await business.click()
+  await expect(page.getByText('3.25 CNY')).toBeVisible()
+  await expect(page.getByText('Vision-BZSS', { exact: true }).first()).toBeVisible()
+  const filter = { appId: '7', page: '1', keyword: 'Vision', month, timeZone }
+  expect(queries).toMatchObject({ list: filter, summary: filter })
+  await noPageOverflow(page)
+  await page.screenshot({ path: testInfo.outputPath('usage-tabs.png') })
+  await page.getByRole('button', { name: '重置' }).click()
+  await expect(all).toHaveAttribute('aria-selected', 'true')
+  await expect(keyword).toHaveValue('')
+  await expect(page.getByText('8.50 CNY')).toBeVisible()
+  await expect(page.getByText('Vision-BASE', { exact: true }).first()).toBeVisible()
+  expect(queries.list.appId).toBeUndefined()
+  expect(queries.summary.appId).toBeUndefined()
+})
+
 test('AI 管理六页、编辑抽屉、校验信息和费用汇总', async ({ page, context }, testInfo) => {
   test.setTimeout(90000)
   await installAiWorkspace(context)

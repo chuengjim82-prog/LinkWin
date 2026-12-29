@@ -275,6 +275,14 @@ export async function installWorkspace(context) {
           ]
         }
       })
+    if (path === '/auth/apps' && method === 'GET')
+      return route.fulfill({
+        json: success([
+          { id: 1, appsCode: 'BASE', appsName: '管理后台' },
+          { id: 7, appsCode: 'BZSS', appsName: '业务系统' },
+          { id: 9, appsCode: 'FIN', appsName: '财务系统' }
+        ])
+      })
     if (path === '/auth/user/app-options') return route.fulfill({ json: success([]) })
     if (path === '/auth/menus' && method === 'GET') {
       await route.fulfill({ json: success(menus) })

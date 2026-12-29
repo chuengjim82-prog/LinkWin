@@ -1,3 +1,4 @@
+import { CellCopyEnabled, useCellCopy } from '../store/cellCopy'
 import useWorkspaceShortcuts from '../hooks/useWorkspaceShortcuts'
 import type { ReactNode, Ref, UIEventHandler } from 'react'
 import { Button, ConfigProvider, Drawer, Layout, Menu, Spin } from 'antd'
@@ -36,6 +37,7 @@ export default function Workspace({
   onScroll
 }: WorkspaceProps) {
   useWorkspaceShortcuts()
+  const cellCopy = useCellCopy(sidebar.account)
   const { rtl, ui } = useLanguage()
   const { headerProps, menuProps, menuRef, menuTheme, toolsProps, closeNavigation } = sidebar
   const { mobile, collapsed, navigationOpen } = headerProps
@@ -86,6 +88,7 @@ export default function Workspace({
       <Layout className={styles.main ?? ''}>
         <HeaderBar
           {...headerProps}
+          cellCopy={cellCopy}
           brand={brand}
           name={name}
           onChangePassword={onChangePassword}
@@ -95,7 +98,7 @@ export default function Workspace({
         />
         <Layout.Content ref={contentRef} className={styles.content ?? ''} onScroll={onScroll}>
           <WorkspaceMenu.Provider value={{ ...sidebar.homeMenu, empty }}>
-            {children}
+            <CellCopyEnabled.Provider value={cellCopy.enabled}>{children}</CellCopyEnabled.Provider>
           </WorkspaceMenu.Provider>
         </Layout.Content>
       </Layout>

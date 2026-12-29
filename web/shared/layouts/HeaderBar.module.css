@@ -90,6 +90,9 @@
 .actions :global(button.ant-btn .anticon) {
   font-size: 16px;
 }
+.actions .cellCopy[aria-pressed='true'] {
+  color: var(--app-primary);
+}
 .actions .userMenu {
   flex-shrink: 1;
   gap: 6px;

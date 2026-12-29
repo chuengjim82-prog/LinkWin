@@ -62,6 +62,8 @@ public sealed class DocumentRenderer(IConfiguration config, ILogger<DocumentRend
         {
             var configured = config["Ai:PdfRenderer"]?.Trim();
             if (configured is not (null or "" or "pdftoppm" or "pdftoppm.exe")) return configured;
+            var bundled = Path.Combine(AppContext.BaseDirectory, "tools", "poppler", "Library", "bin", "pdftoppm.exe");
+            if (OperatingSystem.IsWindows() && File.Exists(bundled)) return bundled;
             var local = Path.Combine(AppContext.BaseDirectory, "pdftoppm.exe");
             return OperatingSystem.IsWindows() && File.Exists(local) ? local : "pdftoppm";
         }
@@ -84,7 +86,16 @@ public sealed class DocumentRenderer(IConfiguration config, ILogger<DocumentRend
                             "-jpegopt", "quality=92", file, "page" }
                     }
                 };
-                if (!proc.Start()) throw new RecognitionException("PdfRenderer");
+                try
+                {
+                    if (!proc.Start()) throw new RecognitionException("RendererUnavailable");
+                }
+                catch (System.ComponentModel.Win32Exception ex)
+                {
+                    logger.LogError("PDF 转图工具启动失败，路径 {Renderer}，系统错误码 {Code}",
+                        proc.StartInfo.FileName, ex.NativeErrorCode);
+                    throw new RecognitionException("RendererUnavailable");
+                }
                 proc.ErrorDataReceived += (_, _) => { };
                 proc.BeginErrorReadLine();
                 try { await proc.WaitForExitAsync(ct); }
@@ -127,7 +138,9 @@ public sealed class DocumentRenderer(IConfiguration config, ILogger<DocumentRend
         if (!input.AsSpan().StartsWith("%PDF-"u8)) return "";
         var sibling = Path.Combine(Path.GetDirectoryName(Renderer) ?? "", "pdftotext.exe");
         var git = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Git","mingw64","bin","pdftotext.exe");
-        var tool = config["Ai:PdfText"] ?? (File.Exists(sibling) ? sibling : File.Exists(git) ? git : "pdftotext");
+        var tool = config["Ai:PdfText"]?.Trim();
+        if (tool is null or "" or "pdftotext" or "pdftotext.exe")
+            tool = File.Exists(sibling) ? sibling : File.Exists(git) ? git : "pdftotext";
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(6));
         using var process = new Process { StartInfo = new ProcessStartInfo(tool)

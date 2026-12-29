@@ -196,3 +196,23 @@ for (const lang of ['en', 'ar']) {
     await expect(page.locator('#cust-port-editor input[lang=ar]')).toHaveValue(names.ar)
   })
 }
+
+test('单元格快捷复制开关即时控制口岸列表', async ({ page }) => {
+  await setup(page, 'en')
+  await expect(page.getByText(names.en, { exact: true }).first()).toBeVisible({ timeout: 20000 })
+  const toggle = page.getByRole('button', { name: /quick cell copy/ })
+  if (page.viewportSize().width < 768) {
+    await expect(toggle).toHaveCount(0)
+    return
+  }
+  const cell = page.locator('tbody td').filter({ hasText: 'RUH' }).first()
+  await cell.hover()
+  await expect(cell.locator('[data-cell-copy]')).toBeVisible()
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await cell.hover()
+  await expect(cell.locator('[data-cell-copy]')).toHaveCount(0)
+  await toggle.click()
+  await cell.hover()
+  await expect(cell.locator('[data-cell-copy]')).toBeVisible()
+})

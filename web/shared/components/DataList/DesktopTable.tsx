@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { CellCopyEnabled } from '../../store/cellCopy'
 import CellTools from './CellTools'
 import ResizeHandle from './ResizeHandle'
 import useLanguage from '../../i18n/useLanguage'
@@ -31,6 +33,7 @@ export default function DesktopTable<T extends ListRow>({
   viewport: React.RefObject<HTMLDivElement | null>
 }) {
   const { label } = useLanguage()
+  const copyEnabled = useContext(CellCopyEnabled)
   // 宽屏下按比例分配操作列以外的空间，避免浏览器将操作列一起拉宽。
   const reserved = actionWidth + (selectionColumn?.width ?? 0)
   const flexible =
@@ -55,7 +58,9 @@ export default function DesktopTable<T extends ListRow>({
         ),
       ...(resizeColumn && !fixed ? { onHeaderCell: () => ({ 'aria-label': title, title }) } : {}),
       ellipsis: { showTitle: false },
-      onCell: () => ({ className: styles.copyCell ?? '', tabIndex: -1 }),
+      ...(copyEnabled
+        ? { onCell: () => ({ className: styles.copyCell ?? '', tabIndex: -1 }) }
+        : {}),
       ...(key === 'id' && !tree ? { className: styles.identifier ?? '' } : {}),
       ...(align ? { align } : {}),
       ...(width ? { width: width * scale } : {}),
@@ -93,8 +98,7 @@ export default function DesktopTable<T extends ListRow>({
     })
   return (
     <>
-      {' '}
-      <CellTools viewport={viewport} />{' '}
+      {copyEnabled && <CellTools viewport={viewport} />}
       <Table<T>
         className={styles.table ?? ''}
         rowKey="id"

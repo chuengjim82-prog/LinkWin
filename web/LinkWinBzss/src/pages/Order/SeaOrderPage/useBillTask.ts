@@ -63,7 +63,21 @@ export function useBillTask(order: Detail | undefined, kind: 'BL' | 'Invoice') {
     )
     async function failedTask(task: BillTask) {
       let error = failed + (task.errorCode ? ' · ' + task.errorCode : '')
-      if (task.errorCode === 'PdfWorkspaceUnavailable') {
+      if (task.errorCode === 'InputProtection') {
+        error = tr(
+          'AiInputProtection',
+          '识别服务无法解密任务附件。请管理员检查 Docs 任务来源和密钥环，修复后点击「重新识别」，无需重新上传。',
+          'Cannot decrypt the attachment. Check the Docs worker and key ring, then retry without uploading again.',
+          'تعذر فك تشفير المرفق. تحقق من خدمة المستندات والمفاتيح ثم أعد المحاولة دون رفع الملف مجدداً.'
+        )
+      } else if (task.errorCode === 'ProviderKeyUnavailable') {
+        error = tr(
+          'AiProviderKeyUnavailable',
+          '识别服务无法解密服务商密钥，请管理员检查 Docs 密钥环及 AI 管理中的服务商配置。',
+          'Cannot decrypt the provider key. Check the Docs key ring and provider settings.',
+          'تعذر فك تشفير مفتاح المزود. تحقق من المفاتيح وإعدادات المزود.'
+        )
+      } else if (task.errorCode === 'PdfWorkspaceUnavailable') {
         error = tr(
           'AiPdfWorkspaceUnavailable',
           'PDF 临时目录不可用，请管理员检查 Docs 的 Ai__PdfTempDirectory 配置、修改权限和磁盘空间。',
@@ -128,8 +142,15 @@ export function useBillTask(order: Detail | undefined, kind: 'BL' | 'Invoice') {
     async function process() {
       let task = force ? null : await latest(source, signal)
       if (task && !sameSource(task, source)) throw new Error(failed)
-      // 用户主动点击时跳过旧的转图失败记录。轮询中新发生的失败仍正常提示，不循环重试。
-      if (task?.statusi === 3 && task.errorCode === 'RendererUnavailable') task = null
+      // 只在主动点击时跳过旧的附件解密或 PDF 处理失败。新任务失败直接提示，不循环提交。
+      if (
+        !automatic &&
+        task?.statusi === 3 &&
+        ['InputProtection', 'RendererUnavailable', 'PdfWorkspaceUnavailable'].includes(
+          task.errorCode ?? ''
+        )
+      )
+        task = null
       const id = task?.id ?? (await start(source, newRequestId(), signal, profileCode))
       if (!Number.isSafeInteger(id) || id <= 0) throw new Error(failed)
       const end = Date.now() + 600000

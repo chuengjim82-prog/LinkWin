@@ -262,6 +262,7 @@ export default function useSidebar({
 
   const menuEntries = { items: targets, favorites, recentItems, onFavorite: toggleFavorite }
   return {
+    account,
     chain: active?.chain ?? [],
     headerProps: {
       mobile: isMobile,

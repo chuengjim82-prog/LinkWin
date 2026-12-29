@@ -10,6 +10,12 @@ export interface LoginResult extends Partial<import('@shared/sso').SessionLangua
   nickName: string
 }
 
+export interface GrantedApp {
+  id: number
+  appsCode: string
+  appsName: string
+}
+
 export interface MenuNode {
   deniedActions?: string[]
   id: number

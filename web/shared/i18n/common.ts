@@ -1,6 +1,6 @@
 // 资源尚未加载时使用内置文案。键名与 Common.* 前端模块的 TextCode 一致。
 export const common = {
-  'Menu.NotFound':['未找到页面','Page not found','الصفحة غير موجودة'],
+  'Menu.NotFound': ['未找到页面', 'Page not found', 'الصفحة غير موجودة'],
   'Menu.Available': [
     '可用功能 {count} 项',
     '{count} available tools',
@@ -29,8 +29,16 @@ export const common = {
   'Message.ReloadCountry': ['重新加载国家', 'Reload countries', 'إعادة تحميل الدول'],
   'Button.TimeZone': ['时区', 'Time zone', 'المنطقة الزمنية'],
   'Button.ZoneLoading': ['正在加载时区…', 'Loading time zones…', 'جارٍ تحميل المناطق الزمنية…'],
-  'Button.ZoneFailed': ['时区加载失败，请重试', 'Could not load time zones. Try again.', 'تعذّر تحميل المناطق الزمنية. أعد المحاولة.'],
-  'Button.ZoneSaveFailed': ['切换时区失败，请重试', 'Could not change time zone. Try again.', 'تعذّر تغيير المنطقة الزمنية. أعد المحاولة.'],
+  'Button.ZoneFailed': [
+    '时区加载失败，请重试',
+    'Could not load time zones. Try again.',
+    'تعذّر تحميل المناطق الزمنية. أعد المحاولة.'
+  ],
+  'Button.ZoneSaveFailed': [
+    '切换时区失败，请重试',
+    'Could not change time zone. Try again.',
+    'تعذّر تغيير المنطقة الزمنية. أعد المحاولة.'
+  ],
   'Button.BrowserZone': ['跟随系统', 'Use device time zone', 'اتباع توقيت الجهاز'],
   'Button.Language': ['切换语言', 'Change language', 'تغيير اللغة'],
   'Button.Follow': ['跟随系统默认语言', 'Use system default', 'اتباع لغة النظام'],
@@ -141,6 +149,16 @@ export const common = {
   'Button.Upload': ['上传', 'Upload', 'رفع'],
   'Button.Download': ['下载', 'Download', 'تنزيل'],
   'Button.Preview': ['预览', 'Preview', 'معاينة'],
+  'Button.EnableCellCopy': [
+    '开启单元格快捷复制',
+    'Enable quick cell copy',
+    'تفعيل النسخ السريع للخلايا'
+  ],
+  'Button.DisableCellCopy': [
+    '关闭单元格快捷复制',
+    'Disable quick cell copy',
+    'إيقاف النسخ السريع للخلايا'
+  ],
   'Button.Copy': ['复制', 'Copy', 'نسخ'],
   'Button.Export': ['导出', 'Export', 'تصدير'],
   'Button.Disable': ['停用', 'Disable', 'تعطيل'],
