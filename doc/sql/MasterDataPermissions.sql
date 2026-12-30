@@ -26,8 +26,9 @@ INSERT @modules VALUES
 ('consignee-no','customers.consignee-nos',N'清关授权码',N'Clearance codes',N'رموز التخليص',0),
 ('service','serv-kinds',N'产品服务',N'Product services',N'خدمات المنتجات',0),
 ('service-attn','serv-attns',N'服务资料',N'Service documents',N'مستندات الخدمة',0),
+('serv5-attn','serv5-attns',N'业务附件定义',N'Business attachment definitions',N'تعريفات مرفقات الأعمال',0),
 ('service-cost','serv-costs',N'服务成本',N'Service costs',N'تكاليف الخدمة',0),
-('service-status','serv5-statuses',N'业务状态定义',N'Business status definitions',N'تعريفات حالات الأعمال',0),
+('service-status','serv6-statuses',N'业务状态定义',N'Business status definitions',N'تعريفات حالات الأعمال',0),
 ('fee','fee-items',N'费用项目',N'Fee items',N'بنود الرسوم',0),
 ('fee-link','fee-item-x',N'业务收支项目',N'Business fee items',N'بنود الإيرادات والمصروفات',0);
 DECLARE @pages TABLE(AppId int,App varchar(10),Code varchar(40),MenuId int,Bound int,PRIMARY KEY(AppId,Code));
@@ -70,9 +71,10 @@ INSERT @resources VALUES
 ('service','serv3-name-view',1,NULL),
 ('service','services-view',1,NULL),
 ('service-attn','serv4-item-attn',0,NULL),
+('serv5-attn','serv5-attn',0,NULL),
 ('service-cost','serv4-item-cost',0,NULL),
 ('service-cost','serv4-item-cost-view',1,NULL),
-('service-status','serv5-status',0,NULL),
+('service-status','serv6-status',0,NULL),
 ('fee','fee-item',0,'fee-item.lookup'),
 ('fee','fee-unit',0,NULL),
 ('fee-link','fee-item-x',0,NULL),

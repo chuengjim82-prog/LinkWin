@@ -82,6 +82,7 @@ function BjItemFields({ row, ...scope }: FeeScope & { row: ItemValues }) {
 }
 
 type Props = {
+  editInfo: () => void
   scope: FeeScope
   row?: ItemValues
   optionsNotice?: ReactNode
@@ -94,6 +95,7 @@ type Props = {
 }
 
 export function BjItemSheet({
+  editInfo,
   continuing,
   optionsNotice,
   row,
@@ -110,6 +112,7 @@ export function BjItemSheet({
   if (!row)
     return (
       <BjFeePicker
+        editInfo={editInfo}
         key={[scope.purchase, scope.kindId, scope.typeId, scope.productId].join(':')}
         scope={scope}
         optionsNotice={optionsNotice}

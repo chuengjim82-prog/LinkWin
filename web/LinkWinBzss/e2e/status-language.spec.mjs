@@ -15,7 +15,8 @@ for (const langCode of ['en', 'ar']) {
         menus: [],
         languages,
         'language-resources': {
-          'Page.OrderStatus': { Level: 'Custom level', Service: 'Custom base service' }
+          'Common.Form': { Serv6Status: 'Custom status title' },
+          'Page.Serv6Status': { Level: 'Custom level', Service: 'Custom base service' }
         }
       }
       return route.fulfill({
@@ -68,11 +69,12 @@ for (const langCode of ['en', 'ar']) {
               isActived: true
             }
           ],
-          'serv5-status': [status]
+          'serv6-status': [status]
         }[key] ?? []
       return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
     })
-    await page.goto('/base/serv5-status')
+    await page.goto('/base/serv6-status')
+    await expect(page.getByRole('region', { name: 'Custom status title' })).toBeVisible()
     await expect(page.getByRole('combobox', { name: 'Custom level' })).toBeVisible({
       timeout: 20000
     })

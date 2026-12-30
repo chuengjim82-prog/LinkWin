@@ -4,7 +4,7 @@
 
 > 给接手开发的聊天。先读本文，再按需查 [8 张业务表逐字段字典、类型和索引](OrderStructure.md) 和 [清关、清派流程](OrderHyUI.md)。沿用现有表和接口，无需重新建表或执行初始化脚本。旧截图仅参考布局，标签以当前配置为准。
 
-已执行 [一级状态合并脚本](../sql/OrderPendingConfirmation.sql)。新建保存即为待确认（10），允许编辑、确认、退回或取消。仅已退回订单需要重新提交。
+当前流程见[配置与迁移说明](SeaOrderConfiguredFlow.md)。新建订单进入待确认（一级值 1、二级值 10）。下文旧编码和动作仅供排查历史订单。
 
 ## 1. 页面最重要的约定
 
@@ -12,11 +12,11 @@
 
 | 页面 | 状态定义 StatusLevel / ObjectType | 当前值存在哪里 | 列表返回字段 | 行单位 |
 |---|---|---|---|---|
-| 一级，订单管理状态 | 1 / 1 | tb_Order_BaseInfo.Statusi | OrderStatus | 单 |
-| 二级，订单待办 | 2 / 1 | tb_Order_BaseInfo.Status1 | OrderStage | 单 |
-| 二级，货柜待办 | 2 / 2 | tb_OdrHy_Container.Statusi | ContainerStatus | 柜 |
+| 一级，订单管理状态 | 1 / 1 | tb_Order_BaseInfo.Status1i / Status1Id | OrderStatus | 单 |
+| 二级，订单待办 | 2 / 1 | tb_Order_BaseInfo.Status2i / Status2Id | OrderStage | 单 |
+| 二级，货柜待办 | 2 / 2 | tb_OdrHy_Container.Status2i / Status2Id | ContainerStatus | 柜 |
 
-两组筛选，三个存值位置。二级标签按所选一级分组。二级共用一组标签，按对象切换行单位。字段 `Status1` 末尾为数字 1，`Statusi` 末尾为字母 i。数值 30 在三处分别表示执行中、清关中、待提柜。只用数字匹配会串状态。费用表的 Statusi 单独使用。
+两组筛选，三个存值位置。二级标签按所选一级分组。二级共用一组标签，按对象切换行单位。字段末尾的 `i` 表示业务值，`Id` 表示定义主键。列表的三个值仍分别使用 OrderStatus、OrderStage、ContainerStatus，定义主键为 Status1Id、Status2Id、ContainerStatusId。费用表的 Statusi 单独使用。
 
 ## 2. 订单表和服务配置
 
@@ -32,17 +32,17 @@ erDiagram
     tb_Base_Serv3Name ||--o{ tb_Order_BaseInfo : ServNameId
     tb_Base_Serv3Name ||--o{ tb_Base_Services : ServNameId
     tb_Base_Serv4Item ||--o{ tb_Base_Services : ServItemId
-    tb_Base_Serv4Item |o--o{ tb_Base_Serv5Status : ServItemId
+    tb_Base_Serv4Item |o--o{ tb_Base_Serv6Status : ServItemId
 ```
 
 图表示业务归属。子表 OrderId 对应主表 Id。保存时校验所有关联的柜、发票属于当前订单。
 
 | 表或视图 | 基数和页面用途 | 关键字段 |
 |---|---|---|
-| tb_Order_BaseInfo | 海空陆共用主表，海运业务类型 HY | Id、OrderNo、OrderDate、CustomerId、ServKindId、ServTypeId、ServNameId、CustAgentId、NeedDelivery、SaleManId、OperatorId、XsBjInfoId、Statusi、Status1、ClosedAt、RowVer |
+| tb_Order_BaseInfo | 海空陆共用主表，海运业务类型 HY | Id、OrderNo、OrderDate、CustomerId、ServKindId、ServTypeId、ServNameId、CustAgentId、NeedDelivery、SaleManId、OperatorId、XsBjInfoId、Status1Id、Status1i、Status2Id、Status2i、ClosedAt、RowVer |
 | tb_Order_Waybill | 一单一份有效提单，Id 为自增主键，OrderId 关联订单，待确认时可缺 | WaybillNo、Vessel、VoyageNo、CustomsPortId、ETA、ClearanceMode、MasarSeenAt、DeadlineAt、DeclarationNo、ManifestConfirmedAt、SplitAt |
 | tb_Order_Invoice | 一单一张商业发票，Id 为主键，OrderId 唯一，待确认时可缺 | InvoiceNo、InvoiceDate、Currency、TtlAmount |
-| tb_OdrHy_Container | 一单多柜，查验、运输、暂存、签收、还柜均落在本表 | Id、ContainerNo、SizeType、Statusi、InspectionNo、HoldTime、ReleasedAt、InstructedAt、PickupMode、PickedUpAt、StorageInTime、StorageOutTime、DeliveryStartTime、SignedTime、NeedReturn、ReturnedTime、ReturnedPortTime、ClosedAt、CloseReason、RowVer |
+| tb_OdrHy_Container | 一单多柜，查验、运输、暂存、签收、还柜均落在本表 | Id、ContainerNo、SizeType、Status2Id、Status2i、InspectionNo、HoldTime、ReleasedAt、InstructedAt、PickupMode、PickedUpAt、StorageInTime、StorageOutTime、DeliveryStartTime、SignedTime、NeedReturn、ReturnedTime、ReturnedPortTime、ClosedAt、CloseReason、RowVer |
 | tb_OdrHy_GoodsInfo | 多行商品，可关联发票和柜 | InvoiceId、ContainerId、LineNo、GoodsName、HsCode、Quantity、Price、Amount、Currency |
 | tb_Order_ServiceAttn | 建单时从产品包含的基础服务生成附件清单，柜级凭证通过上传轨迹关联 | OrderId、ServItemAttnId、AttnType、FormFileId、IsUpload、NeAudit、IsAudit、AuditResult、NeExtract、IsExtract |
 | tb_Order_ServiceCost | 多笔费用，Direction 1 应收、2 应付 | ContainerId、ServItemCostId、FeeItemId、XsBjItemId、CgBjItemId、SupplierId、Amount、Currency |
@@ -57,12 +57,12 @@ erDiagram
 
 | 表 | 字段和类型 | 用途 |
 |---|---|---|
-| tb_Base_Serv5Status | Id int，ServKindId / ServTypeId int | 定义 ID、业务类型和可选子类型。查询取通用或 HY，当前柜级限定 JZX |
-| 同上 | StatusLevel tinyint，ObjectType int，Statusi int，Statuss varchar | 层级、对象、业务数值、稳定文本编码。订单和柜存业务数值，ParentId 存一级定义 ID |
+| tb_Base_Serv6Status | Id int，ServKindId / ServTypeId int | 定义 ID、业务类型和可选子类型。查询取通用或 HY，当前柜级限定 JZX |
+| 同上 | StatusLevel tinyint，ObjectType int，Statusi int，Statuss varchar | 层级、对象、业务数值、稳定文本编码。订单和柜同时存定义 ID 与业务数值，ParentId 存一级定义 ID |
 | 同上 | NameLtId int，DisColor varchar，SortIndex tinyint | 多语言文本引用、标签颜色、排序 |
 | 同上 | IsActived / IsVisibled / IsFinished / IsDeleted bit，Remark varchar | 启用、导航可见、终态、软删除、备注。开发库定义表除 Id 外字段允许空值，配置时显式填写标志 |
 | 同上 | ServItemId int 非空默认 0 | 一级固定通用。二级可指定同业务类型的一个基础服务 |
-| vw_Base_Serv5Status | ServItemCode、ServItemNameLtId、ServItemIndex、ServItemActived | 左连接保留已删除的关联资料 |
+| vw_Base_Serv6Status | ServItemCode、ServItemNameLtId、ServItemIndex、ServItemActived | 左连接保留已删除的关联资料 |
 
 订单导航和流转读取状态定义。ServItemId 为 0 时适用于所有符合业务类型、子类的产品，非 0 时还须匹配有效基础服务和产品组成。详见[当前状态规则](SeaOrderConfiguredFlow.md)。
 
@@ -101,9 +101,9 @@ erDiagram
 
 1. 保存 → 待确认 → 待审核 → 执行中。退回需原因，可修改后重新提交。同名一级与二级按上表对应。
 2. 进入执行中后提交资料送审，补件时回到资料录入阶段。通过后按清关模式进入待申报或第三方操作中。自行清关记录 MASAR、申报资料和单号，申报后进入清关中。
-3. 集装箱首次柜操作确认完整清单（Manifest），写提单 SplitAt 和订单 Status1=50。选中柜执行本次动作，其他柜由 0 转 10。此后按柜操作，允许同单各柜处于不同阶段。批量操作校验归属、重复和 RowVer。
+3. 集装箱首次柜操作确认完整清单（Manifest），写提单 SplitAt 和订单 Status2i=50。选中柜执行本次动作，其他柜由 0 转 10。此后按柜操作，允许同单各柜处于不同阶段。批量操作校验归属、重复和 RowVer。
 4. 按需查验，异常可处理后放行或退港。退港写 ReturnedPortTime，柜终态 95。放行后下达指令。**只清关**按客户自提确认或我方预约完成结柜。**清派**预约、提柜、可选暂存、派送、签收。无需还柜直接结柜，需要还柜转 80，实际还柜写 ReturnedTime 后结柜。正常结柜写 100、ClosedAt 和 CloseReason。
-5. 最后一柜关闭后，订单 Statusi 和 Status1 均转 90 并写 ClosedAt。散装船无柜时，处于执行中且阶段为 30 或 40 可填写依据执行 bulkClose。第三方办理受 ClearanceMode 限制，具体可用动作以服务端为准。
+5. 最后一柜关闭后，订单 Status1i 和 Status2i 均转 90 并写 ClosedAt。散装船无柜时，处于执行中且阶段为 30 或 40 可填写依据执行 bulkClose。第三方办理受 ClearanceMode 限制，具体可用动作以服务端为准。
 
 **第三方直达签收分支**。清派且 ClearanceMode=3 时，首次柜操作可以直接签收并触发分柜，后续待处理柜也可直接签收。此模式不走我方查验、放行。签收后仍按 NeedReturn 判断是否需要还柜。
 
@@ -113,7 +113,7 @@ erDiagram
 
 接口前缀 `/bzss/api/order/sea-order`。GET options 提供配置，POST search 提供列表和计数。GET {id} 取订单详情，POST save 保存编辑内容，POST command 执行业务动作。提交后刷新详情、列表和统计，避免前端单独推进状态。
 
-- **标签来源**。options.statuses 按 StatusLevel、SortIndex、Id 排序。Statuss 映射为 Code。NameLtId 由后端解析成 DisplayName（LinkWinBase 语言区 Base.Serv5Status，中、英、阿）。切换语言重取配置和列表。名称依次回退到 Code、数值。行标签匹配层级、对象、数值，优先匹配子类型，再用通用定义。
+- **标签来源**。options.statuses 按 StatusLevel、SortIndex、Id 排序。Statuss 映射为 Code。NameLtId 由后端解析成 DisplayName（LinkWinBase 语言区 Base.Serv6Status，中、英、阿）。切换语言重取配置和列表。名称依次回退到 Code、数值。行标签匹配层级、对象、数值，优先匹配子类型，再用通用定义。
 - **可见性**。两级均要求 IsActived 和 IsVisibled。一级含可见终态。二级包含可见终态，排除无 Parts 的定义。选择子类时保留通用及匹配子类，选择产品时取 products[].Parts 与状态 Parts 的交集，按逗号拆分基础服务代码。切换一级重置二级为全部。
 - **计数**。search 的 primary、stages、counts 各行用数字 Code 和 Qty。这里的 Code 是业务数值，与 options 中的字符串 Code 含义不同。items 为分页数据，total 为当前结果总数。数量为零仍保留可见标签。
 

@@ -4,8 +4,15 @@ namespace LinkWin.Dtos.Bzss.Base;
 
 public class Serv4ItemAttnDto : IDataNameDto
 {
-    public long Id { get; set; }
-    public long ServItemId { get; set; }
+    public int Id { get; set; }
+    public int ServKindId { get; set; }
+    public int ServTypeId { get; set; }
+    public int ServAttnId { get; set; }
+    public int ServItemId { get; set; }
+    public int? ServStatusId { get; set; }
+    public string? ServStatusCode { get; set; }
+    public string? ServStatusDisplayName { get; set; }
+    public IReadOnlyDictionary<string, string> ServStatusNames { get; set; } = new Dictionary<string, string>();
     public string AttnType { get; set; } = "";
     public int NameLtId { get; set; }
     public string DisplayName { get; set; } = "";

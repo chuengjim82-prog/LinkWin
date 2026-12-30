@@ -30,7 +30,8 @@ function Configuration({ catalog, reload }: { catalog: LanguageCatalog; reload: 
         resourceKey="/basc/language"
         dataSource={rows.slice((current - 1) * size, current * size)}
         stickyHeader
-        onSearch={(k) => {
+        onSearch={(k, source) => {
+          if (source === 'manual') reload()
           setKeyword(k.trim().toLowerCase())
           setPage(1)
         }}

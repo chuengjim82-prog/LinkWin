@@ -1,3 +1,4 @@
+import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import useQuoteText from '@/i18n/useQuoteText'
 import { useState, type ReactNode } from 'react'
@@ -8,16 +9,25 @@ import FeePicker from '@/components/Service/FeePicker'
 import useQuoteFees, { type FeeChoice, type FeeScope } from './useQuoteFees'
 
 type Props = {
+  editInfo: () => void
   scope: FeeScope
   optionsNotice?: ReactNode
   saving: boolean
   onConfirm: (items: FeeChoice[]) => void
   onCancel: () => void
 }
-export default function BjFeePicker({ scope, saving, onConfirm, onCancel, optionsNotice }: Props) {
+export default function BjFeePicker({
+  editInfo,
+  scope,
+  saving,
+  onConfirm,
+  onCancel,
+  optionsNotice
+}: Props) {
   const { rows, options, error, retry } = useQuoteFees(scope)
   const [ids, setIds] = useState<number[]>([])
   const [service, setService] = useState('all')
+  const can = useFunctionAccess()
   const text = useQuoteText()
   const { ui } = useLanguage()
   const { feeName } = useFeeName()
@@ -90,6 +100,11 @@ export default function BjFeePicker({ scope, saving, onConfirm, onCancel, option
       }
     >
       {optionsNotice}
+      {!scope.productId && can('edit') && can('update') && (
+        <Button type="primary" onClick={editInfo}>
+          {text('EditInfo')}
+        </Button>
+      )}
       {!!tabs.length && (
         <Tabs
           aria-label={text('Service')}

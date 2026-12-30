@@ -245,7 +245,8 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-attns", "产品服务附件", "PaperClipOutlined", "/base/serv4-item-attn", 20);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-items", "费用项目", "AccountBookOutlined", "/finis/fee-item", 30);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-costs", "产品服务费用", "PayCircleOutlined", "/base/serv4-item-cost", 40);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv5-statuses", "业务状态定义", "CheckCircleOutlined", "/base/serv5-status", 45);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv5-attns", "业务附件定义", "PaperClipOutlined", "/base/serv5-attn", 44);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv6-statuses", "业务状态定义", "CheckCircleOutlined", "/base/serv6-status", 45);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-item-x", "业务收支项目", "AccountBookOutlined", "/finis/fee-item-x", 60);
         await fsql.Update<AppsMenu>()
             .Set(x => x.ParentId, parentId)

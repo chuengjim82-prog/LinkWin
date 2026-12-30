@@ -11,14 +11,14 @@ public sealed partial class SeaOrderService
     {
         var id = cmd.OrderId;
         var now = DateTime.UtcNow;
-        Require(boxes.All(x => x.Number("Statusi") == 0) && bill.Count > 0 && cmd.Values.GetValueOrDefault("Manifest").ToString() == "True", "请确认完整柜清单");
+        Require(boxes.All(x => x.Number("Status2i") == 0) && bill.Count > 0 && cmd.Values.GetValueOrDefault("Manifest").ToString() == "True", "请确认完整柜清单");
         await db.Update(Bill, id, bill.Number("Id"), new() { ["SplitAt"] = now });
-        order["Status1"] = 50;
+        order["Status2i"] = 50;
         foreach (var other in boxes.Except(targets))
         {
-            var next = new Row { ["Statusi"] = 10 };
+            var next = new Row { ["Status2i"] = 10, ["Status2Id"] = null };
             await db.Update(Box, id, other.Number("Id"), next);
-            await TrackChange(cmd, id, other.Number("Id"), "activate", other, next, "Statusi");
+            await TrackChange(cmd, id, other.Number("Id"), "activate", other, next, "Status2i");
         }
     }
 
@@ -26,7 +26,7 @@ public sealed partial class SeaOrderService
     {
         var id = cmd.OrderId;
         var cid = box.Number("Id");
-        var state = box.Number("Statusi");
+        var state = box.Number("Status2i");
         var through = bill.Number("ClearanceMode") == 3;
         var now = DateTime.UtcNow;
         if (stage == 50) Require(state != 0 && bill.GetValueOrDefault("SplitAt") != null);
@@ -34,18 +34,18 @@ public sealed partial class SeaOrderService
         var data = new Row();
         void Close(string reason, int end = 100)
         {
-            data["Statusi"] = end; data["ClosedAt"] = now; data["CloseReason"] = reason;
+            data["Status2i"] = end; data["ClosedAt"] = now; data["CloseReason"] = reason;
         }
         switch (cmd.Action)
         {
             case "inspect":
                 Require(!through && (pending || state == 20));
                 data = Fields(cmd, "InspectionNo* InspectionTime* InspectionRemark");
-                data["NeedInspection"] = true; data["Statusi"] = 20; break;
+                data["NeedInspection"] = true; data["Status2i"] = 20; break;
             case "hold":
                 Require(state == 20);
                 data = Fields(cmd, "HoldTime* HoldReason* GuaranteeNo");
-                data["InspectionResult"] = data["GuaranteeNo"] == null ? 2 : 3; data["Statusi"] = 25; break;
+                data["InspectionResult"] = data["GuaranteeNo"] == null ? 2 : 3; data["Status2i"] = 25; break;
             case "guarantee":
                 Require(state == 25); data = Fields(cmd, "GuaranteeNo*"); data["InspectionResult"] = 3; break;
             case "portReturn":
@@ -60,20 +60,20 @@ public sealed partial class SeaOrderService
                 if (resolved) data["ResolvedTime"] = data["ReleasedAt"];
                 data["NeedInspection"] = !pending;
                 if (state == 20) data["InspectionResult"] = 1;
-                data["Statusi"] = 30; break;
+                data["Status2i"] = 30; break;
             case "instruct":
                 Require(state == 30);
                 data = Fields(cmd, delivery ? "InstructedAt* DeliveryAddress* ReceiverName ReceiverPhone LastReturnDay" : "InstructedAt* PickupMode*");
                 if (delivery) data["PickupMode"] = 2;
                 Require(data.Number("PickupMode") is 1 or 2);
-                data["Statusi"] = 40; break;
+                data["Status2i"] = 40; break;
             case "self":
                 Require(!delivery && state == 40 && box.Number("PickupMode") == 1);
                 Close("已确认客户自提"); break;
             case "book":
                 Require((state == 40 || state == 50 && box["PickedUpAt"] == null) && box.Number("PickupMode") == 2);
                 data = Fields(cmd, "PickupAppointmentAt* PickupBookingNo* PickupSupplierId PickupPlate PickupDriver PickupPhone");
-                if (delivery) data["Statusi"] = 50; else Close("我方预约完成");
+                if (delivery) data["Status2i"] = 50; else Close("我方预约完成");
                 break;
             case "pickup":
                 Require(state == 50 && box["PickedUpAt"] == null); data = Fields(cmd, "PickedUpAt*"); break;
@@ -81,7 +81,7 @@ public sealed partial class SeaOrderService
                 Require(state == 50 && box["PickedUpAt"] != null);
                 data = Fields(cmd, "YardId* StorageInTime* StorageRemark");
                 Require((DateTime)data["StorageInTime"]! >= (DateTime)box["PickedUpAt"]!, "入场不能早于提柜");
-                data["Statusi"] = 55; break;
+                data["Status2i"] = 55; break;
             case "dispatch":
             case "changeTruck":
                 var start = cmd.Action == "dispatch";
@@ -95,7 +95,7 @@ public sealed partial class SeaOrderService
                     if (state == 55) Require((DateTime)data["StorageOutTime"]! >= (DateTime)box["StorageInTime"]! &&
                         (DateTime)data["StorageOutTime"]! <= depart, "出场时间须介于入场与发车之间");
                 }
-                data["Statusi"] = 60; break;
+                data["Status2i"] = 60; break;
             case "arrive":
                 Require(state == 60 && box["DeliveryArrivedAt"] == null);
                 data = Fields(cmd, "DeliveryArrivedAt*");
@@ -106,7 +106,7 @@ public sealed partial class SeaOrderService
                 Require(through || (DateTime)data["SignedTime"]! >= (DateTime)(box["DeliveryArrivedAt"] ?? box["DeliveryStartTime"]!), "签收时间过早");
                 await Proof(id, cid, "签收凭证");
                 data["SignedUserId"] = user.UserId; data["SignedUserNic"] = user.UserNic;
-                if (data.Number("NeedReturn") == 1) data["Statusi"] = 80; else Close("已签收，无需还柜");
+                if (data.Number("NeedReturn") == 1) data["Status2i"] = 80; else Close("已签收，无需还柜");
                 break;
             case "returnBook":
                 Require(state == 80); data = Fields(cmd, "ReturnAppointmentAt* ReturnSupplierId ReturnBookingNo ReturnPlate ReturnDriver ReturnPhone"); break;
@@ -117,11 +117,12 @@ public sealed partial class SeaOrderService
                 await Proof(id, cid, "还柜凭证"); Close("已还柜"); break;
             default: throw new BusinessException("未知货柜操作");
         }
+        if (data.ContainsKey("Status2i")) data["Status2Id"] = null;
         await db.Update(Box, id, cid, data);
-        await TrackChange(cmd, id, cid, cmd.Action, box, data, "Statusi");
+        await TrackChange(cmd, id, cid, cmd.Action, box, data, "Status2i");
         if (data.ContainsKey("ClosedAt") && boxes.All(x => x.Number("Id") == cid || x["ClosedAt"] != null))
         {
-            order["Statusi"] = 90; order["Status1"] = 90; order["ClosedAt"] = now;
+            order["Status1i"] = 90; order["Status2i"] = 90; order["ClosedAt"] = now;
         }
     }
 }

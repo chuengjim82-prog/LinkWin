@@ -46,13 +46,20 @@ public partial class Serv4ItemService : IServ4ItemService
         CatalogNames.SaveAsync(_repo, _texts, id, dto.Names, dto.SortIndex ?? 0, async (row, tx) =>
         {
             await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
+            if (id.HasValue && row.ServKindId != dto.ServKindId && await _repo.HasTemplateAsync(id.Value, tx))
+                throw new BusinessException("基础服务已配置附件或费用，无法更换业务类型");
             if (id.HasValue && (row.ServKindId != dto.ServKindId || row.Code != dto.Code))
                 await RequireNoCompositionAsync(id.Value, tx);
             dto.Adapt(row);
         });
 
     public Task DeleteAsync(int id) =>
-        CatalogNames.DeleteAsync(_repo, _texts, id, tx => RequireNoCompositionAsync(id, tx));
+        CatalogNames.DeleteAsync(_repo, _texts, id, async tx =>
+        {
+            if (await _repo.HasTemplateAsync(id, tx))
+                throw new BusinessException("基础服务已配置附件或费用，无法删除");
+            await RequireNoCompositionAsync(id, tx);
+        });
 
     private async Task RequireNoCompositionAsync(int id, System.Data.Common.DbTransaction tx)
     {

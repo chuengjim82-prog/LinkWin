@@ -12,11 +12,11 @@ public partial class Serv4ItemCostService : IServ4ItemCostService
     public async Task<int[]> CreateBatchAsync(Serv4ItemCostBatchCreateDto dto)
     {
         var ids = dto.FeeItemIds;
-        if (dto.ServKindId <= 0 || dto.ServItemId <= 0 || ids is not { Length: > 0 }
+        if (dto.ServKindId <= 0 || dto.ServItemId < 0 || ids is not { Length: > 0 }
             || ids.Any(id => id <= 0) || ids.Distinct().Count() != ids.Length)
             throw new BusinessException("请选择有效的基础服务和不重复的费用项目");
 
-        var rows = await _repo.InsertBatchAsync(dto.ServKindId, dto.ServItemId, dto.PayType, ids);
+        var rows = await _repo.InsertBatchAsync(dto.ServKindId, dto.ServItemId, dto.PayType, ids, dto.ServStatusId);
         foreach (var row in rows)
             AuditChanges.Record(null, row);
         return rows.Select(row => row.Id).ToArray();
@@ -37,7 +37,7 @@ public partial class Serv4ItemCostService : IServ4ItemCostService
 
     public async Task<PagedResult<Serv4ItemCostDto>> PageAsync(Serv4ItemCostQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServItemId, ct);
+        var (total, items) = await _repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServKindId, q.ServItemId, ct);
         return new PagedResult<Serv4ItemCostDto>
         {
             Total = total,
@@ -51,9 +51,9 @@ public partial class Serv4ItemCostService : IServ4ItemCostService
     public async Task UpdateAsync(int id, Serv4ItemCostUpdateDto dto)
     {
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
-        var before = AuditChanges.CaptureBefore(e);
+        // 即便未启用审计，也要保留原范围，区分改选费用和仅更新备注、排序。
+        var before = e.Adapt<Serv4ItemCost>();
         dto.Adapt(e);
-        e.Id = id;
         await _repo.UpdateAsync(e, before);
     }
 

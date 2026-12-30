@@ -112,7 +112,7 @@ test('发布后旧选项缺少父级和服务关联时从状态定义恢复导�
   await page.route('**/bzss/api/order/sea-order/options', (r) =>
     r.fulfill({ json: { code: 0, data: { statuses } } })
   )
-  await page.route('**/bzss/api/base/serv5-status**', (r) =>
+  await page.route('**/bzss/api/base/serv6-status**', (r) =>
     r.fulfill({
       json: {
         code: 0,
@@ -581,8 +581,8 @@ test('第二页打开详情及编辑保存后，保留状态、筛选、列表�
           header: {
             Id: 132,
             OrderNo: 'HY132',
-            Statusi: 10,
-            Status1: 0,
+            Status1i: 10,
+            Status2i: 0,
             RowVer: saved ? 'v2' : 'v1',
             OrderDate: '2026-12-21',
             CustomerId: 13,
@@ -770,7 +770,7 @@ test('选项更新移除已选货柜待办时退回当前一级全部，保留�
 
 function detailFor(id, status) {
   return {
-    header: { Id: id, OrderNo: 'HY-' + id, Statusi: status, Status1: 0, RowVer: 'v' + status },
+    header: { Id: id, OrderNo: 'HY-' + id, Status1i: status, Status2i: 0, RowVer: 'v' + status },
     bill: null,
     invoice: null,
     boxes: [],
@@ -784,14 +784,16 @@ function detailFor(id, status) {
   }
 }
 
-function reviewListResult({ Id, OrderNo, Statusi, Status1 }) {
+function reviewListResult({ Id, OrderNo, Status1i, Status2i, Status1Id, Status2Id }) {
   return {
     code: 0,
     data: {
-      primary: [{ Code: Statusi, Qty: 1 }],
-      stages: [{ Code: Status1, Qty: 1 }],
+      primary: [{ Code: Status1i, Qty: 1 }],
+      stages: [{ Code: Status2i, Qty: 1 }],
       counts: [],
-      items: [{ OrderId: Id, OrderNo, OrderStatus: Statusi, OrderStage: Status1 }],
+      items: [
+        { OrderId: Id, OrderNo, OrderStatus: Status1i, OrderStage: Status2i, Status1Id, Status2Id }
+      ],
       total: 1
     }
   }
@@ -813,7 +815,9 @@ async function openReviewList(page) {
   }
   const order = detailFor(88, 2)
   Object.assign(order.header, {
-    Status1: 20,
+    Status2i: 20,
+    Status1Id: 102,
+    Status2Id: 120,
     CustomerName: '华南商贸',
     ServTypeName: '集装箱',
     ServName: '清关'
@@ -837,9 +841,30 @@ async function openReviewList(page) {
     canApprove: true,
     suppliers: [],
     statuses: [
-      { ...stage, StatusLevel: 1, Statusi: 2, DisColor: 'orange' },
+      { ...stage, Id: 101, StatusLevel: 1, Statusi: 1, Code: 'Pending', DisplayName: '待确认' },
+      { ...stage, Id: 102, StatusLevel: 1, Statusi: 2, DisColor: 'orange' },
+      { ...stage, Id: 103, StatusLevel: 1, Statusi: 3, Code: 'Declare', DisplayName: '待申报' },
       {
         ...stage,
+        Id: 110,
+        StatusLevel: 2,
+        Statusi: 10,
+        ParentStatus: 1,
+        Code: 'Pending',
+        DisplayName: '待确认'
+      },
+      {
+        ...stage,
+        Id: 130,
+        StatusLevel: 2,
+        Statusi: 30,
+        ParentStatus: 3,
+        Code: 'Declare',
+        DisplayName: '待申报'
+      },
+      {
+        ...stage,
+        Id: 120,
         StatusLevel: 2,
         Statusi: 20,
         ParentStatus: 2,
@@ -868,7 +893,13 @@ test('退回资料上传需填写原因，退回后回到列表可编辑', async
   )
   await page.route('**/bzss/api/order/sea-order/command', (route) => {
     commands.push(route.request().postDataJSON())
-    Object.assign(order.header, { Statusi: 1, Status1: 10, RowVer: 'v3' })
+    Object.assign(order.header, {
+      Status1i: 1,
+      Status2i: 10,
+      Status1Id: 101,
+      Status2Id: 110,
+      RowVer: 'v3'
+    })
     return route.fulfill({ json: { code: 0, data: 88 } })
   })
   const review = page.getByRole('button', { name: '审核', exact: true })
@@ -891,6 +922,7 @@ test('退回资料上传需填写原因，退回后回到列表可编辑', async
   await expect(page).toHaveURL(/\/order\/sea-order$/)
   await expect(page.getByRole('button', { name: '编辑', exact: true })).toBeVisible()
   await expect(review).toHaveCount(0)
+  await expect(page.locator('main [data-row-key="88"]')).toContainText('待确认')
   expect(commands).toHaveLength(1)
   expect(commands[0]).toMatchObject({
     orderId: 88,
@@ -917,8 +949,13 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
       action: 'passDocs',
       rowVer: 'v2'
     })
-    order.header.Statusi = 3
-    order.header.Status1 = 30
+    Object.assign(order.header, {
+      Status1i: 3,
+      Status1Id: 103,
+      Status2i: 30,
+      Status2Id: 130,
+      RowVer: 'v3'
+    })
     return route.fulfill({ json: { code: 0, data: 88 } })
   })
   const search = page.getByRole('textbox', { name: /订单号/ })
@@ -991,6 +1028,7 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
   await expect(page).toHaveURL(/\/order\/sea-order$/)
   await expect(link).toBeVisible()
   await expect(reviewButton).toHaveCount(0)
+  await expect(page.locator('main [data-row-key="88"]')).toContainText('待申报')
   await expect(details).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
@@ -1185,7 +1223,7 @@ test('编辑保存后重读失败，返回详情仍需要同步新版本才能�
   await expect(drawer.getByRole('alert')).toContainText('重新读取')
   await expect(edit).toBeHidden()
   fail = false
-  order.header.Statusi = 20
+  order.header.Status1i = 20
   order.header.RowVer = 'v20'
   await drawer.getByRole('button', { name: '重新读取' }).click()
   await expect(page).toHaveURL(/\/order\/sea-order\?review=88$/)

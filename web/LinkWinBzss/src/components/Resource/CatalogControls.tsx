@@ -117,10 +117,12 @@ export function Overlay({
 
 export function CatalogEditor({
   mobileDrawer = false,
+  notice,
   moreFields,
   ...props
 }: React.ComponentProps<typeof ResourceDialog> & {
   mobileDrawer?: boolean
+  notice?: React.ReactNode
   moreFields?: string[]
 }) {
   const { ui } = useLanguage()
@@ -164,6 +166,7 @@ export function CatalogEditor({
             formId={formId}
             footerStart={continueAdding}
           >
+            {notice}
             {form}
           </EditorDrawer>
         )

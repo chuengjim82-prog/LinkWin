@@ -9,7 +9,9 @@ export function bucketKindOptions(text: (key: `Bucket.${BucketKind}`) => string)
 export function formatUtcLocal(value: string | undefined, locale = 'zh-CN') {
   if (!value) return ''
   const date = utcInstant(value)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(locale, { timeZone: currentZone() })
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleString(locale, { timeZone: currentZone() })
 }
 
 export function formatSize(size?: number) {

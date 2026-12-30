@@ -1,3 +1,4 @@
+import type { SearchHandler } from '../SearchBar'
 import type { Key, ReactNode } from 'react'
 import type { DataListLayoutProps } from '../DataListLayout'
 
@@ -50,7 +51,7 @@ export type ListProps<T extends ListRow> = Pick<
   stickyHeader?: boolean
   scrollListOnly?: boolean
   defaultKeyword?: string
-  onSearch?: (keyword: string) => void
+  onSearch?: SearchHandler
   onCreate?: () => void
   searchLabel?: string
   createDisabled?: boolean

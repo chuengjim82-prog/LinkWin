@@ -510,3 +510,23 @@ test.describe('采购报价模板行内编辑', () => {
     })
   })
 })
+
+test('缺少产品服务时新增明细先打开费用抽屉，补选后返回继续选择', async ({ page }) => {
+  const calls = await mockTemplates(page)
+  calls.templates[0].servNameId = null
+  await page.goto(path + '/1')
+  await page.getByRole('button', { name: '新增报价明细' }).click()
+  const picker = page.getByRole('dialog', { name: '选择费用项目' })
+  await expect(picker.getByText(/请先编辑报价信息/)).toBeVisible()
+  await expect(picker.getByRole('button', { name: /^确\s*认$/ })).toBeDisabled()
+  await button(picker, '编辑报价信息').click()
+  const edit = page.getByRole(page.viewportSize().width >= 768 ? 'dialog' : 'region', {
+    name: '编辑采购报价模板'
+  })
+  await edit.getByRole('combobox', { name: '产品服务' }).click()
+  await choice(page, '进口清关').click()
+  await edit.getByRole('button', { name: /^保\s*存$/ }).click()
+  await expect(picker.getByText('报关费', { exact: true })).toBeVisible()
+  await picker.getByRole('button', { name: /^取\s*消$/ }).click()
+  await expect(page).toHaveURL(/bj-tpl-info\/1$/)
+})

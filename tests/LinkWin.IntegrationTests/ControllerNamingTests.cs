@@ -12,7 +12,7 @@ public class ControllerNamingTests
     [InlineData("Bzss", "tb_FinsCg_BjTplInfo", "FinsCg", "BjTplInfoController", "api/finscg/bj-tpl-info")]
     [InlineData("Bzss", "tb_FinsXs_BjTplInfo", "FinsXs", "BjTplInfoController", "api/finsxs/bj-tpl-info")]
     [InlineData("Bzss", "tb_Base_Serv4ItemAttn", "Base", "Serv4ItemAttnController", "api/base/serv4-item-attn")]
-    [InlineData("Bzss", "tb_Base_Serv5Status", "Base", "Serv5StatusController", "api/base/serv5-status")]
+    [InlineData("Bzss", "tb_Base_Serv6Status", "Base", "Serv6StatusController", "api/base/serv6-status")]
     [InlineData("Bzss", "tb_Base_Services", "Base", "ServicesController", "api/base/services")]
     [InlineData("Bzss", "tb_Finis_FeeItem", "Finis", "FeeItemController", "api/finis/fee-item")]
     [InlineData("Bzss", "tb_Finis_FeeItemX", "Finis", "FeeItemXController", "api/finis/fee-item-x")]

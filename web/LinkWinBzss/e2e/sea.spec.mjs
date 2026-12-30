@@ -112,8 +112,8 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
     SignedCount: 2,
     PendingReturnCount: 1
   }
-  const boxes = [100, 20, 60].map((Statusi, i) => ({
-    Statusi,
+  const boxes = [100, 20, 60].map((Status2i, i) => ({
+    Status2i,
     Id: i + 1,
     ContainerNo: 'BOX-' + (i + 1),
     RowVer: 'box' + i
@@ -175,13 +175,13 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
       const items =
         query.scope === 'container'
           ? boxes
-              .filter((b) => b.Statusi === query.code)
-              .map((b) => ({ ...order, ...b, ContainerId: b.Id, ContainerStatus: b.Statusi }))
+              .filter((b) => b.Status2i === query.code)
+              .map((b) => ({ ...order, ...b, ContainerId: b.Id, ContainerStatus: b.Status2i }))
           : [order]
       data = {
         primary: [{ Code: 30, Qty: 1 }],
         stages: [{ Code: 50, Qty: 1 }],
-        counts: boxes.map((b) => ({ Code: b.Statusi, Qty: 1 })),
+        counts: boxes.map((b) => ({ Code: b.Status2i, Qty: 1 })),
         items,
         total: items.length
       }
@@ -198,8 +198,8 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
           ...createAttempt.values,
           Id: 7,
           OrderNo: 'HY002',
-          Statusi: 10,
-          Status1: 0,
+          Status1i: 10,
+          Status2i: 0,
           RowVer: 'v1'
         },
         parts: [{ Code: 'HYCG' }],
@@ -216,7 +216,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
       data = 6
     } else
       data = {
-        header: { ...order, Id: 6, Statusi: 30, Status1: 50, RowVer: 'ver' },
+        header: { ...order, Id: 6, Status1i: 30, Status2i: 50, RowVer: 'ver' },
         bill: { WaybillNo: 'BL01' },
         parts: [{ Code: 'HYPS' }],
         boxes,

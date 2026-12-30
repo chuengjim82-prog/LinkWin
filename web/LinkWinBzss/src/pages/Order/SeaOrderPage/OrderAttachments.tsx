@@ -11,6 +11,8 @@ import useUploadSelection from '@/components/useUploadSelection'
 import { readSession } from '@/session'
 import {
   attachmentName,
+  attachmentRows,
+  inUploadStage,
   isNeedful,
   isOrderReview,
   needsAudit,
@@ -32,7 +34,7 @@ async function removeUploadedFile(order: Detail, row: Row) {
     latest.header.RowVer !== order.header.RowVer ||
     !current?.IsUpload ||
     current.IsQuoted ||
-    !current.NeAudit ||
+    !inUploadStage(current, latest.header) ||
     current.ContainerId != null ||
     current.FormFileId !== row.FormFileId
   )
@@ -68,13 +70,13 @@ export default function OrderAttachments(props: Props) {
   const { order, busy, onBusy } = props
   const productChanged = props.mode !== 'detail' && props.productChanged
   const supplement = props.mode === 'detail' && !props.editable
-  const readOnly = [8, 9, 99].includes(Number(order.header.Statusi))
+  const readOnly = [8, 9, 90, 99].includes(Number(order.header.Status1i))
   const replaceLabel = supplement ? seaText('Supplement') : seaText('Replace')
   const { pick, inputProps, selection, clear } = useUploadSelection<Row>()
   const [progress, setProgress] = useState(0)
   const [staged, setStaged] = useState<{ file: File; id: number }>()
   const [pending, setPending] = useState<{ id: number; removing: boolean }>()
-  const rows = order.files.filter(needsAudit)
+  const rows = attachmentRows(order)
   const uploaded = (row: Row) => !!row.IsUpload && Number(row.FormFileId) > 0
   const uploadLabel = (row: Row) => (uploaded(row) ? replaceLabel : seaText('Upload'))
   const uploadTitle = (row: Row) => uploadLabel(row) + ' · ' + attachmentName(row)
@@ -119,6 +121,8 @@ export default function OrderAttachments(props: Props) {
         await post<number>('command', {
           ...request,
           action: 'file',
+          containerId: row.ContainerId ?? undefined,
+          containerVersion: order.boxes.find((b) => b.Id === row.ContainerId)?.RowVer,
           values: { AttachmentId: attachmentId, FormFileId: formFileId }
         })
       } else {
@@ -147,9 +151,15 @@ export default function OrderAttachments(props: Props) {
   }
 
   function uploadState(row: Row) {
-    const proof = row.ContainerId != null || ['签收凭证', '还柜凭证'].includes(String(row.AttnType))
+    const proof =
+      !row.ServStatusId &&
+      (row.ContainerId != null || ['签收凭证', '还柜凭证'].includes(String(row.AttnType)))
     const uploadProps =
-      readOnly || proof || row.IsQuoted
+      readOnly ||
+      row.StageReadOnly ||
+      proof ||
+      row.IsQuoted ||
+      (row.ServStatusId && row.ContainerId == null && row.ServStatusId !== order.header.Status2Id)
         ? null
         : { disabled: busy || productChanged, onClick: () => pick(row) }
     return { proof, uploadProps }
@@ -158,6 +168,7 @@ export default function OrderAttachments(props: Props) {
     return (
       props.mode !== 'detail' &&
       !readOnly &&
+      !row.StageReadOnly &&
       !proof &&
       !productChanged &&
       uploaded(row) &&
@@ -165,7 +176,74 @@ export default function OrderAttachments(props: Props) {
     )
   }
   function billNotice(row: Row, proof: boolean) {
-    return props.mode !== 'detail' && (isBill(row) || isInvoice(row)) && !readOnly && !proof
+    return (
+      props.mode !== 'detail' &&
+      (isBill(row) || isInvoice(row)) &&
+      !readOnly &&
+      !row.StageReadOnly &&
+      !proof
+    )
+  }
+  function uploadActions(
+    row: Row,
+    uploadProps: ReturnType<typeof uploadState>['uploadProps'],
+    proof: boolean
+  ) {
+    const active = pending?.id === row.Id
+    const exists = uploaded(row)
+    return readOnly ||
+      row.StageReadOnly ||
+      (!uploadProps && !proof && !row.IsQuoted) ? null : !uploadProps ? (
+      <span>{proof ? seaText('EditInBox') : seaText('Referenced')}</span>
+    ) : (
+      <>
+        {!exists && (
+          <Button
+            {...uploadProps}
+            loading={active && !pending?.removing}
+            className={css.uploadIcon}
+            icon={<UploadOutlined aria-hidden />}
+            aria-label={seaText('Upload')}
+            aria-haspopup="dialog"
+            title={uploadTitle(row)}
+          />
+        )}
+        {(!supplement || (exists && (!isOrderReview(order.header) || !!row.ServStatusId))) && (
+          <Button
+            {...uploadProps}
+            disabled={!exists || uploadProps.disabled}
+            loading={exists && active && !pending?.removing}
+            className={supplement ? undefined : css.uploadIcon}
+            icon={supplement ? undefined : <ReloadOutlined aria-hidden />}
+            aria-label={replaceLabel}
+            aria-haspopup="dialog"
+            title={replaceLabel + ' · ' + attachmentName(row)}
+          >
+            {supplement ? replaceLabel : null}
+          </Button>
+        )}
+        {exists && !supplement && (
+          <Popconfirm
+            title={seaText('DeleteQuestion')}
+            description={seaText('DeleteBody')}
+            okText={seaText('ConfirmDelete')}
+            cancelText={seaText('Cancel')}
+            disabled={busy || productChanged}
+            onConfirm={() => void save(row)}
+          >
+            <Button
+              danger
+              className={css.deleteIcon}
+              icon={<DeleteOutlined aria-hidden />}
+              aria-label={seaText('Delete')}
+              title={seaText('Delete') + ' · ' + attachmentName(row)}
+              loading={active && pending?.removing}
+              disabled={busy || productChanged}
+            />
+          </Popconfirm>
+        )}
+      </>
+    )
   }
   function auditTag(row: Row) {
     const reviewed = !!row.IsAudit
@@ -202,10 +280,9 @@ export default function OrderAttachments(props: Props) {
       {rows.map((row) => {
         const exists = uploaded(row)
         const reviewed = !!row.IsAudit
-        const active = pending?.id === row.Id
         const { proof, uploadProps } = uploadState(row)
         return (
-          <div className={css.attachment} key={Number(row.Id)}>
+          <div className={css.attachment} key={String(row.Id) + '-' + String(row.ContainerId)}>
             <div>
               <Space wrap>
                 <strong>
@@ -224,13 +301,22 @@ export default function OrderAttachments(props: Props) {
                     attachmentName(row)
                   )}
                 </strong>
+                {row.ContainerId != null && (
+                  <Tag color="blue">
+                    {order.boxes.find((b) => b.Id === row.ContainerId)?.ContainerNo ||
+                      '#' + row.ContainerId}
+                  </Tag>
+                )}
+                {!!row.StageReadOnly && (
+                  <Tag>{tr('PreviousUpload', '历史资料', 'Previous upload', 'مرفق سابق')}</Tag>
+                )}
                 <Tag color={isNeedful(row) ? 'red' : 'default'}>
                   {isNeedful(row) ? seaText('Required') : seaText('Optional')}
                 </Tag>
                 <Tag color={exists ? 'success' : 'default'}>
                   {exists ? seaText('Uploaded') : seaText('AwaitingFile')}
                 </Tag>
-                {props.mode === 'detail' && exists && !proof && auditTag(row)}
+                {props.mode === 'detail' && exists && !proof && needsAudit(row) && auditTag(row)}
               </Space>
               {exists && (
                 <div>
@@ -250,67 +336,23 @@ export default function OrderAttachments(props: Props) {
               {props.mode === 'detail' && props.renderInfo(row)}
             </div>
             <Space wrap>
-              {props.mode === 'detail' && props.onAudit && !proof && !reviewed && (
-                <Button
-                  type="primary"
-                  disabled={busy || !exists}
-                  onClick={() => props.onAudit?.(row)}
-                >
-                  {seaText('Review')}
-                </Button>
-              )}
+              {props.mode === 'detail' &&
+                props.onAudit &&
+                !proof &&
+                !reviewed &&
+                !row.StageReadOnly &&
+                needsAudit(row) &&
+                (isOrderReview(order.header) || !!row.ServStatusId) && (
+                  <Button
+                    type="primary"
+                    disabled={busy || !exists}
+                    onClick={() => props.onAudit?.(row)}
+                  >
+                    {seaText('Review')}
+                  </Button>
+                )}
               {billAction(row, proof)}
-              {readOnly ? null : !uploadProps ? (
-                <span>{proof ? seaText('EditInBox') : seaText('Referenced')}</span>
-              ) : (
-                <>
-                  {!exists && (
-                    <Button
-                      {...uploadProps}
-                      loading={active && !pending?.removing}
-                      className={css.uploadIcon}
-                      icon={<UploadOutlined aria-hidden />}
-                      aria-label={seaText('Upload')}
-                      aria-haspopup="dialog"
-                      title={uploadTitle(row)}
-                    />
-                  )}
-                  {(!supplement || (exists && !isOrderReview(order.header))) && (
-                    <Button
-                      {...uploadProps}
-                      disabled={!exists || uploadProps.disabled}
-                      loading={exists && active && !pending?.removing}
-                      className={supplement ? undefined : css.uploadIcon}
-                      icon={supplement ? undefined : <ReloadOutlined aria-hidden />}
-                      aria-label={replaceLabel}
-                      aria-haspopup="dialog"
-                      title={replaceLabel + ' · ' + attachmentName(row)}
-                    >
-                      {supplement ? replaceLabel : null}
-                    </Button>
-                  )}
-                  {exists && !supplement && (
-                    <Popconfirm
-                      title={seaText('DeleteQuestion')}
-                      description={seaText('DeleteBody')}
-                      okText={seaText('ConfirmDelete')}
-                      cancelText={seaText('Cancel')}
-                      disabled={busy || productChanged}
-                      onConfirm={() => void save(row)}
-                    >
-                      <Button
-                        danger
-                        className={css.deleteIcon}
-                        icon={<DeleteOutlined aria-hidden />}
-                        aria-label={seaText('Delete')}
-                        title={seaText('Delete') + ' · ' + attachmentName(row)}
-                        loading={active && pending?.removing}
-                        disabled={busy || productChanged}
-                      />
-                    </Popconfirm>
-                  )}
-                </>
-              )}
+              {uploadActions(row, uploadProps, proof)}
             </Space>
           </div>
         )

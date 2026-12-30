@@ -84,7 +84,7 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
         };
     }
 
-    private async Task ResolveAttachmentNamesAsync(IReadOnlyList<Row> files, CancellationToken ct = default)
+    private async Task ResolveAttachmentsAsync(IReadOnlyList<Row> files, CancellationToken ct = default)
     {
         if (files.Count == 0) return;
         var names = texts == null ? null : await texts.GetDisplayTextsAsync(files.Select(f => (int)f.Number("NameLtId")), ct);
@@ -92,29 +92,33 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
         {
             var name = names?.GetValueOrDefault((int)file.Number("NameLtId"));
             file["AttnName"] = string.IsNullOrWhiteSpace(name) ? file.Text("AttnType") : name;
+            // 旧单可能早于识别配置。接口返回当前开关，补传时仍复制原始订单快照。
+            if (file.ContainsKey("OcrAction")) file["NeExtract"] = !string.IsNullOrWhiteSpace(file.Text("OcrAction"));
             file.Remove("NameLtId");
         }
     }
 
-    private async Task<string[]> MissingRequiredNamesAsync(long id)
+    private async Task<string[]> MissingRequiredNamesAsync(long id, long statusId, long boxId = 0,
+        bool includeReview = true, bool reviewing = false)
     {
-        var files = await db.MissingRequiredDocumentsAsync(id);
-        await ResolveAttachmentNamesAsync(files);
+        var files = await db.MissingRequiredDocumentsAsync(id, statusId, boxId, includeReview, reviewing);
+        await ResolveAttachmentsAsync(files);
         return files.Select(file => file.Text("AttnName")).ToArray();
     }
 
     public Task<object> Detail(long id, CancellationToken ct = default) => db.RunTransactionAsync<object>(async () =>
     {
         var rows = await db.DetailAsync(id, ct);
-        await ResolveAttachmentNamesAsync(rows["files"], ct);
+        await ResolveAttachmentsAsync(rows["files"], ct);
         await ResolveCatalogAsync(rows["header"], ct, ("ServTypeNameLtId", "ServTypeName"), ("ServNameLtId", "ServName"));
         return new
         {
             header = rows["header"].SingleOrDefault() ?? throw new BusinessException("记录不存在或不属于本单"),
             parts = rows["parts"], bill = rows["bill"].SingleOrDefault(), invoice = rows["invoice"].SingleOrDefault(),
             boxes = rows["boxes"], goods = rows["goods"], files = rows["files"], costs = rows["costs"],
-            events = rows["events"], documents = rows["files"].DistinctBy(x => x.Number("ServItemAttnId"))
-                .Select(x => new { Id = x["Id"], ServItemAttnId = x["ServItemAttnId"], AttnType = x["AttnType"],
+            events = rows["events"], documents = rows["files"].Where(x => x.Number("IsApplicable") == 1).DistinctBy(x => x.Number("ServItemAttnId"))
+                .Select(x => new { Id = x["Id"], ServItemAttnId = x["ServItemAttnId"],
+                    ServAttnId = x["ServAttnId"], ServStatusId = x["ServStatusId"], AttnType = x["AttnType"],
                     AttnName = x["AttnName"], FileName = x["AttnType"], IsNeedful = x["IsNeedful"], NeAudit = x["NeAudit"], NeExtract = x["NeExtract"] }), fees = rows["fees"]
         };
     }, ct);

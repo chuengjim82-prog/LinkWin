@@ -78,10 +78,7 @@ export default function CustPortPage() {
       : ''
   const error = list.error || countries.error || typeError
 
-  function search(value: string) {
-    list.setKeyword(value.trim())
-    list.setPage(1)
-  }
+  const { search } = list
 
   async function handleDelete(row: CustPort) {
     try {

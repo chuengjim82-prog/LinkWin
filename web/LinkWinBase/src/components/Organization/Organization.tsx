@@ -259,7 +259,8 @@ export default function Organization({
           loading={busy}
           error={failed ? text('Department.LoadFailed') : null}
           retry={refresh}
-          onSearch={(value) => {
+          onSearch={(value, source) => {
+            if (source === 'manual') refresh()
             setKeyword(value)
             setPage(1)
           }}

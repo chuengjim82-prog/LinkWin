@@ -29,7 +29,7 @@ flowchart LR
   M --> I
   I --> A["资料要求 Serv4ItemAttn"]
   I --> C["费用项目 Serv4ItemCost"]
-  I -. "可选适用范围" .-> S["业务状态 Serv5Status"]
+  I -. "可选适用范围" .-> S["业务状态 Serv6Status"]
   T --> O["订单 BaseInfo"]
   P --> O
   P --> Q["销售报价 / 采购成本"]
@@ -72,9 +72,10 @@ flowchart LR
 | `tb_Base_Serv3Name` | ServKindId、Code、IsSale、IsBuy | 可销售、可采购的产品 |
 | `tb_Base_Serv4Item` | ServKindId、Code | 基础操作，如海运清关 |
 | `tb_Base_Services` | ServNameId、ServItemId、SortIndex、IsActived | 产品与基础服务多对多，查询用 `vw_Base_Services` |
-| `tb_Base_Serv4ItemAttn` | ServItemId、AttnType、NameLtId、FileType、IsNeedful、NeAudit、NeExtract | 所需附件、必传、审核、提取要求 |
+| `tb_Base_Serv5Attn` | ServKindId、AttnType、NameLtId、FileType、NeExtract、OcrAction | 通用或指定业务类型的附件定义 |
+| `tb_Base_Serv4ItemAttn` | ServKindId、ServTypeId、ServItemId、ServAttnId、ServStatusId、IsNeedful、NeAudit | 适用范围、上传状态、必传与审核要求 |
 | `tb_Base_Serv4ItemCost` | ServItemId、FeeItemId、PayType、IsNecessary | 可选和必要费用，关联 `tb_Finis_FeeItem` |
-| `tb_Base_Serv5Status` | ServKindId、ServTypeId、ServItemId、ParentId、StatusLevel、ObjectType、Statusi、Statuss | 状态及适用范围，查询用 `vw_Base_Serv5Status` |
+| `tb_Base_Serv6Status` | ServKindId、ServTypeId、ServItemId、ParentId、StatusLevel、ObjectType、Statusi、Statuss | 状态及适用范围，查询用 `vw_Base_Serv6Status` |
 
 同一产品内不重复添加同一基础服务。服务、产品、子类型的业务类型必须一致。新单只选有效且可销售的产品。历史单保留原引用及业务事实。名称走 `NameLtId`，中文为默认值，英、阿文从语言明细解析。条件判断使用 ID 或稳定编码，不使用翻译后的名称。
 
@@ -123,7 +124,7 @@ erDiagram
 | 业务标识 | OrderNo、OrderDate、ServKindId、ServTypeId、ServNameId |
 | 客户与负责人 | CustomerId、SaleManId、OperatorId |
 | 业务资料 | CustAgentId、DeclarationNo、ClearanceTime、DeclareDocNo、BookingNo、TransAgentId、TransAgentDept |
-| 报价与履约 | XsBjInfoId、NeedDelivery、Statusi、Status1、ClosedAt |
+| 报价与履约 | XsBjInfoId、NeedDelivery、Status1Id、Status1i、Status2Id、Status2i、ClosedAt |
 | 并发、审计 | RowVer、Remark、IsDeleted 及创建、修改、删除记录 |
 
 | 表 | 基数 | 当前用途和边界 |
@@ -155,9 +156,9 @@ erDiagram
 
 ### 5.1 当前海运的配置模型
 
-以 `tb_Base_Serv5Status` 为准。旧文档中的 `tb_Order_DefStatus`、`tb_Base_Serv4ItemStatus` 及前端固定映射属于历史方案。**不要用旧初始化脚本覆盖当前库。**
+以 `tb_Base_Serv6Status` 为准。旧文档中的 `tb_Order_DefStatus`、`tb_Base_Serv4ItemStatus` 及前端固定映射属于历史方案。**不要用旧初始化脚本覆盖当前库。**
 
-- `ParentId` 指向一级定义的 Id。订单存状态业务值 Statusi，不存定义 Id。一级位于订单头 Statusi，二级汇总位于订单头 Status1，提单不再单独存进度。各柜另存自己的 Statusi。
+- `ParentId` 指向一级定义的 Id。订单头分别保存一级 Status1Id、Status1i 及二级汇总 Status2Id、Status2i。提单沿用订单头进度。各柜另存自己的 Status2Id、Status2i。
 - `ObjectType=1` 按订单（提单）处理，`2` 在现有海运实现中按柜处理。空运分单、陆运车次不能直接套用柜操作。
 - `NxStatusiY/N` 是同层级目标状态值，0 表示无该分支。CanCancel、IsFinished、IsActived、IsVisibled 分别控制可取消、终态、启用与展示。定义字段为 int，订单状态字段是 tinyint，当前有效流转值须在 1–255 之间。
 - `ServTypeId=0` 为通用子类型，`ServItemId=0` 为通用服务。正数限定一个基础服务。当前 17 条定义都属于 HY，且两项均为 0。适用条件控制状态能否使用，不会自动绕过不适用的目标，也不能直接表达多个基础服务的任意组合。
@@ -231,7 +232,7 @@ erDiagram
 
 | 内容 | 当前入口 |
 |---|---|
-| 产品服务、资料、费用、业务状态 | `/base/services`、`/base/serv4-item-attn`、`/base/serv4-item-cost`、`/base/serv5-status` |
+| 产品服务、资料、费用、业务附件定义、业务状态 | `/base/services`、`/base/serv4-item-attn`、`/base/serv4-item-cost`、`/base/serv5-attn`、`/base/serv6-status` |
 | 销售与采购 | `/finsxs/bj-info`、`/finscg/bj-info`，模板页对应 `bj-tpl-info` |
 | 海运页面 | [页面源码](../../web/LinkWinBzss/src/pages/Order/SeaOrderPage/index.tsx) · [客户端 API](../../web/LinkWinBzss/src/api/Order/SeaOrder.ts) · `/order/sea-order` |
 | 海运接口 | [SeaOrderController](../../src/LinkWin.Api.Bzss/Controllers/Order/SeaOrderController.cs) · `/bzss/api/order/sea-order` 下提供 options、search、详情、save、submit-review、attachment、command |

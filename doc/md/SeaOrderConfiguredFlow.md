@@ -4,15 +4,21 @@
 
 ## 业务状态定义
 
-菜单位于「产品服务 → 业务状态定义」，页面地址为 `/base/serv5-status`，接口为 `/bzss/api/base/serv5-status`。定义表和视图分别为 `tb_Base_Serv5Status`、`vw_Base_Serv5Status`，定义表的 `ServItemId` 指向 `tb_Base_Serv4Item.Id`。语言区为 `Base.Serv5Status`。
+菜单位于「产品服务 → 业务状态定义」，页面地址为 `/base/serv6-status`，接口为 `/bzss/api/base/serv6-status`。定义表和视图分别为 `tb_Base_Serv6Status`、`vw_Base_Serv6Status`，定义表的 `ServItemId` 指向 `tb_Base_Serv4Item.Id`。语言区为 `Base.Serv6Status`。
 
-从旧库升级时，先执行[改名迁移](../sql/Serv5StatusMigration.sql)，再在 LinkWinBzss 执行[合并脚本](../sql/Serv5StatusItem.sql)，最后在 LinkWinBase 执行[页面语言脚本](../sql/OrderServiceStatusUILanguage.sql)。合并脚本只处理空关联表，删除旧表和视图，将原 service-status.* 权限迁至新菜单和接口，保留原角色授权。同步发布 Bzss 和业务前端。
+### 从 Serv5Status 升级
+
+1. 在 LinkWinBzss 执行 [Serv6StatusMigration.sql](../sql/Serv6StatusMigration.sql) 预检。脚本同时访问同一实例的 LinkWinBase。若仍使用 `tb_Order_DefStatus`，先完成[历史改名](../sql/Serv5StatusMigration.sql)和[空关联表合并](../sql/Serv5StatusItem.sql)。
+2. 停止使用该库的旧 Bzss，设置 `@Apply=1` 后执行迁移。脚本保留表、视图和所有状态 ID，更新费用视图、菜单、五条接口权限和语言键。订单、货柜、附件和费用的引用无需重写。
+3. 同步更新 Bzss 和业务前端。Base 的开发菜单初始化也已改用新地址。已登录用户刷新页面，再次预检的 `ViewsToUpdate` 和 `RoutesToUpdate` 应均为 0。
+4. 已有中英阿文沿用原记录。缺少页面资源时在 LinkWinBase 执行[页面语言脚本](../sql/OrderServiceStatusUILanguage.sql)和[公共语言脚本](../sql/CommonUILanguage.sql)。详见[语言维护](LanguageAdmin.md)。
 
 ## 配置
 
-- 一级状态存入 `tb_Order_BaseInfo.Statusi`，二级待办存入 `Status1`，逐柜状态存入 `tb_OdrHy_Container.Statusi`。提单进度随订单头更新。
+- 订单头 `tb_Order_BaseInfo` 用 `Status1Id / Status1i` 保存一级定义 ID 和业务值，用 `Status2Id / Status2i` 保存二级定义 ID 和业务值。货柜 `tb_OdrHy_Container` 各自保存 `Status2Id / Status2i`。ID 指向 `tb_Base_Serv6Status.Id`，值对应同一条定义的 `Statusi`。服务端在同一事务内更新，提单进度随订单头更新。
+- 升级现有库时，从项目根目录以 SQLCMD 模式对 LinkWinBzss 执行 [OrderStatusIds.sql](../sql/OrderStatusIds.sql)，同步更新 Bzss 和业务前端。脚本保留原状态值，按业务类型、子类、产品组成和父子关系回填可唯一确定的定义 ID。未匹配的历史订单保留空 ID，未启动的货柜保留 `Status2i=0` 和空 ID。回填会更新 RowVer，已打开的订单应刷新后再操作。
 - `ParentId` 指向一级定义的主键。Y/N 填同层级的状态值，0 表示无此分支。状态码和状态值按业务类型、子类、层级区分。业务子类 0 表示通用。
-- 定义表支持 int。订单头两个状态列仍为 tinyint，实际流转值限定为 1 至 255。请先建目标状态再配置下一状态。
+- 定义表支持 int。订单头两个状态值列仍为 tinyint，实际流转值限定为 1 至 255。请先建目标状态再配置下一状态。
 - 一级状态固定通用。二级状态的 ServItemId 为 0 时通用，为正数时只适用于包含该有效基础服务的产品。17 条定义迁移时均为 0。修改前请确认各产品的 Y/N 路径都有可用目标，遇到不适用的目标时提交会被拦截。
 
 ## 调用

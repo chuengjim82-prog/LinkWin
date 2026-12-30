@@ -8,7 +8,7 @@ WITH Boxes AS (
            COUNT(ReturnedTime) AS ReturnedCount,
            COUNT(ReturnedPortTime) AS ReturnedPortCount,
            COUNT(ClosedAt) AS ClosedCount,
-           COUNT(CASE WHEN Statusi = 80 AND ClosedAt IS NULL THEN 1 END) AS PendingReturnCount
+           COUNT(CASE WHEN Status2i = 80 AND ClosedAt IS NULL THEN 1 END) AS PendingReturnCount
     FROM dbo.tb_OdrHy_Container
     WHERE IsDeleted = 0
     GROUP BY OrderId
@@ -22,7 +22,7 @@ SELECT o.Id, o.OrderNo, o.OrderDate, o.CustomerId, c.NameCn AS CustomerName,
        o.ServKindId, k.NameLtId AS ServKindNameLtId,
        o.ServTypeId, t.NameLtId AS ServTypeNameLtId, o.ServNameId, p.NameLtId AS ServNameLtId,
        o.CustAgentId, w.BrokerAuthCode, o.ClearanceTime, o.DeclareDocNo, o.TransAgentId, o.TransAgentDept,
-       o.NeedDelivery, o.XsBjInfoId, o.SaleManId, o.OperatorId, o.Statusi, o.Status1, o.ClosedAt, o.Remark,
+       o.NeedDelivery, o.XsBjInfoId, o.SaleManId, o.OperatorId, o.Status1Id, o.Status1i, o.Status2Id, o.Status2i, o.ClosedAt, o.Remark,
        w.WaybillNo, w.BookingNo, o.BookingNo AS OrderBookingNo, w.CarrierId, w.Vessel, w.VoyageNo,
        w.OriginPortName, w.DestPortName, w.CustomsPortId, w.CustomsId, w.ConsigneeId, w.ConsigneeName,
        w.ETD, w.ETA, w.ArrivedAt, w.DischargedAt, COALESCE(o.DeclarationNo, w.DeclarationNo) AS DeclarationNo, w.SplitAt,

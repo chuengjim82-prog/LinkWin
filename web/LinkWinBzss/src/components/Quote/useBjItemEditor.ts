@@ -41,6 +41,7 @@ export default function useBjItemEditor<T extends { id: number }>(parent: string
     missing: !!id && !row,
     row: row && preset ? { ...row, ...preset } : row,
     close,
+    editInfo: () => void navigate(parent + '/edit', { state: { quoteParent: parent } }),
     add: () => open('new'),
     edit: (item: T, pricing?: Pricing) => {
       setPreset(pricing)

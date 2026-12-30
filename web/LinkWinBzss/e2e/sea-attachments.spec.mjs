@@ -11,7 +11,7 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
         : { userName: 'test', nickName: '测试', token: 'mock', expiresIn: 3600 }
     )
   )
-  const order = { Id: 6, OrderId: 6, OrderNo: 'HYATTN', Statusi: 30, Status1: 10, RowVer: 'v1' }
+  const order = { Id: 6, OrderId: 6, OrderNo: 'HYATTN', Status1i: 30, Status2i: 10, RowVer: 'v1' }
   const template = {
     Id: 77,
     ServItemAttnId: 11,
@@ -145,8 +145,8 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
     }
   }
 
-  order.Statusi = 20
-  order.Status1 = 0
+  order.Status1i = 20
+  order.Status2i = 0
   const pdfName = '进口提单_20261226_HY261226001_00001234567890123456789.pdf'
   files[0].AuditResult = 0
   files[2].FileNameO = pdfName
@@ -206,8 +206,8 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   await expect(audit).toHaveCount(0)
 
   // 待确认时从详情原位替换，附件数量不增加。
-  order.Statusi = 10
-  order.Status1 = 0
+  order.Status1i = 10
+  order.Status2i = 0
   await page.reload()
   await expect(page.getByText('该订单当前不在审核阶段')).toBeVisible()
   await page.getByRole('button', { name: '返回列表' }).click()
@@ -244,7 +244,7 @@ test('报关单及货柜凭证先选文件，再确认资料类型和货柜', as
         : { userName: 'test', nickName: '测试', token: 'mock', expiresIn: 3600 }
     )
   )
-  const order = { Id: 6, OrderId: 6, OrderNo: 'HYPROOF', Statusi: 30, Status1: 20, RowVer: 'v1' }
+  const order = { Id: 6, OrderId: 6, OrderNo: 'HYPROOF', Status1i: 30, Status2i: 20, RowVer: 'v1' }
   const documents = ['报关单', '签收凭证', '还柜凭证'].map((AttnType, index) => ({
     Id: index + 1,
     AttnType,
@@ -281,8 +281,8 @@ test('报关单及货柜凭证先选文件，再确认资料类型和货柜', as
       goods: [],
       parts: [],
       boxes: [
-        { Id: 1, ContainerNo: 'TEST01', Statusi: 60 },
-        { Id: 2, ContainerNo: 'TEST02', Statusi: 80 }
+        { Id: 1, ContainerNo: 'TEST01', Status2i: 60 },
+        { Id: 2, ContainerNo: 'TEST02', Status2i: 80 }
       ]
     })
   })
@@ -292,7 +292,7 @@ test('报关单及货柜凭证先选文件，再确认资料类型和货柜', as
     ['还柜凭证', 'TEST02']
   ]) {
     if (type !== '还柜凭证') {
-      order.Status1 = box ? 30 : 20
+      order.Status2i = box ? 30 : 20
       await page.goto('/order/sea-order')
       await page.getByText('HYPROOF', { exact: true }).click()
     }
@@ -313,4 +313,120 @@ test('报关单及货柜凭证先选文件，再确认资料类型和货柜', as
     await expect(modal).toBeHidden()
   }
   expect(sent).toEqual([])
+})
+
+test('分柜上传仅匹配各柜当前阶段，历史资料保留且不可补传', async ({ page }) => {
+  const reply = (r, data) => r.fulfill({ json: { code: 0, data } })
+  await page.route('**/base/api/auth/**', (r) =>
+    reply(
+      r,
+      r.request().url().includes('menus')
+        ? []
+        : { userName: 'test', nickName: '测试', token: 'mock', expiresIn: 3600 }
+    )
+  )
+  const order = {
+    Id: 6,
+    OrderId: 6,
+    OrderNo: 'HYBOX',
+    Status1i: 4,
+    Status2i: 40,
+    Status2Id: 140,
+    RowVer: 'ord'
+  }
+  const boxes = [
+    { Id: 1, ContainerNo: 'TEST01', Status2i: 41, Status2Id: 141, RowVer: 'box1' },
+    { Id: 2, ContainerNo: 'TEST02', Status2i: 40, Status2Id: 140, RowVer: 'box2' }
+  ]
+  const entry = {
+    Id: 7,
+    ServItemAttnId: 17,
+    ServAttnId: 5,
+    AttnType: 'Proof',
+    AttnName: '清关资料',
+    IsApplicable: true,
+    ServStatusId: 140,
+    AttachmentObject: 2,
+    IsNeedful: true,
+    NeAudit: false
+  }
+  const files = [
+    { ...entry, IsUpload: true, ContainerId: 1, FormFileId: 41, FileNameO: 'before.pdf' },
+    {
+      ...entry,
+      Id: 8,
+      ServItemAttnId: 18,
+      ServStatusId: 143,
+      AttnName: '暂存资料',
+      IsUpload: false
+    }
+  ]
+  const sent = []
+  await page.route('**/bzss/api/order/sea-order/**', (route) => {
+    const path = route.request().url().split('/').at(-1)
+    if (path === 'options')
+      return reply(route, {
+        canApprove: true,
+        customers: [],
+        ports: [],
+        types: [],
+        products: [],
+        fees: [],
+        consignees: [],
+        suppliers: [],
+        statuses: []
+      })
+    if (path === 'search')
+      return reply(route, { primary: [], counts: [], stages: [], items: [order], total: 1 })
+    if (path === 'command') {
+      sent.push(route.request().postDataJSON())
+      files.push({
+        ...entry,
+        Id: 9,
+        IsUpload: true,
+        ContainerId: 2,
+        FormFileId: 42,
+        FileNameO: 'second.pdf'
+      })
+      return reply(route, 6)
+    }
+    return reply(route, {
+      header: order,
+      bill: null,
+      invoice: null,
+      boxes,
+      files,
+      events: [],
+      goods: [],
+      documents: [entry],
+      parts: [],
+      costs: [],
+      fees: []
+    })
+  })
+  await page.route('**/file/api/file/bucket**', (r) =>
+    reply(r, { items: [{ bucketName: 'mock' }] })
+  )
+  await page.route('**/file/api/file/file/upload', (r) => reply(r, { id: 42 }))
+  await page.goto('/order/sea-order')
+  await page.getByText('HYBOX', { exact: true }).click()
+  const tab = page.getByRole('tab', { name: '资料 1/2' })
+  await tab.focus()
+  await tab.click()
+  await expect(page.getByText('历史资料', { exact: true })).toBeVisible()
+  await expect(page.getByText('暂存资料', { exact: true })).toHaveCount(0)
+  const picker = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: '上传', exact: true }).click()
+  await (
+    await picker
+  ).setFiles({ name: 'second.pdf', mimeType: 'application/pdf', buffer: Buffer.from('test') })
+  await page.getByRole('button', { name: '开始上传' }).click()
+  await expect(page.getByRole('tab', { name: '资料 2/2' })).toBeVisible()
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toMatchObject({
+    action: 'file',
+    containerId: 2,
+    containerVersion: 'box2',
+    values: { AttachmentId: 7, FormFileId: 42 }
+  })
 })

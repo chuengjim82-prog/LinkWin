@@ -68,10 +68,7 @@ function FeePanel({
         retry={list.refresh}
         searchLabel="费用项目"
         defaultKeyword={list.keyword}
-        onSearch={(keyword) => {
-          list.setPage(1)
-          list.setKeyword(keyword)
-        }}
+        onSearch={list.search}
         onCreate={() => setEditing(null)}
         createDisabled={blocked || item.isActived === false}
         empty={

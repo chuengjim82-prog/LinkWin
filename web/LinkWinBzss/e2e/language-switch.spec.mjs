@@ -108,25 +108,49 @@ for (const part of ['attn', 'cost', 'components']) {
           isActived: true
         }
       ],
+      'serv5-attn': [
+        { id: 33, servKindId: 0, attnType: 'Invoice', names: { zh: '发票', ar: 'الفاتورة' } }
+      ],
+      'serv2-type': [{ id: 7, servKindId: 1, code: 'JZX', names: { zh: '集装箱', ar: 'حاوية' } }],
       'serv4-item-attn': [
         {
           id: 3,
+          servAttnId: 33,
+          servTypeId: 7,
           servItemId: 8,
+          servKindId: 1,
+          servStatusId: 29,
+          servStatusNames: { zh: '清关中', ar: 'قيد التخليص' },
           attnType: 'Invoice',
           names: { zh: '发票', en: 'Invoice', ar: 'الفاتورة' },
           fileType: 'PDF',
           sortIndex: 1
         }
       ],
+      'serv6-status': [
+        {
+          id: 29,
+          servKindId: 1,
+          servItemId: 0,
+          statusLevel: 2,
+          objectType: 1,
+          isActived: true,
+          statuss: 'Sea.Clear',
+          names: { zh: '清关中', ar: 'قيد التخليص' }
+        }
+      ],
       'serv4-item-cost-view': [
         {
           id: 4,
+          servKindId: 1,
           servItemId: 8,
           feeItemId: 11,
           feeItemNames: fee.names,
           feeItemDisplayName: fee.displayName,
           isNecessary: true,
           payType: 1,
+          servStatusId: 29,
+          servStatusNames: { zh: '清关中', ar: 'قيد التخليص' },
           sortIndex: 0
         }
       ],
@@ -170,15 +194,20 @@ for (const part of ['attn', 'cost', 'components']) {
     const edit = page.getByRole('button', { name: /^تعديل/ }).first()
     if (part === 'attn') {
       await expect(page.getByText('الفاتورة', { exact: true })).toBeVisible()
+      await expect(page.getByText('قيد التخليص', { exact: true })).toBeVisible()
       await edit.click()
-      await expect(page.getByRole('textbox', { name: /اسم المستند.*العربية/ })).toHaveValue(
-        'الفاتورة'
-      )
+      await expect(page.getByRole('combobox', { name: 'مرحلة الرفع' })).toBeVisible()
+      await expect(page.getByRole('dialog')).toContainText('قيد التخليص · الطلب · Sea.Clear')
+      await expect(page.getByRole('dialog')).toContainText('Invoice · الفاتورة')
+      await expect(page.getByRole('dialog')).toContainText('JZX · حاوية')
     } else {
       await expect(page.getByText('رسوم البيان', { exact: true })).toBeVisible()
       await expect(page.getByText('مطلوب', { exact: true })).toBeVisible()
+      await expect(page.getByText('قيد التخليص', { exact: true })).toBeVisible()
       await edit.click()
       await expect(page.getByRole('combobox', { name: 'بند الرسوم' })).toBeVisible()
+      await expect(page.getByRole('combobox', { name: 'مرحلة الدفع' })).toBeVisible()
+      await expect(page.getByRole('dialog')).toContainText('قيد التخليص · الطلب · Sea.Clear')
     }
   })
 }

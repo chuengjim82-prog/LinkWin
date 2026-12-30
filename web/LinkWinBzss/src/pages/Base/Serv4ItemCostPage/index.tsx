@@ -1,9 +1,11 @@
+import { hasCostName } from '@/api/Base/Serv4ItemCost'
 import { loadPayTypes } from '@/api/Basc/Option'
 import type { ResourceRow } from '@/types/Common/Resource'
 import { widths } from './DesktopTable'
 import MobileCards from './MobileCards'
 import styles from './index.module.css'
-import { useRelatedResource, useServiceText } from '@/i18n/serviceLanguage'
+import type { ServiceStatusFields } from '@/types/Base/Serv6Status'
+import { useRelatedResource, useServiceText, useServiceStatusName } from '@/i18n/serviceLanguage'
 import type { FeeItem } from '@/types/Finis/FeeItem'
 import useFeeName from '@/components/useFeeName'
 import { message } from 'antd'
@@ -26,11 +28,13 @@ const definition = requireCosts()
 
 export type Serv4ItemCostView = {
   id: number
+  servKindId: number
   servItemId: number
   feeItemId: number
   feeItemDisplayName: string
   feeItemNames: Record<string, string>
-} & ResourceRow
+} & ResourceRow &
+  ServiceStatusFields
 function toFee(row: Pick<FeeItemX, 'feeItemId' | 'feeItemDisplayName' | 'feeItemNames'>): FeeItem {
   return { id: row.feeItemId, displayName: row.feeItemDisplayName, names: row.feeItemNames }
 }
@@ -42,6 +46,7 @@ export default function Serv4ItemCostPage() {
   function costName(row: Serv4ItemCostView) {
     return feeName(toFee(row))
   }
+  const statusName = useServiceStatusName()
   const [payItems, setPayItems] = useState<(FeeItem & { itemCode: string })[]>()
   const payTypes = payItems?.flatMap((item) => {
     const code = item.itemCode.trim()
@@ -74,12 +79,13 @@ export default function Serv4ItemCostPage() {
       })
     return () => ctrl.abort()
   }, [navigate, text])
+  const [feeRevision, setFeeRevision] = useState(0)
   const [feeItems, setFeeItems] = useState<FeeItemX[]>([])
   useEffect(() => {
     const controller = new AbortController()
     loadFeeItems(controller.signal)
       .then((rows) => {
-        if (!controller.signal.aborted) setFeeItems(rows)
+        if (!controller.signal.aborted) setFeeItems(rows.filter(hasCostName))
       })
       .catch((reason) => {
         if (controller.signal.aborted) return
@@ -88,10 +94,11 @@ export default function Serv4ItemCostPage() {
         else message.error(reason instanceof Error ? reason.message : text('Serv4ItemCost.Failed'))
       })
     return () => controller.abort()
-  }, [navigate, text])
+  }, [navigate, text, feeRevision])
 
   return (
     <ServiceItemPage<Serv4ItemCostView>
+      generalLabel={text('Serv4ItemCost.General')}
       label={text('Serv4ItemCost.Label')}
       resource={{
         ...costs,
@@ -99,8 +106,15 @@ export default function Serv4ItemCostPage() {
           field.name === 'payType' ? { ...field, options: payTypes } : field
         )
       }}
-      renderCreate={(service, close, saved) => (
-        <CostPicker payTypes={payTypes} service={service} onClose={close} onSaved={saved} />
+      renderCreate={(service, close, saved, services) => (
+        <CostPicker
+          onLinked={() => setFeeRevision((n) => n + 1)}
+          payTypes={payTypes}
+          service={service}
+          services={services}
+          onClose={close}
+          onSaved={saved}
+        />
       )}
       listPath={costs.path + '-view'}
       feeItemOptions={(service, editing) => {
@@ -116,25 +130,38 @@ export default function Serv4ItemCostPage() {
         return options
       }}
       name={costName}
+      statusName={statusName}
       widths={widths}
       details={(row) => (
-        <MobileCards row={row} icon={styles.icon} title={costName(row)} payTypes={payTypes} />
+        <MobileCards
+          row={row}
+          icon={styles.icon}
+          title={costName(row)}
+          statusName={statusName(row)}
+          payTypes={payTypes}
+        />
       )}
       savedRow={(id, body, editing) => {
+        if ((editing?.servStatusId ?? null) !== body.servStatusId) return undefined
         const match = feeItems.find(
-          (item) => item.servItemId === body.servItemId && item.feeItemId === body.feeItemId
+          (item) =>
+            item.servKindId === body.servKindId &&
+            item.servItemId === body.servItemId &&
+            item.feeItemId === body.feeItemId
         )
         const fee = match
           ? toFee(match)
           : editing && editing.feeItemId === body.feeItemId
             ? toFee(editing)
             : undefined
-        return fee && typeof body.servItemId === 'number'
+        return fee && typeof body.servKindId === 'number' && typeof body.servItemId === 'number'
           ? {
               ...editing,
               ...body,
               id,
+              servKindId: body.servKindId,
               servItemId: body.servItemId,
+              servStatusId: editing?.servStatusId ?? null,
               feeItemId: fee.id,
               feeItemNames: fee.names,
               feeItemDisplayName: fee.displayName

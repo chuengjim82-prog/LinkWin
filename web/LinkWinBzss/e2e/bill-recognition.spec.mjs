@@ -78,8 +78,8 @@ for (const variant of [
       const order = {
         Id: 6,
         OrderNo: 'TEST-006',
-        Statusi: 10,
-        Status1: 0,
+        Status1i: 10,
+        Status2i: 0,
         RowVer: 'a',
         OrderDate: '2026-12-19',
         CustomerId: 1,

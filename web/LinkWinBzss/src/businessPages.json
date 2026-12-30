@@ -55,8 +55,13 @@
     "title": "产品服务费用"
   },
   {
-    "name": "Base/Serv5StatusPage",
-    "path": "/base/serv5-status",
+    "name": "Base/Serv5AttnPage",
+    "path": "/base/serv5-attn",
+    "title": "业务附件定义"
+  },
+  {
+    "name": "Base/Serv6StatusPage",
+    "path": "/base/serv6-status",
     "title": "业务状态定义"
   },
   {

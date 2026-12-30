@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router-dom'
 import { Form, type FormInstance, Input, InputNumber, Modal, Select, Switch, message } from 'antd'
 import { ApiError } from '@/api'
 import CitySelect from '@/components/CitySelect'
+import ServiceStatusSelect from '@/components/Service/ServiceStatusSelect'
 import CountrySelect, { type useCountries } from '@/components/CountrySelect'
 import SuppTypeSelect from './SuppTypeSelect'
 import type { FieldDef, ResourceFormDef } from '@/resources'
@@ -131,17 +132,17 @@ export function ResourceDialog({
   }
 
   function renderField(field: FieldDef) {
-    if (field.control === 'feeItem')
+    if (field.control === 'feeItem' || field.control === 'serviceStatus')
       return (
-        <Form.Item key={field.name} noStyle dependencies={['servItemId']}>
+        <Form.Item key={field.name} noStyle dependencies={['servItemId', 'servTypeId']}>
           {({ getFieldValue }) =>
-            renderControl(field, feeItemOptions?.(getFieldValue('servItemId')))
+            renderControl(field, getFieldValue('servItemId'), getFieldValue('servTypeId'))
           }
         </Form.Item>
       )
     return renderControl(field)
   }
-  function renderControl(field: FieldDef, fees?: ReturnType<NonNullable<Props['feeItemOptions']>>) {
+  function renderControl(field: FieldDef, serviceId?: unknown, typeId?: unknown) {
     if (field.control === 'multiLang')
       return (
         <MultiLangInput
@@ -178,7 +179,11 @@ export function ResourceDialog({
           <SuppTypeSelect />
         ) : field.control === 'lookup' ? (
           <Select
-            options={field.options?.filter((option) => !option.disabled)}
+            options={field.options?.filter(
+              (option) =>
+                !option.disabled &&
+                (!option.servKindId || option.servKindId === fixedValues?.servKindId)
+            )}
             loading={!field.options}
             disabled={field.options ? undefined : true}
             showSearch={{
@@ -198,9 +203,15 @@ export function ResourceDialog({
                 : ui('Message.LoadingHint'))
             }
           />
+        ) : field.control === 'serviceStatus' ? (
+          <ServiceStatusSelect
+            kindId={Number(fixedValues?.servKindId)}
+            serviceId={Number(serviceId)}
+            typeId={resource.key === 'serv4-item-attns' ? Number(typeId ?? 0) : undefined}
+          />
         ) : field.control === 'feeItem' ? (
           <Select
-            options={fees}
+            options={feeItemOptions?.(serviceId)}
             showSearch={{ optionFilterProp: 'searchText' }}
             placeholder={serviceText('Serv4ItemCost.Search')}
             notFoundContent={serviceText('Serv4ItemCost.NoItem')}
@@ -245,7 +256,12 @@ export function ResourceDialog({
     '/base/consignee'
   ].includes(resource.path)
   const twoColumn = resource.fields.length > 6
-  const vertical = Boolean(page) || partner || twoColumn || resource.key === 'serv4-item-attns'
+  const vertical =
+    Boolean(page) ||
+    partner ||
+    twoColumn ||
+    resource.key === 'serv4-item-attns' ||
+    resource.key === 'serv5-attns'
   function renderFields() {
     if (!fieldGroup) return resource.fields.map(renderField)
     const grouped = resource.fields.filter((field) => fieldGroup.names.includes(field.name))
@@ -289,6 +305,11 @@ export function ResourceDialog({
         guard.mark()
         if (feeItemOptions && 'servItemId' in changed)
           formRef.current?.setFieldValue('feeItemId', undefined)
+        if (
+          ('servItemId' in changed || 'servTypeId' in changed) &&
+          resource.fields.some((field) => field.control === 'serviceStatus')
+        )
+          formRef.current?.setFieldValue('servStatusId', null)
         if (extraField && extraField.resetOn in changed)
           formRef.current?.setFieldValue(extraField.name, undefined)
         // 只在用户改选国家时清空城市，编辑回填和字典加载都不能覆盖历史名称。

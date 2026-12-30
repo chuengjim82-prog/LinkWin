@@ -109,10 +109,10 @@ export default function OrderEditor({
   const [pending, setPending] = useState<SaveAction | 'check' | 'reload' | 'attachment'>()
   const [needsReload, setNeedsReload] = useState(false)
   const busy = pending !== undefined || needsReload
-  const canSubmit = d?.header.Statusi === 1 || d?.header.Statusi === 10
+  const canSubmit = d?.header.Status1i === 1 || d?.header.Status1i === 10
   const [requestId, setRequestId] = useState(newRequestId)
   const [error, setError] = useState('')
-  const locked = d?.header.Statusi === 30
+  const locked = d?.header.Status1i === 30
   const bulk = o.types.find((r) => r.Id === draft.create.ServTypeId)?.Code === 'XZC'
   const summary = checks(draft, bulk)
   const customer =
@@ -173,8 +173,13 @@ export default function OrderEditor({
     }
   }
   async function checkDraft(forReview: boolean) {
-    if (forReview && d && draft.create.ServNameId === d.header.ServNameId) {
-      const missing = missingRequiredAttachments(d.files)
+    if (
+      forReview &&
+      d &&
+      draft.create.ServNameId === d.header.ServNameId &&
+      draft.create.ServTypeId === d.header.ServTypeId
+    ) {
+      const missing = missingRequiredAttachments(d.files, d.header)
       if (missing.length) {
         changeTab('attachments')
         setError(seaText('MissingRequired', { names: missing.join('、') }))
@@ -234,7 +239,10 @@ export default function OrderEditor({
         d && (
           <OrderAttachments
             order={d}
-            productChanged={draft.create.ServNameId !== d.header.ServNameId}
+            productChanged={
+              draft.create.ServNameId !== d.header.ServNameId ||
+              draft.create.ServTypeId !== d.header.ServTypeId
+            }
             busy={busy}
             onBusy={(value) => {
               if (value) setError('')
@@ -299,10 +307,22 @@ export default function OrderEditor({
             <strong>{d.header.OrderNo}</strong>
             <Tag
               color={
-                statusDef(o, 'OrderStatus', Number(d.header.Statusi), d.header.ServTypeId)?.DisColor
+                statusDef(
+                  o,
+                  'OrderStatus',
+                  Number(d.header.Status1i),
+                  d.header.ServTypeId,
+                  d.header.Status1Id
+                )?.DisColor
               }
             >
-              {statusName(o, 'OrderStatus', Number(d.header.Statusi), d.header.ServTypeId)}
+              {statusName(
+                o,
+                'OrderStatus',
+                Number(d.header.Status1i),
+                d.header.ServTypeId,
+                d.header.Status1Id
+              )}
             </Tag>
             <span>{customer || seaText('NoCustomer')}</span>
             <span>

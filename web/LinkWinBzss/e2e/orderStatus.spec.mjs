@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 test('业务状态定义手机分页总数与翻页按钮保持一行', async ({ page }) => {
   const width = Math.min(page.viewportSize().width, 584)
   await page.setViewportSize({ width, height: 800 })
-  await page.route('**/bzss/api/base/serv5-status**', (route) => {
+  await page.route('**/bzss/api/base/serv6-status**', (route) => {
     const current = Number(new URL(route.request().url()).searchParams.get('page'))
     const items = Array.from({ length: current === 1 ? 20 : 5 }, (_, i) => {
       const id = (current - 1) * 20 + i + 1
@@ -33,7 +33,7 @@ test('业务状态定义手机分页总数与翻页按钮保持一行', async ({
     })
     return route.fulfill({ json: { code: 0, data: { items, total: 25 } } })
   })
-  await page.goto('/base/serv5-status')
+  await page.goto('/base/serv6-status')
   const pager = page.locator('.ant-pagination-simple')
   await expect(pager.locator('.ant-pagination-total-text')).toContainText('25', { timeout: 20000 })
   await pager.locator('.ant-pagination-next button').click()
@@ -51,7 +51,7 @@ test('业务状态定义新增、编辑和删除保留当前查询', async ({ pa
   let rejectSave = true
   const queries = []
   const levels = []
-  await page.route('**/bzss/api/base/serv5-status**', (route) => {
+  await page.route('**/bzss/api/base/serv6-status**', (route) => {
     const req = route.request()
     if (req.method() === 'GET') {
       const params = new URL(req.url()).searchParams
@@ -69,7 +69,7 @@ test('业务状态定义新增、编辑和删除保留当前查询', async ({ pa
     rows = req.method() === 'DELETE' ? [] : [{ ...req.postDataJSON(), id: 11 }]
     return route.fulfill({ json: { code: 0, data: 11 } })
   })
-  await page.goto('/base/serv5-status')
+  await page.goto('/base/serv6-status')
   const search = page.getByRole('textbox', { name: '业务状态定义关键字' })
   await search.fill('Test')
   const level = page.getByRole('combobox', { name: '状态层级' })
@@ -122,7 +122,7 @@ test('业务状态定义新增、编辑和删除保留当前查询', async ({ pa
   await save.click()
   await expect(page.getByText('测试草稿', { exact: true })).toBeVisible()
   if (testInfo.project.name !== 'desktop') {
-    const card = page.locator('article[data-resource="serv5-statuses"]')
+    const card = page.locator('article[data-resource="serv6-statuses"]')
     await expect(card.getByText(code)).toBeVisible()
     await expect(card.getByText('状态值 256')).toBeVisible()
     await expect(card.getByText(/全部业务 · 全部子类/)).toBeVisible()
@@ -133,7 +133,7 @@ test('业务状态定义新增、编辑和删除保留当前查询', async ({ pa
     const reads = queries.length
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.setViewportSize({ width: 767, height: 840 })
-    await expect(page.locator('article[data-resource="serv5-statuses"]')).toBeVisible()
+    await expect(page.locator('article[data-resource="serv6-statuses"]')).toBeVisible()
     await page.setViewportSize({ width: 768, height: 840 })
     await expect(page.getByRole('cell', { name: 'Test.Draft' })).toBeVisible()
     expect(queries).toHaveLength(reads)
@@ -197,22 +197,22 @@ test('二级状态按基础服务筛选和保存，通用值为 0', async ({ pag
           { ...labels(2, '派送'), code: 'HYPS' },
           { ...labels(3, '空运服务'), servKindId: 2 }
         ],
-        'serv5-status':
+        'serv6-status':
           url.searchParams.get('size') === '200'
             ? [row, { ...labels(4, '执行中'), statusLevel: 1, statusi: 4 }]
             : [row]
       }[path] ?? []
-    if (path === 'serv5-status' && url.searchParams.get('size') !== '200') {
+    if (path === 'serv6-status' && url.searchParams.get('size') !== '200') {
       kindFilter = url.searchParams.get('servKindId')
       itemFilter = url.searchParams.get('servItemId')
     }
     return route.fulfill({ json: { code: 0, data: { items: data, total: data.length } } })
   })
-  await page.route('**/bzss/api/base/serv5-status/8', (route) => {
+  await page.route('**/bzss/api/base/serv6-status/8', (route) => {
     saved = route.request().postDataJSON()
     return route.fulfill({ json: { code: 0, data: null } })
   })
-  await page.goto('/base/serv5-status')
+  await page.goto('/base/serv6-status')
   const filter = page.getByRole('tablist', { name: '基础服务' })
   const choices = page.locator('.ant-select-dropdown:visible .ant-select-item-option-content')
   await expect(page.getByText('待提柜', { exact: true })).toBeVisible({ timeout: 20000 })

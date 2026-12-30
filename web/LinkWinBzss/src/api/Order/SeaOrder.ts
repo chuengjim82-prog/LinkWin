@@ -8,9 +8,9 @@ import {
   type SeaSearchResult,
   type StatusDef
 } from '@/types/Order/SeaOrder'
-import type { OrderStatus } from '@/types/Base/Serv5Status'
+import type { Serv6Status } from '@/types/Base/Serv6Status'
 import { loadAll } from '@/api/Common/LoadAll'
-import { statusPath } from '@/api/Base/Serv5Status'
+import { statusPath } from '@/api/Base/Serv6Status'
 
 export const root = '/bzss/api/order/sea-order'
 
@@ -39,10 +39,10 @@ async function resolveParents(rows: StatusDef[], signal: AbortSignal) {
   const missing = rows.some(
     (s) => s.StatusLevel === 2 && s.Id && !s.ParentStatus && s.ParentId == null && !s.Parts
   )
-  const definitions = new Map<number, OrderStatus>()
+  const definitions = new Map<number, Serv6Status>()
   if (missing) {
     try {
-      for (const item of await loadAll<OrderStatus>(statusPath, {}, signal)) {
+      for (const item of await loadAll<Serv6Status>(statusPath, {}, signal)) {
         definitions.set(item.id, item)
       }
     } catch (error) {

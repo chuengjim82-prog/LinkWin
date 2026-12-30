@@ -12,14 +12,7 @@
 
 ## 存储路径
 
-普通上传和分片上传在存储桶内使用 `{AppName}/{AreaName}/{OwnerKey}/{OwnerId}/{FileNameN}`。应用、区域和归属各占一级目录，大小写以文件夹配置为准。文件列表、预览、下载、公开链接和新建删除任务使用同一规则。
-
-| 用途 | 桶内路径 |
-| --- | --- |
-| 文件管理默认上传 | `LinkWin/default/file/{OwnerId}/{FileNameN}` |
-| 提单收件人附件和授权函 | `BZSS/Base/Consignee/{收件人ID}/{FileNameN}` |
-| 海运订单附件 | `BZSS/Order/OdrHy/{订单ID}/{FileNameN}` |
-| 用户头像 | `BASE/Auth/User/{用户ID}/{FileNameN}` |
+普通上传、分片上传与读取清理共用[文件存储路径及各业务示例](../../rule/FileStorage.md#存储路径)。
 
 切换前先完成或取消进行中的分片上传，处理完待删除任务。同步更新 LinkWin.Api.File、LinkWin.Api.Base 和 web/LinkWinBzss。此次路径调整无需改表，系统不会迁移文件或回退读取旧路径。需要保留的历史文件须按当前文件夹配置另行迁移，文件名保持不变。
 

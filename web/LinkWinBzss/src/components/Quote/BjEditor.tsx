@@ -208,7 +208,7 @@ function BjDetail<T extends ItemRow>({
             data-action="create"
             icon={<PlusOutlined />}
             disabled={blocked}
-            onClick={saved?.servNameId ? openNewItem : editInfo}
+            onClick={openNewItem}
           >
             {text('AddLine')}
           </Button>
@@ -227,12 +227,7 @@ function BjDetail<T extends ItemRow>({
           {canAddLine && (
             <>
               <p>{text('LineHint')}</p>
-              <Button
-                type="link"
-                icon={<PlusOutlined />}
-                disabled={blocked}
-                onClick={saved?.servNameId ? openNewItem : editInfo}
-              >
+              <Button type="link" icon={<PlusOutlined />} disabled={blocked} onClick={openNewItem}>
                 {text('First')}
               </Button>
             </>

@@ -4,3 +4,8 @@
   flex: none;
   margin-bottom: 12px;
 }
+.link {
+  flex: none;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}

@@ -1,4 +1,4 @@
--- 在 LinkWinBase 执行。按附件模板 ID 独立建名，不改备注及订单快照。
+-- 仅供 Serv5Attn.sql 拆分前在 LinkWinBase 初始化。升级后名称由 Base.Serv5Attn 维护，请勿重跑。
 SET XACT_ABORT ON;
 SET NOCOUNT ON;
 IF DB_NAME()<>N'LinkWinBase' THROW 51000,'Expected LinkWinBase',1;
@@ -37,7 +37,7 @@ BEGIN TRY
     ('ReturnSlip',N'空柜退还卡',N'Empty Container Return Slip',N'بطاقة إعادة الحاوية الفارغة'),
     ('Duty',N'关税(初步报关单)',N'Customs Duty (Preliminary Customs Declaration)',N'الرسوم الجمركية (البيان الجمركي الأولي)');
 
-    DECLARE @rows TABLE(Id bigint PRIMARY KEY,Code varchar(100),Zh nvarchar(255),Idx int,TextCode varchar(50),Lt int);
+    DECLARE @rows TABLE(Id int PRIMARY KEY,Code varchar(100),Zh nvarchar(255),Idx int,TextCode varchar(50),Lt int);
     INSERT @rows SELECT Id,AttnType,Remark,SortIndex,CONCAT('Name.',Id),NameLtId
         FROM LinkWinBzss.dbo.tb_Base_Serv4ItemAttn WITH(UPDLOCK,HOLDLOCK) WHERE IsDeleted=0;
     IF EXISTS(SELECT 1 FROM @rows WHERE Lt IS NULL AND NULLIF(LTRIM(RTRIM(Zh)),N'') IS NULL)

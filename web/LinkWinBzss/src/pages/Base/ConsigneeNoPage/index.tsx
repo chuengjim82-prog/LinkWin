@@ -26,7 +26,7 @@ export default function ConsigneeNoPage() {
     setPage,
     setPageSize,
     keyword,
-    setKeyword,
+    search,
     loading,
     error,
     refresh,
@@ -39,10 +39,6 @@ export default function ConsigneeNoPage() {
 
   const { renderLetter, dialogs } = useLetter(syncPage)
   const columns = useColumns(renderLetter)
-  function search(value: string) {
-    setPage(1)
-    setKeyword(value.trim())
-  }
   async function remove(row: Row) {
     try {
       await deleteLetter(row.id)

@@ -63,7 +63,7 @@ export default function SeaOrderList({
     const reviewable =
       !byBox &&
       options.canApprove &&
-      isOrderReview({ Statusi: row.OrderStatus, Status1: row.OrderStage })
+      isOrderReview({ Status1i: row.OrderStatus, Status2i: row.OrderStage })
     const process =
       byBox && row.OrderStatus === 30 && row.ContainerStatus !== 95 && row.ContainerStatus !== 100
     const details = process

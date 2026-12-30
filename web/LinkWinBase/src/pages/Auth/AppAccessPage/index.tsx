@@ -219,7 +219,8 @@ export default function AppAccessPage() {
               compact
               label={text('AppsUser.Search')}
               loading={!failed && !ready}
-              onSearch={(k) => {
+              onSearch={(k, source) => {
+                if (source === 'manual') reload()
                 setSelected([])
                 resetPages()
                 setKeyword(k)

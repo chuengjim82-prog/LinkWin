@@ -16,6 +16,9 @@ public partial class Serv1KindRepository : CatalogRepository<Serv1Kind>, IServ1K
     public async Task<bool> HasChildrenAsync(int id, System.Data.Common.DbTransaction tx) =>
         await Fsql.Select<Serv2Type>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||
         await Fsql.Select<Serv3Name>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||
+        await Fsql.Select<Serv5Attn>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||
+        await Fsql.Select<Serv4ItemAttn>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||
+        await Fsql.Select<Serv4ItemCost>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||
         await Fsql.Select<Serv4Item>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServKindId == id);
 
     public Task<Serv1Kind?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);

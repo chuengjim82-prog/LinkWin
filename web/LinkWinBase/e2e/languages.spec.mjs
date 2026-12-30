@@ -164,3 +164,27 @@ for (const locale of ['en', 'ar']) {
     await noPageOverflow(page)
   })
 }
+
+test('语言配置手动重复查询刷新目录，输入时仅本地筛选', async ({ page }) => {
+  await mockLanguages(page)
+  let reads = 0
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('/language')) reads++
+  })
+  await page.goto('/#/basc/language')
+  const arabic = page.getByText('العربية', { exact: true })
+  await expect(arabic).toBeVisible({ timeout: 20000 })
+  const before = reads
+  const button = page.locator('[data-action="query"]')
+  await button.click()
+  await expect.poll(() => reads).toBe(before + 1)
+  const input = button.locator('xpath=ancestor::form').getByRole('textbox')
+  await input.fill('zh')
+  await expect(arabic).toBeHidden()
+  expect(reads).toBe(before + 1)
+  await input.press('Enter')
+  await expect.poll(() => reads).toBe(before + 2)
+  await button.click()
+  await expect.poll(() => reads).toBe(before + 3)
+  await expect(input).toHaveValue('zh')
+})

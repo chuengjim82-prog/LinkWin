@@ -87,6 +87,8 @@ export type SeaCount = { Code: number; Qty: number }
 export type SeaOrderItem = {
   OrderId: number
   OrderNo: string
+  Status1Id?: number | null
+  Status2Id?: number | null
   OrderStatus: number
   OrderStage: number | null
   ServTypeId: number | null
@@ -115,6 +117,7 @@ export type SeaOrderItem = {
   ContainerId?: number
   ContainerNo?: string
   SizeType?: string | null
+  ContainerStatusId?: number | null
   ContainerStatus?: number
   UpdateTime?: string | null
   SupplierId?: number | null

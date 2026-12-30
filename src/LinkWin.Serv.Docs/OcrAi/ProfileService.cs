@@ -20,6 +20,7 @@ public sealed class ProfileService(IProfileRepository repo, IRecognitionSource s
     public async Task<object> Options(int businessId,int attachmentId,int formFileId,CancellationToken ct)
     {
         var order=await source.OrderAsync("Order",businessId,attachmentId,formFileId,ct);
+        if (string.IsNullOrWhiteSpace(order.Action)) return Array.Empty<object>();
         var profiles=await repo.Available(order.Action,ct);
         return profiles.Where(p=>p.ActionCode==order.Type).Select(p=>new {p.ProfileCode,p.Zh,p.En,p.Ar,p.Version}).ToArray();
     }

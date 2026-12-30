@@ -61,7 +61,7 @@ public sealed partial class SeaRepository
                     where s.ServItemId=d.ServItemId and s.ServNameId=@product and s.IsDeleted=0 and s.IsActived=1
                       and i.ServKindId=@kind and d.StatusLevel=2)
                   then 1 else 0 end Applicable
-            from dbo.tb_Base_Serv5Status d with(holdlock)
+            from dbo.tb_Base_Serv6Status d with(holdlock)
             where d.ServKindId in (0,@kind) and d.ServTypeId in (0,@type) and d.IsDeleted=0
             order by d.ServKindId desc,d.ServTypeId desc
             """, new { kind, type, product });
@@ -116,58 +116,86 @@ public sealed partial class SeaRepository
             where f.Id=@file and {OrderFileScope}
             """, new { id, file });
 
-    // 创建或更换产品时执行。只清理失效的占位行，保留已上传资料和已引用文件。
-    public async Task SyncAttachmentsAsync(long id, long product)
+    // 先按子类、基础服务选择适用范围。相同范围显式配置不同状态时，各阶段独立生成。
+    public async Task SyncAttachmentsAsync(long id, long product, long type)
     {
         var result = await One("""
-            declare @templates table (Id bigint primary key, AttnType varchar(100),
+            declare @templates table (Id int primary key,ServAttnId int,ServStatusId int,AttnType varchar(100),
                 IsNeedful bit, NeAudit bit, NeExtract bit, SortIndex int, ServiceIndex int);
+            ;with candidates as (
+                select r.Id,r.ServAttnId,r.ServStatusId,d.AttnType,r.IsNeedful,r.NeAudit,d.NeExtract,
+                    r.SortIndex,isnull(s.ServiceIndex,0) ServiceIndex,
+                    dense_rank() over(partition by r.ServAttnId order by
+                        case when r.ServTypeId=0 then 1 else 0 end,
+                        case when r.ServItemId=0 then 1 else 0 end) priority
+                from dbo.tb_Base_Serv3Name p
+                join dbo.tb_Base_Serv4ItemAttn r on r.ServKindId=p.ServKindId and r.ServTypeId in (0,@type) and isnull(r.IsDeleted,0)=0
+                join dbo.tb_Base_Serv5Attn d on d.Id=r.ServAttnId and d.ServKindId in (0,p.ServKindId) and d.IsDeleted=0 and d.IsActived=1
+                outer apply (
+                    select min(s.SortIndex) ServiceIndex,count(*) Matches from dbo.tb_Base_Services s
+                    join dbo.tb_Base_Serv4Item i on i.Id=s.ServItemId and i.IsDeleted=0 and i.IsActived=1
+                    where s.ServNameId=p.Id and s.IsDeleted=0 and s.IsActived=1
+                      and i.ServKindId=p.ServKindId and i.Id=r.ServItemId
+                ) s
+                where p.Id=@product and (r.ServItemId=0 or s.Matches>0)
+            ), selected as (
+                select *,row_number() over(partition by ServAttnId,ServStatusId
+                    order by IsNeedful desc,NeAudit desc,ServiceIndex,Id) seq
+                from candidates where priority=1
+            )
             insert @templates
-            select t.Id,t.AttnType,t.IsNeedful,t.NeAudit,t.NeExtract,t.SortIndex,min(s.SortIndex)
-            from dbo.tb_Base_Services s
-            join dbo.tb_Base_Serv4Item i on i.Id=s.ServItemId and i.IsDeleted=0 and i.IsActived=1
-            join dbo.tb_Base_Serv4ItemAttn t on t.ServItemId=i.Id and isnull(t.IsDeleted,0)=0
-            where s.ServNameId=@product and s.IsDeleted=0 and s.IsActived=1
-            group by t.Id,t.AttnType,t.IsNeedful,t.NeAudit,t.NeExtract,t.SortIndex;
-            if exists(select 1 from @templates where Id>2147483647 or datalength(AttnType)>50)
+            select Id,ServAttnId,ServStatusId,AttnType,IsNeedful,NeAudit,NeExtract,SortIndex,ServiceIndex
+            from selected where seq=1;
+            if exists(select 1 from @templates where datalength(AttnType)>50)
             begin
                 select 0 Valid;
                 return;
             end;
+            -- 切换范围后保留历史文件及其原始审核结果，只移除未使用的占位行。
+            update a set IsApplicable=0
+            from dbo.tb_Order_ServiceAttn a
+            where a.OrderId=@id and isnull(a.IsDeleted,0)=0 and a.IsApplicable=1
+              and not exists(select 1 from @templates t where t.Id=a.ServItemAttnId and t.ServAttnId=a.ServAttnId
+                  and isnull(t.ServStatusId,0)=isnull(a.ServStatusId,0));
             update a set IsDeleted=1,DeleterId=@uid,DeleterNic=@nick,DeleteTime=sysutcdatetime()
             from dbo.tb_Order_ServiceAttn a
-            where a.OrderId=@id and isnull(a.IsDeleted,0)=0 and a.IsUpload=0 and a.IsQuoted=0 and a.FormFileId=0
-              and not exists(select 1 from @templates t where t.Id=a.ServItemAttnId);
-
+            where a.OrderId=@id and isnull(a.IsDeleted,0)=0 and a.IsApplicable=0
+              and isnull(a.IsUpload,0)=0 and a.IsQuoted=0 and a.FormFileId=0;
+            update a set IsApplicable=1
+            from dbo.tb_Order_ServiceAttn a join @templates t on t.Id=a.ServItemAttnId and t.ServAttnId=a.ServAttnId
+                and isnull(t.ServStatusId,0)=isnull(a.ServStatusId,0)
+            where a.OrderId=@id and isnull(a.IsDeleted,0)=0 and a.IsApplicable=0;
             insert dbo.tb_Order_ServiceAttn
-                (OrderId,ServItemAttnId,AttnType,IsNeedful,NeAudit,NeExtract,IsExtract,IsAudit,IsQuoted,
+                (OrderId,ServItemAttnId,ServAttnId,ServStatusId,AttnType,IsNeedful,NeAudit,NeExtract,IsExtract,IsAudit,IsQuoted,
                  FormFileId,IsUpload,IsDeleted,CreatorId,CreatorNic,CreateTime)
-            select @id,t.Id,t.AttnType,t.IsNeedful,t.NeAudit,t.NeExtract,0,0,0,0,0,0,@uid,@nick,sysutcdatetime()
+            select @id,t.Id,t.ServAttnId,t.ServStatusId,t.AttnType,t.IsNeedful,t.NeAudit,t.NeExtract,0,0,0,0,0,0,@uid,@nick,sysutcdatetime()
             from @templates t
             where not exists(select 1 from dbo.tb_Order_ServiceAttn a
-                where a.OrderId=@id and a.ServItemAttnId=t.Id and isnull(a.IsDeleted,0)=0)
+                where a.OrderId=@id and a.ServItemAttnId=t.Id and a.IsApplicable=1 and isnull(a.IsDeleted,0)=0)
             order by t.ServiceIndex,t.SortIndex,t.Id;
             select 1 Valid;
-            """, new { id, product, uid = user.UserId, nick = user.UserNic });
+            """, new { id, product, type, uid = user.UserId, nick = user.UserNic });
         if (result.Number("Valid") == 0)
-            throw new LinkWin.Core.Dtos.BusinessException("服务附件编号超出 int 范围或类型超过 50 字节，请检查产品服务附件配置");
+            throw new LinkWin.Core.Dtos.BusinessException("服务附件类型超过 50 字节，请检查产品服务附件配置");
     }
 
     public Task<Row> ReadAttachmentAsync(long id, long attachmentId) =>
         One(AttachmentSelect + " and a.Id=@attachmentId", new { id, attachmentId });
 
-    public async Task<List<Row>> MissingRequiredDocumentsAsync(long id)
+    public async Task<List<Row>> MissingRequiredDocumentsAsync(long id, long statusId = 0, long boxId = 0, bool includeReview = true, bool reviewing = false)
     {
         // 同一模板可有多次补传。按模板 ID 核对，不能用同名的其他资料代替。
         var required = await Query($"""
             select a.ServItemAttnId,a.AttnType,t.NameLtId,
-                case when a.IsUpload=1 and a.FormFileId>0 and (a.IsAudit=0 or a.AuditResult=1)
+                case when isnull(scope.ContainerId,0)=@boxId and a.IsUpload=1 and a.FormFileId>0 and (a.IsAudit=0 or a.AuditResult=1)
+                     and (@includeReview=1 or a.NeAudit=0 or (a.IsAudit=1 and a.AuditResult=1))
                      then a.FormFileId end FileId
             from {AttachmentWithTemplate}
-            where a.OrderId=@id and isnull(a.IsDeleted,0)=0 and a.NeAudit=1 and a.IsNeedful=1
-              and scope.ContainerId is null
+            where a.OrderId=@id and isnull(a.IsDeleted,0)=0 and a.IsApplicable=1 and a.IsNeedful=1
+              and (a.ServStatusId=@statusId or (@includeReview=1 and scope.ContainerId is null and a.NeAudit=1 and
+                    (a.ServStatusId is null or (@reviewing=1 and st.Statusi=10 and st.ObjectType=1))))
             order by a.Id
-            """, new { id });
+            """, new { id, statusId, boxId, includeReview, reviewing });
         var valid = new HashSet<long>();
         if (required.Any(row => row.Number("FileId") > 0))
         {
@@ -185,8 +213,9 @@ public sealed partial class SeaRepository
     public Task ReviewDocumentsAsync(long id, int result, string reason) =>
         Query($"""
             update a set IsAudit=1,AuditResult=@result,AuditerId=@uid,AuditTime=sysutcdatetime(),AuditMemo=@reason
-            from {AttachmentSource}
-            where a.OrderId=@id and isnull(a.IsDeleted,0)=0 and a.NeAudit=1 and a.IsAudit=0
+            from {AttachmentWithTemplate}
+            where a.OrderId=@id and isnull(a.IsDeleted,0)=0 and a.IsApplicable=1 and a.NeAudit=1 and a.IsAudit=0
+                and (a.ServStatusId is null or (st.Statusi in (10,20) and st.ObjectType=1))
                 and a.IsUpload=1 and a.FormFileId>0 and scope.ContainerId is null
             """, new { id, result, reason, uid = user.UserId });
 
@@ -195,11 +224,18 @@ public sealed partial class SeaRepository
             update dbo.tb_OdrHy_GoodsInfo set InvoiceId=@invoice where OrderId=@id and IsDeleted=0 and InvoiceId is null
             """, new { id, invoice });
 
+    public async Task<bool> HasUnstagedDeclarationAsync(long id) =>
+        (await Query("""
+            select top 1 Id from dbo.tb_Order_ServiceAttn
+            where OrderId=@id and isnull(IsDeleted,0)=0 and IsApplicable=1 and ServStatusId is null
+              and AttnType=N'报关单' and IsNeedful=1
+            """, new { id })).Count > 0;
+
     public async Task<bool> HasProofAsync(long id, long box, string doc) =>
         (await Query($"""
             select top 1 a.Id from {AttachmentSource}
             join LinkWinFile.dbo.vw_File_FormFile f on f.Id=a.FormFileId
-            where a.OrderId=@id and isnull(scope.ContainerId,0)=@box and a.AttnType=@doc
+            where a.OrderId=@id and isnull(scope.ContainerId,0)=@box and a.AttnType=@doc and a.IsApplicable=1
             and isnull(a.IsDeleted,0)=0 and a.IsUpload=1 and a.FormFileId>0
             and {OrderFileScope}
             """, new { id, box, doc })).Count != 0;

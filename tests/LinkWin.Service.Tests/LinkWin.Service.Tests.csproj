@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <Compile Include="../../src/LinkWin.Api.Docs/Infrastructure/RecognitionSource.cs" Link="RecognitionSource.cs" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../src/LinkWin.Serv.Base/LinkWin.Serv.Base.csproj" />
     <ProjectReference Include="../../src/LinkWin.Service/LinkWin.Service.csproj" />
     <ProjectReference Include="../../src/LinkWin.Serv.File/LinkWin.Serv.File.csproj" />

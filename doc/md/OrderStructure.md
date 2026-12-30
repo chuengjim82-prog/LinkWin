@@ -1,6 +1,6 @@
 # 海运订单表结构与逻辑关系
 
-2026-12-20 从 LinkWinBzss 开发库 dbo 架构读取。8 张表共 289 个字段，21 个索引（含主键及唯一约束索引），另有 1 个列表视图。物理外键为 0。下图表示业务归属，数据库仍通过主键、唯一约束和唯一索引限制重复记录。
+2026-12-30 核对 LinkWinBzss 开发库 dbo 架构。8 张表共 294 个字段，22 个索引（含主键及唯一约束索引），另有 1 个列表视图。物理外键为 0。下图表示业务归属，数据库仍通过主键、唯一约束和唯一索引限制重复记录。
 
 ## 订单归属
 
@@ -29,20 +29,22 @@ erDiagram
 
 - ContainerId 和 InvoiceId 允许为空。填写时，目标柜或发票的 OrderId 必须与当前记录一致。删除外键后，这项一致性需要写入方校验。
 - 一柜可以关联多条商品、附件、费用和轨迹。一条商品明细只能关联一个柜，跨柜时按实际份额拆行。
-- 从委托到清关中按订单处理。订单管理状态为 Statusi，业务阶段为 Status1。首次分柜在提单记录 SplitAt，查验、放行、提柜、暂存、派送、签收和还柜使用货柜自己的 Statusi。退港时间 ReturnedPortTime 和还柜时间 ReturnedTime 分别统计。
+- 待申报及之前按订单处理。一级管理状态为 Status1Id、Status1i，二级业务阶段为 Status2Id、Status2i。从清关中开始按货柜独立操作，各柜维护自己的 Status2Id、Status2i。定义 ID 与业务值的关系见[状态配置](SeaOrderConfiguredFlow.md)。退港时间 ReturnedPortTime 和还柜时间 ReturnedTime 分别统计。
 - vw_Order_BaseInfoHy 按订单汇总，放行、签收、还柜、退港分别按事实时间累计。柜级待办通过 tb_OdrHy_Container.OrderId 关联视图 Id。商业发票金额与应收应付费用分开核算。
 
 ## 字段清单
 
-字段按数据库列序排列。SQL Server 的 timestamp 表示 rowversion 并发版本号。索引表列出键列，不含包含列。
+状态定义 ID 与业务值成对列出。现有库升级后，新增的 ID 列位于表尾。SQL Server 的 timestamp 表示 rowversion 并发版本号。索引表列出键列，不含包含列。
 
-### 订单主表 · tb_Order_BaseInfo（34 列）
+### 订单主表 · tb_Order_BaseInfo（35 列）
 
 | 字段 | 类型 | 可空 | 键与属性 | 默认值 |
 |---|---|---|---|---|
 | Id | bigint | 否 | 自增、主键 | — |
-| Statusi | tinyint | 否 | — | — |
-| Status1 | tinyint | 是 | — | — |
+| Status1Id | int | 是 | — | — |
+| Status1i | tinyint | 否 | — | — |
+| Status2Id | int | 是 | — | — |
+| Status2i | tinyint | 是 | — | — |
 | OrderNo | varchar(50) | 否 | — | — |
 | OrderDate | datetime | 否 | — | — |
 | ServKindId | int | 否 | — | — |
@@ -168,7 +170,7 @@ erDiagram
 | UQ__tb_Order__A0B1150E63DFEA5A | 唯一 | OrderId,Id | — |
 | UQ__tb_Order__C3905BCE6CDA417C | 唯一 | OrderId | — |
 
-### 货柜与柜级作业 · tb_OdrHy_Container（76 列）
+### 货柜与柜级作业 · tb_OdrHy_Container（77 列）
 
 | 字段 | 类型 | 可空 | 键与属性 | 默认值 |
 |---|---|---|---|---|
@@ -180,7 +182,8 @@ erDiagram
 | Packages | int | 是 | — | — |
 | GrossWeight | decimal(19,4) | 是 | — | — |
 | Volume | decimal(19,4) | 是 | — | — |
-| Statusi | int | 否 | — | `((0))` |
+| Status2Id | int | 是 | — | — |
+| Status2i | int | 否 | — | `((0))` |
 | ClosedAt | datetime2(3) | 是 | — | — |
 | CloseReason | nvarchar(200) | 是 | — | — |
 | Remark | nvarchar(500) | 是 | — | — |
@@ -252,7 +255,7 @@ erDiagram
 | 索引 | 类型 | 键列 | 过滤条件 |
 |---|---|---|---|
 | IX_tb_OdrHy_Container_ContainerNo | 普通 | ContainerNo | — |
-| IX_tb_OdrHy_Container_Statusi_OrderId | 普通 | Statusi,OrderId | — |
+| IX_tb_OdrHy_Container_Status2i_OrderId | 普通 | Status2i,OrderId | — |
 | PK__tb_OdrHy__3214EC07A585D99B | 主键 | Id | — |
 | UQ__tb_OdrHy__A0B1150EAD4A3F4A | 唯一 | OrderId,Id | — |
 | UX_tb_OdrHy_Container_OrderId_ContainerNo | 唯一 | OrderId,ContainerNo | ([IsDeleted]=(0)) |
@@ -297,13 +300,16 @@ erDiagram
 | IX_tb_OdrHy_GoodsInfo_OrderId_LineNo | 普通 | OrderId,LineNo | — |
 | PK__tb_OdrHy__3214EC07DC7B1996 | 主键 | Id | — |
 
-### 业务附件 · tb_Order_ServiceAttn（30 列）
+### 业务附件 · tb_Order_ServiceAttn（33 列）
 
 | 字段 | 类型 | 可空 | 键与属性 | 默认值 |
 |---|---|---|---|---|
 | Id | bigint | 否 | 自增、主键 | — |
 | OrderId | bigint | 否 | — | — |
-| ServItemAttnId | int | 否 | — | — |
+| ServItemAttnId | int | 否 | 来源规则 ID | — |
+| ServAttnId | int | 否 | 业务附件定义 ID | — |
+| ServStatusId | int | 是 | 建单时指定的上传状态 ID，空值沿用资料审核流程 | — |
+| IsApplicable | bit | 否 | 是否适用当前业务范围 | 1 |
 | AttnType | varchar(50) | 否 | 附件类型（建单时的模板类型） | — |
 | IsNeedful | bit | 否 | 是否必须 | — |
 | NeAudit | bit | 否 | — | — |
@@ -335,6 +341,7 @@ erDiagram
 | 索引 | 类型 | 键列 | 过滤条件 |
 |---|---|---|---|
 | PK_TB_ORDER_SERVICEATTN | 主键 | Id | — |
+| IX_OrderServiceAttn_Stage | 非聚集 | OrderId、IsDeleted、IsApplicable、ServStatusId | — |
 
 货柜凭证通过订单上传轨迹的 ContainerId 与 AfterJson.Id 关联到附件。
 
@@ -411,7 +418,7 @@ erDiagram
 | PK__tb_Order__3214EC0705BDC43A | 主键 | Id | — |
 | UX_tb_Order_TrackingInfo_OrderId_ContainerId_Source_RequestId_EventCode | 唯一 | OrderId,ContainerId,Source,RequestId,EventCode | ([RequestId] IS NOT NULL) |
 
-### 海运订单列表视图 · vw_Order_BaseInfoHy（55 列）
+### 海运订单列表视图 · vw_Order_BaseInfoHy（58 列）
 
 | 字段 | 类型 | 可空 | 键与属性 | 默认值 |
 |---|---|---|---|---|
@@ -436,8 +443,10 @@ erDiagram
 | XsBjInfoId | int | 是 | — | — |
 | SaleManId | int | 是 | — | — |
 | OperatorId | int | 是 | — | — |
-| Statusi | tinyint | 否 | — | — |
-| Status1 | tinyint | 是 | — | — |
+| Status1Id | int | 是 | — | — |
+| Status1i | tinyint | 否 | — | — |
+| Status2Id | int | 是 | — | — |
+| Status2i | tinyint | 是 | — | — |
 | ClosedAt | datetime2(3) | 是 | — | — |
 | Remark | varchar(255) | 是 | — | — |
 | WaybillNo | nvarchar(64) | 是 | — | — |

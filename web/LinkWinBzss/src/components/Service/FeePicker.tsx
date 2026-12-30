@@ -9,6 +9,7 @@ import useFeeName from '@/components/useFeeName'
 import local from './FeePicker.module.css'
 
 type Props = {
+  beforeCancel?: ReactNode
   compact?: boolean
   options: (Choice & { scopeLabel?: string; serviceLabel?: string })[] | undefined
   confirmText?: string
@@ -29,6 +30,7 @@ type Props = {
 }
 
 export default function FeePicker({
+  beforeCancel,
   compact = false,
   options,
   selected,
@@ -80,6 +82,7 @@ export default function FeePicker({
       onCancel={onClose}
       saving={saving}
       error={error}
+      beforeCancel={beforeCancel}
       footerStart={
         options?.length ? (
           <div className={local.tools}>

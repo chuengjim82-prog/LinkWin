@@ -16,8 +16,12 @@ public partial class Serv4ItemRepository : CatalogRepository<Serv4Item>, IServ4I
     public Task<bool> HasCompositionAsync(int id, System.Data.Common.DbTransaction tx) =>
         Fsql.Select<Services>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServItemId == id);
 
+    public async Task<bool> HasTemplateAsync(int id, System.Data.Common.DbTransaction tx) =>
+        await Fsql.Select<Serv4ItemAttn>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServItemId == id) ||
+        await Fsql.Select<Serv4ItemCost>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServItemId == id);
+
     public Task<bool> HasStatusAsync(int id, System.Data.Common.DbTransaction tx) =>
-        Fsql.Select<Serv5Status>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServItemId == id);
+        Fsql.Select<Serv6Status>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServItemId == id);
 
     public Task<Serv4Item?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 

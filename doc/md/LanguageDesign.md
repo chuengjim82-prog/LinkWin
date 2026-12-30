@@ -6,13 +6,7 @@
 
 ## 1. 先判断需要翻译的内容
 
-| 内容 | 归属 | 定位方式 | 维护入口 |
-| --- | --- | --- | --- |
-| “保存”“取消”等公共文案 | 前端，类型 1 | `Common.Button` 等模块和文本编码 | 语言维护 |
-| “附件类型”“附件名称”等字段标签 | 前端，类型 1 | `Page.Serv4ItemAttn` 下的 `attnType`、`names` | 语言维护 |
-| 服务端提示、校验消息 | 后台，类型 2 | 应用、模块编码和文本编码 | 语言维护，调用方需接入 |
-| “提单B/L”等业务记录名称 | 数据，类型 3 | 业务行的 `NameLtId` | 业务表单创建和删除，语言维护可修订已有文本 |
-| `BL`、菜单编码、权限标识、原始文件名、历史快照 | 业务字段 | 按原值匹配或追溯 | 保留原值，需要时另算显示名称 |
+按[多语言规范中的资源归属](../../rule/Language.md#资源归属)区分固定文案、服务端消息、业务名称和保留原值的字段。
 
 例如，修改“附件名称”四个字会影响页面标签。修改“提单B/L”的英文译文只影响引用该名称的记录。两者使用不同的模块和读写路径。
 
@@ -60,8 +54,8 @@ erDiagram
 | 用途 | 示例 | 约定 |
 | --- | --- | --- |
 | 共享控件 | `Common.Button`、`Common.Form`、`Common.Table`、`Common.Message` | 优先复用公共键，保留格式化占位符 |
-| 页面文案 | `Page.Country`、`Page.AppsMenu`、`Page.Serv4ItemAttn` | 同一字段的表头和表单标签可共用一个键 |
-| 业务名称 | `Auth.AppsInfo`、`Auth.AppsMenu`、`Finis.FeeItem`、`Base.Serv4ItemAttn` | 常用文本编码为 `Name.{记录ID}`，改名或修改业务编码时保持关联 |
+| 页面文案 | `Page.Country`、`Page.AppsMenu`、`Page.Serv5Attn` | 同一字段的表头和表单标签可共用一个键 |
+| 业务名称 | `Auth.AppsInfo`、`Auth.AppsMenu`、`Finis.FeeItem`、`Base.Serv5Attn` | 常用文本编码为 `Name.{记录ID}`，改名或修改业务编码时保持关联 |
 
 应用和菜单名称由各自业务记录维护。菜单接口返回 `menuCode`、`nameLtId`、`names` 和 `menuName`。侧栏和面包屑优先用 `names`，`Common.Menu` 仍承载独立页面标题、欢迎语及兼容资源。菜单路由和权限继续使用原编码。
 
@@ -69,7 +63,7 @@ erDiagram
 
 1. **确定用户语言**。有效的用户偏好 → 已启用的系统默认语言 → 中文。登录、刷新和 `/base/api/auth/me` 返回实际语言。Bzss 复用会话校验结果填充请求语言上下文。
 2. **解析单条文本**。当前语言的非空译文 → 系统默认语言的非空译文 → 中文原文。任一步选中中文即使用 `DefaultVal`。
-3. **加载界面**。前端通过 `useLanguage()` 读取资源，`ui('Button.Save')` 用于公共文案，`t('Page.Serv4ItemAttn', 'names', '附件名称')` 用于页面文案。资源键缺失时，依次尝试适用的公共内置文案、调用方回退值和文本编码。
+3. **加载界面**。前端通过 `useLanguage()` 读取资源，`ui('Button.Save')` 用于公共文案，`t('Page.Serv5Attn', 'names', '附件名称')` 用于页面文案。资源键缺失时，依次尝试适用的公共内置文案、调用方回退值和文本编码。
 4. **切换语言**。`GET /base/api/auth/languages` 返回启用语言，`PUT /base/api/auth/language` 保存偏好。传 `{"language":null}` 恢复跟随系统。当前页面更新，同源标签页通过广播同步，跨端口应用在恢复焦点或会话检查时同步。
 
 | 接口字段 | 含义 |
@@ -104,7 +98,7 @@ erDiagram
 
 **读取**。列表先查询业务行，再批量解析 `NameLtId`。需要编辑或本地切换语言的页面返回 `names`，直接展示时使用 `displayName` 或该接口的兼容字段。前端用 `MultiLangInput` 编辑，`MultiLangText` 展示。避免列表逐行查询译文。
 
-**附件的历史兼容**。初次回填以 `Remark` 为中文原文，之后备注独立维护。新订单把 `AttnType` 写入 `tb_Order_ServiceAttn.AttnName`，保留 50 字节限制。订单详情按模板 ID 和编码解析 `AttnDisplayName`，失配时显示原快照。实际文件名保持原值。
+**附件的历史兼容**。初次回填以 `Remark` 为中文原文，之后备注独立维护。新订单把定义编码写入 `tb_Order_ServiceAttn.AttnType`，保留 50 字节限制。订单详情按 `ServAttnId` 和编码关联定义，使用 `NameLtId` 解析当前语言的 `AttnName`，失配时显示建单时的编码。实际文件名保持原值。
 
 ## 6. 一致性和运行条件
 
@@ -117,12 +111,7 @@ erDiagram
 
 ## 7. 新模块接入清单
 
-- [ ] 区分页面固定文案、业务名称、登记原值和历史快照。确定共用范围、应用归属和模块类型。
-- [ ] 页面优先复用公共键，新增 `Page.*` 文案时同步中英阿回退文案，保持各语言占位符一致。
-- [ ] 业务名称增加 `NameLtId`，建立独立数据模块。迁移前核对中文来源、缺失译文、重复关联和字段长度。
-- [ ] 准备可重复执行的迁移脚本。核对记录数、原文、译文覆盖率及关联归属，重复执行不得新增重复项或覆盖人工维护值。
-- [ ] 同步更新实体、DTO、校验、查询、保存、删除和相关视图。检查下拉框、搜索、导出及订单引用。
-- [ ] 验证中文、英文、阿语、跟随系统、缺失译文、阿语布局、移动端、并发保存和失败回滚。旧列清理单独安排。
+开发及验收按[新模块接入清单](../../rule/Language.md#新模块接入清单)逐项检查。
 
 ## 8. 实现入口
 
@@ -132,4 +121,4 @@ erDiagram
 | 请求语言与资源 | [语言上下文和缓存](../../src/LinkWin.Api.Shared/Services/LanguageContext.cs) · [语言解析服务](../../src/LinkWin.Service/Localization/LangTextService.cs) |
 | 业务名称 | [名称变更](../../src/LinkWin.Service/Localization/DataNameChange.cs) · [批量解析](../../src/LinkWin.Service/Localization/DataNames.cs) · [模块校验与搜索](../../src/LinkWin.Repository/Localization/DataNameStore.cs) |
 | 前端共用 | [语言状态](../../web/shared/i18n/languageStore.ts) · [语言钩子](../../web/shared/i18n/useLanguage.ts) · [多语言输入](../../web/shared/components/MultiLangInput.tsx) · [多语言显示](../../web/shared/components/MultiLangText.tsx) |
-| 附件接入示例 | [业务服务](../../src/LinkWin.Serv.Bzss/Base/Serv4ItemAttnService.cs) · [业务名称迁移](../sql/Serv4ItemAttnLanguage.sql) · [页面文案初始化](../sql/Serv4ItemAttnUILanguage.sql) |
+| 附件接入示例 | [定义服务](../../src/LinkWin.Serv.Bzss/Base/Serv5AttnService.cs) · [名称及页面文案迁移](../sql/Serv5AttnMenu.sql) · [规则与迁移顺序](Serv5Attn.md) |

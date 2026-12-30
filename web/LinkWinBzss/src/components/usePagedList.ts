@@ -38,6 +38,15 @@ export function usePagedList<T extends { id: number }>(
   const result = usePagedResult(request, fetchPage, setPage)
   const { syncPage } = result
   const refresh = useCallback(() => syncPage(), [syncPage])
+
+  function search(value: string) {
+    const next = value.trim()
+    // 页码和关键词不变时，也要重新请求当前列表。
+    if (page === 1 && keyword === next) return refresh()
+    setPage(1)
+    setKeyword(next)
+  }
+
   // 默认列表按创建时间倒序。筛选、关联字段和无法判断的分页边界交给服务端。
   function saveRow(row: T, creating: boolean) {
     const { rows, total } = result
@@ -50,5 +59,5 @@ export function usePagedList<T extends { id: number }>(
       syncPage({ items: rows.map((item) => (item.id === row.id ? row : item)), total })
     } else syncPage()
   }
-  return { ...result, saveRow, keyword, page, setPage, pageSize, setPageSize, setKeyword, refresh }
+  return { ...result, saveRow, keyword, page, setPage, pageSize, setPageSize, search, refresh }
 }

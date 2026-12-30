@@ -55,7 +55,7 @@ const HomePage = lazy(() => import('@/pages/HomePage'))
 
 const menuIcons: Record<string, ReactNode> = {
   '/order/sea-order': <ContainerOutlined />,
-  '/base/serv5-status': <CheckCircleOutlined />,
+  '/base/serv6-status': <CheckCircleOutlined />,
   '/finis/fee-item-x': <AccountBookOutlined />,
   '/basc/currency': <DollarOutlined />,
   '/basc/company': <BankOutlined />,
@@ -63,6 +63,7 @@ const menuIcons: Record<string, ReactNode> = {
   '/basc/city': <CompassOutlined />,
   '/base/cust-port': <EnvironmentOutlined />,
   '/base/services': <TagsOutlined />,
+  '/base/serv5-attn': <PaperClipOutlined />,
   '/base/serv4-item-attn': <PaperClipOutlined />,
   '/finis/fee-item': <AccountBookOutlined />,
   '/base/serv4-item-cost': <PayCircleOutlined />,
@@ -194,8 +195,8 @@ export function Shell() {
       ? menuLabel(current)
       : activePath === '/home'
         ? t('Common.Menu', 'home', reference.text('Home.Title'))
-        : activePath === '/base/serv5-status'
-          ? ui('Form.OrderStatus')
+        : activePath === '/base/serv6-status'
+          ? ui('Form.Serv6Status')
           : fallbackTitle
   useDocumentTitle(title, appTitle)
   if (!session) return <Navigate to="/login" replace />

@@ -91,7 +91,7 @@ export function ResourcePage({
     syncing,
     setPage,
     setPageSize,
-    setKeyword,
+    search,
     loading,
     error,
     refresh
@@ -319,10 +319,7 @@ export function ResourcePage({
         {...(fullWidthSearch
           ? {
               defaultKeyword: keyword,
-              onSearch: (value: string) => {
-                setPage(1)
-                setKeyword(value)
-              },
+              onSearch: search,
               onCreate: () => setEditing(null)
             }
           : {
@@ -333,14 +330,8 @@ export function ResourcePage({
                   value={draft}
                   onChange={setDraft}
                   queryRef={queryButtonRef}
-                  onSearch={() => {
-                    setPage(1)
-                    setKeyword(draft)
-                  }}
-                  onReset={() => {
-                    setPage(1)
-                    setKeyword('')
-                  }}
+                  onSearch={search}
+                  onReset={() => search('')}
                   actions={addButton}
                 />
               )

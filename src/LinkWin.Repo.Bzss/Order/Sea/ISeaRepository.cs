@@ -32,12 +32,13 @@ public interface ISeaRepository : IRepository, IAsyncDisposable
     Task<bool> HasOtherCurrencyAsync(long id, string? currency);
     Task<bool> HasContainerReferencesAsync(long? cid);
     Task<Row> RequireAttachmentAsync(long id, long file);
-    Task SyncAttachmentsAsync(long id, long product);
+    Task SyncAttachmentsAsync(long id, long product, long type);
     Task<Row> ReadAttachmentAsync(long id, long attachmentId);
-    Task<List<Row>> MissingRequiredDocumentsAsync(long id);
+    Task<List<Row>> MissingRequiredDocumentsAsync(long id, long statusId = 0, long boxId = 0, bool includeReview = true, bool reviewing = false);
     Task ReviewDocumentsAsync(long id, int result, string reason);
     Task LinkInvoiceAsync(long id, long invoice);
     Task<bool> HasProofAsync(long id, long box, string doc);
+    Task<bool> HasUnstagedDeclarationAsync(long id);
     Task<List<Row>> LockGoodsAsync(long id);
     Task<bool> HasContainerServicesAsync(long cid);
     Task<bool> HasOrphanedGoodsAsync(long id);

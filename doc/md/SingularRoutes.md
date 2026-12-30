@@ -84,4 +84,14 @@
 | LinkWinBzss | `/currencies` | `/currency` |
 | LinkWinBzss | `/sea-orders` | `/sea-order` |
 
-现有环境按[后端约定](BackendConventions.md#接口地址与权限同步)使用[切换脚本](../sql/SingularRoutes.sql)。
+## 存量环境升级
+
+下列步骤对应已发布的三次路径迁移，仅执行目标环境尚未完成的阶段。后续开发遵循[接口地址与权限同步](../../rule/API.md#接口地址与权限同步)。
+
+第一阶段升级时，先运行 [SingularRoutes.sql](../sql/SingularRoutes.sql) 预检权限与菜单数量。停用旧版 Base、Bzss 和 File 后，把脚本的 `@Apply` 设为 1 并在 LinkWinBase 执行，随后启动新版服务并发布两个前端。新旧路由不并行，旧前端和旧书签需要切换。不要在旧服务仍接受请求时单独更新权限路径，未匹配的普通接口会跳过功能权限检查。
+
+上线后按请求方法和路由模板比对三个服务的 Swagger 清单和两个应用的权限记录，确认菜单、功能和角色关联 ID 保持不变。已迁移的环境再次预检应显示零条待改路径。
+
+费用接口从 `/api/base/` 迁移到 `/api/finis/` 时，先在 LinkWinBase 运行 [FinisFeeRoutes.sql](../sql/FinisFeeRoutes.sql) 预检。停止旧版 Bzss 后将脚本的 `@Apply` 设为 1 执行，启动新版 Bzss 并同步更新业务前端。再次预检应显示零条待改路径。菜单和角色关联保持不变。
+
+完成上述历史升级后，在 LinkWinBase 预检 [ModuleRoutes.sql](../sql/ModuleRoutes.sql)。停止旧版 Base 和 Bzss 后设置 `@Apply=1`，在同一事务中切换菜单和接口权限路径。再次预检待改数量应为零，再启动新版 API 并发布两个前端。若需回退，先停新版，在同一脚本中设置 `@Reverse=1` 预检并按原步骤切回。

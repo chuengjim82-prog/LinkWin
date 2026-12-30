@@ -15,7 +15,7 @@
     <ProjectReference Include="../../src/LinkWin.Serv.Base/LinkWin.Serv.Base.csproj" />
     <ProjectReference Include="../../src/LinkWin.Serv.Bzss/LinkWin.Serv.Bzss.csproj" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
-    <None Include="../../doc/sql/OrderSchema.sql;../../doc/sql/vw_Order_BaseInfoHy.sql;../../doc/sql/FileMaintenance.sql;../../doc/sql/BzssReferenceIds.sql"
+    <None Include="../../doc/sql/OrderSchema.sql;../../doc/sql/OrderStatusIds.sql;../../doc/sql/vw_Order_BaseInfoHy.sql;../../doc/sql/FileMaintenance.sql;../../doc/sql/BzssReferenceIds.sql;../../doc/sql/Serv4ItemCostKind.sql;../../doc/sql/Serv4ItemAttnKind.sql;../../doc/sql/Serv4ItemAttnIds.sql;../../doc/sql/Serv5Attn.sql"
           Link="Sql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Sql/*.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

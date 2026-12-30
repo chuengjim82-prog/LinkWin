@@ -132,7 +132,7 @@ export function payload(draft: Draft, requestId: string, d?: Detail) {
     requestId,
     orderId: d?.header.Id ?? 0,
     rowVer: d?.header.RowVer,
-    values: d?.header.Statusi === 30 ? {} : values('create', draft.create),
+    values: d?.header.Status1i === 30 ? {} : values('create', draft.create),
     bill: child('bill'),
     invoice: child('invoice'),
     boxes: lines('box', d?.boxes),

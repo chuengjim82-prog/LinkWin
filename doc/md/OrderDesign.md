@@ -1,6 +1,6 @@
 # LinkWin 订单设计 · 海运第一期
 
-三种业务共用六张订单表。海运增加货柜、商品两张表和一个订单列表视图。2026-12-17 已在 LinkWinBzss 创建 8 张表和 1 个视图。字段类型和约束以 ../sql/OrderSchema.sql、../sql/vw_Order_BaseInfoHy.sql 为准。下文状态编码及业务校验供 API 与 UI 实施，尚未实现。
+本文保留海运第一期设计。现行字段、逻辑关系和状态流转见[订单表结构](OrderStructure.md)与[海运状态配置](SeaOrderConfiguredFlow.md)。早期建表脚本包含旧版物理外键，新建表和加字段按[建表与字段变更](../../rule/Database.md#建表与字段变更)执行。
 
 ## 数据关系
 
@@ -19,7 +19,7 @@ erDiagram
 
 所有子表以 OrderId 引用 tb_Order_BaseInfo.Id。海运一单一票，待确认订单可暂缺提单。订单发票一对一，待确认订单允许暂缺。柜、商品按实际数量录入。费用和轨迹可附加 ContainerId 定位某柜，柜级凭证按上传轨迹关联。
 
-SQL Server 普通主键 Id 为 bigint IDENTITY。外键 bigint，编号 nvarchar(64)，名称 nvarchar(200)，地址及备注 nvarchar(500)，日期 date，时间 datetime2(3)，金额和数量 decimal(19,4)，单价 decimal(19,6)，币种 char(3)，状态 int，标志 bit。沿用 IAuditEntity 和软删除规范，主表与货柜增加 RowVer rowversion。跟踪记录只追加。未发生的时间、尚未决定的标志留 NULL。下文问号标明可选关联。
+SQL Server 普通订单主键 Id 为 bigint IDENTITY。关联字段类型跟随目标键，编号 nvarchar(64)，名称 nvarchar(200)，地址及备注 nvarchar(500)，日期 date，时间 datetime2(3)，金额和数量 decimal(19,4)，单价 decimal(19,6)，币种 char(3)，状态 int，标志 bit。沿用 IAuditEntity 和软删除规范，主表与货柜增加 RowVer rowversion。跟踪记录只追加。未发生的时间、尚未决定的标志留 NULL。下文问号标明可选关联。
 
 ## 1. tb_Order_BaseInfo · 订单主表
 
@@ -30,9 +30,9 @@ SQL Server 普通主键 Id 为 bigint IDENTITY。外键 bigint，编号 nvarchar
 | 清关 | CustAgentId, DeclarationNo?, ClearanceTime?, DeclareDocNo? | 清关代理必填，从 vw_Base_SuppCustAgent 选择 |
 | 运输 | BookingNo?, TransAgentId?, TransAgentDept?, NeedDelivery? | BookingNo 为预约订单号，与提单订舱号分开。保存订单基础信息时按产品是否包含 HYPS 确定 NeedDelivery |
 | 报价与人员 | XsBjInfoId?, SaleManId?, OperatorId? | 采购按费用行选择供应商和报价 |
-| 状态 | Statusi, Status1?, ClosedAt?, Remark? | Statusi 为订单管理状态，Status1 为业务阶段 |
+| 状态 | Status1Id?, Status1i, Status2Id?, Status2i?, ClosedAt?, Remark? | 一级为订单管理状态，二级为业务阶段，各存定义 ID 和业务值 |
 
-页面分组见 [订单状态交接](SeaOrderStatusHandoff.md)。内部动作 Statusi 取 10 待确认、20 待审核、30 执行中、40 已退回、90 已完成、99 已取消。海运 Status1 取 0 待确认、10 资料待审、20 待申报、30 清关中、40 第三方操作、50 分柜处理中、90 完成。进入分柜后单柜状态变化不覆盖整单阶段。
+页面分组见 [订单状态交接](SeaOrderStatusHandoff.md)。当前状态流转见[配置说明](SeaOrderConfiguredFlow.md)。历史流程 Status1i 取 10 待确认、20 待审核、30 执行中、40 已退回、90 已完成、99 已取消。海运 Status2i 取 0 待确认、10 资料待审、20 待申报、30 清关中、40 第三方操作、50 分柜处理中、90 完成。进入分柜后单柜状态变化不覆盖整单阶段。
 
 ### 产品组成和历史订单
 
@@ -83,7 +83,7 @@ CarrierId 为可空 int，船公司从 vw_Base_SuppShipping 选择，保存时�
 | 分组 | 字段 |
 |---|---|
 | 柜资料 | Id, OrderId, ContainerNo, SizeType, SealNo, Packages, GrossWeight, Volume |
-| 业务状态 | Statusi, ClosedAt, CloseReason, Remark |
+| 业务状态 | Status2Id?, Status2i, ClosedAt, CloseReason, Remark |
 | 最近查验 | NeedInspection, InspectionNo, InspectionTime, InspectionResult, InspectionRemark |
 | 异常与放行 | HoldTime, HoldReason, GuaranteeNo, ResolvedTime, Resolution, ReturnedPortTime, ReleasedAt |
 | 运输指令 | InstructedAt, PickupMode, CsReceiverId, DeliveryAddress, ReceiverName, ReceiverPhone |
@@ -101,7 +101,7 @@ CarrierId 为可空 int，船公司从 vw_Base_SuppShipping 选择，保存时�
 
 ## 6. tb_Order_ServiceAttn · 订单附件
 
-建单时，按 ServNameId 对应的有效基础服务筛选 tb_Base_Serv4ItemAttn。每个有效模板生成一条订单附件，保存 ServItemAttnId、AttnType、IsNeedful、NeAudit 和 NeExtract。接口按当前语言返回显示名称 AttnName。待上传记录的 FormFileId 为 0，IsUpload、IsAudit、IsExtract、IsQuoted 初始为 0。更换产品时保留已上传及引用的资料，移除不再适用的空行，补齐缺少的模板。
+建单时，按业务类型、子类及产品的有效基础服务筛选 tb_Base_Serv4ItemAttn，关联 tb_Base_Serv5Attn 读取定义。按[业务附件规则](Serv5Attn.md)生成订单快照，保存 ServItemAttnId、ServAttnId、ServStatusId、AttnType、IsNeedful、NeAudit 和 NeExtract。接口按当前语言返回显示名称 AttnName。待上传记录的 FormFileId 为 0，IsUpload、IsAudit、IsExtract、IsQuoted 初始为 0。更换产品或子类时保留已上传及引用的资料，不再适用的文件标记为 IsApplicable=0，移除无用空行并补齐缺少的规则。
 
 首次上传回填 FormFileId、FileNameO、FileNameN、IsUpload、UploadTime。补传保留旧文件并新增记录。审核更新 IsAudit、AuditResult、AuditerId、AuditTime、AuditMemo。柜级凭证从 tb_Order_TrackingInfo 的 file 事件按 OrderId 和 AfterJson.Id 取得 ContainerId，签收和还柜只接受本柜凭证。
 
@@ -117,7 +117,7 @@ Id、OrderId、ContainerId?、EventCode、LegType、FromStatus、ToStatus、Occu
 
 SQL Server 已部署视图见 ../sql/vw_Order_BaseInfoHy.sql。按 tb_Base_Serv1Kind.Code = HY 筛选，每张有效海运订单一行，含无提单信息和无柜散装船。关联客户、业务分类、产品和提单。发票按 OrderId 左连接，输出 InvoiceId、InvoiceNo、InvoiceDate、InvoiceCurrency、InvoiceAmount。柜和商品先分别按 OrderId 聚合，未产生明细时数量显示 0。费用按币种及方向另查。柜号、商品名或发票号搜索用 EXISTS，避免改变整单计数。
 
-海运页面一级标签按 Statusi 筛选。二级标签从资料审核到清关中按 Status1 查订单视图，分柜后按 Container.Statusi 查货柜并关联该视图。前者统计单数，后者统计柜数。展示已签收等累计数量时按时间事实计数，待办数量按当前状态计数。
+海运页面一级标签按 Status1i 筛选。二级标签在待申报及之前按 Status2i 查订单视图，从清关中开始按 Container.Status2i 查货柜并关联该视图。前者统计单数，后者统计柜数。展示已签收等累计数量时按时间事实计数，待办数量按当前状态计数。
 
 ## 流程与结单规则
 
@@ -125,7 +125,7 @@ SQL Server 已部署视图见 ../sql/vw_Order_BaseInfoHy.sql。按 tb_Base_Serv1
 
 1. 建委托时生成订单、提单信息和资料清单。集装箱可从箱单预录，但柜状态为“未启动”，不进入柜操作待办。
 2. 自办按票执行资料审核 → MASAR 跟踪与提醒 → Fasha 申报 → 正在清关。申报号和申报文件只记一次。正在清关仍由提单负责。
-3. 收到查验通知或直接放行结果时，在事务内确认提单、柜清单和目标柜，首次写入 SplitAt，将 BaseInfo.Status1 切到“分柜处理中”。仅对通知涉及的柜执行查验或放行，其余柜待结果。整票通知可批量操作，但每柜分别记轨迹。柜清单未确认或为空时禁止自动完结。
+3. 收到查验通知或直接放行结果时，在事务内确认提单、柜清单和目标柜，首次写入 SplitAt，将 BaseInfo.Status2i 切到“分柜处理中”。仅对通知涉及的柜执行查验或放行，其余柜待结果。整票通知可批量操作，但每柜分别记轨迹。柜清单未确认或为空时禁止自动完结。
 4. 查验异常可扣货、记录保函、解除后放行，或确认退港并异常终止该柜。未解除的扣货禁止派车。未查验的柜允许直接放行。
 5. 第三方分支按清关派送图理解为资料审核后进入“三方操作中”，回传后直接登记签收，跳过内部申报和派车。按柜核对回传结果，整票签收须明确覆盖柜清单。若实际只外包报关、仍由我方派送，则从放行节点接回自营流程。
 
@@ -156,7 +156,7 @@ BL01 应显示放行 2/3、签收 2/3、待还 1、完成 1/3。A 柜暂存字�
 
 ## 约束和验收补充
 
-- 有效柜唯一 (OrderId, ContainerNo)，柜号先标准化。货柜与发票分别加唯一键 (OrderId, Id)，用组合外键禁止商品、凭证、费用及轨迹跨单关联。OrderNo 全局唯一。
-- 列表索引建议 BaseInfo(ServKindId, Statusi, Status1, OrderDate)、Container(OrderId, Statusi)、Invoice(OrderId, InvoiceNo)、GoodsInfo(OrderId, InvoiceId)、ServiceCost(OrderId, Direction, Currency)、TrackingInfo(OrderId, ContainerId, OccurredAt)。
+- 有效柜唯一 (OrderId, ContainerNo)，柜号先标准化。写入商品、凭证、费用及轨迹时，后端校验所引用货柜或发票属于当前订单，禁止跨单关联。OrderNo 全局唯一。
+- 列表索引建议 BaseInfo(ServKindId, Status1i, Status2i, OrderDate)、Container(OrderId, Status2i)、Invoice(OrderId, InvoiceNo)、GoodsInfo(OrderId, InvoiceId)、ServiceCost(OrderId, Direction, Currency)、TrackingInfo(OrderId, ContainerId, OccurredAt)。
 - 状态、业务字段及轨迹同事务提交，使用 RowVer 检查并发。回调按 Source、RequestId、EventCode、OrderId、ContainerId 去重。并发完成最后两柜时按订单串行校验完结条件。
 - 测试一单三柜、一张发票、四行商品，视图应只返回一行且柜数为 3、商品行数为 4。第二张发票应触发唯一约束。再对同一柜复查两次、改约一次，核对当前结果及事件前后值。验证无柜待确认订单仍显示，删除柜不参与汇总，非海运订单不进入视图。

@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { statusTexts } from './statusTexts'
+import type { ServiceStatusFields } from '@/types/Base/Serv6Status'
 import useLanguage from '@shared/i18n/useLanguage'
 import { formatText, type Parameters } from '@shared/i18n/common'
 import {
@@ -75,9 +77,28 @@ const texts = {
     'Unexpected basic service for {name}. Check the server filter.',
     'الخدمة الأساسية غير مطابقة لـ{name}. تحقق من عامل تصفية الخادم.'
   ],
+  'Serv5Attn.Title': ['业务附件定义', 'Business attachment definitions', 'تعريفات مرفقات الأعمال'],
+  'Serv5Attn.servKindId': ['业务类型', 'Business type', 'نوع النشاط'],
+  'Serv5Attn.attnType': ['附件编码', 'Attachment code', 'رمز المرفق'],
+  'Serv5Attn.names': ['附件名称', 'Attachment name', 'اسم المرفق'],
+  'Serv5Attn.fileType': ['文件类型', 'File type', 'نوع الملف'],
+  'Serv5Attn.sortIndex': ['排序', 'Order', 'الترتيب'],
+  'Serv5Attn.neExtract': ['提取内容', 'Extract content', 'استخراج المحتوى'],
+  'Serv5Attn.ocrAction': ['识别分类编码', 'OCR category code', 'رمز فئة التعرف'],
+  'Serv5Attn.isActived': ['启用', 'Enabled', 'مفعّل'],
+  'Serv5Attn.remark': ['备注', 'Remarks', 'ملاحظات'],
+  'Serv4ItemAttn.servTypeId': ['业务子类', 'Business subtype', 'النوع الفرعي للنشاط'],
+  'Serv4ItemAttn.servAttnId': ['业务附件', 'Business attachment', 'مرفق النشاط'],
   'Serv4ItemAttn.Title': ['产品服务附件', 'Service attachment', 'مرفق الخدمة'],
   'Serv4ItemAttn.Label': ['附件', 'Attachments', 'المرفقات'],
   'Serv4ItemAttn.servItemId': ['基础服务', 'Basic service', 'الخدمة الأساسية'],
+  'Serv4ItemAttn.servStatusId': ['上传状态', 'Upload stage', 'مرحلة الرفع'],
+  'Serv4ItemAttn.General': ['通用', 'General', 'عام'],
+  'Serv4ItemAttn.EmptyKind': [
+    '该业务类型暂无附件',
+    'No attachments for this business type',
+    'لا توجد مرفقات لهذا النشاط'
+  ],
   'Serv4ItemAttn.sortIndex': ['排序', 'Order', 'الترتيب'],
   'Serv4ItemAttn.remark': ['备注', 'Remarks', 'ملاحظات'],
   'Serv4ItemAttn.attnType': ['附件类型', 'Attachment type', 'نوع المرفق'],
@@ -94,12 +115,32 @@ const texts = {
     'لا توجد مرفقات لهذه الخدمة'
   ],
   'Serv4ItemCost.Title': ['产品服务费用', 'Service fee', 'رسوم الخدمة'],
+  'Serv4ItemCost.General': ['通用', 'General', 'عام'],
+  'Serv4ItemCost.EmptyKind': [
+    '该业务类型暂无费用',
+    'No fees for this business type',
+    'لا توجد رسوم لهذا النشاط'
+  ],
+  'Serv4ItemCost.BatchPay': [
+    '本次勾选项目共用',
+    'Applies to all selected fees',
+    'ينطبق على جميع الرسوم المحددة'
+  ],
   'Serv4ItemCost.Label': ['费用', 'Fees', 'الرسوم'],
   'Serv4ItemCost.servItemId': ['基础服务', 'Basic service', 'الخدمة الأساسية'],
   'Serv4ItemCost.sortIndex': ['排序', 'Order', 'الترتيب'],
   'Serv4ItemCost.remark': ['备注', 'Remarks', 'ملاحظات'],
   'Serv4ItemCost.feeItemId': ['费用项目', 'Fee item', 'بند الرسوم'],
   'Serv4ItemCost.payType': ['缴费类型', 'Payment type', 'نوع الدفع'],
+  'Serv6Status.Order': statusTexts['Serv6Status.Order'],
+  'Serv6Status.Container': statusTexts['Serv6Status.Container'],
+  'Serv4ItemCost.servStatusId': ['缴费业务状态', 'Payment stage', 'مرحلة الدفع'],
+  'Serv4ItemCost.Unrestricted': ['不限定', 'Any stage', 'أي مرحلة'],
+  'Serv4ItemCost.StatusRetry': [
+    '状态加载失败，点击重试',
+    'Could not load stages. Click to retry.',
+    'تعذر تحميل المراحل. انقر لإعادة المحاولة.'
+  ],
   'Serv4ItemCost.isNecessary': ['是否必缴', 'Mandatory payment', 'الدفع إلزامي'],
   'Serv4ItemCost.Required': ['必缴', 'Mandatory', 'إلزامي'],
   'Serv4ItemCost.Optional': ['非必缴', 'Optional', 'اختياري'],
@@ -421,6 +462,23 @@ export function useServiceText() {
     return text
   }, [base, t])
 }
+export function useServiceStatusName() {
+  const { langCode, defaultCode } = useLanguage()
+  const text = useServiceText()
+  return (row: ServiceStatusFields) => {
+    if (row.servStatusId == null) return text('Serv4ItemCost.Unrestricted')
+    const names = row.servStatusNames
+    return (
+      names?.[langCode] ||
+      names?.[defaultCode] ||
+      names?.zh ||
+      row.servStatusDisplayName ||
+      row.servStatusCode ||
+      '#' + row.servStatusId
+    )
+  }
+}
+
 export function useServiceCatalog() {
   const text = useServiceText()
   return useMemo(() => {
@@ -457,7 +515,10 @@ export function useServiceCatalog() {
   }, [text])
 }
 
-export function useRelatedResource(area: 'Serv4ItemAttn' | 'Serv4ItemCost', resource: ResourceDef) {
+export function useRelatedResource(
+  area: 'Serv4ItemAttn' | 'Serv5Attn' | 'Serv4ItemCost',
+  resource: ResourceDef
+) {
   const text = useServiceText()
   return useMemo(() => {
     function label(name: string, fallback: string) {

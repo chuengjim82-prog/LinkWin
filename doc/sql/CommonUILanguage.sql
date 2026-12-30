@@ -107,7 +107,7 @@ BEGIN TRY
     ('Common.Form','No',N'否',N'No',N'لا'),
     ('Common.Form','OptionItem',N'选项项目',N'Options',N'الخيارات'),
     ('Common.Form','OptionKind',N'选项类别',N'Option categories',N'فئات الخيارات'),
-    ('Common.Form','OrderStatus',N'业务状态定义',N'Business status definition',N'تعريف حالة العمل'),
+    ('Common.Form','Serv6Status',N'业务状态定义',N'Business status definition',N'تعريف حالة العمل'),
     ('Common.Form','ParameterSearch',N'参数编码、名称、值或类型',N'Parameter code, name, value or type',N'رمز المعلمة أو اسمها أو قيمتها أو نوعها'),
     ('Common.Form','SearchNamed',N'搜索{name}',N'Search {name}',N'البحث في {name}'),
     ('Common.Form','SearchShort',N'搜索',N'Search',N'بحث'),

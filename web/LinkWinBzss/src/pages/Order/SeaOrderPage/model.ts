@@ -18,12 +18,76 @@ export function isNeedful(row: Row) {
   return row.IsNeedful === true || row.IsNeedful === 1
 }
 
-export function requiredAttachments(files: Row[]) {
-  return files.filter((row) => needsAudit(row) && isNeedful(row) && row.ContainerId == null)
+export function inUploadStage(row: Row, header: Row) {
+  if (row.IsApplicable === false || row.IsApplicable === 0) return false
+  if (!row.ServStatusId) return needsAudit(row)
+  return (
+    row.AttachmentObject !== 2 &&
+    (row.ServStatusId === header.Status2Id ||
+      (isOrderReview(header) && row.AttachmentStage === 10 && needsAudit(row)))
+  )
 }
 
-export function missingRequiredAttachments(files: Row[]) {
-  const required = requiredAttachments(files)
+// 每柜独立显示上传入口。共用模板的其他柜上传记录不能代替本柜凭证。
+export function attachmentRows(order: Detail) {
+  const rows: Row[] = []
+  const seen = new Set<string>()
+  for (const row of order.files) {
+    if (
+      row.ServStatusId &&
+      row.AttachmentObject === 2 &&
+      row.IsApplicable !== false &&
+      row.IsApplicable !== 0
+    ) {
+      const box = order.boxes.find((b) => b.Id === row.ContainerId)
+      if (row.IsUpload) rows.push({ ...row, StageReadOnly: box?.Status2Id !== row.ServStatusId })
+      for (const target of order.boxes) {
+        if (target.Status2Id !== row.ServStatusId) continue
+        const key = String(row.ServItemAttnId) + '-' + target.Id
+        if (seen.has(key)) continue
+        seen.add(key)
+        if (
+          !order.files.some(
+            (f) =>
+              f.ServItemAttnId === row.ServItemAttnId &&
+              f.ContainerId === target.Id &&
+              f.IsApplicable !== false &&
+              f.IsUpload
+          )
+        ) {
+          rows.push({
+            ...row,
+            ContainerId: target.Id,
+            IsUpload: false,
+            IsAudit: false,
+            IsQuoted: false,
+            FormFileId: 0,
+            FileNameO: null,
+            FileNameN: null,
+            UploadTime: null,
+            AuditTime: null,
+            AuditMemo: null,
+            Remark: null,
+            IsExtract: false
+          })
+        }
+      }
+    } else if (inUploadStage(row, order.header)) rows.push(row)
+    else if (row.IsUpload && (row.ServStatusId || row.IsApplicable === false))
+      rows.push({ ...row, StageReadOnly: true })
+  }
+  return rows
+}
+
+export function requiredAttachments(files: Row[], header: Row = {}) {
+  return files.filter(
+    (row) =>
+      inUploadStage(row, header) && isNeedful(row) && row.ContainerId == null && !row.StageReadOnly
+  )
+}
+
+export function missingRequiredAttachments(files: Row[], header: Row = {}) {
+  const required = requiredAttachments(files, header)
   const available = new Set(
     required
       .filter(
@@ -39,7 +103,7 @@ export function missingRequiredAttachments(files: Row[]) {
   ]
 }
 
-// 列表保留数据库的空 Status1，详情和命令按 0 读取。用原始管理状态判断编辑权限。
+// 列表保留数据库的空 Status2i，详情和命令按 0 读取。用原始管理状态判断编辑权限。
 export function canEditOrder(status: Value, stage: Value) {
   return (
     status === 1 ||
@@ -51,8 +115,8 @@ export function canEditOrder(status: Value, stage: Value) {
 
 // 当前待审核，以及原流程的委托审核、资料审核。
 export function isOrderReview(header: Row) {
-  const status = Number(header.Statusi)
-  return status === 2 || status === 20 || (status === 30 && Number(header.Status1) === 10)
+  const status = Number(header.Status1i)
+  return status === 2 || status === 20 || (status === 30 && Number(header.Status2i) === 10)
 }
 
 export function statusField(s: StatusDef) {
@@ -61,7 +125,17 @@ export function statusField(s: StatusDef) {
   if (s.StatusLevel === 2 && s.ObjectType === 2) return 'ContainerStatus'
 }
 
-export function statusDef(o: Options, field: string, code: number, typeId?: Value) {
+export function statusId(row: Row, field: string) {
+  if (field === 'OrderStatus') return row.Status1Id
+  if (field === 'ContainerStatus' && row.ContainerId) return row.ContainerStatusId
+  return row.Status2Id
+}
+
+export function statusDef(o: Options, field: string, code: number, typeId?: Value, id?: Value) {
+  if (id != null) {
+    const level = field === 'OrderStatus' ? 1 : 2
+    return o.statuses.find((s) => s.Id === id && s.StatusLevel === level && s.Statusi === code)
+  }
   if (o.statuses?.some((s) => s.ParentStatus)) {
     const rows = o.statuses.filter(
       (s) =>
@@ -88,8 +162,8 @@ export function statusDef(o: Options, field: string, code: number, typeId?: Valu
   )
 }
 
-export function statusName(o: Options, field: string, code: number, typeId?: Value) {
-  const def = statusDef(o, field, code, typeId)
+export function statusName(o: Options, field: string, code: number, typeId?: Value, id?: Value) {
+  const def = statusDef(o, field, code, typeId, id)
   return def?.DisplayName || def?.Code || (def ? String(def.Statusi) : '—')
 }
 
@@ -204,13 +278,13 @@ export function isDelivery(d?: Detail) {
     : !!d?.parts.some((x) => x.Code === 'HYPS')
 }
 export function boxActions(d: Detail, b: Row, o?: Options) {
-  if (o && d.header.Statusi === 4) {
-    const s = statusDef(o, 'ContainerStatus', Number(b.Statusi), d.header.ServTypeId)
+  if (o && d.header.Status1i === 4) {
+    const s = statusDef(o, 'ContainerStatus', Number(b.Status2i), d.header.ServTypeId, b.Status2Id)
     if (!s?.IsActived || s.IsFinished) return []
     return [...(s.NxStatusiY ? ['advanceY'] : []), ...(s.NxStatusiN ? ['advanceN'] : [])]
   }
-  if (d.header.Statusi !== 30 || ![30, 40, 50].includes(Number(d.header.Status1))) return []
-  switch (b.Statusi) {
+  if (d.header.Status1i !== 30 || ![30, 40, 50].includes(Number(d.header.Status2i))) return []
+  switch (b.Status2i) {
     case 0:
     case 10:
       return d.bill?.ClearanceMode === 3 ? ['sign'] : ['inspect', 'release']
@@ -235,14 +309,20 @@ export function boxActions(d: Detail, b: Row, o?: Options) {
   }
 }
 export function orderActions(d: Detail, approve: boolean, o: Options) {
-  const s = statusDef(o, 'OrderStage', Number(d.header.Status1), d.header.ServTypeId)
-  if (s?.ParentStatus === d.header.Statusi && s?.ParentStatus) {
-    if (!s.IsActived || s.IsFinished || s.ObjectType === 2 || (d.header.Statusi === 2 && !approve))
+  const s = statusDef(
+    o,
+    'OrderStage',
+    Number(d.header.Status2i),
+    d.header.ServTypeId,
+    d.header.Status2Id
+  )
+  if (s?.ParentStatus === d.header.Status1i && s?.ParentStatus) {
+    if (!s.IsActived || s.IsFinished || s.ObjectType === 2 || (d.header.Status1i === 2 && !approve))
       return []
     const ops =
-      d.header.Statusi === 1
+      d.header.Status1i === 1
         ? ['edit']
-        : d.header.Statusi === 2
+        : d.header.Status1i === 2
           ? ['passDocs']
           : d.bill?.MasarSeenAt
             ? ['declare', 'masar']
@@ -254,10 +334,10 @@ export function orderActions(d: Detail, approve: boolean, o: Options) {
           ? 'cancel'
           : 'advanceN'
       )
-    if (d.header.Statusi === 2) ops.push('returnDocs')
+    if (d.header.Status1i === 2) ops.push('returnDocs')
     return ops
   }
-  switch (d.header.Statusi) {
+  switch (d.header.Status1i) {
     case 40:
       return ['submit', 'edit', 'cancel']
     case 10:
@@ -265,7 +345,7 @@ export function orderActions(d: Detail, approve: boolean, o: Options) {
     case 20:
       return approve ? ['approve', 'reject'] : []
     case 30:
-      switch (d.header.Status1) {
+      switch (d.header.Status2i) {
         case 0:
           return ['sendDocs']
         case 10:
@@ -333,9 +413,10 @@ export function source(key: string, o: Options, d?: Detail) {
 }
 export function displayStatus(r: Row, k: string) {
   if (k === 'ContainerStatus') {
+    if (statusId(r, k) != null) return r.ContainerStatus ?? r.Status2i
     if (r.ReturnedTime) return 90
     if (r.SignedTime) return 70
-    return r.ContainerStatus ?? r.Statusi
+    return r.ContainerStatus ?? r.Status2i
   }
   if (k === 'OrderStage') {
     if ([1, 2, 3, 4, 8, 9].includes(Number(r.OrderStatus))) return r.OrderStage
@@ -358,7 +439,7 @@ export function format(r: Row, k: string, o: Options, d?: Detail, timeZone?: str
   }
   if (v == null || v === '') return '—'
   if (['OrderStatus', 'OrderStage', 'ContainerStatus'].includes(k))
-    return statusName(o, k, Number(v), r.ServTypeId ?? d?.header.ServTypeId)
+    return statusName(o, k, Number(v), r.ServTypeId ?? d?.header.ServTypeId, statusId(r, k))
   if (k === 'EventCode') return actionLabel(String(v).replace(/Bill$/, '')) || String(v)
   if (typeof v === 'boolean') return seaText(v ? 'Yes' : 'No')
   const ref = source(k, o, d)?.find((x) => x.Id === v)

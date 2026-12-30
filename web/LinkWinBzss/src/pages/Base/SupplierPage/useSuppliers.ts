@@ -40,8 +40,7 @@ export function useSuppliers() {
   )
   const [draft, setDraft] = useState(list.keyword)
   function search(keyword: string, category: string | undefined) {
-    list.setPage(1)
-    list.setKeyword(keyword.trim())
+    list.search(keyword)
     setSuppType(category)
   }
   function reset() {

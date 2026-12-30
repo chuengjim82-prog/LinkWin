@@ -22,10 +22,14 @@ public abstract class RepositoryBase<TEntity, TKey>
     protected Task<TEntity?> GetByIdAsync(TKey id, CancellationToken ct = default)
         => Repo.Select.Where(x => x.Id.Equals(id) && !x.IsDeleted).FirstAsync(ct)!;
 
-    protected async Task<TKey> InsertEntityAsync(TEntity entity)
+    protected Task<TKey> InsertEntityAsync(TEntity entity) => InsertEntityAsync(entity, null);
+
+    protected async Task<TKey> InsertEntityAsync(TEntity entity, IUnitOfWork? unit)
     {
         FillAuditOnInsert(entity);
-        var inserted = await Repo.InsertAsync(entity);
+        var repo = Repo;
+        if (unit != null) repo.UnitOfWork = unit;
+        var inserted = await repo.InsertAsync(entity);
         AuditChanges.Record(null, inserted);
         return inserted.Id;
     }
@@ -38,14 +42,19 @@ public abstract class RepositoryBase<TEntity, TKey>
         foreach (var row in inserted) AuditChanges.Record(null,row);
     }
 
-    protected async Task<int> UpdateEntityAsync(TEntity entity, TEntity? before = null)
+    protected Task<int> UpdateEntityAsync(TEntity entity, TEntity? before = null)
+        => UpdateEntityAsync(entity, before, null);
+
+    protected async Task<int> UpdateEntityAsync(TEntity entity, TEntity? before, IUnitOfWork? unit)
     {
         if (before != null && (!before.Id.Equals(entity.Id) || ReferenceEquals(before, entity)))
             throw new ArgumentException("更新前快照必须是同一条记录的独立副本", nameof(before));
         if (before == null && AuditChanges.Sink != null)
             before = await GetByIdAsync(entity.Id);
         if (entity is IUpdateAudit audit) FillAuditOnUpdate(audit);
-        var count = await Fsql.Update<TEntity>().SetSource(entity)
+        var update = Fsql.Update<TEntity>();
+        if (unit != null) update.WithTransaction(unit.GetOrBeginTransaction());
+        var count = await update.SetSource(entity)
             .IgnoreColumns(x => new { x.CreatorId, x.CreatorNic, x.CreateTime,
                 x.IsDeleted, x.DeleterId, x.DeleterNic, x.DeleteTime })
             .Where(x => !x.IsDeleted)

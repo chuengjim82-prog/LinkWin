@@ -336,7 +336,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
       openNewItem={itemEditor.add}
       setItemEditing={itemEditor.edit}
       removeItem={removeItem}
-      editInfo={() => void navigate(parentPath + '/edit', { state: { quoteParent: parentPath } })}
+      editInfo={itemEditor.editInfo}
     >
       {editingInfo ? (
         <BjInfoDrawer<InfoValues>
@@ -353,6 +353,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
       ) : (
         itemEditor.active && (
           <BjItemSheet
+            editInfo={itemEditor.editInfo}
             scope={scope}
             key={itemEditing?.id ? 'edit-' + itemEditing.id : 'new-' + itemEditor.session}
             continuing={!itemEditing && itemEditor.session > 0}

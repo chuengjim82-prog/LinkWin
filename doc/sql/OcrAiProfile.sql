@@ -46,7 +46,9 @@ SELECT IIF(s.code='Invoice','Invoice','BL'),s.code,t.Id,IIF(s.code='Invoice','In
  IIF(s.code='Invoice','{"Required":["InvoiceNo","Currency","TtlAmount"]}','{"Required":["WaybillNo"]}'),s.matchJson,
  IIF(s.matchJson='{}',0,100),IIF(s.matchJson='{}',1,0),1,1,0,'Docs'
 FROM @seed s JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode='Profile.'+s.code AND t.IsDeleted=0;
-IF COL_LENGTH('LinkWinBzss.dbo.tb_Base_Serv4ItemAttn','OcrAction') IS NULL
+-- 仅升级拆分前的旧模板。拆分后由业务附件定义维护识别分类。
+IF COL_LENGTH('LinkWinBzss.dbo.tb_Base_Serv4ItemAttn','AttnType') IS NOT NULL
+ AND COL_LENGTH('LinkWinBzss.dbo.tb_Base_Serv4ItemAttn','OcrAction') IS NULL
 BEGIN
  ALTER TABLE LinkWinBzss.dbo.tb_Base_Serv4ItemAttn ADD OcrAction varchar(64) NULL;
  EXEC('UPDATE LinkWinBzss.dbo.tb_Base_Serv4ItemAttn SET OcrAction=AttnType,NeExtract=1 WHERE AttnType IN (''BL'',''Invoice'') AND IsDeleted=0');

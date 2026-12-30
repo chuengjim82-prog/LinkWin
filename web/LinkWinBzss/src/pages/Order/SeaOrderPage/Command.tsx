@@ -77,11 +77,11 @@ function commandDefaults(edit: Edit, d?: Detail) {
       : a === 'dispatch'
         ? fields.changeTruck +
           ' DeliveryStartTime*' +
-          (box?.Statusi === 55 ? ' StorageOutTime*' : '')
+          (box?.Status2i === 55 ? ' StorageOutTime*' : '')
         : fields[a] || ''
-  const missing = a === 'passDocs' && d ? missingRequiredAttachments(d.files) : []
+  const missing = a === 'passDocs' && d ? missingRequiredAttachments(d.files, d.header) : []
   const entries = spec.split(' ').filter(Boolean)
-  const split = box?.Statusi === 0 && ['inspect', 'release', 'sign'].includes(a)
+  const split = box?.Status2i === 0 && ['inspect', 'release', 'sign'].includes(a)
   const defaults: Record<string, string | number | boolean | null | undefined | dayjs.Dayjs> = {
     OrderDate: dayjs().format('YYYY-MM-DD'),
     Currency: d?.invoice?.Currency || 'SAR',
@@ -93,7 +93,10 @@ function commandDefaults(edit: Edit, d?: Detail) {
   }
   if (a === 'file' || a === 'fee' || a === 'goods')
     defaults.ContainerId = row?.ContainerId ?? box?.Id ?? undefined
-  const docs = (d?.documents ?? []).filter((x) => x.AttnType === doc)
+  const docs = (d?.documents ?? []).filter(
+    (x) =>
+      x.AttnType === doc && (!x.ServStatusId || x.ServStatusId === (box ?? d?.header)?.Status2Id)
+  )
   if (a === 'file' && docs.length === 1) defaults.AttachmentId = docs[0].Id
   if (typeof defaults.IsPaymentVoucher === 'boolean')
     defaults.IsPaymentVoucher = String(defaults.IsPaymentVoucher)
@@ -437,7 +440,21 @@ export default function Command({
             )}
           />
         )}
-        {a === 'declare' && <Alert type="info" title={seaText('FashaHint')} />}
+        {a === 'declare' && (
+          <Alert
+            type="info"
+            title={
+              d?.header.Status1i === 3
+                ? tr(
+                    'DeclareStageHint',
+                    '请按当前阶段要求上传资料，仅登记已在 Fasha 提交的申报。',
+                    'Upload the required documents for this stage. Only record declarations submitted in Fasha.',
+                    'ارفع المستندات المطلوبة لهذه المرحلة وسجّل فقط البيانات المقدمة في Fasha.'
+                  )
+                : seaText('FashaHint')
+            }
+          />
+        )}
         {a === 'passDocs' && (
           <Alert
             type="warning"

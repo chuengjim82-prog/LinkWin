@@ -6,6 +6,7 @@ namespace LinkWin.Ent.Bzss.Base;
 [Table(Name = "vw_Base_Serv4ItemCost", DisableSyncStructure = true)]
 public class Serv4ItemCostView : AuditView<int>
 {
+    public int ServKindId { get; set; }
     public int ServItemId { get; set; }
 
     public int FeeItemId { get; set; }
@@ -13,6 +14,9 @@ public class Serv4ItemCostView : AuditView<int>
     public int SortIndex { get; set; }
 
     public int PayType { get; set; }
+    public int? ServStatusId { get; set; }
+    public int? ServStatusNameLtId { get; set; }
+    public string? ServStatusCode { get; set; }
 
     public bool IsNecessary { get; set; }
 

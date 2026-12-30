@@ -3,7 +3,7 @@ import { Tag } from 'antd'
 import { utcInstant, formatInstant } from '@shared/timeZone'
 import type { ListColumn } from '@shared/components/DataList'
 import type { Options } from '@/types/Order/SeaOrder'
-import { displayStatus, format, statusDef } from './model'
+import { displayStatus, format, statusDef, statusId } from './model'
 import type { ColumnGroup, Field, SeaRow } from './listColumns'
 import useSeaText from './useSeaText'
 import styles from './SeaList.module.css'
@@ -87,7 +87,13 @@ export function useSeaTable(
       )
     }
     if (key === 'OrderStatus' || key === 'ContainerStatus' || key === 'OrderStage') {
-      const def = statusDef(options, key, Number(displayStatus(row, key)), row.ServTypeId)
+      const def = statusDef(
+        options,
+        key,
+        Number(displayStatus(row, key)),
+        row.ServTypeId,
+        statusId(row, key)
+      )
       return (
         <Tag title={value} color={def?.DisColor || 'default'}>
           {value}

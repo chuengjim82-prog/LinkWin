@@ -3,12 +3,17 @@ namespace LinkWin.Dtos.Bzss.Base;
 public class Serv4ItemCostViewDto
 {
     public int Id { get; set; }
+    public int ServKindId { get; set; }
     public int ServItemId { get; set; }
     public string FeeItemDisplayName { get; set; } = "";
     public IReadOnlyDictionary<string, string> FeeItemNames { get; set; } = new Dictionary<string, string>();
     public int FeeItemId { get; set; }
     public int SortIndex { get; set; }
     public int PayType { get; set; }
+    public int? ServStatusId { get; set; }
+    public string? ServStatusCode { get; set; }
+    public string? ServStatusDisplayName { get; set; }
+    public IReadOnlyDictionary<string, string> ServStatusNames { get; set; } = new Dictionary<string, string>();
     public bool IsNecessary { get; set; }
     public string? Remark { get; set; }
     public bool IsDeleted { get; set; }

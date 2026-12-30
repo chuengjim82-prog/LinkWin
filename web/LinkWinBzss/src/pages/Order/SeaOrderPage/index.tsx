@@ -154,7 +154,8 @@ export default function SeaOrderPage() {
     })
   }
   const showEditor =
-    creating || (editing && current && canEditOrder(current.header.Statusi, current.header.Status1))
+    creating ||
+    (editing && current && canEditOrder(current.header.Status1i, current.header.Status2i))
   return (
     <>
       {showEditor && (
@@ -327,7 +328,7 @@ export default function SeaOrderPage() {
                 e.action === 'invoice' ||
                 e.action === 'goods' ||
                 e.action === 'box') &&
-              canEditOrder(d.header.Statusi, d.header.Status1)
+              canEditOrder(d.header.Status1i, d.header.Status2i)
             ) {
               openEditor(
                 Number(d.header.Id),

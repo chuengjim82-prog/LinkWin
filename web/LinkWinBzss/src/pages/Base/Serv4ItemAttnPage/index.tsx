@@ -2,8 +2,10 @@ import type { ResourceRow } from '@/types/Common/Resource'
 import { widths } from './DesktopTable'
 import MobileCards from './MobileCards'
 import styles from './index.module.css'
-import { useRelatedResource, useServiceText } from '@/i18n/serviceLanguage'
+import type { ServiceStatusFields } from '@/types/Base/Serv6Status'
+import { useRelatedResource, useServiceText, useServiceStatusName } from '@/i18n/serviceLanguage'
 import useLanguage from '@shared/i18n/useLanguage'
+import { useAttachmentOptions } from '@/components/Service/useAttachmentOptions'
 import { resources } from '@/resources'
 import { ServiceItemPage } from '@/components/Service/ServiceItemPage'
 function requireAttachments() {
@@ -16,15 +18,22 @@ const definition = requireAttachments()
 
 export type Serv4ItemAttn = {
   id: number
+  servKindId: number
   servItemId: number
+  servTypeId: number
+  servAttnId: number
   attnType: string
   names?: Record<string, string | null>
   displayName?: string
-} & ResourceRow
+} & ResourceRow &
+  ServiceStatusFields
 
 export default function Serv4ItemAttnPage() {
   const text = useServiceText()
-  const attachments = useRelatedResource('Serv4ItemAttn', definition)
+  const statusName = useServiceStatusName()
+  const { resource: attachments, definitions } = useAttachmentOptions(
+    useRelatedResource('Serv4ItemAttn', definition)
+  )
   const { langCode, defaultCode } = useLanguage()
   const display = (row: Serv4ItemAttn) =>
     row.names?.[langCode] ||
@@ -34,29 +43,40 @@ export default function Serv4ItemAttnPage() {
     row.attnType
   return (
     <ServiceItemPage<Serv4ItemAttn>
+      generalLabel={text('Serv4ItemAttn.General')}
+      statusName={statusName}
       label={text('Serv4ItemAttn.Label')}
       resource={attachments}
       name={display}
       widths={widths}
       details={(row) => (
-        <MobileCards row={row} icon={styles.icon} title={display(row)} attachments={attachments} />
+        <MobileCards
+          row={row}
+          icon={styles.icon}
+          title={display(row)}
+          statusName={statusName(row)}
+          attachments={attachments}
+        />
       )}
-      savedRow={(id, body, editing) =>
-        typeof body.attnType === 'string' &&
-        typeof body.servItemId === 'number' &&
-        body.names &&
-        typeof body.names === 'object' &&
-        !Array.isArray(body.names)
-          ? {
-              ...editing,
-              ...body,
-              id,
-              servItemId: body.servItemId,
-              attnType: body.attnType,
-              names: body.names
-            }
-          : undefined
-      }
+      savedRow={(id, body, editing) => {
+        const item = definitions?.find((row) => row.id === body.servAttnId)
+        if (!item?.attnType || (body.servStatusId ?? null) !== (editing?.servStatusId ?? null))
+          return undefined
+        return {
+          ...editing,
+          ...body,
+          id,
+          servKindId: Number(body.servKindId),
+          servItemId: Number(body.servItemId),
+          servTypeId: Number(body.servTypeId),
+          servAttnId: item.id,
+          servStatusId: editing?.servStatusId ?? null,
+          attnType: item.attnType,
+          names: item.names ?? {},
+          displayName: item.displayName ?? '',
+          fileType: item.fileType ?? ''
+        }
+      }}
     />
   )
 }

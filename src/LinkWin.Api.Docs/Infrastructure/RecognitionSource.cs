@@ -1,6 +1,9 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using LinkWin.Core.Dtos;
 using LinkWin.Serv.Docs.Doc;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 
 namespace LinkWin.Api.Docs.Infrastructure;
 
@@ -76,7 +79,15 @@ public sealed class RecognitionSource(IHttpContextAccessor accessor, IHttpClient
                 file.GetProperty("IsUpload").ValueKind == JsonValueKind.True &&
                 file.GetProperty("FormFileId").GetInt64() == fileId &&
                 file.GetProperty("AttnType").GetString() is { Length: > 0 } type)
-                return (type, root.GetProperty("data").Clone(), file.TryGetProperty("OcrAction", out var action) ? action.GetString() ?? "" : "");
+            {
+                // 校验来源与历史识别结果仍用订单快照。新任务只接受业务附件定义授权的识别方案。
+                var enabled = file.TryGetProperty("ServAttnId", out var definition) &&
+                    definition.ValueKind == JsonValueKind.Number && definition.TryGetInt32(out var defId) && defId > 0 &&
+                    file.TryGetProperty("NeExtract", out var extract) && extract.ValueKind == JsonValueKind.True;
+                var action = enabled && file.TryGetProperty("OcrAction", out var code) && code.ValueKind == JsonValueKind.String
+                    ? code.GetString()?.Trim() : null;
+                return (type, root.GetProperty("data").Clone(), action ?? "");
+            }
         }
         throw Denied();
     }

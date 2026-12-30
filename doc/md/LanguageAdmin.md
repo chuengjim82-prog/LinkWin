@@ -127,6 +127,8 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 关联页面在 LinkWinBase 执行 [ServiceRelationsUILanguage.sql](../sql/ServiceRelationsUILanguage.sql)。产品组成沿用 Page.Serv3Name，附件和费用分别维护在 Page.Serv4ItemAttn、Page.Serv4ItemCost。三者均为公共前端模块（AppsId=0，AreaType=1）。脚本保留已有译文，维护时请保留 {name}、{count} 占位符。费用项目和基础服务使用已有名称译文。缴费类型按系统选项 PayFeeType 显示名称，保存数字编码。
 
+产品服务费用在 LinkWinBzss 执行 [Serv4ItemCostKind.sql](../sql/Serv4ItemCostKind.sql) 后同步更新业务 API 和前端。迁移根据原基础服务回填 ServKindId，并更新费用视图。查询「全部」只传当前 ServKindId，查询「通用」同时传 ServItemId 为 0，查询具体基础服务传对应 ID。「通用」费用按业务类型单独保存。
+
 在 LinkWinBase 执行 [ServiceCatalogUILanguage.sql](../sql/ServiceCatalogUILanguage.sql) 初始化四个公共前端模块（AppsId=0，AreaType=1）。Page.Serv1Kind、Page.Serv2Type、Page.Serv3Name、Page.Serv4Item 分别维护业务类型、业务子类、产品服务、基础服务的界面文案。列表和表单按字段名共用资源，GuideTitle 的 {name} 表示分类标题，Guide1 等按配置说明中的显示顺序排列。重复执行脚本保留已有译文。业务记录名称仍由对应的 Base.* 数据模块维护。
 
 业务类型、业务子类、产品服务、基础服务分别使用 BZSS 数据模块 Base.Serv1Kind、Base.Serv2Type、Base.Serv3Name 和 Base.Serv4Item。四张业务表只保存非空 NameLtId，指向 LinkWinBase 的 tb_Basc_LangText。相同中文在不同模块有独立译文。业务编码、报价引用、订单引用和服务组成关系保持不变。
@@ -233,15 +235,19 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 ## 基础服务附件
 
-在 LinkWinBase 依次执行 [Serv4ItemAttnLanguage.sql](../sql/Serv4ItemAttnLanguage.sql) 和 [Serv4ItemAttnUILanguage.sql](../sql/Serv4ItemAttnUILanguage.sql)。模板表需已将 AttnName 改为 AttnType 并添加 NameLtId。首次回填从 Remark 读取中文原文，保留备注。后续附件名称由 BZSS 数据模块 Base.Serv4ItemAttn 独立维护，备注修改不会覆盖名称。页面使用 Page.Serv4ItemAttn 的 attnType 和 names。
+按[业务附件定义迁移顺序](Serv5Attn.md)升级。旧库的 Serv4ItemAttnLanguage.sql 和 Serv4ItemAttnUILanguage.sql 仅用于拆分前的初始化。Serv5AttnMenu.sql 将原数据模块改名为 Base.Serv5Attn，保留语言文本 ID 和翻译。附件名称在业务附件定义中维护，备注修改不会覆盖名称。定义和规则两页分别使用 Page.Serv5Attn 和 Page.Serv4ItemAttn。
 
 已有 LinkWinBzss 库执行 [OrderAttachmentType.sql](../sql/OrderAttachmentType.sql)，将 tb_Order_ServiceAttn.AttnName 原列改名为 AttnType。同步更新 Bzss 和业务前端，旧版服务依赖原列名。新建订单时将模板 AttnType 保存到订单同名列，长度上限为 50 字节。
 
 订单详情、附件操作返回值和缺件提示均按模板 ID 与 AttnType 匹配当前语言的名称。接口的 AttnName 用于显示，无法匹配译名时返回 AttnType。上传文件原名仍为 FileNameO。改名不修改历史订单、文件名或附件绑定。
 
-## 产品服务状态与订单状态
+## 业务状态定义
 
-在 LinkWinBase 执行 `doc/sql/OrderServiceStatusUILanguage.sql`，初始化 `Page.OrderStatus` 的业务状态定义及基础服务筛选文案。回退文案位于 `web/LinkWinBzss/src/i18n/statusTexts.ts`。
+现有库先按[状态升级步骤](SeaOrderConfiguredFlow.md#从-serv5status-升级)原地迁移，再按需补充文案。BZSS 的 `Base.Serv6Status` 保存业务状态名称，公共页面模块 `Page.Serv6Status` 保存页面文案，`Common.Form` 的 `Serv6Status` 保存标题。菜单名称继续通过原 `NameLtId` 读取。
+
+迁移保留模块 ID、文本 ID 和自定义翻译。`Common.Menu` 中的备用菜单键同步为 `bzss.serv6-statuses`，原版“订单状态”及其英、阿文默认译文同步更新为“业务状态定义”及对应译文。
+
+在 LinkWinBase 执行 [OrderServiceStatusUILanguage.sql](../sql/OrderServiceStatusUILanguage.sql) 初始化业务状态定义及基础服务筛选文案。回退文案位于 `web/LinkWinBzss/src/i18n/statusTexts.ts`。
 
 状态和业务分类名称按当前语言、系统默认语言、中文、接口显示名的顺序回退。状态码、状态值、层级值和流转目标不参与翻译。上级状态保存记录 ID，下一状态 Y 和 N 保存状态值。
 

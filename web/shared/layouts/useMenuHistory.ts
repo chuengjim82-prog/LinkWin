@@ -27,7 +27,8 @@ const previousPaths: Record<string, string> = {
   '/consignees': '/base/consignee',
   '/consignee-nos': '/base/consignee-no',
   '/sea-order': '/order/sea-order',
-  '/serv5-statuses': '/base/serv5-status',
+  '/serv5-statuses': '/base/serv6-status',
+  '/base/serv5-status': '/base/serv6-status',
   '/fee-item-x': '/finis/fee-item-x'
 }
 

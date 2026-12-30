@@ -15,16 +15,19 @@ public partial class Serv4ItemCostViewRepository : RepositoryBase<Serv4ItemCostV
 
     public Task<Serv4ItemCostView?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 
-    public async Task<(long total, List<Serv4ItemCostView> items)> PageAsync(int page, int size, string? keyword, int? servItemId, CancellationToken ct = default)
+    public async Task<(long total, List<Serv4ItemCostView> items)> PageAsync(int page, int size, string? keyword, int? servKindId, int? servItemId, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
+        if (servKindId is int kindId)
+            select = select.Where(x => x.ServKindId == kindId);
         if (servItemId is int id)
             select = select.Where(x => x.ServItemId == id);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
             select = select.Where($"""
-                (CHARINDEX(@kw,ServItemCode)=1 OR CHARINDEX(@kw,Remark)>0
+                (CHARINDEX(@kw,ServItemCode)=1 OR CHARINDEX(@kw,Remark)>0 OR CHARINDEX(@kw,ServStatusCode)>0
+                 OR {DataNameStore.Bzss.Matches(nameof(Serv4ItemCostView.ServStatusNameLtId))}
                  OR {DataNameStore.Bzss.Matches(nameof(Serv4ItemCostView.ServItemNameLtId))} OR {DataNameStore.Bzss.Matches(nameof(Serv4ItemCostView.FeeItemNameLtId))})
                 """, new { kw });
         }

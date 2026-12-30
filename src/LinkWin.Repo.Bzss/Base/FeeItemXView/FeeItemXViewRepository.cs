@@ -35,7 +35,7 @@ public partial class FeeItemXViewRepository : RepositoryBase<FeeItemXView, int>,
                 select = select.Where(x => x.ServTypeId == id);
         }
         if (servItemId is long serviceId)
-            select = select.Where(x => x.ServItemId == serviceId);
+            select = select.Where(x => x.ServItemId == serviceId).WithExistingFee(Fsql);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {

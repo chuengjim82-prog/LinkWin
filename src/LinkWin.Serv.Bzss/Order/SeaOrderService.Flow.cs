@@ -28,6 +28,29 @@ public sealed partial class SeaOrderService
             return parent!.Number("Statusi");
         }
 
+        public Row Current(Row item, bool header = false)
+        {
+            var state = Find(2, item.Number("Status2i"));
+            Require(item.Number("Status2Id") == state.Number("Id"), "二级状态与定义不一致，请核对状态配置");
+            if (header)
+                Require(Parent(state) == item.Number("Status1i") && state.Number("ParentId") == item.Number("Status1Id"),
+                    "一级状态与二级状态不匹配，请核对状态配置");
+            return state;
+        }
+
+        public static void SetStage(Row data, Row state)
+        {
+            data["Status2Id"] = state.Number("Id");
+            data["Status2i"] = state.Number("Statusi");
+        }
+
+        public void SetHeader(Row data, Row state)
+        {
+            data["Status1Id"] = state.Number("ParentId");
+            data["Status1i"] = Parent(state);
+            SetStage(data, state);
+        }
+
         public Row Next(Row current, bool yes)
         {
             var value = current.Number(yes ? "NxStatusiY" : "NxStatusiN");
@@ -47,7 +70,7 @@ public sealed partial class SeaOrderService
         // A faster container can already be several Y steps ahead. Never infer progress by numeric ordering.
         public Row Common(Row header, List<Row> boxes)
         {
-            var values = boxes.Select(b => b.Number("Statusi")).ToHashSet();
+            var values = boxes.Select(b => Current(b).Number("Statusi")).ToHashSet();
             if (values.Count == 1) return Find(2, values.Single());
             var seen = new HashSet<long>();
             var cursor = header;
@@ -69,14 +92,12 @@ public sealed partial class SeaOrderService
         if (rows.Count > 0 && rows.All(r => r.Number("ParentId") == 0 && r.Number("StatusLevel") == 2))
         {
             // Legacy catalog containing only unparented tasks.
-            data["Statusi"] = 10;
-            data["Status1"] = 0;
+            data["Status1i"] = 10;
+            data["Status2i"] = 0;
             return;
         }
         var flow = new Flow(rows);
-        var start = flow.Pending();
-        data["Statusi"] = flow.Parent(start);
-        data["Status1"] = start.Number("Statusi");
+        flow.SetHeader(data, flow.Pending());
     }
 
     // 退回资料是撤回到提交前的整单状态。待审核的 N 分支仍用于取消委托。
@@ -86,12 +107,10 @@ public sealed partial class SeaOrderService
             order.Number("ServTypeId"), order.Number("ServNameId")));
         var pending = flow.Pending();
         var review = flow.Next(pending, true);
-        var parent = flow.Parent(pending);
-        Require(parent == 1 && pending.Number("ObjectType") == 1 && review.Number("ObjectType") == 1
-            && review.Number("IsFinished") == 0 && flow.Parent(review) == order.Number("Statusi")
-            && review.Number("Statusi") == order.Number("Status1"), "请核对待确认和待审核的状态配置");
-        changes["Statusi"] = parent;
-        changes["Status1"] = pending.Number("Statusi");
+        Require(flow.Parent(pending) == 1 && pending.Number("ObjectType") == 1 && review.Number("ObjectType") == 1
+            && review.Number("IsFinished") == 0 && review == flow.Current(order, header: true),
+            "请核对待确认和待审核的状态配置");
+        flow.SetHeader(changes, pending);
     }
 
     async Task Advance(SeaCommand cmd, Row order, List<Row> boxes, Row? box, Row changes, bool yes)
@@ -99,17 +118,23 @@ public sealed partial class SeaOrderService
         var flow = new Flow(await db.ReadFlowAsync(order.Number("ServKindId"),
             changes.GetValueOrDefault("ServTypeId") == null ? order.Number("ServTypeId") : changes.Number("ServTypeId"),
             changes.GetValueOrDefault("ServNameId") == null ? order.Number("ServNameId") : changes.Number("ServNameId")));
-        var header = flow.Find(2, order.Number("Status1"));
-        Require(flow.Parent(header) == order.Number("Statusi"), "当前订单与上级状态不匹配");
+        var header = flow.Current(changes.ContainsKey("Status2Id") ? changes : order, header: true);
         var byBox = header.Number("ObjectType") == 2;
         Require(byBox == (box != null), "请按状态指定的操作对象提交");
-        var current = box == null ? header : flow.Find(2, box.Number("Statusi"));
+        var current = box == null ? header : flow.Current(box);
         Require(current.Number("ObjectType") == header.Number("ObjectType"), "货柜状态与订单不匹配");
         var target = flow.Next(current, yes);
         if (cmd.Action == "cancel") Require(current.Number("CanCancel") == 1 && target.Text("Statuss") == "Canceled");
+        if ((byBox || cmd.Action == "declare") && target.Text("Statuss") != "Canceled")
+        {
+            var missing = await MissingRequiredNamesAsync(cmd.OrderId, current.Number("Id"),
+                cmd.ContainerId ?? 0, includeReview: false);
+            Require(missing.Length == 0, "请完成当前阶段的必传附件及审核：" + string.Join("、", missing));
+        }
         async Task SetBox(Row item, string action)
         {
-            var update = new Row { ["Statusi"] = target.Number("Statusi") };
+            var update = new Row();
+            Flow.SetStage(update, target);
             if (target.Number("IsFinished") == 1)
             {
                 update["ClosedAt"] = DateTime.UtcNow;
@@ -117,8 +142,8 @@ public sealed partial class SeaOrderService
             }
             var cid = item.Number("Id");
             await db.Update(Box, cmd.OrderId, cid, update);
-            await TrackChange(cmd, cmd.OrderId, cid, action, item, update, "Statusi");
-            item["Statusi"] = update["Statusi"];
+            await TrackChange(cmd, cmd.OrderId, cid, action, item, update, "Status2i");
+            Flow.SetStage(item, target);
         }
         if (box != null)
         {
@@ -128,11 +153,10 @@ public sealed partial class SeaOrderService
         }
         else if (target.Number("ObjectType") == 2)
         {
-            Require(boxes.Count > 0 && boxes.All(b => b.Number("Statusi") == 0), "请核对待启动的货柜清单");
+            Require(boxes.Count > 0 && boxes.All(b => b.Number("Status2i") == 0 && b.Number("Status2Id") == 0), "请核对待启动的货柜清单");
             foreach (var item in boxes) await SetBox(item, "activate");
         }
-        changes["Statusi"] = flow.Parent(target);
-        changes["Status1"] = target.Number("Statusi");
+        flow.SetHeader(changes, target);
         if (target.Number("IsFinished") == 1) changes["ClosedAt"] = DateTime.UtcNow;
     }
 }

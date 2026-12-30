@@ -1,6 +1,6 @@
 # 编辑抽屉
 
-LinkWinBase 和 LinkWinBzss 都可以通过 `@shared/components` 引入。桌面端默认从右侧打开，单列表单宽度为 `520px`，字段超过 6 个时推荐设置 `width={640}` 并在 `<Form>` 上搭配 `styles.twoColumn` 启用双列紧凑网格（多行文本、复选框组与分组块自动通栏）。宽度小于 `768px` 的屏幕自动退回单列触控友好布局。
+LinkWinBase 和 LinkWinBzss 共用 `EditorDrawer`。按[前端布局规范](../../../rule/UI.md#后台页面布局)，编辑抽屉在桌面和手机上均保持一行一个字段，字段较多时可用 `FormSection` 分组。桌面默认宽 `520px`，从右侧打开，阿拉伯语等从右到左的布局从左侧打开。小于 `768px` 时默认显示带返回按钮的页面，传入 `mobileDrawer` 可使用全宽抽屉。
 
 ```tsx
 import { useId } from 'react'
@@ -42,4 +42,4 @@ return (
 - 详情、明细和模块树等自定义抽屉使用 `PageDrawer`，传入 `title`、`open` 和 `onClose`。返回与关闭共用 `onClose`，只退出当前层。
 - 开关字段可给 `Form.Item` 添加 `className={styles.toggle}` 和 `valuePropName="checked"`。
 - 父页面负责维护列表和保存状态。取消时仅关闭编辑器，保存成功后再更新数据。保存失败时保留输入，可通过 `error` 显示错误。
-- 参见业务系统的 `ServicesPage.tsx` 和 `BjItemFields.tsx`。
+- 参见业务系统的[业务状态编辑器](../../LinkWinBzss/src/pages/Base/Serv6StatusPage/Editor.tsx)和[报价明细表单](../../LinkWinBzss/src/components/Quote/BjItemFields.tsx)。

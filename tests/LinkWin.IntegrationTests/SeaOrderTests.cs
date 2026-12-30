@@ -33,18 +33,18 @@ public class SeaOrderTests(TestDatabase db)
 
         try
         {
-            await db.Sql("UPDATE dbo.tb_Base_Serv5Status SET ServItemId=2 WHERE Id=1");
+            await db.Sql("UPDATE dbo.tb_Base_Serv6Status SET ServItemId=2 WHERE Id=1");
             Assert.False(await Applies(1));
             Assert.True(await Applies(2));
             await db.Sql("UPDATE dbo.tb_Base_Serv4Item SET IsDeleted=1 WHERE Id=2");
             Assert.False(await Applies(2));
-            await db.Sql("UPDATE dbo.tb_Base_Serv5Status SET ServItemId=0 WHERE Id=1");
+            await db.Sql("UPDATE dbo.tb_Base_Serv6Status SET ServItemId=0 WHERE Id=1");
             Assert.True(await Applies(1));
             Assert.True(await Applies(2));
         }
         finally
         {
-            await db.Sql("UPDATE dbo.tb_Base_Serv4Item SET IsDeleted=0 WHERE Id=2; UPDATE dbo.tb_Base_Serv5Status SET ServItemId=1 WHERE Id=1");
+            await db.Sql("UPDATE dbo.tb_Base_Serv4Item SET IsDeleted=0 WHERE Id=2; UPDATE dbo.tb_Base_Serv6Status SET ServItemId=1 WHERE Id=1");
         }
     }
 
@@ -54,7 +54,7 @@ public class SeaOrderTests(TestDatabase db)
         await using var repo = new SeaRepository(db.Config, db.User);
         var service = new SeaOrderService(repo, db.User, db.Config, new CodexRepository(db.Orm, db.User));
         await db.Sql("""
-            INSERT dbo.tb_Base_Serv5Status
+            INSERT dbo.tb_Base_Serv6Status
                 (Id,ServKindId,ServTypeId,StatusLevel,ObjectType,Statusi,Statuss,NameLtId,DisColor,IsActived,
                  IsVisibled,IsFinished,SortIndex,IsDeleted,ParentId,NxStatusiY,NxStatusiN,CanCancel) VALUES
                 (101,1,0,1,1,1,'Pending',1,'blue',1,1,0,1,0,0,2,9,1),
@@ -89,9 +89,18 @@ public class SeaOrderTests(TestDatabase db)
             }
             async Task Check(int primary, int stage)
             {
-                var h = (await Read()).GetProperty("header");
-                Assert.Equal(primary, h.GetProperty("Statusi").GetInt32());
-                Assert.Equal(stage, h.GetProperty("Status1").GetInt32());
+                var detail = await Read();
+                var h = detail.GetProperty("header");
+                Assert.Equal(primary, h.GetProperty("Status1i").GetInt32());
+                Assert.Equal(stage, h.GetProperty("Status2i").GetInt32());
+                Assert.Equal(100 + primary, h.GetProperty("Status1Id").GetInt32());
+                Assert.Equal(100 + stage, h.GetProperty("Status2Id").GetInt32());
+                foreach (var box in detail.GetProperty("boxes").EnumerateArray())
+                {
+                    var value = box.GetProperty("Status2i").GetInt32();
+                    if (value == 0) Assert.Equal(JsonValueKind.Null, box.GetProperty("Status2Id").ValueKind);
+                    else Assert.Equal(100 + value, box.GetProperty("Status2Id").GetInt32());
+                }
             }
             await Check(1,10);
             var blocked = await Command("confirm");
@@ -137,10 +146,26 @@ public class SeaOrderTests(TestDatabase db)
             await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET IsNeedful=0 WHERE OrderId={id}");
             await service.Execute(review);
             await Check(3,30);
-            await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Statusi=4,Status1=40 WHERE Id={id}; UPDATE dbo.tb_OdrHy_Container SET Statusi=40 WHERE OrderId={id}");
+            await service.Execute((await Command("masar")) with { Values = Values(new { MasarSeenAt = "2026-01-02T00:00:00Z" }) });
+            await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET ServStatusId=130,IsNeedful=1 WHERE OrderId={id}");
+            var declaration = (await Command("declare")) with
+            {
+                Values = Values(new { DeclarationNo = "D-FLOW-Y", SubmittedAt = "2026-01-02T02:00:00Z" })
+            };
+            var missingForBill = await Assert.ThrowsAsync<BusinessException>(() => service.Execute(declaration));
+            Assert.Contains("Bill", missingForBill.Message);
+            await Check(3,30);
+            await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET IsNeedful=0 WHERE OrderId={id}");
+            await service.Execute(declaration);
+            await Check(4,40);
             var invalid = await Command("advanceN",0);
             await Assert.ThrowsAsync<BusinessException>(() => service.Execute(invalid));
             var first = await Command("advanceY",0);
+            await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET ServStatusId=140,IsNeedful=1,NeAudit=0 WHERE OrderId={id}");
+            var missingForBox = await Assert.ThrowsAsync<BusinessException>(() => service.Execute(first));
+            Assert.Contains("Bill", missingForBox.Message);
+            await Check(4,40);
+            await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET ServStatusId=NULL,IsNeedful=0,NeAudit=1 WHERE OrderId={id}");
             await service.Execute(first);
             await service.Execute(first);
             await Check(4,40);
@@ -151,7 +176,11 @@ public class SeaOrderTests(TestDatabase db)
             var filtered = JsonSerializer.SerializeToElement(await service.Search(
                 new SeaSearch(4, "container", 42, "BL-FLOW-Y", null, null, null, null, null, null)));
             Assert.Equal(1, filtered.GetProperty("total").GetInt64());
-            Assert.Equal("CUSTOMER", filtered.GetProperty("items")[0].GetProperty("CustomerCode").GetString());
+            var result = filtered.GetProperty("items")[0];
+            Assert.Equal("CUSTOMER", result.GetProperty("CustomerCode").GetString());
+            Assert.Equal(104, result.GetProperty("Status1Id").GetInt32());
+            Assert.Equal(141, result.GetProperty("Status2Id").GetInt32());
+            Assert.Equal(142, result.GetProperty("ContainerStatusId").GetInt32());
             await service.Execute(await Command("advanceY",1));
             await Check(4,42);
             foreach (var next in new[]{43,44,45,80})
@@ -162,7 +191,7 @@ public class SeaOrderTests(TestDatabase db)
                 await Check(next==80?8:4,next);
             }
         }
-        finally { await db.Sql("DELETE FROM dbo.tb_Base_Serv5Status WHERE Id BETWEEN 101 AND 190"); }
+        finally { await db.Sql("DELETE FROM dbo.tb_Base_Serv6Status WHERE Id BETWEEN 101 AND 190"); }
     }
 
     [Theory]
@@ -171,8 +200,8 @@ public class SeaOrderTests(TestDatabase db)
     public void StatusValueAcceptsInt32(int value)
     {
         var json = JsonSerializer.Serialize(new { Statusi = value });
-        Assert.Equal(value, JsonSerializer.Deserialize<Serv5StatusCreateDto>(json)!.Statusi);
-        Assert.Equal(value, JsonSerializer.Deserialize<Serv5StatusUpdateDto>(json)!.Statusi);
+        Assert.Equal(value, JsonSerializer.Deserialize<Serv6StatusCreateDto>(json)!.Statusi);
+        Assert.Equal(value, JsonSerializer.Deserialize<Serv6StatusUpdateDto>(json)!.Statusi);
     }
 
     [Theory]
@@ -182,8 +211,8 @@ public class SeaOrderTests(TestDatabase db)
     [InlineData("{\"Statusi\":1.5}")]
     public void StatusValueRejectsInvalidInput(string json)
     {
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Serv5StatusCreateDto>(json));
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Serv5StatusUpdateDto>(json));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Serv6StatusCreateDto>(json));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Serv6StatusUpdateDto>(json));
     }
 
     private static Dictionary<string, JsonElement> Values(object input) =>
@@ -204,7 +233,7 @@ public class SeaOrderTests(TestDatabase db)
 
         public Task<List<TranslationRow>> ReadAsync(LangAreaType type, int[]? ids, int? appsId, CancellationToken ct) =>
             Task.FromResult<List<TranslationRow>>(ids?.Contains(1757) == true
-                ? [new(1757, 1, "Base.Serv4ItemAttn", "Bill", "提单B/L", "en", "Bill of Lading")]
+                ? [new(1757, 1, "Base.Serv5Attn", "Bill", "提单B/L", "en", "Bill of Lading")]
                 : []);
 
         public Task<List<int>> SearchAsync(int areaId, string keyword, CancellationToken ct) => throw new NotSupportedException();
@@ -265,6 +294,74 @@ public class SeaOrderTests(TestDatabase db)
     }
 
     [SqlFact]
+    public async Task GeneralAttachmentsApplyOncePerProductAndStayWithinKind()
+    {
+        await using var local = new TestDatabase();
+        await local.InitializeAsync();
+        await local.Sql("""
+            INSERT dbo.tb_Base_Serv5Attn (Id,ServKindId,AttnType,NeExtract)
+            VALUES(31,1,'SeaGeneral',0),(32,2,'AirGeneral',0),(33,1,'Deleted',0);
+            INSERT dbo.tb_Base_Serv4ItemAttn (Id,ServKindId,ServItemId,ServAttnId,IsNeedful,NeAudit,IsDeleted,SortIndex)
+            VALUES(31,1,0,31,1,0,0,1),(32,2,0,32,1,0,0,1),(33,1,0,33,1,0,1,1);
+            """);
+        await using var repo = new SeaRepository(local.Config, local.User);
+        var service = new SeaOrderService(repo, local.User, local.Config, new CodexRepository(local.Orm, local.User));
+        var input = Draft("BL-GENERAL");
+        input.Values["ServNameId"] = JsonSerializer.SerializeToElement(2);
+        var id = await service.SaveEditor(input);
+        var detail = JsonSerializer.SerializeToElement(await service.Detail(id));
+        var templates = detail.GetProperty("files").EnumerateArray().Select(x => x.GetProperty("ServItemAttnId").GetInt32());
+        Assert.Equal(new[] { 11, 21, 31 }, templates.Order());
+    }
+
+    [SqlFact]
+    public async Task SpecificSubtypeOverridesGeneralAttachmentWithoutLosingFiles()
+    {
+        await using var local = new TestDatabase();
+        await local.InitializeAsync();
+        await local.Sql("""
+            INSERT dbo.tb_Base_Serv4ItemAttn
+                (Id,ServKindId,ServItemId,ServTypeId,ServAttnId,ServStatusId,IsNeedful,NeAudit,IsDeleted,SortIndex)
+            VALUES(31,1,1,1,11,1,1,1,0,1);
+            """);
+        await using var repo = new SeaRepository(local.Config, local.User);
+        var service = new SeaOrderService(repo, local.User, local.Config, new CodexRepository(local.Orm, local.User));
+        var id = await service.SaveEditor(Draft("BL-SUBTYPE"));
+        await local.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET NeExtract=0 WHERE OrderId={id}");
+        async Task<JsonElement[]> Files() => JsonSerializer.SerializeToElement(await service.Detail(id))
+            .GetProperty("files").EnumerateArray().ToArray();
+        var selected = Assert.Single(await Files());
+        Assert.Equal(31, selected.GetProperty("ServItemAttnId").GetInt32());
+        Assert.Equal(11, selected.GetProperty("ServAttnId").GetInt32());
+        Assert.Equal(1, selected.GetProperty("ServStatusId").GetInt32());
+        Assert.Equal("BL", selected.GetProperty("OcrAction").GetString());
+        Assert.True(selected.GetProperty("NeExtract").GetBoolean());
+        await repo.RunTransactionAsync(async () =>
+        {
+            Assert.Empty(await repo.MissingRequiredDocumentsAsync(id));
+            Assert.Single(await repo.MissingRequiredDocumentsAsync(id, 1, 0, false));
+            await repo.Update("tb_Order_ServiceAttn", id, selected.GetProperty("Id").GetInt64(),
+                new Row { ["IsUpload"] = true, ["FormFileId"] = 200L });
+            await repo.SyncAttachmentsAsync(id, 1, 2);
+            Assert.Single(await repo.MissingRequiredDocumentsAsync(id));
+            return true;
+        });
+        var files = await Files();
+        var history = Assert.Single(files, row => !row.GetProperty("IsApplicable").GetBoolean());
+        Assert.Equal(200, history.GetProperty("FormFileId").GetInt64());
+        Assert.Null(history.GetProperty("OcrAction").GetString());
+        var active = Assert.Single(files, row => row.GetProperty("IsApplicable").GetBoolean());
+        Assert.Equal(11, active.GetProperty("ServItemAttnId").GetInt32());
+        Assert.Equal("BL", active.GetProperty("OcrAction").GetString());
+        await local.Sql("UPDATE dbo.tb_Base_Serv5Attn SET IsActived=0 WHERE Id=11");
+        Assert.All(await Files(), row =>
+        {
+            Assert.Null(row.GetProperty("OcrAction").GetString());
+            Assert.False(row.GetProperty("NeExtract").GetBoolean());
+        });
+    }
+
+    [SqlFact]
     public async Task AttachmentsFollowProductAndKeepContainerProofSeparate()
     {
         await using var repo = new SeaRepository(db.Config, db.User);
@@ -315,6 +412,8 @@ public class SeaOrderTests(TestDatabase db)
                 ["OccurredAt"] = DateTime.UtcNow, ["RequestId"] = Guid.NewGuid().ToString()
             });
             Assert.True(await repo.HasContainerServicesAsync(box));
+            await repo.Update("tb_Order_ServiceAttn", id, proofId, new Row { ["IsNeedful"] = true, ["ServStatusId"] = 140, ["NeAudit"] = false });
+            Assert.Single(await repo.MissingRequiredDocumentsAsync(id, 140, other, false));
             Assert.False(await repo.HasContainerServicesAsync(other));
             await repo.ReviewDocumentsAsync(id, 1, "OK");
             return true;
@@ -368,7 +467,7 @@ public class SeaOrderTests(TestDatabase db)
             Boxes = [new(-1, null, null, Values(new { ContainerNo = "BOX-A" })),
                      new(-2, null, null, Values(new { ContainerNo = "BOX-B" }))]
         });
-        await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Statusi=4,Status1=40 WHERE Id={id}; UPDATE dbo.tb_OdrHy_Container SET Statusi=40 WHERE OrderId={id}");
+        await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Status1i=4,Status2i=40 WHERE Id={id}; UPDATE dbo.tb_OdrHy_Container SET Status2i=40 WHERE OrderId={id}");
         var query = new SeaSearch(null, "all", null, "X;BL-BATCH；Y", null, null, null, null, null, null,
             ContainerNumbers: "X，BOX-A\nBOX-B,BOX-A");
         async Task<JsonElement> Search(SeaSearch q) => JsonSerializer.SerializeToElement(await service.Search(q));
@@ -469,7 +568,7 @@ public class SeaOrderTests(TestDatabase db)
         Assert.Contains("清关授权码", missing.Message);
         missing = await Assert.ThrowsAsync<BusinessException>(() => service.SubmitForReview(review with { Bill = full.Bill, Invoice = full.Invoice }));
         Assert.Contains("柜号", missing.Message);
-        Assert.Equal(10, (await Detail()).GetProperty("header").GetProperty("Statusi").GetInt32());
+        Assert.Equal(10, (await Detail()).GetProperty("header").GetProperty("Status1i").GetInt32());
     }
 
     [SqlFact]
@@ -505,7 +604,7 @@ public class SeaOrderTests(TestDatabase db)
         var saved = await Detail();
         Assert.Equal("AUTH", saved.GetProperty("bill").GetProperty("BrokerAuthCode").GetString());
         Assert.Equal(1, saved.GetProperty("bill").GetProperty("ConsigneeId").GetInt32());
-        Assert.Equal(10, saved.GetProperty("header").GetProperty("Statusi").GetInt32());
+        Assert.Equal(10, saved.GetProperty("header").GetProperty("Status1i").GetInt32());
     }
 
     [SqlFact]
@@ -562,7 +661,7 @@ public class SeaOrderTests(TestDatabase db)
         var header = await Header();
         Assert.Equal(9, header.GetProperty("CustAgentId").GetInt32());
         Assert.False(header.GetProperty("NeedDelivery").GetBoolean());
-        Assert.Equal(0, header.GetProperty("Status1").GetInt32());
+        Assert.Equal(0, header.GetProperty("Status2i").GetInt32());
         await service.SaveEditor(input with {
             OrderId = id, RequestId = Guid.NewGuid(), RowVer = header.GetProperty("RowVer").GetString(),
             Bill = null, Invoice = null, Boxes = [], Goods = []
@@ -674,7 +773,7 @@ public class SeaOrderTests(TestDatabase db)
         Assert.Equal(JsonValueKind.Null, unchanged.GetProperty("bill").ValueKind);
         Assert.Equal(JsonValueKind.Null, unchanged.GetProperty("invoice").ValueKind);
         Assert.Empty(unchanged.GetProperty("boxes").EnumerateArray());
-        Assert.Equal(10, unchanged.GetProperty("header").GetProperty("Statusi").GetInt32());
+        Assert.Equal(10, unchanged.GetProperty("header").GetProperty("Status1i").GetInt32());
         var complete = withBoxes with { Goods = draft.Goods };
         Assert.Equal(id, await service.SubmitForReview(complete));
     }
@@ -689,7 +788,7 @@ public class SeaOrderTests(TestDatabase db)
         async Task<JsonElement> Detail() => JsonSerializer.SerializeToElement(await service.Detail(id));
         var before = await Detail();
         var header = before.GetProperty("header");
-        Assert.Equal(10, header.GetProperty("Statusi").GetInt32());
+        Assert.Equal(10, header.GetProperty("Status1i").GetInt32());
         var review = draft with
         {
             RequestId = Guid.NewGuid(), OrderId = id, RowVer = header.GetProperty("RowVer").GetString(),
@@ -703,12 +802,12 @@ public class SeaOrderTests(TestDatabase db)
             service.SubmitForReview(review with { RemovedGoods = [lastGoods] }));
         Assert.Contains("商品明细", removed.Message);
         var unchanged = await Detail();
-        Assert.Equal(10, unchanged.GetProperty("header").GetProperty("Statusi").GetInt32());
+        Assert.Equal(10, unchanged.GetProperty("header").GetProperty("Status1i").GetInt32());
         Assert.Equal("BL-REVIEW", unchanged.GetProperty("bill").GetProperty("WaybillNo").GetString());
         Assert.Equal(id, await service.SubmitForReview(review));
         Assert.Equal(id, await service.SubmitForReview(review));
         var after = await Detail();
-        Assert.Equal(20, after.GetProperty("header").GetProperty("Statusi").GetInt32());
+        Assert.Equal(20, after.GetProperty("header").GetProperty("Status1i").GetInt32());
         Assert.Equal("BL-REVIEW-UPDATED", after.GetProperty("bill").GetProperty("WaybillNo").GetString());
         Assert.Single(after.GetProperty("events").EnumerateArray(), e => e.GetProperty("EventCode").GetString() == "confirm");
         await Assert.ThrowsAsync<BusinessException>(() => service.SubmitForReview(review with {
@@ -758,24 +857,24 @@ public class SeaOrderTests(TestDatabase db)
 
         Assert.Equal(1, await Count(10, "order", 0));
         Assert.Equal(0, await Count(20, "order", 0));
-        await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Statusi=20 WHERE Id={id}");
+        await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Status1i=20 WHERE Id={id}");
         Assert.Equal(1, await Count(20, "order", 10));
-        await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Statusi=40 WHERE Id={id}");
+        await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Status1i=40 WHERE Id={id}");
         Assert.Equal(0, await Count(10, "order", 0));
         Assert.Equal(1, await Count(99, "order", 99));
-        await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Statusi=99 WHERE Id={id}");
+        await db.Sql($"UPDATE dbo.tb_Order_BaseInfo SET Status1i=99 WHERE Id={id}");
         Assert.Equal(1, await Count(99, "order", 99));
         await db.Sql($"""
-            UPDATE dbo.tb_Order_BaseInfo SET Statusi=30,Status1=50 WHERE Id={id};
-            UPDATE dbo.tb_OdrHy_Container SET Statusi=CASE WHEN ContainerNo='C1' THEN 25 ELSE 50 END WHERE OrderId={id};
+            UPDATE dbo.tb_Order_BaseInfo SET Status1i=30,Status2i=50 WHERE Id={id};
+            UPDATE dbo.tb_OdrHy_Container SET Status2i=CASE WHEN ContainerNo='C1' THEN 25 ELSE 50 END WHERE OrderId={id};
             """);
         var result = await Search(30, "container", 30);
         Assert.Equal(1, result.GetProperty("total").GetInt64());
         Assert.Equal(50, result.GetProperty("items")[0].GetProperty("ContainerStatus").GetInt32());
         Assert.Equal(1, await Count(30, "container", 20));
         await db.Sql($"""
-            UPDATE dbo.tb_Order_BaseInfo SET Statusi=90,Status1=90 WHERE Id={id};
-            UPDATE dbo.tb_OdrHy_Container SET Statusi=100,ClosedAt=SYSUTCDATETIME(),SignedTime=SYSUTCDATETIME(),
+            UPDATE dbo.tb_Order_BaseInfo SET Status1i=90,Status2i=90 WHERE Id={id};
+            UPDATE dbo.tb_OdrHy_Container SET Status2i=100,ClosedAt=SYSUTCDATETIME(),SignedTime=SYSUTCDATETIME(),
                 ReturnedTime=CASE WHEN ContainerNo='C1' THEN SYSUTCDATETIME() END WHERE OrderId={id};
             """);
         Assert.Equal(1, await Count(90, "order", 90));
@@ -819,7 +918,7 @@ public class SeaOrderTests(TestDatabase db)
         await service.Execute(pass);
         await service.Execute(pass);
         detail = await Detail();
-        Assert.Equal(20, detail.GetProperty("header").GetProperty("Statusi").GetInt32());
+        Assert.Equal(20, detail.GetProperty("header").GetProperty("Status1i").GetInt32());
         var first = detail.GetProperty("files")[0];
         Assert.True(first.GetProperty("IsAudit").GetBoolean());
         Assert.Equal(1, first.GetProperty("AuditResult").GetInt32());
@@ -846,26 +945,26 @@ public class SeaOrderTests(TestDatabase db)
             new(Guid.NewGuid(), action, id, header.GetProperty("RowVer").GetString(), null, null, null, new());
 
         var pending = await Header();
-        Assert.Equal(10, pending.GetProperty("Statusi").GetInt32());
+        Assert.Equal(10, pending.GetProperty("Status1i").GetInt32());
         await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("approve", pending)));
         await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("submit", pending)));
         await SetBillRequired(id, false);
         await service.Execute(Command("confirm", pending));
         await SetBillRequired(id, true);
-        Assert.Equal(20, (await Header()).GetProperty("Statusi").GetInt32());
+        Assert.Equal(20, (await Header()).GetProperty("Status1i").GetInt32());
         await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("approve", pending)));
         await service.Execute(Command("approve", await Header()));
-        Assert.Equal(30, (await Header()).GetProperty("Statusi").GetInt32());
+        Assert.Equal(30, (await Header()).GetProperty("Status1i").GetInt32());
         await service.Execute(Command("sendDocs", await Header()));
         var pass = Command("passDocs", await Header()) with { Values = Values(new { ClearanceMode = 1 }) };
         var missing = await Assert.ThrowsAsync<BusinessException>(() => service.Execute(pass));
         Assert.Contains("Bill", missing.Message);
-        Assert.Equal(10, (await Header()).GetProperty("Status1").GetInt32());
+        Assert.Equal(10, (await Header()).GetProperty("Status2i").GetInt32());
         await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET NeAudit=0 WHERE OrderId={id}");
         Assert.Empty(await repo.MissingRequiredDocumentsAsync(id));
         await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET NeAudit=1,IsNeedful=0 WHERE OrderId={id}");
         await service.Execute(pass);
-        Assert.Equal(20, (await Header()).GetProperty("Status1").GetInt32());
+        Assert.Equal(20, (await Header()).GetProperty("Status2i").GetInt32());
         var results = JsonSerializer.SerializeToElement(await service.Search(
             new SeaSearch(30, "all", null, "BL-STATE", null, null, null, null, null, null)));
         Assert.Equal(1, results.GetProperty("total").GetInt64());

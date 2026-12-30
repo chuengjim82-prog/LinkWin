@@ -1,3 +1,4 @@
+-- 仅供旧版 MixedIds.sql 迁移使用。按业务类型维护费用的现行视图见 Serv4ItemCostKind.sql。
 CREATE OR ALTER VIEW dbo.vw_Base_Serv4ItemCost
 AS
 SELECT a.Id, a.ServItemId, a.FeeItemId, a.SortIndex, a.PayType, a.IsNecessary,

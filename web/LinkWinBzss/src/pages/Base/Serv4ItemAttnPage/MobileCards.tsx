@@ -9,11 +9,13 @@ import type { ResourceDef } from '@/resources'
 export default function MobileCards({
   row,
   title,
+  statusName,
   icon,
   attachments
 }: {
   row: Serv4ItemAttn
   title: string
+  statusName: string
   icon: string | undefined
   attachments: ResourceDef
 }) {
@@ -36,13 +38,23 @@ export default function MobileCards({
             <div key={dataIndex}>
               <dt>{title}</dt>
               <dd>
-                {typeof row[dataIndex] === 'boolean'
-                  ? row[dataIndex]
-                    ? ui('Form.Yes')
-                    : ui('Form.No')
-                  : typeof row[dataIndex] === 'number' || typeof row[dataIndex] === 'string'
-                    ? row[dataIndex]
-                    : '—'}
+                {dataIndex === 'servTypeId' ? (
+                  (attachments.fields
+                    .find((f) => f.name === 'servTypeId')
+                    ?.options?.find((o) => o.value === row.servTypeId)?.label ?? '—')
+                ) : dataIndex === 'servStatusId' ? (
+                  <bdi>{statusName}</bdi>
+                ) : typeof row[dataIndex] === 'boolean' ? (
+                  row[dataIndex] ? (
+                    ui('Form.Yes')
+                  ) : (
+                    ui('Form.No')
+                  )
+                ) : typeof row[dataIndex] === 'number' || typeof row[dataIndex] === 'string' ? (
+                  row[dataIndex]
+                ) : (
+                  '—'
+                )}
               </dd>
             </div>
           ))}

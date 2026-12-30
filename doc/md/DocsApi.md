@@ -15,7 +15,7 @@ SQL Server 在插入时用 `HOST_NAME()` 写入 `QueueHost`，领取及超时接
 现有环境先暂停入队、排空任务并备份。确保已运行 OcrAi.sql，在 LinkWinDocs 依次执行 [OcrAiInt.sql](../sql/OcrAiInt.sql) 和 [OcrAiProfile.sql](../sql/OcrAiProfile.sql)，在 LinkWinBase 执行 [OcrAiMenus.sql](../sql/OcrAiMenus.sql)。新环境先按下节建库。三个数据库在同一 SQL Server 实例，Docs 读取 LinkWinBase 的语言数据，发布方案需要写入语言文本及译文权限。同步更新 Docs、Bzss 和两个前端。普通角色按需授权。
 
 - Docs 表中 ID 和单次 TotalTokens 为 int。外部业务与附件 ID 必须在 1 至 2147483647 范围内，汇总用宽整数。迁移会检查数值、自增序列、在途任务和记录数。若需恢复旧列类型，在维护窗口将 OcrAiInt.sql 的 @wide 改为 1 执行，并同步回退相关二进制。此操作保留新增方案与历史版本。
-- 服务附件模板 tb_Base_Serv4ItemAttn 的 NeExtract 与 OcrAction 决定识别是否启用和使用哪个分类。现有订单按模板关联实时读取。AttnType 约束输出类型，ActionCode 为已注册的 BL 或 Invoice 处理器。其他类型可使用分类与附件编码相同、ActionCode 为空的通用 JSON 方案，需单独接入业务表单。
+- [业务附件定义](Serv5Attn.md)维护识别开关和分类。Bzss 按订单快照 ServAttnId 关联 tb_Base_Serv5Attn，要求附件适用、编码匹配、定义有效且开启提取，才返回 OcrAction。接口的 NeExtract 反映当前识别配置，数据库保留建单时的原值，旧订单也可启用后来配置的方案。Docs 通过订单详情核对来源应用、订单附件 ID、文件 ID 和上传标记。缺少有效分类时不提供方案，禁止新建和重试识别，旧结果仍按原文件关联核验。AttnType 约束输出类型，ActionCode 为已注册的 BL 或 Invoice 处理器。其他类型可使用分类与附件编码相同、ActionCode 为空的通用 JSON 方案，需单独接入业务表单。
 - AI 管理 → 识别方案管理可配置三语名称、模型、补充提示词、规则和优先级。每个分类一个启用的默认方案，其 MatchRule 为 {}。专项方案可配置 {"CarrierCode":["MSC"],"Keywords":["MSC MEDITERRANEAN"],"MatchMode":"Any"}，MatchMode 支持 Any 或 All。先按已保存提单的船公司编码匹配，再用本地 pdftotext 读取 PDF 前两页文本匹配。可通过 Ai__PdfText 设置程序路径。各级选最高优先级，同级最高分冲突、图片、无文本或工具不可用时使用默认方案，不发起额外 AI 分类。
 - 重新识别可手选方案。GET /api/doc/recognition/profiles 使用 businessId、attachmentId 和 formFileId 验证来源，只返回可用方案编码、版本和名称。创建任务的可选 profileCode 只在当前分类内生效。入队记录保存 ProfileId、ProfileCode、ProfileVersion、MatchType、MatchResult。已排队任务继续使用原版本。
 - OcrCheckRule 支持 {"Required":["InvoiceNo"],"MaxLength":{"Exporter":200},"DecimalPlaces":{"TtlAmount":4}}，作用于单据头，产生核对警告。程序保留固定的结构、安全限制及分柜专项校验。每次编辑最新版本都会生成新版本。恢复旧配置时将其内容复制到最新版本后发布。默认方案不能停用或转换为专项方案。

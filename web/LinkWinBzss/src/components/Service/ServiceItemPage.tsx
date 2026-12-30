@@ -23,12 +23,19 @@ type Props<T extends ServiceRow> = {
   moreFields?: string[]
   resource: ResourceDef
   listPath?: string
-  renderCreate?: (service: ServiceItem, close: () => void, saved: () => void) => React.ReactNode
+  generalLabel?: string
+  renderCreate?: (
+    service: ServiceItem,
+    close: () => void,
+    saved: () => void,
+    options: ServiceItem[]
+  ) => React.ReactNode
   feeItemOptions?: (
     service: ServiceItem,
     editing: T | null
   ) => { value: number; label: string; searchText: string; disabled?: boolean }[]
   name: (row: T) => string
+  statusName?: (row: T) => string
   widths: Record<string, number>
   details: (row: T) => React.ReactNode
   savedRow: (
@@ -42,10 +49,24 @@ type Query = { keyword: string; page: number; size: number }
 const initialQuery: Query = { keyword: '', page: 1, size: 20 }
 
 export function ServiceItemPage<T extends ServiceRow>(props: Props<T>) {
+  const [keyword, setKeyword] = useState('')
   return (
-    <ServiceCatalog title={props.resource.title}>
-      {(type, types, locate) => (
-        <ServicePanel key={type.id} {...props} type={type} types={types} locate={locate} />
+    <ServiceCatalog
+      title={props.resource.title}
+      includeAll={!!props.generalLabel}
+      generalLabel={props.generalLabel}
+    >
+      {(type, types, locate, all) => (
+        <ServicePanel
+          key={type.servKindId + ':' + type.id}
+          {...props}
+          type={type}
+          types={types}
+          locate={locate}
+          all={all}
+          keyword={keyword}
+          rememberSearch={props.generalLabel ? setKeyword : undefined}
+        />
       )}
     </ServiceCatalog>
   )
@@ -55,11 +76,13 @@ export function ServiceCatalog({
   title,
   subtypes = false,
   includeAll = false,
+  generalLabel,
   children
 }: {
   title: string
   subtypes?: boolean
   includeAll?: boolean
+  generalLabel?: string
   children: (
     selected: ServiceItem,
     types: ServiceItem[],
@@ -118,32 +141,40 @@ export function ServiceCatalog({
   }))
   const activeKind = kindId ?? kinds[0]?.id
   const items = types.filter((item) => item.servKindId === activeKind)
-  const match = items.find((item) => item.id === selectedId)
-  const all = includeAll && !match
   const kind = kinds.find((entry) => entry.id === activeKind)
-  const selected =
-    all && kind
-      ? {
-          id: 0,
-          code: '',
-          displayName: ui('Form.All'),
-          servKindId: kind.id,
-          servKindCode: kind.code,
-          servKindDisplayName: kind.displayName,
-          isActived: kind.isActived !== false
-        }
-      : (match ?? items[0])
-  const tabs = includeAll ? [{ id: 0, displayName: ui('Form.All'), code: '' }, ...items] : items
+  // 附件和费用用 0 表示当前业务类型的通用项，-1 仅用于「全部」页签。
+  const allId = generalLabel ? -1 : 0
+  const virtualItem = (id: number, displayName: string): ServiceItem => ({
+    id,
+    code: '',
+    displayName,
+    servKindId: activeKind,
+    servKindCode: kind?.code ?? '',
+    servKindDisplayName: kind?.displayName ?? '',
+    isActived: kind?.isActived !== false
+  })
+  if (generalLabel && kind) items.push(virtualItem(0, generalLabel))
+  const tabs = includeAll && kind ? [virtualItem(allId, ui('Form.All')), ...items] : items
+  const selected = tabs.find((item) => item.id === selectedId) ?? tabs[0]
+  const all = includeAll && selected?.id === allId
   return (
     <section className={guide.catalog} aria-label={title}>
       {kinds.length > 0 && (
-        <div className={guide.switcher + ' ' + styles.tabs}>
+        <div
+          className={[guide.switcher, styles.tabs, generalLabel && styles.withGeneral]
+            .filter(Boolean)
+            .join(' ')}
+        >
           <ServiceTabs
             label={text('Serv1Kind.Title')}
             panel="service-item-services"
             kinds={kinds}
             selectedId={activeKind}
-            select={setKindId}
+            select={(id) => {
+              if (id === activeKind) return
+              setKindId(id)
+              if (generalLabel) setSelectedId(undefined)
+            }}
           />
           <div
             id="service-item-services"
@@ -156,7 +187,7 @@ export function ServiceCatalog({
                 label={label}
                 panel="service-item-list"
                 kinds={tabs}
-                selectedId={all ? 0 : selected.id}
+                selectedId={selected.id}
                 select={setSelectedId}
               />
             ) : (
@@ -168,7 +199,7 @@ export function ServiceCatalog({
       {selected ? (
         children(
           selected,
-          types,
+          generalLabel ? items : types,
           (id) => {
             if (includeAll && id === 0) {
               setSelectedId(0)
@@ -205,13 +236,21 @@ function ServicePanel<T extends ServiceRow>({
   renderCreate,
   feeItemOptions,
   name,
+  statusName,
   details,
   widths,
   savedRow,
+  generalLabel,
+  all,
+  keyword,
+  rememberSearch,
   type,
   types,
   locate
 }: Props<T> & {
+  all: boolean
+  keyword: string
+  rememberSearch?: (keyword: string) => void
   type: ServiceItem
   types: ServiceItem[]
   locate: (id: number) => void
@@ -221,7 +260,13 @@ function ServicePanel<T extends ServiceRow>({
   const area = resource.key === 'serv4-item-attns' ? 'Serv4ItemAttn' : 'Serv4ItemCost'
   const navigate = useNavigate()
   const itemId = type.id
-  const [{ query, background }, setRequest] = useState({ query: initialQuery, background: false })
+  const kindId = generalLabel ? type.servKindId : undefined
+  const serviceName = (row: T) =>
+    types.find((s) => s.id === row.servItemId)?.displayName || '#' + row.servItemId
+  const [{ query, background }, setRequest] = useState({
+    query: { ...initialQuery, keyword },
+    background: false
+  })
   const setQuery = (next: Query) => setRequest({ query: next, background: false })
   const syncPage = () => setRequest({ query: { ...query }, background: true })
   const [data, setData] = useState<Page<T>>({ items: [], total: 0 })
@@ -230,6 +275,7 @@ function ServicePanel<T extends ServiceRow>({
   const requestKey = useMemo(
     () => ({
       itemId,
+      kindId,
       query,
       navigate,
       background,
@@ -238,7 +284,7 @@ function ServicePanel<T extends ServiceRow>({
       listPath,
       text
     }),
-    [itemId, query, navigate, background, label, resource.apiRoot, listPath, text]
+    [itemId, kindId, query, navigate, background, label, resource.apiRoot, listPath, text]
   )
   const loading = settled?.key !== requestKey
   const error = settled?.key === requestKey ? settled.error : ''
@@ -248,16 +294,23 @@ function ServicePanel<T extends ServiceRow>({
     const controller = new AbortController()
     const { signal } = controller
     const params = new URLSearchParams({
-      servItemId: String(itemId),
       page: String(query.page),
       size: String(query.size)
     })
+    if (kindId !== undefined) params.set('servKindId', String(kindId))
+    if (!all) params.set('servItemId', String(itemId))
     if (query.keyword) params.set('keyword', query.keyword)
     let failure = ''
     loadResourcePage<T>(resourcePath({ apiRoot: resource.apiRoot, path: listPath }), params, signal)
       .then((page) => {
         if (signal.aborted) return
-        if (page.items.some((item) => item.servItemId !== itemId)) {
+        if (
+          page.items.some(
+            (item) =>
+              (kindId !== undefined && item.servKindId !== kindId) ||
+              (!all && item.servItemId !== itemId)
+          )
+        ) {
           throw new Error(text('Serv3Name.WrongService', { name: label }))
         }
         const last = Math.max(1, Math.ceil(page.total / query.size))
@@ -280,14 +333,28 @@ function ServicePanel<T extends ServiceRow>({
         if (!signal.aborted) setSettled({ key: requestKey, error: failure })
       })
     return () => controller.abort()
-  }, [requestKey, itemId, query, navigate, background, label, resource.apiRoot, listPath, text])
+  }, [
+    requestKey,
+    itemId,
+    kindId,
+    all,
+    query,
+    navigate,
+    background,
+    label,
+    resource.apiRoot,
+    listPath,
+    text
+  ])
 
   const busy = loading && !background
   const empty = !busy && !error && (
     <Empty
       className={styles.empty}
       image={Empty.PRESENTED_IMAGE_SIMPLE}
-      description={text(query.keyword ? `${area}.NoMatch` : `${area}.Empty`)}
+      description={text(
+        query.keyword ? `${area}.NoMatch` : all ? `${area}.EmptyKind` : `${area}.Empty`
+      )}
     />
   )
   function actions(row: T, mobile: boolean) {
@@ -310,7 +377,8 @@ function ServicePanel<T extends ServiceRow>({
     render: (row: T) => {
       const value = row[dataIndex]
 
-      if (dataIndex === 'payType')
+      if (dataIndex === 'servStatusId' && statusName) return <bdi>{statusName(row)}</bdi>
+      if (dataIndex === 'payType' || dataIndex === 'servTypeId')
         return (
           resource.fields
             .find((field) => field.name === dataIndex)
@@ -331,6 +399,13 @@ function ServicePanel<T extends ServiceRow>({
       return typeof value === 'string' || typeof value === 'number' ? String(value) : '—'
     }
   }))
+  if (all)
+    columns.splice(1, 0, {
+      key: 'servItemId',
+      title: text(`${area}.servItemId`),
+      width: 140,
+      render: serviceName
+    })
   return (
     <section
       id="service-item-list"
@@ -343,7 +418,11 @@ function ServicePanel<T extends ServiceRow>({
         interactionBlocked={busy || !!error}
         tableViewportRef={viewport}
         searchLabel={label}
-        onSearch={(keyword) => setQuery({ ...query, keyword, page: 1 })}
+        defaultKeyword={keyword}
+        onSearch={(value) => {
+          rememberSearch?.(value)
+          setQuery({ ...query, keyword: value, page: 1 })
+        }}
         onCreate={() => setEditing(null)}
         createDisabled={loading || !!error}
         dataSource={data.items}
@@ -356,6 +435,11 @@ function ServicePanel<T extends ServiceRow>({
         cardContent={(row, buttons) => (
           <>
             {details(row)}
+            {all && (
+              <p>
+                {text(`${area}.servItemId`)} · <bdi>{serviceName(row)}</bdi>
+              </p>
+            )}
             {typeof row.remark === 'string' && row.remark && <p>{row.remark}</p>}
             <footer>
               <small>
@@ -383,7 +467,8 @@ function ServicePanel<T extends ServiceRow>({
             () => {
               setEditing(undefined)
               syncPage()
-            }
+            },
+            all ? types : []
           )
         : editing !== undefined && (
             <CatalogEditor
@@ -398,17 +483,30 @@ function ServicePanel<T extends ServiceRow>({
               mobileDrawer
               resource={resource}
               editing={editing}
-              defaults={{ servItemId: itemId }}
+              defaults={{ servItemId: all ? (types[0]?.id ?? 0) : itemId }}
+              fixedValues={kindId === undefined ? undefined : { servKindId: kindId }}
               typeOptions={types.map((row) => ({ value: row.id, label: typeLabel(row) }))}
               onCancel={() => setEditing(undefined)}
               onSaved={(id, body, keepAdding) => {
                 setEditing(keepAdding ? null : undefined)
-                if (typeof body.servItemId === 'number' && body.servItemId !== itemId) {
+                if (
+                  all &&
+                  area === 'Serv4ItemCost' &&
+                  (body.servItemId !== editing?.servItemId || body.sortIndex !== editing?.sortIndex)
+                ) {
+                  syncPage()
+                  return
+                }
+                if (!all && typeof body.servItemId === 'number' && body.servItemId !== itemId) {
                   if (keepAdding) syncPage()
                   else locate(body.servItemId)
                   return
                 }
-                const row = savedRow(id, body, editing)
+                const row = savedRow(
+                  id,
+                  kindId === undefined ? body : { ...body, servKindId: kindId },
+                  editing
+                )
                 const next = row && servicePageAfterSave(data, query, editing, row)
                 if (next) setData(next)
                 else syncPage()

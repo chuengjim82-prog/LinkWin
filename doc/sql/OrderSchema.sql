@@ -15,8 +15,10 @@ BEGIN TRANSACTION;
 -- 订单主表
 CREATE TABLE dbo.tb_Order_BaseInfo (
     [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [Statusi] tinyint NOT NULL,
-    [Status1] tinyint NULL,
+    [Status1Id] int NULL,
+    [Status1i] tinyint NOT NULL,
+    [Status2Id] int NULL,
+    [Status2i] tinyint NULL,
     [OrderNo] varchar(50) NOT NULL,
     [OrderDate] datetime NULL,
     [ServKindId] int NOT NULL,
@@ -139,7 +141,8 @@ CREATE TABLE dbo.tb_OdrHy_Container (
     [Packages] int NULL,
     [GrossWeight] decimal(19,4) NULL,
     [Volume] decimal(19,4) NULL,
-    [Statusi] int NOT NULL DEFAULT(0),
+    [Status2Id] int NULL,
+    [Status2i] int NOT NULL DEFAULT(0),
     [ClosedAt] datetime2(3) NULL,
     [CloseReason] nvarchar(200) NULL,
     [Remark] nvarchar(500) NULL,
@@ -212,7 +215,7 @@ CREATE TABLE dbo.tb_OdrHy_Container (
     CHECK(StorageOutTime IS NULL OR (StorageInTime IS NOT NULL AND StorageOutTime>=StorageInTime))
 );
 CREATE UNIQUE INDEX UX_tb_OdrHy_Container_OrderId_ContainerNo ON dbo.tb_OdrHy_Container(OrderId,ContainerNo) WHERE IsDeleted=0 AND ContainerNo IS NOT NULL;
-CREATE INDEX IX_tb_OdrHy_Container_Statusi_OrderId ON dbo.tb_OdrHy_Container(Statusi,OrderId);
+CREATE INDEX IX_tb_OdrHy_Container_Status2i_OrderId ON dbo.tb_OdrHy_Container(Status2i,OrderId);
 CREATE INDEX IX_tb_OdrHy_Container_ContainerNo ON dbo.tb_OdrHy_Container(ContainerNo);
 
 -- 海运商品
@@ -257,6 +260,9 @@ CREATE TABLE dbo.tb_Order_ServiceAttn (
     [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [OrderId] bigint NOT NULL,
     [ServItemAttnId] int NOT NULL,
+    [ServAttnId] int NOT NULL,
+    [ServStatusId] int NULL,
+    [IsApplicable] bit NOT NULL DEFAULT 1,
     [AttnType] varchar(50) NOT NULL,
     [IsNeedful] bit NOT NULL,
     [NeAudit] bit NOT NULL,
@@ -285,6 +291,8 @@ CREATE TABLE dbo.tb_Order_ServiceAttn (
     [DeleterNic] varchar(50) NULL,
     [DeleteTime] datetime NULL
 );
+CREATE INDEX IX_OrderServiceAttn_Stage ON dbo.tb_Order_ServiceAttn(OrderId,IsDeleted,IsApplicable,ServStatusId)
+    INCLUDE(ServItemAttnId,ServAttnId);
 
 -- 订单费用
 CREATE TABLE dbo.tb_Order_ServiceCost (

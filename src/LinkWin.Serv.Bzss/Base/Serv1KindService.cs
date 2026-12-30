@@ -51,6 +51,6 @@ public partial class Serv1KindService : IServ1KindService
         CatalogNames.DeleteAsync(_repo, _texts, id, async tx =>
         {
             if (await _repo.HasChildrenAsync(id, tx))
-                throw new BusinessException("业务类型下仍有子类型、产品或基础服务，无法删除");
+                throw new BusinessException("业务类型下仍有子类型、产品、基础服务或费用，无法删除");
         });
 }

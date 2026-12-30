@@ -6,11 +6,13 @@ import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import useLanguage from '../i18n/useLanguage'
 import styles from './SearchBar.module.css'
 
+export type SearchHandler = (keyword: string, source: 'auto' | 'manual') => void
+
 type KeywordProps =
   { value: string; onChange: (value: string) => void } | { value?: never; onChange?: never }
 
 type SearchBarProps = KeywordProps & {
-  onSearch: (keyword: string) => void
+  onSearch: SearchHandler
   onReset?: () => void
   onCreate?: (() => void) | undefined
   label?: string
@@ -51,8 +53,7 @@ export default function SearchBar({
   const [draft, setDraft] = useState(defaultKeyword)
   const keyword = value ?? draft
   const change = onChange ?? setDraft
-  const submit = () => onSearch(keyword.trim())
-  const auto = useAutoSearch(submit)
+  const auto = useAutoSearch(() => onSearch(keyword.trim(), 'auto'))
   const queryLabel = actionName(text('Search'), label)
   return (
     <form
@@ -62,7 +63,7 @@ export default function SearchBar({
         event.preventDefault()
         if (loading) return
         auto.cancel()
-        submit()
+        onSearch(keyword.trim(), 'manual')
       }}
     >
       {children}

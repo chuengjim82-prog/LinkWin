@@ -103,6 +103,18 @@
     padding-inline: 6px;
   }
 }
+@media (max-width: 389px) {
+  .withGeneral > div:first-child {
+    gap: 0;
+  }
+  .withGeneral [role='tab'] {
+    min-width: clamp(36px, 10.6vw, 40px);
+    padding-inline: 0;
+  }
+  .withGeneral .services [role='tab'] > span {
+    padding-inline: 4px;
+  }
+}
 @container (max-width:360px) {
   .panel form > button {
     padding-inline: 8px;

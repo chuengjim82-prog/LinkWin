@@ -216,3 +216,22 @@ test('单元格快捷复制开关即时控制口岸列表', async ({ page }) => 
   await cell.hover()
   await expect(cell.locator('[data-cell-copy]')).toBeVisible()
 })
+
+test('清关口岸重复查询保留类型，每次提交只请求一次', async ({ page }) => {
+  const { queries } = await setup(page)
+  const button = page.locator('[data-action="query"]')
+  await expect.poll(() => queries.length, { timeout: 20000 }).toBeGreaterThan(0)
+  await expect(button).toBeEnabled()
+  const before = queries.length
+  await button.click()
+  await expect.poll(() => queries.length).toBe(before + 1)
+  await expect(button).toBeEnabled()
+  const tabs = page.getByRole('radiogroup', { name: '口岸类型' })
+  await tabs.getByText('空运机场', { exact: true }).click()
+  await expect.poll(() => queries.at(-1)?.get('portType')).toBe('AirPort')
+  await expect(button).toBeEnabled()
+  expect(queries.length).toBe(before + 2)
+  await button.click()
+  await expect.poll(() => queries.length).toBe(before + 3)
+  expect(queries.at(-1).get('portType')).toBe('AirPort')
+})

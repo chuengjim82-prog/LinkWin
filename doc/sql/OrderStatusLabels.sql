@@ -12,9 +12,9 @@ BEGIN TRY
     DECLARE @names TABLE(Id int PRIMARY KEY, Statusi int UNIQUE, Zh nvarchar(50), En nvarchar(50), Ar nvarchar(50));
     INSERT @names
     SELECT t.Id,d.Statusi,v.Zh,v.En,v.Ar
-    FROM dbo.tb_Base_Serv5Status d
+    FROM dbo.tb_Base_Serv6Status d
     JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=d.NameLtId AND t.IsDeleted=0 AND t.TextCode=d.Statuss
-    JOIN LinkWinBase.dbo.tb_Basc_LangArea a ON a.Id=t.AreaId AND a.AreaCode='Base.Serv5Status' AND a.IsDeleted=0
+    JOIN LinkWinBase.dbo.tb_Basc_LangArea a ON a.Id=t.AreaId AND a.AreaCode='Base.Serv6Status' AND a.IsDeleted=0
     JOIN LinkWinBase.dbo.tb_Auth_AppsInfo app ON app.Id=a.AppsId AND app.AppsCode='BZSS' AND app.IsDeleted=0
     JOIN (VALUES(20,'Mgmt.PendingApproval',N'待审核',N'Awaiting review',N'بانتظار المراجعة'),
                 (30,'Mgmt.Confirmed',N'执行中',N'In progress',N'قيد التنفيذ')) v(N,Code,Zh,En,Ar)

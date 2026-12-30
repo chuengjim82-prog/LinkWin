@@ -92,14 +92,14 @@ const texts = {
     'تُحفظ تغييرات المرفقات فورًا'
   ],
   ProductChanged: [
-    '产品服务已变更，请先保存修改再操作附件',
-    'Save service changes before editing attachments.',
-    'احفظ تغييرات الخدمة قبل تعديل المرفقات.'
+    '产品服务或业务子类已变更，请先保存修改再操作附件',
+    'Save changes to the service or business subtype before editing attachments.',
+    'احفظ تغييرات الخدمة أو النوع الفرعي للنشاط قبل تعديل المرفقات.'
   ],
   EmptyAttachments: [
-    '暂无需要审核的订单附件',
-    'No attachments to review',
-    'لا توجد مرفقات للمراجعة'
+    '当前阶段暂无附件',
+    'No attachments at this stage',
+    'لا توجد مرفقات في هذه المرحلة'
   ],
   Required: ['必传', 'Required', 'إلزامي'],
   Optional: ['选传', 'Optional', 'اختياري'],

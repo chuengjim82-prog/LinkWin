@@ -15,8 +15,15 @@ export type FieldDef = {
     | 'suppType'
     | 'suppTypes'
     | 'feeItem'
+    | 'serviceStatus'
     | 'lookup'
-  options?: { value: number | string; label: string; searchText?: string; disabled?: boolean }[]
+  options?: {
+    value: number | string
+    label: string
+    searchText?: string
+    disabled?: boolean
+    servKindId?: number
+  }[]
   /** 新增时的初始值。编辑仍使用接口返回的原值。 */
   defaultValue?: string | number | boolean | null
 }
@@ -201,11 +208,11 @@ export const resources: ResourceDef[] = [
       { dataIndex: 'attnType', title: '附件类型' },
       { dataIndex: 'names', title: '附件名称' },
       { dataIndex: 'fileType', title: '文件类型' },
+      { dataIndex: 'servTypeId', title: '业务子类' },
+      { dataIndex: 'servStatusId', title: '上传状态' },
       { dataIndex: 'sortIndex', title: '排序' },
       { dataIndex: 'isNeedful', title: '是否必须' },
       { dataIndex: 'neAudit', title: '需要审核' },
-      { dataIndex: 'neExtract', title: '提取内容' },
-      { dataIndex: 'ocrAction', title: '识别分类编码' },
       { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
@@ -216,21 +223,19 @@ export const resources: ResourceDef[] = [
         control: 'optionType',
         required: true
       },
-      { name: 'attnType', label: '附件类型', type: 'text', required: true, maxLength: 100 },
-      { name: 'names', label: '附件名称', type: 'text', control: 'multiLang', required: true },
       {
-        name: 'fileType',
-        label: '文件类型',
-        type: 'text',
-        required: true,
+        name: 'servTypeId',
+        label: '业务子类',
+        type: 'number',
         control: 'lookup',
-        options: ['File', 'Invoice'].map((value) => ({ value, label: value }))
+        required: true,
+        defaultValue: 0
       },
+      { name: 'servAttnId', label: '业务附件', type: 'number', control: 'lookup', required: true },
+      { name: 'servStatusId', label: '上传状态', type: 'number', control: 'serviceStatus' },
       { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
       { name: 'isNeedful', label: '是否必须', type: 'bool', defaultValue: true },
       { name: 'neAudit', label: '需要审核', type: 'bool', defaultValue: false },
-      { name: 'neExtract', label: '提取内容', type: 'bool', defaultValue: false },
-      { name: 'ocrAction', label: '识别分类编码', type: 'text', maxLength: 64 },
       { name: 'remark', label: '备注', type: 'textarea', maxLength: 255 }
     ]
   },
@@ -278,6 +283,7 @@ export const resources: ResourceDef[] = [
       { dataIndex: 'feeItemId', title: '费用项目' },
       { dataIndex: 'sortIndex', title: '排序' },
       { dataIndex: 'payType', title: '缴费类型' },
+      { dataIndex: 'servStatusId', title: '缴费业务状态' },
       { dataIndex: 'isNecessary', title: '是否必缴' },
       { dataIndex: 'remark', title: '备注' }
     ],
@@ -292,6 +298,7 @@ export const resources: ResourceDef[] = [
       { name: 'feeItemId', label: '费用项目', type: 'number', control: 'feeItem', required: true },
       { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
       { name: 'payType', label: '缴费类型', type: 'number', control: 'lookup', required: true },
+      { name: 'servStatusId', label: '缴费业务状态', type: 'number', control: 'serviceStatus' },
       { name: 'isNecessary', label: '是否必缴', type: 'bool', defaultValue: false },
       { name: 'remark', label: '备注', type: 'textarea' }
     ]

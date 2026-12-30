@@ -12,7 +12,7 @@ import {
   attachmentName,
   canEditOrder,
   isOrderReview,
-  needsAudit,
+  attachmentRows,
   requiredAttachments,
   boxActions,
   format,
@@ -99,9 +99,9 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
   const [savingFile, setSavingFile] = useState(false)
   const { pick, inputProps } = useFilePicker<Edit>((file, command) => edit({ ...command, file }))
   const h = d.header
-  const stage = Number(h.Status1)
-  const status = Number(h.Statusi)
-  const open = canEditOrder(h.Statusi, h.Status1)
+  const stage = Number(h.Status2i)
+  const status = Number(h.Status1i)
+  const open = canEditOrder(h.Status1i, h.Status2i)
   const active = status === 4 || (status === 30 && [30, 40, 50].includes(stage))
   const [tab, setTab] = useState(
     focus || active
@@ -112,8 +112,8 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
           ? 'bill'
           : 'header'
   )
-  function branchLabel(action: string, value: Row[string]) {
-    const current = statusDef(o, 'OrderStage', Number(value), h.ServTypeId)
+  function branchLabel(action: string, value: Row[string], id: Row[string]) {
+    const current = statusDef(o, 'OrderStage', Number(value), h.ServTypeId, id)
     const target = action === 'advanceY' ? current?.NxStatusiY : current?.NxStatusiN
     return (
       (action === 'advanceY' ? 'Y' : 'N') +
@@ -218,9 +218,9 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
   })
   const boxRows = d.boxes
   const uploaded = (r: Row) => !!r.IsUpload && Number(r.FormFileId) > 0
-  const files = d.files.filter(needsAudit)
+  const files = attachmentRows(d)
   const uploadedCount = files.filter(uploaded).length
-  const required = [...new Set(requiredAttachments(files).map(attachmentName))]
+  const required = [...new Set(requiredAttachments(files, h).map(attachmentName))]
   const sections = [
     {
       key: 'header',
@@ -242,7 +242,8 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
               undefined,
               d.bill ? seaText('EditBill') : seaText('AddBill')
             )}
-          {(status === 3 || (status === 30 && stage === 20)) &&
+          {((status === 3 && d.documents.some((x) => x.AttnType === '报关单' && !x.ServStatusId)) ||
+            (status === 30 && stage === 20)) &&
             button('file', undefined, undefined, seaText('UploadDeclaration'), false, '报关单')}
           {info(d.bill)}
         </>
@@ -313,10 +314,10 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
                       undefined,
                       b,
                       a === 'advanceY' || a === 'advanceN'
-                        ? branchLabel(a, b.Statusi)
-                        : a === 'book' && b.Statusi === 50
+                        ? branchLabel(a, b.Status2i, b.Status2Id)
+                        : a === 'book' && b.Status2i === 50
                           ? seaText('Reschedule')
-                          : a === 'dispatch' && b.Statusi === 55
+                          : a === 'dispatch' && b.Status2i === 55
                             ? seaText('Dispatch')
                             : undefined,
                       i === 0
@@ -358,7 +359,7 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
             onBusy={setSavingFile}
             editable={open}
             onAudit={
-              o.canApprove && isOrderReview(h)
+              o.canApprove && (isOrderReview(h) || status === 3 || status === 4)
                 ? (row) => edit({ action: 'auditFile', row })
                 : undefined
             }
@@ -457,13 +458,13 @@ export default function DetailDrawer(props: DetailProps) {
       <strong>{h.OrderNo}</strong>
       {syncState === 'loading' && <span role="status">{ui('Message.Loading')}</span>}
       {!syncState && (
-        <Tag color={statusDef(o, 'OrderStatus', status, h.ServTypeId)?.DisColor}>
-          {statusName(o, 'OrderStatus', status, h.ServTypeId)}
+        <Tag color={statusDef(o, 'OrderStatus', status, h.ServTypeId, h.Status1Id)?.DisColor}>
+          {statusName(o, 'OrderStatus', status, h.ServTypeId, h.Status1Id)}
         </Tag>
       )}
       {!syncState && status === 30 && [20, 30, 40].includes(stage) && (
-        <Tag color={statusDef(o, 'OrderStage', stage, h.ServTypeId)?.DisColor}>
-          {statusName(o, 'OrderStage', stage, h.ServTypeId)}
+        <Tag color={statusDef(o, 'OrderStage', stage, h.ServTypeId, h.Status2Id)?.DisColor}>
+          {statusName(o, 'OrderStage', stage, h.ServTypeId, h.Status2Id)}
         </Tag>
       )}
     </Space>
@@ -481,7 +482,7 @@ export default function DetailDrawer(props: DetailProps) {
       a,
       a === 'edit' ? h : undefined,
       undefined,
-      a === 'advanceN' ? branchLabel(a, stage) : undefined,
+      a === 'advanceN' ? branchLabel(a, stage, h.Status2Id) : undefined,
       i === 0,
       undefined,
       reviewing ? 'medium' : 'small'

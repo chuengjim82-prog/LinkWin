@@ -4,9 +4,9 @@
 
 ## 2026-12-20 状态配置
 
-- 通过 doc/sql/SeaOrderStatuses.sql 手工初始化，服务启动不写库。tb_Base_Serv5Status 的 StatusLevel=1 为通用管理状态。StatusLevel=2 且 ObjectType=1 读取订单 Status1，ObjectType=2 读取柜 Statusi。Statuss 为稳定编码，名称通过 NameLtId 读取 LinkWinBase 的 BZSS 数据语言模块 Base.Serv5Status。
+- 仅空状态库使用 [SeedSeaOrderStatuses.sql](../sql/SeedSeaOrderStatuses.sql) 初始化，服务启动不写库。tb_Base_Serv6Status 的 StatusLevel=1 为通用管理状态。StatusLevel=2 且 ObjectType=1 读取订单 Status2i 和 Status2Id，ObjectType=2 读取柜 Status2i 和 Status2Id。Statuss 为稳定编码，名称通过 NameLtId 读取 LinkWinBase 的 BZSS 数据语言模块 Base.Serv6Status。
 - 当前 5 个一级、12 个二级按 [状态分组表](SeaOrderStatusHandoff.md) 联动。下文操作步骤和状态数值描述内部流程。
-- 当前以[状态配置说明](SeaOrderConfiguredFlow.md)为准。tb_Base_Serv5Status.ServItemId 为 0 时通用，否则按产品包含的有效基础服务匹配。vw_Base_Serv5Status 保留已删除的关联资料。
+- 当前以[状态配置说明](SeaOrderConfiguredFlow.md)为准。tb_Base_Serv6Status.ServItemId 为 0 时通用，否则按产品包含的有效基础服务匹配。vw_Base_Serv6Status 保留已删除的关联资料。
 - 新状态需要在后端定义可执行动作与状态转换，配置只负责展示和筛选。完成条件仍由后端流程校验。
 
 ## 一页两组状态标签
@@ -27,10 +27,10 @@
 - 桌面端的列设置和导出按钮位于表格右侧固定的“操作”列头。手机端使用卡片，在查询区保留这两个按钮。
 - 查询区默认收起，单行订单号 / 提单号框占满按钮以外的宽度，支持回车查询。展开后桌面端按两行排列，手机端按两列排列。切换时保留批量编号的换行和已选条件，收起后柜号、订单日期及四个下拉条件仍然生效，展开按钮旁标出有效的隐藏条件数。
 - 两个输入框分别传 `numbers`（订单号或提单号）和 `containerNumbers`（柜号）。支持换行、空格、制表符、中英文逗号、分号、顿号及阿文逗号和分号。每框最多 500 个不同编号。同框任一编号匹配即可，两个框都填写时须同时满足两组条件。
-- 一级查 BaseInfo.Statusi，全部、待确认 10、待审核 20、执行中 30、已完成 90、已退回 99。确认、审核、退回与清关资料审核是两种操作。新建保存后直接进入待确认。
+- 一级查 BaseInfo.Status1i 和 Status1Id，状态名称与顺序取自定义表。确认、审核、退回与清关资料审核是两种操作。新建保存后直接进入待确认。
 - 二级“全部”显示当前一级下的订单。订单和货柜使用 scope + code 区分。
 - 切换一级后重置二级为全部，保留搜索条件。切换维度清空勾选、重置第一页，提示“一单一行”或“一柜一行”，记忆各自列设置。柜级操作传 ContainerId，禁止只用 OrderId 批量覆盖同单所有柜。待确认等未授权阶段禁用作业按钮。
-- 一级计数按权限、业务范围和已提交的搜索条件分组，忽略当前两级选择。二级计数叠加选中的一级，忽略当前二级。全部按订单数，订单待办按单，货柜待办按柜，不能相加。二级包含已完成、已签收、已还柜、已退回。签收和还柜通过 SignedTime、ReturnedTime 与轨迹回看。未启动柜不计入查验。未确认单的默认 Status1=0 不应直接生成操作待办。
+- 一级计数按权限、业务范围和已提交的搜索条件分组，忽略当前两级选择。二级计数叠加选中的一级，忽略当前二级。全部按订单数，订单待办按单，货柜待办按柜，不能相加。二级包含已完成、已签收、已还柜、已退回。签收和还柜通过 SignedTime、ReturnedTime 与轨迹回看。未启动柜不计入查验。旧单的 Status2i=0 不应直接生成操作待办。
 - 订单模式用 dbo.vw_Order_BaseInfoHy，主键 Id。柜号搜索走 EXISTS，保持整单进度。柜模式从 dbo.tb_OdrHy_Container c JOIN dbo.vw_Order_BaseInfoHy o ON o.Id=c.OrderId，过滤 c.IsDeleted=0，柜号过滤只命中目标柜。分别命名 OrderId、ContainerId、OrderStatus、OrderStage、ContainerStatus。列表、计数、导出用同一组筛选及权限。视图未返回 RowVer，编辑前取最新详情。
 
 | 模式 | 推荐列及入口 |

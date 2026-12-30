@@ -194,7 +194,7 @@ export const common = {
   ],
   'Form.OptionKind': ['选项类别', 'Option categories', 'فئات الخيارات'],
   'Form.OptionItem': ['选项项目', 'Options', 'الخيارات'],
-  'Form.OrderStatus': ['业务状态定义', 'Business status definition', 'تعريف حالة العمل'],
+  'Form.Serv6Status': ['业务状态定义', 'Business status definition', 'تعريف حالة العمل'],
   'Form.Status': ['状态', 'Status', 'الحالة'],
   'Form.DateRange': ['日期范围', 'Date range', 'نطاق التاريخ'],
   'Form.StartDate': ['开始日期', 'Start date', 'تاريخ البدء'],
@@ -242,6 +242,18 @@ export const common = {
   'Button.ShowSection': ['展开', 'Expand', 'توسيع'],
   'Button.FoldSection': ['收起', 'Collapse', 'طي'],
   'Fee.Name': ['费用', 'Fee', 'الرسوم'],
+  'Fee.Create': ['新增费用', 'Add fee', 'إضافة رسم'],
+  'Fee.Link': ['关联并选中', 'Link and select', 'ربط وتحديد'],
+  'Fee.LinkScope': [
+    '已新增 {fees}。关联到 {service}（通用，适用所有业务子类）？',
+    'Added {fees}. Link to {service} for all business subtypes?',
+    'تمت إضافة {fees}. هل تريد الربط بـ {service} لجميع أنواع الأعمال الفرعية؟'
+  ],
+  'Fee.Inactive': [
+    '费用已停用，无法关联',
+    'Inactive fees cannot be linked',
+    'لا يمكن ربط الرسوم غير النشطة'
+  ],
   'Fee.Add': ['新增业务收支项目', 'Add revenue and cost items', 'إضافة بنود الإيرادات والنفقات'],
   'Fee.Empty': [
     '当前范围没有可添加的费用项目',

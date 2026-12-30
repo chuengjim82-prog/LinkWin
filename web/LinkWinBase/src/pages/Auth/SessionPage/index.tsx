@@ -87,7 +87,8 @@ export default function SessionPage() {
         loading={busy}
         error={failed ? text('Session.LoadFailed') : ''}
         retry={refresh}
-        onSearch={(k) => {
+        onSearch={(k, source) => {
+          if (source === 'manual') refresh()
           setKeyword(k)
           setPage(1)
         }}

@@ -19,6 +19,7 @@ export type EditorDrawerProps = {
   /** 传入表单 id 显示标准保存按钮，自定义操作可改用 submit。两者都省略时显示只读页面。 */
   formId?: string
   submit?: React.ReactNode
+  beforeCancel?: React.ReactNode
   footerStart?: React.ReactNode
 }
 
@@ -33,6 +34,7 @@ export default function EditorDrawer({
   children,
   formId,
   submit,
+  beforeCancel,
   footerStart,
   error
 }: EditorDrawerProps) {
@@ -58,6 +60,7 @@ export default function EditorDrawer({
     <footer className={styles.actionsBar}>
       {error && <Alert type="error" title={error} />}
       {footerStart && <div className={styles.footerStart}>{footerStart}</div>}
+      {beforeCancel}
       <Button disabled={saving} onClick={back}>
         {label('Cancel')}
       </Button>

@@ -19,11 +19,13 @@ public sealed partial class SeaRepository
 
     const string AttachmentWithTemplate = $"""
         {AttachmentSource}
-        left join dbo.tb_Base_Serv4ItemAttn t on t.Id=a.ServItemAttnId and t.AttnType=a.AttnType
+        left join dbo.tb_Base_Serv5Attn t on t.Id=a.ServAttnId and t.AttnType=a.AttnType
+        left join dbo.tb_Base_Serv6Status st on st.Id=a.ServStatusId
         """;
     const string AttachmentSelect = $"""
-        select a.Id,a.OrderId,scope.ContainerId,a.ServItemAttnId,a.AttnType,t.NameLtId,a.IsNeedful,a.NeAudit,a.NeExtract,
-            CASE WHEN t.IsDeleted=0 AND t.NeExtract=1 THEN t.OcrAction END OcrAction,
+        select a.Id,a.OrderId,scope.ContainerId,a.ServItemAttnId,a.ServAttnId,a.ServStatusId,a.IsApplicable,
+            st.ObjectType AttachmentObject,st.Statusi AttachmentStage,a.AttnType,t.NameLtId,a.IsNeedful,a.NeAudit,a.NeExtract,
+            CASE WHEN a.IsApplicable=1 AND t.IsDeleted=0 AND t.IsActived=1 AND t.NeExtract=1 THEN t.OcrAction END OcrAction,
             a.IsExtract,a.IsAudit,a.IsQuoted,a.FormFileId,a.FileNameO,a.FileNameN,a.IsUpload,a.UploadTime,
             a.AuditResult,a.AuditerId,a.AuditTime,a.AuditMemo,a.Remark,a.CreatorNic,a.CreateTime
         from {AttachmentWithTemplate}
@@ -43,7 +45,7 @@ public sealed partial class SeaRepository
         b.Id,b.OrderNo,b.OrderDate,b.CustomerId,b.ServKindId,b.ServTypeId,b.ServNameId,
         b.CustAgentId,b.DeclarationNo,b.ClearanceTime,b.DeclareDocNo,b.BookingNo,
         b.TransAgentId,b.TransAgentDept,b.NeedDelivery,
-        b.XsBjInfoId,b.SaleManId,b.OperatorId,b.Statusi,isnull(b.Status1,0) Status1,b.ClosedAt,b.Remark,b.RowVer
+        b.XsBjInfoId,b.SaleManId,b.OperatorId,b.Status1Id,b.Status1i,b.Status2Id,isnull(b.Status2i,0) Status2i,b.ClosedAt,b.Remark,b.RowVer
         """;
     const string BillColumns = """
         Id,OrderId,BookingNo,WaybillNo,CarrierId,Vessel,VoyageNo,OriginPortName,DestPortName,CustomsPortId,CustomsId,
@@ -56,7 +58,7 @@ public sealed partial class SeaRepository
         IsPaymentVoucher,Remark
         """;
     const string BoxColumns = """
-        Id,OrderId,ContainerNo,SizeType,SealNo,Packages,GrossWeight,Volume,Statusi,ClosedAt,CloseReason,
+        Id,OrderId,ContainerNo,SizeType,SealNo,Packages,GrossWeight,Volume,Status2Id,Status2i,ClosedAt,CloseReason,
         Remark,NeedInspection,InspectionNo,InspectionTime,InspectionResult,InspectionRemark,HoldTime,
         HoldReason,GuaranteeNo,ResolvedTime,Resolution,ReturnedPortTime,ReleasedAt,InstructedAt,
         PickupMode,CsReceiverId,DeliveryAddress,ReceiverName,ReceiverPhone,PickupSupplierId,
@@ -102,10 +104,10 @@ public sealed partial class SeaRepository
             ("consignees", "select Id,Code,NameEn from dbo.tb_Base_Consignee where IsDeleted=0 and IsActived=1"),
             ("types", $"select Id,Code,NameLtId from dbo.tb_Base_Serv2Type where ServKindId in ({Kind}) and IsDeleted=0 and IsActived=1"),
             ("statuses", $"""
-                select d.Id,d.ParentId,(select p.Statusi from dbo.tb_Base_Serv5Status p where p.Id=d.ParentId and p.IsDeleted=0) ParentStatus,
+                select d.Id,d.ParentId,(select p.Statusi from dbo.tb_Base_Serv6Status p where p.Id=d.ParentId and p.IsDeleted=0) ParentStatus,
                        d.NxStatusiY,d.NxStatusiN,d.CanCancel,d.StatusLevel,d.ObjectType,d.Statusi,d.Statuss Code,d.NameLtId,d.DisColor,
                        d.ServTypeId,d.ServItemId,d.IsActived,d.IsVisibled,d.IsFinished,i.Code Parts
-                from dbo.tb_Base_Serv5Status d
+                from dbo.tb_Base_Serv6Status d
                 left join dbo.tb_Base_Serv4Item i on i.Id=d.ServItemId and i.ServKindId in ({Kind})
                     and i.IsDeleted=0 and i.IsActived=1
                 where d.IsDeleted=0 and (d.ServKindId=0 or d.ServKindId in ({Kind}))
@@ -167,13 +169,13 @@ public sealed partial class SeaRepository
         const string view = """
              from dbo.vw_Order_BaseInfoHy o
              cross apply (values (
-                case when o.Statusi=40 then 99 else o.Statusi end,
-                case when o.Statusi in (1,2,3,4,8,9) then o.Status1
-                     when o.Statusi=10 then 0 when o.Statusi=20 then 10
-                     when o.Statusi=40 then 99
-                     when o.Statusi in (90,99) then o.Statusi
-                     when o.Statusi=30 and o.Status1 in (20,30) then o.Status1
-                     when o.Statusi=30 and o.Status1=40 then 30 end
+                case when o.Status1i=40 then 99 else o.Status1i end,
+                case when o.Status1i in (1,2,3,4,8,9) then o.Status2i
+                     when o.Status1i=10 then 0 when o.Status1i=20 then 10
+                     when o.Status1i=40 then 99
+                     when o.Status1i in (90,99) then o.Status1i
+                     when o.Status1i=30 and o.Status2i in (20,30) then o.Status2i
+                     when o.Status1i=30 and o.Status2i=40 then 30 end
              )) nav(Management,Stage)
             """;
         var orders = view + filter;
@@ -183,12 +185,12 @@ public sealed partial class SeaRepository
         const string boxJoin = """
              join dbo.tb_OdrHy_Container c on c.OrderId=o.Id and c.IsDeleted=0
              cross apply (values (case
-                when o.Statusi in (4,8) and c.Statusi>0 then c.Statusi
-                when o.Statusi=90 and c.ReturnedTime is not null then 90
-                when o.Statusi=90 and c.SignedTime is not null then 70
-                when o.Statusi=30 and c.ClosedAt is null then
-                  case when c.Statusi in (20,25) then 20 when c.Statusi in (30,40,50) then 30
-                       when c.Statusi in (55,60) then c.Statusi end
+                when o.Status1i in (4,8) and c.Status2i>0 then c.Status2i
+                when o.Status1i=90 and c.ReturnedTime is not null then 90
+                when o.Status1i=90 and c.SignedTime is not null then 70
+                when o.Status1i=30 and c.ClosedAt is null then
+                  case when c.Status2i in (20,25) then 20 when c.Status2i in (30,40,50) then 30
+                       when c.Status2i in (55,60) then c.Status2i end
              end)) boxnav(Stage)
             """;
         var boxes = view + boxJoin + boxFilter + selected + " and boxnav.Stage is not null";
@@ -201,19 +203,19 @@ public sealed partial class SeaRepository
             _ => throw new BusinessException("无效筛选")
         };
         var projection = byBox ? """
-            c.Id,c.OrderId,c.Id ContainerId,c.ContainerNo,c.SizeType,c.Statusi ContainerStatus,c.UpdateTime,
+            c.Id,c.OrderId,c.Id ContainerId,c.ContainerNo,c.SizeType,c.Status2Id ContainerStatusId,c.Status2i ContainerStatus,c.UpdateTime,
             c.PickupDriver,c.PickupPlate,c.DeliveryDriver,c.DeliveryPlate,c.DeliveryAddress,
             c.LastReturnDay,c.SignedTime,c.ReturnedTime,c.CloseReason,
-            o.ServTypeId,o.Statusi OrderStatus,o.Status1 OrderStage,o.OrderNo,o.CustomerName,o.WaybillNo,
+            o.ServTypeId,o.Status1Id,o.Status1i OrderStatus,o.Status2Id,o.Status2i OrderStage,o.OrderNo,o.CustomerName,o.WaybillNo,
             coalesce(c.DeliverySupplierId,c.PickupSupplierId) SupplierId
             """ : $"""
             o.Id,o.Id OrderId,o.OrderNo,o.CustomerName,o.ServTypeNameLtId,o.ServNameLtId,o.WaybillNo,o.InvoiceNo,
             o.Vessel,o.VoyageNo,o.ETA,o.ReleasedCount,o.ContainerCount,o.SignedCount,o.PendingReturnCount,
-            o.ReturnedPortCount,o.ClosedCount,o.ServTypeId,o.Statusi OrderStatus,o.Status1 OrderStage,
+            o.ReturnedPortCount,o.ClosedCount,o.ServTypeId,o.Status1Id,o.Status1i OrderStatus,o.Status2Id,o.Status2i OrderStage,
             o.ConsigneeName,o.CustomsPortId,o.ArrivedAt,o.OrderDate,
             (select DeadlineAt from dbo.tb_Order_Waybill where OrderId=o.Id and IsDeleted=0) DeadlineAt,
             (select count(distinct a.AttnType) from {AttachmentSource} where a.OrderId=o.Id and isnull(a.IsDeleted,0)=0
-                and scope.ContainerId is null and a.IsUpload=1 and a.FormFileId>0) DocumentCount
+                and a.IsApplicable=1 and scope.ContainerId is null and a.IsUpload=1 and a.FormFileId>0) DocumentCount
             """;
         // 与视图中的客户名称一致，历史订单也保留已停用或软删除客户的编码。
         var pageSql = "select (select cust.Code from dbo.tb_Base_Customer cust where cust.Id=o.CustomerId) CustomerCode," +

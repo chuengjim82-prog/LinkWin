@@ -50,7 +50,7 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
         : path === 'search'
           ? { items: [], total: 0, primary: [], counts: [], stages: [] }
           : {
-              header: { Id: 6, Statusi: 10, OrderNo: 'HY001' },
+              header: { Id: 6, Status1i: 10, OrderNo: 'HY001' },
               boxes: [],
               goods: [],
               files,
@@ -303,8 +303,8 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
         header: {
           Id: 6,
           OrderNo: 'HY001',
-          Statusi: status,
-          Status1: 0,
+          Status1i: status,
+          Status2i: 0,
           RowVer:
             changes.length && !requests.length
               ? 'attachment' + changes.length
