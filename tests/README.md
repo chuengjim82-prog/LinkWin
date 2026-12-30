@@ -28,7 +28,7 @@ dotnet test tests/LinkWin.IntegrationTests --filter "FullyQualifiedName~Controll
 
 ## 包含 SQL Server 的完整验证
 
-需要 Windows 本机的 SQL Server 默认实例、支持 STRING_AGG 的数据库版本，以及有权创建和删除自己测试库的 Windows 账号。仅在允许创建临时数据库的测试环境中运行。以下命令只在本次运行期间启用 SQL 测试。
+需要 Windows 本机的 SQL Server 默认实例或 LocalDB、支持 STRING_AGG 的数据库版本，以及有权创建和删除自己测试库的 Windows 账号。仅在允许创建临时数据库的测试环境中运行。以下命令只在本次运行期间启用 SQL 测试。
 
 ```powershell
 $previous = $env:LINKWIN_SQL_TESTS
@@ -42,7 +42,7 @@ try {
 
 仅运行 SQL 测试时将上述命令中的解决方案路径替换为 `tests/LinkWin.IntegrationTests`。启用后连接失败或权限不足会使测试失败。
 
-- 测试固定使用本机默认实例和集成身份验证，不读取 API 连接配置。每次创建新的 `LinkWinTests_<GUID>` 数据库，多个用例串行共享该库。正常结束或初始化失败时清理本次创建的库。若强制终止测试进程，可能需要核查遗留测试库。
+- 测试默认使用本机 SQL Server 实例，设置 `LINKWIN_TEST_LOCALDB=1` 时改用本机 `MSSQLLocalDB`。两种方式均使用集成身份验证，不读取 API 连接配置。每次创建新的 `LinkWinTests_<GUID>` 数据库，多个用例串行共享该库。正常结束或初始化失败时清理本次创建的库。若强制终止测试进程，可能需要核查遗留测试库。
 - [TestDatabase.cs](LinkWin.IntegrationTests/TestDatabase.cs) 用 FreeSql 创建部分实体表，执行两次 [FileMaintenance.sql](../doc/sql/FileMaintenance.sql) 验证可重复运行，再加载 [最小基础数据](LinkWin.IntegrationTests/Sql/Fixtures.sql)、[订单建表脚本](../doc/sql/OrderSchema.sql) 和 [海运视图](../doc/sql/vw_Order_BaseInfoHy.sql)。测试只在内存中将建表脚本的库名校验改为本次随机库名。
 - 审计和上传测试使用独立临时目录和临时密钥。存储失败由测试替身模拟，不连接腾讯云或阿里云。海运审批使用测试配置的审批人，不依赖外部账号库。
-- 新增用例时避免假设运行顺序或固定自增编号。SQL 用例使用 `[SqlFact]` 并加入 `[Collection(nameof(TestDatabase))]`，复用测试库和清理逻辑。
+- 编写 SQL 用例与检查数据迁移时，遵循[数据库验证规范](../rule/Testing.md#数据库验证)。

@@ -1,0 +1,9 @@
+---
+description: LinkWin 各库建表、加字段和迁移只使用逻辑关联，禁止创建物理外键
+globs: "{**/*.sql,src/LinkWin.CodeGen/**/*.cs,src/LinkWin.Ent.*/**/*.cs}"
+alwaysApply: false
+---
+
+# 数据库关联
+
+按[数据库规范](../../rule/Database.md)执行建表、加字段和迁移，禁止创建物理外键。

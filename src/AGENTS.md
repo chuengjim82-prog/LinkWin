@@ -1,6 +1,5 @@
 # LinkWin 后端开发
 
-遵循[后端代码约定](../doc/md/BackendConventions.md)。创建或调整控制器及代码生成模板时，先核对其中的 [API 控制器命名](../doc/md/BackendConventions.md#api-控制器命名)。
-
-- 常规控制器使用实体原名加 `Controller`，主文件与类同名。资源路径使用实体名的小写连字符形式，保留实体本身的结尾。例如 `CityController.cs` 对应 `/api/basc/city`，`ServicesController.cs` 对应 `/api/base/services`。
-- 生成规则变更后，从仓库根目录运行 `dotnet test tests/LinkWin.IntegrationTests --filter FullyQualifiedName~ControllerNamingTests`。该组测试无需数据库。
+- 先读[后端开发规范](../rule/Backend.md)。调整控制器、路由或生成模板时，核对 [API 命名与路由](../rule/API.md)及[权限映射](../rule/Permission.md)。
+- 改动表结构或实体映射时遵循[数据库规范](../rule/Database.md)，禁止新建物理外键。
+- 按改动查阅[多语言](../rule/Language.md)、[文件存储](../rule/FileStorage.md)、[日期与时区](../rule/DateTime.md)和[后端测试](../rule/Testing.md#后端测试)。

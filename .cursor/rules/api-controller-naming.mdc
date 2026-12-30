@@ -6,9 +6,4 @@ alwaysApply: false
 
 # API 控制器命名
 
-遵循 [LinkWin 后端代码约定](../../doc/md/BackendConventions.md#api-控制器命名)。
-
-- 常规 CRUD 使用实体原名加 `Controller`，主文件与类同名，分部文件使用 `类名.职责.cs`。
-- 模块整体转小写，资源使用实体名的小写连字符形式。保留原名，不做复数转换。例子包括 `CityController.cs` 对应 `/api/basc/city` 和 `ServicesController.cs` 对应 `/api/base/services`。
-- 视图和跨表业务按投影或职责命名。生成器复用 `Naming` 和 `SchemaReader.ParseModule`，修改后运行 `ControllerNamingTests`。
-- 已发布路径变更时同步核对两个前端、菜单、权限和测试。
+修改控制器或生成器前阅读 [API 命名与路由](../../rule/API.md)及[后端测试](../../rule/Testing.md#后端测试)。
