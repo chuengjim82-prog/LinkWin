@@ -142,6 +142,10 @@ public class Serv4ItemAttnTests
         await db.Sql("UPDATE dbo.tb_Base_Serv6Status SET ServTypeId=7 WHERE Id=3");
         row.ServStatusId = 3;
         await Assert.ThrowsAsync<BusinessException>(() => Save(row));
+        Assert.Equal(2, (await repo.PageAsync(1, 1, null, 1, null, 0)).total);
+        var specific = Assert.Single((await repo.PageAsync(1, 20, null, 1, 0, 7)).items);
+        Assert.Equal(7, specific.ServTypeId);
+        Assert.Empty((await repo.PageAsync(1, 20, null, 1, 10, 7)).items);
         row.ServTypeId = 7;
         await Save(row);
         await db.Sql("UPDATE dbo.tb_Base_Serv6Status SET IsFinished=1 WHERE Id=3");

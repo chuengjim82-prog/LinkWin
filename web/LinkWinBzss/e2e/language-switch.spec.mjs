@@ -52,6 +52,7 @@ test('四级服务目录切换语言保留业务类型、分类和输入', async
   await page.goto('/base/services')
   const button = (name) => page.getByRole('button', { name })
   await expect(button('Product help')).toBeVisible({ timeout: 20000 })
+  await expect(page).toHaveTitle(/Business Service Definitions/)
   await expect(button('Manage business types')).toContainText('Organize')
   await page.getByRole('tab', { name: 'Air' }).click()
   const catalog = page.locator('#service-catalog')
@@ -69,6 +70,7 @@ test('四级服务目录切换语言保留业务类型、分类和输入', async
   // 手机编辑页会隐藏业务类型栏，返回列表后再核对原来的选中项。
   await page.goBack()
   await expect(button('إضافة الخدمة الأساسية')).toBeVisible()
+  await expect(page).toHaveTitle(/تعريفات خدمات الأعمال/)
   await expect(page.locator('#service-catalog-tab-2')).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('#service-catalog-tab-2')).toHaveText('جوي')
 })

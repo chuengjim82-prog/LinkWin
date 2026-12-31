@@ -11,15 +11,19 @@ export default function useServ6Statuses() {
   const { ui, text } = useStatusLanguage()
   const [level, setLevel] = useListState('status-level', 0)
   const [itemId, setItemId] = useListState<number | undefined>('status-item', undefined)
+  const [selectedType, setTypeId] = useListState<number | undefined>('status-type', undefined)
   const [options, setOptions] = useState<StatusOptions>()
   const [selectedKind, setKindId] = useListState<number | undefined>('status-kind', undefined)
   const kindId =
     options?.kinds.find((kind) => kind.id === selectedKind)?.id ?? options?.kinds[0]?.id
   const items = options?.items.filter((item) => item.servKindId === kindId) ?? []
+  const types = options?.types.filter((type) => type.servKindId === kindId) ?? []
+  const typeId = selectedType === 0 ? 0 : types.find((type) => type.id === selectedType)?.id
   const filters = new URLSearchParams()
   if (kindId) filters.set('servKindId', String(kindId))
   if (level) filters.set('statusLevel', String(level))
   if (itemId !== undefined) filters.set('servItemId', String(itemId))
+  if (typeId !== undefined) filters.set('servTypeId', String(typeId))
   const list = usePagedList<Serv6Status>(statusPath, options ? filters.toString() : null)
   const [editing, setEditing] = useState<Serv6Status | null>()
   const [errorReason, setError] = useState<string | null>('')
@@ -56,6 +60,9 @@ export default function useServ6Statuses() {
     setLevel,
     kindId,
     setKindId,
+    types,
+    typeId,
+    setTypeId,
     items,
     itemId,
     setItemId,

@@ -171,7 +171,7 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 | [LogsMenu.sql](../sql/LogsMenu.sql) | 系统日志及五个日志页面 |
 | [SeaOrdersMenu.sql](../sql/SeaOrdersMenu.sql) | 订单管理、海运订单，旧版一级海运订单移入目录并保留 ID |
 | [OrderStatusMenu.sql](../sql/OrderStatusMenu.sql) | 业务状态定义，依赖 bzss.serv，维护通用和指定基础服务的状态 |
-| [FeeItemXMenu.sql](../sql/FeeItemXMenu.sql) | 业务收支项目，依赖 bzss.serv |
+| [FeeItemXMenu.sql](../sql/FeeItemXMenu.sql) | 业务收支定义，依赖 bzss.serv。重跑时同步原菜单和操作的默认名称，保留自定义译文 |
 
 ### 资源核对
 

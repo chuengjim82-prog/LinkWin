@@ -25,7 +25,10 @@ public class QuoteFeeBatchTests(TestDatabase db)
             INSERT dbo.vw_Finis_FeeItemX VALUES
               (1,31,1,0,1,1,0,0),(1,32,1,11,1,1,1,0),(1,33,1,12,1,1,1,0),
               (1,34,2,11,1,1,1,0),(1,35,1,11,0,1,1,0),(1,36,1,11,1,0,1,0),(1,37,1,0,1,1,1,1),
-              (0,38,1,0,1,1,1,0),(2,39,1,0,1,1,1,0);
+              (0,38,1,0,1,1,1,0),(2,39,1,0,1,1,1,0),(1,40,1,0,1,1,1,0);
+            INSERT dbo.tb_Finis_FeeItem(Id,NameLtId,IsDeleted,IsActived,SortIndex)
+            SELECT FeeItemId,FeeItemId,CASE WHEN FeeItemId=40 THEN 1 ELSE 0 END,FeeItemIsActived,0
+            FROM dbo.vw_Finis_FeeItemX;
             ALTER TABLE dbo.tb_FinsCg_BjTplItem ADD CONSTRAINT CK_BatchPrice CHECK (Price <> 12345);
             """);
 
@@ -47,6 +50,7 @@ public class QuoteFeeBatchTests(TestDatabase db)
             { CgBjTplId = id, FeeItemId = fee, Price = price, Unit = "票" };
 
         Assert.True(await items.AllowsFeeAsync(1, 0, 1, 31));
+        Assert.False(await items.AllowsFeeAsync(1, 0, 1, 40));
         Assert.False(await items.AllowsFeeAsync(1, 0, 1, 39));
         Assert.True(await items.AllowsFeeAsync(1, 0, 2, 39));
         Assert.False(await items.AllowsFeeAsync(1, 0, 1, 32));

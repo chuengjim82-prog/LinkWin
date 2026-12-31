@@ -32,6 +32,7 @@ BEGIN TRY
     ('Page.Serv6Status','Value',N'状态值',N'Status value',N'قيمة الحالة'),
     ('Page.Serv6Status','Level',N'状态层级',N'Status level',N'مستوى الحالة'),
     ('Page.Serv6Status','Short',N'层级',N'Level',N'المستوى'),
+    ('Page.Serv6Status','TypeShort',N'子类',N'Subtype',N'الفرعي'),
     ('Page.Serv6Status','One',N'一级',N'L1',N'١'),
     ('Page.Serv6Status','Two',N'二级',N'L2',N'٢'),
     ('Page.Serv6Status','AllLevels',N'全部状态层级',N'All status levels',N'كل مستويات الحالة'),

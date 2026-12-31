@@ -1,7 +1,14 @@
+import { Button, Spin } from 'antd'
+import { useListState } from '@shared/hooks/ListHistory'
+import useLanguage from '@shared/i18n/useLanguage'
 import { attachmentApiRoot } from '@/api/Base/Serv5Attn'
-import { ResourcePage } from '@/components/Resource/ResourcePage'
+import { resourcePath } from '@/api/Common/Resource'
+import { ResourceList, type ResourceRow } from '@/components/Resource/ResourcePage'
+import { ServiceTabs } from '@/components/Service/ServiceTabs'
+import guide from '@/components/Service/ServicesPage.module.css'
 import { useAttachmentOptions } from '@/components/Service/useAttachmentOptions'
-import { useRelatedResource } from '@/i18n/serviceLanguage'
+import { usePagedList } from '@/components/usePagedList'
+import { useRelatedResource, useServiceText } from '@/i18n/serviceLanguage'
 import type { ResourceDef } from '@/resources'
 import { columnWidths } from './DesktopTable'
 import { cardHeader } from './MobileCards'
@@ -51,14 +58,65 @@ const definition: ResourceDef = {
 }
 
 export default function Serv5AttnPage() {
-  const { resource } = useAttachmentOptions(useRelatedResource('Serv5Attn', definition))
+  const { ui } = useLanguage()
+  const text = useServiceText()
+  const { resource, kinds, failed, retry } = useAttachmentOptions(
+    useRelatedResource('Serv5Attn', definition)
+  )
+  const [selectedId, setSelectedId] = useListState('attachment-kind', -1)
+  const kind = kinds?.find((entry) => entry.id === selectedId)
+  const kindId = selectedId > 0 && kinds && !kind ? -1 : selectedId
+  const list = usePagedList<ResourceRow>(
+    resourcePath(resource),
+    kindId === -1 ? '' : new URLSearchParams({ servKindId: String(kindId) }).toString()
+  )
+  const fields = resource.fields.map((field) =>
+    field.name === 'servKindId' && kind && kind.isActived !== false
+      ? { ...field, defaultValue: kind.id }
+      : field
+  )
   return (
-    <ResourcePage
-      resource={resource}
-      columnWidths={columnWidths}
-      cardHeader={cardHeader}
-      mobileCardClass={styles.card}
-      drawerEditor
-    />
+    <section className={guide.catalog} aria-label={resource.title}>
+      <div className={styles.tabs}>
+        {failed ? (
+          <Button type="link" onClick={retry}>
+            {text('Serv1Kind.Retry')}
+          </Button>
+        ) : !kinds ? (
+          <Spin size="small" />
+        ) : (
+          <ServiceTabs
+            label={text('Serv5Attn.servKindId')}
+            panel="attachment-list"
+            kinds={[
+              { id: -1, displayName: ui('Form.All'), code: '' },
+              ...kinds,
+              { id: 0, displayName: text('Serv4ItemAttn.General'), code: '' }
+            ]}
+            selectedId={kindId}
+            select={(id) => {
+              if (id === kindId) return
+              setSelectedId(id)
+              list.setPage(1)
+            }}
+          />
+        )}
+      </div>
+      <div
+        className={styles.panel}
+        id="attachment-list"
+        role={kinds && !failed ? 'tabpanel' : undefined}
+        aria-labelledby={kinds && !failed ? 'attachment-list-tab-' + kindId : undefined}
+      >
+        <ResourceList
+          list={list}
+          resource={{ ...resource, fields }}
+          columnWidths={columnWidths}
+          cardHeader={cardHeader}
+          mobileCardClass={styles.card}
+          drawerEditor
+        />
+      </div>
+    </section>
   )
 }

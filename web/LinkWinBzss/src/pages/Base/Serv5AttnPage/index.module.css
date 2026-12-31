@@ -1,3 +1,14 @@
+.tabs {
+  composes: switcher from '../../../components/Service/ServicesPage.module.css';
+  min-height: 47px;
+  border-block-end: 1px solid var(--app-divider);
+}
+.panel {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: min-content;
+}
 .card {
   composes: card from '../../../components/Service/ServicesPage.module.css';
   min-width: 0;

@@ -1,4 +1,4 @@
--- LinkWinBase。初始化基础资料、往来单位、产品服务与费用项目的功能、菜单和接口，不创建角色。
+-- LinkWinBase。初始化基础资料、往来单位、产品服务与收支项目的功能、菜单和接口，不创建角色。
 -- 首次运行前检查普通账号；已有配置只校验，不覆盖、不恢复已撤销的授权。
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
@@ -29,8 +29,8 @@ INSERT @modules VALUES
 ('serv5-attn','serv5-attns',N'业务附件定义',N'Business attachment definitions',N'تعريفات مرفقات الأعمال',0),
 ('service-cost','serv-costs',N'服务成本',N'Service costs',N'تكاليف الخدمة',0),
 ('service-status','serv6-statuses',N'业务状态定义',N'Business status definitions',N'تعريفات حالات الأعمال',0),
-('fee','fee-items',N'费用项目',N'Fee items',N'بنود الرسوم',0),
-('fee-link','fee-item-x',N'业务收支项目',N'Business fee items',N'بنود الإيرادات والمصروفات',0);
+('fee','fee-items',N'收支项目',N'Income and Expense Items',N'بنود الإيرادات والمصروفات',0),
+('fee-link','fee-item-x',N'业务收支定义',N'Business income and expense definitions',N'تعريفات الإيرادات والمصروفات التشغيلية',0);
 DECLARE @pages TABLE(AppId int,App varchar(10),Code varchar(40),MenuId int,Bound int,PRIMARY KEY(AppId,Code));
 INSERT @pages
 SELECT a.Id,a.AppsCode,d.Code,m.Id,ISNULL(m.CrudInfoId,0) FROM @modules d

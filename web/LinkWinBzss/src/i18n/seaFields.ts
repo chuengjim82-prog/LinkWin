@@ -119,7 +119,7 @@ const labels: Record<string, Translation> = {
   UpdateTime: ['最近更新', 'Last updated', 'آخر تحديث'],
   SupplierId: ['供应商', 'Supplier', 'المورّد'],
   Direction: ['收支方向', 'Payment direction', 'اتجاه الدفع'],
-  FeeItemId: ['费用项目', 'Fee item', 'بند الرسوم'],
+  FeeItemId: ['收支项目', 'Income and expense item', 'بند الإيرادات والمصروفات'],
   UnitPrice: ['成交单价', 'Agreed price', 'السعر المتفق عليه'],
   TaxRate: ['税率', 'Tax rate', 'نسبة الضريبة'],
   AttachmentId: ['资料类型', 'Document type', 'نوع المستند'],

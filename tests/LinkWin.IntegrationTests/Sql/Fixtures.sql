@@ -19,7 +19,7 @@ JOIN dbo.tb_Base_SuppType AS t ON t.SupplierId = s.Id
 WHERE t.SuppType = 'Shipping' AND t.IsDeleted = 0 AND t.IsActived = 1;
 GO
 CREATE TABLE dbo.tb_Base_Consignee (Id int PRIMARY KEY, Code varchar(20), NameEn nvarchar(50), NameLc nvarchar(50),
-    Address nvarchar(80), CustVatNo varchar(30), IsDeleted bit, IsActived bit);
+    Address nvarchar(255), CustVatNo varchar(30), IsDeleted bit, IsActived bit);
 CREATE TABLE dbo.vw_Base_SuppCustAgent (Id int PRIMARY KEY, Code varchar(50), NameCn nvarchar(50), NameEn varchar(50), NameLc nvarchar(50), NameLtId int);
 INSERT dbo.vw_Base_SuppCustAgent VALUES (9,'AG',N'测试代理','agent',NULL,NULL);
 CREATE TABLE dbo.tb_Base_CustPort (Id int PRIMARY KEY, Code varchar(50), NameLtId int, Num int, IsActived bit, IsDeleted bit, SortIndex int);

@@ -531,9 +531,18 @@ test('按业务类型独立切换产品、子类型和基础服务', async ({ pa
     await page.getByText(name, { exact: true }).filter({ visible: true }).click()
   }
   await page.goto('/base/services')
-  await expect(page.locator(listRow(page)).getByText('serv3-name-1')).toBeVisible()
+  await expect(page.locator(listRow(page)).getByText('serv3-name-1')).toBeVisible({
+    timeout: 20000
+  })
   if (page.viewportSize().width >= 768) {
     const table = page.locator('#service-catalog .ant-table-content')
+    const rows = table.locator('tr[data-row-key]')
+    await rows.first().getByText('TEST', { exact: true }).click()
+    await expect(rows.first()).toHaveAttribute('aria-selected', 'true')
+    await expect(rows.first().locator('td').first()).not.toHaveCSS('box-shadow', 'none')
+    await rows.last().getByText('OTHER', { exact: true }).click()
+    await expect(rows.first()).toHaveAttribute('aria-selected', 'false')
+    await expect(rows.last()).toHaveAttribute('aria-selected', 'true')
     await expect(table).toHaveCSS('scrollbar-width', 'none')
     if (await table.evaluate((el) => el.scrollWidth > el.clientWidth + 1)) {
       const scrollbar = page.getByRole('region', { name: '表格横向滚动' })
@@ -819,7 +828,7 @@ for (const [title, routePath, parentKey] of [
     const loaded = reads.length
     await add.click()
     await page
-      .getByRole('dialog', { name: '选择费用项目' })
+      .getByRole('dialog', { name: '选择收支项目' })
       .getByRole('button', { name: /取\s*消/ })
       .click()
     await expect(add).toBeEnabled()
@@ -1226,12 +1235,12 @@ for (const [title, routePath, parentKey] of [
     await page.goto('/' + routePath + '/7')
     const add = page.getByRole('button', { name: '新增报价明细' })
     await add.click()
-    const picker = page.getByRole('dialog', { name: '选择费用项目' })
+    const picker = page.getByRole('dialog', { name: '选择收支项目' })
     const confirmFees = picker.getByRole('button', { name: /^确\s*认$/ })
     await expect(picker.locator('.ant-drawer-footer')).toBeInViewport()
     await expect(confirmFees).toBeDisabled()
     await expect(picker.getByRole('checkbox')).toHaveCount(3)
-    const choices = picker.getByRole('group', { name: '可选费用项目' })
+    const choices = picker.getByRole('group', { name: '可选收支项目' })
     const customs = choices.locator('label').filter({ hasText: '报关费' })
     await expect(customs).toContainText('基础服务：清关、派送')
     const [first, second] = await choices
@@ -1250,7 +1259,7 @@ for (const [title, routePath, parentKey] of [
     await tabs.nth(2).click()
     await expect(customs).toContainText('当前子类 · 基础服务：派送')
     await expect(picker.getByRole('checkbox', { name: /报关费/ })).toBeChecked()
-    await picker.getByLabel('筛选费用项目').fill('运输')
+    await picker.getByLabel('筛选收支项目').fill('运输')
     await picker.getByText('全选当前结果').click()
     await expect(picker.getByText('已选 2 项')).toBeVisible()
     await expect(picker.getByLabel('产品服务')).toHaveCount(0)
@@ -1275,8 +1284,8 @@ for (const [title, routePath, parentKey] of [
     await expect(dialog.getByLabel('业务子类')).toHaveCount(0)
     const beforeEdit = itemReads
     await expect(dialog.getByLabel('单位')).toBeDisabled()
-    await expect(dialog.getByLabel('费用项目')).toBeDisabled()
-    await expect(dialog.getByLabel('费用项目')).toHaveValue('报关费')
+    await expect(dialog.getByLabel('收支项目')).toBeDisabled()
+    await expect(dialog.getByLabel('收支项目')).toHaveValue('报关费')
     await dialog.getByLabel('备注').fill('按票计费')
     await dialog.getByLabel('币种', { exact: true }).fill(' cny ')
     await dialog.getByLabel('保存后继续新增').check()
@@ -1317,7 +1326,7 @@ for (const [title, routePath, parentKey] of [
         )
       }
       const row = page.getByRole('row').filter({ hasText: '报关费' })
-      await expect(row.getByRole('button', { name: /编辑费用项目|编辑单位/ })).toHaveCount(0)
+      await expect(row.getByRole('button', { name: /编辑收支项目|编辑单位/ })).toHaveCount(0)
       const priceCell = row
         .getByRole('cell')
         .filter({ has: page.getByRole('button', { name: '编辑单价' }) })
@@ -1624,10 +1633,10 @@ test('业务类型新增和编辑只更新本地列表', async ({ page }) => {
 for (const [path, title] of [
   ['base/serv4-item-attn', '附件'],
   ['base/serv4-item-cost', '费用'],
-  ['finis/fee-item', '费用项目']
+  ['finis/fee-item', '收支项目']
 ]) {
   test(title + '新增及编辑保留列表且不重复查询', async ({ page }) => {
-    if (title === '费用项目') await mockUnitLanguages(page)
+    if (title === '收支项目') await mockUnitLanguages(page)
     if (title === '费用') await mockPayTypes(page)
     const reads = []
     let created = []
@@ -1723,18 +1732,18 @@ for (const [path, title] of [
     })
     await page.goto('/' + path)
     const button = (name) => page.getByRole('button', { name, exact: true })
-    const add = button(title === '费用项目' ? /^新\s*增$/ : '新增' + title)
+    const add = button(title === '收支项目' ? /^新\s*增$/ : '新增' + title)
     await expect(add).toBeEnabled({ timeout: 20000 })
     await add.click()
     const dialog = page.getByRole('dialog')
     const save = dialog.getByRole('button', { name: /^保\s*存$/ })
     if (title === '费用') {
       await expect(
-        dialog.getByRole('group', { name: '可选费用项目' }).getByRole('checkbox')
+        dialog.getByRole('group', { name: '可选收支项目' }).getByRole('checkbox')
       ).toHaveCount(2)
       await dialog.getByRole('checkbox', { name: /清关费/ }).check()
       await expect(dialog.getByRole('button', { name: /确\s*认/ })).toBeDisabled()
-      await dialog.getByLabel('筛选费用项目').fill('报关')
+      await dialog.getByLabel('筛选收支项目').fill('报关')
       await dialog.getByLabel('全选当前结果').check()
       await expect(dialog.getByText('已选 2 项')).toBeVisible()
       await dialog.getByRole('combobox', { name: '缴费类型' }).click()
@@ -1797,7 +1806,7 @@ for (const [path, title] of [
       await fee.click()
       await dropdown.filter({ hasText: '清关费' }).click()
     }
-    if (title === '费用项目') {
+    if (title === '收支项目') {
       const arabic = dialog.locator('input[lang=ar]')
       await expect(arabic).toHaveValue('رسوم التخليص')
       await expect(dialog.locator('input[lang=fr]')).toHaveValue('Frais')
@@ -1836,13 +1845,13 @@ for (const [path, title] of [
     await dialog.locator('textarea').fill('已修改备注')
     await save.click()
     await expect(dialog).toBeHidden()
-    if (title === '费用项目') {
+    if (title === '收支项目') {
       const sortText = page.viewportSize().width >= 768 ? '7' : '排序 7'
       await expect(page.locator(listRow(page)).getByText(sortText, { exact: true })).toBeVisible()
     }
     if (title === '附件')
       await expect(page.locator(listRow(page)).getByText('报关资料')).toBeVisible()
-    if (title === '费用项目') await expect(page.getByText('رسوم النقل')).toHaveCount(1)
+    if (title === '收支项目') await expect(page.getByText('رسوم النقل')).toHaveCount(1)
     await expect(page.getByText('已修改备注')).toHaveCount(1)
     expect(reads).toHaveLength(before + (title === '费用' ? 1 : 0))
   })
@@ -2120,7 +2129,7 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
     await expect(page.locator('[role="tabpanel"]:visible')).toHaveCount(1)
     await expect(page.locator('[data-action="query"]:visible')).toHaveCount(1)
   }
-  await expect(tab('费用项目')).toHaveAttribute('aria-selected', 'true')
+  await expect(tab('收支项目')).toHaveAttribute('aria-selected', 'true', { timeout: 20000 })
   const nav = page.getByRole('tablist')
   const divider = await nav.locator('.ant-tabs-nav-list').evaluate((el) => {
     const style = el.ownerDocument.defaultView.getComputedStyle(el, '::after')
@@ -2178,7 +2187,7 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
   expect(units[1].names).toEqual({ zh: '整箱', en: 'Box', ar: 'صندوق', fr: 'Boîte' })
   expect(units[1].sortIndex).toBe(2)
   await expect(panel.getByText('整箱', { exact: true })).toBeVisible()
-  await tab('费用项目').click()
+  await tab('收支项目').click()
   await checkVisiblePanel()
   await expect(panel.getByLabel('关键字')).toHaveValue('运费')
   await add.click()
@@ -2216,7 +2225,7 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
     ).toBe(true)
 })
 
-test('费用项目重复查询空条件和相同关键字都会重新请求', async ({ page }) => {
+test('收支项目重复查询空条件和相同关键字都会重新请求', async ({ page }) => {
   const queries = []
   await page.route('**/bzss/api/**', (route) => {
     const url = new URL(route.request().url())
@@ -2224,6 +2233,7 @@ test('费用项目重复查询空条件和相同关键字都会重新请求', as
     return route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   })
   await page.goto('/finis/fee-item')
+  await expect(page).toHaveTitle(/收支项目/, { timeout: 20000 })
   const panel = page.getByRole('tabpanel')
   const button = panel.locator('[data-action="query"]')
   await expect(button).toBeEnabled({ timeout: 20000 })
@@ -2239,19 +2249,19 @@ test('费用项目重复查询空条件和相同关键字都会重新请求', as
   await expect.poll(() => queries.slice(initial)).toEqual([null, '清关', '清关', '清关'])
 })
 
-test('费用项目和费用单位空列表可直接新增', async ({ page }) => {
+test('收支项目和费用单位空列表可直接新增', async ({ page }) => {
   await page.route('**/bzss/api/**', (route) =>
     route.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
   )
   await page.goto('/finis/fee-item')
-  for (const title of ['费用项目', '费用单位']) {
+  for (const title of ['收支项目', '费用单位']) {
     await page.getByRole('tab', { name: title }).click()
     const panel = page.getByRole('tabpanel')
     const first = panel.getByRole('button', { name: '添加第一条' + title })
     const field = await panel.locator('.ant-input-affix-wrapper').boundingBox()
     const search = await panel.locator('[data-action="query"]').boundingBox()
     const add = await panel.locator('[data-action="create"]').boundingBox()
-    const gap = page.viewportSize().width < 768 ? 8 : 6
+    const gap = 8
     expect(search.x - field.x - field.width).toBeCloseTo(gap, 0)
     expect(add.x - search.x - search.width).toBeCloseTo(gap, 0)
     expect(field.y).toBeCloseTo(add.y, 0)
@@ -2723,7 +2733,7 @@ test('供应商排序新增、编辑和清空后局部重排', async ({ page }) 
   expect(reads).toBe(initial)
 })
 
-test('费用项目编辑后继续新增，重置字段并切换为创建请求', async ({ page }) => {
+test('收支项目编辑后继续新增，重置字段并切换为创建请求', async ({ page }) => {
   await mockUnitLanguages(page)
   const writes = []
   await page.route('**/bzss/api/**', (route) => {
@@ -2758,7 +2768,7 @@ test('费用项目编辑后继续新增，重置字段并切换为创建请求',
   await check.check()
   await field.fill('Freight updated')
   await save.click()
-  await expect(drawer).toHaveAccessibleName('新增费用项目')
+  await expect(drawer).toHaveAccessibleName('新增收支项目')
   await expect(field).toHaveValue('')
   await expect(drawer.locator('input[lang=zh]')).toBeFocused()
   await expect(drawer.locator('textarea')).toHaveValue('')
@@ -2821,6 +2831,70 @@ test('业务页面模块加载失败后可以重新加载', async ({ page }) => 
   await expect(page.locator('main [data-action="create"]')).toBeVisible()
 })
 
+test('业务附件定义按业务类型查询，全部与通用分开，切换时保留关键字并重置页码', async ({
+  page
+}, testInfo) => {
+  if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
+  const kinds = [
+    { id: 5, code: 'HY', names: { zh: '海运' } },
+    { id: 8, code: 'KY', displayName: '空运' },
+    { id: 9, code: 'LY', displayName: '陆运' }
+  ]
+  const rows = Array.from({ length: 22 }, (_, i) => ({
+    id: i + 1,
+    servKindId: i === 0 ? 0 : i === 1 ? 8 : 5,
+    attnType: 'Doc' + (i + 1),
+    fileType: 'File',
+    names: { zh: '附件' + (i + 1) },
+    isActived: true
+  }))
+  let query
+  let attempts = 0
+  await page.route('**/bzss/api/base/serv1-kind**', (route) => {
+    if (++attempts === 1) return route.fulfill({ json: { code: 500, message: '加载失败' } })
+    return route.fulfill({ json: { code: 0, data: { items: kinds, total: kinds.length } } })
+  })
+  await page.route('**/bzss/api/base/serv5-attn**', (route) => {
+    query = Object.fromEntries(new URL(route.request().url()).searchParams)
+    const matches = rows.filter(
+      (row) =>
+        (query.servKindId === undefined || row.servKindId === Number(query.servKindId)) &&
+        row.attnType.includes(query.keyword ?? '')
+    )
+    const start = (Number(query.page) - 1) * Number(query.size)
+    const items = matches.slice(start, start + Number(query.size))
+    return route.fulfill({ json: { code: 0, data: { items, total: matches.length } } })
+  })
+  await page.goto('/base/serv5-attn')
+  await page.getByRole('button', { name: '加载失败，重试' }).click()
+  const tabs = page.getByRole('tablist', { name: '业务类型' })
+  const tab = (name) => tabs.getByRole('tab', { name, exact: true })
+  await expect(tabs.getByRole('tab')).toHaveText(['全部', '海运', '空运', '陆运', '通用'])
+  await expect(tab('全部')).toHaveAttribute('aria-selected', 'true')
+  const search = page.getByRole('textbox', { name: '关键字' })
+  await search.fill('Doc')
+  await search.press('Enter')
+  await expect.poll(() => query?.keyword).toBe('Doc')
+  await page.locator('main .ant-pagination-next button').click()
+  await expect(page.getByText('附件21', { exact: true })).toBeVisible()
+  await tab('海运').click()
+  await expect(page.getByText('附件3', { exact: true })).toBeVisible()
+  expect(query).toMatchObject({ servKindId: '5', keyword: 'Doc', page: '1' })
+  await page.locator('main [data-action="create"]').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('HY · 海运', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: /取\s*消/ }).click()
+  await tab('通用').click()
+  await expect(page.getByText('附件1', { exact: true })).toBeVisible()
+  await expect(page.getByText('附件2', { exact: true })).toHaveCount(0)
+  expect(query.servKindId).toBe('0')
+  await tab('全部').click()
+  await expect(page.getByText('附件2', { exact: true })).toBeVisible()
+  expect(query).not.toHaveProperty('servKindId')
+  await expect(search).toHaveValue('Doc')
+  expect(attempts).toBe(2)
+})
+
 test('业务附件定义支持新增通用附件和识别方案', async ({ page }) => {
   const writes = []
   await page.route('**/bzss/api/**', (route) => {
@@ -2835,6 +2909,7 @@ test('业务附件定义支持新增通用附件和识别方案', async ({ page 
     return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
   })
   await page.goto('/base/serv5-attn')
+  await expect(page).toHaveTitle(/业务附件定义/, { timeout: 20000 })
   await page.locator('main [data-action="create"]').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('通用')
@@ -2913,7 +2988,10 @@ test('产品服务附件按类型筛选通用状态，改选服务清除原状�
           { id: 10, servKindId: 1, displayName: '清关', code: 'CG' },
           { id: 11, servKindId: 1, displayName: '派送', code: 'PS' }
         ],
-        'serv2-type': [{ id: 9, servKindId: 1, code: 'JZX', displayName: '集装箱' }],
+        'serv2-type': [
+          { id: 9, servKindId: 1, code: 'JZX', displayName: '集装箱' },
+          { id: 12, servKindId: 2, code: 'AIR', displayName: '空运子类' }
+        ],
         'serv5-attn': [
           { id: 7, servKindId: 1, attnType: 'Bill', names: { zh: '提单' } },
           { id: 8, servKindId: 0, attnType: 'Document', displayName: '通用文件' },
@@ -2921,6 +2999,10 @@ test('产品服务附件按类型筛选通用状态，改选服务清除原状�
         ],
         'serv6-status': statuses,
         'serv4-item-attn': records
+          .filter(
+            (row) =>
+              !params.has('servTypeId') || row.servTypeId === Number(params.get('servTypeId'))
+          )
           .filter(
             (row) =>
               row.servKindId === Number(params.get('servKindId')) &&
@@ -2975,8 +3057,29 @@ test('产品服务附件按类型筛选通用状态，改选服务清除原状�
     servTypeId: 9,
     servAttnId: 8
   })
+  const subtype = panel.getByRole('combobox', { name: '业务子类' })
+  await subtype.click()
+  await expect(choices).toHaveText(['全部业务子类', '通用', 'JZX · 集装箱'])
+  await choices.filter({ hasText: '集装箱' }).click()
+  await expect(panel.getByText('不限定', { exact: true })).toHaveCount(0)
+  await expect(panel.getByText('待审核', { exact: true })).toBeVisible()
+  expect(queries.at(-1)).toMatchObject({ servTypeId: '9', servItemId: '0', page: '1' })
+  await tab('全部').click()
+  await expect(panel.getByText('待审核', { exact: true })).toBeVisible()
+  expect(queries.at(-1)).toMatchObject({ servTypeId: '9' })
+  expect(queries.at(-1)).not.toHaveProperty('servItemId')
+  await panel.getByRole('button', { name: '新增附件', exact: true }).click()
+  await expect(dialog.getByText('JZX · 集装箱', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: /取\s*消/ }).click()
+  await subtype.click()
+  await choices.filter({ hasText: '通用' }).click()
+  await expect(panel.getByText('不限定', { exact: true })).toBeVisible()
+  expect(queries.at(-1)).toMatchObject({ servTypeId: '0' })
   await tab('空运').click()
   await expect(panel.getByText('该业务类型暂无附件')).toBeVisible()
+  expect(queries.at(-1)).not.toHaveProperty('servTypeId')
+  await subtype.click()
+  await expect(choices).toHaveText(['全部业务子类', '通用', 'AIR · 空运子类'])
   await expect(tab('通用')).toBeVisible()
   await expect(tab('清关')).toHaveCount(0)
 })
@@ -3215,7 +3318,7 @@ test('产品服务费用内新增费用并确认关联，保留原选择', async
   await picker.getByRole('checkbox', { name: /清关费/ }).check()
   await picker.getByRole('combobox', { name: '缴费类型' }).click()
   await page.locator('.ant-select-item-option').filter({ hasText: '测试缴费' }).click()
-  await picker.getByRole('button', { name: '新增费用', exact: true }).click()
+  await picker.getByRole('button', { name: '新增收支项目', exact: true }).click()
   const editor = page
     .getByRole('dialog')
     .filter({ has: page.locator('#fee-items-edit-form') })

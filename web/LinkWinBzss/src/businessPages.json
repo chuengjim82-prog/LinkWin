@@ -67,7 +67,7 @@
   {
     "name": "Base/ServicesPage",
     "path": "/base/services",
-    "title": "产品服务信息"
+    "title": "业务服务定义"
   },
   {
     "name": "Base/SupplierPage",
@@ -77,12 +77,12 @@
   {
     "name": "Finis/FeeItemPage",
     "path": "/finis/fee-item",
-    "title": "费用项目"
+    "title": "收支项目"
   },
   {
     "name": "Finis/FeeItemXPage",
     "path": "/finis/fee-item-x",
-    "title": "业务收支项目"
+    "title": "业务收支定义"
   },
   {
     "name": "FinsCg/BjInfoPage",

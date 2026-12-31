@@ -45,7 +45,7 @@ test('列表引用可按业务名称、原名和编码检索', () => {
   for (const word of ['引用业务子类', '列表引用', 'serv2-type.lookup']) {
     assert.deepEqual(matching(roots, word, new Set(), 'all'), [feature])
   }
-  assert.equal(lookupLabel({ code: 'fee-item-x-view.lookup' }), '引用业务收支项目')
+  assert.equal(lookupLabel({ code: 'fee-item-x-view.lookup' }), '引用业务收支定义')
   assert.equal(lookupLabel(data.features[1]), '引用客户')
 })
 

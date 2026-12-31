@@ -71,7 +71,7 @@ test('新增明细返回错误归属时核对本单明细，不给错误行操�
   })
   await page.goto(details)
   await page.getByRole('button', { name: '新增报价明细' }).click()
-  const drawer = page.getByRole('dialog', { name: '选择费用项目' })
+  const drawer = page.getByRole('dialog', { name: '选择收支项目' })
   await expect(combo(drawer, '产品服务')).toHaveCount(0)
   await drawer.getByText('报关费', { exact: true }).click()
   await drawer.getByRole('button', { name: /^确\s*认$/ }).click()
@@ -160,7 +160,7 @@ test('批量新增已提交但回读失败，重新加载只读本单且不重�
     (r) => r.fulfill({ json: { code: 500, message: '明细暂时不可用' } }),
     { times: 1 }
   )
-  const drawer = page.getByRole('dialog', { name: '选择费用项目' })
+  const drawer = page.getByRole('dialog', { name: '选择收支项目' })
   await expect(combo(drawer, '产品服务')).toHaveCount(0)
   await drawer.getByText('报关费', { exact: true }).click()
   await drawer.getByRole('button', { name: /^确\s*认$/ }).click()

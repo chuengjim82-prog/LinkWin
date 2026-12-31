@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('业务收支项目联动、查重、局部刷新与移除', async ({ page }, info) => {
+test('业务收支定义联动、查重、局部刷新与移除', async ({ page }, info) => {
   const fees = ['报关费', '提单费', '停用费用'].map((displayName, i) => ({
     id: i + 1,
     displayName,
@@ -44,7 +44,7 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
       }
       if (reject) {
         reject = false
-        return route.fulfill({ json: { code: 400, message: '该业务子类已关联此费用项目' } })
+        return route.fulfill({ json: { code: 400, message: '该业务子类已关联此收支项目' } })
       }
       const input = req.postDataJSON()
       rows = (input.feeItemIds ?? [input.feeItemId]).map((feeItemId, i) => ({
@@ -92,18 +92,20 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
     return ok({ items, total: items.length })
   })
   await page.goto('/finis/fee-item-x')
+  await expect(page).toHaveTitle(/业务收支定义/, { timeout: 20000 })
   const all = page.getByRole('tab', { name: '全部', exact: true })
   await expect(all).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByText('该业务类型暂无费用项目')).toBeVisible()
-  const empty = page.getByText('该业务子类暂无费用项目')
+  await expect(page.getByText('该业务类型暂无收支项目')).toBeVisible()
+  const empty = page.getByText('该业务子类暂无收支项目')
   const initial = catalogReads
-  await page.getByRole('button', { name: /新增费用项目/ }).click()
+  await page.getByRole('button', { name: /新增收支项目/ }).click()
   const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('新增业务收支定义', { exact: true })).toBeVisible()
   const back = dialog.getByRole('button', { name: '返回', exact: true })
   await back.click()
   await expect(dialog).toHaveCount(0)
   await expect(all).toHaveAttribute('aria-selected', 'true')
-  await page.getByRole('button', { name: /新增费用项目/ }).click()
+  await page.getByRole('button', { name: /新增收支项目/ }).click()
   await expect(dialog.getByRole('combobox')).toHaveCount(1)
   await expect(dialog.getByLabel('备注')).toHaveCount(0)
   await expect(dialog.getByLabel('排序')).toHaveCount(0)
@@ -126,7 +128,7 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
 
   const save = () => dialog.getByRole('button', { name: /保\s*存/ }).click()
   await confirm.click()
-  await expect(dialog.getByText('该业务子类已关联此费用项目')).toBeVisible()
+  await expect(dialog.getByText('该业务子类已关联此收支项目')).toBeVisible()
   await expect(choice).toBeChecked()
   await confirm.click()
   await expect(dialog).toHaveCount(0)
@@ -139,7 +141,7 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
     sortIndex: 0,
     remark: null
   })
-  await page.getByRole('button', { name: /新增费用项目/ }).click()
+  await page.getByRole('button', { name: /新增收支项目/ }).click()
   await expect(base).toBeEnabled()
   await expect(choice).toHaveCount(0)
   await expect(dialog.getByText('提单费')).toBeVisible()
@@ -152,10 +154,11 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
   await expect(
     page.locator('article, tbody tr').filter({ hasText: '报关费' }).first()
   ).toContainText('未指定')
-  const search = page.getByRole('textbox', { name: '费用项目关键字' })
+  const search = page.getByRole('textbox', { name: '收支项目关键字' })
   await search.fill('报关')
   await search.press('Enter')
   await page.getByRole('button', { name: /编辑.*报关费/ }).click()
+  await expect(dialog.getByText('编辑业务收支定义', { exact: true })).toBeVisible()
   await back.click()
   await expect(dialog).toHaveCount(0)
   await expect(search).toHaveValue('报关')
@@ -174,7 +177,7 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
       })
     )
   ).toBe(true)
-  await expect(dialog.getByRole('combobox', { name: '费用项目' })).toBeVisible()
+  await expect(dialog.getByRole('combobox', { name: '收支项目' })).toBeVisible()
   await dialog.getByRole('combobox', { name: '业务子类' }).click()
   await items.filter({ hasText: '集装箱' }).click()
   await expect(base).toBeEnabled()
@@ -210,8 +213,8 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
   await all.click()
   await expect(page.getByText('按票计费')).toBeVisible()
   await page.getByRole('tab', { name: '空运' }).click()
-  await expect(page.getByText('该业务类型暂无费用项目')).toBeVisible()
-  await expect(page.getByRole('button', { name: '新增费用项目' })).toBeEnabled()
+  await expect(page.getByText('该业务类型暂无收支项目')).toBeVisible()
+  await expect(page.getByRole('button', { name: '新增收支项目' })).toBeEnabled()
   await page.getByRole('tab', { name: '海运' }).click()
   await page.getByRole('tab', { name: '集装箱' }).click()
   await page.getByRole('button', { name: /编辑.*报关费/ }).click()
@@ -228,13 +231,13 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
   await page.getByRole('button', { name: /删除.*报关费/ }).click()
   await page.locator('.ant-popconfirm .ant-btn-primary').click()
   await expect(search).toHaveValue('报关')
-  await expect(page.getByText('未找到匹配的费用项目')).toBeVisible()
+  await expect(page.getByText('未找到匹配的收支项目')).toBeVisible()
   await search.clear()
-  await expect(page.getByText('该业务类型暂无费用项目')).toBeVisible()
+  await expect(page.getByText('该业务类型暂无收支项目')).toBeVisible()
 
   await page.getByRole('tab', { name: '集装箱' }).click()
   await expect(empty).toBeVisible()
-  await page.getByRole('button', { name: /新增费用项目/ }).click()
+  await page.getByRole('button', { name: /新增收支项目/ }).click()
   await choice.check()
   await base.click()
   await expect(items.filter({ hasText: '空运派送' })).toHaveCount(0)
@@ -242,7 +245,7 @@ test('业务收支项目联动、查重、局部刷新与移除', async ({ page 
   await items.filter({ hasText: '清关' }).click()
   await expect(choice).not.toBeChecked()
   await choice.check()
-  const filter = dialog.getByLabel('筛选费用项目')
+  const filter = dialog.getByLabel('筛选收支项目')
   await filter.fill('提单')
   await dialog.getByLabel('全选当前结果').check()
   await expect(dialog.getByText('已选 2 项')).toBeVisible()

@@ -6,6 +6,7 @@ export const statusTexts = {
   'Serv6Status.Value': ['状态值', 'Status value', 'قيمة الحالة'],
   'Serv6Status.Level': ['状态层级', 'Status level', 'مستوى الحالة'],
   'Serv6Status.Short': ['层级', 'Level', 'المستوى'],
+  'Serv6Status.TypeShort': ['子类', 'Subtype', 'الفرعي'],
   'Serv6Status.One': ['一级', 'L1', '١'],
   'Serv6Status.Two': ['二级', 'L2', '٢'],
   'Serv6Status.AllLevels': ['全部状态层级', 'All status levels', 'كل مستويات الحالة'],

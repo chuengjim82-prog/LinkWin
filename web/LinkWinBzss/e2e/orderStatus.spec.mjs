@@ -81,7 +81,7 @@ test('业务状态定义新增、编辑和删除保留当前查询', async ({ pa
   await page.getByText('一级（管理状态）', { exact: true }).click()
   await expect.poll(() => levels.at(-1)).toBe('1')
   const bar = page.locator('form').filter({ has: search })
-  for (const width of new Set([584, page.viewportSize().width])) {
+  for (const width of new Set([584, 767, 768, page.viewportSize().width])) {
     await page.setViewportSize({ width, height: page.viewportSize().height })
     await expect
       .poll(() =>
@@ -94,7 +94,7 @@ test('业务状态定义新增、编辑和删除保留当前查询', async ({ pa
             return rect.top + rect.height / 2
           })
           return (
-            controls.length === 4 &&
+            controls.length === 5 &&
             Math.abs(centers[0] - centers[1]) < 2 &&
             Math.max(...centers) - Math.min(...centers) < 2 &&
             form.scrollWidth <= form.clientWidth
@@ -166,8 +166,8 @@ test('业务状态定义新增、编辑和删除保留当前查询', async ({ pa
   expect(queries.at(-1)).toBe('Test')
 })
 
-test('二级状态按基础服务筛选和保存，通用值为 0', async ({ page }) => {
-  let kindFilter, itemFilter, saved
+test('业务子类与基础服务、层级和关键字组合查询，切换业务类型时重置', async ({ page }) => {
+  let query, saved
   const labels = (id, displayName) => ({
     id,
     displayName,
@@ -193,6 +193,10 @@ test('二级状态按基础服务筛选和保存，通用值为 0', async ({ pag
     const data =
       {
         'serv1-kind': [labels(1, '海运'), labels(2, '空运')],
+        'serv2-type': [
+          { ...labels(7, 'JZX'), names: { zh: '集装箱' } },
+          { ...labels(9, '空运子类'), servKindId: 2 }
+        ],
         'serv4-item': [
           { ...labels(2, '派送'), code: 'HYPS' },
           { ...labels(3, '空运服务'), servKindId: 2 }
@@ -203,8 +207,7 @@ test('二级状态按基础服务筛选和保存，通用值为 0', async ({ pag
             : [row]
       }[path] ?? []
     if (path === 'serv6-status' && url.searchParams.get('size') !== '200') {
-      kindFilter = url.searchParams.get('servKindId')
-      itemFilter = url.searchParams.get('servItemId')
+      query = Object.fromEntries(url.searchParams)
     }
     return route.fulfill({ json: { code: 0, data: { items: data, total: data.length } } })
   })
@@ -214,11 +217,17 @@ test('二级状态按基础服务筛选和保存，通用值为 0', async ({ pag
   })
   await page.goto('/base/serv6-status')
   const filter = page.getByRole('tablist', { name: '基础服务' })
+  const subtype = page.getByRole('combobox', { name: '业务子类' })
   const choices = page.locator('.ant-select-dropdown:visible .ant-select-item-option-content')
   await expect(page.getByText('待提柜', { exact: true })).toBeVisible({ timeout: 20000 })
   await expect(filter.getByRole('tab', { name: '全部' })).toHaveAttribute('aria-selected', 'true')
+  expect(query).not.toHaveProperty('servTypeId')
+  await subtype.click()
+  await expect(choices).toHaveText(['全部业务子类', '通用', '集装箱'])
+  await choices.filter({ hasText: '通用' }).click()
+  await expect.poll(() => query.servTypeId).toBe('0')
   await filter.getByRole('tab', { name: '通用' }).click()
-  await expect.poll(() => itemFilter).toBe('0')
+  await expect.poll(() => query).toMatchObject({ servTypeId: '0', servItemId: '0' })
   await page.getByRole('button', { name: '编辑' }).click()
   const form = page.locator('#status-editor')
   await form.getByRole('combobox', { name: '基础服务' }).click()
@@ -227,13 +236,38 @@ test('二级状态按基础服务筛选和保存，通用值为 0', async ({ pag
   await page.getByRole('button', { name: /^保\s*存$/ }).click()
   await expect.poll(() => saved?.servItemId).toBe(2)
   await expect(form).toHaveCount(0)
+  await page.getByRole('combobox', { name: '状态层级' }).click()
+  await choices.filter({ hasText: '二级' }).click()
+  await page.getByRole('textbox', { name: '业务状态定义关键字' }).fill('提柜')
+  await subtype.click()
+  await choices.filter({ hasText: '集装箱' }).click()
+  await expect
+    .poll(() => query)
+    .toMatchObject({
+      servKindId: '1',
+      servTypeId: '7',
+      servItemId: '0',
+      statusLevel: '2',
+      keyword: '提柜',
+      page: '1'
+    })
   await filter.getByRole('tab', { name: '派送' }).click()
-  await expect.poll(() => itemFilter).toBe('2')
-  expect(kindFilter).toBe('1')
+  await expect.poll(() => query).toMatchObject({ servTypeId: '7', servItemId: '2' })
+  await subtype.click()
+  await choices.filter({ hasText: '全部业务子类' }).click()
+  await expect.poll(() => query).not.toHaveProperty('servTypeId')
+  await subtype.click()
+  await choices.filter({ hasText: '集装箱' }).click()
+  await expect.poll(() => query.servTypeId).toBe('7')
   await page.getByRole('tab', { name: '空运', exact: true }).click()
   await expect(filter.getByRole('tab', { name: '全部' })).toHaveAttribute('aria-selected', 'true')
   await expect(filter.getByRole('tab', { name: '派送' })).toHaveCount(0)
   await expect(filter.getByRole('tab', { name: '空运服务' })).toBeVisible()
-  await expect.poll(() => kindFilter).toBe('2')
-  expect(itemFilter).toBeNull()
+  await expect
+    .poll(() => query)
+    .toMatchObject({ servKindId: '2', statusLevel: '2', keyword: '提柜' })
+  expect(query).not.toHaveProperty('servItemId')
+  expect(query).not.toHaveProperty('servTypeId')
+  await subtype.click()
+  await expect(choices).toHaveText(['全部业务子类', '通用', '空运子类'])
 })

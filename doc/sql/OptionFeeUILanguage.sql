@@ -16,7 +16,7 @@ BEGIN TRY
         THROW 51002,'Missing administrator or languages',1;
 
     DECLARE @areas TABLE(AreaCode varchar(50) PRIMARY KEY,Title nvarchar(50),AreaId int);
-    INSERT @areas(AreaCode,Title) VALUES ('Page.Options',N'选项管理页面'),('Page.FeeUnit',N'费用单位页面'),('Page.FeeItem',N'费用项目页面');
+    INSERT @areas(AreaCode,Title) VALUES ('Page.Options',N'选项管理页面'),('Page.FeeUnit',N'费用单位页面'),('Page.FeeItem',N'收支项目页面');
     INSERT dbo.tb_Basc_LangArea(AppsId,ParentId,AreaType,AreaCode,AreaName,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT 0,0,1,s.AreaCode,s.Title,0,0,@creator,@nick,@now FROM @areas s
     WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangArea a WHERE a.AppsId=0 AND a.AreaCode=s.AreaCode AND a.IsDeleted=0);
@@ -57,9 +57,9 @@ BEGIN TRY
     ('Page.FeeUnit','First',N'添加第一条费用单位',N'Add the first fee unit',N'أضف أول وحدة رسوم'),
     ('Page.FeeUnit','None',N'暂无可用费用单位',N'No fee units available',N'لا توجد وحدات رسوم متاحة'),
     ('Page.FeeUnit','Reselect',N'请重新选择费用单位',N'Select another fee unit',N'اختر وحدة رسوم أخرى'),
-    ('Page.FeeItem','Title',N'费用项目',N'Fee item',N'بند الرسوم'),
-    ('Page.FeeItem','Tab',N'费用项目',N'Fee items',N'بنود الرسوم'),
-    ('Page.FeeItem','Manage',N'费用项目管理',N'Manage fee items',N'إدارة بنود الرسوم'),
+    ('Page.FeeItem','Title',N'收支项目',N'Income and expense item',N'بند الإيرادات والمصروفات'),
+    ('Page.FeeItem','Tab',N'收支项目',N'Income and Expense Items',N'بنود الإيرادات والمصروفات'),
+    ('Page.FeeItem','Manage',N'收支项目管理',N'Manage income and expense items',N'إدارة بنود الإيرادات والمصروفات'),
     ('Page.FeeItem','names',N'项目名称',N'Item name',N'اسم البند'),
     ('Page.FeeItem','feeUnitId',N'费用单位',N'Fee unit',N'وحدة الرسوم'),
     ('Page.FeeItem','suppType',N'收费对象',N'Billed party',N'الجهة المفوترة'),
@@ -69,9 +69,9 @@ BEGIN TRY
     ('Page.FeeItem','sortIndex',N'排序',N'Order',N'الترتيب'),
     ('Page.FeeItem','remark',N'备注',N'Remarks',N'ملاحظات'),
     ('Page.FeeItem','isActived',N'启用',N'Enabled',N'مفعّل'),
-    ('Page.FeeItem','Empty',N'暂无费用项目',N'No fee items yet',N'لا توجد بنود رسوم بعد'),
-    ('Page.FeeItem','Hint',N'填写费用名称并选择费用单位',N'Enter a fee name and select a fee unit.',N'أدخل اسم الرسم واختر وحدة الرسوم.'),
-    ('Page.FeeItem','First',N'添加第一条费用项目',N'Add the first fee item',N'أضف أول بند رسوم'),
+    ('Page.FeeItem','Empty',N'暂无收支项目',N'No income and expense items yet',N'لا توجد بنود إيرادات ومصروفات بعد'),
+    ('Page.FeeItem','Hint',N'填写项目名称并选择费用单位',N'Enter an item name and select a fee unit.',N'أدخل اسم البند واختر وحدة الرسوم.'),
+    ('Page.FeeItem','First',N'添加第一条收支项目',N'Add the first income and expense item',N'أضف أول بند إيرادات ومصروفات'),
     ('Page.FeeItem','Supplier',N'供应商类别',N'Supplier type',N'نوع المورد'),
     ('Page.FeeItem','SelectSupplier',N'请选择供应商类别',N'Select a supplier type',N'اختر نوع المورد'),
     ('Page.FeeItem','NoSupplier',N'未找到匹配的供应商类别',N'No matching supplier types',N'لم يتم العثور على أنواع موردين مطابقة'),

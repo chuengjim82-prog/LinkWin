@@ -77,6 +77,38 @@ const texts = {
     'Unexpected basic service for {name}. Check the server filter.',
     'الخدمة الأساسية غير مطابقة لـ{name}. تحقق من عامل تصفية الخادم.'
   ],
+  'FeeItem.Removed': ['已移除收支项目', 'Item removed', 'تمت إزالة البند'],
+  'FeeItem.EmptyKind': [
+    '该业务类型暂无收支项目',
+    'No income and expense items for this business type',
+    'لا توجد بنود إيرادات ومصروفات لهذا النوع'
+  ],
+  'FeeItem.EmptyType': [
+    '该业务子类暂无收支项目',
+    'No income and expense items for this subtype',
+    'لا توجد بنود إيرادات ومصروفات لهذا النوع الفرعي'
+  ],
+  'FeeItem.NoOptions': [
+    '当前业务子类没有可关联的收支项目',
+    'No items available to link to this subtype',
+    'لا توجد بنود متاحة للربط بهذا النوع الفرعي'
+  ],
+  'FeeItem.Select': [
+    '请选择收支项目',
+    'Select an income and expense item',
+    'اختر بند إيرادات ومصروفات'
+  ],
+  'FeeItem.Search': [
+    '搜索收支项目',
+    'Search income and expense items',
+    'ابحث في بنود الإيرادات والمصروفات'
+  ],
+  'FeeItem.MenuTitle': ['收支项目', 'Income and Expense Items', 'بنود الإيرادات والمصروفات'],
+  'FeeItemX.Title': [
+    '业务收支定义',
+    'Business Income and Expense Definitions',
+    'تعريفات الإيرادات والمصروفات التشغيلية'
+  ],
   'Serv5Attn.Title': ['业务附件定义', 'Business attachment definitions', 'تعريفات مرفقات الأعمال'],
   'Serv5Attn.servKindId': ['业务类型', 'Business type', 'نوع النشاط'],
   'Serv5Attn.attnType': ['附件编码', 'Attachment code', 'رمز المرفق'],
@@ -87,6 +119,7 @@ const texts = {
   'Serv5Attn.ocrAction': ['识别分类编码', 'OCR category code', 'رمز فئة التعرف'],
   'Serv5Attn.isActived': ['启用', 'Enabled', 'مفعّل'],
   'Serv5Attn.remark': ['备注', 'Remarks', 'ملاحظات'],
+  'Serv4ItemAttn.AllTypes': statusTexts['Serv6Status.AllTypes'],
   'Serv4ItemAttn.servTypeId': ['业务子类', 'Business subtype', 'النوع الفرعي للنشاط'],
   'Serv4ItemAttn.servAttnId': ['业务附件', 'Business attachment', 'مرفق النشاط'],
   'Serv4ItemAttn.Title': ['产品服务附件', 'Service attachment', 'مرفق الخدمة'],
@@ -130,7 +163,7 @@ const texts = {
   'Serv4ItemCost.servItemId': ['基础服务', 'Basic service', 'الخدمة الأساسية'],
   'Serv4ItemCost.sortIndex': ['排序', 'Order', 'الترتيب'],
   'Serv4ItemCost.remark': ['备注', 'Remarks', 'ملاحظات'],
-  'Serv4ItemCost.feeItemId': ['费用项目', 'Fee item', 'بند الرسوم'],
+  'Serv4ItemCost.feeItemId': ['收支项目', 'Income and expense item', 'بند الإيرادات والمصروفات'],
   'Serv4ItemCost.payType': ['缴费类型', 'Payment type', 'نوع الدفع'],
   'Serv6Status.Order': statusTexts['Serv6Status.Order'],
   'Serv6Status.Container': statusTexts['Serv6Status.Container'],
@@ -144,33 +177,42 @@ const texts = {
   'Serv4ItemCost.isNecessary': ['是否必缴', 'Mandatory payment', 'الدفع إلزامي'],
   'Serv4ItemCost.Required': ['必缴', 'Mandatory', 'إلزامي'],
   'Serv4ItemCost.Optional': ['非必缴', 'Optional', 'اختياري'],
-  'Serv4ItemCost.Search': ['搜索费用项目名称', 'Search by fee item name', 'ابحث باسم بند الرسوم'],
+  'Serv4ItemCost.Search': [
+    '搜索收支项目名称',
+    'Search by income and expense item name',
+    'ابحث باسم بند الإيرادات والمصروفات'
+  ],
   'Serv4ItemCost.NoItem': [
-    '未找到匹配的费用项目',
-    'No matching fee items',
-    'لا توجد بنود رسوم مطابقة'
+    '未找到匹配的收支项目',
+    'No matching income and expense items',
+    'لا توجد بنود إيرادات ومصروفات مطابقة'
   ],
   'Serv4ItemCost.Invalid': [
-    '费用项目列表格式不正确',
-    'Invalid fee item list',
-    'تنسيق قائمة بنود الرسوم غير صالح'
+    '收支项目列表格式不正确',
+    'Invalid income and expense item list',
+    'تنسيق قائمة بنود الإيرادات والمصروفات غير صالح'
   ],
   'Serv4ItemCost.Incomplete': [
-    '费用项目列表不完整',
-    'Incomplete fee item list',
-    'قائمة بنود الرسوم غير مكتملة'
+    '收支项目列表不完整',
+    'Incomplete income and expense item list',
+    'قائمة بنود الإيرادات والمصروفات غير مكتملة'
   ],
   'Serv4ItemCost.Failed': [
-    '费用项目加载失败',
-    'Could not load fee items',
-    'تعذر تحميل بنود الرسوم'
+    '收支项目加载失败',
+    'Could not load income and expense items',
+    'تعذر تحميل بنود الإيرادات والمصروفات'
   ],
-  'Serv4ItemCost.NoMatch': ['未找到匹配的费用', 'No matching fees', 'لا توجد رسوم مطابقة'],
+  'Serv4ItemCost.NoMatch': [
+    '未找到匹配的费用',
+    'No matching income and expense items',
+    'لا توجد بنود إيرادات ومصروفات مطابقة'
+  ],
   'Serv4ItemCost.Empty': [
     '该基础服务暂无费用',
     'No fees for this service',
     'لا توجد رسوم لهذه الخدمة'
   ],
+  'Services.Title': ['业务服务定义', 'Business Service Definitions', 'تعريفات خدمات الأعمال'],
   'Serv1Kind.Title': ['业务类型', 'Business type', 'نوع النشاط'],
   'Serv1Kind.code': ['编码', 'Code', 'الرمز'],
   'Serv1Kind.names': ['名称', 'Name', 'الاسم'],

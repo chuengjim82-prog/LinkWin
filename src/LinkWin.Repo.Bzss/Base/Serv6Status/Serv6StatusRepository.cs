@@ -88,7 +88,7 @@ public class Serv6StatusRepository : DataNameRepository<Serv6Status>, IServ6Stat
             throw new BusinessException("该状态已被其他状态或订单使用，不能删除或修改状态标识");
     }
 
-    public async Task<(long total, List<Serv6Status> items)> PageAsync(int page, int size, string? keyword, byte? statusLevel, int? servKindId, int? servItemId, CancellationToken ct = default)
+    public async Task<(long total, List<Serv6Status> items)> PageAsync(int page, int size, string? keyword, byte? statusLevel, int? servKindId, int? servItemId, int? servTypeId = null, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (statusLevel is byte level)
@@ -97,6 +97,8 @@ public class Serv6StatusRepository : DataNameRepository<Serv6Status>, IServ6Stat
             select = select.Where(x => x.ServKindId == kindId || x.ServKindId == 0);
         if (servItemId is int itemId)
             select = select.Where(x => x.ServItemId == itemId);
+        if (servTypeId is int typeId)
+            select = select.Where(x => x.ServTypeId == typeId);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {

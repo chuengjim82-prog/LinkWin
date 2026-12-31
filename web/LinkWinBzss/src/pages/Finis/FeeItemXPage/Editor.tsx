@@ -1,3 +1,4 @@
+import { useServiceText } from '@/i18n/serviceLanguage'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -35,7 +36,8 @@ type Props = {
 }
 
 export default function Editor({ item, items, row, onClose, onSaved }: Props) {
-  const { ui } = useLanguage()
+  const text = useServiceText()
+  const { ui, actionName } = useLanguage()
   const { feeOption, feeName } = useFeeName()
   const [form] = Form.useForm<Values>()
   const [service, setService] = useState(item)
@@ -76,10 +78,10 @@ export default function Editor({ item, items, row, onClose, onSaved }: Props) {
         if (ctrl.signal.aborted) return
         if (reason instanceof ApiError && reason.status === 401)
           void navigate('/login', { replace: true })
-        else setFailure(reason instanceof Error ? reason.message : '费用项目加载失败，请重试')
+        else setFailure(reason instanceof Error ? reason.message : text('Serv4ItemCost.Failed'))
       })
     return () => ctrl.abort()
-  }, [service, row, attempt, navigate])
+  }, [service, row, attempt, navigate, text])
   useEffect(() => {
     if (!row) return
     const current: unknown = form.getFieldValue('feeItemId')
@@ -138,6 +140,7 @@ export default function Editor({ item, items, row, onClose, onSaved }: Props) {
     return (
       <FeePicker
         compact
+        title={actionName(ui('Button.Create'), text('FeeItemX.Title'))}
         baseId={baseId}
         services={services}
         onServiceChange={(id) => {
@@ -158,7 +161,7 @@ export default function Editor({ item, items, row, onClose, onSaved }: Props) {
   return (
     <EditorDrawer
       mobileDrawer
-      title="编辑业务收支项目"
+      title={actionName(ui('Button.Edit'), text('FeeItemX.Title'))}
       onCancel={onClose}
       saving={saving}
       error={error}
@@ -233,12 +236,12 @@ export default function Editor({ item, items, row, onClose, onSaved }: Props) {
             />
           </Form.Item>
           <Form.Item
-            label="费用项目"
+            label={text('Serv4ItemCost.feeItemId')}
             name="feeItemId"
-            rules={[{ required: true, message: '请选择费用项目' }]}
+            rules={[{ required: true, message: text('FeeItem.Select') }]}
           >
             <Select
-              placeholder="搜索费用项目"
+              placeholder={text('FeeItem.Search')}
               loading={!options && !failure}
               disabled={!ready || saving}
               showSearch={{ optionFilterProp: 'searchText' }}
@@ -246,7 +249,7 @@ export default function Editor({ item, items, row, onClose, onSaved }: Props) {
             />
           </Form.Item>
           {loadError ||
-            (options && !ready && <Alert type="info" title="当前业务子类没有可关联的费用项目" />)}
+            (options && !ready && <Alert type="info" title={text('FeeItem.NoOptions')} />)}
           <Form.Item
             label="排序"
             name="sortIndex"

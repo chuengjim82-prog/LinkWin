@@ -228,8 +228,7 @@ export const resources: ResourceDef[] = [
         label: '业务子类',
         type: 'number',
         control: 'lookup',
-        required: true,
-        defaultValue: 0
+        required: true
       },
       { name: 'servAttnId', label: '业务附件', type: 'number', control: 'lookup', required: true },
       { name: 'servStatusId', label: '上传状态', type: 'number', control: 'serviceStatus' },
@@ -241,7 +240,7 @@ export const resources: ResourceDef[] = [
   },
   {
     key: 'fee-items',
-    title: '费用项目',
+    title: '收支项目',
     path: '/finis/fee-item',
     apiRoot: '/bzss/api',
     columns: [
@@ -280,7 +279,7 @@ export const resources: ResourceDef[] = [
     path: '/base/serv4-item-cost',
     apiRoot: '/bzss/api',
     columns: [
-      { dataIndex: 'feeItemId', title: '费用项目' },
+      { dataIndex: 'feeItemId', title: '收支项目' },
       { dataIndex: 'sortIndex', title: '排序' },
       { dataIndex: 'payType', title: '缴费类型' },
       { dataIndex: 'servStatusId', title: '缴费业务状态' },
@@ -295,7 +294,7 @@ export const resources: ResourceDef[] = [
         control: 'optionType',
         required: true
       },
-      { name: 'feeItemId', label: '费用项目', type: 'number', control: 'feeItem', required: true },
+      { name: 'feeItemId', label: '收支项目', type: 'number', control: 'feeItem', required: true },
       { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
       { name: 'payType', label: '缴费类型', type: 'number', control: 'lookup', required: true },
       { name: 'servStatusId', label: '缴费业务状态', type: 'number', control: 'serviceStatus' },
@@ -354,7 +353,7 @@ export const resources: ResourceDef[] = [
       { name: 'custVatNo', label: 'VAT登记号', type: 'text' },
       { name: 'contact', label: '联系人', type: 'text' },
       { name: 'phone', label: '电话', type: 'text' },
-      { name: 'address', label: '地址', type: 'textarea' },
+      { name: 'address', label: '地址', type: 'textarea', maxLength: 255 },
       { name: 'isActived', label: '启用', type: 'bool', defaultValue: true },
       { name: 'remark', label: '备注', type: 'textarea' }
     ]

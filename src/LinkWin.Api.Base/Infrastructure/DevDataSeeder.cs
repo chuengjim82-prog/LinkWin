@@ -241,13 +241,13 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
             .ToOneAsync();
         var parentId = parent?.Id ?? await AddAsync(
             fsql, app.Id, 0, "bzss.serv", "产品服务", AppsMenuType.Directory, "AppstoreOutlined", null, 6);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-kinds", "产品服务信息", "TagsOutlined", "/base/services", 10);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-kinds", "业务服务定义", "TagsOutlined", "/base/services", 10);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-attns", "产品服务附件", "PaperClipOutlined", "/base/serv4-item-attn", 20);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-items", "费用项目", "AccountBookOutlined", "/finis/fee-item", 30);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-items", "收支项目", "AccountBookOutlined", "/finis/fee-item", 30);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv-costs", "产品服务费用", "PayCircleOutlined", "/base/serv4-item-cost", 40);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv5-attns", "业务附件定义", "PaperClipOutlined", "/base/serv5-attn", 44);
         await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.serv6-statuses", "业务状态定义", "CheckCircleOutlined", "/base/serv6-status", 45);
-        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-item-x", "业务收支项目", "AccountBookOutlined", "/finis/fee-item-x", 60);
+        await EnsureMenuAsync(fsql, app.Id, parentId, "bzss.fee-item-x", "业务收支定义", "AccountBookOutlined", "/finis/fee-item-x", 60);
         await fsql.Update<AppsMenu>()
             .Set(x => x.ParentId, parentId)
             .Where(x => !x.IsDeleted && x.AppsId == app.Id && x.MenuCode == "bzss.serv-kinds")
@@ -287,7 +287,14 @@ public sealed class DevDataSeeder(LinkWin.Serv.Base.Auth.IAppsMenuService menus)
             AppsId = appsId,
             ParentId = parentId,
             MenuCode = code,
-            Names = new() { ["zh"] = name },
+            Names = code switch
+            {
+                "bzss.serv-kinds" => new() { ["zh"] = name, ["en"] = "Business Service Definitions", ["ar"] = "تعريفات خدمات الأعمال" },
+                "bzss.serv5-attns" => new() { ["zh"] = name, ["en"] = "Business attachment definitions", ["ar"] = "تعريفات مرفقات الأعمال" },
+                "bzss.fee-items" => new() { ["zh"] = name, ["en"] = "Income and Expense Items", ["ar"] = "بنود الإيرادات والمصروفات" },
+                "bzss.fee-item-x" => new() { ["zh"] = name, ["en"] = "Business Income and Expense Definitions", ["ar"] = "تعريفات الإيرادات والمصروفات التشغيلية" },
+                _ => new() { ["zh"] = name }
+            },
             MenuType = type.ToCode(),
             IconName = icon,
             RoutePath = route,

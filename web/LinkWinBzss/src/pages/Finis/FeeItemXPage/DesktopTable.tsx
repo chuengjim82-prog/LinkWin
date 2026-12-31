@@ -3,11 +3,11 @@ import MultiLangText from '@shared/components/MultiLangText'
 import type { ListColumn } from '@shared/components/DataList'
 import type { FeeItemX } from '@/types/Finis/FeeItemX'
 import styles from './index.module.css'
-export function feeColumns(): ListColumn<FeeItemX>[] {
+export function feeColumns(title: string): ListColumn<FeeItemX>[] {
   return [
     {
       key: 'feeItemId',
-      title: '费用项目',
+      title,
       width: 230,
       render: (r) => (
         <strong className={styles.name}>

@@ -90,7 +90,7 @@
 
 在 LinkWinBase 中执行 [MasterDataPermissions.sql](../sql/MasterDataPermissions.sql)。首次初始化会检查普通账号和已有绑定，发生冲突时中止。脚本不会给用户分配角色。重复执行只校验配置，不会恢复已撤销的授权。
 
-- BASE 和 BZSS 分别配置国家、城市、币种。BZSS 另含客户、供应商、客户收件人、收货人、清关授权码、产品服务、服务资料、服务成本、产品服务状态、费用项目和业务收支项目。
+- BASE 和 BZSS 分别配置国家、城市、币种。BZSS 另含客户、供应商、客户收件人、收货人、清关授权码、产品服务、服务资料、服务成本、产品服务状态、费用项目和业务收支定义。
 - [国家迁移脚本](../sql/MigrateBascCountry.sql) 保留两端的功能和授权 ID。BASE 菜单使用 /basc/country，BZSS 保留 /basc/country。两端共用 Base 服务的 /api/basc/country。列表 GET 使用 country.lookup，详情 GET 使用 country.view，写入沿用 country.create、country.edit 和 country.delete。
 - [城市迁移脚本](../sql/MigrateBascCity.sql) 保留两端的功能和授权 ID。BASE 菜单使用 /basc/city，BZSS 保留 /basc/city。两端共用 Base 服务的 /api/basc/city。列表 GET 使用 city.lookup，可按 countryId 筛选。详情 GET 使用 city.view，写入沿用 city.create、city.edit 和 city.delete。
 - [币种迁移脚本](../sql/MigrateBascCurrency.sql) 将 BASE 菜单改为 /basc/currency，BZSS 沿用 /basc/currency。两端复用 Base 服务的 /api/basc/currency。列表、详情分别绑定 currency.lookup、currency.view，新增、编辑和删除沿用 currency.create、currency.edit、currency.delete。
@@ -110,7 +110,7 @@
 | 服务资料 | `serv1-kind.lookup`、`serv4-item.lookup` | — |
 | 服务成本 | `serv1-kind.lookup`、`serv4-item.lookup`、`fee-item-x-view.lookup` | — |
 | 产品服务状态 | `serv1-kind.lookup`、`serv4-item.lookup` | `serv2-type.lookup` |
-| 业务收支项目 | `serv1-kind.lookup`、`serv2-type.lookup` | `serv4-item.lookup` |
+| 业务收支定义 | `serv1-kind.lookup`、`serv2-type.lookup` | `serv4-item.lookup` |
 
 ## 批量维护功能角色
 
@@ -132,7 +132,7 @@
 | BZSS | 操作主管 | 查询客户、供应商和产品服务，维护客户收件人、收货人和清关授权码 |
 | BZSS | 客服人员 | 查询客户和产品服务，维护客户收件人 |
 | BZSS | 采购人员 | 供应商维护，查询产品服务 |
-| BZSS | 产品管理员 | 维护产品服务、服务资料、产品服务状态、费用项目和业务收支项目 |
+| BZSS | 产品管理员 | 维护产品服务、服务资料、产品服务状态、费用项目和业务收支定义 |
 | BZSS | 基础资料管理员 | 维护公司、国家、城市、币种、客户和供应商，查询产品服务 |
 | BZSS | 管理层查看员 | 查询客户、供应商和产品服务 |
 

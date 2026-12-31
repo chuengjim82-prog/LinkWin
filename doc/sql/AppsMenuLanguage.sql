@@ -30,6 +30,7 @@ BEGIN TRY
         EXEC(N'INSERT #pending(Id,AppsId,Code,Zh,SortIndex,Deleted)
             SELECT Id,AppsId,MenuCode,MenuName,ISNULL(SortIndex,0),IsDeleted FROM dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK)
             WHERE NameLtId IS NULL');
+    UPDATE #pending SET Zh=N'业务收支定义' WHERE Code='bzss.fee-item-x' AND Zh=N'业务收支项目' AND Deleted=0;
     UPDATE p SET SourceId=src.Id FROM #pending p OUTER APPLY (
         SELECT TOP 1 t.Id FROM dbo.tb_Basc_LangArea a JOIN dbo.tb_Basc_LangText t ON t.AreaId=a.Id
         WHERE a.AreaCode='Common.Menu' AND a.AreaType=1 AND a.IsDeleted=0 AND t.IsDeleted=0
@@ -41,8 +42,8 @@ BEGIN TRY
         JOIN dbo.tb_Basc_LangTextItem i ON i.LangTextId=p.SourceId AND i.IsDeleted=0
         WHERE LEN(i.LangTextVal)>0;
     INSERT #translations SELECT p.Id,v.LanguageId,v.Val FROM #pending p
-        CROSS APPLY (VALUES (@en,N'Business Income and Expense Items'),(@ar,N'بنود الإيرادات والمصروفات التشغيلية')) v(LanguageId,Val)
-        WHERE p.Code='bzss.fee-item-x' AND p.Zh=N'业务收支项目'
+        CROSS APPLY (VALUES (@en,N'Business Income and Expense Definitions'),(@ar,N'تعريفات الإيرادات والمصروفات التشغيلية')) v(LanguageId,Val)
+        WHERE p.Code='bzss.fee-item-x' AND p.Zh=N'业务收支定义'
         AND NOT EXISTS(SELECT 1 FROM #translations x WHERE x.MenuId=p.Id AND x.LanguageId=v.LanguageId);
     IF EXISTS(SELECT 1 FROM #pending p WHERE NULLIF(TRIM(p.Zh),'') IS NULL OR
         (p.Deleted=0 AND (SELECT COUNT(*) FROM #translations i WHERE i.MenuId=p.Id AND i.LanguageId IN (@en,@ar))<>2))

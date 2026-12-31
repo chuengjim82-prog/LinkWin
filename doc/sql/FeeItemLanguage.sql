@@ -1,4 +1,4 @@
--- 在 LinkWinBase 执行，仅回填未关联的费用项目，保留原名称列。
+-- 在 LinkWinBase 执行，仅回填未关联的收支项目，保留原名称列。
 SET XACT_ABORT ON;
 SET NOCOUNT ON;
 IF DB_NAME() <> N'LinkWinBase' THROW 51000,'Expected LinkWinBase',1;
@@ -16,7 +16,7 @@ BEGIN TRY
     IF @area IS NULL
     BEGIN
         INSERT dbo.tb_Basc_LangArea(AppsId,ParentId,AreaType,AreaCode,AreaName,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
-        VALUES(@app,0,3,'Finis.FeeItem',N'费用项目',0,0,@creator,@nick,@now);
+        VALUES(@app,0,3,'Finis.FeeItem',N'收支项目',0,0,@creator,@nick,@now);
         SET @area=SCOPE_IDENTITY();
     END;
     IF NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangArea WHERE Id=@area AND AreaType=3)
@@ -38,7 +38,7 @@ BEGIN TRY
     DECLARE @added TABLE(TextCode varchar(200) PRIMARY KEY,Id int);
     INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     OUTPUT inserted.TextCode,inserted.Id INTO @added
-    SELECT @area,TextCode,CONCAT(N'费用项目 ',Id),Zh,SortIndex,0,@creator,@nick,@now FROM @todo;
+    SELECT @area,TextCode,CONCAT(N'收支项目 ',Id),Zh,SortIndex,0,@creator,@nick,@now FROM @todo;
     DECLARE @count int=(SELECT COUNT(*) FROM @todo);
     DECLARE @en int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='en' AND IsDeleted=0 AND IsActived=1),
             @ar int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='ar' AND IsDeleted=0 AND IsActived=1);
@@ -50,7 +50,7 @@ BEGIN TRY
     UPDATE k SET NameLtId=a.Id,UpdaterId=@creator,UpdaterNic=@nick,UpdateTime=@now
     FROM LinkWinBzss.dbo.tb_Finis_FeeItem k JOIN @todo t ON t.Id=k.Id JOIN @added a ON a.TextCode=t.TextCode
     WHERE k.IsDeleted=0 AND k.NameLtId IS NULL;
-    IF @@ROWCOUNT<>@count THROW 51007,'Fee item count mismatch',1;
+    IF @@ROWCOUNT<>@count THROW 51007,'Income and expense item count mismatch',1;
     COMMIT;
     SELECT @area AS AreaId,@count AS Linked;
 END TRY

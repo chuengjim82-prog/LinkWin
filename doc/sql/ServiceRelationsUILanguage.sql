@@ -69,7 +69,7 @@ BEGIN TRY
     ('Page.Serv4ItemCost','servItemId',N'基础服务',N'Basic service',N'الخدمة الأساسية'),
     ('Page.Serv4ItemCost','sortIndex',N'排序',N'Order',N'الترتيب'),
     ('Page.Serv4ItemCost','remark',N'备注',N'Remarks',N'ملاحظات'),
-    ('Page.Serv4ItemCost','feeItemId',N'费用项目',N'Fee item',N'بند الرسوم'),
+    ('Page.Serv4ItemCost','feeItemId',N'收支项目',N'Income and expense item',N'بند الإيرادات والمصروفات'),
     ('Page.Serv4ItemCost','payType',N'缴费类型',N'Payment type',N'نوع الدفع'),
     ('Page.Serv4ItemCost','servStatusId',N'缴费业务状态',N'Payment stage',N'مرحلة الدفع'),
     ('Page.Serv4ItemCost','Unrestricted',N'不限定',N'Any stage',N'أي مرحلة'),
@@ -77,12 +77,12 @@ BEGIN TRY
     ('Page.Serv4ItemCost','isNecessary',N'是否必缴',N'Mandatory payment',N'الدفع إلزامي'),
     ('Page.Serv4ItemCost','Required',N'必缴',N'Mandatory',N'إلزامي'),
     ('Page.Serv4ItemCost','Optional',N'非必缴',N'Optional',N'اختياري'),
-    ('Page.Serv4ItemCost','Search',N'搜索费用项目名称',N'Search by fee item name',N'ابحث باسم بند الرسوم'),
-    ('Page.Serv4ItemCost','NoItem',N'未找到匹配的费用项目',N'No matching fee items',N'لا توجد بنود رسوم مطابقة'),
-    ('Page.Serv4ItemCost','Invalid',N'费用项目列表格式不正确',N'Invalid fee item list',N'تنسيق قائمة بنود الرسوم غير صالح'),
-    ('Page.Serv4ItemCost','Incomplete',N'费用项目列表不完整',N'Incomplete fee item list',N'قائمة بنود الرسوم غير مكتملة'),
-    ('Page.Serv4ItemCost','Failed',N'费用项目加载失败',N'Could not load fee items',N'تعذر تحميل بنود الرسوم'),
-    ('Page.Serv4ItemCost','NoMatch',N'未找到匹配的费用',N'No matching fees',N'لا توجد رسوم مطابقة'),
+    ('Page.Serv4ItemCost','Search',N'搜索收支项目名称',N'Search by income and expense item name',N'ابحث باسم بند الإيرادات والمصروفات'),
+    ('Page.Serv4ItemCost','NoItem',N'未找到匹配的收支项目',N'No matching income and expense items',N'لا توجد بنود إيرادات ومصروفات مطابقة'),
+    ('Page.Serv4ItemCost','Invalid',N'收支项目列表格式不正确',N'Invalid income and expense item list',N'تنسيق قائمة بنود الإيرادات والمصروفات غير صالح'),
+    ('Page.Serv4ItemCost','Incomplete',N'收支项目列表不完整',N'Incomplete income and expense item list',N'قائمة بنود الإيرادات والمصروفات غير مكتملة'),
+    ('Page.Serv4ItemCost','Failed',N'收支项目加载失败',N'Could not load income and expense items',N'تعذر تحميل بنود الإيرادات والمصروفات'),
+    ('Page.Serv4ItemCost','NoMatch',N'未找到匹配的费用',N'No matching income and expense items',N'لا توجد بنود إيرادات ومصروفات مطابقة'),
     ('Page.Serv4ItemCost','Empty',N'该基础服务暂无费用',N'No fees for this service',N'لا توجد رسوم لهذه الخدمة');
 
     DECLARE @added int,@translated int;

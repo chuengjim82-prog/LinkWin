@@ -34,7 +34,7 @@ public class FeeItemXService(IFeeItemXRepository repo) : IFeeItemXService
     private async Task<int[]> SaveAsync(int? id, FeeItemXCreateDto dto, int[] feeIds)
     {
         if (feeIds is not { Length: > 0 } || feeIds.Any(x => x <= 0) || feeIds.Distinct().Count() != feeIds.Length)
-            throw new BusinessException("请选择有效且不重复的费用项目");
+            throw new BusinessException("请选择有效且不重复的收支项目");
         var result = await repo.RunAsync(async tx =>
         {
             // 关联表使用 bigint，基础服务主键为 int。0 表示未指定。
@@ -49,7 +49,7 @@ public class FeeItemXService(IFeeItemXRepository repo) : IFeeItemXService
             if (dto.ServItemId != 0 && service?.ServKindId != kind.Id)
                 throw new BusinessException("请选择当前业务类型下的基础服务");
             if (fees.Count != feeIds.Length)
-                throw new BusinessException("费用项目不存在");
+                throw new BusinessException("收支项目不存在");
             var row = id.HasValue
                 ? await repo.LockAsync(id.Value, tx) ?? throw new BusinessException("关联不存在", ApiCodes.NotFound)
                 : new FeeItemX();
@@ -60,12 +60,12 @@ public class FeeItemXService(IFeeItemXRepository repo) : IFeeItemXService
             if (scopeChanged && (!kind.IsActived || type?.IsActived == false))
                 throw new BusinessException("请选择已启用的业务类型和业务子类");
             if (fees.Any(fee => !fee.IsActived && (row.FeeItemId != fee.Id || scopeChanged)))
-                throw new BusinessException("请选择已启用的费用项目");
+                throw new BusinessException("请选择已启用的收支项目");
             row.ServKindId = kind.Id;
             row.ServTypeId = dto.ServTypeId;
             row.ServItemId = dto.ServItemId;
             if (await repo.ExistsAsync(row, feeIds, tx))
-                throw new BusinessException("当前业务子类和基础服务下已存在所选费用项目，请检查后重试");
+                throw new BusinessException("当前业务子类和基础服务下已存在所选收支项目，请检查后重试");
             var rows = new List<FeeItemX>();
             foreach (var feeId in feeIds)
             {

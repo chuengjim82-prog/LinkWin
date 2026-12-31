@@ -218,7 +218,7 @@ test.describe('采购报价明细行内编辑', () => {
       }
     })
     await expect(row.getByText('票', { exact: true })).toBeVisible()
-    await expect(combo(row, '费用项目')).toHaveCount(0)
+    await expect(combo(row, '收支项目')).toHaveCount(0)
     await expect(field(row, '单位')).toHaveCount(0)
     expect(calls.reads).toHaveLength(1)
   })

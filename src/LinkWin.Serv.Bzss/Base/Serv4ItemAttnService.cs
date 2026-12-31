@@ -50,7 +50,7 @@ public partial class Serv4ItemAttnService(IServ4ItemAttnRepository repo, ILangTe
 
     public async Task<PagedResult<Serv4ItemAttnDto>> PageAsync(Serv4ItemAttnQueryDto q, CancellationToken ct = default)
     {
-        var (total, items) = await repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServKindId, q.ServItemId, ct);
+        var (total, items) = await repo.PageAsync(q.Page, q.Size, q.Keyword, q.ServKindId, q.ServItemId, q.ServTypeId, ct);
         return new PagedResult<Serv4ItemAttnDto>
         {
             Total = total,

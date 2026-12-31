@@ -1,3 +1,4 @@
+import { useServiceText } from '@/i18n/serviceLanguage'
 import { Empty, message } from 'antd'
 import DataList, { ListActions } from '@shared/components/DataList'
 import type { FeeItemX } from '@/types/Finis/FeeItemX'
@@ -11,8 +12,9 @@ import Editor from './Editor'
 import { useFeeItems } from './useFeeItems'
 
 export default function FeeItemXPage() {
+  const text = useServiceText()
   return (
-    <ServiceCatalog subtypes includeAll title="业务收支项目">
+    <ServiceCatalog subtypes includeAll title={text('FeeItemX.Title')}>
       {(item, items, locate, all) => (
         <FeePanel
           key={all ? 'all-' + item.servKindId : item.id}
@@ -47,7 +49,8 @@ function FeePanel({
   const editorItem = editing?.servTypeId
     ? items.find((type) => type.id === editing.servTypeId)
     : item
-  const columns = feeColumns()
+  const text = useServiceText()
+  const columns = feeColumns(text('Serv4ItemCost.feeItemId'))
   if (all)
     columns.splice(1, 0, { key: 'servTypeId', title: '业务子类', width: 130, render: subtype })
   const blocked = list.loading || list.syncing || !!error
@@ -66,7 +69,7 @@ function FeePanel({
         error={error}
         interactionBlocked={blocked}
         retry={list.refresh}
-        searchLabel="费用项目"
+        searchLabel={text('Serv4ItemCost.feeItemId')}
         defaultKeyword={list.keyword}
         onSearch={list.search}
         onCreate={() => setEditing(null)}
@@ -77,10 +80,10 @@ function FeePanel({
             className={styles.empty}
             description={
               list.keyword
-                ? '未找到匹配的费用项目'
+                ? text('Serv4ItemCost.NoItem')
                 : all
-                  ? '该业务类型暂无费用项目'
-                  : '该业务子类暂无费用项目'
+                  ? text('FeeItem.EmptyKind')
+                  : text('FeeItem.EmptyType')
             }
           />
         }
@@ -92,7 +95,7 @@ function FeePanel({
         actions={(row, mobile) => (
           <ListActions
             labels={mobile}
-            label={'业务收支项目 ' + row.feeItemDisplayName}
+            label={text('FeeItemX.Title') + ' ' + row.feeItemDisplayName}
             edit={() => {
               if (row.servTypeId === 0 || items.some((type) => type.id === row.servTypeId))
                 setEditing(row)

@@ -5,7 +5,7 @@ import { useFeeItemFields } from './useFeeItemFields'
 
 function feeResource() {
   const definition = findResource('fee-items')
-  if (!definition) throw new Error('缺少费用项目')
+  if (!definition) throw new Error('缺少收支项目')
   return definition
 }
 

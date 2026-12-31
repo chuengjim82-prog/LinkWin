@@ -124,7 +124,7 @@ export function remainingOperations(data: RoleGrants, checked: Set<number>, next
 
 const lookupLabels = new Map([
   ['fee-item.lookup', '引用费用项目'],
-  ['fee-item-x-view.lookup', '引用业务收支项目'],
+  ['fee-item-x-view.lookup', '引用业务收支定义'],
   ['serv1-kind.lookup', '引用业务类型'],
   ['serv2-type.lookup', '引用业务子类'],
   ['serv3-name.lookup', '引用产品服务'],

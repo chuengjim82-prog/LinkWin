@@ -17,13 +17,15 @@ public partial class Serv4ItemAttnRepository : RepositoryBase<Serv4ItemAttn, int
 
     public Task<Serv4ItemAttn?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 
-    public async Task<(long total, List<Serv4ItemAttn> items)> PageAsync(int page, int size, string? keyword, int? servKindId, int? servItemId, CancellationToken ct = default)
+    public async Task<(long total, List<Serv4ItemAttn> items)> PageAsync(int page, int size, string? keyword, int? servKindId, int? servItemId, int? servTypeId = null, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);
         if (servKindId is int kindId)
             select = select.Where(x => x.ServKindId == kindId);
         if (servItemId is int id)
             select = select.Where(x => x.ServItemId == id);
+        if (servTypeId is int typeId)
+            select = select.Where(x => x.ServTypeId == typeId);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {

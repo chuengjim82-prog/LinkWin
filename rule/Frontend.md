@@ -77,7 +77,7 @@ LinkWinBase 和 LinkWinBzss 的独立业务列表统一按后端控制器的模�
 | ------------------------------------------------------------- | ----------------------------------------------------------------- |
 | [Basc](../web/LinkWinBzss/src/pages/Basc/)                                     | 币种、公司、国家、城市，调用 Base 服务                            |
 | [Base](../web/LinkWinBzss/src/pages/Base/)                                     | 客户、收货地址、供应商、提单收件人、清关授权码、产品服务与状态    |
-| [Finis](../web/LinkWinBzss/src/pages/Finis/)                                   | 费用项目与费用单位共用 FeeItemPage，业务收支项目使用 FeeItemXPage |
+| [Finis](../web/LinkWinBzss/src/pages/Finis/)                                   | 费用项目与费用单位共用 FeeItemPage，业务收支定义使用 FeeItemXPage |
 | [FinsCg](../web/LinkWinBzss/src/pages/FinsCg/) · [FinsXs](../web/LinkWinBzss/src/pages/FinsXs/) | 采购与销售报价，各自包含 BjInfoPage 和 BjTplInfoPage              |
 | [Order](../web/LinkWinBzss/src/pages/Order/)                                   | 海运订单列表、编辑、附件和详情归入 SeaOrderPage                   |
 

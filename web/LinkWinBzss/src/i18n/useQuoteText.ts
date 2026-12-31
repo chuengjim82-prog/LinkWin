@@ -84,7 +84,11 @@ const texts = {
   ],
   CheckInput: ['请检查输入', 'Check your input', 'تحقق من المدخلات'],
   SelectService: ['请选择产品服务后保存', 'Select a service before saving', 'اختر خدمة قبل الحفظ'],
-  LoadFeesFailed: ['加载费用项目失败', 'Could not load fee items', 'تعذّر تحميل بنود الرسوم'],
+  LoadFeesFailed: [
+    '加载收支项目失败',
+    'Could not load income and expense items',
+    'تعذّر تحميل بنود الإيرادات والمصروفات'
+  ],
   CheckItemsFailed: [
     '检查报价明细失败',
     'Could not check quote items',
@@ -203,14 +207,14 @@ const texts = {
   LoadFailed: ['报价资料加载失败', 'Could not load quote information', 'تعذّر تحميل بيانات العرض'],
   NoLines: ['暂无报价明细', 'No line items', 'لا توجد بنود'],
   LineHint: [
-    '添加费用项目和对应的计价区间',
-    'Add a fee and its quantity range.',
-    'أضف رسومًا ونطاق الكمية المقابل.'
+    '添加收支项目和对应的计价区间',
+    'Add an income and expense item and its quantity range.',
+    'أضف بند إيرادات ومصروفات ونطاق الكمية المقابل.'
   ],
   First: ['添加第一条明细', 'Add the first line item', 'إضافة أول بند'],
   Unit: ['单位', 'Unit', 'الوحدة'],
   UnitHint: ['例如：票、车、箱', 'Shipment, vehicle or container', 'مثال شحنة أو مركبة أو حاوية'],
-  Fee: ['费用项目', 'Fee', 'بند الرسوم'],
+  Fee: ['收支项目', 'Income and expense item', 'بند الإيرادات والمصروفات'],
   RecMethod: ['收费方式', 'Charging method', 'طريقة احتساب الرسوم'],
   PriceMode: ['计价方式', 'Pricing method', 'طريقة التسعير'],
   AddTier: ['添加阶梯', 'Add tier', 'إضافة شريحة'],
@@ -239,20 +243,24 @@ const texts = {
   Services: ['服务与费用', 'Services and fees', 'الخدمات والرسوم'],
   Pricing: ['计价与税费', 'Pricing and tax', 'الأسعار والضرائب'],
   PriceNote: ['可选，填写计价说明', 'Optional pricing notes', 'ملاحظات التسعير (اختياري)'],
-  SelectFees: ['选择费用项目', 'Select fees', 'اختيار بنود الرسوم'],
+  SelectFees: [
+    '选择收支项目',
+    'Select income and expense items',
+    'اختيار بنود الإيرادات والمصروفات'
+  ],
   Scope: ['当前子类', 'Current subtype', 'النوع الفرعي الحالي'],
   Generic: ['通用', 'General', 'عام'],
   None: ['未指定', 'Unspecified', 'غير محدد'],
   Service: ['基础服务', 'Base services', 'الخدمات الأساسية'],
   InvalidFee: [
-    '请先为「{name}」配置有效单位，再添加该费用。',
-    'Set a valid unit for {name} before adding this fee.',
+    '请先为「{name}」配置有效单位，再添加该收支项目。',
+    'Set a valid unit for {name} before adding this item.',
     'حدّد وحدة صالحة لبند {name} قبل إضافته.'
   ],
   NoFees: [
-    '暂无适用的费用项目，请检查产品服务组成及业务收支项目配置。',
-    'No eligible fees. Check the service and fee settings.',
-    'لا توجد رسوم متاحة. تحقق من إعدادات الخدمات والرسوم.'
+    '暂无适用的收支项目，请检查产品服务组成和业务收支定义。',
+    'No eligible income and expense items. Check the service components and business income and expense definitions.',
+    'لا توجد بنود إيرادات ومصروفات متاحة. تحقق من مكونات الخدمة وتعريفات الإيرادات والمصروفات التشغيلية.'
   ],
   ChooseProduct: [
     '请先编辑报价信息，补选产品服务。',

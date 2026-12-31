@@ -5,8 +5,10 @@
   min-width: 0;
   min-height: min-content;
 }
+.page .subtype,
 .page .level {
-  flex: 0 0 180px;
+  flex: 0 0 min(180px, 24%);
+  min-width: 0;
   height: 40px;
 }
 .short {
@@ -26,10 +28,13 @@
     flex-wrap: nowrap;
     gap: 6px;
   }
+  .page .subtype,
   .page .level {
-    flex: 0 0 84px;
-    min-width: 0;
+    flex-basis: min(84px, 23%);
     height: 44px;
+  }
+  .page .subtype {
+    flex-basis: min(140px, 26%);
   }
   .page [data-action='create'] {
     padding-inline: 6px;
@@ -40,6 +45,22 @@
   }
   .short {
     display: inline;
+  }
+}
+@media (max-width: 390px) {
+  .page form:has(> .level) {
+    gap: 4px;
+  }
+  .page .subtype {
+    flex-basis: 25%;
+  }
+  .page .level {
+    flex-basis: 20%;
+  }
+  .page .subtype,
+  .page .level,
+  .page :global(.ant-input-affix-wrapper) {
+    padding-inline: 4px;
   }
 }
 .name {

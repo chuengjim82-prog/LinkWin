@@ -13,9 +13,26 @@ public partial class FeeItemRepository : DataNameRepository<FeeItem>, IFeeItemRe
     public FeeItemRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
         ICurrentUser currentUser)
-        : base(fsql, currentUser, DataNameStore.Bzss, "Finis.FeeItem", "费用项目") { }
+        : base(fsql, currentUser, DataNameStore.Bzss, "Finis.FeeItem", "收支项目") { }
 
     public Task<FeeItem?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+
+    protected override async Task ValidateDeleteAsync(FeeItem row, DbTransaction tx)
+    {
+        // 主记录已由 DeleteNamedAsync 锁定，引用校验和多语言删除共用事务。
+        var used = await Fsql.Ado.QueryAsync<int>(tx, """
+            SELECT 1
+            WHERE EXISTS (SELECT 1 FROM dbo.tb_Finis_FeeItemX WHERE FeeItemId = @id AND IsDeleted = 0)
+               OR EXISTS (SELECT 1 FROM dbo.tb_Base_Serv4ItemCost WHERE FeeItemId = @id AND IsDeleted = 0)
+               OR EXISTS (SELECT 1 FROM dbo.tb_FinsCg_BjItem WHERE FeeItemId = @id AND IsDeleted = 0)
+               OR EXISTS (SELECT 1 FROM dbo.tb_FinsCg_BjTplItem WHERE FeeItemId = @id AND IsDeleted = 0)
+               OR EXISTS (SELECT 1 FROM dbo.tb_FinsXs_BjItem WHERE FeeItemId = @id AND IsDeleted = 0)
+               OR EXISTS (SELECT 1 FROM dbo.tb_FinsXs_BjTplItem WHERE FeeItemId = @id AND IsDeleted = 0)
+               OR EXISTS (SELECT 1 FROM dbo.tb_Order_ServiceCost WHERE FeeItemId = @id AND IsDeleted = 0)
+            """, new { id = row.Id });
+        if (used.Count > 0)
+            throw new BusinessException("该收支项目已被业务引用，不能删除，可改为停用");
+    }
 
     public async Task ValidateUnitAsync(int unitId, DbTransaction tx)
     {

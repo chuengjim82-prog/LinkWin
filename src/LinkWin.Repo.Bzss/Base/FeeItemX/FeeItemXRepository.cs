@@ -14,7 +14,12 @@ public partial class FeeItemXRepository : RepositoryBase<FeeItemX, int>, IFeeIte
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<FeeItemX?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    private ISelect<FeeItemX> VisibleLinks() => Repo.Select.Where(x => !x.IsDeleted &&
+        Fsql.Select<FeeItem>().Any(fee => fee.Id == x.FeeItemId && !fee.IsDeleted));
+
+    public Task<FeeItemX?> GetAsync(int id, CancellationToken ct = default) =>
+        VisibleLinks().Where(x => x.Id == id).FirstAsync(ct)!;
+
     public async Task<T> RunAsync<T>(Func<DbTransaction, Task<T>> work)
     {
         using var unit = Fsql.CreateUnitOfWork();
@@ -68,7 +73,7 @@ public partial class FeeItemXRepository : RepositoryBase<FeeItemX, int>, IFeeIte
 
     public async Task<(long total, List<FeeItemX> items)> PageAsync(int page, int size, string? keyword, int? servKindId, int? servTypeId, long? servItemId = null, CancellationToken ct = default)
     {
-        var select = Repo.Select.Where(x => !x.IsDeleted);
+        var select = VisibleLinks();
         if (servKindId is int kindId)
             select = select.Where(x => x.ServKindId == kindId);
         if (servTypeId is int id)

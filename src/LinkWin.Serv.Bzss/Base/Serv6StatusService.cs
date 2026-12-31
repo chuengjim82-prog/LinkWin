@@ -23,7 +23,7 @@ public class Serv6StatusService(IServ6StatusRepository repo, ILangTextService te
 
     public async Task<PagedResult<Serv6StatusDto>> PageAsync(Serv6StatusQueryDto q, CancellationToken ct = default)
     {
-        var (total, rows) = await repo.PageAsync(q.Page, q.Size, q.Keyword, q.StatusLevel, q.ServKindId, q.ServItemId, ct);
+        var (total, rows) = await repo.PageAsync(q.Page, q.Size, q.Keyword, q.StatusLevel, q.ServKindId, q.ServItemId, q.ServTypeId, ct);
         return new() { Total = total, Items = await ResolveAsync(rows, ct) };
     }
 

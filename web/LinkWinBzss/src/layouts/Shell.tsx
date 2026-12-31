@@ -1,5 +1,6 @@
 import { ListHistory } from '@shared/hooks/ListHistory'
 import PageErrorBoundary, { PageLoading } from '@shared/components/PageErrorBoundary'
+import { useServiceText } from '@/i18n/serviceLanguage'
 import useQuoteText from '@/i18n/useQuoteText'
 import { DeniedActions } from '@shared/useFunctionAccess'
 import useDocumentTitle from '@shared/i18n/useDocumentTitle'
@@ -87,6 +88,7 @@ function iconFor(node: SidebarNode) {
 export function Shell() {
   const { t, menuLabel, ui, reference } = useLanguage()
   const quoteText = useQuoteText()
+  const serviceText = useServiceText()
   const appTitle = t('Common.Menu', 'AppTitle', reference.text('Log.Bzss'))
   const navigate = useNavigate()
   const location = useLocation()
@@ -179,14 +181,18 @@ export function Shell() {
 
   const businessPage = businessPages.find((page) => page.path === activePath)
   const BusinessPage = businessPage?.Page
-  const quoteTitles: Record<string, string> = {
+  const pageTitles: Record<string, string> = {
+    '/base/serv5-attn': serviceText('Serv5Attn.Title'),
+    '/finis/fee-item': serviceText('FeeItem.MenuTitle'),
+    '/finis/fee-item-x': serviceText('FeeItemX.Title'),
+    '/base/services': serviceText('Services.Title'),
     '/finscg/bj-info': quoteText('PurchaseQuotes'),
     '/finscg/bj-tpl-info': quoteText('PurchaseTemplates'),
     '/finsxs/bj-info': quoteText('SalesQuotes'),
     '/finsxs/bj-tpl-info': quoteText('SalesTemplates')
   }
   const fallbackTitle =
-    quoteTitles[activePath] ?? reference.page(activePath)?.title ?? businessPage?.title
+    pageTitles[activePath] ?? reference.page(activePath)?.title ?? businessPage?.title
   const { chain } = sidebar
   const current = chain.at(-1)
   const title = creatingSeaOrder

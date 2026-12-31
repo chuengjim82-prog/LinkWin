@@ -242,7 +242,7 @@ export const common = {
   'Button.ShowSection': ['展开', 'Expand', 'توسيع'],
   'Button.FoldSection': ['收起', 'Collapse', 'طي'],
   'Fee.Name': ['费用', 'Fee', 'الرسوم'],
-  'Fee.Create': ['新增费用', 'Add fee', 'إضافة رسم'],
+  'Fee.Create': ['新增收支项目', 'Add income and expense item', 'إضافة بند إيرادات ومصروفات'],
   'Fee.Link': ['关联并选中', 'Link and select', 'ربط وتحديد'],
   'Fee.LinkScope': [
     '已新增 {fees}。关联到 {service}（通用，适用所有业务子类）？',
@@ -254,27 +254,38 @@ export const common = {
     'Inactive fees cannot be linked',
     'لا يمكن ربط الرسوم غير النشطة'
   ],
-  'Fee.Add': ['新增业务收支项目', 'Add revenue and cost items', 'إضافة بنود الإيرادات والنفقات'],
   'Fee.Empty': [
-    '当前范围没有可添加的费用项目',
-    'No available fees in this scope',
-    'لا تتوفر رسوم ضمن هذا النطاق'
+    '当前范围没有可添加的收支项目',
+    'No income and expense items available in this scope',
+    'لا تتوفر بنود إيرادات ومصروفات ضمن هذا النطاق'
   ],
   'Fee.AllResults': ['全选当前结果', 'Select results', 'تحديد كل النتائج'],
   'Fee.Selected': ['已选 {count} 项', '{count} selected', 'تم تحديد {count}'],
   'Fee.ServiceName': ['基础服务：{name}', 'Base service · {name}', 'الخدمة الأساسية · {name}'],
   'Fee.Service': ['基础服务', 'Base service', 'الخدمة الأساسية'],
   'Fee.None': ['未指定', 'Unspecified', 'غير محدد'],
-  'Fee.Filter': ['筛选费用项目', 'Filter fees', 'تصفية الرسوم'],
+  'Fee.Filter': [
+    '筛选收支项目',
+    'Filter income and expense items',
+    'تصفية بنود الإيرادات والمصروفات'
+  ],
   'Fee.Query': [
-    '搜索费用名称、编号或单位',
+    '搜索项目名称、编号或单位',
     'Search by name, ID or unit',
     'ابحث بالاسم أو الرقم أو الوحدة'
   ],
-  'Fee.Choices': ['可选费用项目', 'Available fees', 'الرسوم المتاحة'],
+  'Fee.Choices': [
+    '可选收支项目',
+    'Available income and expense items',
+    'بنود الإيرادات والمصروفات المتاحة'
+  ],
   'Fee.Sales': ['销售', 'Sales', 'مبيعات'],
   'Fee.Purchase': ['采购', 'Purchasing', 'مشتريات'],
-  'Fee.NoMatch': ['没有匹配的费用项目', 'No matching fees', 'لا توجد رسوم مطابقة'],
+  'Fee.NoMatch': [
+    '没有匹配的收支项目',
+    'No matching income and expense items',
+    'لا توجد بنود إيرادات ومصروفات مطابقة'
+  ],
   'Table.Columns': ['列设置', 'Columns', 'الأعمدة'],
   'Table.Restore': ['恢复默认', 'Reset columns', 'استعادة الافتراضي'],
   'Table.Move': [

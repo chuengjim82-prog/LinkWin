@@ -1,3 +1,4 @@
+import { useServiceText } from '@/i18n/serviceLanguage'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
 import { message } from 'antd'
@@ -8,6 +9,7 @@ import { usePagedList } from '@/components/usePagedList'
 import type { FeeItemX } from '@/types/Finis/FeeItemX'
 
 export function useFeeItems(id: number | undefined, kindId: number) {
+  const text = useServiceText()
   const { ui } = useLanguage()
   const filters = new URLSearchParams({ servKindId: String(kindId) })
   if (id !== undefined) filters.set('servTypeId', String(id))
@@ -21,7 +23,7 @@ export function useFeeItems(id: number | undefined, kindId: number) {
   async function handleDelete(row: FeeItemX) {
     try {
       await deleteFeeItemX(row.id)
-      message.success('已移除费用项目')
+      message.success(text('FeeItem.Removed'))
       list.syncPage()
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 401)

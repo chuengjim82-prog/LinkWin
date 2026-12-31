@@ -10,4 +10,6 @@ public class Serv6StatusQueryDto : PagedQuery
     public int? ServKindId { get; set; }
     [System.ComponentModel.DataAnnotations.Range(0, int.MaxValue)]
     public int? ServItemId { get; set; }
+    [System.ComponentModel.DataAnnotations.Range(0, int.MaxValue)]
+    public int? ServTypeId { get; set; }
 }

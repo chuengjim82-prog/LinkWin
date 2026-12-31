@@ -21,7 +21,7 @@ public partial class FeeUnitRepository : DataNameRepository<FeeUnit>, IFeeUnitRe
     public async Task EnsureEmptyAsync(int id, DbTransaction tx)
     {
         if (await Fsql.Select<FeeItem>().WithTransaction(tx).AnyAsync(x => x.FeeUnitId == id && !x.IsDeleted))
-            throw new BusinessException("该单位仍有费用项目使用，请先更换费用单位");
+            throw new BusinessException("该单位仍有收支项目使用，请先更换费用单位");
     }
 
     public async Task<(long total, List<FeeUnit> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)

@@ -44,10 +44,10 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
     {
         if (input.Count == 0 || input.Any(x => x == null || x.FeeItemId <= 0
             || x.XsBjInfoId <= 0 || string.IsNullOrWhiteSpace(x.Unit) || x.Unit.Length > 50 || x.Remark?.Length > 255))
-            throw new BusinessException("请检查产品服务、费用项目、单位及备注");
+            throw new BusinessException("请检查产品服务、收支项目、单位及备注");
         if (input.Any(x => x.XsBjInfoId != input[0].XsBjInfoId)
             || input.Select(x => x.FeeItemId).Distinct().Count() != input.Count)
-            throw new BusinessException("请选择同一报价下不重复的费用项目");
+            throw new BusinessException("请选择同一报价下不重复的收支项目");
         var codes = await BjCurrency.ResolveAsync(currencies, input.Select(x => x.Currency));
         foreach (var line in input) line.Currency = codes[BjCurrency.Key(line.Currency)];
         var entities = input.Adapt<List<BjItem>>();
@@ -61,7 +61,7 @@ public partial class BjItemService(IBjItemRepository repo, IBjInfoRepository quo
         var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
         if (dto.XsBjInfoId != e.XsBjInfoId) throw new BusinessException("不能更换明细所属的报价单");
         if (dto.FeeItemId != e.FeeItemId || dto.Unit != e.Unit)
-            throw new BusinessException("报价明细的费用项目和单位不允许修改");
+            throw new BusinessException("报价明细的收支项目和单位不允许修改");
         if (dto.Currency != e.Currency)
         {
             var codes = await BjCurrency.ResolveAsync(currencies, [dto.Currency]);

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { Select } from 'antd'
 import SearchBar from '@shared/components/SearchBar'
 import DataList from '@shared/components/DataList'
+import useMediaQuery from '@shared/components/useMediaQuery'
 import type { Serv6Status, StatusScope } from '@/types/Base/Serv6Status'
 import { ServiceTabs } from '@/components/Service/ServiceTabs'
 import guide from '@/components/Service/ServicesPage.module.css'
@@ -15,6 +16,7 @@ import styles from './index.module.css'
 
 export default function Serv6StatusPage() {
   const { ui, text, levels, name } = useStatusLanguage()
+  const narrow = useMediaQuery('(max-width: 480px)')
   const queryRef = useRef<HTMLButtonElement>(null)
   const {
     list,
@@ -22,6 +24,9 @@ export default function Serv6StatusPage() {
     setLevel,
     kindId,
     setKindId,
+    types,
+    typeId,
+    setTypeId,
     items,
     itemId,
     setItemId,
@@ -55,6 +60,7 @@ export default function Serv6StatusPage() {
             select={(id) => {
               if (id === kindId) return
               setKindId(id)
+              setTypeId(undefined)
               setItemId(undefined)
               search(draft)
             }}
@@ -113,6 +119,7 @@ export default function Serv6StatusPage() {
               compact
               queryRef={queryRef}
               label={ui('Form.Serv6Status')}
+              placeholder={narrow ? ui('Button.Search') : undefined}
               value={draft}
               onChange={setDraft}
               onSearch={search}
@@ -120,6 +127,35 @@ export default function Serv6StatusPage() {
               onCreate={() => setEditing(null)}
               createDisabled={loading || !options || list.syncing || !!list.error}
             >
+              <Select<number>
+                aria-label={text('Serv6Status.Type')}
+                className={styles.subtype}
+                popupMatchSelectWidth={220}
+                disabled={!options}
+                value={typeId ?? -1}
+                options={[
+                  { value: -1, label: text('Serv6Status.AllTypes') },
+                  { value: 0, label: text('Serv6Status.General') },
+                  ...types.map((type) => ({
+                    value: type.id,
+                    label: name(type.names, type.displayName || type.code)
+                  }))
+                ]}
+                labelRender={({ label, value }) =>
+                  value === -1 ? (
+                    <>
+                      <span className={styles.full}>{label}</span>
+                      <span className={styles.short}>{text('Serv6Status.TypeShort')}</span>
+                    </>
+                  ) : (
+                    label
+                  )
+                }
+                onChange={(value) => {
+                  setTypeId(value === -1 ? undefined : value)
+                  search(draft)
+                }}
+              />
               <Select
                 aria-label={text('Serv6Status.Level')}
                 className={styles.level}

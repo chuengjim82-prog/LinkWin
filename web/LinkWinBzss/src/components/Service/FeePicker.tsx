@@ -17,7 +17,7 @@ type Props = {
   baseId: number
   services?: BaseService[]
   onServiceChange?: (id: number) => void
-  title?: string
+  title: string
   children?: ReactNode
   confirmDisabled?: boolean
   loadError: ReactNode
@@ -78,7 +78,7 @@ export default function FeePicker({
     <EditorDrawer
       mobileDrawer
       width={640}
-      title={title ?? ui('Fee.Add')}
+      title={title}
       onCancel={onClose}
       saving={saving}
       error={error}

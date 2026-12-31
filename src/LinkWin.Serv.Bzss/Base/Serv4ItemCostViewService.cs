@@ -32,7 +32,7 @@ public partial class Serv4ItemCostViewService(IServ4ItemCostViewRepository repo,
                 item.FeeItemUnit = unit.DisplayName;
             if (!names.TryGetValue(row.FeeItemNameLtId, out var name))
             {
-                item.FeeItemDisplayName = $"费用项目 #{item.FeeItemId}";
+                item.FeeItemDisplayName = $"收支项目 #{item.FeeItemId}";
                 continue;
             }
             item.FeeItemDisplayName = name.DisplayName;

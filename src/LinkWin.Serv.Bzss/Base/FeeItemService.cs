@@ -13,7 +13,7 @@ public partial class FeeItemService(IFeeItemRepository repo, ILangTextService te
 {
     private Task<List<FeeItemDto>> ResolveAsync(List<FeeItem> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<FeeItemDto>>(), ct,
-            item => $"费用项目 #{item.Id}");
+            item => $"收支项目 #{item.Id}");
 
     public async Task<FeeItemDto?> GetAsync(int id, CancellationToken ct = default)
     {
@@ -48,7 +48,7 @@ public partial class FeeItemService(IFeeItemRepository repo, ILangTextService te
             row.SortIndex = dto.SortIndex;
             row.Remark = dto.Remark;
             var area = await repo.NameAreaAsync(tx, row);
-            await name.SaveRowAsync(session, area, row, "费用项目", row.SortIndex,
+            await name.SaveRowAsync(session, area, row, "收支项目", row.SortIndex,
                 () => repo.InsertAsync(row, tx), appendId: true);
             if (id.HasValue) await repo.SaveAsync(row, tx);
             return (before, row);

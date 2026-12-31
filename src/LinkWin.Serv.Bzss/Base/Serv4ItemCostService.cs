@@ -14,7 +14,7 @@ public partial class Serv4ItemCostService : IServ4ItemCostService
         var ids = dto.FeeItemIds;
         if (dto.ServKindId <= 0 || dto.ServItemId < 0 || ids is not { Length: > 0 }
             || ids.Any(id => id <= 0) || ids.Distinct().Count() != ids.Length)
-            throw new BusinessException("请选择有效的基础服务和不重复的费用项目");
+            throw new BusinessException("请选择有效的基础服务和不重复的收支项目");
 
         var rows = await _repo.InsertBatchAsync(dto.ServKindId, dto.ServItemId, dto.PayType, ids, dto.ServStatusId);
         foreach (var row in rows)

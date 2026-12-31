@@ -39,9 +39,13 @@ export const optionFee = {
   'FeeUnit.First': ['添加第一条费用单位', 'Add the first fee unit', 'أضف أول وحدة رسوم'],
   'FeeUnit.None': ['暂无可用费用单位', 'No fee units available', 'لا توجد وحدات رسوم متاحة'],
   'FeeUnit.Reselect': ['请重新选择费用单位', 'Select another fee unit', 'اختر وحدة رسوم أخرى'],
-  'FeeItem.Title': ['费用项目', 'Fee item', 'بند الرسوم'],
-  'FeeItem.Tab': ['费用项目', 'Fee items', 'بنود الرسوم'],
-  'FeeItem.Manage': ['费用项目管理', 'Manage fee items', 'إدارة بنود الرسوم'],
+  'FeeItem.Title': ['收支项目', 'Income and expense item', 'بند الإيرادات والمصروفات'],
+  'FeeItem.Tab': ['收支项目', 'Income and Expense Items', 'بنود الإيرادات والمصروفات'],
+  'FeeItem.Manage': [
+    '收支项目管理',
+    'Manage income and expense items',
+    'إدارة بنود الإيرادات والمصروفات'
+  ],
   'FeeItem.names': ['项目名称', 'Item name', 'اسم البند'],
   'FeeItem.feeUnitId': ['费用单位', 'Fee unit', 'وحدة الرسوم'],
   'FeeItem.suppType': ['收费对象', 'Billed party', 'الجهة المفوترة'],
@@ -51,13 +55,21 @@ export const optionFee = {
   'FeeItem.sortIndex': ['排序', 'Order', 'الترتيب'],
   'FeeItem.remark': ['备注', 'Remarks', 'ملاحظات'],
   'FeeItem.isActived': ['启用', 'Enabled', 'مفعّل'],
-  'FeeItem.Empty': ['暂无费用项目', 'No fee items yet', 'لا توجد بنود رسوم بعد'],
-  'FeeItem.Hint': [
-    '填写费用名称并选择费用单位',
-    'Enter a fee name and select a fee unit.',
-    'أدخل اسم الرسم واختر وحدة الرسوم.'
+  'FeeItem.Empty': [
+    '暂无收支项目',
+    'No income and expense items yet',
+    'لا توجد بنود إيرادات ومصروفات بعد'
   ],
-  'FeeItem.First': ['添加第一条费用项目', 'Add the first fee item', 'أضف أول بند رسوم'],
+  'FeeItem.Hint': [
+    '填写项目名称并选择费用单位',
+    'Enter an item name and select a fee unit.',
+    'أدخل اسم البند واختر وحدة الرسوم.'
+  ],
+  'FeeItem.First': [
+    '添加第一条收支项目',
+    'Add the first income and expense item',
+    'أضف أول بند إيرادات ومصروفات'
+  ],
   'FeeItem.Supplier': ['供应商类别', 'Supplier type', 'نوع المورد'],
   'FeeItem.SelectSupplier': ['请选择供应商类别', 'Select a supplier type', 'اختر نوع المورد'],
   'FeeItem.NoSupplier': [

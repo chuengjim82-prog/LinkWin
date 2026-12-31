@@ -4,12 +4,13 @@ import type { ServiceItem } from '@/types/Base/ServiceCatalog'
 import type { ResourceRow } from '@/types/Common/Resource'
 import { useServiceText } from '@/i18n/serviceLanguage'
 import useLanguage from '@shared/i18n/useLanguage'
+import SearchBar from '@shared/components/SearchBar'
 import DataList from '@shared/components/DataList'
 import { servicePageAfterSave } from '@/components/Resource/serviceList'
 import { typeLabel } from './serviceItemCatalog'
 import { useMemo, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Empty, Tag, message } from 'antd'
+import { Empty, Select, Tag, message } from 'antd'
 import { ApiError } from '@/api'
 import type { ResourceDef } from '@/resources'
 import { Actions, Overlay, CatalogEditor } from '@/components/Resource/CatalogControls'
@@ -50,9 +51,11 @@ const initialQuery: Query = { keyword: '', page: 1, size: 20 }
 
 export function ServiceItemPage<T extends ServiceRow>(props: Props<T>) {
   const [keyword, setKeyword] = useState('')
+  const [subtype, setSubtype] = useState<number>()
   return (
     <ServiceCatalog
       title={props.resource.title}
+      onKindChange={() => setSubtype(undefined)}
       includeAll={!!props.generalLabel}
       generalLabel={props.generalLabel}
     >
@@ -65,6 +68,8 @@ export function ServiceItemPage<T extends ServiceRow>(props: Props<T>) {
           locate={locate}
           all={all}
           keyword={keyword}
+          subtype={subtype}
+          setSubtype={setSubtype}
           rememberSearch={props.generalLabel ? setKeyword : undefined}
         />
       )}
@@ -74,12 +79,14 @@ export function ServiceItemPage<T extends ServiceRow>(props: Props<T>) {
 
 export function ServiceCatalog({
   title,
+  onKindChange,
   subtypes = false,
   includeAll = false,
   generalLabel,
   children
 }: {
   title: string
+  onKindChange?: () => void
   subtypes?: boolean
   includeAll?: boolean
   generalLabel?: string
@@ -172,6 +179,7 @@ export function ServiceCatalog({
             selectedId={activeKind}
             select={(id) => {
               if (id === activeKind) return
+              onKindChange?.()
               setKindId(id)
               if (generalLabel) setSelectedId(undefined)
             }}
@@ -243,6 +251,8 @@ function ServicePanel<T extends ServiceRow>({
   generalLabel,
   all,
   keyword,
+  subtype,
+  setSubtype,
   rememberSearch,
   type,
   types,
@@ -250,6 +260,8 @@ function ServicePanel<T extends ServiceRow>({
 }: Props<T> & {
   all: boolean
   keyword: string
+  subtype: number | undefined
+  setSubtype: (id: number | undefined) => void
   rememberSearch?: (keyword: string) => void
   type: ServiceItem
   types: ServiceItem[]
@@ -259,6 +271,11 @@ function ServicePanel<T extends ServiceRow>({
   const text = useServiceText()
   const area = resource.key === 'serv4-item-attns' ? 'Serv4ItemAttn' : 'Serv4ItemCost'
   const navigate = useNavigate()
+  const [draft, setDraft] = useState(keyword)
+  const queryRef = useRef<HTMLButtonElement>(null)
+  const subtypes = resource.fields
+    .find((field) => field.name === 'servTypeId')
+    ?.options?.filter((option) => option.value === 0 || option.servKindId === type.servKindId)
   const itemId = type.id
   const kindId = generalLabel ? type.servKindId : undefined
   const serviceName = (row: T) =>
@@ -276,6 +293,7 @@ function ServicePanel<T extends ServiceRow>({
     () => ({
       itemId,
       kindId,
+      subtype,
       query,
       navigate,
       background,
@@ -284,7 +302,7 @@ function ServicePanel<T extends ServiceRow>({
       listPath,
       text
     }),
-    [itemId, kindId, query, navigate, background, label, resource.apiRoot, listPath, text]
+    [itemId, kindId, subtype, query, navigate, background, label, resource.apiRoot, listPath, text]
   )
   const loading = settled?.key !== requestKey
   const error = settled?.key === requestKey ? settled.error : ''
@@ -298,6 +316,7 @@ function ServicePanel<T extends ServiceRow>({
       size: String(query.size)
     })
     if (kindId !== undefined) params.set('servKindId', String(kindId))
+    if (subtype !== undefined) params.set('servTypeId', String(subtype))
     if (!all) params.set('servItemId', String(itemId))
     if (query.keyword) params.set('keyword', query.keyword)
     let failure = ''
@@ -308,6 +327,7 @@ function ServicePanel<T extends ServiceRow>({
           page.items.some(
             (item) =>
               (kindId !== undefined && item.servKindId !== kindId) ||
+              (subtype !== undefined && item.servTypeId !== subtype) ||
               (!all && item.servItemId !== itemId)
           )
         ) {
@@ -337,6 +357,7 @@ function ServicePanel<T extends ServiceRow>({
     requestKey,
     itemId,
     kindId,
+    subtype,
     all,
     query,
     navigate,
@@ -347,13 +368,21 @@ function ServicePanel<T extends ServiceRow>({
     text
   ])
 
+  function search(value: string) {
+    rememberSearch?.(value)
+    setQuery({ ...query, keyword: value, page: 1 })
+  }
   const busy = loading && !background
   const empty = !busy && !error && (
     <Empty
       className={styles.empty}
       image={Empty.PRESENTED_IMAGE_SIMPLE}
       description={text(
-        query.keyword ? `${area}.NoMatch` : all ? `${area}.EmptyKind` : `${area}.Empty`
+        query.keyword || subtype !== undefined
+          ? `${area}.NoMatch`
+          : all
+            ? `${area}.EmptyKind`
+            : `${area}.Empty`
       )}
     />
   )
@@ -417,14 +446,41 @@ function ServicePanel<T extends ServiceRow>({
         loading={busy}
         interactionBlocked={busy || !!error}
         tableViewportRef={viewport}
-        searchLabel={label}
-        defaultKeyword={keyword}
-        onSearch={(value) => {
-          rememberSearch?.(value)
-          setQuery({ ...query, keyword: value, page: 1 })
-        }}
-        onCreate={() => setEditing(null)}
-        createDisabled={loading || !!error}
+        focusReturnRef={queryRef}
+        filters={
+          <SearchBar
+            compact
+            queryRef={queryRef}
+            label={label}
+            value={draft}
+            onChange={setDraft}
+            onSearch={search}
+            loading={busy}
+            onCreate={() => setEditing(null)}
+            createDisabled={loading || !!error}
+          >
+            {area === 'Serv4ItemAttn' && (
+              <Select<number>
+                className={styles.subtype}
+                aria-label={text('Serv4ItemAttn.servTypeId')}
+                value={subtype ?? -1}
+                popupMatchSelectWidth={220}
+                loading={!subtypes}
+                options={[
+                  { value: -1, label: text('Serv4ItemAttn.AllTypes') },
+                  ...(subtypes ?? []).map((option) => ({
+                    value: Number(option.value),
+                    label: option.label
+                  }))
+                ]}
+                onChange={(value) => {
+                  setSubtype(value === -1 ? undefined : value)
+                  search(draft.trim())
+                }}
+              />
+            )}
+          </SearchBar>
+        }
         dataSource={data.items}
         columns={columns}
         actions={actions}
@@ -483,7 +539,10 @@ function ServicePanel<T extends ServiceRow>({
               mobileDrawer
               resource={resource}
               editing={editing}
-              defaults={{ servItemId: all ? (types[0]?.id ?? 0) : itemId }}
+              defaults={{
+                servItemId: all ? (types[0]?.id ?? 0) : itemId,
+                ...(area === 'Serv4ItemAttn' && { servTypeId: subtype ?? 0 })
+              }}
               fixedValues={kindId === undefined ? undefined : { servKindId: kindId }}
               typeOptions={types.map((row) => ({ value: row.id, label: typeLabel(row) }))}
               onCancel={() => setEditing(undefined)}
@@ -500,6 +559,10 @@ function ServicePanel<T extends ServiceRow>({
                 if (!all && typeof body.servItemId === 'number' && body.servItemId !== itemId) {
                   if (keepAdding) syncPage()
                   else locate(body.servItemId)
+                  return
+                }
+                if (subtype !== undefined && body.servTypeId !== subtype) {
+                  syncPage()
                   return
                 }
                 const row = savedRow(

@@ -136,7 +136,11 @@ const texts = {
     'Missing attachment: {name}',
     'المرفق غير موجود: {name}'
   ],
-  SetupFees: ['请先配置费用项目', 'Configure fee items first', 'أعدّ بنود الرسوم أولًا'],
+  SetupFees: [
+    '请先配置收支项目',
+    'Configure income and expense items first',
+    'أعدّ بنود الإيرادات والمصروفات أولًا'
+  ],
   FashaHint: [
     '仅登记已在 Fasha 提交的申报，请先上传整票报关单。',
     'Upload the shipment declaration first. Record only declarations submitted in Fasha.',

@@ -20,7 +20,8 @@ public partial class FeeItemXViewRepository : RepositoryBase<FeeItemXView, int>,
         ICurrentUser currentUser)
         : base(fsql, currentUser) { }
 
-    public Task<FeeItemXView?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    public Task<FeeItemXView?> GetAsync(int id, CancellationToken ct = default) =>
+        Repo.Select.WithExistingFee(Fsql).Where(x => !x.IsDeleted && x.Id == id).FirstAsync(ct)!;
 
     public async Task<(long total, List<FeeItemXView> items)> PageAsync(int page, int size, string? keyword, int? servKindId, int? servTypeId, long? servItemId = null, CancellationToken ct = default, string? quoteSide = null, int? servNameId = null)
     {
@@ -29,13 +30,14 @@ public partial class FeeItemXViewRepository : RepositoryBase<FeeItemXView, int>,
             select = select.ForQuote(Fsql, servKindId.GetValueOrDefault(), servTypeId.GetValueOrDefault(), servNameId.GetValueOrDefault(), quoteSide == "buy");
         else
         {
+            select = select.WithExistingFee(Fsql);
             if (servKindId is int kindId)
                 select = select.Where(x => x.ServKindId == kindId);
             if (servTypeId is int id)
                 select = select.Where(x => x.ServTypeId == id);
         }
         if (servItemId is long serviceId)
-            select = select.Where(x => x.ServItemId == serviceId).WithExistingFee(Fsql);
+            select = select.Where(x => x.ServItemId == serviceId);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {

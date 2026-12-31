@@ -33,17 +33,7 @@ export type ExtraColumn = {
   render: (row: ResourceRow, reload: () => void) => ReactNode
 }
 
-export function ResourcePage({
-  resource: definition,
-  cardHeader: header,
-  columnWidths,
-  extraColumn,
-  mobileCard,
-  desktopColumns,
-  mobileCardClass,
-  drawerEditor = false,
-  onChanged
-}: {
+type ResourcePageProps = {
   resource: ResourceDef
   cardHeader?: CardHeader
   columnWidths?: Record<string, number>
@@ -57,6 +47,26 @@ export function ResourcePage({
     columns: ListColumn<ResourceRow>[]
   ) => ReactNode
   onChanged?: () => void
+}
+
+export function ResourcePage(props: ResourcePageProps) {
+  const list = usePagedList<ResourceRow>(resourcePath(props.resource))
+  return <ResourceList {...props} list={list} />
+}
+
+export function ResourceList({
+  list,
+  resource: definition,
+  cardHeader: header,
+  columnWidths,
+  extraColumn,
+  mobileCard,
+  desktopColumns,
+  mobileCardClass,
+  drawerEditor = false,
+  onChanged
+}: ResourcePageProps & {
+  list: ReturnType<typeof usePagedList<ResourceRow>>
 }) {
   const can = useFunctionAccess()
   const { ui, langCode, defaultCode, reference } = useLanguage()
@@ -95,7 +105,7 @@ export function ResourcePage({
     loading,
     error,
     refresh
-  } = usePagedList<ResourceRow>(resourcePath(resource))
+  } = list
   const [draft, setDraft] = useState(keyword)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editing, setEditing] = useState<ResourceRow | null | undefined>(undefined)

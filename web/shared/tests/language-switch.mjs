@@ -287,8 +287,8 @@ export function languageSwitchTest(test, expect, path) {
       } else {
         await page.getByRole('tab', { name: 'وحدات القياس' }).click()
         await expect(page.getByText('لا توجد وحدات رسوم بعد')).toBeVisible()
-        await page.getByRole('tab', { name: 'بنود الرسوم' }).click()
-        await page.getByRole('button', { name: 'أضف أول بند رسوم' }).click()
+        await page.getByRole('tab', { name: 'بنود الإيرادات والمصروفات' }).click()
+        await page.getByRole('button', { name: 'أضف أول بند إيرادات ومصروفات' }).click()
         await expect(dialog.getByText('اختر وحدة القياس', { exact: true })).toBeVisible()
         await expect(dialog.getByText('اختر نوع المورد', { exact: true })).toBeVisible()
       }

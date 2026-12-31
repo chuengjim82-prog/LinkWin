@@ -34,6 +34,8 @@ export default defineConfig(({ mode }) => ({
   },
   server: {
     fs: { allow: [import.meta.dirname, path.resolve(import.meta.dirname, '../shared')] },
+    // 等待分段写入完成，避免热更新时缓存空模块。
+    watch: { awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 20 } },
     host: '127.0.0.1',
     port: 6680,
     strictPort: true,

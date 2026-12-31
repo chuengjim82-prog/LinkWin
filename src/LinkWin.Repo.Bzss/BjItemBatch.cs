@@ -28,7 +28,7 @@ internal static class BjItemBatch
         var eligible = await db.Select<FeeItemXView>().WithTransaction(tx).ForQuote(db, kind, type, productId.Value, purchase)
             .Where(x => fees.Contains(x.FeeItemId)).ToListAsync(x => x.FeeItemId);
         if (fees.Except(eligible).Any())
-            throw new BusinessException("费用项目已停用或不适用于当前产品服务或报价方向，请重新选择");
+            throw new BusinessException("收支项目已停用或不适用于当前产品服务或报价方向，请重新选择");
 
         foreach (var row in rows)
         {
