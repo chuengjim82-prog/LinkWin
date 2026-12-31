@@ -262,7 +262,10 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       if (value === null || value === undefined || value === '' || Number(value) === 0) return ''
       // 从完整树查找上级，搜索后的展示范围不影响名称解析；缺失上级不能伪装成顶级。
       const parent = treeModel.byId.get(Number(value))
-      const label = `${parent ? treeLabel(parent, treeModel.config) : reference.text('AppsMenu.ParentMissing')}（${fieldText(value)}）`
+      const name = parent
+        ? treeLabel(parent, treeModel.config)
+        : reference.text('AppsMenu.ParentMissing')
+      const label = isMenu ? name : `${name}（${fieldText(value)}）`
       return <span title={label}>{highlight(label)}</span>
     }
     if (field.formControl === 'crudRole')

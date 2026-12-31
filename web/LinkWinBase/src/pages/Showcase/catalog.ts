@@ -171,10 +171,12 @@ return (
     'DataList',
     '通用列表',
     '数据展示',
-    '桌面表格悬停时在文字旁显示复制按钮，长文本可复制全文。操作列表头提供列设置，按 resourceKey 保存显示列，配合 usePageSize 保存每页条数（20/50/100）。手机保留全部卡片字段，切换布局不丢失查询。',
+    '桌面表格默认点击行高亮，点击其他行切换选中。悬停时在文字旁显示复制按钮，长文本可复制全文。操作列表头提供列设置，按 resourceKey 保存显示列，配合 usePageSize 保存每页条数（20/50/100）。手机保留全部卡片字段，切换布局不丢失查询。',
     {
       dataSource: 'T[] · 每条数据需要唯一 id',
       columns: 'ListColumn<T>[] · 列定义，align 可指定对齐方式',
+      selectedId: '当前选中行的 id，搭配 onSelect 由页面控制',
+      onSelect: '(id) => void · 选中行时更新页面状态',
       selectionColumn: '{ header, render, width } · 在 ID 前增加固定选择列',
       fixedActionWidth: 'boolean · 宽屏下保持操作列宽度，其余列按可用宽度分配',
       mobileFeed: 'MobileFeedOptions · 手机端传累计数据，支持下拉刷新及滚动加载',

@@ -1,3 +1,4 @@
+import SelectableTable from '@shared/components/DataList/SelectableTable'
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
 import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import PageDrawer from '@shared/components/PageDrawer'
@@ -5,17 +6,7 @@ import { usePageTitle } from '@/branding'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import {
-  Button,
-  DatePicker,
-  Descriptions,
-  Input,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography
-} from 'antd'
+import { Button, DatePicker, Descriptions, Input, Select, Space, Tag, Typography } from 'antd'
 import DataList, { type ListColumn } from '@shared/components/DataList'
 import dayjs, { type Dayjs } from 'dayjs'
 import utc from 'dayjs/plugin/utc'
@@ -148,10 +139,10 @@ function Changes({ data }: { data: LogDetail }) {
   const changed = parse(data.changedFields)
   const keys = Array.from(new Set([...before.keys(), ...after.keys()]))
   return (
-    <Table
+    <SelectableTable
       size="small"
       pagination={false}
-      rowKey="key"
+      rowKey={(row) => row.key}
       scroll={{ x: 500 }}
       dataSource={keys.map((key) => ({
         key,

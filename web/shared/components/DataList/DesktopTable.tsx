@@ -3,7 +3,7 @@ import { CellCopyEnabled } from '../../store/cellCopy'
 import CellTools from './CellTools'
 import ResizeHandle from './ResizeHandle'
 import useLanguage from '../../i18n/useLanguage'
-import { Table } from 'antd'
+import SelectableTable from './SelectableTable'
 import type { TableColumnsType } from 'antd'
 import type { ListProps, ListRow } from './types'
 import styles from './index.module.css'
@@ -99,9 +99,11 @@ export default function DesktopTable<T extends ListRow>({
   return (
     <>
       {copyEnabled && <CellTools viewport={viewport} />}
-      <Table<T>
+      <SelectableTable<T, T['id']>
         className={styles.table ?? ''}
-        rowKey="id"
+        rowKey={(row) => row.id}
+        selectedId={selectedId}
+        onSelectId={onSelect}
         size="middle"
         tableLayout="fixed"
         dataSource={dataSource}
@@ -113,15 +115,6 @@ export default function DesktopTable<T extends ListRow>({
             offsetHeader: 0,
             getContainer: () => viewport.current ?? window
           }
-        }
-        rowClassName={(row) => (row.id === selectedId ? (styles.selectedRow ?? '') : '')}
-        onRow={(row) =>
-          onSelect
-            ? {
-                onClick: () => onSelect(row.id),
-                'aria-selected': row.id === selectedId
-              }
-            : {}
         }
         {...(tree
           ? {

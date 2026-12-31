@@ -430,6 +430,8 @@ test('菜单应用页签即时筛选，查询保留应用，重置返回全部',
   const rows = page.locator('article[data-row-key], tr[data-row-key]')
   await expect(rows.getByText('演示应用', { exact: true })).toHaveCount(2)
   await expect(rows.getByText('演示功能', { exact: true })).toBeVisible()
+  const child = rows.filter({ has: page.getByText('用户维护', { exact: true }) })
+  await expect(child.getByText('权限管理', { exact: true })).toHaveAttribute('title', '权限管理')
   await expect(other).toBeVisible()
   await app.click()
   await expect(other).toBeHidden()
@@ -479,9 +481,7 @@ test('菜单顶级和子级新增共用抽屉，保留父级联动', async ({ pa
   await expect(drawer.getByRole('checkbox')).toBeVisible()
   await expect(drawer.getByText('目录', { exact: true })).toBeVisible()
   await cancel(drawer)
-  const parent = page
-    .locator('article[data-row-key], tr[data-row-key]')
-    .filter({ has: page.getByText('权限管理', { exact: true }) })
+  const parent = page.locator('article[data-row-key="1"], tr[data-row-key="1"]')
   await parent.getByRole('button', { name: '新增子级' }).click()
   await expect(drawer).toContainText('权限管理')
   await expect(drawer.getByText('菜单', { exact: true })).toBeVisible()
@@ -493,9 +493,7 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
   if (page.viewportSize().width >= 768)
     await expect(page.getByRole('columnheader').first()).toHaveText('菜单名称')
   await page.getByRole('button', { name: '全部展开' }).click()
-  const parent = page
-    .locator('article[data-row-key], tr[data-row-key]')
-    .filter({ has: page.getByText('权限管理', { exact: true }) })
+  const parent = page.locator('article[data-row-key="1"], tr[data-row-key="1"]')
   await expect(parent.getByRole('button', { name: '删除', exact: true })).toBeDisabled()
   for (const keyword of ['User Management', 'إدارة المستخدمين']) {
     await page.getByRole('textbox', { name: '关键字' }).fill(keyword)
@@ -547,7 +545,9 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
     en: 'Access Control',
     ar: 'إدارة الصلاحيات'
   })
-  await expect(page.getByText('更新后的菜单', { exact: true })).toBeVisible()
+  await expect(parent.getByText('更新后的菜单', { exact: true })).toBeVisible()
+  const child = page.locator('article[data-row-key="2"], tr[data-row-key="2"]')
+  await expect(child.getByText('更新后的菜单', { exact: true })).toBeVisible()
 })
 
 test('新增公司的注册日期面板在深色主题下完整显示并可选择', async ({ page }, testInfo) => {

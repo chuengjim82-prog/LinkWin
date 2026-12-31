@@ -81,8 +81,8 @@
   background: var(--app-row-hover);
 }
 
-.table :global(.ant-table-tbody > tr.ant-table-row).selectedRow > :global(td.ant-table-cell),
-.table :global(.ant-table-tbody > tr.ant-table-row).selectedRow:hover > :global(td.ant-table-cell) {
+:global(.ant-table-tbody > tr.ant-table-row).selectedRow > :global(td.ant-table-cell),
+:global(.ant-table-tbody > tr.ant-table-row).selectedRow:hover > :global(td.ant-table-cell) {
   background: var(--app-accent-bg);
 }
 
@@ -277,10 +277,10 @@
   background: var(--action-hover-bg, var(--app-accent-bg));
 }
 
-.table :global(.ant-table-tbody > tr.ant-table-row).selectedRow > td:first-child {
+:global(.ant-table-tbody > tr.ant-table-row).selectedRow > td:first-child {
   box-shadow: inset 3px 0 var(--app-accent);
 }
-.table:dir(rtl) :global(.ant-table-tbody > tr.ant-table-row).selectedRow > td:first-child {
+:global(.ant-table-tbody > tr.ant-table-row).selectedRow:dir(rtl) > td:first-child {
   box-shadow: inset -3px 0 var(--app-accent);
 }
 .table :global(.ant-table-cell) mark {

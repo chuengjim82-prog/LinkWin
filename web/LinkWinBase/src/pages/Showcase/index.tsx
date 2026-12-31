@@ -133,12 +133,18 @@ export default function Showcase({ guide }: { guide: boolean }) {
               : '/LinkWinBzss/'
         )
     )?.[1]
+  const relatedSource =
+    item?.name === 'DataList'
+      ? /\/DataList\/(DesktopTable|SelectableTable)\.tsx$/
+      : item?.name === 'UploadConfirmDialog'
+        ? /\/(useUploadSelection|useFilePicker)\.ts$/
+        : undefined
   const source =
-    componentSource && item?.name === 'UploadConfirmDialog'
+    componentSource && relatedSource
       ? [
           componentSource,
           ...Object.entries(sources ?? {})
-            .filter(([path]) => /\/(useUploadSelection|useFilePicker)\.ts$/.test(path))
+            .filter(([path]) => relatedSource.test(path))
             .map(([path, code]) => '// ' + path.split('/').pop() + '\n' + code)
         ].join('\n\n')
       : componentSource

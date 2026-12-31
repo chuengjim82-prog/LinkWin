@@ -149,6 +149,9 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
   await search.fill('DataList')
   const heading = main.getByRole('columnheader', { name: /操作/ })
   if (page.viewportSize().width >= 768) {
+    const row = main.locator('tr[data-row-key]').first()
+    await row.locator('td').first().click()
+    await expect(row).toHaveAttribute('aria-selected', 'true')
     await expect(heading.getByRole('button', { name: '列设置' })).toBeVisible()
     await heading.getByRole('button', { name: '统计' }).click()
     await expect(page.getByText('匹配服务数 2')).toBeVisible()
