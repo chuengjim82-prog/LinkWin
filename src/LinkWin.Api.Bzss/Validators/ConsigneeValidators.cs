@@ -15,7 +15,7 @@ public sealed class ConsigneeCreateDtoValidator : AbstractValidator<ConsigneeCre
         RuleFor(x => x.CustVatNo).MaximumLength(50);
         RuleFor(x => x.Contact).MaximumLength(50);
         RuleFor(x => x.Phone).MaximumLength(50);
-        RuleFor(x => x.Address).MaximumLength(100);
+        RuleFor(x => x.Address).MaximumLength(255);
         RuleFor(x => x.Remark).MaximumLength(2000);
     }
 }
@@ -32,7 +32,7 @@ public sealed class ConsigneeUpdateDtoValidator : AbstractValidator<ConsigneeUpd
         RuleFor(x => x.CustVatNo).MaximumLength(50);
         RuleFor(x => x.Contact).MaximumLength(50);
         RuleFor(x => x.Phone).MaximumLength(50);
-        RuleFor(x => x.Address).MaximumLength(100);
+        RuleFor(x => x.Address).MaximumLength(255);
         RuleFor(x => x.Remark).MaximumLength(2000);
     }
 }

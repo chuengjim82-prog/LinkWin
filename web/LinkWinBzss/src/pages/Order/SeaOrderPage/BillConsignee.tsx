@@ -73,7 +73,7 @@ export default function BillConsignee({ name, raw, saving, setSaving, saved }: P
     }
   }
   return (
-    <section className={css.box}>
+    <section className={`${css.box} ${css.consignee}`}>
       <Alert
         type="info"
         showIcon
@@ -94,6 +94,8 @@ export default function BillConsignee({ name, raw, saving, setSaving, saved }: P
       <Form
         form={form}
         component={false}
+        labelAlign="start"
+        labelWrap
         disabled={saving}
         initialValues={{ address: raw.ConsigneeAddress ?? '', custVatNo: raw.VatNo ?? '' }}
       >
@@ -128,9 +130,9 @@ export default function BillConsignee({ name, raw, saving, setSaving, saved }: P
         <Form.Item
           name="address"
           label={tr('AiAddress', '收件人地址', 'Consignee address', 'عنوان المرسل إليه')}
-          rules={[{ max: 100 }]}
+          rules={[{ max: 255 }]}
         >
-          <Input.TextArea rows={2} showCount maxLength={100} />
+          <Input.TextArea rows={2} showCount maxLength={255} />
         </Form.Item>
         <Form.Item
           name="custVatNo"

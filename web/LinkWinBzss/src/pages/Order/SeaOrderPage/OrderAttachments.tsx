@@ -1,8 +1,14 @@
 import { seaText } from '@/i18n/seaText'
 import { loadSeaOrder } from '@/api/Order/SeaOrder'
 import { useState, type ReactNode } from 'react'
-import { DeleteOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
-import { Alert, Button, Empty, Popconfirm, Space, Tag, message } from 'antd'
+import {
+  AuditOutlined,
+  DeleteOutlined,
+  FileSyncOutlined,
+  ReloadOutlined,
+  UploadOutlined
+} from '@ant-design/icons'
+import { Alert, Button, Empty, Popconfirm, Space, Tag, Tooltip, message } from 'antd'
 import type { UploadOptions } from '@/types/File/FormFile'
 import { deleteFormFile, uploadFormFile } from '@/api/File/FormFile'
 import { seaOrderFileTarget } from './attachmentTarget'
@@ -25,6 +31,38 @@ import { isBill, isInvoice } from './useBillTask'
 import useSeaText from './useSeaText'
 import AttachmentLink from './AttachmentLink'
 import css from './Editor.module.css'
+
+function ReviewButton({
+  row,
+  disabled,
+  onAudit
+}: {
+  row: Row
+  disabled: boolean
+  onAudit: (row: Row) => void
+}) {
+  const { tr } = useSeaText()
+  const [showTip, setShowTip] = useState(false)
+  const reviewed = !!row.IsAudit
+  const label = reviewed
+    ? tr('ReviewAgain', '重新审核', 'Review again', 'إعادة المراجعة')
+    : seaText('Review')
+  return (
+    <Tooltip title={label + ' · ' + attachmentName(row)} open={showTip} onOpenChange={setShowTip}>
+      <Button
+        type={reviewed ? 'default' : 'primary'}
+        className={css.reviewIcon}
+        icon={reviewed ? <FileSyncOutlined aria-hidden /> : <AuditOutlined aria-hidden />}
+        aria-label={label}
+        aria-haspopup="dialog"
+        disabled={disabled}
+        onFocus={(event) => setShowTip(event.currentTarget.matches(':focus-visible'))}
+        onBlur={() => setShowTip(false)}
+        onClick={() => onAudit(row)}
+      />
+    </Tooltip>
+  )
+}
 
 async function removeUploadedFile(order: Detail, row: Row) {
   // 删除文件前核对最新关联，避免旧编辑页误删已替换或已被引用的文件。
@@ -279,7 +317,6 @@ export default function OrderAttachments(props: Props) {
       {!rows.length && <Empty description={seaText('EmptyAttachments')} />}
       {rows.map((row) => {
         const exists = uploaded(row)
-        const reviewed = !!row.IsAudit
         const { proof, uploadProps } = uploadState(row)
         return (
           <div className={css.attachment} key={String(row.Id) + '-' + String(row.ContainerId)}>
@@ -339,17 +376,10 @@ export default function OrderAttachments(props: Props) {
               {props.mode === 'detail' &&
                 props.onAudit &&
                 !proof &&
-                !reviewed &&
                 !row.StageReadOnly &&
                 needsAudit(row) &&
                 (isOrderReview(order.header) || !!row.ServStatusId) && (
-                  <Button
-                    type="primary"
-                    disabled={busy || !exists}
-                    onClick={() => props.onAudit?.(row)}
-                  >
-                    {seaText('Review')}
-                  </Button>
+                  <ReviewButton row={row} disabled={busy || !exists} onAudit={props.onAudit} />
                 )}
               {billAction(row, proof)}
               {uploadActions(row, uploadProps, proof)}

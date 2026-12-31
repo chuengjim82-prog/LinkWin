@@ -189,6 +189,27 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   await confirm.click()
   await expect(page.getByText('已退回', { exact: true })).toBeVisible()
   await expect(audit).toHaveCount(1)
+  const reviewAgain = page.getByRole('button', { name: '重新审核', exact: true })
+  await expect(review).toBeHidden()
+  for (const button of [audit, reviewAgain]) {
+    await expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+    await expect(button).toHaveText('')
+    await expect(button.locator('svg')).toBeVisible()
+    if (testInfo.project.use.hasTouch) {
+      const box = await button.boundingBox()
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+    }
+  }
+  await capture('actions')
+  if (!testInfo.project.use.hasTouch) {
+    await reviewAgain.hover()
+    await expect(page.getByRole('tooltip')).toHaveText('重新审核 · 测试单据')
+    await reviewTab.hover()
+    await expect(page.getByRole('tooltip')).toBeHidden()
+    await page.getByRole('button', { name: pdfName, exact: true }).press('Tab')
+    await expect(audit).toBeFocused()
+    await expect(page.getByRole('tooltip')).toHaveText('审核 · 测试单据')
+  }
   await audit.click()
   await expect(review.getByText(pdfName)).toBeVisible()
   await expect(confirm).toBeInViewport({ ratio: 0.99 })
@@ -205,6 +226,29 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   await expect(page.getByText('审核通过', { exact: true }).filter({ visible: true })).toHaveCount(2)
   await expect(audit).toHaveCount(0)
 
+  await expect(reviewAgain).toHaveCount(2)
+  await reviewAgain.first().click()
+  await expect(review.getByRole('radio', { name: '退回' })).toBeChecked()
+  await expect(memo).toHaveValue('附件不清晰')
+  await review.getByRole('radio', { name: '通过' }).check()
+  await expect(memo).toHaveValue('')
+  await confirm.click()
+  await expect(review).toBeHidden()
+  await expect(page.getByText('已退回', { exact: true })).toHaveCount(0)
+  expect(files[0]).toMatchObject({ AuditResult: 1, FormFileId: 101, AuditMemo: '' })
+
+  await reviewAgain.last().click()
+  await expect(review.getByText(pdfName)).toBeVisible()
+  await expect(review.getByRole('radio', { name: '通过' })).toBeChecked()
+  await review.getByRole('radio', { name: '退回' }).check()
+  await confirm.click()
+  await expect(review.getByText('请填写退回原因')).toBeVisible()
+  await memo.fill('请补充签章')
+  await confirm.click()
+  await expect(page.getByText('已退回', { exact: true })).toBeVisible()
+  expect(files[2]).toMatchObject({ AuditResult: 2, FormFileId: 102, AuditMemo: '请补充签章' })
+  expect(files[0].AuditResult).toBe(1)
+
   // 待确认时从详情原位替换，附件数量不增加。
   order.Status1i = 10
   order.Status2i = 0
@@ -218,6 +262,7 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   await tab.focus()
   await tab.click()
   await expect(tab).toHaveAttribute('aria-selected', 'true')
+  await expect(reviewAgain).toHaveCount(0)
   const picker = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: '重新上传', exact: true }).first().click()
   const popup = page.getByRole('dialog', { name: '重新上传 · 测试单据' })

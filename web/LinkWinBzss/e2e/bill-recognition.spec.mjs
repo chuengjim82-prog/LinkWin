@@ -408,6 +408,19 @@ for (const variant of [
         })
         await tab('提单收件人').click()
         await expect(dialog.getByLabel('收件人地址')).toHaveValue('Jeddah')
+        const controls = dialog.locator(
+          '[id$="-panel-consignee"] .ant-form-item-control-input-content'
+        )
+        await expect(controls).toHaveCount(5)
+        const edges = await controls.evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const { left, right } = node.getBoundingClientRect()
+            return [Math.round(left), Math.round(right)]
+          })
+        )
+        for (const edge of edges) expect(edge).toEqual(edges[0])
+        await expect(dialog.getByLabel('收件人地址')).toHaveAttribute('maxlength', '255')
+        await dialog.getByLabel('收件人地址').fill('A'.repeat(255))
         await expect(dialog.getByLabel('VAT 登记号')).toHaveValue('00123')
         await dialog.getByLabel('收件人编码').fill('NEW')
         await dialog.getByLabel('本地名称').fill('本地名称测试')
@@ -440,7 +453,7 @@ for (const variant of [
           nameLc: '本地名称测试',
           code: 'NEW',
           countryId: 1,
-          address: 'Jeddah',
+          address: 'A'.repeat(255),
           custVatNo: '00123',
           fromBill: true
         })

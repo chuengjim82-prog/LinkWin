@@ -58,6 +58,7 @@
   color: var(--app-primary);
 }
 .attachment .uploadIcon,
+.attachment .reviewIcon,
 .attachment .deleteIcon {
   font-size: 16px;
   min-width: 36px;
@@ -65,6 +66,7 @@
 }
 @media (max-width: 767px) {
   .attachment .uploadIcon,
+  .attachment .reviewIcon,
   .attachment .deleteIcon {
     min-width: 44px;
     min-height: 44px;

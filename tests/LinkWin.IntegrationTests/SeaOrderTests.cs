@@ -924,7 +924,26 @@ public class SeaOrderTests(TestDatabase db)
         Assert.Equal(1, first.GetProperty("AuditResult").GetInt32());
         Assert.Equal(100, first.GetProperty("FormFileId").GetInt64());
         Assert.False(detail.GetProperty("files")[1].GetProperty("IsAudit").GetBoolean());
-        await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("auditFile", 0, 2, "duplicate")));
+        await Assert.ThrowsAsync<BusinessException>(() => service.Execute(Command("auditFile", 0, 2, " ")));
+        var stale = Command("auditFile", 0, 2, "wrong version");
+        var recheck = Command("auditFile", 0, 2, "unreadable");
+        await service.Execute(recheck);
+        await service.Execute(recheck);
+        await Assert.ThrowsAsync<BusinessException>(() => service.Execute(stale));
+        detail = await Detail();
+        var returned = detail.GetProperty("files")[0];
+        Assert.Equal(2, returned.GetProperty("AuditResult").GetInt32());
+        Assert.Equal("unreadable", returned.GetProperty("AuditMemo").GetString());
+        Assert.Equal(100, returned.GetProperty("FormFileId").GetInt64());
+        Assert.False(detail.GetProperty("files")[1].GetProperty("IsAudit").GetBoolean());
+        Assert.Equal(2, detail.GetProperty("events").EnumerateArray().Count(e => e.GetProperty("EventCode").GetString() == "auditFile"));
+
+        await service.Execute(Command("auditFile", 0, 1));
+        detail = await Detail();
+        var approved = detail.GetProperty("files")[0];
+        Assert.Equal(1, approved.GetProperty("AuditResult").GetInt32());
+        Assert.Equal(JsonValueKind.Null, approved.GetProperty("AuditMemo").ValueKind);
+        Assert.Equal(20, detail.GetProperty("header").GetProperty("Status1i").GetInt32());
         await service.Execute(Command("auditFile", 1, 2, "incorrect file"));
         var second = (await Detail()).GetProperty("files")[1];
         Assert.Equal(2, second.GetProperty("AuditResult").GetInt32());

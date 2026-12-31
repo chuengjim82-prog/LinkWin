@@ -22,6 +22,7 @@ public class Consignee : AuditEntity<int>
 
     public string? Phone { get; set; }
 
+    [Column(StringLength = 255)]
     public string? Address { get; set; }
 
     public string? Remark { get; set; }

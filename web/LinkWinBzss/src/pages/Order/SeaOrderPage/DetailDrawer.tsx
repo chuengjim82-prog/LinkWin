@@ -1,3 +1,4 @@
+import SelectableTable from '@shared/components/DataList/SelectableTable'
 import { fieldLabel } from '@/i18n/seaFields'
 import { seaText } from '@/i18n/seaText'
 import BackButton from '@shared/components/BackButton'
@@ -5,7 +6,7 @@ import PageDrawer from '@shared/components/PageDrawer'
 import useFilePicker from '@shared/useFilePicker'
 import useSeaText from './useSeaText'
 import { useState, type ReactNode } from 'react'
-import { Alert, Button, Descriptions, Empty, Space, Table, Tabs, Tag, message } from 'antd'
+import { Alert, Button, Descriptions, Empty, Space, Tabs, Tag, message } from 'antd'
 import { isSeaRow } from '@/types/Order/SeaOrder'
 import OrderAttachments from './OrderAttachments'
 import {
@@ -176,13 +177,13 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
     expand?: (r: Row) => ReactNode
   ) {
     return (
-      <Table<Row>
-        rowKey="Id"
+      <SelectableTable<Row, string>
+        rowKey={(row) => String(row.Id)}
         size="small"
         pagination={false}
         scroll={{ x: 'max-content' }}
         dataSource={rows}
-        rowClassName={(r) => (rows === d.boxes && focus === r.Id ? styles.focus : '')}
+        initialId={rows === d.boxes && focus != null ? String(focus) : undefined}
         expandable={
           expand
             ? {

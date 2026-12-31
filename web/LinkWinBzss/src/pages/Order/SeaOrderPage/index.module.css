@@ -164,9 +164,6 @@
   overflow: auto;
   padding: 3px;
 }
-.focus td {
-  background: var(--app-accent-bg) !important;
-}
 :global(.ant-drawer-body) :local(.summary) + :global(.ant-tabs .ant-tabs-tabpane) > * {
   margin-bottom: 12px;
 }

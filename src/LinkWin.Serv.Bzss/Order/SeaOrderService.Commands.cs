@@ -379,7 +379,6 @@ public sealed partial class SeaOrderService
                         || status is 3 or 4 && current != null && original.Number("ServStatusId") > 0 &&
                             original.Number("ServStatusId") == current.Number("Status2Id")), "该附件不在当前审核范围内");
                     Require(original.Number("IsUpload") == 1 && original.Number("FormFileId") > 0, "请先上传附件");
-                    Require(original.Number("IsAudit") == 0, "该附件已审核");
                     var data = Fields(cmd, "FormFileId* AuditResult* AuditMemo");
                     Require(data.Number("FormFileId") == original.Number("FormFileId"), "附件已更新，请重新打开详情");
                     data.Remove("FormFileId");

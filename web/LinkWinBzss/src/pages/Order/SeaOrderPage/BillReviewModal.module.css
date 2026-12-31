@@ -57,6 +57,10 @@
   padding: 10px;
   margin-block: 8px;
 }
+.consignee :global(.ant-form-item-row) {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+}
 .totals {
   display: flex;
   flex-wrap: wrap;
@@ -124,7 +128,8 @@
     overflow: visible;
     padding-inline-end: 0;
   }
-  .field {
+  .field,
+  .consignee :global(.ant-form-item-row) {
     grid-template-columns: 1fr;
   }
 }

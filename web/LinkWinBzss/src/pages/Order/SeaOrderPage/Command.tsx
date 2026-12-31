@@ -487,6 +487,9 @@ export default function Command({
         layout="vertical"
         initialValues={defaults}
         onValuesChange={(changed: CommandFields, all: CommandFields) => {
+          // 改判时清除上次的说明，保留本次手动修改的内容。
+          if (isAudit && changed.AuditResult && row?.IsAudit && all.AuditMemo === row.AuditMemo)
+            form.setFieldValue('AuditMemo', '')
           if (changed.AuditResult === 1) form.setFields([{ name: 'AuditMemo', errors: [] }])
           if ('ConsigneeId' in changed || 'CustomsPortId' in changed)
             form.setFieldValue('BrokerAuthCode', undefined)
