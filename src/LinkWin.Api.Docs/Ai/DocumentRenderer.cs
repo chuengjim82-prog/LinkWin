@@ -56,17 +56,46 @@ public sealed class DocumentRenderer(IConfiguration config, ILogger<DocumentRend
         }
     }
 
+    private static readonly string BundledRenderer = Path.Combine(AppContext.BaseDirectory,
+        "tools", "poppler", "Library", "bin", "pdftoppm.exe");
+
     private string Renderer
     {
         get
         {
             var configured = config["Ai:PdfRenderer"]?.Trim();
             if (configured is not (null or "" or "pdftoppm" or "pdftoppm.exe")) return configured;
-            var bundled = Path.Combine(AppContext.BaseDirectory, "tools", "poppler", "Library", "bin", "pdftoppm.exe");
-            if (OperatingSystem.IsWindows() && File.Exists(bundled)) return bundled;
+            if (OperatingSystem.IsWindows() && File.Exists(BundledRenderer)) return BundledRenderer;
             var local = Path.Combine(AppContext.BaseDirectory, "pdftoppm.exe");
             return OperatingSystem.IsWindows() && File.Exists(local) ? local : "pdftoppm";
         }
+    }
+
+    private void StartRenderer(Process proc)
+    {
+        var preferred = proc.StartInfo.FileName;
+        // 只在进程未启动时尝试随包工具，已启动的进程不会重复处理同一份文件。
+        var fallback = OperatingSystem.IsWindows() && File.Exists(BundledRenderer) &&
+            !string.Equals(preferred.Replace('/', '\\'), BundledRenderer, StringComparison.OrdinalIgnoreCase);
+        for (var attempt = 0; attempt < (fallback ? 2 : 1); attempt++)
+        {
+            if (attempt == 1) proc.StartInfo.FileName = BundledRenderer;
+            try
+            {
+                if (proc.Start())
+                {
+                    if (attempt == 1) logger.LogInformation("已改用 Docs 随附的 PDF 转图工具");
+                    return;
+                }
+                logger.LogWarning("PDF 转图工具未创建进程，路径 {Renderer}", proc.StartInfo.FileName);
+            }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                logger.LogWarning("PDF 转图工具启动失败，路径 {Renderer}，系统错误码 {Code}",
+                    proc.StartInfo.FileName, ex.NativeErrorCode);
+            }
+        }
+        throw new RecognitionException("RendererUnavailable");
     }
 
     public async Task<string[]> RenderAsync(byte[] input, CancellationToken ct)
@@ -86,16 +115,7 @@ public sealed class DocumentRenderer(IConfiguration config, ILogger<DocumentRend
                             "-jpegopt", "quality=92", file, "page" }
                     }
                 };
-                try
-                {
-                    if (!proc.Start()) throw new RecognitionException("RendererUnavailable");
-                }
-                catch (System.ComponentModel.Win32Exception ex)
-                {
-                    logger.LogError("PDF 转图工具启动失败，路径 {Renderer}，系统错误码 {Code}",
-                        proc.StartInfo.FileName, ex.NativeErrorCode);
-                    throw new RecognitionException("RendererUnavailable");
-                }
+                StartRenderer(proc);
                 proc.ErrorDataReceived += (_, _) => { };
                 proc.BeginErrorReadLine();
                 try { await proc.WaitForExitAsync(ct); }

@@ -33,9 +33,11 @@ public sealed class RecognitionJob(IRecognitionQueue queue, IRecognitionPipeline
                     OperationCanceledException => "Timeout",
                     HttpRequestException => "NetworkError",
                     JsonException => "InvalidJson",
-                    System.ComponentModel.Win32Exception => "RendererUnavailable",
                     _ => "ProcessingError"
                 };
+                if (ex is System.ComponentModel.Win32Exception systemError)
+                    logger.LogError("识别任务 {Id} 系统错误 {Code}，调用位置 {Stack}",
+                        row.Id, systemError.NativeErrorCode, systemError.StackTrace);
                 logger.LogWarning("识别任务 {Id} 第 {Attempt} 次处理失败 {Code}", row.Id, row.AttemptCount, row.ErrorCode);
             }
             if (!await queue.FinishAsync(row, row.Statusi == 0 ? 15 * row.AttemptCount : 0, ct))

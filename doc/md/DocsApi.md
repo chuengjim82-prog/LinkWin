@@ -79,7 +79,9 @@ PDF 方案匹配、文字提取和转图共用同一套临时目录配置。建�
 
 部署时保留目录结构，应用池需要对工具目录有读取和执行权限。默认优先使用
 `tools/poppler/Library/bin/pdftoppm.exe` 和同目录的 `pdftotext.exe`。
-若配置过 `Ai__PdfRenderer` 或 `Ai__PdfText` 的自定义完整路径，更新或移除旧路径。
+若配置过 `Ai__PdfRenderer` 或 `Ai__PdfText` 的自定义完整路径，优先使用该路径。
+Windows 上指定的转图工具不能启动时，Docs 会尝试随包的 `pdftoppm.exe` 一次。
+已启动后发生的 PDF 内容错误不会触发第二次转图。
 回收 Docs 应用池后再重新识别。工具启动失败时查看 Docs 日志中的程序路径和系统错误码。
 
 已接入 BL 和 Invoice 识别。Docs 使用当前请求的用户令牌向 File 读取已核对的附件，使用 ASP.NET Core Data Protection 加密，连同服务商、模型和提示词版本一起入队，不保存登录令牌。后台领取后将 PDF 在本机转为图像，连同提取指令发送给配置的视觉模型。结果和校验信息作为普通业务 JSON 留在 LinkWinDocs，请控制数据库访问权限。任务完成、最终失败或由仓储标记失效后清空 InputPayload。
