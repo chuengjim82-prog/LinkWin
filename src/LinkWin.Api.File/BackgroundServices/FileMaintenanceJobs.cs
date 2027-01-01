@@ -32,7 +32,7 @@ public sealed class UploadCleanupJob(IUploadRepository repo, IChunkedUploadServi
     public async Task RunAsync(int batchSize, CancellationToken ct)
     {
         var cutoff = DateTime.UtcNow;
-        long cursor = 0;
+        int cursor = 0;
         var completed = 0;
         while (true)
         {

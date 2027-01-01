@@ -3,9 +3,9 @@
 ## 部署
 
 1. 新环境在 LinkWinLogs 执行 [Logs.sql](../sql/Logs.sql)，在 LinkWinBase 先安装 [MenuSeed.sql](../sql/MenuSeed.sql)，再执行 [LogsMenu.sql](../sql/LogsMenu.sql)。脚本可重复运行。应用启动不会自动建表或写菜单。
-2. Base、Bzss、File 默认沿用各自的 SQL Server 连接并切换数据库至 LinkWinLogs。可通过 Db__Logs 单独配置。确认各服务可写日志库，Base 可查询。
+2. Base、Bzss、File、Docs 默认沿用各自的 SQL Server 连接并切换数据库至 LinkWinLogs。可通过 Db__Logs 单独配置。确认各服务可写日志库，Base 可查询。五张表的自增主键均使用 `int`。已有 `bigint` 主键的环境按[第七批系统日志](MixedIds.md#第七批系统日志)迁移。
 3. 为服务运行账号授予 App_Data/pending-logs 读写权限，或通过 Logs__PendingPath 设置站点外的持久化目录。保留各服务的 ASP.NET Core Data Protection 密钥，避免重发时无法解密。发布时勿覆盖待写文件。
-4. 发布 Gateway、Base、Bzss、File 和 LinkWinBase。管理后台管理员重新登录，在“系统日志”核对五类列表，通过 TraceId 查看关联事件。
+4. 发布 Gateway、Base、Bzss、File、Docs 和 LinkWinBase。管理后台管理员重新登录，在“系统日志”核对五类列表，通过 TraceId 查看关联事件。
 
 ## 写入队列
 
