@@ -76,7 +76,7 @@ export default function BjFeePicker({
         isActived: !!row.feeItemIsActived,
         isBuy: row.isBuy,
         isSale: row.isSale,
-        scopeLabel: row.servTypeId ? text('Scope') : text('Generic'),
+        scopeLabel: row.isCommon ? text('Generic') : text('Scope'),
         serviceLabel: [...(feeServices.get(row.feeItemId) ?? [])].join('、')
       }))}
       selected={ids}

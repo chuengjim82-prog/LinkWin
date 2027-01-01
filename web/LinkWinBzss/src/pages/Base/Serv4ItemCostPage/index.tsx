@@ -31,6 +31,7 @@ export type Serv4ItemCostView = {
   servKindId: number
   servItemId: number
   feeItemId: number
+  isRequired: boolean
   feeItemDisplayName: string
   feeItemNames: Record<string, string>
 } & ResourceRow &
@@ -142,6 +143,7 @@ export default function Serv4ItemCostPage() {
         />
       )}
       savedRow={(id, body, editing) => {
+        if (typeof body.isRequired !== 'boolean') return undefined
         if ((editing?.servStatusId ?? null) !== body.servStatusId) return undefined
         const match = feeItems.find(
           (item) =>
@@ -162,6 +164,7 @@ export default function Serv4ItemCostPage() {
               servKindId: body.servKindId,
               servItemId: body.servItemId,
               servStatusId: editing?.servStatusId ?? null,
+              isRequired: body.isRequired,
               feeItemId: fee.id,
               feeItemNames: fee.names,
               feeItemDisplayName: fee.displayName

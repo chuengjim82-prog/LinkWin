@@ -1,3 +1,5 @@
+import { loadOrderDetailTypes } from '@/api/Basc/Option'
+import useLanguage from '@shared/i18n/useLanguage'
 import { loadCatalog } from '@/api/Base/Services'
 import { useCatalogColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
@@ -8,7 +10,7 @@ import { servicePageAfterSave } from '@/components/Resource/serviceList'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
 import { useMemo, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Segmented, Tag, Empty, Spin } from 'antd'
+import { Button, Segmented, Tag, Empty, Spin, message } from 'antd'
 import { ApartmentOutlined } from '@ant-design/icons'
 import { ApiError } from '@/api'
 import useMediaQuery from '@/components/useMediaQuery'
@@ -50,6 +52,44 @@ export function TypePanel({
   const display = useCatalogName()
   const compact = useMediaQuery('(max-width: 1280px)')
   const { text, catalogs } = useServiceCatalog()
+  const { base } = useLanguage()
+  const [detailTypes, setDetailTypes] = useState<{ value: number; label: string }[]>()
+  const subtypes = resource.area === 'Serv2Type'
+  useEffect(() => {
+    if (!subtypes) return
+    const controller = new AbortController()
+    const { signal } = controller
+    loadOrderDetailTypes(signal)
+      .then((items) => {
+        if (signal.aborted) return
+        const options = items
+          .filter((item) => ['1', '2', '3'].includes(item.itemCode))
+          .map((item) => ({
+            value: Number(item.itemCode),
+            label: item.names?.[base] || item.displayName || item.names?.zh || item.itemCode
+          }))
+        if (options.length !== 3) throw new Error()
+        setDetailTypes(options)
+      })
+      .catch(() => {
+        if (!signal.aborted) message.error(text('Serv2Type.DetailUnavailable'))
+      })
+    return () => controller.abort()
+  }, [subtypes, base, text])
+  const detailLabel = (row: CatalogRow) =>
+    detailTypes?.find((x) => x.value === row.detailType)?.label ?? '—'
+  const formResource = useMemo(
+    () =>
+      subtypes
+        ? {
+            ...resource,
+            fields: resource.fields.map((field) =>
+              field.name === 'detailType' ? { ...field, options: detailTypes } : field
+            )
+          }
+        : resource,
+    [subtypes, resource, detailTypes]
+  )
   const catalogOptions = catalogs.map((resource) => ({
     label: resource.title,
     value: resource.path,
@@ -181,7 +221,7 @@ export function TypePanel({
   )
 
   const productCatalog = resource.area === 'Serv3Name'
-  const columns = useCatalogColumns(resource, usage)
+  const columns = useCatalogColumns(resource, usage, detailLabel)
   return (
     <>
       <section
@@ -232,7 +272,11 @@ export function TypePanel({
           }
           cardClassName={styles.card}
           cardContent={(row, buttons) => (
-            <MobileCards row={row} buttons={buttons} usage={productCatalog && usage(row)} />
+            <MobileCards
+              row={row}
+              buttons={buttons}
+              usage={productCatalog ? usage(row) : subtypes && <Tag>{detailLabel(row)}</Tag>}
+            />
           )}
           page={{
             current: query.page,
@@ -250,7 +294,7 @@ export function TypePanel({
         (loading || kindsLoading ? <Spin /> : <Unavailable back={back} />)}
       {editId && editing !== undefined && (
         <CatalogEditor
-          resource={resource}
+          resource={formResource}
           editing={editing}
           defaults={{ servKindId }}
           moreFields={productCatalog ? ['isSale', 'isBuy', 'isActived', 'remark'] : undefined}

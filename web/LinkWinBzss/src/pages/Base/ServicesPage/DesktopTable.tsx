@@ -8,12 +8,17 @@ import { useServiceCatalog } from '@/i18n/serviceLanguage'
 
 const widths: Partial<Record<string, number>> = {
   code: 112,
+  detailType: 140,
   isSale: 136,
   sortIndex: 76,
   isActived: 88
 }
 
-export function useCatalogColumns(resource: Catalog, usage: (row: CatalogRow) => ReactNode) {
+export function useCatalogColumns(
+  resource: Catalog,
+  usage: (row: CatalogRow) => ReactNode,
+  detailLabel: (row: CatalogRow) => string
+) {
   const { ui } = useLanguage()
   const { text } = useServiceCatalog()
   const columns = resource.columns
@@ -30,6 +35,8 @@ export function useCatalogColumns(resource: Catalog, usage: (row: CatalogRow) =>
       render: (row: CatalogRow) =>
         key === 'names' ? (
           <MultiLangText value={row.names} mode="subtitle" />
+        ) : key === 'detailType' ? (
+          detailLabel(row)
         ) : key === 'isSale' ? (
           usage(row)
         ) : key === 'isActived' ? (

@@ -9,7 +9,7 @@ public class Serv4ItemCostDto
     public int SortIndex { get; set; }
     public int PayType { get; set; }
     public int? ServStatusId { get; set; }
-    public bool IsNecessary { get; set; }
+    public bool IsRequired { get; set; }
     public string? Remark { get; set; }
     public bool IsDeleted { get; set; }
     public int CreatorId { get; set; }

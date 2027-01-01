@@ -1,10 +1,15 @@
 import { useServiceText } from '@/i18n/serviceLanguage'
-import { Empty, message } from 'antd'
+import { useRef, useState } from 'react'
+import { Empty, Select, message } from 'antd'
+import useLanguage from '@shared/i18n/useLanguage'
+import SearchBar from '@shared/components/SearchBar'
+import useMediaQuery from '@shared/components/useMediaQuery'
 import DataList, { ListActions } from '@shared/components/DataList'
 import type { FeeItemX } from '@/types/Finis/FeeItemX'
 import { ServiceCatalog } from '@/components/Service/ServiceItemPage'
 import type { ServiceItem } from '@/types/Base/ServiceCatalog'
 import guide from '@/components/Service/ServicesPage.module.css'
+import tabs from '@/components/Service/ServiceItemPage.module.css'
 import styles from './index.module.css'
 import { feeColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
@@ -13,14 +18,24 @@ import { useFeeItems } from './useFeeItems'
 
 export default function FeeItemXPage() {
   const text = useServiceText()
+  const { ui } = useLanguage()
+  const [subtypeId, setSubtypeId] = useState<number>()
   return (
-    <ServiceCatalog subtypes includeAll title={text('FeeItemX.Title')}>
-      {(item, items, locate, all) => (
+    <ServiceCatalog
+      includeAll
+      includeSubtypes
+      generalLabel={ui('Fee.None')}
+      onKindChange={() => setSubtypeId(undefined)}
+      title={text('FeeItemX.Title')}
+    >
+      {(item, services, _locate, all, subtypes) => (
         <FeePanel
-          key={all ? 'all-' + item.servKindId : item.id}
+          key={item.servKindId + ':' + item.id}
           item={item}
-          items={items}
-          locate={locate}
+          services={services.filter((service) => service.id > 0)}
+          subtypes={subtypes}
+          subtype={subtypes.find((type) => type.id === subtypeId)}
+          setSubtypeId={setSubtypeId}
           all={all}
         />
       )}
@@ -30,35 +45,46 @@ export default function FeeItemXPage() {
 function FeePanel({
   all,
   item,
-  items,
-  locate
+  services,
+  subtypes,
+  subtype,
+  setSubtypeId
 }: {
   all: boolean
   item: ServiceItem
-  items: ServiceItem[]
-  locate: (id: number) => void
+  services: ServiceItem[]
+  subtypes: ServiceItem[]
+  subtype: ServiceItem | undefined
+  setSubtypeId: (id: number | undefined) => void
 }) {
   const { list, editing, setEditing, handleDelete, error } = useFeeItems(
+    item.servKindId,
     all ? undefined : item.id,
-    item.servKindId
+    subtype?.id
   )
-  const subtype = (row: FeeItemX) =>
-    row.servTypeId === 0
-      ? '未指定'
-      : items.find((type) => type.id === row.servTypeId)?.displayName || '#' + row.servTypeId
-  const editorItem = editing?.servTypeId
-    ? items.find((type) => type.id === editing.servTypeId)
-    : item
+  const queryRef = useRef<HTMLButtonElement>(null)
+  const [draft, setDraft] = useState(list.keyword)
+  const narrow = useMediaQuery('(max-width: 389px)')
+  const { ui } = useLanguage()
   const text = useServiceText()
+  const names = new Map(subtypes.map((type) => [type.id, type.displayName]))
+  const subtypeName = (row: FeeItemX) =>
+    row.isCommon
+      ? text('FeeItemX.isCommon')
+      : row.servTypeIds.map((id) => names.get(id) || '#' + id).join(' / ')
   const columns = feeColumns(text('Serv4ItemCost.feeItemId'))
-  if (all)
-    columns.splice(1, 0, { key: 'servTypeId', title: '业务子类', width: 130, render: subtype })
+  columns.splice(1, 0, {
+    key: 'servTypeIds',
+    title: text('Serv2Type.Title'),
+    width: 180,
+    render: subtypeName
+  })
   const blocked = list.loading || list.syncing || !!error
   return (
     <section
       id="service-item-list"
       role="tabpanel"
-      aria-labelledby={'service-item-list-tab-' + (all ? 0 : item.id)}
+      aria-labelledby={'service-item-list-tab-' + item.id}
       className={guide.detail + ' ' + styles.panel}
     >
       <DataList<FeeItemX>
@@ -69,21 +95,52 @@ function FeePanel({
         error={error}
         interactionBlocked={blocked}
         retry={list.refresh}
-        searchLabel={text('Serv4ItemCost.feeItemId')}
-        defaultKeyword={list.keyword}
-        onSearch={list.search}
-        onCreate={() => setEditing(null)}
-        createDisabled={blocked || item.isActived === false}
+        focusReturnRef={queryRef}
+        filters={
+          <SearchBar
+            compact
+            queryRef={queryRef}
+            label={text('Serv4ItemCost.feeItemId')}
+            placeholder={narrow ? ui('Button.Search') : undefined}
+            value={draft}
+            onChange={setDraft}
+            onSearch={list.search}
+            loading={list.loading}
+            onCreate={() => setEditing(null)}
+            createDisabled={blocked || item.isActived === false || subtype?.isActived === false}
+          >
+            <Select<number>
+              aria-label={text('Serv2Type.Title')}
+              className={tabs.subtype}
+              popupMatchSelectWidth={220}
+              value={subtype?.id ?? -1}
+              labelRender={({ label, value }) =>
+                narrow && value === -1 ? text('Serv2Type.Title') : label
+              }
+              options={[
+                { value: -1, label: text('FeeItemX.AllTypes') },
+                ...subtypes.map((type) => ({
+                  value: type.id,
+                  label: type.displayName || type.code
+                }))
+              ]}
+              onChange={(id) => {
+                setSubtypeId(id === -1 ? undefined : id)
+                list.search(draft)
+              }}
+            />
+          </SearchBar>
+        }
         empty={
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             className={styles.empty}
             description={
-              list.keyword
+              list.keyword || subtype
                 ? text('Serv4ItemCost.NoItem')
                 : all
                   ? text('FeeItem.EmptyKind')
-                  : text('FeeItem.EmptyType')
+                  : text(item.id === 0 ? 'FeeItemX.EmptyUnassigned' : 'FeeItemX.EmptyService')
             }
           />
         }
@@ -97,12 +154,15 @@ function FeePanel({
             labels={mobile}
             label={text('FeeItemX.Title') + ' ' + row.feeItemDisplayName}
             edit={() => {
-              if (row.servTypeId === 0 || items.some((type) => type.id === row.servTypeId))
-                setEditing(row)
-              else message.warning('该业务子类已不可用，请刷新后重试')
+              if (row.isCommon || row.servTypeIds.every((id) => names.has(id))) setEditing(row)
+              else message.warning(text('FeeItemX.RemovedType'))
             }}
             confirm={{
-              title: '确认从「' + subtype(row) + '」移除「' + row.feeItemDisplayName + '」？',
+              title: text('FeeItemX.Remove', {
+                kind: item.servKindDisplayName,
+                name: row.feeItemDisplayName,
+                scope: subtypeName(row)
+              }),
               onConfirm: () => void handleDelete(row)
             }}
           />
@@ -119,18 +179,15 @@ function FeePanel({
           }
         }}
       />
-      {editing !== undefined && editorItem && (
+      {editing !== undefined && (
         <Editor
-          item={editorItem}
-          items={items}
+          item={item}
+          services={services}
+          subtypes={subtypes}
+          subtypeId={subtype?.id}
           row={editing}
           onClose={() => setEditing(undefined)}
-          onSaved={(id) => {
-            if (all && items.some((type) => type.id === id && type.servKindId === item.servKindId))
-              list.syncPage()
-            else if (id !== item.id) locate(id)
-            else list.syncPage()
-          }}
+          onSaved={list.syncPage}
         />
       )}
     </section>

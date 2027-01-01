@@ -108,9 +108,9 @@ SELECT o.Id, o.OrderNo, o.OrderDate, o.CustomerId, c.NameCn AS CustomerName,
        o.ServKindId, k.NameLtId AS ServKindNameLtId,
        o.ServTypeId, t.NameLtId AS ServTypeNameLtId, o.ServNameId, p.NameLtId AS ServNameLtId,
        o.XsBjInfoId, o.SalesId, o.OperatorId, o.Statusi, o.Status1, o.ClosedAt, o.Remark,
-       w.WaybillNo, w.BookingNo, w.CarrierId, w.Vessel, w.VoyageNo,
+       w.WaybillNo, w.CarrierId, w.Vessel, w.VoyageNo,
        w.OriginPortName, w.DestPortName, w.CustomsPortId, w.CustomsId, w.ConsigneeId, w.ConsigneeName,
-       w.ETD, w.ETA, w.ArrivedAt, w.DischargedAt, w.DeclarationNo, w.SplitAt,
+       w.ETA, w.ArrivedAt, w.DischargedAt, w.DeclarationNo, w.SplitAt,
        COALESCE(b.ContainerCount, 0) AS ContainerCount,
        COALESCE(b.ReleasedCount, 0) AS ReleasedCount,
        COALESCE(b.SignedCount, 0) AS SignedCount,
@@ -189,6 +189,8 @@ FROM [dbo].[tb_Base_Serv3Name] as a
 inner join [dbo].[tb_Base_Serv1Kind] as b
 on a.[ServKindId] = b.[Id]';
 
+    -- 已执行 Serv4ItemCostKind.sql 的库保留按业务类型查询的现行视图。
+    IF COL_LENGTH('dbo.tb_Base_Serv4ItemCost','ServKindId') IS NULL
     EXEC sys.sp_executesql N'CREATE OR ALTER VIEW dbo.vw_Base_Serv4ItemCost
 AS
 SELECT a.Id, a.ServItemId, a.FeeItemId, a.SortIndex, a.PayType, a.IsNecessary,

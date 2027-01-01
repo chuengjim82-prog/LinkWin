@@ -80,28 +80,29 @@ export function ServiceItemPage<T extends ServiceRow>(props: Props<T>) {
 export function ServiceCatalog({
   title,
   onKindChange,
-  subtypes = false,
+  includeSubtypes = false,
   includeAll = false,
   generalLabel,
   children
 }: {
   title: string
   onKindChange?: () => void
-  subtypes?: boolean
+  includeSubtypes?: boolean
   includeAll?: boolean
   generalLabel?: string
   children: (
     selected: ServiceItem,
     types: ServiceItem[],
     locate: (id: number) => void,
-    all: boolean
+    all: boolean,
+    subtypes: ServiceItem[]
   ) => React.ReactNode
 }) {
   const navigate = useNavigate()
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadServiceCatalog>>>()
   const { ui, langCode, defaultCode } = useLanguage()
   const text = useServiceText()
-  const label = text(subtypes ? 'Serv2Type.Title' : 'Serv4Item.Title')
+  const label = text('Serv4Item.Title')
   const [kindId, setKindId] = useState<number>()
   const [selectedId, setSelectedId] = useState<number>()
   const [version, setVersion] = useState(0)
@@ -109,7 +110,7 @@ export function ServiceCatalog({
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    loadServiceCatalog(signal, text, subtypes)
+    loadServiceCatalog(signal, text, includeSubtypes)
       .then((rows) => {
         if (!signal.aborted) setCatalog(rows)
       })
@@ -123,7 +124,7 @@ export function ServiceCatalog({
           )
       })
     return () => controller.abort()
-  }, [version, navigate, subtypes, label, text])
+  }, [version, navigate, includeSubtypes, label, text])
   if (!catalog)
     return (
       <div className={styles.status}>
@@ -141,15 +142,16 @@ export function ServiceCatalog({
     row.names?.[langCode] || row.names?.[defaultCode] || row.names?.zh || row.displayName
   const kinds = catalog.kinds.map((row) => ({ ...row, displayName: localName(row) }))
   const byId = new Map(kinds.map((row) => [row.id, row.displayName]))
-  const types = catalog.types.map((row) => ({
+  const localize = (row: ServiceItem) => ({
     ...row,
     displayName: localName(row),
     servKindDisplayName: byId.get(row.servKindId) || row.servKindDisplayName
-  }))
+  })
+  const types = catalog.types.map(localize)
   const activeKind = kindId ?? kinds[0]?.id
   const items = types.filter((item) => item.servKindId === activeKind)
   const kind = kinds.find((entry) => entry.id === activeKind)
-  // 附件和费用用 0 表示当前业务类型的通用项，-1 仅用于「全部」页签。
+  // 存在「通用」或「未指定」页签时，0 对应真实筛选值，-1 仅表示「全部」。
   const allId = generalLabel ? -1 : 0
   const virtualItem = (id: number, displayName: string): ServiceItem => ({
     id,
@@ -221,7 +223,8 @@ export function ServiceCatalog({
             setKindId(target.servKindId)
             setSelectedId(id)
           },
-          all
+          all,
+          catalog.subtypes.filter((row) => row.servKindId === activeKind).map(localize)
         )
       ) : (
         <Empty
@@ -418,7 +421,7 @@ function ServicePanel<T extends ServiceRow>({
       if (dataIndex === 'attnType')
         return <bdi dir="ltr">{typeof value === 'string' ? value : '—'}</bdi>
       if (dataIndex === 'feeItemId') return name(row)
-      if (dataIndex === 'isNecessary')
+      if (dataIndex === 'isRequired')
         return (
           <Tag color={value ? 'blue' : undefined}>
             {text(value ? 'Serv4ItemCost.Required' : 'Serv4ItemCost.Optional')}

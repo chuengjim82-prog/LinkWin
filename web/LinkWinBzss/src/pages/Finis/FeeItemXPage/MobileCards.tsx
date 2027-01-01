@@ -20,8 +20,8 @@ export default function MobileCards({
         {cell('feeItemIsActived')}
       </div>
       <p>
-        {columns.some((c) => c.key === 'servTypeId') && <>业务子类 {cell('servTypeId')} · </>}
-        基础服务 {cell('servItemId')}
+        {columns.find((c) => c.key === 'servTypeIds')?.title} {cell('servTypeIds')} · 基础服务{' '}
+        {cell('servItemId')}
       </p>
       <p>
         费用单位 {cell('feeUnitId')} · 收费对象 {cell('suppType')}

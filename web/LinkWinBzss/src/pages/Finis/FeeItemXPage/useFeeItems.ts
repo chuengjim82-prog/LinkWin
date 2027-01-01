@@ -8,11 +8,12 @@ import { deleteFeeItemX, viewPath } from '@/api/Finis/FeeItemX'
 import { usePagedList } from '@/components/usePagedList'
 import type { FeeItemX } from '@/types/Finis/FeeItemX'
 
-export function useFeeItems(id: number | undefined, kindId: number) {
+export function useFeeItems(kindId: number, serviceId?: number, subtypeId?: number) {
   const text = useServiceText()
   const { ui } = useLanguage()
   const filters = new URLSearchParams({ servKindId: String(kindId) })
-  if (id !== undefined) filters.set('servTypeId', String(id))
+  if (serviceId !== undefined) filters.set('servItemId', String(serviceId))
+  if (subtypeId !== undefined) filters.set('servTypeId', String(subtypeId))
   const list = usePagedList<FeeItemX>(
     viewPath,
     filters.toString(),
@@ -31,14 +32,24 @@ export function useFeeItems(id: number | undefined, kindId: number) {
       else message.error(reason instanceof Error ? reason.message : ui('Message.DeleteRetry'))
     }
   }
-  const mismatch = list.rows.some(
-    (row) => (id !== undefined && row.servTypeId !== id) || row.servKindId !== kindId
+  const wrongService = list.rows.some(
+    (row) => row.servKindId !== kindId || (serviceId !== undefined && row.servItemId !== serviceId)
+  )
+  const wrongType = list.rows.some(
+    (row) =>
+      !Array.isArray(row.servTypeIds) ||
+      row.isCommon !== (row.servTypeIds.length === 0) ||
+      (subtypeId !== undefined && !row.isCommon && !row.servTypeIds.includes(subtypeId))
   )
   return {
     list,
     editing,
     setEditing,
     handleDelete,
-    error: mismatch ? '费用所属业务子类不匹配，请重试' : list.error
+    error: wrongService
+      ? text('Serv3Name.WrongService', { name: text('FeeItemX.Title') })
+      : wrongType
+        ? text('FeeItemX.RemovedType')
+        : list.error
   }
 }

@@ -7,6 +7,17 @@ IF DB_NAME() <> 'LinkWinBzss' THROW 51500, 'Expected LinkWinBzss', 1;
 
 BEGIN TRY
     BEGIN TRAN;
+    -- 原列直接更名，保留必缴值、可空性和列说明。新旧列并存时禁止猜测覆盖。
+    IF COL_LENGTH('dbo.tb_Base_Serv4ItemCost', 'IsNecessary') IS NOT NULL
+    BEGIN
+        IF COL_LENGTH('dbo.tb_Base_Serv4ItemCost', 'IsRequired') IS NOT NULL
+            THROW 51504, 'Both IsNecessary and IsRequired exist on service costs', 1;
+        EXEC sys.sp_rename N'dbo.tb_Base_Serv4ItemCost.IsNecessary', N'IsRequired', N'COLUMN';
+    END;
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tb_Base_Serv4ItemCost')
+        AND name='IsRequired' AND system_type_id=TYPE_ID('bit'))
+        THROW 51505, 'Expected a bit column IsRequired on service costs', 1;
+
     IF COL_LENGTH('dbo.tb_Base_Serv4ItemCost', 'ServKindId') IS NULL
     BEGIN
         ALTER TABLE dbo.tb_Base_Serv4ItemCost ADD ServKindId int NULL;
@@ -42,9 +53,9 @@ BEGIN TRY
     END;
 
     -- 缴费业务状态由后端校验，视图保留原有关联。
-    EXEC sys.sp_executesql N'CREATE OR ALTER VIEW dbo.vw_Base_Serv4ItemCost
+    DECLARE @viewSql nvarchar(max)=N'CREATE OR ALTER VIEW dbo.vw_Base_Serv4ItemCost
 AS
-SELECT a.Id, a.ServKindId, a.ServItemId, a.FeeItemId, a.SortIndex, a.PayType, a.ServStatusId, a.IsNecessary,
+SELECT a.Id, a.ServKindId, a.ServItemId, a.FeeItemId, a.SortIndex, a.PayType, a.ServStatusId, a.IsRequired,
        a.Remark, a.IsDeleted, a.CreatorId, a.CreatorNic, a.CreateTime,
        a.UpdaterId, a.UpdaterNic, a.UpdateTime, a.DeleterId, a.DeleterNic, a.DeleteTime,
        ISNULL(b.Code, '''') AS ServItemCode, ISNULL(b.NameLtId, 0) AS ServItemNameLtId,
@@ -57,6 +68,12 @@ LEFT JOIN dbo.tb_Base_Serv6Status AS d ON d.Id = a.ServStatusId AND d.IsDeleted 
 INNER JOIN dbo.tb_Finis_FeeItem AS c ON c.Id = a.FeeItemId
 LEFT JOIN dbo.tb_Finis_FeeUnit AS u ON u.Id = c.FeeUnitId AND u.IsDeleted = 0
 WHERE a.ServItemId = 0 OR b.Id IS NOT NULL;';
+    IF COL_LENGTH('dbo.tb_Base_Serv4Item','NameLtCn') IS NOT NULL
+        SET @viewSql=REPLACE(@viewSql,N'FROM dbo.tb_Base_Serv4ItemCost AS a',
+            N'      ,b.NameLtCn AS ServItemNameLtCn,d.NameLtCn AS ServStatusNameLtCn,
+             c.NameLtCn AS FeeItemNameLtCn,u.NameLtCn AS FeeUnitNameLtCn
+FROM dbo.tb_Base_Serv4ItemCost AS a');
+    EXEC sys.sp_executesql @viewSql;
     COMMIT;
 END TRY
 BEGIN CATCH

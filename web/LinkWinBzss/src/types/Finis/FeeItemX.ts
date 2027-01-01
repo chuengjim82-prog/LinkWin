@@ -1,6 +1,7 @@
 export type FeeItemXInput = {
   servKindId: number
-  servTypeId: number
+  isCommon: boolean
+  servTypeIds: number[]
   servItemId: number
   feeItemId: number
   sortIndex: number
@@ -29,4 +30,3 @@ export type Choice = FeeItem &
   Pick<FeeItemX, 'feeUnitDisplayName' | 'feeUnitNames' | 'isSale' | 'isBuy'> & {
     isActived: boolean
   }
-export type BaseService = FeeItem & { isActived: boolean; code: string; servKindId: number }

@@ -27,21 +27,28 @@ async function loadCatalog<T extends { id: number }>(
   }
 }
 
-export async function loadServiceCatalog(signal: AbortSignal, text: ServiceText, subtypes = false) {
-  const [items, kinds] = await Promise.all([
-    loadCatalog<Item>(subtypes ? 'serv2-type' : 'serv4-item', signal, text),
-    loadCatalog<Kind>('serv1-kind', signal, text)
+export async function loadServiceCatalog(
+  signal: AbortSignal,
+  text: ServiceText,
+  includeSubtypes = false
+) {
+  const [items, kinds, subtypes] = await Promise.all([
+    loadCatalog<Item>('serv4-item', signal, text),
+    loadCatalog<Kind>('serv1-kind', signal, text),
+    includeSubtypes ? loadCatalog<Item>('serv2-type', signal, text) : []
   ])
   const byId = new Map(kinds.map((kind) => [kind.id, kind]))
-  const types: ServiceItem[] = items.map((item) => {
+  function withKind(item: Item): ServiceItem {
     const kind = byId.get(item.servKindId)
     return {
       ...item,
-      ...(subtypes && (!kind || kind.isActived === false) ? { isActived: false } : {}),
+      ...(includeSubtypes && (!kind || kind.isActived === false) ? { isActived: false } : {}),
       servKindCode: kind?.code ?? '',
       servKindDisplayName: kind?.displayName || kind?.code || text('Serv3Name.Unclassified')
     }
-  })
+  }
+  const types = items.map(withKind)
+  const businessTypes = subtypes.map(withKind)
   for (const item of types) {
     if (!byId.has(item.servKindId)) {
       const missing = { id: item.servKindId, displayName: item.servKindDisplayName, code: '' }
@@ -49,5 +56,5 @@ export async function loadServiceCatalog(signal: AbortSignal, text: ServiceText,
       byId.set(missing.id, missing)
     }
   }
-  return { types, kinds }
+  return { types, kinds, subtypes: businessTypes }
 }

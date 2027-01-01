@@ -83,10 +83,16 @@ const texts = {
     'No income and expense items for this business type',
     'لا توجد بنود إيرادات ومصروفات لهذا النوع'
   ],
-  'FeeItem.EmptyType': [
-    '该业务子类暂无收支项目',
-    'No income and expense items for this subtype',
-    'لا توجد بنود إيرادات ومصروفات لهذا النوع الفرعي'
+  'FeeItemX.AllTypes': statusTexts['Serv6Status.AllTypes'],
+  'FeeItemX.EmptyService': [
+    '该基础服务暂无收支项目',
+    'No income and expense items for this service',
+    'لا توجد بنود إيرادات ومصروفات لهذه الخدمة'
+  ],
+  'FeeItemX.EmptyUnassigned': [
+    '暂无未指定基础服务的收支项目',
+    'No income and expense items without a service',
+    'لا توجد بنود إيرادات ومصروفات دون خدمة أساسية'
   ],
   'FeeItem.NoOptions': [
     '当前业务子类没有可关联的收支项目',
@@ -104,6 +110,22 @@ const texts = {
     'ابحث في بنود الإيرادات والمصروفات'
   ],
   'FeeItem.MenuTitle': ['收支项目', 'Income and Expense Items', 'بنود الإيرادات والمصروفات'],
+  'FeeItemX.isCommon': ['通用', 'All subtypes', 'جميع الأنواع الفرعية'],
+  'FeeItemX.SelectTypes': [
+    '请至少选择一个业务子类',
+    'Select at least one business subtype',
+    'اختر نوعًا فرعيًا واحدًا على الأقل'
+  ],
+  'FeeItemX.RemovedType': [
+    '该业务子类已不可用，请刷新后重试',
+    'A subtype is unavailable. Refresh and try again.',
+    'نوع فرعي غير متاح. حدّث الصفحة وحاول مجددًا.'
+  ],
+  'FeeItemX.Remove': [
+    '确认从「{kind}」移除「{name}」？适用范围为{scope}。',
+    'Remove {name} from {kind} for {scope}?',
+    'هل تريد إزالة {name} من {kind} للنطاق {scope}؟'
+  ],
   'FeeItemX.Title': [
     '业务收支定义',
     'Business Income and Expense Definitions',
@@ -174,7 +196,7 @@ const texts = {
     'Could not load stages. Click to retry.',
     'تعذر تحميل المراحل. انقر لإعادة المحاولة.'
   ],
-  'Serv4ItemCost.isNecessary': ['是否必缴', 'Mandatory payment', 'الدفع إلزامي'],
+  'Serv4ItemCost.isRequired': ['是否必缴', 'Mandatory payment', 'الدفع إلزامي'],
   'Serv4ItemCost.Required': ['必缴', 'Mandatory', 'إلزامي'],
   'Serv4ItemCost.Optional': ['非必缴', 'Optional', 'اختياري'],
   'Serv4ItemCost.Search': [
@@ -264,6 +286,12 @@ const texts = {
     '未找到匹配的{name}',
     'No matches for {name}',
     'لا توجد نتائج مطابقة لـ{name}'
+  ],
+  'Serv2Type.detailType': ['订单明细类型', 'Order detail type', 'نوع تفاصيل الطلب'],
+  'Serv2Type.DetailUnavailable': [
+    '请检查订单明细类型选项',
+    'Check the order detail options',
+    'تحقق من خيارات تفاصيل الطلب'
   ],
   'Serv2Type.Title': ['业务子类', 'Business subtype', 'النوع الفرعي'],
   'Serv2Type.servKindId': ['业务类型', 'Business type', 'نوع النشاط'],

@@ -74,7 +74,8 @@ async function mockTemplates(page, count = 2) {
       feeItemDisplayName: displayName,
       feeItemNames: names,
       servKindId: 1,
-      servTypeId: 11,
+      isCommon: false,
+      servTypeIds: [11],
       feeItemIsActived: true,
       isBuy: true,
       feeUnitDisplayName: ['票', '车', ''][i]

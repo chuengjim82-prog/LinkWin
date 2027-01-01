@@ -15,20 +15,6 @@ public class QuoteFeeBatchTests(TestDatabase db)
         await db.Sql("""
             CREATE TABLE dbo.tb_Basc_Currency (Code varchar(50), IsDeleted bit);
             INSERT dbo.tb_Basc_Currency VALUES ('CNY',0),('USD',1);
-            ALTER TABLE dbo.tb_Base_Serv3Name ADD IsBuy bit NOT NULL DEFAULT 1,
-                SortIndex int NOT NULL DEFAULT 0, Remark nvarchar(255),
-                CreatorId int NOT NULL DEFAULT 1, CreatorNic nvarchar(50), CreateTime datetime NOT NULL DEFAULT GETDATE(),
-                UpdaterId int, UpdaterNic nvarchar(50), UpdateTime datetime,
-                DeleterId int, DeleterNic nvarchar(50), DeleteTime datetime;
-            CREATE TABLE dbo.vw_Finis_FeeItemX (
-                ServItemId bigint, FeeItemId int,ServKindId int,ServTypeId int,FeeItemIsActived bit,IsBuy bit,IsSale bit,IsDeleted bit);
-            INSERT dbo.vw_Finis_FeeItemX VALUES
-              (1,31,1,0,1,1,0,0),(1,32,1,11,1,1,1,0),(1,33,1,12,1,1,1,0),
-              (1,34,2,11,1,1,1,0),(1,35,1,11,0,1,1,0),(1,36,1,11,1,0,1,0),(1,37,1,0,1,1,1,1),
-              (0,38,1,0,1,1,1,0),(2,39,1,0,1,1,1,0),(1,40,1,0,1,1,1,0);
-            INSERT dbo.tb_Finis_FeeItem(Id,NameLtId,IsDeleted,IsActived,SortIndex)
-            SELECT FeeItemId,FeeItemId,CASE WHEN FeeItemId=40 THEN 1 ELSE 0 END,FeeItemIsActived,0
-            FROM dbo.vw_Finis_FeeItemX;
             ALTER TABLE dbo.tb_FinsCg_BjTplItem ADD CONSTRAINT CK_BatchPrice CHECK (Price <> 12345);
             """);
 
@@ -50,10 +36,13 @@ public class QuoteFeeBatchTests(TestDatabase db)
             { CgBjTplId = id, FeeItemId = fee, Price = price, Unit = "票" };
 
         Assert.True(await items.AllowsFeeAsync(1, 0, 1, 31));
+        Assert.True(await items.AllowsFeeAsync(1, 13, 1, 32));
+        Assert.False(await items.AllowsFeeAsync(1, 0, 1, 32));
+        Assert.False(await items.AllowsFeeAsync(1, 12, 1, 32));
         Assert.False(await items.AllowsFeeAsync(1, 0, 1, 40));
         Assert.False(await items.AllowsFeeAsync(1, 0, 1, 39));
         Assert.True(await items.AllowsFeeAsync(1, 0, 2, 39));
-        Assert.False(await items.AllowsFeeAsync(1, 0, 1, 32));
+        Assert.True(await items.AllowsFeeAsync(1, 12, 1, 31));
         Assert.True(await sales.AllowsFeeAsync(1, 11, 1, 36));
         Assert.False(await sales.AllowsFeeAsync(1, 11, 1, 31));
         foreach (int invalid in new[] { 31, 33, 34, 35, 36, 37, 38, 39 })

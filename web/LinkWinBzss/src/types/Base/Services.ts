@@ -14,6 +14,7 @@ export type Serv1Kind = {
 export type CatalogRow = {
   id: number
   servKindId: number
+  detailType?: number
   code: string
   names: Names
   displayName: string

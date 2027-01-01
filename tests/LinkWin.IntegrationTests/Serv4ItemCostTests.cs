@@ -28,19 +28,35 @@ public class Serv4ItemCostTests
             CREATE TABLE dbo.tb_Finis_FeeItem(Id int PRIMARY KEY, NameLtId int, FeeUnitId int,
                 SuppType varchar(20), IsReimb bit, IsSale bit, IsBuy bit, IsDeleted bit);
             INSERT dbo.tb_Finis_FeeItem VALUES (31,2,NULL,NULL,0,1,0,0),(32,3,NULL,NULL,0,0,1,0);
-            CREATE TABLE dbo.vw_Finis_FeeItemX(ServKindId int, ServItemId int, FeeItemId int, IsDeleted bit);
-            INSERT dbo.vw_Finis_FeeItemX VALUES (1,10,31,0),(1,0,31,0),(2,0,31,0),(2,0,32,0),(1,10,32,0);
+            CREATE TABLE dbo.vw_Finis_FeeItemX(ServKindId int, ServItemId int, FeeItemId int, IsDeleted bit, SortIndex tinyint);
+            INSERT dbo.vw_Finis_FeeItemX VALUES (1,10,31,0,27),(1,0,31,0,8),(2,0,31,0,2),(2,0,32,0,3),(1,10,32,0,4);
             CREATE TABLE dbo.tb_Base_Serv4ItemCost(
                 Id int IDENTITY PRIMARY KEY, ServItemId int NOT NULL, FeeItemId int NOT NULL,
-                SortIndex int, PayType int, IsNecessary bit, Remark varchar(255), IsDeleted bit,
+                SortIndex int, PayType int, IsNecessary bit NOT NULL, Remark varchar(255), IsDeleted bit,
                 CreatorId int, CreatorNic varchar(50), CreateTime datetime, UpdaterId int,
                 UpdaterNic varchar(50), UpdateTime datetime, DeleterId int, DeleterNic varchar(50), DeleteTime datetime);
             INSERT dbo.tb_Base_Serv4ItemCost(ServItemId,FeeItemId,SortIndex,PayType,IsNecessary,IsDeleted,CreatorId,CreatorNic,CreateTime)
-                VALUES(10,31,1,1,0,0,1,'test',GETUTCDATE());
+                VALUES(10,31,1,1,1,0,1,'test',GETUTCDATE());
             """);
         var migration = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sql", "Serv4ItemCostKind.sql"))
             .Replace("DB_NAME() <> 'LinkWinBzss'", "DB_NAME() NOT LIKE 'LinkWinTests[_]%'");
         await db.Sql(migration);
+        await db.Sql("""
+            IF COL_LENGTH('dbo.tb_Base_Serv4ItemCost','IsNecessary') IS NOT NULL
+                OR COL_LENGTH('dbo.vw_Base_Serv4ItemCost','IsNecessary') IS NOT NULL
+                THROW 51506, 'Legacy cost field still present', 1;
+            ALTER TABLE dbo.tb_Base_Serv4Item ADD NameLtCn nvarchar(250);
+            ALTER TABLE dbo.tb_Base_Serv6Status ADD NameLtCn nvarchar(250);
+            ALTER TABLE dbo.tb_Finis_FeeItem ADD NameLtCn nvarchar(250);
+            ALTER TABLE dbo.tb_Finis_FeeUnit ADD NameLtCn nvarchar(250);
+            """);
+        await db.Sql("""
+            UPDATE dbo.tb_Base_Serv6Status SET NameLtCn=N'测试状态' WHERE NameLtId=13;
+            """);
+        var copies = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sql", "NameLtCnViews.sql"))
+            .Replace("DB_NAME()<>'LinkWinBzss'", "DB_NAME() NOT LIKE 'LinkWinTests[_]%'")
+            .Replace("FROM @views ORDER BY Seq", "FROM @views WHERE V='vw_Base_Serv4ItemCost' ORDER BY Seq");
+        await db.Sql("BEGIN TRANSACTION;\n" + copies + "\nCOMMIT;");
         await db.Sql("""
             IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id=OBJECT_ID('dbo.tb_Base_Serv4ItemCost'))
                 THROW 51503, 'Service costs must use logical references', 1;
@@ -49,6 +65,8 @@ public class Serv4ItemCostTests
         var view = new Serv4ItemCostViewRepository(db.Orm, db.User);
         var service = new Serv4ItemCostService(repo);
         Assert.Equal(1, (await service.GetAsync(1))?.ServKindId);
+        Assert.True((await service.GetAsync(1))!.IsRequired);
+        Assert.True((await view.GetAsync(1))!.IsRequired);
         Assert.Null((await view.GetAsync(1))!.ServStatusId);
         foreach (var invalidStatus in new[] { 0, 3, 4, 5, 6, 7, 999 })
             await Assert.ThrowsAsync<BusinessException>(() => repo.InsertBatchAsync(1, 0, 2, [31], invalidStatus));
@@ -57,6 +75,8 @@ public class Serv4ItemCostTests
             ServKindId = 1, ServItemId = 0, FeeItemIds = [31], PayType = 2, ServStatusId = 2
         };
         var id = Assert.Single(await service.CreateBatchAsync(sea));
+        Assert.Equal(8, (await service.GetAsync(id))!.SortIndex);
+        Assert.False((await service.GetAsync(id))!.IsRequired);
         await Assert.ThrowsAsync<BusinessException>(() => service.CreateBatchAsync(sea));
         await Assert.ThrowsAsync<BusinessException>(() => repo.InsertBatchAsync(2, 10, 1, [31]));
         await Assert.ThrowsAsync<BusinessException>(() => repo.InsertBatchAsync(1, 0, 1, [32]));
@@ -64,20 +84,22 @@ public class Serv4ItemCostTests
         await Assert.ThrowsAsync<BusinessException>(() => service.CreateAsync(new()
             { ServKindId = 2, ServItemId = 0, FeeItemId = 31, PayType = 1, ServStatusId = 2 }));
         var air = await service.CreateAsync(new()
-            { ServKindId = 2, ServItemId = 0, FeeItemId = 31, PayType = 1, ServStatusId = 1 });
+            { ServKindId = 2, ServItemId = 0, FeeItemId = 31, PayType = 1, ServStatusId = 1, IsRequired = true });
+        Assert.True((await view.GetAsync(air))!.IsRequired);
         Assert.Equal(1, (await service.GetAsync(air))!.ServStatusId);
         await service.UpdateAsync(1, new()
             { ServKindId = 1, ServItemId = 10, FeeItemId = 31, PayType = 1, ServStatusId = 3 });
         await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(1, new()
             { ServKindId = 1, ServItemId = 10, FeeItemId = 31, PayType = 1, ServStatusId = 4 }));
         Assert.Equal(13, (await view.GetAsync(1))!.ServStatusNameLtId);
+        Assert.Equal("测试状态", (await view.GetAsync(1))!.ServStatusNameLtCn);
         var statuses = new Serv6StatusRepository(db.Orm, db.User);
         using (var unit = db.Orm.CreateUnitOfWork())
         {
             var tx = unit.GetOrBeginTransaction();
             await Assert.ThrowsAsync<BusinessException>(() => statuses.EnsureNoTemplateAsync(2, tx));
         }
-        await service.UpdateAsync(id, new() { ServKindId = 1, ServItemId = 0, FeeItemId = 31, PayType = 3 });
+        await service.UpdateAsync(id, new() { ServKindId = 1, ServItemId = 0, FeeItemId = 31, PayType = 3, IsRequired = true });
         await db.Sql(migration);
         var all = await view.PageAsync(1, 1, null, 1, null);
         Assert.Equal(2, all.total);
@@ -86,6 +108,7 @@ public class Serv4ItemCostTests
         var general = Assert.Single((await view.PageAsync(1, 20, null, 1, 0)).items);
         Assert.Equal(id, general.Id);
         Assert.Equal(3, general.PayType);
+        Assert.True(general.IsRequired);
         Assert.Null(general.ServStatusId);
         Assert.Null(general.ServStatusNameLtId);
         Assert.Equal(air, Assert.Single((await repo.PageAsync(1, 20, null, 2, 0)).items).Id);
@@ -97,6 +120,8 @@ public class Serv4ItemCostTests
         Assert.Equal(2, batch.Length);
         var assigned = (await view.PageAsync(1, 20, null, 1, 10)).items;
         Assert.Equal(2, assigned.Count);
+        Assert.Equal((32, 4), (assigned[0].FeeItemId, assigned[0].SortIndex));
+        Assert.Equal((31, 27), (assigned[1].FeeItemId, assigned[1].SortIndex));
         Assert.All(assigned, row => Assert.Equal(2, row.ServStatusId));
     }
 }

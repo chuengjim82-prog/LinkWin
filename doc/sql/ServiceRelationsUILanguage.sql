@@ -1,4 +1,4 @@
--- 在 LinkWinBase 执行。只补充前端语言资源，保留现有译文和模块配置。
+-- 在 LinkWinBase 执行。迁移费用必缴字段键并补充前端语言资源，保留现有译文和模块配置。
 SET XACT_ABORT ON;
 SET NOCOUNT ON;
 IF DB_NAME()<>N'LinkWinBase' THROW 51000,'Expected LinkWinBase',1;
@@ -22,6 +22,18 @@ BEGIN TRY
     WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangArea a WHERE a.AppsId=0 AND a.AreaCode=s.AreaCode AND a.IsDeleted=0);
     UPDATE s SET AreaId=(SELECT Id FROM dbo.tb_Basc_LangArea a WHERE a.AppsId=0 AND a.AreaCode=s.AreaCode AND a.IsDeleted=0 AND a.AreaType=1) FROM @areas s;
     IF EXISTS(SELECT 1 FROM @areas WHERE AreaId IS NULL) THROW 51003,'Expected public frontend areas',1;
+
+    -- 沿用原语言记录 ID 和译文，只改系统生成的字段名。
+    DECLARE @costArea int=(SELECT AreaId FROM @areas WHERE AreaCode='Page.Serv4ItemCost');
+    IF EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE AreaId=@costArea AND TextCode='isNecessary' AND IsDeleted=0)
+    BEGIN
+        IF EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE AreaId=@costArea AND TextCode='isRequired' AND IsDeleted=0)
+            THROW 51004,'Duplicate service cost required field labels',1;
+        UPDATE dbo.tb_Basc_LangText SET TextCode='isRequired',
+            TextName=CASE WHEN TextName='isNecessary' THEN 'isRequired' ELSE TextName END,
+            UpdaterId=@creator,UpdaterNic=@nick,UpdateTime=@now
+        WHERE AreaId=@costArea AND TextCode='isNecessary' AND IsDeleted=0;
+    END;
 
     DECLARE @seed TABLE(AreaCode varchar(50),Code varchar(200),Zh nvarchar(250),En nvarchar(250),Ar nvarchar(250),PRIMARY KEY(AreaCode,Code));
     INSERT @seed VALUES
@@ -74,7 +86,7 @@ BEGIN TRY
     ('Page.Serv4ItemCost','servStatusId',N'缴费业务状态',N'Payment stage',N'مرحلة الدفع'),
     ('Page.Serv4ItemCost','Unrestricted',N'不限定',N'Any stage',N'أي مرحلة'),
     ('Page.Serv4ItemCost','StatusRetry',N'状态加载失败，点击重试',N'Could not load stages. Click to retry.',N'تعذر تحميل المراحل. انقر لإعادة المحاولة.'),
-    ('Page.Serv4ItemCost','isNecessary',N'是否必缴',N'Mandatory payment',N'الدفع إلزامي'),
+    ('Page.Serv4ItemCost','isRequired',N'是否必缴',N'Mandatory payment',N'الدفع إلزامي'),
     ('Page.Serv4ItemCost','Required',N'必缴',N'Mandatory',N'إلزامي'),
     ('Page.Serv4ItemCost','Optional',N'非必缴',N'Optional',N'اختياري'),
     ('Page.Serv4ItemCost','Search',N'搜索收支项目名称',N'Search by income and expense item name',N'ابحث باسم بند الإيرادات والمصروفات'),

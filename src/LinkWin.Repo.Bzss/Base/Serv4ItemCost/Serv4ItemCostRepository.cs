@@ -13,7 +13,7 @@ public partial class Serv4ItemCostRepository : RepositoryBase<Serv4ItemCost, int
         using var unit = Fsql.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();
         await ServiceTemplateScope.RequireStatusAsync(Fsql, kindId, serviceId, servStatusId, tx);
-        await RequireFeesAsync(kindId, serviceId, feeIds, 0, tx);
+        var sortByFee = await RequireFeesAsync(kindId, serviceId, feeIds, 0, tx);
 
         var now = DateTime.UtcNow;
         var rows = feeIds.Select(id => new Serv4ItemCost
@@ -21,6 +21,7 @@ public partial class Serv4ItemCostRepository : RepositoryBase<Serv4ItemCost, int
             ServKindId = kindId,
             ServItemId = serviceId,
             FeeItemId = id,
+            SortIndex = sortByFee[id],
             PayType = payType,
             ServStatusId = servStatusId,
             CreatorId = Current.UserId,
@@ -34,7 +35,7 @@ public partial class Serv4ItemCostRepository : RepositoryBase<Serv4ItemCost, int
         return inserted;
     }
 
-    private async Task RequireFeesAsync(int kindId, int serviceId, int[] feeIds, int exceptId,
+    private async Task<Dictionary<int, byte>> RequireFeesAsync(int kindId, int serviceId, int[] feeIds, int exceptId,
         System.Data.Common.DbTransaction tx)
     {
         await ServiceTemplateScope.RequireServiceAsync(Fsql, kindId, serviceId, tx);
@@ -43,13 +44,16 @@ public partial class Serv4ItemCostRepository : RepositoryBase<Serv4ItemCost, int
             .WithExistingFee(Fsql)
             .Where(x => !x.IsDeleted && x.ServKindId == kindId && x.ServItemId == serviceId
                 && feeIds.Contains(x.FeeItemId))
-            .ToListAsync(x => x.FeeItemId);
-        if (matches.Distinct().Count() != feeIds.Length)
+            .ToListAsync(x => new { x.FeeItemId, x.SortIndex });
+        // 与选择列表一致，取当前业务关联的排序；历史重复关联按最靠前的一条处理。
+        var sortByFee = matches.GroupBy(x => x.FeeItemId).ToDictionary(g => g.Key, g => g.Min(x => x.SortIndex));
+        if (sortByFee.Count != feeIds.Length)
             throw new BusinessException("所选费用已删除或不属于当前业务类型和基础服务，请重新选择");
         if (await Fsql.Select<Serv4ItemCost>().WithTransaction(tx)
             .AnyAsync(x => !x.IsDeleted && x.Id != exceptId && x.ServKindId == kindId
                 && x.ServItemId == serviceId && feeIds.Contains(x.FeeItemId)))
             throw new BusinessException("当前基础服务已包含所选费用，请重新选择");
+        return sortByFee;
     }
 
     public Serv4ItemCostRepository(

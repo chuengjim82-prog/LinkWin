@@ -6,7 +6,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public partial class FeeItemXViewService(IFeeItemXViewRepository repo, ILangTextService texts) : IFeeItemXViewService
+public partial class FeeItemXViewService(IFeeItemXViewRepository repo, IFeeItemXRepository links, ILangTextService texts) : IFeeItemXViewService
 {
     public async Task<PagedResult<FeeItemChoiceDto>> ChoicesAsync(PagedQuery q, CancellationToken ct)
     {
@@ -33,21 +33,17 @@ public partial class FeeItemXViewService(IFeeItemXViewRepository repo, ILangText
 
     private async Task<List<FeeItemXViewDto>> ResolveAsync(List<LinkWin.Ent.Bzss.Base.FeeItemXView> rows, CancellationToken ct)
     {
-        var ids = rows.SelectMany(x => new[] { x.ServKindNameLtId, x.ServTypeNameLtId, x.ServItemNameLtId, x.FeeItemNameLtId, x.FeeUnitNameLtId })
+        var ids = rows.SelectMany(x => new[] { x.ServKindNameLtId, x.ServItemNameLtId, x.FeeItemNameLtId, x.FeeUnitNameLtId })
             .OfType<int>().Distinct();
         var names = await texts.GetListAsync(ids, ct);
         var items = rows.Adapt<List<FeeItemXViewDto>>();
+        await FeeItemXService.LoadTypesAsync(links, items, ct);
         foreach (var item in items)
         {
             if (item.ServKindNameLtId is int id0 && names.TryGetValue(id0, out var text0))
             {
                 item.ServKindDisplayName = text0.DisplayName;
                 item.ServKindNames = text0.Values;
-            }
-            if (item.ServTypeNameLtId is int id1 && names.TryGetValue(id1, out var text1))
-            {
-                item.ServTypeDisplayName = text1.DisplayName;
-                item.ServTypeNames = text1.Values;
             }
             if (item.ServItemNameLtId is int serviceId && names.TryGetValue(serviceId, out var service))
             {

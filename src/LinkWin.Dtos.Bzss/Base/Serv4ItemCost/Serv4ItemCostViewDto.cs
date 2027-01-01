@@ -14,7 +14,7 @@ public class Serv4ItemCostViewDto
     public string? ServStatusCode { get; set; }
     public string? ServStatusDisplayName { get; set; }
     public IReadOnlyDictionary<string, string> ServStatusNames { get; set; } = new Dictionary<string, string>();
-    public bool IsNecessary { get; set; }
+    public bool IsRequired { get; set; }
     public string? Remark { get; set; }
     public bool IsDeleted { get; set; }
     public int CreatorId { get; set; }

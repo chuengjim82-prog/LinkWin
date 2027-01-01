@@ -73,9 +73,9 @@ export default function CostPicker({
       await createFeeItems({
         servKindId,
         servItemId,
-        servTypeId: 0,
+        isCommon: true,
+        servTypeIds: [],
         feeItemIds,
-        sortIndex: 0,
         remark: null
       })
       setPending([])

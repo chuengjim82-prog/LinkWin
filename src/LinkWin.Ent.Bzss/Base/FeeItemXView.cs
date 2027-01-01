@@ -7,7 +7,7 @@ namespace LinkWin.Ent.Bzss.Base;
 public class FeeItemXView : AuditView<int>
 {
     public int ServKindId { get; set; }
-    public int ServTypeId { get; set; }
+    public bool IsCommon { get; set; }
     public long ServItemId { get; set; }
 
     public int FeeItemId { get; set; }
@@ -17,17 +17,18 @@ public class FeeItemXView : AuditView<int>
 
     public string? ServKindCode { get; set; }
     public int? ServKindNameLtId { get; set; }
+    public string? ServKindNameLtCn { get; set; }
     public int? ServKindIndex { get; set; }
-    public string? ServTypeCode { get; set; }
-    public int? ServTypeNameLtId { get; set; }
-    public int? ServTypeIndex { get; set; }
     public string? ServItemCode { get; set; }
     public int? ServItemNameLtId { get; set; }
+    public string? ServItemNameLtCn { get; set; }
     public int? ServItemIndex { get; set; }
     public int? FeeItemNameLtId { get; set; }
+    public string? FeeItemNameLtCn { get; set; }
     public int? FeeItemIndex { get; set; }
     public int? FeeUnitId { get; set; }
     public int? FeeUnitNameLtId { get; set; }
+    public string? FeeUnitNameLtCn { get; set; }
     public int? FeeUnitIndex { get; set; }
     public string? SuppType { get; set; }
     public bool? IsReimb { get; set; }

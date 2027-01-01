@@ -2,7 +2,7 @@ CREATE OR ALTER VIEW [dbo].[vw_Finis_FeeItemX]
 as
 SELECT a.[Id]
       ,a.[ServKindId]
-      ,a.[ServTypeId]
+      ,a.[IsCommon]
       ,a.[ServItemId]
       ,a.[FeeItemId]
       ,a.[SortIndex]
@@ -20,9 +20,6 @@ SELECT a.[Id]
       ,b.[Code] as ServKindCode
       ,b.[NameLtId] as ServKindNameLtId
       ,b.[SortIndex] as ServKindIndex
-      ,c.[Code] as ServTypeCode
-      ,c.[NameLtId] as ServTypeNameLtId
-      ,c.[SortIndex] as ServTypeIndex
       ,s.[Code] as ServItemCode
       ,s.[NameLtId] as ServItemNameLtId
       ,s.[SortIndex] as ServItemIndex
@@ -36,11 +33,13 @@ SELECT a.[Id]
       ,d.[IsSale]
       ,d.[IsBuy]
       ,d.[IsActived] as FeeItemIsActived
+      ,b.NameLtCn AS ServKindNameLtCn
+      ,s.NameLtCn AS ServItemNameLtCn
+      ,d.NameLtCn AS FeeItemNameLtCn
+      ,d.FeeUnitNameLtCn
 FROM [dbo].[tb_Finis_FeeItemX] as a
 left join [dbo].[tb_Base_Serv1Kind] as b
 on a.[ServKindId] = b.[Id]
-left join [dbo].[tb_Base_Serv2Type] as c
-on a.[ServTypeId] = c.[Id]
 left join [dbo].[tb_Base_Serv4Item] as s
 on a.[ServItemId] = s.[Id]
 left join [dbo].[vw_Finis_FeeItem] as d

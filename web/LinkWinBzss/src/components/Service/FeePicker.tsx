@@ -3,7 +3,8 @@ import EditorDrawer from '@shared/components/EditorDrawer'
 import { useState, type ReactNode } from 'react'
 import { Button, ConfigProvider, Checkbox, Input, Spin, Select, Tag } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
-import type { BaseService, Choice } from '@/types/Finis/FeeItemX'
+import type { ServiceItem } from '@/types/Base/ServiceCatalog'
+import type { Choice } from '@/types/Finis/FeeItemX'
 
 import useFeeName from '@/components/useFeeName'
 import local from './FeePicker.module.css'
@@ -15,7 +16,7 @@ type Props = {
   confirmText?: string
   emptyText?: string
   baseId: number
-  services?: BaseService[]
+  services?: ServiceItem[]
   onServiceChange?: (id: number) => void
   title: string
   children?: ReactNode
@@ -124,7 +125,8 @@ export default function FeePicker({
     >
       <ConfigProvider componentDisabled={saving}>
         <div className={local.add}>
-          {onServiceChange ? (
+          {children}
+          {onServiceChange && (
             <Select<number>
               className={local.service}
               aria-label={ui('Fee.Service')}
@@ -139,8 +141,8 @@ export default function FeePicker({
                   .filter((x) => x.isActived !== false)
                   .map((x) => ({
                     value: x.id,
-                    label: feeName(x) || x.code,
-                    searchText: feeOption(x).searchText + ' ' + x.code
+                    label: x.displayName || x.code,
+                    searchText: [x.displayName, x.code, ...Object.values(x.names ?? {})].join(' ')
                   }))
               ]}
               onChange={(id) => {
@@ -148,8 +150,6 @@ export default function FeePicker({
                 onServiceChange(id)
               }}
             />
-          ) : (
-            children
           )}
           {loadError ||
             (!options ? (

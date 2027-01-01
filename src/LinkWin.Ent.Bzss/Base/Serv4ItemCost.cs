@@ -16,7 +16,7 @@ public class Serv4ItemCost : AuditEntity<int>
     public int PayType { get; set; }
     public int? ServStatusId { get; set; }
 
-    public bool IsNecessary { get; set; }
+    public bool IsRequired { get; set; }
 
     public string? Remark { get; set; }
 }

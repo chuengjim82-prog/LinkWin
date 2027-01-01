@@ -25,8 +25,8 @@ export default function MobileCards({
           <AccountBookOutlined className={icon} />
           <strong dir="auto">{title}</strong>
         </div>
-        <Tag color={row.isNecessary ? 'blue' : undefined}>
-          {text(row.isNecessary ? 'Serv4ItemCost.Required' : 'Serv4ItemCost.Optional')}
+        <Tag color={row.isRequired ? 'blue' : undefined}>
+          {text(row.isRequired ? 'Serv4ItemCost.Required' : 'Serv4ItemCost.Optional')}
         </Tag>
       </div>
       <p>

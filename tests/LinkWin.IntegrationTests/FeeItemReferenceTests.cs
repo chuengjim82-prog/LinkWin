@@ -15,6 +15,24 @@ public class FeeItemReferenceTests
     }
 
     [SqlFact]
+    public async Task DuplicateCheckCoversAllSubtypesAndServicesWithinTheKind()
+    {
+        await using var db = new TestDatabase();
+        await db.InitializeAsync(includeFixtures: false);
+        db.Orm.CodeFirst.SyncStructure(typeof(FeeItemX));
+        var links = new FeeItemXRepository(db.Orm, db.User);
+        var id = checked((int)await db.Orm.Insert(new FeeItemX
+            { ServKindId = 1, IsCommon = false, ServItemId = 21, FeeItemId = 31 }).ExecuteIdentityAsync());
+        using var unit = db.Orm.CreateUnitOfWork();
+        var tx = unit.GetOrBeginTransaction();
+        Assert.True(await links.ExistsAsync(1, [32, 31], 0, tx));
+        Assert.False(await links.ExistsAsync(1, [31], id, tx));
+        Assert.False(await links.ExistsAsync(2, [31], 0, tx));
+        await db.Orm.Ado.ExecuteNonQueryAsync(tx, "UPDATE dbo.tb_Finis_FeeItemX SET IsDeleted=1");
+        Assert.False(await links.ExistsAsync(1, [31], 0, tx));
+    }
+
+    [SqlFact]
     public async Task DeletedFeesAreHiddenAndLiveReferencesBlockDeletion()
     {
         await using var db = new TestDatabase();
@@ -32,10 +50,9 @@ public class FeeItemReferenceTests
             """);
         await db.Sql("""
             CREATE VIEW dbo.vw_Finis_FeeItemX AS
-            SELECT x.*, NULL ServKindCode, NULL ServKindNameLtId, NULL ServKindIndex,
-                NULL ServTypeCode, NULL ServTypeNameLtId, NULL ServTypeIndex,
-                NULL ServItemCode, NULL ServItemNameLtId, NULL ServItemIndex,
-                NULL FeeItemNameLtId, NULL FeeItemIndex, NULL FeeUnitId, NULL FeeUnitNameLtId,
+            SELECT x.*, NULL ServKindCode, NULL ServKindNameLtId, NULL ServKindNameLtCn, NULL ServKindIndex,
+                NULL ServItemCode, NULL ServItemNameLtId, NULL ServItemNameLtCn, NULL ServItemIndex,
+                NULL FeeItemNameLtId, NULL FeeItemNameLtCn, NULL FeeItemIndex, NULL FeeUnitId, NULL FeeUnitNameLtId, NULL FeeUnitNameLtCn,
                 NULL FeeUnitIndex, NULL SuppType, NULL IsReimb, NULL IsSale, NULL IsBuy, NULL FeeItemIsActived
             FROM dbo.tb_Finis_FeeItemX x
             """);
