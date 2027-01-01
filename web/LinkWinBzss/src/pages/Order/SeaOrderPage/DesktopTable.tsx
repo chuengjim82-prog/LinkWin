@@ -101,7 +101,11 @@ export function useSeaTable(
       )
     }
     if (key === 'Progress') return <Progress row={row} value={value} />
-    if (key === 'DeadlineAt' && row.OrderStage === 20 && row.DeadlineAt) {
+    if (
+      key === 'DeadlineAt' &&
+      (row.OrderStage === 31 || (row.OrderStatus === 30 && row.OrderStage === 20)) &&
+      row.DeadlineAt
+    ) {
       const mins = Math.ceil((utcInstant(row.DeadlineAt).valueOf() - now) / 60000)
       if (Number.isFinite(mins)) {
         const text =

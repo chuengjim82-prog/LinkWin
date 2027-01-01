@@ -56,7 +56,7 @@ public sealed class CarrierDiscoveryTests
     [Fact]
     public void IgnoresOtherDocumentsAndMissingNumbers()
     {
-        Assert.Null(CarrierDiscovery.Draft(13,"""{"Invoice":{"Exporter":"MSC"}}""",[Template]));
+        Assert.Null(CarrierDiscovery.Draft(13,"""{"Invoice":{"ExporterName":"MSC"}}""",[Template]));
         Assert.Null(CarrierDiscovery.Draft(13,"""{"Bill":{"CarrierName":"MSC"}}""",[Template]));
     }
 }

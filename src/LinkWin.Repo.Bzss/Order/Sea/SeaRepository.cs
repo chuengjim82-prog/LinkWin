@@ -92,7 +92,7 @@ public sealed partial class SeaRepository(IConfiguration config, ICurrentUser us
     private async Task<Row> One(string sql, object? args = null) =>
         (await Query(sql, args)).SingleOrDefault() ?? throw new BusinessException("记录不存在或不属于本单");
 
-    public async Task<long> Insert(string table, Row fields)
+    public async Task<int> Insert(string table, Row fields)
     {
         var data = new Row { ["CreatorId"] = user.UserId, ["CreatorNic"] = user.UserNic, ["CreateTime"] = DateTime.UtcNow };
         foreach (var pair in fields) data.Add(pair.Key, pair.Value);
@@ -101,7 +101,7 @@ public sealed partial class SeaRepository(IConfiguration config, ICurrentUser us
         return (await One($"insert dbo.{table} ({names}) output inserted.Id values ({values})", data)).Number("Id");
     }
 
-    public async Task Update(string table, long orderId, long id, Row fields)
+    public async Task Update(string table, int orderId, int id, Row fields)
     {
         var data = new Row { ["UpdaterId"] = user.UserId, ["UpdaterNic"] = user.UserNic, ["UpdateTime"] = DateTime.UtcNow };
         foreach (var pair in fields) data.Add(pair.Key, pair.Value);

@@ -29,6 +29,9 @@
 .filters .dates {
   width: 100%;
 }
+.numbers[data-wide='true'] {
+  grid-column: span 2;
+}
 .numbers {
   grid-row: 1 / 3;
   align-self: stretch;

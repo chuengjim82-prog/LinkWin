@@ -3,6 +3,7 @@ import { seaText } from '@/i18n/seaText'
 import dayjs from 'dayjs'
 import { resolveCurrency } from '@/components/Quote/currencyCodes'
 import { fields, type Detail, type Row } from './model'
+import { partyNamesDiffer } from './billReview'
 
 export const tabs = {
   create: 'OrderInfo',
@@ -14,6 +15,22 @@ export const tabs = {
 export type Tab = keyof typeof tabs
 export type Line = Row & { id: number }
 export type Draft = { create: Row; bill: Row; invoice: Row; box: Line[]; goods: Line[] }
+export const documentLimits: Partial<Record<string, number>> = {
+  OriginPortName: 100,
+  DestPortName: 100,
+  ShipperName: 200,
+  ExporterName: 200
+}
+
+export function partyWarning(key: string, value: Row[string], draft: Draft) {
+  const shipper = draft.bill.ShipperName
+  const exporter = draft.invoice.ExporterName
+  if (key === 'ExporterName' && partyNamesDiffer(value, shipper))
+    return seaText('CheckShipper', { name: String(shipper) })
+  if (key === 'ShipperName' && partyNamesDiffer(value, exporter))
+    return seaText('CheckExporter', { name: String(exporter) })
+}
+
 export function init(d?: Detail): Draft {
   return {
     create: d?.header ?? { OrderDate: dayjs().format('YYYY-MM-DD') },
@@ -43,11 +60,25 @@ function emptyDocument(tab: Tab, row: Row) {
     (tab === 'bill' || tab === 'invoice') && !row.OrderId && keys(tab).every((k) => blank(row[k]))
   )
 }
+function requiredError(k: string, row: Row, forReview: boolean, draft: Draft) {
+  if (!forReview && (k === 'ShipperName' || k === 'ExporterName')) return
+  if ((k === 'ServTypeId' || k === 'ConsigneeId') && !(Number(row[k]) > 0))
+    return seaText('Select', { name: fieldLabel(k) })
+  if (k === 'BrokerAuthCode' && (!(Number(row.CustomsPortId) > 0) || blank(row[k])))
+    return seaText('Select', {
+      name: fieldLabel(Number(row.CustomsPortId) > 0 ? k : 'CustomsPortId')
+    })
+  if (blank(row[k])) return seaText('Enter', { name: fieldLabel(k) })
+  if (k === 'ExporterName' && partyNamesDiffer(row[k], draft.bill.ShipperName))
+    return seaText('PartyMismatch')
+}
+
 export async function validate(
   draft: Draft,
   locked: boolean,
   forReview: boolean,
-  original?: Detail
+  original?: Detail,
+  details = { box: true, goods: true }
 ) {
   const partial = !forReview && !!original
   const seen = new Set<string>()
@@ -55,6 +86,7 @@ export async function validate(
   const previousCurrencies = new Map(original?.goods.map((row) => [Number(row.Id), row.Currency]))
   for (const tab of Object.keys(tabs).filter((key): key is Tab => Object.hasOwn(tabs, key))) {
     if (tab === 'create' && locked) continue
+    if ((tab === 'box' || tab === 'goods') && !details[tab]) continue
     const data = draft[tab]
     const rows = Array.isArray(data) ? data : [data]
     if (forReview && (tab === 'box' || tab === 'goods') && !rows.length)
@@ -69,16 +101,10 @@ export async function validate(
       for (const f of fields[tab].split(' ')) {
         const k = f.replace('*', '')
         if (partial && blank(fieldValue(k, row))) continue
-        if ((k === 'ServTypeId' || k === 'ConsigneeId') && !(Number(row[k]) > 0))
-          return error(seaText('Select', { name: fieldLabel(k) }))
-        if (k === 'BrokerAuthCode' && (!(Number(row.CustomsPortId) > 0) || blank(row[k])))
-          return error(
-            seaText('Select', {
-              name: fieldLabel(Number(row.CustomsPortId) > 0 ? k : 'CustomsPortId')
-            })
-          )
-        if (f.endsWith('*') && blank(row[k]))
-          return error(seaText('Enter', { name: fieldLabel(k) }))
+        if (f.endsWith('*')) {
+          const problem = requiredError(k, row, forReview, draft)
+          if (problem) return error(problem)
+        }
         if (k === 'Currency') {
           const code = String(row[k])
           if (!/^[a-z]{3}$/i.test(code)) return error(seaText('CurrencyLength'))
@@ -105,12 +131,18 @@ export async function validate(
     }
   }
 }
-export function payload(draft: Draft, requestId: string, d?: Detail) {
+export function payload(
+  draft: Draft,
+  requestId: string,
+  d?: Detail,
+  details = { box: true, goods: true }
+) {
   function child(tab: 'bill' | 'invoice') {
     const row = draft[tab]
-    return keys(tab).some((k) => !blank(row[k]) || !blank(d?.[tab]?.[k])) && row !== d?.[tab]
-      ? values(tab, row)
-      : null
+    const original = d?.[tab]
+    if (row === original || !keys(tab).some((k) => !blank(row[k]) || !blank(original?.[k])))
+      return null
+    return values(tab, row)
   }
   function lines(tab: 'goods' | 'box', old: Row[] = []) {
     const originals = new Map(old.map((r) => [r.Id, r]))
@@ -122,7 +154,7 @@ export function payload(draft: Draft, requestId: string, d?: Detail) {
       .map((r) => ({
         key: r.id,
         rowVer: r.RowVer,
-        boxKey: tab === 'goods' ? r.ContainerId : null,
+        boxKey: details.box && tab === 'goods' ? r.ContainerId : null,
         values: values(tab, r)
       }))
   }
@@ -135,19 +167,23 @@ export function payload(draft: Draft, requestId: string, d?: Detail) {
     values: d?.header.Status1i === 30 ? {} : values('create', draft.create),
     bill: child('bill'),
     invoice: child('invoice'),
-    boxes: lines('box', d?.boxes),
-    goods: lines('goods', d?.goods),
-    removedBoxes:
-      d?.boxes
-        .filter((r) => !boxIds.has(Number(r.Id)))
-        .map((r) => ({ containerId: r.Id, rowVer: r.RowVer })) ?? [],
-    removedGoods: d?.goods.filter((r) => !goodsIds.has(Number(r.Id))).map((r) => r.Id) ?? []
+    boxes: details.box ? lines('box', d?.boxes) : [],
+    goods: details.goods ? lines('goods', d?.goods) : [],
+    removedBoxes: !details.box
+      ? []
+      : (d?.boxes
+          .filter((r) => !boxIds.has(Number(r.Id)))
+          .map((r) => ({ containerId: r.Id, rowVer: r.RowVer })) ?? []),
+    removedGoods: !details.goods
+      ? []
+      : (d?.goods.filter((r) => !goodsIds.has(Number(r.Id))).map((r) => r.Id) ?? [])
   }
 }
-export function checks(d: Draft, bulk: boolean) {
+export function checks(draft: Draft, details: { box: boolean; goods: boolean }) {
+  const d = { ...draft, box: details.box ? draft.box : [], goods: details.goods ? draft.goods : [] }
   const notes: string[] = []
   const pending = d.goods.filter((r) => !r.ContainerId).length
-  if (!bulk && pending) notes.push(seaText('PendingLines', { count: pending }))
+  if (details.box && pending) notes.push(seaText('PendingLines', { count: pending }))
   const sum = (k: string) => Number(d.box.reduce((n, r) => n + Number(r[k] ?? 0), 0).toFixed(4))
   for (const k of ['Packages', 'GrossWeight', 'Volume']) {
     if (

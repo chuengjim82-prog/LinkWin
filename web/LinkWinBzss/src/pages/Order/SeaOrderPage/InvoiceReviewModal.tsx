@@ -3,23 +3,13 @@ import { Alert, Checkbox, Input, Modal } from 'antd'
 import type { BillTask, AppliedFields } from '@/types/Doc/Recognition'
 import { AttachmentContent } from './AttachmentLink'
 import type { Row } from './model'
-import type { Draft } from './editor'
+import { documentLimits, partyWarning, type Draft } from './editor'
 import useSeaText from './useSeaText'
 import css from './BillReviewModal.module.css'
 
-const fields = [
-  'InvoiceNo',
-  'InvoiceDate',
-  'Exporter',
-  'BussType',
-  'TransType',
-  'DealDetails',
-  'Currency',
-  'TtlAmount'
-]
+const fields = ['InvoiceNo', 'InvoiceDate', 'ExporterName', 'Currency', 'TtlAmount']
 const limits: Record<string, number> = {
-  Exporter: 200,
-  DealDetails: 500,
+  ...documentLimits,
   Currency: 3,
   TtlAmount: 20,
   InvoiceDate: 10
@@ -55,7 +45,8 @@ export default function InvoiceReviewModal({ task, file, draft, close, apply }: 
   const source = task.result?.Invoice ?? {}
   const [rows, setRows] = useState(() =>
     fields.map((key) => {
-      const value = String(source[key] ?? '')
+      // 历史识别快照使用 Exporter，采用回执始终提交新字段名。
+      const value = String(source[key] ?? (key === 'ExporterName' ? source.Exporter : null) ?? '')
       const old = String(draft.invoice[key] ?? '')
       const conflict =
         (key === 'TtlAmount' &&
@@ -80,14 +71,14 @@ export default function InvoiceReviewModal({ task, file, draft, close, apply }: 
     !!wrongCurrency ||
     mismatch ||
     selected.some((r) => !valid(r.key, r.value.trim()))
-  const warnings = task.validation?.Warnings ?? []
+  const warnings = (task.validation?.Warnings ?? []).filter((key) => fields.includes(key))
   return (
     <Modal
       open
       centered
       width="min(1440px, 96vw)"
       title={tr('AiInvoiceTitle', '核对发票识别结果', 'Review invoice', 'مراجعة الفاتورة')}
-      okText={tr('AiFill', '确认填入订单', 'Fill order', 'تعبئة الطلب')}
+      okText={tr('AiFillSave', '确认填入并保存', 'Apply and save', 'تعبئة وحفظ')}
       cancelText={ui('Button.Cancel')}
       okButtonProps={{ disabled }}
       onCancel={close}
@@ -111,10 +102,10 @@ export default function InvoiceReviewModal({ task, file, draft, close, apply }: 
             showIcon
             type="info"
             title={tr(
-              'AiInvoiceNote',
-              '仅填入勾选项。请核对发票总额和币种，保存订单后生效。',
-              'Check total and currency. Save the order to commit selected fields.',
-              'راجع الإجمالي والعملة ثم احفظ الطلب لتأكيد الحقول المختارة.'
+              'AiInvoiceSaveNote',
+              '请核对金额和币种。确认后将填入勾选项，并保存整单所有修改.',
+              'Check the amount and currency. Confirming applies the selected fields and saves all changes to this order.',
+              'راجع المبلغ والعملة. عند التأكيد تُملأ الحقول المحددة وتُحفظ جميع تغييرات الطلب.'
             )}
           />
           {!!warnings.length && (
@@ -122,11 +113,14 @@ export default function InvoiceReviewModal({ task, file, draft, close, apply }: 
               showIcon
               type="warning"
               title={tr('AiInvoiceCheck', '请人工核对', 'Review manually', 'راجع يدوياً')}
-              description={warnings.map((key) => label(key)).join(' · ')}
+              description={warnings
+                .map((key) => label(key === 'Exporter' ? 'ExporterName' : key))
+                .join(' · ')}
             />
           )}
           {rows.map((row) => {
             const { key, value, checked, old } = row
+            const warning = partyWarning(key, value, draft)
             function update(change: Partial<typeof row>) {
               setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...change } : r)))
             }
@@ -141,7 +135,13 @@ export default function InvoiceReviewModal({ task, file, draft, close, apply }: 
                     value={value}
                     maxLength={limits[key] ?? 64}
                     type={key === 'InvoiceDate' ? 'date' : 'text'}
-                    status={checked && !valid(key, value.trim()) ? 'error' : undefined}
+                    status={
+                      checked && !valid(key, value.trim())
+                        ? 'error'
+                        : warning
+                          ? 'warning'
+                          : undefined
+                    }
                     onChange={(e) =>
                       update({
                         value: key === 'Currency' ? e.target.value.toUpperCase() : e.target.value,
@@ -149,6 +149,7 @@ export default function InvoiceReviewModal({ task, file, draft, close, apply }: 
                       })
                     }
                   />
+                  {warning && <small className={css.warn}>{warning}</small>}
                   {old && old !== value && (
                     <small className={css.warn}>
                       {tr('AiInvoiceOld', '原值', 'Current', 'القيمة الحالية')} · {old}

@@ -14,7 +14,7 @@ BEGIN TRANSACTION;
 
 -- 订单主表
 CREATE TABLE dbo.tb_Order_BaseInfo (
-    [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    [Id] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [Status1Id] int NULL,
     [Status1i] tinyint NOT NULL,
     [Status2Id] int NULL,
@@ -40,30 +40,26 @@ CREATE TABLE dbo.tb_Order_BaseInfo (
     [Remark] varchar(255) NULL,
     [RowVer] rowversion NULL,
     [IsDeleted] bit NULL,
-    [CreatorId] bigint NULL,
+    [CreatorId] int NULL,
     [CreatorNic] varchar(50) NULL,
     [CreateTime] datetime NULL,
-    [UpdaterId] bigint NULL,
+    [UpdaterId] int NULL,
     [UpdaterNic] varchar(50) NULL,
     [UpdateTime] datetime NULL,
-    [DeleterId] bigint NULL,
+    [DeleterId] int NULL,
     [DeleterNic] varchar(50) NULL,
     [DeleteTime] datetime NULL
 );
 
 -- 订单商业发票
 CREATE TABLE dbo.tb_Order_Invoice (
-    [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [OrderId] bigint NOT NULL REFERENCES dbo.tb_Order_BaseInfo(Id),
+    [Id] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    [OrderId] int NOT NULL,
     [InvoiceNo] nvarchar(64) NULL,
     [InvoiceDate] date NULL,
-    [Exporter] nvarchar(200) NULL,
-    [BussType] nvarchar(64) NULL,
-    [TransType] nvarchar(64) NULL,
-    [DealDetails] nvarchar(500) NULL,
+    [ExporterName] nvarchar(200) NULL,
     [Currency] char(3) NULL,
     [TtlAmount] decimal(19,4) NULL,
-    [IsPaymentVoucher] bit NULL,
     [Remark] nvarchar(500) NULL,
     IsDeleted bit NOT NULL DEFAULT(0),
     CreatorId int NOT NULL,
@@ -81,9 +77,8 @@ CREATE TABLE dbo.tb_Order_Invoice (
 
 -- 提单及申报
 CREATE TABLE dbo.tb_Order_Waybill (
-    [Id] bigint IDENTITY(1,1) NOT NULL CONSTRAINT PK_tb_Order_Waybill PRIMARY KEY CLUSTERED,
-    [OrderId] bigint NOT NULL,
-    [BookingNo] nvarchar(64) NULL,
+    [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT PK_tb_Order_Waybill PRIMARY KEY CLUSTERED,
+    [OrderId] int NOT NULL,
     [WaybillNo] nvarchar(64) NULL,
     [CarrierId] int NULL,
     [Vessel] nvarchar(200) NULL,
@@ -93,21 +88,18 @@ CREATE TABLE dbo.tb_Order_Waybill (
     [CustomsPortId] int NULL,
     [CustomsId] int NULL,
     [BrokerAuthCode] varchar(50) NULL,
-    [ETD] datetime2(3) NULL,
     [ETA] datetime2(3) NULL,
     [ArrivedAt] datetime2(3) NULL,
     [DischargedAt] datetime2(3) NULL,
-    [ManifestConfirmedAt] datetime2(3) NULL,
     [SplitAt] datetime2(3) NULL,
     [ShipperName] nvarchar(200) NULL,
-    [ShipperAddress] nvarchar(500) NULL,
-    [ConsigneeId] int NULL REFERENCES dbo.tb_Base_Consignee(Id),
+    [ConsigneeId] int NULL,
     [ConsigneeName] nvarchar(200) NULL,
     [Packages] int NULL,
     [GrossWeight] decimal(19,4) NULL,
     [Volume] decimal(19,4) NULL,
     [ClearanceMode] int NULL,
-    [BrokerId] int NULL REFERENCES dbo.tb_Base_Supplier(Id),
+    [BrokerId] int NULL,
     [MasarSeenAt] datetime2(3) NULL,
     [DeadlineAt] datetime2(3) NULL,
     [DeclarationNo] nvarchar(64) NULL,
@@ -133,8 +125,8 @@ CREATE INDEX IX_tb_Order_Waybill_ETA ON dbo.tb_Order_Waybill(ETA);
 
 -- 海运货柜
 CREATE TABLE dbo.tb_OdrHy_Container (
-    [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [OrderId] bigint NOT NULL REFERENCES dbo.tb_Order_BaseInfo(Id),
+    [Id] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    [OrderId] int NOT NULL,
     [ContainerNo] nvarchar(64) NULL,
     [SizeType] nvarchar(64) NULL,
     [SealNo] nvarchar(64) NULL,
@@ -160,11 +152,11 @@ CREATE TABLE dbo.tb_OdrHy_Container (
     [ReleasedAt] datetime2(3) NULL,
     [InstructedAt] datetime2(3) NULL,
     [PickupMode] int NULL,
-    [CsReceiverId] int NULL REFERENCES dbo.tb_Base_CsReceiver(Id),
+    [CsReceiverId] int NULL,
     [DeliveryAddress] nvarchar(500) NULL,
     [ReceiverName] nvarchar(200) NULL,
     [ReceiverPhone] nvarchar(64) NULL,
-    [PickupSupplierId] int NULL REFERENCES dbo.tb_Base_Supplier(Id),
+    [PickupSupplierId] int NULL,
     [PickupBookingNo] nvarchar(64) NULL,
     [PickupAppointmentAt] datetime2(3) NULL,
     [PickupPlate] nvarchar(64) NULL,
@@ -175,7 +167,7 @@ CREATE TABLE dbo.tb_OdrHy_Container (
     [StorageInTime] datetime2(3) NULL,
     [StorageOutTime] datetime2(3) NULL,
     [StorageRemark] nvarchar(500) NULL,
-    [DeliverySupplierId] int NULL REFERENCES dbo.tb_Base_Supplier(Id),
+    [DeliverySupplierId] int NULL,
     [DeliveryBookingNo] nvarchar(64) NULL,
     [DeliveryAppointmentAt] datetime2(3) NULL,
     [DeliveryPlate] nvarchar(64) NULL,
@@ -193,7 +185,7 @@ CREATE TABLE dbo.tb_OdrHy_Container (
     [ReturnYardId] int NULL,
     [ReturnedTime] datetime2(3) NULL,
     [ReturnedRemark] nvarchar(500) NULL,
-    [ReturnSupplierId] int NULL REFERENCES dbo.tb_Base_Supplier(Id),
+    [ReturnSupplierId] int NULL,
     [ReturnBookingNo] nvarchar(64) NULL,
     [ReturnAppointmentAt] datetime2(3) NULL,
     [ReturnPlate] nvarchar(64) NULL,
@@ -220,10 +212,10 @@ CREATE INDEX IX_tb_OdrHy_Container_ContainerNo ON dbo.tb_OdrHy_Container(Contain
 
 -- 海运商品
 CREATE TABLE dbo.tb_OdrHy_GoodsInfo (
-    [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [OrderId] bigint NOT NULL REFERENCES dbo.tb_Order_BaseInfo(Id),
-    [InvoiceId] bigint NULL,
-    [ContainerId] bigint NULL,
+    [Id] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    [OrderId] int NOT NULL,
+    [InvoiceId] int NULL,
+    [ContainerId] int NULL,
     [LineNo] int NULL,
     [GoodsName] nvarchar(500) NULL,
     [GoodsSpec] nvarchar(500) NULL,
@@ -249,16 +241,14 @@ CREATE TABLE dbo.tb_OdrHy_GoodsInfo (
     UpdateTime datetime NULL,
     DeleterId int NULL,
     DeleterNic varchar(50) NULL,
-    DeleteTime datetime NULL,
-    FOREIGN KEY(OrderId,ContainerId) REFERENCES dbo.tb_OdrHy_Container(OrderId,Id),
-    FOREIGN KEY(OrderId,InvoiceId) REFERENCES dbo.tb_Order_Invoice(OrderId,Id)
+    DeleteTime datetime NULL
 );
 CREATE INDEX IX_tb_OdrHy_GoodsInfo_OrderId_LineNo ON dbo.tb_OdrHy_GoodsInfo(OrderId,[LineNo]);
 
 -- 订单附件
 CREATE TABLE dbo.tb_Order_ServiceAttn (
-    [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [OrderId] bigint NOT NULL,
+    [Id] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    [OrderId] int NOT NULL,
     [ServItemAttnId] int NOT NULL,
     [ServAttnId] int NOT NULL,
     [ServStatusId] int NULL,
@@ -270,7 +260,7 @@ CREATE TABLE dbo.tb_Order_ServiceAttn (
     [IsExtract] bit NOT NULL,
     [IsAudit] bit NOT NULL,
     [IsQuoted] bit NOT NULL,
-    [FormFileId] bigint NOT NULL,
+    [FormFileId] int NOT NULL,
     [FileNameO] varchar(255) NULL,
     [FileNameN] varchar(255) NULL,
     [IsUpload] bit NOT NULL,
@@ -294,45 +284,43 @@ CREATE TABLE dbo.tb_Order_ServiceAttn (
 CREATE INDEX IX_OrderServiceAttn_Stage ON dbo.tb_Order_ServiceAttn(OrderId,IsDeleted,IsApplicable,ServStatusId)
     INCLUDE(ServItemAttnId,ServAttnId);
 
--- 订单费用
+-- 订单缴费，ObjType=1 时 ObjectId=OrderId，2 时为本单货柜 Id。保留逻辑关联。
 CREATE TABLE dbo.tb_Order_ServiceCost (
-    [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [OrderId] bigint NOT NULL REFERENCES dbo.tb_Order_BaseInfo(Id),
-    [ContainerId] bigint NULL,
-    [ServItemCostId] int NULL REFERENCES dbo.tb_Base_Serv4ItemCost(Id),
-    [Direction] int NOT NULL,
-    [FeeItemId] int NOT NULL REFERENCES dbo.tb_Finis_FeeItem(Id),
-    [CustomerId] int NULL REFERENCES dbo.tb_Base_Customer(Id),
-    [SupplierId] int NULL REFERENCES dbo.tb_Base_Supplier(Id),
-    [XsBjItemId] int NULL REFERENCES dbo.tb_FinsXs_BjItem(Id),
-    [CgBjItemId] int NULL REFERENCES dbo.tb_FinsCg_BjItem(Id),
-    [Quantity] decimal(19,4) NULL,
-    [Unit] nvarchar(64) NULL,
-    [UnitPrice] decimal(19,6) NULL,
-    [Currency] char(3) NULL,
-    [TaxRate] decimal(19,4) NULL,
-    [Amount] decimal(19,4) NULL,
-    [Statusi] int NOT NULL DEFAULT(0),
-    [Remark] nvarchar(500) NULL,
-    IsDeleted bit NOT NULL DEFAULT(0),
+    [Id] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    [OrderId] int NOT NULL,
+    [ObjType] tinyint NOT NULL,
+    [ObjectId] int NOT NULL,
+    [ServItemCostId] int NULL,
+    [ServStatusId] int NOT NULL,
+    [FeeItemId] int NOT NULL,
+    [CostStatusi] tinyint NOT NULL,
+    [PayFeeType] tinyint NOT NULL,
+    [IsRequired] bit NOT NULL,
+    [SuppType] varchar(50) NOT NULL,
+    [SupplierId] int NOT NULL,
+    [Currency] varchar(50) NOT NULL,
+    [Amount] decimal(18,2) NOT NULL,
+    [Remark] varchar(255) NULL,
+    IsDeleted bit NOT NULL,
     CreatorId int NOT NULL,
     CreatorNic varchar(50) NOT NULL,
-    CreateTime datetime NOT NULL DEFAULT(GETDATE()),
+    CreateTime datetime NOT NULL,
     UpdaterId int NULL,
     UpdaterNic varchar(50) NULL,
     UpdateTime datetime NULL,
     DeleterId int NULL,
     DeleterNic varchar(50) NULL,
-    DeleteTime datetime NULL,
-    FOREIGN KEY(OrderId,ContainerId) REFERENCES dbo.tb_OdrHy_Container(OrderId,Id)
+    DeleteTime datetime NULL
 );
-CREATE INDEX IX_tb_Order_ServiceCost_OrderId_Direction_Currency ON dbo.tb_Order_ServiceCost(OrderId,Direction,Currency);
+CREATE INDEX IX_tb_Order_ServiceCost_OrderId ON dbo.tb_Order_ServiceCost(OrderId);
+CREATE INDEX IX_tb_Order_ServiceCost_FeeItemId ON dbo.tb_Order_ServiceCost(FeeItemId);
+CREATE INDEX IX_tb_Order_ServiceCost_IsDeleted ON dbo.tb_Order_ServiceCost(IsDeleted);
 
 -- 操作轨迹
 CREATE TABLE dbo.tb_Order_TrackingInfo (
-    [Id] bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    [OrderId] bigint NOT NULL REFERENCES dbo.tb_Order_BaseInfo(Id),
-    [ContainerId] bigint NULL,
+    [Id] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    [OrderId] int NOT NULL,
+    [ContainerId] int NULL,
     [EventCode] nvarchar(64) NOT NULL,
     [LegType] int NULL,
     [FromStatus] int NULL,
@@ -354,7 +342,6 @@ CREATE TABLE dbo.tb_Order_TrackingInfo (
     DeleterId int NULL,
     DeleterNic varchar(50) NULL,
     DeleteTime datetime NULL,
-    FOREIGN KEY(OrderId,ContainerId) REFERENCES dbo.tb_OdrHy_Container(OrderId,Id),
     CHECK(BeforeJson IS NULL OR ISJSON(BeforeJson)=1),
     CHECK(AfterJson IS NULL OR ISJSON(AfterJson)=1)
 );

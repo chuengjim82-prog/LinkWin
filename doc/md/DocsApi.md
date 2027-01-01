@@ -18,7 +18,7 @@ SQL Server 在插入时用 `HOST_NAME()` 写入 `QueueHost`，领取及超时接
 - [业务附件定义](Serv5Attn.md)维护识别开关和分类。Bzss 按订单快照 ServAttnId 关联 tb_Base_Serv5Attn，要求附件适用、编码匹配、定义有效且开启提取，才返回 OcrAction。接口的 NeExtract 反映当前识别配置，数据库保留建单时的原值，旧订单也可启用后来配置的方案。Docs 通过订单详情核对来源应用、订单附件 ID、文件 ID 和上传标记。缺少有效分类时不提供方案，禁止新建和重试识别，旧结果仍按原文件关联核验。AttnType 约束输出类型，ActionCode 为已注册的 BL 或 Invoice 处理器。其他类型可使用分类与附件编码相同、ActionCode 为空的通用 JSON 方案，需单独接入业务表单。
 - AI 管理 → 识别方案管理可配置三语名称、模型、补充提示词、规则和优先级。每个分类一个启用的默认方案，其 MatchRule 为 {}。专项方案可配置 {"CarrierCode":["MSC"],"Keywords":["MSC MEDITERRANEAN"],"MatchMode":"Any"}，MatchMode 支持 Any 或 All。先按已保存提单的船公司编码匹配，再用本地 pdftotext 读取 PDF 前两页文本匹配。可通过 Ai__PdfText 设置程序路径。各级选最高优先级，同级最高分冲突、图片、无文本或工具不可用时使用默认方案，不发起额外 AI 分类。
 - 重新识别可手选方案。GET /api/doc/recognition/profiles 使用 businessId、attachmentId 和 formFileId 验证来源，只返回可用方案编码、版本和名称。创建任务的可选 profileCode 只在当前分类内生效。入队记录保存 ProfileId、ProfileCode、ProfileVersion、MatchType、MatchResult。已排队任务继续使用原版本。
-- OcrCheckRule 支持 {"Required":["InvoiceNo"],"MaxLength":{"Exporter":200},"DecimalPlaces":{"TtlAmount":4}}，作用于单据头，产生核对警告。程序保留固定的结构、安全限制及分柜专项校验。每次编辑最新版本都会生成新版本。恢复旧配置时将其内容复制到最新版本后发布。默认方案不能停用或转换为专项方案。
+- OcrCheckRule 支持 {"Required":["InvoiceNo"],"MaxLength":{"ExporterName":200},"DecimalPlaces":{"TtlAmount":4}}，作用于单据头，产生核对警告。程序保留固定的结构、安全限制及分柜专项校验。每次编辑最新版本都会生成新版本。恢复旧配置时将其内容复制到最新版本后发布。默认方案不能停用或转换为专项方案。
 
 ### 提单自动发现船司
 
@@ -102,9 +102,11 @@ BL 识别完成时刷新有效收件人列表，按 NameEn 比较（忽略大小
 
 LinkWinBzss 编辑已有订单时，订单级 BL 和 Invoice 附件上传并保存成功后自动通过网关 /docs 请求识别，当前配置会把对应附件页面发给百炼，重新识别可能再次计费。已有附件可点「智能识别」查询本人任务。未找到任务时发起识别。其他附件及通用 NeExtract 配置保持原样。
 
-发票使用独立的 InvoiceSchema。发票方案默认复用 BillVision 模型，允许单独换模型。每个附件应为一张商业发票，支持 PDF、PNG、JPEG。提示词要求排除形式发票、包含多张发票的文件和非发票。InvoiceNo 保留前导零，InvoiceDate 使用 yyyy-MM-dd，Currency 使用三字母编码，TtlAmount 以十进制字符串返回，最多四位小数。另提取 Exporter、BussType、TransType、DealDetails。发票核对窗口只修改选中的发票字段，保存后的回执使用 invoice 字段名数组，bill、containers 传空数组。发票不更新商品、付款凭证状态或备注。
+发票使用独立的 InvoiceSchema。发票方案默认复用 BillVision 模型，允许单独换模型。每个附件应为一张商业发票，支持 PDF、PNG、JPEG。提示词要求排除形式发票、包含多张发票的文件和非发票。InvoiceNo 保留前导零，InvoiceDate 使用 yyyy-MM-dd，Currency 使用三字母编码，TtlAmount 以十进制字符串返回，最多四位小数。另提取 ExporterName。发票核对窗口只修改选中的发票字段，保存后的回执使用 invoice 字段名数组，bill、containers 传空数组。发票不更新商品或备注。
 
-点击「核对结果」对照原件，已有值默认保留，按柜号合并，保留原柜 ID 和商品关联。港口原文和装船日期仅供核对。点击「确认填入订单」只修改草稿，保存或提交成功后才发送回执。采用状态记录在 Docs，不改变业务附件 IsExtract 标志。回执失败提示用户，订单保存不回滚。
+从 `invoice-2` 起，`Invoice.ExporterName` 取出口商全称，未列明出口商时仅取明确的卖方全称。缺失或超过 200 字时提示人工核对。前端读取历史识别结果时也支持旧键 `Exporter`，保存和回执统一使用 `ExporterName`。核对时与当前提单发货人比较，原值默认保留。详见[订单提交校验](SeaOrders.md)。
+
+点击「核对结果」对照原件，已有值默认保留，按柜号合并，保留原柜 ID 和商品关联。港口原文和装船日期仅供核对。提单和发票点击「确认填入并保存」后将勾选项合并到订单，立即保存整单修改，不提交审核。保存成功后发送回执并刷新订单。保存失败时保留本次修改，可用「保存修改」重试。采用状态记录在 Docs，不改变业务附件 IsExtract 标志。回执失败提示用户，订单保存不回滚。
 
 删除或替换附件后旧结果无法通过来源校验。尚未接入删除通知，先前入队的快照仍可能执行。部署前需按环境核对功能权限和订单数据权限。
 

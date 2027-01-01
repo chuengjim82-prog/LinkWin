@@ -1,5 +1,8 @@
+import { mockCostOptions } from './seaCostOptions.mjs'
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => mockCostOptions(page))
 
 async function openList(page, intercept, optionOverrides) {
   const requests = []
@@ -38,6 +41,8 @@ async function openList(page, intercept, optionOverrides) {
     })
   )
   await page.route('**/bzss/api/order/sea-order/**', async (r) => {
+    if (r.request().url().endsWith('/masar-notices'))
+      return r.fulfill({ json: { code: 0, data: [] } })
     if (r.request().url().endsWith('/options'))
       return r.fulfill({ json: { code: 0, data: options } })
     const q = r.request().postDataJSON()
@@ -839,7 +844,8 @@ async function openReviewList(page) {
   ]
   const requests = await openList(page, () => reviewListResult(order.header), {
     canApprove: true,
-    suppliers: [],
+    suppliers: [{ Id: 71, Code: 'DEL', DisplayName: '派送公司' }],
+    custAgents: [{ Id: 72, Code: 'CG', DisplayName: '清关公司' }],
     statuses: [
       { ...stage, Id: 101, StatusLevel: 1, Statusi: 1, Code: 'Pending', DisplayName: '待确认' },
       { ...stage, Id: 102, StatusLevel: 1, Statusi: 2, DisColor: 'orange' },
@@ -859,7 +865,18 @@ async function openReviewList(page) {
         StatusLevel: 2,
         Statusi: 30,
         ParentStatus: 3,
-        Code: 'Declare',
+        Code: 'PendingOpen',
+        NxStatusiY: 31,
+        DisplayName: '待上网'
+      },
+      {
+        ...stage,
+        Id: 131,
+        StatusLevel: 2,
+        Statusi: 31,
+        ParentStatus: 3,
+        NxStatusiY: 40,
+        Code: 'PendingDecl',
         DisplayName: '待申报'
       },
       {
@@ -947,6 +964,7 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
     expect(route.request().postDataJSON()).toMatchObject({
       orderId: 88,
       action: 'passDocs',
+      values: { ClearanceMode: 2, BrokerId: 72 },
       rowVer: 'v2'
     })
     Object.assign(order.header, {
@@ -965,12 +983,14 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
   const link = page.getByText('HY-88', { exact: true }).filter({ visible: true })
   const reviewButton = page.getByRole('button', { name: '审核', exact: true })
   const details = page.getByRole('button', { name: '详情', exact: true })
+  const online = page.getByRole('button', { name: '上网', exact: true })
+  await expect(online).toHaveCount(0)
   await expect(reviewButton.locator('.anticon-audit')).toBeVisible()
   await expect(details).toBeVisible()
   expect((await reviewButton.boundingBox()).x).toBeLessThan((await details.boundingBox()).x)
   await reviewButton.click()
   const review = page.getByRole('region', { name: '订单审核' })
-  const files = review.getByRole('tab', { name: '资料 1/1' })
+  const files = review.getByRole('tab', { name: '订单附件 1/1' })
   await expect(page).toHaveURL(/\/order\/sea-order\?review=88$/)
   await expect(files).toHaveAttribute('aria-selected', 'true')
   await expect(files).toBeInViewport({ ratio: 0.99 })
@@ -1011,7 +1031,7 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
     FileNameO: 'BL-' + (88 + i) + '.pdf'
   }))
   await page.getByRole('button', { name: '重新加载' }).click()
-  await expect(review.getByRole('tab', { name: '资料 15/15' })).toHaveAttribute(
+  await expect(review.getByRole('tab', { name: '订单附件 15/15' })).toHaveAttribute(
     'aria-selected',
     'true'
   )
@@ -1024,13 +1044,25 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
   expect((await lastFile.boundingBox()).y).toBeLessThan((await footer.boundingBox()).y)
   expect(requests).toHaveLength(count)
   await approve.click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('combobox', { name: '清关方式' }).click()
+  const options = page.locator('.ant-select-dropdown:visible .ant-select-item-option-content')
+  await options.filter({ hasText: '仅外包清关' }).click()
+  await dialog.getByRole('combobox', { name: '清关供应商' }).click()
+  await expect(options).toHaveText(['CG · 清关公司'])
+  await options.click()
   await page.locator('.ant-modal .ant-btn-primary').click()
   await expect(page).toHaveURL(/\/order\/sea-order$/)
   await expect(link).toBeVisible()
   await expect(reviewButton).toHaveCount(0)
-  await expect(page.locator('main [data-row-key="88"]')).toContainText('待申报')
+  await expect(page.locator('main [data-row-key="88"]')).toContainText('待上网')
   await expect(details).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(online.locator('.anticon-global')).toBeVisible()
+  expect((await online.boundingBox()).x).toBeLessThan((await details.boundingBox()).x)
+  await online.click()
+  await expect(page).toHaveURL(/declare=88$/)
+  await expect(page.getByRole('dialog')).toContainText('登记 MASAR')
 })
 
 test('命令保存成功后详情暂不可用，失败可重读，不能再次提交旧操作', async ({ page }) => {
@@ -1228,7 +1260,7 @@ test('编辑保存后重读失败，返回详情仍需要同步新版本才能�
   await drawer.getByRole('button', { name: '重新读取' }).click()
   await expect(page).toHaveURL(/\/order\/sea-order\?review=88$/)
   await expect(drawer).toHaveCount(0)
-  await expect(page.getByRole('tab', { name: /资料/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: /订单附件/ })).toHaveAttribute('aria-selected', 'true')
   await expect(edit).toHaveCount(0)
   expect(saved).toBe(1)
 })
@@ -1249,4 +1281,54 @@ test('从链接进入编辑页加载失败可就地重试，重试不加载列�
   await expect(page.getByRole('button', { name: '保存修改' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(requests).toHaveLength(count)
+})
+
+test('待申报订单在主页面登记，刷新和返回列表保留正确入口', async ({ page }) => {
+  const { order } = await openReviewList(page)
+  Object.assign(order.header, { Status1i: 3, Status1Id: 103, Status2i: 30, Status2Id: 130 })
+  await page.route('**/bzss/api/order/sea-order/88', (route) =>
+    route.fulfill({ json: { code: 0, data: order } })
+  )
+  await page.getByRole('button', { name: '详情', exact: true }).click()
+  await expect(page).toHaveURL(/declare=88$/)
+  const region = page.getByRole('region', { name: '订单申报' })
+  const bill = region.getByRole('tab', { name: '提单与申报' })
+  await expect(bill).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const footer = region.locator('footer')
+  const masar = footer.getByRole('button', { name: '登记 MASAR' })
+  await expect(masar).toBeInViewport()
+  await expect(region.getByText('待上网', { exact: true })).toBeVisible()
+  await expect(footer.getByRole('button', { name: '登记 Fasha 申报' })).toHaveCount(0)
+  let checks = 0
+  await page.route('**/bzss/api/order/sea-order/command', (route) => {
+    expect(route.request().postDataJSON().action).toBe('masarQuery')
+    checks++
+    Object.assign(order.bill, {
+      MasarCheckMsg: 'Confirm',
+      MasarCandidateAt: '2026-12-30T12:00:00Z'
+    })
+    return route.fulfill({ json: { code: 0, data: 88 } })
+  })
+  await masar.click()
+  await expect(page.getByRole('dialog')).toContainText('MASAR')
+  expect(checks).toBe(0)
+  await page.getByRole('button', { name: '立即查询' }).click()
+  await expect(page.getByRole('dialog')).toContainText('已上网，请核对时间并登记')
+  expect(checks).toBe(1)
+  await page.locator('.ant-modal-close').click()
+  Object.assign(order.header, { Status2i: 31, Status2Id: 131 })
+  order.bill.MasarSeenAt = '2026-12-30T12:00:00'
+  await page.reload()
+  await expect(region).toBeVisible({ timeout: 20000 })
+  await expect(bill).toHaveAttribute('aria-selected', 'true')
+  await expect(masar).toHaveCount(0)
+  await expect(footer.getByRole('button', { name: '登记 Fasha 申报' })).toBeInViewport()
+  await region.getByRole('button', { name: '返回列表' }).click()
+  await expect(page).toHaveURL(/sea-order$/)
+  await expect(page.getByRole('button', { name: '详情', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '上网', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'HY-88', exact: true }).click()
+  await expect(page).toHaveURL(/declare=88$/)
+  await expect(bill).toBeVisible()
 })

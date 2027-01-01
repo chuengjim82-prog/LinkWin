@@ -50,7 +50,7 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
         : path === 'search'
           ? { items: [], total: 0, primary: [], counts: [], stages: [] }
           : {
-              header: { Id: 6, Status1i: 10, OrderNo: 'HY001' },
+              header: { Id: 6, Status1i: 10, OrderNo: 'HY001', ServTypeId: 0 },
               boxes: [],
               goods: [],
               files,
@@ -96,6 +96,8 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
     expect(item.width).toBeCloseTo(bounds[0].width, 0)
   }
   expect(await tabs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  const subtypeInput = page.getByRole('combobox', { name: '业务子类' })
+  await expect(page.locator('.ant-select').filter({ has: subtypeInput })).not.toHaveText('0')
   await page.getByLabel('备注', { exact: true }).fill('保留我')
   const footer = page.locator('main footer')
   for (const name of ['提单信息', '发票信息', '货柜明细', '商品明细', '订单信息', '订单附件']) {
@@ -143,6 +145,9 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
 
 test('整单编辑保留输入、新柜分配、失败重试和二级待确认权限', async ({ page }) => {
   test.setTimeout(120000)
+  await page.route('**/base/api/basc/option/**', (r) =>
+    r.fulfill({ json: { code: 0, data: { items: [], total: 0 } } })
+  )
   const viewport = test.info().project.name
   if (viewport === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
   const currencies = [
@@ -311,12 +316,16 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
               : 'v' + Math.max(1, requests.length),
           OrderDate: '2026-12-19',
           CustomerId: 1,
-          ServTypeId: 0,
+          ServTypeId: 2,
           ServNameId: 3,
           CustAgentId: 9,
           ...(saved && requests.at(-1).values)
         },
-        bill: requests.findLast((request) => request.bill)?.bill ?? null,
+        bill: saved
+          ? {
+              ...requests.findLast((request) => request.bill)?.bill
+            }
+          : null,
         invoice: saved?.invoice ?? null,
         boxes: saved ? [{ ...saved.boxes[0].values, Id: 11, RowVer: 'box-v1' }] : [],
         goods: saved ? [{ ...saved.goods[0].values, Id: 21, ContainerId: 11 }] : [],
@@ -339,19 +348,16 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await click('编辑')
   const input = page.getByRole('combobox', { name: '业务子类' })
   const subtype = page.locator('.ant-select').filter({ has: input })
-  await expect(subtype).not.toHaveText('0')
+  await expect(subtype).toContainText('集装箱')
   await click('提交前检查')
   await expect(page.getByText('提交审核前请上传必传附件：发票Invoice')).toBeVisible()
   await click('订单信息')
-  await input.press('ArrowDown')
-  await input.press('Enter')
-  await expect(subtype).toContainText('集装箱')
   await subtype.hover()
   await subtype.locator('.ant-select-clear').click()
   await expect(subtype).not.toContainText('集装箱')
   await click('提交前检查')
-  await expect(page.getByText('提交审核前请上传必传附件：发票Invoice')).toBeVisible()
-  await click('订单信息')
+  // 子类变更后，先检查新的子类选择，不沿用旧子类的附件清单。
+  await expect(page.getByText('请选择业务子类', { exact: true })).toBeVisible()
   await input.press('ArrowDown')
   await input.press('Enter')
   await expect(subtype).toContainText('集装箱')
@@ -438,15 +444,19 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await click('提交审核')
   await expect(page.getByText('请填写提单号', { exact: true })).toBeVisible()
   expect(reviews).toHaveLength(0)
-  const parties = page.getByRole('heading', { name: '收发货人' }).locator('..')
-  await expect(parties.locator('.ant-form-item-label')).toHaveText([
-    '收货主体*',
-    '清关授权码*',
-    '发货人',
-    '发货地址',
-    '收货人',
-    '备注'
-  ])
+  const billGroups = {
+    提单与航次: ['提单号*', '船公司', '船名', '航次'],
+    港口与清关: ['清关口岸', '海关名称', '起运港', '目的港'],
+    收发货人: ['收货主体*', '清关授权码*', '发货人*'],
+    船期时间: ['预计到港', '实际到港', '卸船时间'],
+    货量: ['件数', '毛重 (kg)', '体积 (m³)', '备注']
+  }
+  const billGroup = (name) => page.getByRole('heading', { name, exact: true }).locator('..')
+  for (const [name, labels] of Object.entries(billGroups)) {
+    await expect(billGroup(name).locator('.ant-form-item-label')).toHaveText(labels)
+  }
+  const parties = billGroup('收发货人')
+  await expect(parties.getByLabel('发货地址', { exact: true })).toHaveCount(0)
   await page.getByLabel('提单号', { exact: true }).fill('BL-123')
   const consigneeInput = page.getByRole('combobox', { name: '收货主体' })
   const consignee = parties.locator('.ant-select').filter({ has: consigneeInput })
@@ -455,7 +465,7 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await expect(page.getByText('请选择收货主体', { exact: true })).toBeVisible()
   await consigneeInput.press('ArrowDown')
   await consigneeInput.press('Enter')
-  await expect(parties.getByLabel('收货人', { exact: true })).toHaveValue('Consignee')
+  await expect(parties.getByLabel('收货人', { exact: true })).toHaveCount(0)
   await expect(parties.getByLabel('收货地址', { exact: true })).toHaveCount(0)
   await expect(parties.getByLabel('VAT 税号', { exact: true })).toHaveCount(0)
   const selectConsignee = async (label) => {
@@ -463,9 +473,9 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
     await page.locator('.ant-select-dropdown:visible').getByText(label, { exact: true }).click()
   }
   await selectConsignee('C9 · Second')
-  await expect(parties.getByLabel('收货人', { exact: true })).toHaveValue('Second')
+  await expect(consignee).toContainText('C9 · Second')
   await selectConsignee('C10 · Third')
-  await expect(parties.getByLabel('收货人', { exact: true })).toHaveValue('Third')
+  await expect(consignee).toContainText('C10 · Third')
   await consignee.hover()
   await consignee.locator('.ant-select-clear').click()
 
@@ -514,10 +524,40 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await customsInput.fill('C1')
   await expect(choices).toHaveText(['C1 · 测试海关'])
   await choices.click()
+  expect(await page.locator('main').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  if (process.env.LW_BILL_LAYOUT_SCREENSHOTS) {
+    await page.locator('main').evaluate((el) => el.scrollTo(0, 0))
+    await page.screenshot({
+      path: process.env.LW_BILL_LAYOUT_SCREENSHOTS + '/' + viewport + '.png',
+      animations: 'disabled'
+    })
+  }
+  await click('提交审核')
+  await expect(page.getByText('请填写发货人', { exact: true })).toBeVisible()
+  const shipper = parties.getByLabel('发货人', { exact: true })
+  await expect(shipper).toHaveAttribute('maxlength', '200')
+  await shipper.fill('Acme Co., Ltd.')
   await click('提交审核')
   await expect(page.getByText('请填写发票号', { exact: true })).toBeVisible()
   expect(reviews).toHaveLength(0)
+  await expect(page.getByText('贸易类型', { exact: true })).toHaveCount(0)
   await page.getByLabel('发票号', { exact: true }).fill('INV-123')
+  await click('提交审核')
+  await expect(page.getByText('请填写出口商', { exact: true })).toBeVisible()
+  const exporter = page.getByLabel('出口商', { exact: true })
+  await expect(exporter).toHaveAttribute('maxlength', '200')
+  await exporter.fill('Acme LLC')
+  await expect(page.getByText('与提单发货人「Acme Co., Ltd.」不一致')).toBeVisible()
+  await click('提单信息')
+  await expect(page.getByText('与发票出口商「Acme LLC」不一致')).toBeVisible()
+  for (const action of ['提交前检查', '提交审核']) {
+    await click(action)
+    await expect(page.getByText('发票出口商与提单发货人不一致，请核对后再提交审核')).toBeVisible()
+    await expect(exporter).toBeVisible()
+  }
+  expect(reviews).toHaveLength(0)
+  await exporter.fill('ACME   CO., LTD.')
+  await expect(page.getByText('与提单发货人「Acme Co., Ltd.」不一致')).toHaveCount(0)
   await click('提交前检查')
   await expect(page.getByText('请填写币种', { exact: true })).toBeVisible()
   const currency = page.getByRole('combobox', { name: '币种', exact: true })
@@ -548,6 +588,10 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await currency.fill(' usd ')
   await currency.press('Escape')
   await expect(currency).toHaveValue('USD')
+  await click('提交审核')
+  await expect(page.getByText('请填写发票金额', { exact: true })).toBeVisible()
+  expect(reviews).toHaveLength(0)
+  await page.getByLabel('发票金额', { exact: true }).fill('15')
   await click('提交审核')
   await expect(page.getByText('提交审核前请至少添加一条货柜明细')).toBeVisible()
   expect(reviews).toHaveLength(0)
@@ -646,13 +690,20 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
     values: { Remark: '订单备注测试', ServTypeId: 2, ServNameId: 3, CustAgentId: 9 },
     bill: {
       WaybillNo: 'BL-123',
+      ShipperName: 'Acme Co., Ltd.',
       CarrierId: 12,
       CustomsId: 23,
       ConsigneeId: 8,
+      ConsigneeName: 'Consignee',
       CustomsPortId: 1,
       BrokerAuthCode: '0012'
     },
-    invoice: { InvoiceNo: 'INV-123', Currency: 'USD' },
+    invoice: {
+      InvoiceNo: 'INV-123',
+      ExporterName: 'ACME   CO., LTD.',
+      Currency: 'USD',
+      TtlAmount: 15
+    },
     boxes: [{ key: -1, values: { ContainerNo: 'TEMP01' } }],
     goods: [{ boxKey: -1, values: { GoodsName: '杯子', Amount: 15, Currency: 'USD' } }]
   })
@@ -669,7 +720,10 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   expect(requests[2].requestId).not.toBe(requests[1].requestId)
   expect(requests[2]).toMatchObject({
     rowVer: 'v2',
-    bill: { WaybillNo: 'BL-124' },
+    bill: {
+      WaybillNo: 'BL-124',
+      ConsigneeName: 'Consignee'
+    },
     invoice: null,
     boxes: [],
     goods: []
@@ -706,7 +760,7 @@ test('整单编辑保留输入、新柜分配、失败重试和二级待确认�
   await submit.click()
   await expect(page).toHaveURL(/\/order\/sea-order\?review=6$/)
   const reviewPage = page.getByRole('region', { name: '订单审核' })
-  await expect(reviewPage.getByRole('tab', { name: /资料/ })).toHaveAttribute(
+  await expect(reviewPage.getByRole('tab', { name: /订单附件/ })).toHaveAttribute(
     'aria-selected',
     'true'
   )

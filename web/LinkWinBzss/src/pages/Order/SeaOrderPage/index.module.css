@@ -47,35 +47,108 @@
 .reviewTabs :global(.ant-tabs-nav) {
   border-top: 1px solid var(--app-divider);
 }
-.reviewTabs :global(.ant-tabs-nav-list) {
-  /* 保留页签的实际总宽度，便于窄屏自动滚到选中的资料页签。 */
+.detailBody .reviewTabs :global(.ant-tabs-nav-list) {
   flex: 1 0 auto;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  min-width: 100%;
 }
-.reviewTabs :global(.ant-tabs-tab) {
-  flex: 1 0 auto;
+.detailBody .reviewTabs :global(.ant-tabs-tab) {
+  position: relative;
   justify-content: center;
-  padding-inline: 12px;
+  padding: 0 5px;
+  height: 44px;
+}
+.reviewTabs :global(.ant-tabs-tab + .ant-tabs-tab)::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  height: 18px;
+  border-inline-start: 1px solid var(--app-border);
+}
+.reviewTabs :global(.ant-tabs-ink-bar) {
+  display: none;
 }
 .reviewTabs :global(.ant-tabs-tab-active) {
   background: color-mix(in srgb, var(--app-accent-bg) 48%, transparent);
   font-weight: 600;
 }
+.reviewLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.reviewTabs .reviewLabel :global(.anticon) {
+  margin: 0;
+}
+.reviewLabel b {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .reviewTabs [role='tabpanel'] {
-  padding: 0 16px 16px;
+  padding: 0 var(--pad) 16px;
 }
 .reviewTabs [role='tabpanel'] > section {
   padding: 0;
 }
 .reviewTabs [role='tabpanel'] > * + * {
-  margin-top: 12px;
+  margin-block-start: 12px;
 }
-@container (max-width: 540px) {
+.readOnly section {
+  padding: 0;
+}
+.readOnly section + section {
+  border-block-start: 1px solid var(--app-divider);
+  padding-block-start: 16px;
+}
+.readOnly dl {
+  margin: 0 0 16px;
+}
+.readOnly dt {
+  font-size: 13px;
+  color: var(--app-text-secondary);
+}
+.readOnly dd {
+  margin: 4px 0 0;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-variant-numeric: tabular-nums;
+}
+.progress span {
+  white-space: nowrap;
+}
+.passed {
+  color: var(--ant-color-success);
+}
+.pending {
+  color: var(--ant-color-warning-text);
+}
+.returned {
+  color: var(--ant-color-error);
+}
+@container (max-width: 767px) {
+  .reviewTabs .reviewLabel :global(.anticon) {
+    display: none;
+  }
+  .reviewLabel {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .progress {
+    gap: 4px 10px;
+    font-size: 12px;
+  }
   .reviewTabs [role='tabpanel'] {
     padding-inline: 10px;
-  }
-  .reviewTabs :global(.ant-tabs-tab) {
-    padding-inline: 8px;
-    font-size: 13px;
   }
 }
 .auditTitle {

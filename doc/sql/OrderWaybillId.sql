@@ -23,7 +23,7 @@ BEGIN TRY
               AND INDEX_COL('dbo.tb_Order_Waybill',index_id,2) IS NULL
         );
         IF @pk IS NULL THROW 51002, 'Expected primary key on OrderId', 1;
-        ALTER TABLE dbo.tb_Order_Waybill ADD Id bigint IDENTITY(1,1) NOT NULL;
+        ALTER TABLE dbo.tb_Order_Waybill ADD Id int IDENTITY(1,1) NOT NULL;
         DECLARE @ddl nvarchar(max) = N'ALTER TABLE dbo.tb_Order_Waybill DROP CONSTRAINT ' + QUOTENAME(@pk);
         EXEC sys.sp_executesql @ddl;
         EXEC sys.sp_executesql N'ALTER TABLE dbo.tb_Order_Waybill ADD CONSTRAINT PK_tb_Order_Waybill PRIMARY KEY CLUSTERED (Id)';
@@ -31,7 +31,7 @@ BEGIN TRY
     END;
     IF NOT EXISTS (
         SELECT 1 FROM sys.identity_columns c JOIN sys.indexes i ON i.object_id=c.object_id
-        WHERE c.object_id=@table AND c.name='Id' AND TYPE_NAME(c.user_type_id)='bigint'
+        WHERE c.object_id=@table AND c.name='Id' AND TYPE_NAME(c.user_type_id)='int'
           AND i.is_primary_key=1 AND INDEX_COL('dbo.tb_Order_Waybill',i.index_id,1)='Id'
           AND INDEX_COL('dbo.tb_Order_Waybill',i.index_id,2) IS NULL
     ) OR NOT EXISTS (

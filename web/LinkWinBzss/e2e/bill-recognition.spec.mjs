@@ -4,6 +4,7 @@ for (const variant of [
   'existing',
   'new',
   'invoice',
+  'invoice-legacy',
   'auth',
   'RendererUnavailable',
   'InputProtection',
@@ -19,11 +20,14 @@ for (const variant of [
         ? '智能识别仅在登录服务确认会话过期时退出'
         : variant === 'new'
           ? '未匹配时保存收件人并回填新 ID'
-          : variant === 'invoice'
-            ? '发票单独核对，保护原值并在保存后记录采用字段'
-            : '上传提单后核对并填入草稿，保留已有值及货柜关联，订单保存后同步采用记录',
+          : variant === 'invoice-legacy'
+            ? '发票单独核对，兼容旧版识别结果并保留已有出口商'
+            : variant === 'invoice'
+              ? '发票单独核对，保护原值并在保存后记录采用字段'
+              : '上传提单后核对并立即保存，保留已有值及货柜关联，订单保存后同步采用记录',
     async ({ page }, testInfo) => {
-      const invoice = variant === 'invoice' || retry
+      const legacy = variant === 'invoice-legacy'
+      const invoice = variant === 'invoice' || legacy || retry
       const creating = variant === 'new'
       const created = []
       const carriers = []
@@ -99,6 +103,7 @@ for (const variant of [
       }
       if (variant === 'auth' || retry)
         Object.assign(file, { FormFileId: 1001, IsUpload: true, FileNameO: 'test.png' })
+      let failedSave
       const requests = [],
         calls = [],
         receipt = []
@@ -157,31 +162,52 @@ for (const variant of [
           return ok(r, { file, rowVer: 'b' })
         }
         if (op === 'save') {
-          requests.push(r.request().postDataJSON())
+          const data = r.request().postDataJSON()
+          if (legacy && !failedSave) {
+            failedSave = data
+            return r.fulfill({ json: { code: 400, message: '模拟保存失败' } })
+          }
+          requests.push(data)
           order.RowVer = 'c'
           return ok(r, 6)
         }
+        const saved = requests.at(-1)
         return ok(r, {
           header: order,
-          bill: {
+          bill: saved?.bill ?? {
             WaybillNo: 'KEEP',
             Vessel: 'Existing ship',
+            ShipperName: invoice ? 'Keep Exporter' : null,
             ConsigneeId: invoice ? 7 : null,
             CustomsPortId: invoice ? 1 : null,
             BrokerAuthCode: invoice ? '0012' : null
           },
-          invoice: invoice
-            ? { Exporter: 'Keep Exporter', Remark: 'KEEP', IsPaymentVoucher: true }
-            : null,
-          boxes: [
-            {
-              Id: 22,
-              RowVer: 'box-v1',
-              ContainerNo: 'TCNU2432652',
-              SealNo: 'KEEP-SEAL',
-              DeliveryAddress: 'KEEP-ADDRESS'
-            }
-          ],
+          invoice:
+            saved?.invoice ??
+            (invoice
+              ? {
+                  ExporterName: 'Keep Exporter',
+                  TransType: 'SEA',
+                  DealDetails: 'CIF',
+                  Remark: 'KEEP',
+                  IsPaymentVoucher: !legacy
+                }
+              : null),
+          boxes: saved?.boxes.length
+            ? saved.boxes.map(({ key, values }) => ({
+                ...values,
+                Id: key > 0 ? key : 23,
+                RowVer: 'v2'
+              }))
+            : [
+                {
+                  Id: 22,
+                  RowVer: 'box-v1',
+                  ContainerNo: 'TCNU2432652',
+                  SealNo: 'KEEP-SEAL',
+                  DeliveryAddress: 'KEEP-ADDRESS'
+                }
+              ],
           goods: [],
           files: [file],
           parts: [],
@@ -222,11 +248,13 @@ for (const variant of [
             ? {
                 Invoice: {
                   InvoiceNo: 'INV001',
-                  Exporter: 'Change',
+                  [legacy ? 'Exporter' : 'ExporterName']: 'Change',
                   InvoiceDate: '2026-10-02',
                   TtlAmount: 125.6789,
                   Currency: 'USD',
+                  TransType: 'AIR',
                   DealDetails: 'FOB',
+                  IsPaymentVoucher: legacy,
                   Remark: 'ignore'
                 }
               }
@@ -236,6 +264,9 @@ for (const variant of [
                   CarrierName: creating ? 'New Line' : 'EXAMPLE LINE',
                   Vessel: 'New ship',
                   VoyageNo: '006W',
+                  ETD: '2026-05-01',
+                  BookingNo: 'BK-NEW',
+                  ShipperAddress: 'New address',
                   OriginPortName: '南沙港, CHINA',
                   DestPortName: 'JEDDAH, SAUDI ARABIA',
                   CustomsPortCode: creating ? 'NEWPORT' : calls.length > 1 ? ' jeddah ' : null,
@@ -262,7 +293,7 @@ for (const variant of [
                 ]
               },
           validation: invoice
-            ? { Warnings: [] }
+            ? { Warnings: ['TransType', 'DealDetails', 'IsPaymentVoucher'] }
             : {
                 Warnings: ['Mismatch.GrossWeight'],
                 Conflicts: { GrossWeight: { Reported: 54475, Calculated: 54470 } }
@@ -323,33 +354,63 @@ for (const variant of [
       })
       if (invoice) {
         const review = page.getByRole('dialog', { name: '核对发票识别结果' })
-        await expect(review.getByText(/Keep Exporter/)).toBeVisible()
+        const exporter = review.getByRole('textbox', { name: '出口商', exact: true })
+        const warning = review.getByText('与提单发货人「Keep Exporter」不一致')
+        await expect(review.getByText(/运输方式|成交条款|付款凭证/)).toHaveCount(0)
+        await expect(review.getByText('请人工核对')).toHaveCount(0)
+        await expect(review.getByText('原值 · Keep Exporter')).toBeVisible()
+        await expect(exporter).toHaveValue('Change')
+        await expect(warning).toBeVisible()
+        await expect(review.getByRole('checkbox', { name: '出口商' })).not.toBeChecked()
         await page.screenshot({ path: testInfo.outputPath('invoice-review.png') })
         await click('取消')
         expect(requests).toHaveLength(0)
         await click('核对结果')
-        await click('确认填入订单')
+        if (!legacy) {
+          await exporter.fill('KEEP  Exporter')
+          await expect(warning).toHaveCount(0)
+          await exporter.fill('Change')
+          await expect(warning).toBeVisible()
+        }
+        await click('确认填入并保存')
         await expect(page.getByLabel('发票号', { exact: true })).toHaveValue('INV001')
-        expect(receipt).toHaveLength(0)
-        await click('保存修改')
+        await expect(page.getByText(/运输方式|成交条款|付款凭证/)).toHaveCount(0)
+        await expect(page.getByRole('heading', { name: '金额与备注' })).toBeVisible()
+        await expect(page.getByLabel('出口商', { exact: true })).toHaveValue(
+          legacy ? 'Keep Exporter' : 'Change'
+        )
+        if (!legacy)
+          await expect(page.getByText('与提单发货人「Keep Exporter」不一致')).toBeVisible()
+        if (legacy) {
+          await expect(page.getByText('模拟保存失败')).toBeVisible()
+          expect(receipt).toHaveLength(0)
+          await click('保存修改')
+        }
         await expect.poll(() => requests.length).toBe(1)
+        if (legacy) expect(requests[0]).toEqual(failedSave)
         expect(requests[0].invoice).toMatchObject({
           InvoiceNo: 'INV001',
           InvoiceDate: '2026-10-02',
-          Exporter: 'Keep Exporter',
-          DealDetails: 'FOB',
+          ExporterName: legacy ? 'Keep Exporter' : 'Change',
           Currency: 'USD',
           TtlAmount: 125.6789,
-          Remark: 'KEEP',
-          IsPaymentVoucher: true
+          Remark: 'KEEP'
         })
+        for (const key of ['Exporter', 'TransType', 'DealDetails', 'IsPaymentVoucher'])
+          expect(requests[0].invoice).not.toHaveProperty(key)
         expect(requests[0].bill).toBeNull()
         expect(requests[0].boxes).toHaveLength(0)
         await expect.poll(() => receipt.length).toBe(1)
         expect(receipt[0]).toMatchObject({
           bill: [],
           containers: [],
-          invoice: ['InvoiceNo', 'InvoiceDate', 'DealDetails', 'Currency', 'TtlAmount'],
+          invoice: [
+            'InvoiceNo',
+            'InvoiceDate',
+            ...(legacy ? [] : ['ExporterName']),
+            'Currency',
+            'TtlAmount'
+          ],
           previousVersion: 'b'
         })
         return
@@ -382,6 +443,7 @@ for (const variant of [
           dialog.getByText('10 · JEDDAH · 吉达港', { exact: true }).first()
         ).toBeVisible()
       }
+      await expect(dialog.getByText('预计离港', { exact: true })).toHaveCount(0)
       await page.screenshot({ path: testInfo.outputPath('bill-review.png') })
       await click('取消')
       expect(requests).toHaveLength(0)
@@ -465,17 +527,10 @@ for (const variant of [
         expect(calls[1].profileCode).toBe('BL_MSC')
         await expect(dialog.getByText('保存收件人', { exact: true })).toHaveCount(0)
       }
-      await click('确认填入订单')
+      await click('确认填入并保存')
       await expect(page.getByLabel('提单号', { exact: true })).toHaveValue('KEEP')
       await expect(page.getByLabel('目的港', { exact: true })).toHaveValue('JEDDAH, SAUDI ARABIA')
       await expect(page.getByLabel('起运港', { exact: true })).toHaveValue('南沙港, CHINA')
-      await page.getByRole('combobox', { name: '清关授权码' }).click()
-      await page
-        .locator('.ant-select-dropdown:visible .ant-select-item-option-content')
-        .filter({ hasText: '0012' })
-        .click()
-      expect(receipt).toHaveLength(0)
-      await click('保存修改')
       await expect.poll(() => requests.length).toBe(1)
       expect(requests[0].bill).toMatchObject({
         WaybillNo: 'KEEP',
@@ -485,11 +540,13 @@ for (const variant of [
         DestPortName: 'JEDDAH, SAUDI ARABIA',
         ConsigneeId: creating ? 19 : 7,
         CustomsPortId: creating ? 23 : 1,
-        BrokerAuthCode: '0012',
+        BrokerAuthCode: null,
         CarrierId: creating ? 29 : 12,
-        ETD: null,
         GrossWeight: null
       })
+      expect(requests[0].bill).not.toHaveProperty('ETD')
+      expect(requests[0].bill).not.toHaveProperty('BookingNo')
+      expect(requests[0].bill).not.toHaveProperty('ShipperAddress')
       expect(requests[0].bill).not.toHaveProperty('ConsigneeAddress')
       expect(requests[0].bill).not.toHaveProperty('VatNo')
       expect(requests[0].boxes).toHaveLength(2)

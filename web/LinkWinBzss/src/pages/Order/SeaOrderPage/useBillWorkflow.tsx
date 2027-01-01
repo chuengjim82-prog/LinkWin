@@ -15,21 +15,18 @@ export default function useBillWorkflow(
   draft: Draft,
   o: Options,
   busy: boolean,
-  reload: () => void,
-  onFill: (next: Draft, tab: 'bill' | 'invoice') => void
+  reload: () => void
 ) {
-  const bill = useRecognition('BL', d, draft, o, busy, reload, (next) => onFill(next, 'bill'))
-  const invoice = useRecognition('Invoice', d, draft, o, busy, reload, (next) =>
-    onFill(next, 'invoice')
-  )
+  const bill = useRecognition('BL', d, draft, o, busy, reload)
+  const invoice = useRecognition('Invoice', d, draft, o, busy, reload)
   return {
     uploaded: (file: Row) => (isInvoice(file) ? invoice : bill).uploaded(file),
     recognition: (row: Row) => (isInvoice(row) ? invoice : bill).recognition(row),
     afterSave: () => Promise.all([bill.afterSave(), invoice.afterSave()]),
-    modal: (
+    renderModals: (onFill: (next: Draft, tab: 'bill' | 'invoice') => void) => (
       <>
-        {bill.modal}
-        {invoice.modal}
+        {bill.renderModal((next) => onFill(next, 'bill'))}
+        {invoice.renderModal((next) => onFill(next, 'invoice'))}
       </>
     ),
     error: [bill.error, invoice.error].filter(Boolean).join(' · ')
@@ -41,8 +38,7 @@ function useRecognition(
   draft: Draft,
   o: Options,
   busy: boolean,
-  reload: () => void,
-  onFill: (next: Draft) => void
+  reload: () => void
 ) {
   const matches = kind === 'Invoice' ? isInvoice : isBill
   const ReviewModal = kind === 'Invoice' ? InvoiceReviewModal : BillReviewModal
@@ -117,7 +113,7 @@ function useRecognition(
       </Space>
     ) : null
 
-  const modal = (
+  const renderModal = (onFill: (next: Draft) => void) => (
     <>
       {ai.work?.open &&
         ai.work.task?.result &&
@@ -158,18 +154,10 @@ function useRecognition(
                 reload()
               onFill(next)
               ai.show(false)
-              message.success(
-                tr(
-                  'AiFilled',
-                  '已填入草稿，请核对并保存订单',
-                  'Draft filled. Review and save the order.',
-                  'تمت التعبئة. راجع الطلب واحفظه.'
-                )
-              )
             }}
           />
         )}
     </>
   )
-  return { afterSave, modal, recognition, uploaded, error: ai.work?.error }
+  return { afterSave, renderModal, recognition, uploaded, error: ai.work?.error }
 }

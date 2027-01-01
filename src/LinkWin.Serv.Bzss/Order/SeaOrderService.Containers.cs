@@ -22,7 +22,7 @@ public sealed partial class SeaOrderService
         }
     }
 
-    async Task OperateBox(SeaCommand cmd, Row box, List<Row> boxes, Row bill, bool delivery, long stage, Row order)
+    async Task OperateBox(SeaCommand cmd, Row box, List<Row> boxes, Row bill, bool delivery, int stage, Row order)
     {
         var id = cmd.OrderId;
         var cid = box.Number("Id");

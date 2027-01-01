@@ -74,7 +74,15 @@ function loadColumns(kind: 'order' | 'box', groups: ColumnGroup[]) {
   return all
 }
 
-export function useSeaColumns(scope: SeaSearch['scope']) {
+export const boxSummary = new Set<Field>([
+  'Progress',
+  'SignedCount',
+  'PendingReturnCount',
+  'ReturnedPortCount',
+  'ClosedCount'
+])
+
+export function useSeaColumns(scope: SeaSearch['scope'], hasBoxes: boolean) {
   const [columns, setColumns] = useState(() => ({
     order: loadColumns('order', orderColumns),
     box: loadColumns('box', containerColumns)
@@ -82,8 +90,9 @@ export function useSeaColumns(scope: SeaSearch['scope']) {
   const kind = scope === 'container' ? 'box' : 'order'
   const groups =
     scope === 'container' ? containerColumns : scope === 'order' ? taskColumns : orderColumns
-  const keys = fields(groups)
-  const visible = keys.filter((key) => columns[kind].includes(key))
+  const keys = fields(groups).filter((key) => hasBoxes || !boxSummary.has(key))
+  const selected = keys.filter((key) => columns[kind].includes(key))
+  const visible = selected.length ? selected : keys
   const display: ColumnGroup[] = []
   for (const [width, first, second] of groups) {
     if (visible.includes(first)) {
@@ -93,6 +102,7 @@ export function useSeaColumns(scope: SeaSearch['scope']) {
 
   function change(values: Field[]) {
     if (!values.length) return
+    if (!hasBoxes) values = [...values, ...columns[kind].filter((key) => boxSummary.has(key))]
     setColumns((current) => ({ ...current, [kind]: values }))
     try {
       localStorage.setItem('sea.' + kind, JSON.stringify(values))

@@ -12,7 +12,7 @@ public sealed partial class SeaRepository
         outer apply (
             select top 1 tr.ContainerId from dbo.tb_Order_TrackingInfo tr
             where tr.OrderId=a.OrderId and tr.EventCode='file' and tr.Source='BZSS' and tr.IsDeleted=0
-              and try_convert(bigint,json_value(tr.AfterJson,'$.Id'))=a.Id
+              and try_convert(int,json_value(tr.AfterJson,'$.Id'))=a.Id
             order by tr.Id desc
         ) scope
         """;
@@ -48,14 +48,14 @@ public sealed partial class SeaRepository
         b.XsBjInfoId,b.SaleManId,b.OperatorId,b.Status1Id,b.Status1i,b.Status2Id,isnull(b.Status2i,0) Status2i,b.ClosedAt,b.Remark,b.RowVer
         """;
     const string BillColumns = """
-        Id,OrderId,BookingNo,WaybillNo,CarrierId,Vessel,VoyageNo,OriginPortName,DestPortName,CustomsPortId,CustomsId,
-        ETD,ETA,ArrivedAt,DischargedAt,ManifestConfirmedAt,SplitAt,ShipperName,ShipperAddress,
+        Id,OrderId,WaybillNo,CarrierId,Vessel,VoyageNo,OriginPortName,DestPortName,CustomsPortId,CustomsId,
+        ETA,ArrivedAt,DischargedAt,SplitAt,ShipperName,
         ConsigneeId,BrokerAuthCode,ConsigneeName,Packages,GrossWeight,Volume,ClearanceMode,
-        BrokerId,MasarSeenAt,DeadlineAt,DeclarationNo,ExternalRefNo,SubmittedAt,AcceptedAt,FailureReason,Remark
+        BrokerId,MasarSeenAt,DeadlineAt,MasarCheckAt,MasarNextAt,MasarCheckMsg,MasarCandidateAt,MasarSource,MasarCheckCount,MasarFailCount,DeclarationNo,ExternalRefNo,SubmittedAt,AcceptedAt,FailureReason,Remark
         """;
     const string InvoiceColumns = """
-        Id,OrderId,InvoiceNo,InvoiceDate,Exporter,BussType,TransType,DealDetails,Currency,TtlAmount,
-        IsPaymentVoucher,Remark
+        Id,OrderId,InvoiceNo,InvoiceDate,ExporterName,Currency,TtlAmount,
+        Remark
         """;
     const string BoxColumns = """
         Id,OrderId,ContainerNo,SizeType,SealNo,Packages,GrossWeight,Volume,Status2Id,Status2i,ClosedAt,CloseReason,
@@ -96,13 +96,13 @@ public sealed partial class SeaRepository
         ReadBatchAsync(new { uid = user.UserId }, ct,
             ("approval", configuredApprover ? "select 1 Id" : AdminSql),
             ("customers", "select Id,Code,NameCn from dbo.tb_Base_Customer where IsDeleted=0 and IsActived=1"),
-            ("custAgents", "select Id,Code,NameCn,NameEn,NameLc,NameLtId from dbo.vw_Base_SuppCustAgent order by Code,Id"),
-            ("customs", "select distinct Id,Code,NameCn,NameEn,NameLc,NameLtId from dbo.vw_Base_SuppCustoms order by Code,Id"),
-            ("carriers", "select Id,Code,NameCn,NameEn,NameLc,NameLtId from dbo.vw_Base_SuppShipping order by Code,Id"),
-            ("suppliers", "select Id,Code,NameLtId from dbo.vw_Base_Supplier"),
+            ("custAgents", "select Id,Code,NameLtId from dbo.vw_Base_SuppCustAgent order by Code,Id"),
+            ("customs", "select distinct Id,Code,NameLtId from dbo.vw_Base_SuppCustoms order by Code,Id"),
+            ("carriers", "select Id,Code,NameLtId from dbo.vw_Base_SuppShipping order by Code,Id"),
+            ("suppliers", "select Id,Code,NameLtId,SuppType from dbo.vw_Base_Supplier"),
             ("ports", "select Id,Code,NameLtId,Num from dbo.tb_Base_CustPort where IsActived=1 and IsDeleted=0 order by SortIndex,Id"),
             ("consignees", "select Id,Code,NameEn from dbo.tb_Base_Consignee where IsDeleted=0 and IsActived=1"),
-            ("types", $"select Id,Code,NameLtId from dbo.tb_Base_Serv2Type where ServKindId in ({Kind}) and IsDeleted=0 and IsActived=1"),
+            ("types", $"select Id,Code,DetailType,NameLtId from dbo.tb_Base_Serv2Type where ServKindId in ({Kind}) and IsDeleted=0 and IsActived=1"),
             ("statuses", $"""
                 select d.Id,d.ParentId,(select p.Statusi from dbo.tb_Base_Serv6Status p where p.Id=d.ParentId and p.IsDeleted=0) ParentStatus,
                        d.NxStatusiY,d.NxStatusiN,d.CanCancel,d.StatusLevel,d.ObjectType,d.Statusi,d.Statuss Code,d.NameLtId,d.DisColor,
@@ -123,7 +123,7 @@ public sealed partial class SeaRepository
                 where p.ServKindId in ({Kind}) and p.IsDeleted=0 group by p.Id,p.Code,p.NameLtId,p.IsSale,p.IsActived
                 """),
             ("fees", """
-                select f.Id,f.FeeUnitId,f.NameLtId as ItemLtId,u.NameLtId
+                select f.Id,f.SuppType,f.FeeUnitId,f.NameLtId as ItemLtId,u.NameLtId
                 from dbo.tb_Finis_FeeItem f
                 join dbo.tb_Finis_FeeUnit u on u.Id=f.FeeUnitId and u.IsDeleted=0 and u.IsActived=1
                 where f.IsDeleted=0 and f.IsActived=1 order by f.SortIndex, f.Id
@@ -229,16 +229,11 @@ public sealed partial class SeaRepository
             ("items", pageSql));
     }
 
-    public Task<Dictionary<string, List<Row>>> DetailAsync(long id, CancellationToken ct)
+    public Task<Dictionary<string, List<Row>>> DetailAsync(int id, CancellationToken ct)
     {
-        const string templates = """
-             join dbo.tb_Base_Services s on s.ServItemId=t.ServItemId
-            where s.ServNameId=@product and s.IsDeleted=0 and s.IsActived=1 and isnull(t.IsDeleted,0)=0
-            order by s.SortIndex,t.SortIndex
-            """;
         return ReadBatchAsync(new { id }, ct,
             ("header", $"""
-                select {HeaderColumns},v.CustomerName,v.ServNameLtId,v.ServTypeNameLtId,t.Code TypeCode
+                select {HeaderColumns},v.CustomerName,v.ServNameLtId,v.ServTypeNameLtId,t.Code TypeCode,isnull(t.DetailType,3) DetailType
                 from dbo.tb_Order_BaseInfo b with(holdlock) join dbo.vw_Order_BaseInfoHy v on v.Id=b.Id
                 left join dbo.tb_Base_Serv2Type t on t.Id=b.ServTypeId where b.Id=@id
                 """),
@@ -252,15 +247,24 @@ public sealed partial class SeaRepository
             ("goods", $"select {GoodsColumns} from dbo.{Goods} where OrderId=@id and IsDeleted=0 order by [LineNo],Id"),
             ("files", AttachmentSelect + " order by a.Id"),
             ("costs", $"""
-                select Id,OrderId,ContainerId,ServItemCostId,Direction,FeeItemId,CustomerId,SupplierId,
-                    XsBjItemId,CgBjItemId,Quantity,Unit,UnitPrice,Currency,TaxRate,Amount,Statusi,Remark
-                from dbo.{Cost} where OrderId=@id and IsDeleted=0 order by Id
+                select c.Id,c.OrderId,c.ObjType,c.ObjectId,isnull(c.ServItemCostId,0) ServItemCostId,c.ServStatusId,
+                    c.FeeItemId,c.CostStatusi,c.PayFeeType,c.IsRequired,c.SuppType,c.SupplierId,c.Currency,
+                    c.Amount,c.Remark,f.NameLtId FeeLtId,s.NameLtId SupplierLtId,st.NameLtId StageLtId,
+                    s.Code SupplierCode,c.UpdaterNic,c.UpdateTime,c.CanDiscard,ret.ReturnReason
+                from (select *,convert(bit,case when {UnusedCost} then 1 else 0 end) CanDiscard
+                      from dbo.{Cost} where OrderId=@id and IsDeleted=0) c
+                left join dbo.tb_Finis_FeeItem f on f.Id=c.FeeItemId
+                left join dbo.tb_Base_Supplier s on s.Id=c.SupplierId
+                left join dbo.tb_Base_Serv6Status st on st.Id=c.ServStatusId
+                outer apply (select top 1 e.Remark ReturnReason from dbo.tb_Order_TrackingInfo e
+                    where c.CostStatusi=4 and e.OrderId=c.OrderId and e.EventCode='feeReturn' and e.IsDeleted=0
+                    and try_convert(int,json_value(e.AfterJson,'$.Id'))=c.Id order by e.Id desc) ret
+                order by c.ObjType,c.ObjectId,c.Id
                 """),
             ("events", $"""
                 select Id,OrderId,ContainerId,EventCode,LegType,FromStatus,ToStatus,OccurredAt,OperatorId,
                     Source,Remark,CreatorNic,CreateTime
                 from dbo.{Track} where OrderId=@id and IsDeleted=0 order by OccurredAt desc,Id desc
-                """),
-            ("fees", "select t.Id,t.FeeItemId,t.PayType,t.IsNecessary from dbo.tb_Base_Serv4ItemCost t" + templates));
+                """));
     }
 }

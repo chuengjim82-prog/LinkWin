@@ -1,10 +1,10 @@
 import { seaText } from '@/i18n/seaText'
 import { useRef, useState } from 'react'
 import { Button, Tooltip } from 'antd'
-import { AuditOutlined, EditOutlined, EyeOutlined } from '@ant-design/icons'
+import { AuditOutlined, EditOutlined, EyeOutlined, GlobalOutlined } from '@ant-design/icons'
 import DataList from '@shared/components/DataList'
 import type { Options, SeaFilters as Filters, SeaSearch } from '@/types/Order/SeaOrder'
-import { canEditOrder, isOrderReview } from './model'
+import { canEditOrder, isOrderReview, orderDetails } from './model'
 import { useSeaColumns, type SeaRow } from './listColumns'
 import { useSeaTable } from './DesktopTable'
 import MobileCards from './MobileCards'
@@ -19,6 +19,7 @@ type Props = {
   optionsReady: boolean
   revision: number
   onDetail: (id: number, cid?: number) => void
+  onMasar: (id: number) => void
   onReview: (id: number) => void
   onEdit: (id: number) => void
   onCreate: () => void
@@ -31,6 +32,7 @@ export default function SeaOrderList({
   revision,
   onDetail,
   onReview,
+  onMasar,
   onEdit,
   onCreate,
   onQueryChange
@@ -39,8 +41,9 @@ export default function SeaOrderList({
   const queryRef = useRef<HTMLButtonElement>(null)
   const { query, setQuery, data, tabs, counts, viewport, loading, syncing, error, retry } =
     useSeaList(revision, options)
-  const columns = useSeaColumns(query.scope)
+  const columns = useSeaColumns(query.scope, orderDetails(options, query.servTypeId).box)
   const byBox = query.scope === 'container'
+  const masarLabel = tr('RecordMasar', '上网', 'Record MASAR', 'تسجيل MASAR')
   const reviewLabel = tr('Review', seaText('Review'), 'Review', 'مراجعة')
   const actionWidth = base === 'zh' ? 112 : 144
   const [draft, setDraft] = useState<Filters>({})
@@ -94,6 +97,19 @@ export default function SeaOrderList({
               onClick={() => onReview(row.OrderId)}
             >
               {mobile && reviewLabel}
+            </Button>
+          </Tooltip>
+        )}
+        {!byBox && row.OrderStatus === 3 && row.OrderStage === 30 && (
+          <Tooltip title={mobile ? null : masarLabel}>
+            <Button
+              type="text"
+              size="small"
+              aria-label={masarLabel}
+              icon={<GlobalOutlined />}
+              onClick={() => onMasar(row.OrderId)}
+            >
+              {mobile && masarLabel}
             </Button>
           </Tooltip>
         )}

@@ -4,17 +4,17 @@ namespace LinkWin.Repo.Bzss.Order;
 
 public sealed partial class SeaRepository
 {
-    public Task<Row> ReadProductAsync(long product, long type, long customer) =>
+    public Task<Row> ReadProductAsync(int product, int type, int customer) =>
         One($"""
-            select k.Id,t.Code,c.SaleManId,c.MercherId from dbo.tb_Base_Serv1Kind k
-            left join dbo.tb_Base_Serv2Type t on t.Id=@type and t.ServKindId=k.Id and t.IsActived=1 and t.IsDeleted=0
+            select k.Id,t.Code,isnull(t.DetailType,3) DetailType,c.SaleManId,c.MercherId from dbo.tb_Base_Serv1Kind k
+            left join dbo.tb_Base_Serv2Type t with(holdlock) on t.Id=@type and t.ServKindId=k.Id and t.IsActived=1 and t.IsDeleted=0
             left join dbo.tb_Base_Serv3Name p with(holdlock) on p.Id=@product and p.ServKindId=k.Id and p.IsSale=1 and p.IsActived=1 and p.IsDeleted=0
             left join dbo.tb_Base_Customer c on c.Id=@customer and c.IsDeleted=0 and c.IsActived=1
             where k.Id in ({Kind}) and (@product=0 or p.Id is not null)
               and (@type=0 or t.Id is not null) and (@customer=0 or c.Id is not null)
             """, new { product, type, customer });
 
-    public Task<List<Row>> ReadPartsAsync(long product) =>
+    public Task<List<Row>> ReadPartsAsync(int product) =>
         Query(PartsSql, new { product });
 
     public async Task<bool> IsCustAgentAsync(int id) =>
@@ -26,17 +26,17 @@ public sealed partial class SeaRepository
     public async Task<bool> IsCarrierAsync(int id) =>
         (await Query("select Id from dbo.vw_Base_SuppShipping where Id=@id", new { id })).Count == 1;
 
-    // 按当前数据库代码页校验 varchar(100)，防止截断或字符被替换为问号。
-    public async Task<bool> FitsPortNameAsync(string name) =>
+    // 按当前数据库代码页校验 varchar，防止截断或字符被替换为问号。
+    public async Task<bool> FitsVarcharAsync(string name, int bytes) =>
         (await Query("""
-            SELECT 1 AS Fits WHERE DATALENGTH(CONVERT(varchar(max),@name))<=100
+            SELECT 1 AS Fits WHERE DATALENGTH(CONVERT(varchar(max),@name))<=@bytes
               AND CONVERT(nvarchar(max),CONVERT(varchar(max),@name)) COLLATE Latin1_General_100_BIN2=@name
-            """, new { name })).Count == 1;
+            """, new { name, bytes })).Count == 1;
 
     public async Task<bool> IsConsigneeAsync(int id) =>
         (await Query("select Id from dbo.tb_Base_Consignee where Id=@id and IsDeleted=0 and IsActived=1", new { id })).Count == 1;
 
-    public async Task<long?> FindCreatedOrderAsync(Guid requestId)
+    public async Task<int?> FindCreatedOrderAsync(Guid requestId)
     {
         // 同一次创建请求串行取号，锁随订单事务释放。
         var rows = await Query("""
@@ -51,7 +51,7 @@ public sealed partial class SeaRepository
         return rows.SingleOrDefault()?.Number("OrderId");
     }
 
-    public Task<List<Row>> ReadFlowAsync(long kind, long type, long product) =>
+    public Task<List<Row>> ReadFlowAsync(int kind, int type, int product) =>
         Query("""
             select d.Id,d.ParentId,d.StatusLevel,d.Statusi,d.Statuss,d.ObjectType,d.NxStatusiY,d.NxStatusiN,
                 d.IsFinished,d.CanCancel,d.ServTypeId,d.IsActived,
@@ -66,29 +66,29 @@ public sealed partial class SeaRepository
             order by d.ServKindId desc,d.ServTypeId desc
             """, new { kind, type, product });
 
-    public Task<Row> LockOrderAsync(long id) =>
+    public Task<Row> LockOrderAsync(int id) =>
         One($"""
-            select {HeaderColumns},t.Code TypeCode from dbo.tb_Order_BaseInfo b with(updlock,holdlock)
+            select {HeaderColumns},t.Code TypeCode,isnull(t.DetailType,3) DetailType from dbo.tb_Order_BaseInfo b with(updlock,holdlock)
             join dbo.tb_Base_Serv1Kind k on k.Id=b.ServKindId and k.Code='HY'
             left join dbo.tb_Base_Serv2Type t on t.Id=b.ServTypeId where b.Id=@id and isnull(b.IsDeleted,0)=0
             """, new { id });
 
-    public Task<List<Row>> ReadPriorActionsAsync(long id, string request) =>
+    public Task<List<Row>> ReadPriorActionsAsync(int id, string request) =>
         Query("select EventCode,ContainerId from dbo.tb_Order_TrackingInfo where OrderId=@id and Source='BZSS' and RequestId=@request", new { id, request });
 
-    public Task<List<Row>> ReadBillAsync(long id) =>
+    public Task<List<Row>> ReadBillAsync(int id) =>
         Query($"select {BillColumns},IsDeleted from dbo.tb_Order_Waybill where OrderId=@id and IsDeleted=0", new { id });
 
-    public Task<List<Row>> LockContainersAsync(long id) =>
+    public Task<List<Row>> LockContainersAsync(int id) =>
         Query($"select {BoxColumns},IsDeleted from dbo.tb_OdrHy_Container with(updlock) where OrderId=@id and IsDeleted=0", new { id });
 
-    public Task<List<Row>> ReadInvoiceAsync(long id) =>
+    public Task<List<Row>> ReadInvoiceAsync(int id) =>
         Query($"select {InvoiceColumns},IsDeleted from dbo.tb_Order_Invoice where OrderId=@id and IsDeleted=0", new { id });
 
-    public Task<Row> ReadGoodsItemAsync(long id, long? item) =>
+    public Task<Row> ReadGoodsItemAsync(int id, int? item) =>
         One($"select {GoodsColumns},IsDeleted from dbo.{Goods} where Id=@item and OrderId=@id and IsDeleted=0", new { id, item });
 
-    public Task<Row> ReadReviewDetailsAsync(long id) =>
+    public Task<Row> ReadReviewDetailsAsync(int id) =>
         One($"""
             select case when exists(select 1 from dbo.{Box} where OrderId=@id and IsDeleted=0) then 1 else 0 end HasBox,
                    case when exists(select 1 from dbo.{Goods} where OrderId=@id and IsDeleted=0) then 1 else 0 end HasGoods,
@@ -97,10 +97,10 @@ public sealed partial class SeaRepository
                    case when exists(select 1 from dbo.{Goods} where OrderId=@id and IsDeleted=0 and nullif(trim(Currency),'') is null) then 1 else 0 end MissingCurrency
             """, new { id });
 
-    public async Task<bool> HasOtherCurrencyAsync(long id, string? currency) =>
+    public async Task<bool> HasOtherCurrencyAsync(int id, string? currency) =>
         (await Query("select top 1 Id from dbo.tb_OdrHy_GoodsInfo where OrderId=@id and IsDeleted=0 and Currency<>@currency", new { id, currency })).Count != 0;
 
-    public async Task<bool> HasContainerReferencesAsync(long? cid) =>
+    public async Task<bool> HasContainerReferencesAsync(int? cid) =>
         (await Query($"""
             select Id from dbo.tb_OdrHy_GoodsInfo where ContainerId=@cid and IsDeleted=0
             union all {ContainerServicesSql}
@@ -110,14 +110,14 @@ public sealed partial class SeaRepository
         f.OwnerId=@id and f.AppName='BZSS' and f.AreaName='Order' and f.OwnerKey='OdrHy' and isnull(f.IsDeleted,0)=0
         """;
 
-    public Task<Row> RequireAttachmentAsync(long id, long file) =>
+    public Task<Row> RequireAttachmentAsync(int id, int file) =>
         One($"""
             select f.Id,f.FileNameO,f.FileNameN from LinkWinFile.dbo.vw_File_FormFile f
             where f.Id=@file and {OrderFileScope}
             """, new { id, file });
 
     // 先按子类、基础服务选择适用范围。相同范围显式配置不同状态时，各阶段独立生成。
-    public async Task SyncAttachmentsAsync(long id, long product, long type)
+    public async Task SyncAttachmentsAsync(int id, int product, int type)
     {
         var result = await One("""
             declare @templates table (Id int primary key,ServAttnId int,ServStatusId int,AttnType varchar(100),
@@ -179,10 +179,10 @@ public sealed partial class SeaRepository
             throw new LinkWin.Core.Dtos.BusinessException("服务附件类型超过 50 字节，请检查产品服务附件配置");
     }
 
-    public Task<Row> ReadAttachmentAsync(long id, long attachmentId) =>
+    public Task<Row> ReadAttachmentAsync(int id, int attachmentId) =>
         One(AttachmentSelect + " and a.Id=@attachmentId", new { id, attachmentId });
 
-    public async Task<List<Row>> MissingRequiredDocumentsAsync(long id, long statusId = 0, long boxId = 0, bool includeReview = true, bool reviewing = false)
+    public async Task<List<Row>> MissingRequiredDocumentsAsync(int id, int statusId = 0, int boxId = 0, bool includeReview = true, bool reviewing = false)
     {
         // 同一模板可有多次补传。按模板 ID 核对，不能用同名的其他资料代替。
         var required = await Query($"""
@@ -196,7 +196,7 @@ public sealed partial class SeaRepository
                     (a.ServStatusId is null or (@reviewing=1 and st.Statusi=10 and st.ObjectType=1))))
             order by a.Id
             """, new { id, statusId, boxId, includeReview, reviewing });
-        var valid = new HashSet<long>();
+        var valid = new HashSet<int>();
         if (required.Any(row => row.Number("FileId") > 0))
         {
             var files = await Query($"""
@@ -210,7 +210,7 @@ public sealed partial class SeaRepository
             .Select(group => group.First()).ToList();
     }
 
-    public Task ReviewDocumentsAsync(long id, int result, string reason) =>
+    public Task ReviewDocumentsAsync(int id, int result, string reason) =>
         Query($"""
             update a set IsAudit=1,AuditResult=@result,AuditerId=@uid,AuditTime=sysutcdatetime(),AuditMemo=@reason
             from {AttachmentWithTemplate}
@@ -219,19 +219,19 @@ public sealed partial class SeaRepository
                 and a.IsUpload=1 and a.FormFileId>0 and scope.ContainerId is null
             """, new { id, result, reason, uid = user.UserId });
 
-    public Task LinkInvoiceAsync(long id, long invoice) =>
+    public Task LinkInvoiceAsync(int id, int invoice) =>
         Query("""
             update dbo.tb_OdrHy_GoodsInfo set InvoiceId=@invoice where OrderId=@id and IsDeleted=0 and InvoiceId is null
             """, new { id, invoice });
 
-    public async Task<bool> HasUnstagedDeclarationAsync(long id) =>
+    public async Task<bool> HasUnstagedDeclarationAsync(int id) =>
         (await Query("""
             select top 1 Id from dbo.tb_Order_ServiceAttn
             where OrderId=@id and isnull(IsDeleted,0)=0 and IsApplicable=1 and ServStatusId is null
               and AttnType=N'报关单' and IsNeedful=1
             """, new { id })).Count > 0;
 
-    public async Task<bool> HasProofAsync(long id, long box, string doc) =>
+    public async Task<bool> HasProofAsync(int id, int box, string doc) =>
         (await Query($"""
             select top 1 a.Id from {AttachmentSource}
             join LinkWinFile.dbo.vw_File_FormFile f on f.Id=a.FormFileId
@@ -240,18 +240,19 @@ public sealed partial class SeaRepository
             and {OrderFileScope}
             """, new { id, box, doc })).Count != 0;
 
-    public Task<List<Row>> LockGoodsAsync(long id) =>
+    public Task<List<Row>> LockGoodsAsync(int id) =>
         Query($"select {GoodsColumns},IsDeleted from dbo.tb_OdrHy_GoodsInfo with(updlock) where OrderId=@id and IsDeleted=0", new { id });
 
     const string ContainerServicesSql = $"""
         select a.Id from {AttachmentSource} where scope.ContainerId=@cid and isnull(a.IsDeleted,0)=0
-        union all select Id from dbo.tb_Order_ServiceCost where ContainerId=@cid and IsDeleted=0
+        union all select Id from dbo.tb_Order_ServiceCost
+        where ObjType=2 and ObjectId=@cid and IsDeleted=0 and not ({UnusedCost})
         """;
 
-    public async Task<bool> HasContainerServicesAsync(long cid) =>
+    public async Task<bool> HasContainerServicesAsync(int cid) =>
         (await Query(ContainerServicesSql, new { cid })).Count != 0;
 
-    public async Task<bool> HasOrphanedGoodsAsync(long id) =>
+    public async Task<bool> HasOrphanedGoodsAsync(int id) =>
         (await Query("""
             select top 1 g.Id from dbo.tb_OdrHy_GoodsInfo g
             left join dbo.tb_OdrHy_Container c on c.OrderId=g.OrderId and c.Id=g.ContainerId and c.IsDeleted=0

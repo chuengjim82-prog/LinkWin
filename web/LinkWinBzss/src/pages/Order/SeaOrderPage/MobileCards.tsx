@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Options, SeaSearch } from '@/types/Order/SeaOrder'
 import type { Field, SeaRow } from './listColumns'
-import { format } from './model'
+import { format, orderDetails } from './model'
+import { boxSummary } from './listColumns'
 import type { Cell } from './DesktopTable'
 import useSeaText from './useSeaText'
 import styles from './SeaList.module.css'
@@ -17,6 +18,7 @@ type Props = {
 
 export default function MobileCards({ row, scope, options, visible, cell, actions }: Props) {
   const { label, ui } = useSeaText()
+  const hasBoxes = orderDetails(options, row.ServTypeId).box
   const byBox = scope === 'container'
   const title = byBox ? 'ContainerNo' : 'OrderNo'
   const status = byBox ? 'ContainerStatus' : 'OrderStatus'
@@ -40,12 +42,14 @@ export default function MobileCards({ row, scope, options, visible, cell, action
   function values(keys: Field[]) {
     return (
       <dl>
-        {keys.map((key) => (
-          <div key={key}>
-            <dt>{label(key)}</dt>
-            <dd>{cell(row, key)}</dd>
-          </div>
-        ))}
+        {keys
+          .filter((key) => hasBoxes || !boxSummary.has(key))
+          .map((key) => (
+            <div key={key}>
+              <dt>{label(key)}</dt>
+              <dd>{cell(row, key)}</dd>
+            </div>
+          ))}
       </dl>
     )
   }

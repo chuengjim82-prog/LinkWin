@@ -12,13 +12,14 @@ public sealed class InvoiceSchemaTests
     {
         var output = new InvoiceSchema().Normalize("""
             {"DocumentType":"Invoice","Invoice":{"InvoiceNo":"0012","Currency":"usd","TtlAmount":123.4567,
-            "InvoiceDate":"2024-02-29","IsPaymentVoucher":true,"Remark":"ignore","WaybillNo":"other"}}
+            "InvoiceDate":"2024-02-29","ExporterName":" ACME Co., Ltd. ","BussType":"Legacy","IsPaymentVoucher":true,"Remark":"ignore","WaybillNo":"other"}}
             """);
         var invoice = JsonSerializer.Deserialize<JsonElement>(output.Result).GetProperty("Invoice");
         Assert.Equal("0012", invoice.GetProperty("InvoiceNo").GetString());
         Assert.Equal("USD", invoice.GetProperty("Currency").GetString());
         Assert.Equal("123.4567", invoice.GetProperty("TtlAmount").GetString());
-        Assert.Equal(4, invoice.EnumerateObject().Count());
+        Assert.Equal("ACME Co., Ltd.", invoice.GetProperty("ExporterName").GetString());
+        Assert.Equal(5, invoice.EnumerateObject().Count());
         Assert.Equal("{\"Warnings\":[]}", output.Validation);
     }
 
@@ -36,6 +37,18 @@ public sealed class InvoiceSchemaTests
         Assert.Contains("TtlAmount", output.Validation);
         Assert.Contains("InvoiceDate", output.Validation);
         Assert.Contains("Currency", output.Validation);
+        Assert.Contains("ExporterName", output.Validation);
+    }
+
+    [Fact]
+    public void InvalidExporterIsNotReplacedWithAnotherParty()
+    {
+        var output = new InvoiceSchema().Normalize(JsonSerializer.Serialize(new {
+            DocumentType = "Invoice", Invoice = new { InvoiceNo = "1", ExporterName = new string('A', 201), ShipperName = "Other" }
+        }));
+        Assert.Contains("ExporterName", output.Validation);
+        Assert.DoesNotContain("ExporterName", output.Result);
+        Assert.DoesNotContain("Other", output.Result);
     }
 
     [Fact]
@@ -43,9 +56,10 @@ public sealed class InvoiceSchemaTests
     {
         Assert.Throws<RecognitionException>(() => new InvoiceSchema().Normalize("""{"DocumentType":"BL","Bill":{}}"""));
         var data = JsonSerializer.Deserialize<JsonElement>("""
-            {"header":{"RowVer":"v2"},"invoice":{"InvoiceNo":"kept","Remark":"private"}}
+            {"header":{"RowVer":"v2"},"invoice":{"InvoiceNo":"kept","ExporterName":"ACME","Remark":"private"}}
             """);
-        var json = BillReceipt.Capture(new([], [], "v1", ["InvoiceNo","Remark"]), data, "Invoice");
+        var json = BillReceipt.Capture(new([], [], "v1", ["InvoiceNo","ExporterName","Remark"]), data, "Invoice");
+        Assert.Contains("\"ExporterName\":\"ACME\"", json);
         Assert.Contains("kept", json);
         Assert.DoesNotContain("private", json);
         Assert.Throws<BusinessException>(() => BillReceipt.Capture(new(["Vessel"], [], "v1", ["InvoiceNo"]), data, "Invoice"));

@@ -4,15 +4,12 @@ import type { Row, Options, Value } from '@/types/Order/SeaOrder'
 
 const billFields = [
   'WaybillNo',
-  'BookingNo',
   'Vessel',
   'VoyageNo',
   'OriginPortName',
   'DestPortName',
-  'ETD',
   'ETA',
   'ShipperName',
-  'ShipperAddress',
   'ConsigneeName',
   'Packages',
   'GrossWeight',
@@ -31,6 +28,9 @@ function normalize(v: Value | undefined) {
     .toUpperCase()
 }
 const present = (v: Value | undefined) => v != null && String(v).trim() !== ''
+export function partyNamesDiffer(a: Value | undefined, b: Value | undefined) {
+  return present(a) && present(b) && normalize(a) !== normalize(b)
+}
 export function carrierMatches(rows: Row[], name: Value | undefined) {
   const code = normalize(name)
   return code
@@ -123,6 +123,7 @@ export function makeReview(task: BillTask, draft: Draft, o: Options): Review {
 }
 export const valid = (f: Candidate) =>
   present(f.value) &&
+  (f.field !== 'ShipperName' || String(f.value).trim().length <= 200) &&
   (!sums.includes(f.field) ||
     (Number.isFinite(Number(f.value)) &&
       Number(f.value) >= 0 &&

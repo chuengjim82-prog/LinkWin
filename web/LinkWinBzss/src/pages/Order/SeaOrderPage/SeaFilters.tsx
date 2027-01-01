@@ -20,7 +20,7 @@ import type {
   SeaSelection,
   StatusDef
 } from '@/types/Order/SeaOrder'
-import { option } from './model'
+import { option, orderDetails } from './model'
 import StatusStrip from './StatusStrip'
 import useSeaText from './useSeaText'
 import styles from './SeaFilters.module.css'
@@ -126,6 +126,7 @@ export default function SeaFilters({
       ] as const,
     [options]
   )
+  const hasBoxes = orderDetails(options, draft.servTypeId).box
   const active =
     choices.filter(([key]) => draft[key] != null).length +
     Number(!!(draft.start || draft.end)) +
@@ -138,17 +139,8 @@ export default function SeaFilters({
     ['containerNumbers', label('ContainerNo')]
   ] as const
   const invalid = fields.filter(([key]) => numberCount(draft[key] ?? '') > maxNumbers)
-  const auto = useAutoSearch(() => submit(draft))
-
-  function changeNumbers(key: 'numbers' | 'containerNumbers', value: string) {
-    onDraftChange({ ...draft, [key]: value })
-    auto.schedule(value)
-  }
-
-  // 直接点状态时使用当前输入，避免尚未到期的自动查询随后把用户切回旧待办。
-  function submit(next: Filters, selection?: SeaSelection) {
-    auto.cancel()
-    if (invalid.some(([key]) => next[key])) return
+  function search(next: Filters, selection?: SeaSelection) {
+    if (fields.some(([key]) => numberCount(next[key] ?? '') > maxNumbers)) return
     const changed = next.servTypeId !== query.servTypeId || next.servNameId !== query.servNameId
     const status = query.status
     const current: SeaSelection =
@@ -158,14 +150,29 @@ export default function SeaFilters({
     onSearch({
       ...next,
       numbers: next.numbers?.trim() || undefined,
-      containerNumbers: next.containerNumbers?.trim() || undefined,
+      containerNumbers: orderDetails(options, next.servTypeId).box
+        ? next.containerNumbers?.trim() || undefined
+        : undefined,
       ...(selection ?? current),
       page: 1,
       size: query.size
     })
   }
+  const auto = useAutoSearch(() => search(draft))
+
+  function changeNumbers(key: 'numbers' | 'containerNumbers', value: string) {
+    onDraftChange({ ...draft, [key]: value })
+    auto.schedule(value)
+  }
+
+  // 直接点状态时使用当前输入，避免尚未到期的自动查询随后把用户切回旧待办。
+  function submit(next: Filters, selection?: SeaSelection) {
+    auto.cancel()
+    search(next, selection)
+  }
   function apply(part: Filters) {
     const next = { ...draft, ...part }
+    if (!orderDetails(options, next.servTypeId).box) next.containerNumbers = undefined
     onDraftChange(next)
     submit(next)
   }
@@ -240,23 +247,25 @@ export default function SeaFilters({
           )}
           <div id={extraId} className={styles.extra} hidden={!expanded}>
             {expanded &&
-              fields.map(([key, name]) => (
-                <div className={styles.numbers} key={key}>
-                  <Input.TextArea
-                    {...auto.composition}
-                    value={draft[key] ?? ''}
-                    onChange={(event) => changeNumbers(key, event.target.value)}
-                    allowClear
-                    count={{ max: maxNumbers, strategy: numberCount, show: true }}
-                    classNames={{ count: styles.count, textarea: styles.textarea }}
-                    aria-label={name}
-                    title={hint}
-                    aria-description={hint}
-                    aria-invalid={invalid.some(([field]) => field === key)}
-                    placeholder={name}
-                  />
-                </div>
-              ))}
+              fields
+                .filter(([key]) => hasBoxes || key !== 'containerNumbers')
+                .map(([key, name]) => (
+                  <div className={styles.numbers} data-wide={!hasBoxes} key={key}>
+                    <Input.TextArea
+                      {...auto.composition}
+                      value={draft[key] ?? ''}
+                      onChange={(event) => changeNumbers(key, event.target.value)}
+                      allowClear
+                      count={{ max: maxNumbers, strategy: numberCount, show: true }}
+                      classNames={{ count: styles.count, textarea: styles.textarea }}
+                      aria-label={name}
+                      title={hint}
+                      aria-description={hint}
+                      aria-invalid={invalid.some(([field]) => field === key)}
+                      placeholder={name}
+                    />
+                  </div>
+                ))}
             {choices.map(([key, field, rows]) => (
               <Select<number>
                 key={key}

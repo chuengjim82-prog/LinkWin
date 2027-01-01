@@ -20,18 +20,29 @@ public class SeaOrderController(ISeaOrderService service) : ControllerBase
     [HttpPost("search")]
     public Task<object> Search(SeaSearch query) => service.Search(query, HttpContext.RequestAborted);
 
-    [HttpGet("{id:long}")]
-    public Task<object> Get(long id) => service.Detail(id, HttpContext.RequestAborted);
+    [HttpGet("{id:int}")]
+    public Task<object> Get(int id) => service.Detail(id, HttpContext.RequestAborted);
 
     [HttpPost("command")]
-    public Task<long> Execute(SeaCommand command) => service.Execute(command);
+    public async Task<int> Execute(SeaCommand command)
+    {
+        if (command.Action != "masarQuery") return await service.Execute(command);
+        await service.QueryMasar(command.OrderId, command.RowVer, null, HttpContext.RequestAborted);
+        return command.OrderId;
+    }
+
+    [HttpGet("masar-notices")]
+    public Task<object> Notices() => service.MasarInbox(null);
+
+    [HttpPost("masar-notices/{id:int}")]
+    public Task<object> ReadNotice(int id) => service.MasarInbox(id);
 
     [HttpPost("attachment")]
     public Task<object> SaveAttachment(SeaOrderAttachment input) => service.SaveAttachment(input);
 
     [HttpPost("save")]
-    public Task<long> Save(SeaEditor editor) => service.SaveEditor(editor);
+    public Task<int> Save(SeaEditor editor) => service.SaveEditor(editor);
 
     [HttpPost("submit-review")]
-    public Task<long> SubmitForReview(SeaEditor editor) => service.SubmitForReview(editor);
+    public Task<int> SubmitForReview(SeaEditor editor) => service.SubmitForReview(editor);
 }

@@ -1,7 +1,10 @@
+import type { CommandFields } from './CommandFields'
+import { MasarCheck } from './Masar'
 import { fieldLabel } from '@/i18n/seaFields'
 import { seaText } from '@/i18n/seaText'
 import { attachmentName } from './model'
 import { FormBrokerAuthSelect } from './BrokerAuthSelect'
+import CurrencyInput from '@/components/Quote/CurrencyInput'
 import AttachmentLink from './AttachmentLink'
 import useSeaText from './useSeaText'
 import useFilePicker from '@shared/useFilePicker'
@@ -20,18 +23,14 @@ import {
   message
 } from 'antd'
 import dayjs from 'dayjs'
-import utc from 'dayjs/plugin/utc'
-import { formatInstant, wallToUtc } from '@shared/timeZone'
+import { wallToUtc } from '@shared/timeZone'
+import { commandDefaults, isDate, isTime } from './commandDefaults'
 import { uploadFormFile } from '@/api/File/FormFile'
 import { seaOrderFileTarget } from './attachmentTarget'
 import {
-  missingRequiredAttachments,
   newRequestId,
-  boxActions,
   choices,
   consigneeFields,
-  fields,
-  isDelivery,
   option,
   post,
   source,
@@ -41,96 +40,70 @@ import {
 } from './model'
 import styles from './index.module.css'
 
-export type Edit = { action: string; row?: Row; box?: Row; doc?: string; file?: File }
-type CommandFields = {
-  ConsigneeId?: number
-  BrokerAuthCode?: string
-  CustomsPortId?: number
-  FeeItemId?: number
-  ContainerId?: number
-  AuditResult?: number
-  AuditMemo?: string
-  AttachmentId?: number
-  FormFileId?: number
-  Quantity?: number
-  Price?: number
-  UnitPrice?: number
-  ConsigneeName?: string
-  Unit?: string
-  Amount?: number
-}
-dayjs.extend(utc)
-const isDate = (k: string) => k.endsWith('Date') || k === 'LastReturnDay'
-const isTime = (k: string) => k.endsWith('At') || k.endsWith('Time') || k === 'ETD' || k === 'ETA'
-function commandDefaults(edit: Edit, d?: Detail) {
-  const { action: a, row, box, doc } = edit
-  const candidates =
-    d && ['inspect', 'release'].includes(a)
-      ? d.boxes.filter((x) => x.Id !== box?.Id && boxActions(d, x).includes(a))
-      : []
-  const delivery = isDelivery(d)
-  const spec =
-    a === 'instruct'
-      ? delivery
-        ? 'InstructedAt* DeliveryAddress* ReceiverName ReceiverPhone LastReturnDay'
-        : 'InstructedAt* PickupMode*'
-      : a === 'dispatch'
-        ? fields.changeTruck +
-          ' DeliveryStartTime*' +
-          (box?.Status2i === 55 ? ' StorageOutTime*' : '')
-        : fields[a] || ''
-  const missing = a === 'passDocs' && d ? missingRequiredAttachments(d.files, d.header) : []
-  const entries = spec.split(' ').filter(Boolean)
-  const split = box?.Status2i === 0 && ['inspect', 'release', 'sign'].includes(a)
-  const defaults: Record<string, string | number | boolean | null | undefined | dayjs.Dayjs> = {
-    OrderDate: dayjs().format('YYYY-MM-DD'),
-    Currency: d?.invoice?.Currency || 'SAR',
-    Direction: 1,
-    Quantity: 1,
-    ClearanceMode: 1,
-    ...box,
-    ...row
-  }
-  if (a === 'file' || a === 'fee' || a === 'goods')
-    defaults.ContainerId = row?.ContainerId ?? box?.Id ?? undefined
-  const docs = (d?.documents ?? []).filter(
-    (x) =>
-      x.AttnType === doc && (!x.ServStatusId || x.ServStatusId === (box ?? d?.header)?.Status2Id)
-  )
-  if (a === 'file' && docs.length === 1) defaults.AttachmentId = docs[0].Id
-  if (typeof defaults.IsPaymentVoucher === 'boolean')
-    defaults.IsPaymentVoucher = String(defaults.IsPaymentVoucher)
-  if (a === 'dispatch') {
-    for (const key of ['SupplierId', 'Plate', 'Driver', 'Phone'])
-      defaults['Delivery' + key] = box?.['Pickup' + key]
-  }
-  for (const field of entries) {
-    const k = field.replace('*', '')
-    if (isDate(k) || isTime(k))
-      defaults[k] = defaults[k]
-        ? isTime(k)
-          ? dayjs.utc(formatInstant(String(defaults[k])))
-          : dayjs(String(defaults[k]).slice(0, 10))
-        : field.endsWith('*') && !k.includes('Appointment')
-          ? isTime(k)
-            ? dayjs.utc(formatInstant(Date.now()))
-            : dayjs()
-          : undefined
-  }
-  return { candidates, delivery, missing, entries, split, defaults, docs }
+export type Edit = {
+  action: string
+  row?: Row
+  box?: Row
+  doc?: string
+  file?: File
+  payTypes?: { value: number; label: string }[]
 }
 function useCommandFields(
   a: string,
   o: Options,
   d: Detail | undefined,
   config: ReturnType<typeof commandDefaults>,
-  returning: boolean
+  returning: boolean,
+  feeItemId?: number
 ) {
   const { ui, tr } = useSeaText()
   const { docs, delivery } = config
   const returnDocs = a === 'returnDocs'
   function input(k: string) {
     if (k === 'BrokerAuthCode') return <FormBrokerAuthSelect />
+    if (a.startsWith('fee')) {
+      if (k === 'Currency') return <CurrencyInput allowClear />
+      if (k === 'PayFeeType')
+        return <Select options={config.payTypes} placeholder={ui('Form.Select')} />
+      if (k === 'Amount') return <InputNumber min={0.01} precision={2} style={{ width: '100%' }} />
+      if (k === 'Remark') return <Input maxLength={255} allowClear />
+      if (k === 'ContainerId')
+        return (
+          <Select
+            allowClear
+            options={d?.boxes.map(option)}
+            placeholder={tr(
+              'FeeBillDefault',
+              '留空按提单登记',
+              'Leave blank for the bill of lading',
+              'اتركه فارغًا لبوليصة الشحن'
+            )}
+          />
+        )
+      if (k === 'SupplierId') {
+        const category = config.category || o.fees.find((x) => x.Id === feeItemId)?.SuppType
+        const suppliers = o.suppliers.filter(
+          (x) => category && String(x.SuppType).split(',').includes(String(category))
+        )
+        return (
+          <Select
+            disabled={!category}
+            showSearch={{ optionFilterProp: 'label' }}
+            options={suppliers.map(option)}
+            placeholder={
+              category
+                ? ui('Form.Select')
+                : tr(
+                    'PickFeeFirst',
+                    '请先选择收支项目',
+                    'Select a fee item first',
+                    'حدد بند الرسوم أولاً'
+                  )
+            }
+          />
+        )
+      }
+    }
     const rows = source(k, o, d)
     if (rows)
       return (
@@ -171,7 +144,7 @@ function useCommandFields(
         />
       )
     if (a === 'file' && k === 'Remark') return <Input maxLength={255} />
-    if (k === 'NeedReturn' || k === 'IsPaymentVoucher')
+    if (k === 'NeedReturn')
       return (
         <Select
           options={[
@@ -194,9 +167,7 @@ function useCommandFields(
         'Packages',
         'LineNo',
         'Quantity',
-        'UnitPrice',
         'Price',
-        'TaxRate',
         'Amount',
         'TtlAmount',
         'GrossWeight',
@@ -213,7 +184,7 @@ function useCommandFields(
   }
   function renderField(f: string) {
     const k = f.replace('*', '')
-    if (returnDocs && k === 'Reason')
+    if ((returnDocs || a === 'feeReturn') && k === 'Reason')
       return (
         <Form.Item
           key={k}
@@ -235,12 +206,16 @@ function useCommandFields(
           <Input.TextArea
             rows={3}
             maxLength={500}
-            placeholder={tr(
-              'ReturnDocsHint',
-              '请说明需补充或重新上传的资料',
-              'Specify which documents to add or replace',
-              'حدد المستندات المطلوب إضافتها أو استبدالها'
-            )}
+            placeholder={
+              a === 'feeReturn'
+                ? fieldLabel(k)
+                : tr(
+                    'ReturnDocsHint',
+                    '请说明需补充或重新上传的资料',
+                    'Specify which documents to add or replace',
+                    'حدد المستندات المطلوب إضافتها أو استبدالها'
+                  )
+            }
           />
         </Form.Item>
       )
@@ -307,6 +282,7 @@ function useCommandFields(
       <Form.Item
         key={k}
         name={k}
+        hidden={k === 'ConsigneeName'}
         label={fieldLabel(k)}
         rules={[{ required: f.endsWith('*'), message: seaText('Enter', { name: fieldLabel(k) }) }]}
       >
@@ -340,6 +316,7 @@ export default function Command({
   const isAudit = a === 'auditFile'
   const returnDocs = a === 'returnDocs'
   const auditResult: unknown = Form.useWatch('AuditResult', form)
+  const feeItemId = Form.useWatch('FeeItemId', form)
   const returning = isAudit && auditResult === 2
   const [busy, setBusy] = useState(false)
   const [file, setFile] = useState(edit.file)
@@ -352,7 +329,7 @@ export default function Command({
   const [additional, setAdditional] = useState<number[]>([])
   const config = commandDefaults(edit, d)
   const { candidates, missing, entries, split, defaults, docs } = config
-  const renderField = useCommandFields(a, o, d, config, returning)
+  const renderField = useCommandFields(a, o, d, config, returning, feeItemId)
   async function submit() {
     const values: CommandFields | null = await form.validateFields().catch(() => null)
     if (!values || busy) return
@@ -429,6 +406,19 @@ export default function Command({
           <Alert type="warning" title={seaText('MissingDocument', { name: doc ?? '' })} />
         )}
         {a === 'fee' && !o.fees.length && <Alert type="warning" title={seaText('SetupFees')} />}
+        {a.startsWith('fee') && row && (
+          <Alert
+            type="info"
+            title={[
+              row.FeeName || '#' + row.FeeItemId,
+              row.SupplierName || row.SupplierCode,
+              row.Amount ? row.Currency + ' ' + Number(row.Amount).toFixed(2) : null
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            description={row.ReturnReason || row.Remark || undefined}
+          />
+        )}
         {returnDocs && (
           <Alert
             type="info"
@@ -465,6 +455,17 @@ export default function Command({
             }
           />
         )}
+        {a === 'masar' && d?.header.Status1i === 3 && (
+          <MasarCheck
+            order={d}
+            busy={busy}
+            setBusy={setBusy}
+            fill={(time) => {
+              if (!form.isFieldTouched('MasarSeenAt'))
+                form.setFieldValue('MasarSeenAt', dayjs.utc(time))
+            }}
+          />
+        )}
         {a === 'masar' && <p>{seaText('MasarHint')}</p>}
         {['sign', 'return'].includes(a) && (
           <p>{seaText(a === 'sign' ? 'SignFirst' : 'ReturnFirst')}</p>
@@ -495,18 +496,19 @@ export default function Command({
             form.setFieldValue('BrokerAuthCode', undefined)
           if ('ConsigneeId' in changed)
             form.setFieldsValue(consigneeFields(o.consignees, changed.ConsigneeId))
-          if (changed.FeeItemId)
-            form.setFieldValue('Unit', o.fees.find((x) => x.Id === changed.FeeItemId)?.FeeUnitName)
-          const price = all.Price ?? all.UnitPrice
+          if ('FeeItemId' in changed) form.setFieldValue('SupplierId', undefined)
+          const price = all.Price
           if (
-            (changed.Quantity != null || changed.Price != null || changed.UnitPrice != null) &&
+            (changed.Quantity != null || changed.Price != null) &&
             all.Quantity != null &&
             price != null
           )
             form.setFieldValue('Amount', Number((all.Quantity * price).toFixed(4)))
         }}
       >
-        <div className={isAudit || returnDocs ? styles.auditForm : styles.form}>
+        <div
+          className={isAudit || returnDocs || a === 'feeReturn' ? styles.auditForm : styles.form}
+        >
           {isAudit && row && <AttachmentLink row={row} showAction />}
           {entries.map(renderField)}
         </div>
@@ -574,17 +576,19 @@ export default function Command({
         )
       }
       okText={
-        returnDocs
-          ? tr('ConfirmReturnDocs', '确认退回', 'Confirm return', 'تأكيد الإرجاع')
-          : isAudit
-            ? tr('ConfirmFileAudit', '确认审核', 'Confirm review', 'تأكيد المراجعة')
-            : undefined
+        a === 'masar'
+          ? tr('ManualRegister', '手动登记', 'Register manually', 'تسجيل يدوي')
+          : returnDocs
+            ? tr('ConfirmReturnDocs', '确认退回', 'Confirm return', 'تأكيد الإرجاع')
+            : isAudit
+              ? tr('ConfirmFileAudit', '确认审核', 'Confirm review', 'تأكيد المراجعة')
+              : undefined
       }
       open
       onCancel={close}
       onOk={() => void submit()}
       confirmLoading={busy}
-      okButtonProps={{ disabled: missing.length > 0, danger: returning }}
+      okButtonProps={{ disabled: missing.length > 0, danger: returning || a === 'feeReturn' }}
       width={isAudit || returnDocs ? 480 : entries.length > 5 ? 800 : 540}
       mask={{ closable: false }}
       cancelButtonProps={{ disabled: busy }}

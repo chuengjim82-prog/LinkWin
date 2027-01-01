@@ -1,6 +1,11 @@
 import { getLanguage } from '@shared/i18n/useLanguage'
 import { formatText, type Parameters } from '@shared/i18n/common'
 const texts = {
+  DetailConflict: [
+    '已有明细与所选业务子类不符，请先处理明细并保存。',
+    'Existing details are incompatible with this subtype. Review and save the details first.',
+    'التفاصيل الحالية لا تتوافق مع النوع الفرعي. راجع التفاصيل واحفظها أولاً.'
+  ],
   InvalidOptions: ['海运订单选项数据格式不正确', 'Invalid order options', 'خيارات الطلب غير صالحة'],
   InvalidOrder: [
     '订单详情与当前订单不匹配或数据不完整，请重新读取。',
@@ -216,6 +221,21 @@ const texts = {
     'تعذّر التحقق من العملة. أعد المحاولة.'
   ],
   DuplicateBox: ['柜号重复', 'Duplicate container number', 'رقم الحاوية مكرر'],
+  PartyMismatch: [
+    '发票出口商与提单发货人不一致，请核对后再提交审核',
+    'The invoice exporter and bill of lading shipper must match before submission.',
+    'يجب أن يتطابق اسم المصدّر في الفاتورة مع اسم الشاحن في بوليصة الشحن قبل الإرسال.'
+  ],
+  CheckShipper: [
+    '与提单发货人「{name}」不一致',
+    'Differs from the shipper on the bill of lading “{name}”',
+    'لا يتطابق مع الشاحن في بوليصة الشحن «{name}»'
+  ],
+  CheckExporter: [
+    '与发票出口商「{name}」不一致',
+    'Differs from the exporter on the invoice “{name}”',
+    'لا يتطابق مع المصدّر في الفاتورة «{name}»'
+  ],
   CurrencyMismatch: [
     '商品币种与发票不一致',
     'Goods and invoice currencies differ',
@@ -314,10 +334,12 @@ const texts = {
   CheckCount: ['{count} 项待核对', '{count} to check', 'عدد البنود المطلوب تدقيقها: {count}'],
   Booking: ['委托信息', 'Booking details', 'بيانات التكليف'],
   Plan: ['业务安排', 'Service details', 'ترتيبات الخدمة'],
-  Sailing: ['提单与船期', 'Bill and sailing schedule', 'البوليصة وجدول الإبحار'],
+  BillVoyage: ['提单与航次', 'Bill of lading and voyage', 'بوليصة الشحن والرحلة'],
+  BillPorts: ['港口与清关', 'Ports and customs clearance', 'الموانئ والتخليص الجمركي'],
+  BillSchedule: ['船期时间', 'Vessel schedule', 'جدول مواعيد السفينة'],
   Cargo: ['货量', 'Cargo quantities', 'كميات الشحنة'],
   Parties: ['收发货人', 'Shipper and consignee', 'الشاحن والمرسل إليه'],
-  Payment: ['金额与凭证', 'Amount and receipt', 'المبلغ والإيصال'],
+  AmountAndRemark: ['金额与备注', 'Amount and remarks', 'المبلغ والملاحظات'],
   PrintWindow: [
     '请允许打开签收单打印窗口',
     'Allow pop-ups to print the receipt',
@@ -357,6 +379,8 @@ const texts = {
   Waybill: ['提单', 'Bill', 'البوليصة'],
   InvoiceTitle: ['发票', 'Invoice', 'الفاتورة'],
   Data: ['资料', 'Documents', 'مستندات'],
+  OrderCosts: ['订单费用', 'Order fees', 'رسوم الطلب'],
+  ReviewPassed: ['已通过', 'Approved', 'مقبول'],
   Costs: ['费用', 'Fees', 'الرسوم'],
   DeliveryHeading: ['海运派送签收单 / Delivery Receipt', 'Delivery receipt', 'إيصال التسليم'],
   DeliveryFooter: [

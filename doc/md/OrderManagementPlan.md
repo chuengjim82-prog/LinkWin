@@ -2,6 +2,8 @@
 
 整理日期 2026-12-27 · 业务库 LinkWinBzss · 多语言库 LinkWinBase
 
+2027-01-01 更新。下文涉及应收应付和报价行的内容保留为设计建议。现行 tb_Order_ServiceCost 记录提单和货柜的缴费过程，详见[订单缴费](SeaOrders.md#订单缴费)。
+
 本文按开发库和工作区代码区分**已实现、已配置、建议方案**。海运集装箱作为现有实现参考。空运、陆运仅核实到业务类型，以下订单扩展、产品和流程属于设计建议。本文不要求重新建库、导入旧状态或迁移订单。
 
 ## 1. 总体决策
@@ -74,7 +76,7 @@ flowchart LR
 | `tb_Base_Services` | ServNameId、ServItemId、SortIndex、IsActived | 产品与基础服务多对多，查询用 `vw_Base_Services` |
 | `tb_Base_Serv5Attn` | ServKindId、AttnType、NameLtId、FileType、NeExtract、OcrAction | 通用或指定业务类型的附件定义 |
 | `tb_Base_Serv4ItemAttn` | ServKindId、ServTypeId、ServItemId、ServAttnId、ServStatusId、IsNeedful、NeAudit | 适用范围、上传状态、必传与审核要求 |
-| `tb_Base_Serv4ItemCost` | ServItemId、FeeItemId、PayType、IsNecessary | 可选和必要费用，关联 `tb_Finis_FeeItem` |
+| `tb_Base_Serv4ItemCost` | ServItemId、FeeItemId、PayType、IsRequired | 可选和必要费用，关联 `tb_Finis_FeeItem` |
 | `tb_Base_Serv6Status` | ServKindId、ServTypeId、ServItemId、ParentId、StatusLevel、ObjectType、Statusi、Statuss | 状态及适用范围，查询用 `vw_Base_Serv6Status` |
 
 同一产品内不重复添加同一基础服务。服务、产品、子类型的业务类型必须一致。新单只选有效且可销售的产品。历史单保留原引用及业务事实。名称走 `NameLtId`，中文为默认值，英、阿文从语言明细解析。条件判断使用 ID 或稳定编码，不使用翻译后的名称。
@@ -138,7 +140,7 @@ erDiagram
 | `tb_OdrHy_GoodsInfo` | 0..N | 商品行，按需绑定 InvoiceId、ContainerId，记录品名、HS 编码、原产地、数量、重量、体积和货值 |
 | `vw_Order_BaseInfoHy` | 每单一行 | 海运列表读取订单、提单、商业发票、柜统计。柜级查询再关联货柜明细 |
 
-**新业务复用边界**。通用表名不代表全部字段通用。主表已有 BookingNo、DeclarationNo 等与提单重叠的字段，当前申报命令会同步申报号。后续要明确每个字段由哪一处维护，避免双向编辑。新增空陆运专属信息优先放在扩展表。所有跨表引用需验证同一订单归属。
+**新业务复用边界**。通用表名不代表全部字段通用。主表与提单都有 DeclarationNo，当前申报命令会同步申报号。后续要明确每个字段由哪一处维护，避免双向编辑。新增空陆运专属信息优先放在扩展表。所有跨表引用需验证同一订单归属。
 
 ### 4.2 空运与陆运扩展建议（未建表）
 

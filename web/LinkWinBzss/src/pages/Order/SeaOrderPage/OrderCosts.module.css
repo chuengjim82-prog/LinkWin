@@ -1,0 +1,38 @@
+.summary,
+.cost {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--app-divider);
+}
+.summary {
+  padding-block-start: 0;
+}
+.details {
+  flex: 1;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.details > :not(:first-child) {
+  color: var(--app-text-secondary);
+}
+.details > .returnReason {
+  color: var(--ant-color-error);
+}
+.actions:empty {
+  display: none;
+}
+@media (max-width: 767px) {
+  .cost {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

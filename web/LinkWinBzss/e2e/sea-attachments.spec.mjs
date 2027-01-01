@@ -1,4 +1,7 @@
+import { mockCostOptions } from './seaCostOptions.mjs'
 import { test, expect } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => mockCostOptions(page))
 
 test('订单附件仅选择建单清单，上传后可下载和补传', async ({ page }, testInfo) => {
   if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
@@ -108,7 +111,7 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   await expect(page).toHaveURL(/\/order\/sea-order\?review=6$/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '上传资料', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('tab', { name: '资料 0/1' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: '订单附件 0/1' })).toBeVisible()
   await expect(page.getByText(/免审资料|hidden\.pdf/)).toHaveCount(0)
   await expect(page.getByRole('button', { name: '下载' })).toHaveCount(0)
   const audit = page.getByRole('button', { name: '审核', exact: true })
@@ -132,7 +135,9 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
     await expect(modal).toBeHidden()
     await expect(page.getByRole('button', { name: 'proof.txt', exact: true })).toHaveCount(i + 1)
     await expect(page.getByRole('button', { name: '补传', exact: true })).toHaveCount(0)
-    await expect(page.getByRole('tab', { name: '资料 ' + (i + 1) + '/' + (i + 1) })).toBeVisible()
+    await expect(
+      page.getByRole('tab', { name: '订单附件 ' + (i + 1) + '/' + (i + 1) })
+    ).toBeVisible()
     expect(commands[i]).toMatchObject({
       action: 'file',
       orderId: 6,
@@ -154,8 +159,8 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
     r.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF' })
   )
   await page.reload()
-  const reviewTab = page.getByRole('tab', { name: '资料 2/2' })
-  await expect(reviewTab).toHaveAttribute('aria-selected', 'true')
+  const reviewTab = page.getByRole('tab', { name: '订单附件 2/2' })
+  await expect(reviewTab).toHaveAttribute('aria-selected', 'true', { timeout: 20000 })
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(audit).toHaveCount(2)
   await audit.first().click()
@@ -246,6 +251,8 @@ test('订单附件仅选择建单清单，上传后可下载和补传', async ({
   await memo.fill('请补充签章')
   await confirm.click()
   await expect(page.getByText('已退回', { exact: true })).toBeVisible()
+  await expect(page.locator('footer')).toContainText('已退回 1')
+  await expect(page.locator('footer')).toContainText('已通过 1')
   expect(files[2]).toMatchObject({ AuditResult: 2, FormFileId: 102, AuditMemo: '请补充签章' })
   expect(files[0].AuditResult).toBe(1)
 

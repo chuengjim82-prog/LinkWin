@@ -22,6 +22,7 @@ import {
   isNeedful,
   isOrderReview,
   needsAudit,
+  isBoxProof,
   newRequestId,
   post,
   type Detail,
@@ -189,9 +190,7 @@ export default function OrderAttachments(props: Props) {
   }
 
   function uploadState(row: Row) {
-    const proof =
-      !row.ServStatusId &&
-      (row.ContainerId != null || ['签收凭证', '还柜凭证'].includes(String(row.AttnType)))
+    const proof = isBoxProof(row)
     const uploadProps =
       readOnly ||
       row.StageReadOnly ||

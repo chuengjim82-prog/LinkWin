@@ -1,3 +1,4 @@
+import { ReviewDocument, ReviewProgress, reviewItems } from './ReviewSections'
 import SelectableTable from '@shared/components/DataList/SelectableTable'
 import { fieldLabel } from '@/i18n/seaFields'
 import { seaText } from '@/i18n/seaText'
@@ -9,6 +10,7 @@ import { useState, type ReactNode } from 'react'
 import { Alert, Button, Descriptions, Empty, Space, Tabs, Tag, message } from 'antd'
 import { isSeaRow } from '@/types/Order/SeaOrder'
 import OrderAttachments from './OrderAttachments'
+import OrderCosts, { useCostOptions, canHandleCosts } from './OrderCosts'
 import {
   attachmentName,
   canEditOrder,
@@ -22,6 +24,7 @@ import {
   statusName,
   statusDef,
   orderActions,
+  orderDetails,
   type Detail,
   type Options,
   type Row
@@ -89,29 +92,30 @@ type DetailProps = {
   edit: (v: Edit) => void
   close: () => void
   hidden: boolean
-  reviewing: boolean
+  standalone?: 'review' | 'declare'
   syncState?: 'loading' | 'failed'
   onRetry: () => void
   onRefresh: () => Promise<void>
   focus?: number
 }
-function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailProps) {
+function initialSection(mode: DetailProps['standalone'], showBoxes: boolean) {
+  if (mode === 'review') return 'files'
+  if (mode === 'declare') return 'bill'
+  return showBoxes ? 'boxes' : 'header'
+}
+
+function useDetailSections({ d, o, edit, standalone, onRefresh, focus }: DetailProps) {
   const { ui, tr, actionLabel } = useSeaText()
   const [savingFile, setSavingFile] = useState(false)
   const { pick, inputProps } = useFilePicker<Edit>((file, command) => edit({ ...command, file }))
   const h = d.header
+  const details = orderDetails(o, h.ServTypeId, h)
   const stage = Number(h.Status2i)
   const status = Number(h.Status1i)
   const open = canEditOrder(h.Status1i, h.Status2i)
   const active = status === 4 || (status === 30 && [30, 40, 50].includes(stage))
-  const [tab, setTab] = useState(
-    focus || active
-      ? 'boxes'
-      : reviewing
-        ? 'files'
-        : status === 3 || (status === 30 && stage === 20)
-          ? 'bill'
-          : 'header'
+  const [tab, setTab] = useState<string>(() =>
+    initialSection(standalone, !!(focus || active) && details.box)
   )
   function branchLabel(action: string, value: Row[string], id: Row[string]) {
     const current = statusDef(o, 'OrderStage', Number(value), h.ServTypeId, id)
@@ -166,7 +170,9 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
         bordered
         size="small"
         column={{ xs: 1, sm: 2, md: 3 }}
-        items={keys.map((k) => ({ key: k, label: fieldLabel(k), children: format(r, k, o, d) }))}
+        items={keys
+          .filter((k) => details.box || k !== 'ContainerId')
+          .map((k) => ({ key: k, label: fieldLabel(k), children: format(r, k, o, d) }))}
       />
     )
   }
@@ -193,11 +199,14 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
             : undefined
         }
         columns={[
-          ...spec.split(' ').map((k) => ({
-            title: fieldLabel(k),
-            key: k,
-            render: (_: unknown, r: Row) => format(r, k, o, d)
-          })),
+          ...spec
+            .split(' ')
+            .filter((k) => details.box || k !== 'ContainerId')
+            .map((k) => ({
+              title: fieldLabel(k),
+              key: k,
+              render: (_: unknown, r: Row) => format(r, k, o, d)
+            })),
           ...(ops
             ? [
                 {
@@ -212,11 +221,16 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
       />
     )
   }
-  const totals: Record<string, number> = {}
-  d.costs.forEach((r) => {
-    const key = format(r, 'Direction', o) + ' ' + r.Currency
-    totals[key] = (totals[key] || 0) + Number(r.Amount)
-  })
+  const dictionary = useCostOptions()
+  const addFee = (box?: Row) => (
+    <Button
+      size="small"
+      disabled={!dictionary.payTypes.length}
+      onClick={() => edit({ action: 'fee', box, payTypes: dictionary.payTypes })}
+    >
+      {seaText('AddFee')}
+    </Button>
+  )
   const boxRows = d.boxes
   const uploaded = (r: Row) => !!r.IsUpload && Number(r.FormFileId) > 0
   const files = attachmentRows(d)
@@ -226,9 +240,10 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
     {
       key: 'header',
       label: seaText('BookingTab'),
-      children: info(
-        h,
-        'OrderNo CustomerName ServTypeName ServName OrderDate SaleManId OperatorId Remark'
+      children: standalone ? (
+        <ReviewDocument kind="create" d={d} o={o} />
+      ) : (
+        info(h, 'OrderNo CustomerName ServTypeName ServName OrderDate SaleManId OperatorId Remark')
       )
     },
     {
@@ -246,7 +261,7 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
           {((status === 3 && d.documents.some((x) => x.AttnType === '报关单' && !x.ServStatusId)) ||
             (status === 30 && stage === 20)) &&
             button('file', undefined, undefined, seaText('UploadDeclaration'), false, '报关单')}
-          {info(d.bill)}
+          {standalone ? <ReviewDocument kind="bill" d={d} o={o} /> : info(d.bill)}
         </>
       )
     },
@@ -262,7 +277,11 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
               undefined,
               d.invoice ? seaText('EditInvoice') : seaText('AddInvoice')
             )}
-          {info(d.invoice, fields.invoice)}
+          {standalone ? (
+            <ReviewDocument kind="invoice" d={d} o={o} />
+          ) : (
+            info(d.invoice, fields.invoice)
+          )}
         </>
       )
     },
@@ -333,8 +352,7 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
                     button('file', undefined, b, seaText('UploadDelivery'), false, '签收凭证')}
                   {ops.includes('return') &&
                     button('file', undefined, b, seaText('UploadReturn'), false, '还柜凭证')}
-                  {[3, 4, 8, 30, 90].includes(status) &&
-                    button('fee', undefined, b, seaText('AddFee'))}
+                  {canHandleCosts(status) && addFee(b)}
                 </>
               )
             },
@@ -348,7 +366,7 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
       label: seaText('Data') + ' ' + uploadedCount + '/' + files.length,
       children: (
         <>
-          {!!required.length && (
+          {!standalone && !!required.length && (
             <span>
               {seaText('RequiredDocs')} {required.join('、')}
             </span>
@@ -387,45 +405,38 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
       key: 'costs',
       label: seaText('Costs') + ' ' + d.costs.length,
       children: (
-        <>
-          <Space wrap>
-            {[3, 4, 8, 30, 90].includes(status) && button('fee')}
-            {Object.entries(totals).map(([key, value]) => (
-              <Tag key={key}>
-                {key} {Number(value.toFixed(4))}
-              </Tag>
-            ))}
-          </Space>
-          {d.fees.length > 0 && (
-            <p>
-              {seaText('Reference')} {d.fees.map((x) => format(x, 'FeeItemId', o, d)).join('、')}
-            </p>
-          )}
-          {table(
-            d.costs,
-            'Direction FeeItemId ContainerId SupplierId Quantity Unit UnitPrice TaxRate Currency Amount Remark'
-          )}
-        </>
+        <OrderCosts
+          reviewing={!!standalone}
+          d={d}
+          o={o}
+          edit={edit}
+          dictionary={dictionary}
+          add={addFee()}
+        />
       )
     },
     {
       key: 'events',
       label: seaText('History'),
       children: table(
-        d.events,
+        details.goods
+          ? d.events
+          : d.events.filter(
+              (event) => event.EventCode !== 'goods' && event.EventCode !== 'removeGoods'
+            ),
         'OccurredAt EventCode ContainerId CreatorNic FromStatus ToStatus Remark',
         undefined,
         d.events.some((event) => event.BeforeJson && event.AfterJson) ? diff : undefined
       )
     }
-  ]
+  ].filter(({ key }) => (key === 'goods' ? details.goods : key === 'boxes' ? details.box : true))
   return {
     ui,
     tr,
     h,
     stage,
     status,
-    tab,
+    tab: sections.some((s) => s.key === tab) ? tab : 'header',
     setTab,
     branchLabel,
     button,
@@ -437,7 +448,7 @@ function useDetailSections({ d, o, edit, reviewing, onRefresh, focus }: DetailPr
   }
 }
 export default function DetailDrawer(props: DetailProps) {
-  const { d, o, close, hidden, reviewing, syncState, onRetry } = props
+  const { d, o, close, hidden, standalone, syncState, onRetry } = props
   const {
     ui,
     tr,
@@ -463,18 +474,20 @@ export default function DetailDrawer(props: DetailProps) {
           {statusName(o, 'OrderStatus', status, h.ServTypeId, h.Status1Id)}
         </Tag>
       )}
-      {!syncState && status === 30 && [20, 30, 40].includes(stage) && (
-        <Tag color={statusDef(o, 'OrderStage', stage, h.ServTypeId, h.Status2Id)?.DisColor}>
-          {statusName(o, 'OrderStage', stage, h.ServTypeId, h.Status2Id)}
-        </Tag>
-      )}
+      {!syncState &&
+        ((status === 3 && stage === 30) || (status === 30 && [20, 30, 40].includes(stage))) && (
+          <Tag color={statusDef(o, 'OrderStage', stage, h.ServTypeId, h.Status2Id)?.DisColor}>
+            {statusName(o, 'OrderStage', stage, h.ServTypeId, h.Status2Id)}
+          </Tag>
+        )}
     </Space>
   )
   const summary = (
     <Space wrap>
       <strong>{h.CustomerName}</strong>
       {h.ServTypeName && <>{h.ServTypeName} · </>}
-      {h.ServName} · {isDelivery(d) ? seaText('ClearDeliver') : seaText('ClearOnly')}{' '}
+      {h.ServName}
+      {!standalone && <> · {isDelivery(d) ? seaText('ClearDeliver') : seaText('ClearOnly')}</>}
       {seaText('Waybill')} {d.bill?.WaybillNo || seaText('NoEntry')}
     </Space>
   )
@@ -486,7 +499,7 @@ export default function DetailDrawer(props: DetailProps) {
       a === 'advanceN' ? branchLabel(a, stage, h.Status2Id) : undefined,
       i === 0,
       undefined,
-      reviewing ? 'medium' : 'small'
+      standalone ? 'medium' : 'small'
     )
   )
   const body = (
@@ -515,30 +528,38 @@ export default function DetailDrawer(props: DetailProps) {
         aria-hidden={syncState === 'loading'}
         className={styles.detailBody}
       >
-        {!reviewing && (
+        {!standalone && (
           <div className={styles.summary}>
             {summary}
             <Space wrap>{controls}</Space>
           </div>
         )}
         <Tabs
-          className={reviewing ? styles.reviewTabs : undefined}
-          tabBarGutter={reviewing ? 0 : undefined}
+          className={standalone ? styles.reviewTabs : undefined}
+          tabBarGutter={standalone ? 0 : undefined}
           activeKey={tab}
           onChange={(key) => {
             if (!savingFile) setTab(key)
           }}
-          items={sections}
+          items={
+            standalone
+              ? reviewItems(sections, standalone, d, uploadedCount + '/' + files.length)
+              : sections
+          }
         />
       </div>
     </>
   )
-  if (reviewing) {
+  if (standalone) {
     const [primary, ...secondary] = controls
     return (
       <section
         className={editor.editor}
-        aria-label={tr('ReviewOrder', '订单审核', 'Order review', 'مراجعة الطلب')}
+        aria-label={
+          standalone === 'declare'
+            ? tr('DeclareOrder', '订单申报', 'Order declaration', 'تقديم البيان الجمركي')
+            : tr('ReviewOrder', '订单审核', 'Order review', 'مراجعة الطلب')
+        }
       >
         <div className={editor.top}>
           <div className={editor.bar}>
@@ -552,15 +573,10 @@ export default function DetailDrawer(props: DetailProps) {
           </div>
         </div>
         <div className={editor.tabBody}>{body}</div>
-        {!syncState && primary && (
+        {!syncState && (primary || files.length > 0) && (
           <footer className={editor.footer}>
             <div className={editor.bar}>
-              {files.length > 0 && (
-                <span>
-                  {tr('Uploaded', seaText('Uploaded'), 'Uploaded', 'تم الرفع')} {uploadedCount} /{' '}
-                  {files.length}
-                </span>
-              )}
+              {files.length > 0 && <ReviewProgress files={files} uploaded={uploadedCount} />}
               <div className={editor.actions}>
                 {secondary}
                 {primary}

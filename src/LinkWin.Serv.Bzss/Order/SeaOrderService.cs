@@ -10,7 +10,7 @@ using Microsoft.Extensions.Configuration;
 namespace LinkWin.Serv.Bzss.Order;
 
 public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user, IConfiguration config,
-    ICodexRepository codex, ILangTextService? texts = null) : ISeaOrderService
+    ICodexRepository codex, ILangTextService? texts = null, IMasarClient? masar = null) : ISeaOrderService
 {
     bool ConfiguredApprover => config.GetSection("SeaOrders:Approvers").Get<int[]>()?.Contains(user.UserId) == true;
     Task<bool> CanApprove() => ConfiguredApprover ? Task.FromResult(true) : db.IsAdminAsync();
@@ -24,8 +24,7 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
     public async Task<object> Options(CancellationToken ct = default)
     {
         var rows = await db.OptionsAsync(ConfiguredApprover, ct);
-        await ResolveCatalogAsync(rows["suppliers"].Concat(rows["custAgents"]).Concat(rows["carriers"])
-            .Concat(rows["customs"]).Concat(rows["ports"]).Concat(rows["types"]).Concat(rows["products"]).Concat(rows["statuses"]).ToList(), ct, ("NameLtId", "DisplayName"));
+        await ResolveOptionsAsync(rows, ct);
         var fees = rows["fees"];
         if (texts != null)
         {
@@ -49,6 +48,25 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
             carriers = rows["carriers"], customs = rows["customs"], ports = rows["ports"],
             consignees = rows["consignees"], types = rows["types"], products = rows["products"], fees = rows["fees"]
         };
+    }
+
+    private async Task ResolveOptionsAsync(Dictionary<string, List<Row>> rows, CancellationToken ct)
+    {
+        string[] keys = ["suppliers", "custAgents", "carriers", "customs", "ports", "types", "products", "statuses"];
+        var ids = keys.SelectMany(key => rows[key]).Select(row => (int)row.Number("NameLtId"));
+        var names = texts == null ? null : await texts.GetListAsync(ids, ct);
+        foreach (var key in keys)
+        foreach (var row in rows[key])
+        {
+            var name = names?.GetValueOrDefault((int)row.Number("NameLtId"));
+            row["DisplayName"] = name?.DisplayName ?? row.Text("Code");
+            row.Remove("NameLtId");
+            // 提单识别按原文和各语种别名匹配，不能用当前语言的显示值覆盖缺失译文。
+            if (key is not ("custAgents" or "carriers" or "customs")) continue;
+            row["NameCn"] = name?.Values.GetValueOrDefault("zh");
+            row["NameEn"] = name?.Values.GetValueOrDefault("en");
+            row["NameLc"] = name?.Values.GetValueOrDefault("ar");
+        }
     }
 
     private async Task ResolveCatalogAsync(List<Row> rows, CancellationToken ct, params (string Id, string Label)[] fields)
@@ -80,7 +98,7 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
         return new
         {
             primary = rows["primary"], stages = rows["stages"], counts = rows["counts"],
-            total = rows["total"].Single().Number("Qty"), items = rows["items"]
+            total = Convert.ToInt64(rows["total"].Single()["Qty"]), items = rows["items"]
         };
     }
 
@@ -98,7 +116,7 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
         }
     }
 
-    private async Task<string[]> MissingRequiredNamesAsync(long id, long statusId, long boxId = 0,
+    private async Task<string[]> MissingRequiredNamesAsync(int id, int statusId, int boxId = 0,
         bool includeReview = true, bool reviewing = false)
     {
         var files = await db.MissingRequiredDocumentsAsync(id, statusId, boxId, includeReview, reviewing);
@@ -106,20 +124,29 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
         return files.Select(file => file.Text("AttnName")).ToArray();
     }
 
-    public Task<object> Detail(long id, CancellationToken ct = default) => db.RunTransactionAsync<object>(async () =>
+    public Task<object> Detail(int id, CancellationToken ct = default) => db.RunTransactionAsync<object>(async () =>
     {
         var rows = await db.DetailAsync(id, ct);
+        var header = rows["header"].SingleOrDefault() ?? throw new BusinessException("记录不存在或不属于本单");
+        // 历史明细仍保留在库中，隐藏行不参与编辑、审核或识别回填。
+        if (header.Number("DetailType") == 1) rows["goods"].Clear();
+        if (header.Number("DetailType") == 2) rows["boxes"].Clear();
         await ResolveAttachmentsAsync(rows["files"], ct);
+        await ResolveCatalogAsync(rows["costs"], ct, ("FeeLtId", "FeeName"), ("SupplierLtId", "SupplierName"),
+            ("StageLtId", "StageName"));
         await ResolveCatalogAsync(rows["header"], ct, ("ServTypeNameLtId", "ServTypeName"), ("ServNameLtId", "ServName"));
         return new
         {
-            header = rows["header"].SingleOrDefault() ?? throw new BusinessException("记录不存在或不属于本单"),
+            header,
             parts = rows["parts"], bill = rows["bill"].SingleOrDefault(), invoice = rows["invoice"].SingleOrDefault(),
             boxes = rows["boxes"], goods = rows["goods"], files = rows["files"], costs = rows["costs"],
             events = rows["events"], documents = rows["files"].Where(x => x.Number("IsApplicable") == 1).DistinctBy(x => x.Number("ServItemAttnId"))
                 .Select(x => new { Id = x["Id"], ServItemAttnId = x["ServItemAttnId"],
                     ServAttnId = x["ServAttnId"], ServStatusId = x["ServStatusId"], AttnType = x["AttnType"],
-                    AttnName = x["AttnName"], FileName = x["AttnType"], IsNeedful = x["IsNeedful"], NeAudit = x["NeAudit"], NeExtract = x["NeExtract"] }), fees = rows["fees"]
+                    AttnName = x["AttnName"], FileName = x["AttnType"], IsNeedful = x["IsNeedful"], NeAudit = x["NeAudit"], NeExtract = x["NeExtract"] }),
+            fees = rows["costs"].Where(x => x.Number("ServItemCostId") > 0).DistinctBy(x => x.Number("ServItemCostId"))
+                .Select(x => new { Id = x["ServItemCostId"], FeeItemId = x["FeeItemId"], PayType = x["PayFeeType"],
+                    IsRequired = x["IsRequired"], ServStatusId = x["ServStatusId"] })
         };
     }, ct);
 }

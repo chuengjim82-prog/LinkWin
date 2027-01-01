@@ -1,6 +1,6 @@
 # 海运订单状态提交
 
-本次导入使用《订单状态管理表.xlsx》Sheet1 的 17 条记录。仅适用于空状态库的脚本为 [SeedSeaOrderStatuses.sql](../sql/SeedSeaOrderStatuses.sql)。开发库已导入，原订单及基础服务关联未迁移。
+本次导入使用《订单状态管理表.xlsx》Sheet1 的 18 条记录。仅适用于空状态库的脚本为 [SeedSeaOrderStatuses.sql](../sql/SeedSeaOrderStatuses.sql)。开发库已导入，原订单及基础服务关联未迁移。
 
 ## 业务状态定义
 
@@ -14,6 +14,8 @@
 4. 已有中英阿文沿用原记录。缺少页面资源时在 LinkWinBase 执行[页面语言脚本](../sql/OrderServiceStatusUILanguage.sql)和[公共语言脚本](../sql/CommonUILanguage.sql)。详见[语言维护](LanguageAdmin.md)。
 
 ## 配置
+
+已有海运状态库执行 [申报阶段升级](../sql/SeaOrderPendingOpen.sql)，与 Bzss 和业务前端同时更新。一级待申报（3）下，资料审核通过后进入待上网（30），登记 MASAR 时间并计算 24 小时截止时间后进入待申报（31）。登记 Fasha 申报后进入清关中（40），此时才启动货柜。30 和 31 均按整单操作，取消分支为 90。阶段附件和必缴费用在离开各自阶段时校验。
 
 - 订单头 `tb_Order_BaseInfo` 用 `Status1Id / Status1i` 保存一级定义 ID 和业务值，用 `Status2Id / Status2i` 保存二级定义 ID 和业务值。货柜 `tb_OdrHy_Container` 各自保存 `Status2Id / Status2i`。ID 指向 `tb_Base_Serv6Status.Id`，值对应同一条定义的 `Statusi`。服务端在同一事务内更新，提单进度随订单头更新。
 - 升级现有库时，从项目根目录以 SQLCMD 模式对 LinkWinBzss 执行 [OrderStatusIds.sql](../sql/OrderStatusIds.sql)，同步更新 Bzss 和业务前端。脚本保留原状态值，按业务类型、子类、产品组成和父子关系回填可唯一确定的定义 ID。未匹配的历史订单保留空 ID，未启动的货柜保留 `Status2i=0` 和空 ID。回填会更新 RowVer，已打开的订单应刷新后再操作。

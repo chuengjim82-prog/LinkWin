@@ -8,9 +8,12 @@ public interface ISeaOrderService : IService
     Task<object> BrokerCodes(int consigneeId, int custPortId, CancellationToken ct = default);
     Task<object> Options(CancellationToken ct = default);
     Task<object> Search(SeaSearch query, CancellationToken ct = default);
-    Task<object> Detail(long id, CancellationToken ct = default);
-    Task<long> Execute(SeaCommand command);
+    Task<object> Detail(int id, CancellationToken ct = default);
+    Task<List<int>> DueMasar(int size, CancellationToken ct);
+    Task<string> QueryMasar(int id, string? version, Guid? run, CancellationToken ct);
+    Task<object> MasarInbox(int? read);
+    Task<int> Execute(SeaCommand command);
     Task<object> SaveAttachment(SeaOrderAttachment input);
-    Task<long> SaveEditor(SeaEditor editor);
-    Task<long> SubmitForReview(SeaEditor editor);
+    Task<int> SaveEditor(SeaEditor editor);
+    Task<int> SubmitForReview(SeaEditor editor);
 }

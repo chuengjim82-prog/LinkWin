@@ -15,8 +15,8 @@ public sealed partial class SeaOrderService
     }
 
     const string HeaderFields = "CustomerId* ServTypeId* ServNameId* CustAgentId* OrderDate* Remark";
-    const string BillFields = "WaybillNo* BookingNo CarrierId Vessel VoyageNo OriginPortName DestPortName CustomsPortId CustomsId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt ShipperName ShipperAddress ConsigneeId* BrokerAuthCode* ConsigneeName Packages GrossWeight Volume Remark";
-    const string InvoiceFields = "InvoiceNo* InvoiceDate Exporter BussType TransType DealDetails Currency* TtlAmount IsPaymentVoucher Remark";
+    const string BillFields = "WaybillNo* CarrierId Vessel VoyageNo OriginPortName DestPortName CustomsPortId CustomsId ETA ArrivedAt DischargedAt ShipperName ConsigneeId* BrokerAuthCode* ConsigneeName Packages GrossWeight Volume Remark";
+    const string InvoiceFields = "InvoiceNo* InvoiceDate ExporterName Currency* TtlAmount Remark";
     const string GoodsFields = "LineNo GoodsName* GoodsSpec HsCode CountryName SaberNo Unit Quantity Price Amount Currency* NWeight GWeight Measurement Remark";
     const string BoxFields = "ContainerNo* SizeType SealNo Packages GrossWeight Volume DeliveryAddress ReceiverName ReceiverPhone Remark";
     // Keep the write allowlist separate for each operation. A star marks mandatory input.
@@ -53,19 +53,19 @@ public sealed partial class SeaOrderService
                 Require(int.TryParse(value, out var referenceId) && referenceId > 0, key + " 必须为 1 至 2147483647 的整数");
                 data[key] = referenceId;
             }
-            else if (key.EndsWith("Id") || key is "LineNo" or "Packages" or "Direction" or "PickupMode" or "ClearanceMode")
+            else if (key.EndsWith("Id") || key is "LineNo" or "Packages" or "PayFeeType" or "PickupMode" or "ClearanceMode")
             {
-                Require(long.TryParse(value, out var id) && id > 0, "编号或数量无效 " + key);
+                Require(int.TryParse(value, out var id) && id > 0, "编号或数量无效 " + key);
                 data[key] = id;
             }
-            else if (key.EndsWith("At") || key.EndsWith("Time") || key.EndsWith("Date") || key is "LastReturnDay" or "ETD" or "ETA")
+            else if (key.EndsWith("At") || key.EndsWith("Time") || key.EndsWith("Date") || key is "LastReturnDay" or "ETA")
             {
                 var styles = key.EndsWith("Date") || key == "LastReturnDay"
                     ? DateTimeStyles.None : DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
                 Require(DateTime.TryParse(value, CultureInfo.InvariantCulture, styles, out var at), "日期时间无效 " + key);
                 data[key] = at;
             }
-            else if (key is "NeedReturn" or "IsPaymentVoucher")
+            else if (key == "NeedReturn")
             {
                 Require(bool.TryParse(value, out var flag), "请选择是或否"); data[key] = flag;
             }
@@ -73,6 +73,12 @@ public sealed partial class SeaOrderService
             {
                 Require(decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount), "数值无效 " + key);
                 data[key] = amount;
+            }
+            else if (key is "ShipperName" or "ExporterName")
+            {
+                Require(raw.ValueKind == JsonValueKind.String && value.Length <= 200,
+                    key == "ShipperName" ? "发货人须为 200 字以内的名称" : "出口商须为 200 字以内的名称");
+                data[key] = value;
             }
             else if (key == "Currency")
             {
@@ -83,7 +89,7 @@ public sealed partial class SeaOrderService
         return data;
     }
 
-    async Task TrackChange(SeaCommand cmd, long id, long? box, string action, Row before, Row after, string state)
+    async Task TrackChange(SeaCommand cmd, int id, int? box, string action, Row before, Row after, string state)
     {
         var old = new Row();
         foreach (var key in after.Keys) old[key] = before.GetValueOrDefault(key);
@@ -121,7 +127,7 @@ public sealed partial class SeaOrderService
             Require(product > 0, "请选择产品");
         }
         var kind = await db.ReadProductAsync(product, values.Number("ServTypeId"), values.Number("CustomerId"));
-        Require(kind.Count > 0 && (values.Number("ServTypeId") == 0 || kind.Text("Code") is "JZX" or "XZC"),
+        Require(kind.Count > 0 && kind.Number("DetailType") is 1 or 2 or 3,
             "请选择有效的客户、业务子类和海运产品");
         if (product == 0)
         {
@@ -155,7 +161,7 @@ public sealed partial class SeaOrderService
         foreach (var (field, label) in new[] { ("OriginPortName", "起运港"), ("DestPortName", "目的港") })
         {
             if (data[field] is string port)
-                Require(port.Length <= 100 && await db.FitsPortNameAsync(port), $"{label}名称超过 100 字节或包含不支持的字符");
+                Require(port.Length <= 100 && await db.FitsVarcharAsync(port, 100), $"{label}名称超过 100 字节或包含不支持的字符");
         }
         if (data["ConsigneeId"] is int consigneeId)
             Require(await db.IsConsigneeAsync(consigneeId), "请选择有效的收货主体");
@@ -167,7 +173,7 @@ public sealed partial class SeaOrderService
         return data;
     }
 
-    async Task PrepareHeader(Row data, bool draft = false)
+    async Task<int> PrepareHeader(Row data, bool draft = false)
     {
         if (data["CustAgentId"] is int agentId)
             Require(await db.IsCustAgentAsync(agentId), "请选择有效的清关代理");
@@ -176,9 +182,10 @@ public sealed partial class SeaOrderService
         data["ServKindId"] = context.Number("Id");
         data["SaleManId"] = context["SaleManId"];
         data["OperatorId"] = context["MercherId"];
+        return context.Number("DetailType");
     }
 
-    public Task<long> Execute(SeaCommand cmd) => Execute(cmd, null);
+    public Task<int> Execute(SeaCommand cmd) => Execute(cmd, null);
 
     public Task<object> SaveAttachment(SeaOrderAttachment input) => db.RunTransactionAsync<object>(async () =>
     {
@@ -196,7 +203,7 @@ public sealed partial class SeaOrderService
         Require(original.Number("IsQuoted") == 0, "已引用的附件不可修改");
         var uploaded = original.Number("IsUpload") == 1 && original.Number("FormFileId") > 0;
         Require(uploaded || input.FormFileId != null, "该附件尚未上传");
-        var file = input.FormFileId is long fileId ? await db.RequireAttachmentAsync(id, fileId) : null;
+        var file = input.FormFileId is int fileId ? await db.RequireAttachmentAsync(id, fileId) : null;
         var action = file == null ? "removeOrderFile" : uploaded ? "replaceOrderFile" : "uploadOrderFile";
         var cmd = new SeaCommand(input.RequestId, action, id, input.RowVer, null, null, input.AttachmentId, new());
         // 只更新订单生成的附件行，保留模板信息，旧文件的审核和提取结果不能沿用。
@@ -215,24 +222,26 @@ public sealed partial class SeaOrderService
         return new { rowVer = (await db.LockOrderAsync(id)).Text("RowVer"), file = updated };
     });
 
-    public Task<long> SaveEditor(SeaEditor input) => Execute(new SeaCommand(input.RequestId,
+    public Task<int> SaveEditor(SeaEditor input) => Execute(new SeaCommand(input.RequestId,
         input.OrderId == 0 ? "create" : "saveOrder", input.OrderId, input.RowVer, null, null, null, input.Values), input);
 
-    public Task<long> SubmitForReview(SeaEditor input) => Execute(new SeaCommand(input.RequestId,
+    public Task<int> SubmitForReview(SeaEditor input) => Execute(new SeaCommand(input.RequestId,
         "confirm", input.OrderId, input.RowVer, null, null, null, input.Values), input);
 
-    Task<long> Execute(SeaCommand cmd, SeaEditor? editor) => db.RunTransactionAsync(async () =>
+    Task<int> Execute(SeaCommand cmd, SeaEditor? editor) => db.RunTransactionAsync(() => ExecuteCore(cmd, editor));
+
+    async Task<int> ExecuteCore(SeaCommand cmd, SeaEditor? editor, bool automatic = false)
     {
         Require(cmd.RequestId != Guid.Empty, "缺少请求标识");
         Require(cmd.AdditionalTargets is not { Length: > 0 } || cmd.Action is "inspect" or "release", "该操作不支持批量处理");
-        long id = cmd.OrderId;
+        int id = cmd.OrderId;
         var action = cmd.Action;
 
         if (action == "create")
         {
             var data = Fields(cmd, HeaderFields);
-            if (await db.FindCreatedOrderAsync(cmd.RequestId) is long existing) return existing;
-            await PrepareHeader(data);
+            if (await db.FindCreatedOrderAsync(cmd.RequestId) is int existing) return existing;
+            var initialDetail = await PrepareHeader(data);
             var orderNo = await codex.GenerateAsync("OrderNoHY");
             Require(!string.IsNullOrWhiteSpace(orderNo), "海运订单号生成失败，请检查 OrderNoHY 编号规则");
             data["OrderNo"] = orderNo;
@@ -240,8 +249,9 @@ public sealed partial class SeaOrderService
             data["IsDeleted"] = false;
             id = await db.Insert(Header, data);
             await db.SyncAttachmentsAsync(id, data.Number("ServNameId"), data.Number("ServTypeId"));
+            if (editor != null) await SaveDetails(editor, cmd, id, new(), new(), [], initialDetail);
+            data["CostRules"] = await GenerateCosts(id, data, false);
             await TrackChange(cmd, id, null, action, new(), data, "Status1i");
-            if (editor != null) await SaveDetails(editor, cmd, id, new(), new(), []);
             return id;
         }
         var order = await db.LockOrderAsync(id);
@@ -264,6 +274,8 @@ public sealed partial class SeaOrderService
         var invoice = (await db.ReadInvoiceAsync(id)).SingleOrDefault() ?? new();
         var changes = new Row();
         var reason = cmd.Values.GetValueOrDefault("Reason").ToString().Trim();
+        var detail = order.Number("DetailType");
+        Require(detail != 2 || cmd.ContainerId == null, "该业务子类不使用货柜明细");
         var product = order.Number("ServNameId");
         var delivery = order["NeedDelivery"] as bool? ?? (await db.ReadPartsAsync(product)).Any(x => x.Text("Code") == "HYPS");
 
@@ -287,7 +299,7 @@ public sealed partial class SeaOrderService
                 {
                     var draft = action == "saveOrder";
                     changes = Fields(cmd, HeaderFields, draft);
-                    await PrepareHeader(changes, draft);
+                    detail = await PrepareHeader(changes, draft);
                     if (action == "confirm" && !configured) changes["Status1i"] = 20;
                 }
                 else
@@ -299,7 +311,7 @@ public sealed partial class SeaOrderService
             case "edit":
                 Require(editable);
                 changes = Fields(cmd, HeaderFields);
-                await PrepareHeader(changes);
+                detail = await PrepareHeader(changes);
                 break;
             case "submit":
                 Require(status == 40);
@@ -328,14 +340,15 @@ public sealed partial class SeaOrderService
                 {
                     Require(open);
                     var data = Fields(cmd, InvoiceFields);
-                    Require(!await db.HasOtherCurrencyAsync(id, data.Text("Currency")), "商品币种与发票不一致");
+                    Require(detail == 1 || !await db.HasOtherCurrencyAsync(id, data.Text("Currency")), "商品币种与发票不一致");
                     await SaveRow(cmd, id, Invoice, invoice, data);
-                    await db.LinkInvoiceAsync(id, data.Number("Id"));
+                    if (detail != 1) await db.LinkInvoiceAsync(id, data.Number("Id"));
                     break;
                 }
             case "box":
             case "removeBox":
                 {
+                    Require(detail != 2, "该业务子类不使用货柜明细");
                     Require(open || action == "box" && status == 30 && stage is 30 or 40 && box == null);
                     var data = action == "box" ? Fields(cmd, BoxFields) : new Row { ["IsDeleted"] = true };
                     if (action == "box") data["ContainerNo"] = string.Concat(data.Text("ContainerNo").Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
@@ -346,6 +359,7 @@ public sealed partial class SeaOrderService
             case "removeGoods":
                 {
                     Require(open);
+                    Require(detail != 1, "该业务子类不使用商品明细");
                     var old = await GoodsItem();
                     var data = new Row { ["IsDeleted"] = true };
                     if (action == "goods")
@@ -357,16 +371,10 @@ public sealed partial class SeaOrderService
                     else Require(old.Count > 0);
                     await SaveRow(cmd, id, Goods, old, data, cmd.ContainerId); break;
                 }
-            case "fee":
-                {
-                    Require(status is 3 or 4 or 8 or 30 or 90);
-                    var data = Fields(cmd, "Direction* FeeItemId* SupplierId Quantity* Unit UnitPrice* Currency* TaxRate Amount* Remark");
-                    var direction = data.Number("Direction");
-                    Require(direction == 1 || direction == 2 && data.Number("SupplierId") > 0, "应付费用请选择供应商");
-                    if (direction == 1) { data["CustomerId"] = order["CustomerId"]; data["SupplierId"] = null; }
-                    data["ContainerId"] = cmd.ContainerId;
-                    await SaveRow(cmd, id, Cost, new(), data, cmd.ContainerId); break;
-                }
+            case "fee" or "feeApply" or "feeCustomer" or "feeApprove" or "feeReturn" or "feePaid":
+                Require(status is 1 or 2 or 3 or 4 or 8 or 10 or 20 or 30 or 40 or 90, "当前订单不可办理费用");
+                await ProcessCost(cmd, reason);
+                break;
             case "auditFile":
                 {
                     Require(cmd.ItemId > 0 && cmd.ContainerId == null && await CanApprove(), "无审核权限或未选择附件");
@@ -462,13 +470,32 @@ public sealed partial class SeaOrderService
                 }
             case "masar":
                 {
-                    Require(status == 3 || status == 30 && stage == 20);
+                    Require(status == 3 && stage == 30 || status == 30 && stage == 20);
                     var data = Fields(cmd, "MasarSeenAt*");
                     data["DeadlineAt"] = ((DateTime)data["MasarSeenAt"]!).AddHours(24);
-                    await WriteBill(data); break;
+                    data["MasarSource"] = automatic ? 2 : 1;
+                    data["MasarCheckMsg"] = "Registered";
+                    if (automatic && bill.GetValueOrDefault("MasarCandidateAt") == null)
+                    {
+                        data["MasarCheckAt"] = DateTime.UtcNow;
+                        data["MasarCheckCount"] = bill.Number("MasarCheckCount") + 1;
+                        data["MasarFailCount"] = 0;
+                        data["MasarRequestId"] = cmd.RequestId;
+                    }
+                    data["MasarNextAt"] = null;
+                    data["MasarPaused"] = true;
+                    data["MasarLease"] = null;
+                    data["MasarLeaseUntil"] = null;
+                    await WriteBill(data);
+                    if (configured)
+                    {
+                        await Advance(cmd, order, boxes, box, changes, true);
+                        await db.NoticeMasar(id, bill.Number("Id"), "Registered", (DateTime)data["MasarSeenAt"]!);
+                    }
+                    break;
                 }
             case "declare":
-                Require((status == 3 || status == 30 && stage == 20) && bill.GetValueOrDefault("MasarSeenAt") != null, "请先登记 MASAR 时间");
+                Require((status == 3 && stage == 31 || status == 30 && stage == 20) && bill.GetValueOrDefault("MasarSeenAt") != null, "请先登记 MASAR 时间");
                 // 配置流程按当前上传状态核对，保留旧流程及未指定阶段的报关单要求。
                 if (!configured || await db.HasUnstagedDeclarationAsync(id)) await Proof(id, null, "报关单");
                 var declaration = Fields(cmd, "DeclarationNo* SubmittedAt* ExternalRefNo");
@@ -495,16 +522,22 @@ public sealed partial class SeaOrderService
                 break;
         }
         // 重新选择产品或子类时，待确认状态可能对应不同的定义。
-        if (status == 1 && changes.ContainsKey("ServNameId") &&
-            (changes.Number("ServNameId") != product || changes.Number("ServTypeId") != order.Number("ServTypeId")))
+        var scopeChanged = changes.ContainsKey("ServNameId") && (changes.Number("ServNameId") != product ||
+            changes.Number("ServTypeId") != order.Number("ServTypeId"));
+        if (scopeChanged && changes.Number("ServTypeId") != order.Number("ServTypeId"))
+        {
+            Require(detail != 2 || boxes.Count == 0, "已有货柜明细，请先处理后再更换业务子类");
+            Require(detail != 1 || order.Number("DetailType") == 1 || (await db.ReadReviewDetailsAsync(id)).Number("HasGoods") == 0,
+                "已有商品明细，请先处理后再更换业务子类");
+        }
+        if (status == 1 && scopeChanged)
         {
             var flow = new Flow(await db.ReadFlowAsync(order.Number("ServKindId"),
                 changes.Number("ServTypeId"), changes.Number("ServNameId")));
             flow.SetHeader(changes, flow.Pending());
             Require(changes.Number("Status1i") == status, "新业务范围的待确认状态配置不一致");
         }
-        if (changes.Number("ServNameId") > 0 && (changes.Number("ServNameId") != product ||
-            changes.Number("ServTypeId") != order.Number("ServTypeId")))
+        if (scopeChanged && changes.Number("ServNameId") > 0)
             await db.SyncAttachmentsAsync(id, changes.Number("ServNameId"), changes.Number("ServTypeId"));
         if (action == "confirm")
         {
@@ -512,16 +545,32 @@ public sealed partial class SeaOrderService
             Require(missing.Length == 0, "提交审核前请上传必传附件：" + string.Join("、", missing));
         }
         if (editor != null || action == "confirm")
-            await SaveDetails(editor, cmd, id, bill, invoice, boxes);
+            await SaveDetails(editor, cmd, id, bill, invoice, boxes, detail);
+        List<Row>? newRules = null;
+        if (scopeChanged || action == "box" && box == null || editor?.Boxes.Any(x => x.Key < 0) == true)
+        {
+            var saved = await db.SavedCostRulesAsync(id);
+            if (saved != null)
+            {
+                if (scopeChanged) newRules = await GenerateCosts(id, changes, true);
+                else await db.GenerateCostsAsync(id, saved, false);
+            }
+        }
         if (action == "confirm")
         {
             // 编辑器仅提交变更行，按本次增删后的有效明细校验。
             var details = await db.ReadReviewDetailsAsync(id);
-            Require(details.Number("HasBox") == 1, "提交审核前请至少添加一条货柜明细");
-            Require(details.Number("HasGoods") == 1, "提交审核前请至少添加一条商品明细");
-            Require(details.Number("MissingContainerNo") == 0, "请填写柜号");
-            Require(details.Number("MissingGoodsName") == 0, "请填写商品名称");
-            Require(details.Number("MissingCurrency") == 0, "请填写商品币种");
+            if (detail != 2)
+            {
+                Require(details.Number("HasBox") == 1, "提交审核前请至少添加一条货柜明细");
+                Require(details.Number("MissingContainerNo") == 0, "请填写柜号");
+            }
+            if (detail != 1)
+            {
+                Require(details.Number("HasGoods") == 1, "提交审核前请至少添加一条商品明细");
+                Require(details.Number("MissingGoodsName") == 0, "请填写商品名称");
+                Require(details.Number("MissingCurrency") == 0, "请填写商品币种");
+            }
             if (configured) await Advance(cmd, order, boxes, box, changes, true);
         }
         // 历史流程的数字不能用新目录中碰巧相同的状态值补 ID。
@@ -530,13 +579,16 @@ public sealed partial class SeaOrderService
             changes["Status1Id"] = null;
             changes["Status2Id"] = null;
         }
+        if (!configured && changes.Number("Status1i") == 90)
+            await CheckRequiredCosts(id, null, -1, -1, true);
         await db.Update(Header, id, id, changes);
+        if (newRules != null) changes["CostRules"] = newRules;
         if (changes.Count > 0) await TrackChange(cmd, id, null, action, order, changes,
             configured && changes.ContainsKey("Status2i") ? "Status2i" : changes.ContainsKey("Status1i") ? "Status1i" : "Status2i");
         return id;
-    });
+    }
 
-    async Task SaveRow(SeaCommand cmd, long id, string table, Row old, Row data, long? target = null)
+    async Task SaveRow(SeaCommand cmd, int id, string table, Row old, Row data, int? target = null)
     {
         if (old.Count == 0)
         {
@@ -547,12 +599,15 @@ public sealed partial class SeaOrderService
         }
         else
         {
+            if (table == Box && data.Number("IsDeleted") == 1)
+                await db.RemoveUnusedCostsAsync(id, old.Number("Id"));
             await db.Update(table, id, old.Number("Id"), data);
             data["Id"] = old.Number("Id");
         }
-        await TrackChange(cmd, id, target, cmd.Action, old, data, table == Box ? "Status2i" : "Statusi");
+        await TrackChange(cmd, id, target, cmd.Action, old, data,
+            table == Box ? "Status2i" : table == Cost ? "CostStatusi" : "Statusi");
     }
-    async Task Proof(long id, long? cid, string doc)
+    async Task Proof(int id, int? cid, string doc)
     {
         Require(await db.HasProofAsync(id, cid ?? 0, doc), "请先上传" + doc);
     }

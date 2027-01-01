@@ -1,3 +1,4 @@
+import { groups } from './documentGroups'
 import { seaText } from '@/i18n/seaText'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -13,6 +14,7 @@ import {
 import { useRef, useState } from 'react'
 import { Alert, Button, Form, Modal, Space, Tag, message } from 'antd'
 import {
+  orderDetails,
   statusName,
   statusDef,
   missingRequiredAttachments,
@@ -55,23 +57,6 @@ function revealTab(button: HTMLButtonElement | null) {
   return () => observer.disconnect()
 }
 
-const groups = {
-  create: [
-    ['Booking', 'CustomerId OrderDate'],
-    ['Plan', 'ServTypeId ServNameId CustAgentId Remark']
-  ],
-  bill: [
-    [
-      'Sailing',
-      'WaybillNo BookingNo CarrierId Vessel VoyageNo OriginPortName DestPortName CustomsPortId CustomsId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt Packages GrossWeight Volume'
-    ],
-    ['Parties', 'ConsigneeId BrokerAuthCode ShipperName ShipperAddress ConsigneeName Remark']
-  ],
-  invoice: [
-    ['Invoice', 'InvoiceNo InvoiceDate Exporter BussType TransType DealDetails'],
-    ['Payment', 'Currency TtlAmount IsPaymentVoucher Remark']
-  ]
-} as const
 type SaveAction = 'save' | 'submit-review'
 type Props = {
   d?: Detail
@@ -104,17 +89,19 @@ export default function OrderEditor({
   const { ui } = useLanguage()
   const [draft, setDraft] = useState(() => init(d))
   const footer = useRef<HTMLElement>(null)
-  const [tab, setTab] = useState<EditorTab>(initial)
+  const details = orderDetails(o, draft.create.ServTypeId, d?.header)
+  const visible = (key: EditorTab) => (key !== 'box' && key !== 'goods') || details[key]
+  const [active, setTab] = useState<EditorTab>(initial)
+  const tab = visible(active) ? active : 'create'
   const [dirty, setDirty] = useState(false)
   const [pending, setPending] = useState<SaveAction | 'check' | 'reload' | 'attachment'>()
   const [needsReload, setNeedsReload] = useState(false)
   const busy = pending !== undefined || needsReload
-  const canSubmit = d?.header.Status1i === 1 || d?.header.Status1i === 10
+  const canSubmit = [1, 10].includes(Number(d?.header.Status1i))
   const [requestId, setRequestId] = useState(newRequestId)
   const [error, setError] = useState('')
   const locked = d?.header.Status1i === 30
-  const bulk = o.types.find((r) => r.Id === draft.create.ServTypeId)?.Code === 'XZC'
-  const summary = checks(draft, bulk)
+  const summary = checks(draft, details)
   const customer =
     o.customers.find((r) => r.Id === draft.create.CustomerId)?.NameCn ?? d?.header.CustomerName
   const [modal, holder] = Modal.useModal()
@@ -141,7 +128,7 @@ export default function OrderEditor({
     o,
     loadingOptions,
     onReloadOptions,
-    initial,
+    initial: visible(initial) ? initial : 'create',
     initialLine,
     draft,
     setDraft,
@@ -149,15 +136,11 @@ export default function OrderEditor({
     footer,
     busy,
     locked,
-    bulk,
+    hasBoxes: details.box,
     summary,
     mark
   })
-  const ai = useBillWorkflow(d, draft, o, busy, onReloadOptions, (next, target) => {
-    setDraft(next)
-    mark()
-    changeTab(target)
-  })
+  const ai = useBillWorkflow(d, draft, o, busy, onReloadOptions)
   async function reloadSavedOrder() {
     setPending('reload')
     try {
@@ -172,12 +155,12 @@ export default function OrderEditor({
       setPending(undefined)
     }
   }
-  async function checkDraft(forReview: boolean) {
+  async function checkDraft(forReview: boolean, current: typeof draft) {
     if (
       forReview &&
       d &&
-      draft.create.ServNameId === d.header.ServNameId &&
-      draft.create.ServTypeId === d.header.ServTypeId
+      current.create.ServNameId === d.header.ServNameId &&
+      current.create.ServTypeId === d.header.ServTypeId
     ) {
       const missing = missingRequiredAttachments(d.files, d.header)
       if (missing.length) {
@@ -186,7 +169,7 @@ export default function OrderEditor({
         return false
       }
     }
-    const invalid = await validate(draft, locked, forReview, d)
+    const invalid = await validate(current, locked, forReview, d, details)
     if (invalid) {
       changeTab(invalid.tab)
       setError(invalid.text)
@@ -194,12 +177,12 @@ export default function OrderEditor({
     }
     return true
   }
-  async function runAction(action: SaveAction | 'check') {
+  async function runAction(action: SaveAction | 'check', current = draft) {
     if (busy || (action === 'submit-review' && !canSubmit)) return
     setPending(action)
     setError('')
     try {
-      if (!(await checkDraft(action !== 'save' && canSubmit))) return
+      if (!(await checkDraft(action !== 'save' && canSubmit, current))) return
       if (action === 'check') {
         modal.info({
           title: seaText('Check'),
@@ -210,7 +193,7 @@ export default function OrderEditor({
         })
         return
       }
-      const id = await post<number>(action, payload(draft, requestId, d))
+      const id = await post<number>(action, payload(current, requestId, d, details))
       message.success(action === 'submit-review' ? seaText('Submitted') : seaText('Saved'))
       setDirty(false)
       await ai.afterSave()
@@ -221,6 +204,13 @@ export default function OrderEditor({
     } finally {
       setPending(undefined)
     }
+  }
+  function saveRecognition(next: typeof draft, target: 'bill' | 'invoice') {
+    setDraft(next)
+    mark()
+    changeTab(target)
+    // React 尚未提交 setDraft，直接保存本次核对合并后的数据。
+    void runAction('save', next)
   }
   const form = (
     <Form component={false} layout="vertical" disabled={busy}>
@@ -265,10 +255,15 @@ export default function OrderEditor({
             !loadingOptions &&
             !optionsError &&
             !o.customers.length && <Alert type="warning" title={seaText('SetupCustomer')} />}
-          {groups[tab].map(([heading, spec]) => (
-            <section key={seaText(heading)} className={css.group}>
+          {groups[tab].map(([heading, spec, layout]) => (
+            <section
+              key={heading}
+              className={tab === 'bill' ? `${css.group} ${css.billGroup}` : css.group}
+            >
               <h3>{seaText(heading)}</h3>
-              <div className={css.grid}>{spec.split(' ').map((k) => field(draft[tab], k))}</div>
+              <div className={layout ? `${css.grid} ${layout}` : css.grid}>
+                {spec.split(' ').map((k) => field(draft[tab], k))}
+              </div>
             </section>
           ))}
         </>
@@ -331,25 +326,29 @@ export default function OrderEditor({
           </Space>
         </div>
         <div className={css.tabs} role="group" aria-label={seaText('Documents')}>
-          {tabOrder.map(([t, Icon]) => (
-            <button
-              type="button"
-              key={t}
-              ref={tab === t ? revealTab : undefined}
-              disabled={pending === 'attachment'}
-              aria-pressed={tab === t}
-              onClick={() => changeTab(t)}
-            >
-              <Icon aria-hidden className={css.tabIcon} />
-              <span>
-                {seaText(editorTabs[t])}
-                {(t === 'box' || t === 'goods') && draft[t].length > 0 && <b>{draft[t].length}</b>}
-              </span>
-            </button>
-          ))}
+          {tabOrder
+            .filter(([key]) => visible(key))
+            .map(([t, Icon]) => (
+              <button
+                type="button"
+                key={t}
+                ref={tab === t ? revealTab : undefined}
+                disabled={pending === 'attachment'}
+                aria-pressed={tab === t}
+                onClick={() => changeTab(t)}
+              >
+                <Icon aria-hidden className={css.tabIcon} />
+                <span>
+                  {seaText(editorTabs[t])}
+                  {(t === 'box' || t === 'goods') && draft[t].length > 0 && (
+                    <b>{draft[t].length}</b>
+                  )}
+                </span>
+              </button>
+            ))}
         </div>
       </div>
-      {ai.modal}
+      {ai.renderModals(saveRecognition)}
       <div className={css.tabBody}>
         {ai.error && tab === 'attachments' && <Alert showIcon type="warning" title={ai.error} />}
         {form}
@@ -372,9 +371,11 @@ export default function OrderEditor({
             <span>
               {seaText('InvoiceTitle')} {draft.invoice.Currency} {draft.invoice.TtlAmount ?? '—'}
             </span>
-            <span>
-              {seaText('Goods')} {summary.amount || '—'}
-            </span>
+            {details.goods && (
+              <span>
+                {seaText('Goods')} {summary.amount || '—'}
+              </span>
+            )}
             {summary.notes.length > 0 && (
               <Tag color="orange">{seaText('CheckCount', { count: summary.notes.length })}</Tag>
             )}

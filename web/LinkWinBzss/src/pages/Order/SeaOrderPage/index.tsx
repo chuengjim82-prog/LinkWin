@@ -7,10 +7,11 @@ import { Alert, Button, Space, message } from 'antd'
 import { ApiError } from '@/api'
 import { loadSeaOrder } from '@/api/Order/SeaOrder'
 import type { Detail } from '@/types/Order/SeaOrder'
+import { MasarInbox } from './Masar'
 import Command, { type Edit } from './Command'
 import DetailDrawer from './DetailDrawer'
 import type { Tab } from './editor'
-import { canEditOrder, isOrderReview } from './model'
+import { canEditOrder, orderActions, orderPageMode } from './model'
 import OrderEditor from './OrderEditor'
 import SeaOrderList from './SeaOrderList'
 import useSeaOptions from './useSeaOptions'
@@ -29,18 +30,25 @@ function readOrderRoute(state: unknown, search: string, creating: boolean) {
       : 'create'
   const params = new URLSearchParams(search)
   const editId = Number(params.get('edit'))
-  const reviewId = Number(params.get('review'))
-  const editing = !creating && Number.isSafeInteger(editId) && editId > 0
-  const reviewing = !creating && !editing && Number.isSafeInteger(reviewId) && reviewId > 0
+  const mode = params.has('review') ? 'review' : 'declare'
+  const modeId = Number(params.get(mode))
+  const editing = !creating && Number.isInteger(editId) && editId > 0 && editId <= 2147483647
+  const standalone: 'review' | 'declare' | undefined =
+    !creating && !editing && Number.isInteger(modeId) && modeId > 0 && modeId <= 2147483647
+      ? mode
+      : undefined
   const fromDetail = editing && 'fromDetail' in route && route.fromDetail === true
-  const pageId = editing ? editId : reviewing ? reviewId : 0
-  return { line, initial, editId, editing, reviewing, fromDetail, pageId }
+  const pageId = editing ? editId : standalone ? modeId : 0
+  return { line, initial, editId, editing, standalone, fromDetail, pageId }
+}
+function matchingPage(current: Detail | undefined, mode: ReturnType<typeof orderPageMode>) {
+  return mode && current && orderPageMode(current.header) === mode ? current : undefined
 }
 export default function SeaOrderPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const creating = location.pathname === '/order/sea-order/new'
-  const { line, initial, editId, editing, reviewing, fromDetail, pageId } = readOrderRoute(
+  const { line, initial, editId, editing, standalone, fromDetail, pageId } = readOrderRoute(
     location.state,
     location.search,
     creating
@@ -60,8 +68,8 @@ export default function SeaOrderPage() {
   const [pageData, setPageData] = useState<Detail>()
   const source = fromDetail ? drawer : pageData
   const current = pageId && source?.header.Id === pageId ? source : undefined
-  const review = reviewing && current && isOrderReview(current.header) ? current : undefined
-  const d = reviewing ? review : drawer
+  const pageDetail = matchingPage(current, standalone)
+  const d = standalone ? pageDetail : drawer
   const [sync, setSync] = useState<{ source: Detail; state: 'loading' | 'failed' }>()
   const [edit, setEdit] = useState<Edit>()
   const [focus, setFocus] = useState<number>()
@@ -72,16 +80,16 @@ export default function SeaOrderPage() {
   const back = () => void navigate('/order/sea-order', { replace: true })
   const [loadError, setLoadError] = useState('')
   const [attempt, setAttempt] = useState(0)
-  function openReview(id: number, data?: Detail) {
+  function openPage(id: number, mode: 'review' | 'declare', data?: Detail) {
     detailRequest.current?.abort()
     setLoadError('')
     setDrawer(undefined)
     setFocus(undefined)
     setPageData(data)
-    void navigate('/order/sea-order?review=' + id, { replace: editing })
+    void navigate('/order/sea-order?' + mode + '=' + id, { replace: editing })
   }
 
-  async function detail(id: number, cid?: number) {
+  async function detail(id: number, cid?: number, shortcut?: 'masar') {
     detailRequest.current?.abort()
     const controller = new AbortController()
     detailRequest.current = controller
@@ -96,13 +104,16 @@ export default function SeaOrderPage() {
         return
       }
       setSync(undefined)
-      if (reviewing) {
-        if (isOrderReview(data.header)) setPageData(data)
+      const mode = orderPageMode(data.header)
+      if (standalone) {
+        if (mode === standalone) setPageData(data)
         else back()
         return
       }
-      if (isOrderReview(data.header)) {
-        openReview(id, data)
+      if (mode) {
+        openPage(id, mode, data)
+        if (shortcut && orderActions(data, o.canApprove, o).includes(shortcut))
+          setEdit({ action: shortcut })
         return
       }
       setFocus(cid)
@@ -115,7 +126,7 @@ export default function SeaOrderPage() {
     }
   }
 
-  // 列表打开审核时复用已读详情。直接访问或提交审核后按地址读取最新版本。
+  // 列表打开审核或申报时复用已读详情。直接访问或提交审核后按地址读取最新版本。
   const hasDetail = !!current
   useEffect(() => {
     if (!pageId || hasDetail) return
@@ -138,13 +149,13 @@ export default function SeaOrderPage() {
     return () => {
       setPageData(undefined)
       setLoadError('')
-      if (reviewing) {
+      if (standalone) {
         detailRequest.current?.abort()
         setEdit(undefined)
         setSync(undefined)
       }
     }
-  }, [pageId, reviewing])
+  }, [pageId, standalone])
   function openEditor(id: number, tab: Tab = 'create', line?: number) {
     setLoadError('')
     detailRequest.current?.abort()
@@ -203,23 +214,30 @@ export default function SeaOrderPage() {
             if (creating) {
               openEditor(id)
             } else if (action === 'submit-review') {
-              openReview(id)
+              openPage(id, 'review')
             }
           }}
         />
       )}
-      {!!pageId && !showEditor && !review && (
+      {!!pageId && !showEditor && !pageDetail && (
         <Space wrap>
           {!current
             ? loadError || seaText('Reading')
-            : reviewing
+            : standalone === 'declare'
               ? tr(
-                  'NotInReview',
-                  '该订单当前不在审核阶段',
-                  'This order is no longer awaiting review.',
-                  'هذا الطلب ليس قيد المراجعة حاليًا.'
+                  'NotInDeclaration',
+                  '该订单当前不在申报阶段',
+                  'This order is no longer awaiting declaration.',
+                  'هذا الطلب ليس في مرحلة تقديم البيان حاليًا.'
                 )
-              : seaText('ReadOnly')}
+              : standalone
+                ? tr(
+                    'NotInReview',
+                    '该订单当前不在审核阶段',
+                    'This order is no longer awaiting review.',
+                    'هذا الطلب ليس قيد المراجعة حاليًا.'
+                  )
+                : seaText('ReadOnly')}
           {!current && loadError && (
             <Button
               onClick={() => {
@@ -276,13 +294,15 @@ export default function SeaOrderPage() {
             }
           />
         )}
+        {visited && !pageId && <MasarInbox open={(id) => void detail(id)} />}
         {visited && (
           <SeaOrderList
             options={o}
             optionsReady={!retrying && optionsIssue !== 'request'}
             revision={revision}
             onDetail={(id, cid) => void detail(id, cid)}
-            onReview={openReview}
+            onMasar={(id) => void detail(id, undefined, 'masar')}
+            onReview={(id) => openPage(id, 'review')}
             onEdit={openEditor}
             onQueryChange={() => {
               if (!d) detailRequest.current?.abort()
@@ -296,7 +316,7 @@ export default function SeaOrderPage() {
           />
         )}
       </section>
-      {review && optionsIssue === 'request' && (
+      {pageDetail && optionsIssue === 'request' && (
         <Alert
           type="warning"
           showIcon
@@ -310,11 +330,11 @@ export default function SeaOrderPage() {
       )}
       {d && (
         <DetailDrawer
-          key={(reviewing ? 'review-' : 'detail-') + d.header.Id}
+          key={(standalone ?? 'detail') + d.header.Id}
           d={d}
           o={o}
           hidden={editing}
-          reviewing={reviewing}
+          standalone={standalone}
           syncState={sync?.source === d ? sync.state : undefined}
           onRetry={() => void detail(Number(d.header.Id), focus)}
           onRefresh={async () => {
@@ -343,7 +363,7 @@ export default function SeaOrderPage() {
             setSync(undefined)
             setDrawer(undefined)
             setFocus(undefined)
-            if (reviewing) back()
+            if (standalone) back()
           }}
         />
       )}

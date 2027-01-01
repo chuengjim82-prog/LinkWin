@@ -75,13 +75,16 @@
 }
 .fileRow {
   min-width: 0;
-  gap: 4px;
+  gap: 0;
+}
+.fileAction + :is(.fileLink, .fileName) {
+  margin-inline-start: 4px;
 }
 .fileRow :global(.ant-btn) {
   padding-inline: 4px;
 }
 .fileAction {
-  flex: none;
+  flex: 0 0 26px;
 }
 .fileLink {
   min-width: 0;

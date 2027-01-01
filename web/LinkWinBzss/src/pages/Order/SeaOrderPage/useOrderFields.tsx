@@ -7,13 +7,15 @@ import useLanguage from '@shared/i18n/useLanguage'
 import BrokerAuthSelect from './BrokerAuthSelect'
 import CurrencyInput from '@/components/Quote/CurrencyInput'
 import { DownOutlined } from '@ant-design/icons'
-import { useState, type RefObject } from 'react'
+import { useState, type ChangeEventHandler, type RefObject } from 'react'
+import type { InputProps } from 'antd'
 import { Button, DatePicker, Form, Input, InputNumber, Select, message } from 'antd'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import { formatInstant, wallToUtc } from '@shared/timeZone'
 import DataList, { ListActions } from '@shared/components/DataList'
 import {
+  orderDetails,
   consigneeFields,
   fields,
   option,
@@ -23,7 +25,7 @@ import {
   type Row,
   type Value
 } from './model'
-import { checks, init, keys, type Line, type Tab } from './editor'
+import { checks, documentLimits, init, keys, partyWarning, type Line, type Tab } from './editor'
 import css from './Editor.module.css'
 
 const main = {
@@ -89,11 +91,28 @@ type OrderFields = {
   footer: RefObject<HTMLElement | null>
   busy: boolean
   locked: boolean
-  bulk: boolean
+  hasBoxes: boolean
   summary: ReturnType<typeof checks>
   mark: () => void
 }
 dayjs.extend(utc)
+
+type TextFieldProps = Pick<InputProps, 'aria-label' | 'disabled' | 'style'> & {
+  field: string
+  value: string
+  onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>
+}
+
+function TextField({ field, ...props }: TextFieldProps) {
+  if (field === 'Remark') return <Input.TextArea {...props} autoSize={{ minRows: 2, maxRows: 5 }} />
+  const input = {
+    ...props,
+    allowClear: true,
+    maxLength: documentLimits[field] ?? 500,
+    placeholder: seaText('Input')
+  }
+  return <Input {...input} />
+}
 
 export function useOrderFields({
   d,
@@ -108,7 +127,7 @@ export function useOrderFields({
   footer,
   busy,
   locked,
-  bulk,
+  hasBoxes,
   summary,
   mark
 }: OrderFields) {
@@ -136,8 +155,20 @@ export function useOrderFields({
     return updated
   }
   function update(row: Row, k: string, value: Value) {
+    if (k === 'ServTypeId' && value !== draft.create.ServTypeId) {
+      const next = orderDetails(o, value, d?.header)
+      if (
+        (!next.box && (draft.box.length || d?.boxes.length)) ||
+        (!next.goods && (draft.goods.length || d?.goods.length))
+      ) {
+        message.warning(seaText('DetailConflict'))
+        return
+      }
+    }
     mark()
     const updated = changedRow(row, k, value)
+    if (k === 'ServTypeId')
+      updated.DetailType = o.types.find((r) => r.Id === value)?.DetailType ?? null
     if (tab === 'goods' || tab === 'box') {
       setDraft({
         ...draft,
@@ -197,13 +228,7 @@ export function useOrderFields({
             if (open && reloadIfEmpty && !options.length && !loadingOptions) onReloadOptions()
           }}
           showSearch={{ optionFilterProp: 'label' }}
-          placeholder={
-            k === 'ContainerId'
-              ? bulk
-                ? seaText('NoSplit')
-                : seaText('AwaitingSplit')
-              : ui('Form.Select')
-          }
+          placeholder={k === 'ContainerId' ? seaText('AwaitingSplit') : ui('Form.Select')}
           value={
             (k === 'ServTypeId' || k === 'ConsigneeId') && v === 0 ? undefined : (v ?? undefined)
           }
@@ -216,20 +241,7 @@ export function useOrderFields({
           }))}
         />
       )
-    if (k === 'IsPaymentVoucher')
-      return (
-        <Select
-          {...props}
-          allowClear
-          value={v == null ? undefined : String(v)}
-          onChange={(x) => set(x == null ? null : x === 'true')}
-          options={[
-            { label: seaText('Yes'), value: 'true' },
-            { label: seaText('No'), value: 'false' }
-          ]}
-        />
-      )
-    const time = k.endsWith('At') || k.endsWith('Time') || k === 'ETD' || k === 'ETA'
+    const time = k.endsWith('At') || k.endsWith('Time') || k === 'ETA'
     if (time || k.endsWith('Date'))
       return (
         <DatePicker
@@ -263,33 +275,25 @@ export function useOrderFields({
         />
       )
     }
-    if (k === 'Remark')
-      return (
-        <Input.TextArea
-          {...props}
-          autoSize={{ minRows: 2, maxRows: 5 }}
-          value={String(v ?? '')}
-          onChange={(e) => set(e.target.value)}
-        />
-      )
     return (
-      <Input
+      <TextField
         {...props}
-        allowClear
-        maxLength={['OriginPortName', 'DestPortName'].includes(k) ? 100 : 500}
-        placeholder={seaText('Input')}
+        field={k}
         value={String(v ?? '')}
         onChange={(e) => set(e.target.value)}
       />
     )
   }
   function field(row: Row, k: string) {
+    const warning = partyWarning(k, row[k], draft)
     return (
       <Form.Item
         key={k}
         className={k === 'Remark' ? css.wide : undefined}
         label={caption(k)}
         required={fields[tab].includes(k + '*')}
+        validateStatus={warning ? 'warning' : undefined}
+        help={warning}
       >
         {control(row, k)}
       </Form.Item>
@@ -351,26 +355,29 @@ export function useOrderFields({
           colon={false}
           onFinish={saveLine}
         >
-          {keys(t).map((k) => (
-            <Form.Item
-              id={formId + '-' + k}
-              key={k}
-              label={caption(k)}
-              required={fields[t].includes(k + '*')}
-              validateStatus={errors[k] ? 'error' : undefined}
-              help={errors[k]}
-            >
-              {control(row, k, (value) => {
-                if (errors[k]) setErrors({ ...errors, [k]: '' })
-                setLineDraft({ ...changedRow(row, k, value), id: row.id })
-              })}
-            </Form.Item>
-          ))}
+          {keys(t)
+            .filter((k) => hasBoxes || k !== 'ContainerId')
+            .map((k) => (
+              <Form.Item
+                id={formId + '-' + k}
+                key={k}
+                label={caption(k)}
+                required={fields[t].includes(k + '*')}
+                validateStatus={errors[k] ? 'error' : undefined}
+                help={errors[k]}
+              >
+                {control(row, k, (value) => {
+                  if (errors[k]) setErrors({ ...errors, [k]: '' })
+                  setLineDraft({ ...changedRow(row, k, value), id: row.id })
+                })}
+              </Form.Item>
+            ))}
         </Form>
       </EditorDrawer>
     )
   }
   function list(t: 'box' | 'goods') {
+    const columns = main[t].filter((k) => hasBoxes || k !== 'ContainerId')
     const rows = draft[t],
       name = t === 'box' ? seaText('Container') : seaText('Goods')
     function add() {
@@ -387,7 +394,8 @@ export function useOrderFields({
         return message.warning(seaText('Reassign'))
       if (
         t === 'box' &&
-        [...(d?.files ?? []), ...(d?.costs ?? [])].some((r) => r.ContainerId === row.id)
+        (d?.files.some((r) => r.ContainerId === row.id) ||
+          d?.costs.some((r) => r.ObjType === 2 && r.ObjectId === row.id && !r.CanDiscard))
       )
         return message.warning(seaText('HasEntries'))
       mark()
@@ -397,11 +405,7 @@ export function useOrderFields({
       <div className={css.list}>
         <div className={css.strip}>
           <span>
-            {t === 'box'
-              ? bulk
-                ? seaText('Bulk')
-                : summary.boxes
-              : seaText('GoodsSum') + ' ' + (summary.amount || '—')}
+            {t === 'box' ? summary.boxes : seaText('GoodsSum') + ' ' + (summary.amount || '—')}
           </span>
           <Button type="primary" onClick={add}>
             {ui('Button.Create')}
@@ -418,7 +422,7 @@ export function useOrderFields({
               width: 56,
               render: (r) => rows.indexOf(r) + 1
             },
-            ...main[t].map((k) => ({
+            ...columns.map((k) => ({
               key: k,
               title: caption(k),
               width: ['ContainerNo', 'GoodsName', 'ContainerId'].includes(k) ? 195 : 125,
@@ -427,7 +431,7 @@ export function useOrderFields({
           ]}
           cardContent={(row, buttons) => (
             <div className={css.card}>
-              <div className={css.cardFields}>{main[t].map((k) => field(row, k))}</div>
+              <div className={css.cardFields}>{columns.map((k) => field(row, k))}</div>
               {buttons}
             </div>
           )}

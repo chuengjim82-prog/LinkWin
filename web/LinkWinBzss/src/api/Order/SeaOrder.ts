@@ -3,6 +3,7 @@ import { api, ApiError } from '@/api'
 import {
   isSeaRow,
   type Detail,
+  type Row,
   type Options,
   type SeaSearch,
   type SeaSearchResult,
@@ -13,6 +14,10 @@ import { loadAll } from '@/api/Common/LoadAll'
 import { statusPath } from '@/api/Base/Serv6Status'
 
 export const root = '/bzss/api/order/sea-order'
+
+export function loadMasarNotices(signal: AbortSignal) {
+  return api<Row[]>(root + '/masar-notices', { signal, cache: 'no-store' })
+}
 
 export function brokerCodes(consigneeId: number, custPortId: number, signal: AbortSignal) {
   return api<{ brokerAuthCodes: string[] }>(

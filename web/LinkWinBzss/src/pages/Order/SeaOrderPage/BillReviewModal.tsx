@@ -6,8 +6,8 @@ import { Alert, Checkbox, Input, InputNumber, Modal, Select, Tabs, Tag } from 'a
 import type { BillTask, AppliedFields } from '@/types/Doc/Recognition'
 import { seaText } from '@/i18n/seaText'
 import { AttachmentContent } from './AttachmentLink'
-import { option, type Options, type Row, type Value } from './model'
-import type { Draft } from './editor'
+import { option, orderDetails, type Options, type Row, type Value } from './model'
+import { documentLimits, partyWarning, type Draft } from './editor'
 import {
   carrierMatches,
   byEnglishName,
@@ -124,10 +124,10 @@ function BillNotices({
         showIcon
         type="info"
         title={tr(
-          'AiNote',
-          '只填入勾选项。已有值默认保留，保存订单后生效。',
-          'Only selected fields will be filled. Existing values are kept by default. Save the order to commit.',
-          'تُملأ الحقول المحددة فقط. تبقى القيم الحالية افتراضياً. احفظ الطلب للتأكيد.'
+          'AiBillSaveNote',
+          '已有值默认保留。确认后将填入勾选项，并保存整单所有修改。',
+          'Existing values are kept by default. Confirming applies the selected fields and saves all changes to this order.',
+          'تُحفظ القيم الحالية افتراضياً. عند التأكيد تُملأ الحقول المحددة وتُحفظ جميع تغييرات الطلب.'
         )}
       />
       {!!task.validation?.Warnings?.length && (
@@ -154,8 +154,45 @@ function BillNotices({
   )
 }
 
+function boxTotals(draft?: Draft) {
+  return ['Packages', 'GrossWeight', 'Volume'].map((k) => {
+    const values = draft?.box.map((b) => b[k])
+    const sum =
+      values?.length && values.every((v) => v != null && v !== '')
+        ? Number(values.reduce<number>((n, v) => n + Number(v), 0).toFixed(6))
+        : null
+    return { k, sum, total: draft?.bill[k] }
+  })
+}
+
+function BoxTotals({ draft }: { draft?: Draft }) {
+  const { tr, label } = useSeaText()
+  return (
+    <div className={css.totals}>
+      {tr('AfterFill', '填入后货柜合计', 'Totals after merge', 'المجموع بعد الدمج')}
+      {boxTotals(draft).map(({ k, sum, total }) => (
+        <Tag
+          key={k}
+          color={sum != null && total != null && Number(total) !== sum ? 'warning' : 'default'}
+        >
+          {label(k)} {sum ?? '—'}
+        </Tag>
+      ))}
+    </div>
+  )
+}
+
+function billWithoutBoxes(task: BillTask): BillTask {
+  if (!task.result) return task
+  const Bill: Row = { ...task.result.Bill }
+  for (const key of task.validation?.Computed ?? []) delete Bill[key]
+  for (const [key, values] of Object.entries(task.validation?.Conflicts ?? {}))
+    Bill[key] = values.Reported
+  return { ...task, result: { ...task.result, Bill, Containers: [] }, validation: undefined }
+}
+
 export default function BillReviewModal({
-  task,
+  task: original,
   file,
   draft,
   options,
@@ -166,6 +203,9 @@ export default function BillReviewModal({
   apply
 }: Props) {
   const { tr, ui, label } = useSeaText()
+  const hasBoxes = orderDetails(options, draft.create.ServTypeId, draft.create).box
+  // 只录商品时，忽略分柜识别和根据柜明细推算的合计，保留提单原始读数。
+  const task = hasBoxes ? original : billWithoutBoxes(original)
   const [review, setReview] = useState(() => makeReview(task, draft, options))
   const [tab, setTab] = useState('bill')
   const [saving, setSaving] = useState(false)
@@ -209,14 +249,6 @@ export default function BillReviewModal({
   const disabled =
     saving || !result || invalid || (!result.fields.bill.length && !result.fields.containers.length)
   const mismatch = task.validation?.Conflicts
-  const totals = ['Packages', 'GrossWeight', 'Volume'].map((k) => {
-    const values = result?.draft.box.map((b) => b[k])
-    const sum =
-      values?.length && values.every((v) => v != null && v !== '')
-        ? Number(values.reduce<number>((n, v) => n + Number(v), 0).toFixed(6))
-        : null
-    return { k, sum, total: result?.draft.bill[k] }
-  })
   function boxChange(index: number, partial: Partial<ReviewBox>) {
     setReview({
       ...review,
@@ -235,6 +267,7 @@ export default function BillReviewModal({
   }
   function renderField(item: Candidate, index: number, boxIndex?: number) {
     const { field, original, value, checked } = item
+    const warning = partyWarning(field, value, draft)
     const hasOld = original != null && original !== ''
     const choices =
       field === 'CarrierId'
@@ -298,14 +331,16 @@ export default function BillReviewModal({
           ) : (
             <Input
               aria-label={label(field)}
-              maxLength={['OriginPortName', 'DestPortName'].includes(field) ? 100 : undefined}
+              maxLength={documentLimits[field]}
+              status={checked && !valid(item) ? 'error' : warning ? 'warning' : undefined}
               disabled={saving && field === 'ConsigneeName'}
-              type={['ETD', 'ETA'].includes(field) ? 'date' : 'text'}
+              type={field === 'ETA' ? 'date' : 'text'}
               value={String(value ?? '')}
               onChange={(e) => edit(e.target.value)}
             />
           )}
           {item.raw && <small>{item.raw}</small>}
+          {warning && <small className={css.warn}>{warning}</small>}
           {hasOld && String(original) !== String(value) && (
             <small className={css.warn}>
               {tr('Existing', '原值', 'Current', 'القيمة الحالية')} · {old}
@@ -463,7 +498,7 @@ export default function BillReviewModal({
       width="min(1440px, 96vw)"
       centered
       title={tr('AiReview', '核对提单识别结果', 'Review bill of lading', 'مراجعة بوليصة الشحن')}
-      okText={tr('AiFill', '确认填入订单', 'Fill order', 'تعبئة الطلب')}
+      okText={tr('AiFillSave', '确认填入并保存', 'Apply and save', 'تعبئة وحفظ')}
       cancelText={ui('Button.Cancel')}
       okButtonProps={{ disabled }}
       onCancel={() => {
@@ -482,20 +517,13 @@ export default function BillReviewModal({
           />
         </div>
         <section className={css.review}>
-          <Tabs className={css.reviewTabs} activeKey={tab} onChange={setTab} items={tabs} />
-          <div className={css.totals}>
-            {tr('AfterFill', '填入后货柜合计', 'Totals after merge', 'المجموع بعد الدمج')}
-            {totals.map(({ k, sum, total }) => (
-              <Tag
-                key={k}
-                color={
-                  sum != null && total != null && Number(total) !== sum ? 'warning' : 'default'
-                }
-              >
-                {label(k)} {sum ?? '—'}
-              </Tag>
-            ))}
-          </div>
+          <Tabs
+            className={css.reviewTabs}
+            activeKey={tab}
+            onChange={setTab}
+            items={tabs.filter((item) => hasBoxes || item.key !== 'boxes')}
+          />
+          {hasBoxes && <BoxTotals draft={result?.draft} />}
         </section>
       </div>
     </Modal>

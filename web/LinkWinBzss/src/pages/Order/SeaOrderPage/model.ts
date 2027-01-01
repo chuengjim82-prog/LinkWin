@@ -6,8 +6,23 @@ import type { Detail, Options, Row, StatusDef, Value } from '@/types/Order/SeaOr
 export type { Detail, Options, Row, StatusDef, Value } from '@/types/Order/SeaOrder'
 export { post, root } from '@/api/Order/SeaOrder'
 
+// 无子类的历史草稿保留原有两种明细；已保存订单优先使用服务端返回的子类配置。
+export function orderDetails(o: Options, typeId: Value | undefined, header?: Row) {
+  const mode =
+    (typeId === header?.ServTypeId ? header?.DetailType : null) ??
+    o.types.find((r) => r.Id === typeId)?.DetailType
+  return { box: mode !== 2, goods: mode !== 1 }
+}
+
 export function attachmentName(row?: Row) {
   return String(row?.AttnName || row?.AttnType || '')
+}
+
+export function isBoxProof(row: Row) {
+  return (
+    !row.ServStatusId &&
+    (row.ContainerId != null || ['签收凭证', '还柜凭证'].includes(String(row.AttnType)))
+  )
 }
 
 export function needsAudit(row: Row) {
@@ -119,6 +134,12 @@ export function isOrderReview(header: Row) {
   return status === 2 || status === 20 || (status === 30 && Number(header.Status2i) === 10)
 }
 
+export function orderPageMode(header: Row) {
+  if (isOrderReview(header)) return 'review'
+  const status = Number(header.Status1i)
+  if (status === 3 || (status === 30 && Number(header.Status2i) === 20)) return 'declare'
+}
+
 export function statusField(s: StatusDef) {
   if (s.StatusLevel === 1) return 'OrderStatus'
   if (s.StatusLevel === 2 && s.ObjectType === 1) return 'OrderStage'
@@ -200,7 +221,8 @@ export function statusTabs(o: Options, filters: { servTypeId?: number; servNameI
     if (!s.IsActived || !s.IsVisibled) continue
     if (filters.servTypeId && s.ServTypeId && filters.servTypeId !== s.ServTypeId) continue
     const field = statusField(s)
-    if (!field) continue
+    if (!field || (field === 'ContainerStatus' && !orderDetails(o, filters.servTypeId).box))
+      continue
     if (s.ServItemId) {
       if (!s.Parts || (filters.servNameId && !itemIds.has(s.ServItemId))) continue
     } else if (
@@ -236,15 +258,17 @@ export function statusTabs(o: Options, filters: { servTypeId?: number; servNameI
 
 export const fields: Record<string, string> = {
   create: 'CustomerId* OrderDate* ServTypeId* ServNameId* CustAgentId* Remark',
-  bill: 'WaybillNo* BookingNo CarrierId Vessel VoyageNo CustomsPortId CustomsId ETD ETA ArrivedAt DischargedAt ManifestConfirmedAt OriginPortName DestPortName ConsigneeId* BrokerAuthCode* ConsigneeName ShipperName ShipperAddress Packages GrossWeight Volume Remark',
-  invoice:
-    'InvoiceNo* InvoiceDate Exporter BussType TransType DealDetails Currency* TtlAmount IsPaymentVoucher Remark',
+  bill: 'WaybillNo* CarrierId Vessel VoyageNo CustomsPortId CustomsId ETA ArrivedAt DischargedAt OriginPortName DestPortName ConsigneeId* BrokerAuthCode* ConsigneeName ShipperName* Packages GrossWeight Volume Remark',
+  invoice: 'InvoiceNo* InvoiceDate ExporterName* Currency* TtlAmount* Remark',
   goods:
     'LineNo GoodsName* ContainerId GoodsSpec HsCode CountryName SaberNo Unit Quantity Price Amount Currency* NWeight GWeight Measurement Remark',
   box: 'ContainerNo* SizeType SealNo Packages GrossWeight Volume DeliveryAddress ReceiverName ReceiverPhone Remark',
   file: 'AttachmentId* ContainerId Remark',
   auditFile: 'AuditResult* AuditMemo',
-  fee: 'Direction* FeeItemId* SupplierId ContainerId Quantity* Unit UnitPrice* TaxRate Currency* Amount* Remark',
+  fee: 'FeeItemId* PayFeeType* ContainerId SupplierId* Currency* Amount* Remark',
+  feeApply: 'SupplierId* Currency* Amount* Remark',
+  feeCustomer: 'SupplierId* Currency* Amount* Remark',
+  feeReturn: 'Reason*',
   advanceN: 'Reason*',
   reject: 'Reason*',
   cancel: 'Reason*',
@@ -324,9 +348,11 @@ export function orderActions(d: Detail, approve: boolean, o: Options) {
         ? ['edit']
         : d.header.Status1i === 2
           ? ['passDocs']
-          : d.bill?.MasarSeenAt
-            ? ['declare', 'masar']
-            : ['masar']
+          : d.header.Status2i === 30
+            ? ['masar']
+            : d.header.Status2i === 31
+              ? ['declare']
+              : []
     if (s.NxStatusiN)
       ops.push(
         s.CanCancel &&
@@ -376,10 +402,6 @@ export function option(row: Row) {
   }
 }
 export const choices: Record<string, [Value, Parameters<typeof seaText>[0]][]> = {
-  Direction: [
-    [1, 'Receive'],
-    [2, 'Pay']
-  ],
   PickupMode: [
     [1, 'SelfPickup'],
     [2, 'Arrange']
@@ -395,12 +417,11 @@ export const choices: Record<string, [Value, Parameters<typeof seaText>[0]][]> =
   ]
 }
 export function source(key: string, o: Options, d?: Detail) {
-  if (key.endsWith('SupplierId') || ['BrokerId', 'YardId', 'ReturnYardId'].includes(key))
-    return o.suppliers
+  if (key === 'BrokerId' || key === 'CustAgentId') return o.custAgents ?? []
+  if (key.endsWith('SupplierId') || ['YardId', 'ReturnYardId'].includes(key)) return o.suppliers
   const sources: Record<string, Row[] | undefined> = {
     CustomerId: o.customers,
     ServNameId: o.products,
-    CustAgentId: o.custAgents ?? [],
     CarrierId: o.carriers ?? [],
     ServTypeId: o.types,
     ConsigneeId: o.consignees,
@@ -429,6 +450,13 @@ export function displayStatus(r: Row, k: string) {
   return r[k]
 }
 export function format(r: Row, k: string, o: Options, d?: Detail, timeZone?: string): string {
+  if (
+    ['Progress', 'SignedCount', 'PendingReturnCount', 'ReturnedPortCount', 'ClosedCount'].includes(
+      k
+    ) &&
+    !orderDetails(o, r.ServTypeId).box
+  )
+    return '—'
   const v = displayStatus(r, k)
   if (k === 'CustomerName' && r.CustomerCode) {
     return [r.CustomerCode, v].filter(Boolean).join(' · ')

@@ -12,7 +12,7 @@ public sealed partial class SeaOrderService
     {
         public Row Pending() => Find(2, 10);
 
-        public Row Find(long level, long value)
+        public Row Find(int level, int value)
         {
             var row = rows.FirstOrDefault(x => x.Number("StatusLevel") == level && x.Number("Statusi") == value
                 && (level == 1 || x.Number("ParentId") > 0));
@@ -21,7 +21,7 @@ public sealed partial class SeaOrderService
             return row!;
         }
 
-        public long Parent(Row child)
+        public int Parent(Row child)
         {
             var parent = rows.SingleOrDefault(x => x.Number("Id") == child.Number("ParentId") && x.Number("StatusLevel") == 1);
             Require(parent != null && Find(1, parent.Number("Statusi")) == parent, "上级状态无效");
@@ -72,7 +72,7 @@ public sealed partial class SeaOrderService
         {
             var values = boxes.Select(b => Current(b).Number("Statusi")).ToHashSet();
             if (values.Count == 1) return Find(2, values.Single());
-            var seen = new HashSet<long>();
+            var seen = new HashSet<int>();
             var cursor = header;
             Row? earliest = null;
             while (seen.Add(cursor.Number("Statusi")))
@@ -124,12 +124,20 @@ public sealed partial class SeaOrderService
         var current = box == null ? header : flow.Current(box);
         Require(current.Number("ObjectType") == header.Number("ObjectType"), "货柜状态与订单不匹配");
         var target = flow.Next(current, yes);
+        if (cmd.Action == "masar") Require(flow.Parent(target) == 3 && target.Number("Statusi") == 31 && target.Number("ObjectType") == 1, "请核对待上网的下一状态配置");
         if (cmd.Action == "cancel") Require(current.Number("CanCancel") == 1 && target.Text("Statuss") == "Canceled");
-        if ((byBox || cmd.Action == "declare") && target.Text("Statuss") != "Canceled")
+        if (target.Text("Statuss") != "Canceled")
         {
-            var missing = await MissingRequiredNamesAsync(cmd.OrderId, current.Number("Id"),
-                cmd.ContainerId ?? 0, includeReview: false);
-            Require(missing.Length == 0, "请完成当前阶段的必传附件及审核：" + string.Join("、", missing));
+            if (byBox || cmd.Action is "masar" or "declare")
+            {
+                var missing = await MissingRequiredNamesAsync(cmd.OrderId, current.Number("Id"),
+                    cmd.ContainerId ?? 0, includeReview: false);
+                Require(missing.Length == 0, "请完成当前阶段的必传附件及审核：" + string.Join("、", missing));
+            }
+            var finishes = target.Number("IsFinished") == 1;
+            var completesOrder = finishes && (box == null || boxes.All(b => b == box || b.Number("Status2Id") == target.Number("Id")));
+            await CheckRequiredCosts(cmd.OrderId, cmd.ContainerId, current.Number("Id"),
+                finishes ? target.Number("Id") : -1, completesOrder);
         }
         async Task SetBox(Row item, string action)
         {
