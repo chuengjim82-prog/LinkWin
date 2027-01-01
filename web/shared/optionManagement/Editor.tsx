@@ -1,17 +1,18 @@
-import { useEditGuard } from '@shared/hooks/useEditGuard'
-import useLanguage from '@shared/i18n/useLanguage'
+import { useEditGuard } from '../hooks/useEditGuard'
+import useLanguage from '../i18n/useLanguage'
 import { useRef, useState } from 'react'
 import { Form, Input, InputNumber, Select, message } from 'antd'
-import EditorDrawer from '@shared/components/EditorDrawer'
-import MultiLangInput from '@shared/components/MultiLangInput'
-import ContinueAdding from '@shared/components/ContinueAdding'
-import { loadRows, saveOption } from '@/api/Basc/Option'
-import type { Choice, EditTarget, Kind, Item, Row } from '@/types/Basc/Option'
+import EditorDrawer from '../components/EditorDrawer'
+import MultiLangInput from '../components/MultiLangInput'
+import ContinueAdding from '../components/ContinueAdding'
+import type { OptionApi } from './types'
+import type { Choice, EditTarget, Kind, Item, Row } from './types'
 
 type Props = {
+  api: OptionApi
   lookupError: React.ReactNode
   target: EditTarget
-  apps: Choice[]
+  apps: Choice[] | undefined
   appsId: number
   current: Row | undefined
   appName: (id: number) => string
@@ -21,8 +22,7 @@ type Props = {
 
 function label(row: Row, appName: Props['appName'], langCode: string, defaultCode: string) {
   return 'kindCode' in row
-    ? appName(row.appsId) +
-        ' · ' +
+    ? (appName(row.appsId) ? appName(row.appsId) + ' · ' : '') +
         (row.names[langCode] ||
           row.names[defaultCode] ||
           row.names.zh ||
@@ -35,6 +35,7 @@ function label(row: Row, appName: Props['appName'], langCode: string, defaultCod
 }
 
 export default function Editor({
+  api: { loadRows, saveOption },
   lookupError,
   target,
   apps,
@@ -141,13 +142,15 @@ export default function Editor({
         onFinish={(data) => void save(data)}
       >
         {kind ? (
-          <Form.Item
-            label={text('Options.App')}
-            name="appsId"
-            rules={[required(text('Options.App'), true)]}
-          >
-            <Select options={apps} />
-          </Form.Item>
+          apps && (
+            <Form.Item
+              label={text('Options.App')}
+              name="appsId"
+              rules={[required(text('Options.App'), true)]}
+            >
+              <Select options={apps} />
+            </Form.Item>
+          )
         ) : (
           <Form.Item
             label={text('Options.Category')}

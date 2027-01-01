@@ -1,4 +1,5 @@
 [
+  { "name": "Basc/OptionPage", "path": "/basc/option", "title": "选项管理" },
   {
     "name": "Basc/CityPage",
     "path": "/basc/city",

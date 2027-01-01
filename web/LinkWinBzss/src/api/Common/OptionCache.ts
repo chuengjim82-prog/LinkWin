@@ -34,7 +34,12 @@ export class OptionCache {
   }
   invalidate(path?: string) {
     for (const [key, entry] of this.entries) {
-      if (!path || path === key.split('?')[0] || path.startsWith(key.split('?')[0] + '/')) {
+      if (
+        !path ||
+        (path.endsWith('/') && key.startsWith(path)) ||
+        path === key.split('?')[0] ||
+        path.startsWith(key.split('?')[0] + '/')
+      ) {
         this.entries.delete(key)
         if (!path) entry.controller.abort()
       }

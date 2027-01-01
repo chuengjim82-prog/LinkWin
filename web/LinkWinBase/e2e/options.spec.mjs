@@ -67,6 +67,11 @@ test('选项管理按应用筛选，类别和项目沿用原语言文本', async
   await page.goto('/#/basc/option')
   const left = page.getByRole('region', { name: '选项类别' })
   await expect(left.getByText('公共类别').first()).toBeVisible({ timeout: 20000 })
+  const kindBar = left.locator('form').locator('..')
+  await expect(kindBar).toHaveCSS('background-image', 'none')
+  const barColor = await kindBar.evaluate(
+    (element) => element.ownerDocument.defaultView.getComputedStyle(element).backgroundColor
+  )
   if (test.info().project.name === 'desktop') {
     await expect(left.getByText('类别21')).toHaveCount(0)
     await left.locator('.ant-pagination-next').click()
@@ -111,6 +116,9 @@ test('选项管理按应用筛选，类别和项目沿用原语言文本', async
   await left.getByText('运输类别').first().click()
   const right = page.getByRole('region', { name: '选项项目' })
   await expect(right.getByText('运输公司').first()).toBeVisible()
+  const itemBar = right.locator('form').locator('..')
+  await expect(itemBar).toHaveCSS('background-image', 'none')
+  await expect(itemBar).toHaveCSS('background-color', barColor)
   if (test.info().project.name === 'desktop') {
     for (const width of [1068, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 })

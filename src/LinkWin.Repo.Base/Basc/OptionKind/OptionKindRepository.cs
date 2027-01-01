@@ -13,10 +13,32 @@ public partial class OptionKindRepository : DataNameRepository<OptionKind>, IOpt
 {
     public OptionKindRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
-        ICurrentUser currentUser)
-        : base(fsql, currentUser, DataNameStore.Public, "Basc.OptionKind", "选项类别") { }
+        ICurrentUser currentUser, OptionScope scope)
+        : base(fsql, currentUser, DataNameStore.Public, "Basc.OptionKind", "选项类别")
+    {
+        _scope = scope;
+    }
 
-    public Task<OptionKind?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    private readonly OptionScope _scope;
+
+    private ISelect<OptionKind> Visible()
+    {
+        var query = Repo.Select.Where(x => !x.IsDeleted);
+        if (_scope.AppsId is int app)
+            query = query.Where(x => x.AppsId == app);
+        return query;
+    }
+
+    public Task<OptionKind?> GetAsync(int id, CancellationToken ct = default) =>
+        Visible().Where(x => x.Id == id).FirstAsync(ct)!;
+
+    public override async Task<OptionKind> LockAsync(int id, DbTransaction tx)
+    {
+        var row = await base.LockAsync(id, tx);
+        _scope.Require(row.AppsId);
+        return row;
+    }
+
     protected override Task ValidateDeleteAsync(OptionKind row, DbTransaction tx) => EnsureEmptyAsync(row.Id, tx);
 
     public async Task EnsureEmptyAsync(int id, DbTransaction tx)
@@ -27,6 +49,7 @@ public partial class OptionKindRepository : DataNameRepository<OptionKind>, IOpt
 
     public async Task ValidateAsync(DbTransaction tx, OptionKind row)
     {
+        if (_scope.AppsId is int app) row.AppsId = app;
         if (row.AppsId < 0 || row.AppsId != 0 && !await Fsql.Select<AppsInfo>().WithTransaction(tx)
             .AnyAsync(x => x.Id == row.AppsId && !x.IsDeleted))
             throw new BusinessException("所属应用无效");
@@ -47,7 +70,7 @@ public partial class OptionKindRepository : DataNameRepository<OptionKind>, IOpt
 
     public async Task<(long total, List<OptionKind> items)> PageAsync(int page, int size, string? keyword, int? appsId, CancellationToken ct = default)
     {
-        var select = Repo.Select.Where(x => !x.IsDeleted);
+        var select = Visible();
         if (appsId is int id) select = select.Where(x => x.AppsId == id);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)

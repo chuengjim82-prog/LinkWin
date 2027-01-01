@@ -1,3 +1,4 @@
+using System.Data.Common;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using LinkWin.Core.Dtos;
@@ -11,14 +12,41 @@ public partial class OptionItemRepository : DataNameRepository<OptionItem>, IOpt
 {
     public OptionItemRepository(
         [FromKeyedServices(DbKeys.Base)] IFreeSql fsql,
-        ICurrentUser currentUser)
-        : base(fsql, currentUser, DataNameStore.Public, "Basc.OptionItem", "选项项目") { }
+        ICurrentUser currentUser, OptionScope scope)
+        : base(fsql, currentUser, DataNameStore.Public, "Basc.OptionItem", "选项项目")
+    {
+        _scope = scope;
+    }
 
-    public Task<OptionItem?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+    private readonly OptionScope _scope;
+
+    private ISelect<OptionItem> Visible()
+    {
+        var query = Repo.Select.Where(x => !x.IsDeleted);
+        if (_scope.AppsId is int app)
+            query = query.Where(x => Fsql.Select<OptionKind>().Any(k => k.Id == x.KindId && !k.IsDeleted && k.AppsId == app));
+        return query;
+    }
+
+    public Task<OptionItem?> GetAsync(int id, CancellationToken ct = default) =>
+        Visible().Where(x => x.Id == id).FirstAsync(ct)!;
+
+    public override async Task<OptionItem> LockAsync(int id, DbTransaction tx)
+    {
+        var row = await base.LockAsync(id, tx);
+        if (_scope.AppsId is int app)
+        {
+            var owner = await Fsql.Select<OptionKind>().WithTransaction(tx)
+                .Where(k => k.Id == row.KindId && !k.IsDeleted && k.AppsId == app).ForUpdate().FirstAsync();
+            if (owner == null) throw new BusinessException("无权管理该选项", ApiCodes.Forbidden);
+        }
+        return row;
+    }
+
 
     public async Task<(long total, List<OptionItem> items)> PageAsync(int page, int size, string? keyword, int? kindId = null, CancellationToken ct = default)
     {
-        var select = Repo.Select.Where(x => !x.IsDeleted);
+        var select = Visible();
         if (kindId is int id) select = select.Where(x => x.KindId == id);
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)

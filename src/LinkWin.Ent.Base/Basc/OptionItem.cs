@@ -12,6 +12,7 @@ public class OptionItem : NullableTimeAuditEntity<int>, IDataNameRow
     public string ItemCode { get; set; } = "";
 
     public int NameLtId { get; set; }
+    public string? NameLtCn { get; set; }
 
     public int SortIndex { get; set; }
 

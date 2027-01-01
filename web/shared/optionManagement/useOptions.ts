@@ -1,14 +1,17 @@
-import useLanguage from '@shared/i18n/useLanguage'
-import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
+import useLanguage from '../i18n/useLanguage'
+import { readPageSize, writePageSize } from '../hooks/useListPreferences'
 import { useEffect, useState } from 'react'
-import { loadRows } from '@/api/Basc/Option'
-import type { Query, Row } from '@/types/Basc/Option'
-import type { PagedResult } from '@/types/Common/Api'
+import type { OptionApi } from './types'
+import type { Query, Row } from './types'
 
-type PageState = PagedResult<Row> & { query: Query; kindId: number | undefined; error: boolean }
+type PageState = { items: Row[]; total: number } & {
+  query: Query
+  kindId: number | undefined
+  error: boolean
+}
 
 // undefined 表示类别列表，0 表示尚未选中类别。
-function usePage(kindId?: number) {
+function usePage(loadRows: OptionApi['loadRows'], kindId?: number) {
   const { ui } = useLanguage()
   const storageKey = kindId === undefined ? 'options-kinds' : 'options-items'
   const makeInitial = (): Query => ({ page: 1, size: readPageSize(storageKey), keyword: '' })
@@ -37,7 +40,7 @@ function usePage(kindId?: number) {
     return () => {
       active = false
     }
-  }, [query, kindId])
+  }, [query, kindId, loadRows])
 
   function retry() {
     setQuery({ ...query })
@@ -78,11 +81,11 @@ function usePage(kindId?: number) {
   }
 }
 
-export function useOptions() {
+export function useOptions(loadRows: OptionApi['loadRows']) {
   const [selected, select] = useState(0)
-  const kinds = usePage()
+  const kinds = usePage(loadRows)
   const current = kinds.rows.find((row) => row.id === selected) ?? kinds.rows[0]
-  const items = usePage(current?.id ?? 0)
+  const items = usePage(loadRows, current?.id ?? 0)
   function choose(id: number) {
     select(id)
   }
