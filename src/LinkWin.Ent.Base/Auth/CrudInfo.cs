@@ -12,6 +12,7 @@ public class CrudInfo : AuditEntity<int>, IDataNameRow
     public int ParentId { get; set; }
 
     public int NameLtId { get; set; }
+    public string? NameLtCn { get; set; }
 
     public string CrudCode { get; set; } = "";
 

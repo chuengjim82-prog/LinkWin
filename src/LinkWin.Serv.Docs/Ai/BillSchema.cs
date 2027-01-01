@@ -12,12 +12,12 @@ public sealed class BillSchema : IDocumentSchema
         非提单返回 {"DocumentType":"Other"}。多页同一提单合并，不同提单返回 {"DocumentType":"Multiple"}。
         原文转录，缺失或无法辨认填 null，保留前导零。不要猜测或平均分摊数字。件数为整数，毛重统一为 kg，体积统一为 m³，数值不带单位或千分符。
         CustomsPortCode 和 CustomsPortName 只取原文明示的清关口岸（Customs clearance port/Port of clearance）编码和名称，不根据卸货港、交货地、地址或常识推断编码。没有明确清关口岸时二者填 null。卸货港写 DestPortName，交货地写 DeliveryPlace，保留原文。
-        不把 Export Reference 当 BookingNo，不把装船日或签发日当 ETD。VAT 只取明确标注 VAT 的税号，不能用 CR 或 importer code。日期格式 yyyy-MM-dd。
+        VAT 只取明确标注 VAT 的税号，不能用 CR 或 importer code。日期格式 yyyy-MM-dd。
         必须单独读取最右边 Vol (CBM) 栏，每行 CBM 数字写入该柜 Volume。Total Gr. Wt. 栏的每一行是分柜重量，不是提单合计。禁止自行计算 Bill 合计。
         仔细对齐柜号、下一行封条号、件数、重量、体积。柜号去空格，柜型保留原文。只在明确给出时填写 Bill 合计，后端会计算。
-        {"DocumentType":"BL","Bill":{"WaybillNo":null,"BookingNo":null,"ExportReference":null,"CarrierName":null,
-        "Vessel":null,"VoyageNo":null,"OriginPortName":null,"DestPortName":null,"DeliveryPlace":null,"CustomsPortCode":null,"CustomsPortName":null,"OnBoardDate":null,"ETD":null,"ETA":null,
-        "ShipperName":null,"ShipperAddress":null,"ConsigneeName":null,"ConsigneeAddress":null,"VatNo":null,
+        {"DocumentType":"BL","Bill":{"WaybillNo":null,"ExportReference":null,"CarrierName":null,
+        "Vessel":null,"VoyageNo":null,"OriginPortName":null,"DestPortName":null,"DeliveryPlace":null,"CustomsPortCode":null,"CustomsPortName":null,"OnBoardDate":null,"ETA":null,
+        "ShipperName":null,"ConsigneeName":null,"ConsigneeAddress":null,"VatNo":null,
         "Packages":null,"GrossWeight":null,"Volume":null},"Containers":[{"ContainerNo":null,"SizeType":null,
         "SealNo":null,"Packages":null,"GrossWeight":null,"Volume":null,"Page":1}]}
         """;
@@ -29,7 +29,7 @@ public sealed class BillSchema : IDocumentSchema
             doc["Containers"] is not JsonArray boxes || boxes.Count > 500)
             throw new RecognitionException("InvalidBill");
         KeepFields(doc, "DocumentType Bill Containers");
-        KeepFields(bill, "WaybillNo BookingNo ExportReference CarrierName Vessel VoyageNo OriginPortName DestPortName DeliveryPlace CustomsPortCode CustomsPortName OnBoardDate ETD ETA ShipperName ShipperAddress ConsigneeName ConsigneeAddress VatNo Packages GrossWeight Volume");
+        KeepFields(bill, "WaybillNo ExportReference CarrierName Vessel VoyageNo OriginPortName DestPortName DeliveryPlace CustomsPortCode CustomsPortName OnBoardDate ETA ShipperName ConsigneeName ConsigneeAddress VatNo Packages GrossWeight Volume");
         var warnings = new List<string>();
         var conflicts = new JsonObject();
         var computed = new List<string>();

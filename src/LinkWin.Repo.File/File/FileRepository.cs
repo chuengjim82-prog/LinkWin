@@ -5,7 +5,7 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.File;
 
-public sealed partial class FileRepository(IFreeSql db) : FileRepositoryBase<FileForm, long>(db), IFileRepository
+public sealed partial class FileRepository(IFreeSql db) : FileRepositoryBase<FileForm, int>(db), IFileRepository
 {
     public async Task<(long Total, List<(FormFileVw File, Bucket? Bucket)> Items)> PageAsync(
         PagedQuery query, int? bucketId, CancellationToken ct)
@@ -32,19 +32,19 @@ public sealed partial class FileRepository(IFreeSql db) : FileRepositoryBase<Fil
         return (total, rows.Select(row => (row.file, (Bucket?)row.bucket)).ToList());
     }
 
-    public Task<FormFileVw?> GetViewAsync(long id, CancellationToken ct) =>
+    public Task<FormFileVw?> GetViewAsync(int id, CancellationToken ct) =>
         Db.Select<FormFileVw>().Where(x => x.Id == id && (x.IsDeleted == false || x.IsDeleted == null)).FirstAsync(ct)!;
 
-    public Task<FileForm?> GetAsync(long id, CancellationToken ct) =>
+    public Task<FileForm?> GetAsync(int id, CancellationToken ct) =>
         Db.Select<FileForm>().Where(x => x.Id == id && (x.IsDeleted == false || x.IsDeleted == null)).FirstAsync(ct)!;
 
-    public Task<FileForm?> GetIncludingDeletedAsync(long id, CancellationToken ct = default) =>
+    public Task<FileForm?> GetIncludingDeletedAsync(int id, CancellationToken ct = default) =>
         Db.Select<FileForm>(id).FirstAsync(ct)!;
 
     public Task UpdateAsync(FileForm entity) =>
         UpdateExistingAsync(entity, x => x.IsDeleted == false || x.IsDeleted == null);
 
-    public Task<int> DeleteAsync(long id) => PurgeAsync(id);
+    public Task<int> DeleteAsync(int id) => PurgeAsync(id);
 
     public async Task MarkDeletedAsync(FileForm file, int? userId, string? userNic, FileDeleteTask? task)
     {

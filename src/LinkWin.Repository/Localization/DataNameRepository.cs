@@ -19,7 +19,7 @@ public abstract class DataNameRepository<T>(IFreeSql orm, ICurrentUser user, Dat
     string areaCode, string label) : RepositoryBase<T, int>(orm, user), IDataNameRepository<T>
     where T : class, IDataNameRow, new()
 {
-    public async Task<T> LockAsync(int id, DbTransaction tx) =>
+    public virtual async Task<T> LockAsync(int id, DbTransaction tx) =>
         await Fsql.Select<T>().WithTransaction(tx).Where(x => x.Id == id && !x.IsDeleted)
             .ForUpdate().FirstAsync() ?? throw new BusinessException($"{label}不存在或已删除，请刷新后重试", ApiCodes.NotFound);
 

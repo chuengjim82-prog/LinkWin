@@ -16,11 +16,19 @@ public partial class Serv2TypeRepository : CatalogRepository<Serv2Type>, IServ2T
     public Task<Serv2Type?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
     public async Task RequireUnusedAsync(int id, System.Data.Common.DbTransaction tx)
     {
+        if (await Fsql.Select<FeeItemXs>().WithTransaction(tx).AnyAsync(s => !s.IsDeleted && s.ServTypeId == id &&
+            Fsql.Select<FeeItemX>().Any(x => x.Id == s.FeeItemXId && !x.IsDeleted)))
+            throw new LinkWin.Core.Dtos.BusinessException("业务子类已关联业务收支定义");
         if (await Fsql.Select<Serv4ItemAttn>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServTypeId == id))
             throw new LinkWin.Core.Dtos.BusinessException("业务子类已有服务附件配置");
+        await RequireNoOrdersAsync(id, tx);
+    }
+
+    public async Task RequireNoOrdersAsync(int id, System.Data.Common.DbTransaction tx)
+    {
         if (await Fsql.Select<LinkWin.Ent.Bzss.Order.OrderReference>().WithTransaction(tx)
             .AnyAsync(x => x.ServTypeId == id && (x.IsDeleted == null || x.IsDeleted == false)))
-            throw new LinkWin.Core.Dtos.BusinessException("子类型已有订单，无法删除、改编码或更换业务类型");
+            throw new LinkWin.Core.Dtos.BusinessException("业务子类已有订单，无法删除、改编码、更换业务类型或明细类型");
     }
 
     public async Task<(long total, List<Serv2Type> items)> PageAsync(int page, int size, string? keyword, int? servKindId, CancellationToken ct = default)

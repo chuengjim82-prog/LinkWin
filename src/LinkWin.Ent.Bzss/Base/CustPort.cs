@@ -10,6 +10,7 @@ public class CustPort : AuditEntity<int>, IDataNameRow
     public int Num { get; set; }
     public string Code { get; set; } = "";
     public int NameLtId { get; set; }
+    public string? NameLtCn { get; set; }
     public int CountryId { get; set; }
     public string PortType { get; set; } = "";
     public int SortIndex { get; set; }

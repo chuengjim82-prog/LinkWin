@@ -144,7 +144,7 @@ public class AccountAccessTests(TestDatabase db) : IClassFixture<TestDatabase>
         var sid = Guid.NewGuid();
         var session = await orm.Insert(new AccountSession { UserId = manager, SessionId = sid, LoginTime = today,
             LastActiveTime = today, ExpireTime = today.AddDays(2) }).ExecuteIdentityAsync();
-        await Assert.ThrowsAsync<BusinessException>(() => repo.Disconnect(session, sid));
+        await Assert.ThrowsAsync<BusinessException>(() => repo.Disconnect(checked((int)session), sid));
         var row = (await repo.GetAsync(manager))!;
         row.IsActived = false;
         await repo.SaveWithAppsAsync(row, null, null, false, 0);

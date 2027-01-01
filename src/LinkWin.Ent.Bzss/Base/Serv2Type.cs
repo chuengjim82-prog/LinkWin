@@ -6,6 +6,7 @@ namespace LinkWin.Ent.Bzss.Base;
 public class Serv2Type : CatalogRow
 {
     public int ServKindId { get; set; }
+    public byte DetailType { get; set; }
 
     public int? SortIndex { get; set; }
 

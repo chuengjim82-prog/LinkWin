@@ -4,14 +4,14 @@ namespace LinkWin.Serv.File;
 
 public static class ObjectKeys
 {
-    internal static string Build(FileArea area, long? ownerId, string? fileNameN) =>
+    internal static string Build(FileArea area, int? ownerId, string? fileNameN) =>
         Build(area.AppName, area.AreaName, area.OwnerKey, ownerId, fileNameN);
 
-    public static string Build(string? appName, string? areaName, string? ownerKey, long? ownerId, string? fileNameN) =>
+    public static string Build(string? appName, string? areaName, string? ownerKey, int? ownerId, string? fileNameN) =>
         TryBuild(appName, areaName, ownerKey, ownerId, fileNameN) ?? throw new BusinessException("文件对象路径不完整或无效");
 
     // 列表可能包含只有元数据的记录，不为其生成可访问地址。
-    internal static string? TryBuild(string? appName, string? areaName, string? ownerKey, long? ownerId, string? fileNameN)
+    internal static string? TryBuild(string? appName, string? areaName, string? ownerKey, int? ownerId, string? fileNameN)
     {
         appName = appName?.Trim();
         areaName = areaName?.Trim();

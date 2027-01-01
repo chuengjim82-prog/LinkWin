@@ -11,12 +11,7 @@ public class SuppCustPort
     public string Code { get; set; } = "";
 
     public int NameLtId { get; set; }
-
-    public string NameEn { get; set; } = "";
-
-    public string NameCn { get; set; } = "";
-
-    public string NameLc { get; set; } = "";
+    public string? NameLtCn { get; set; }
 
     public int CountryId { get; set; }
 

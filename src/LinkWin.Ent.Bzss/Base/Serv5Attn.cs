@@ -11,6 +11,7 @@ public class Serv5Attn : AuditEntity<int>
     public string AttnType { get; set; } = "";
 
     public int NameLtId { get; set; }
+    public string? NameLtCn { get; set; }
 
     public string FileType { get; set; } = "";
 

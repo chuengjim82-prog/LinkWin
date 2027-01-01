@@ -6,6 +6,7 @@ export type InputLanguage = {
   langName: string
   isFromRtl: boolean
   field?: string[]
+  readOnly?: boolean
 }
 
 type Props = {
@@ -38,6 +39,7 @@ export default function MultiLangInput({
         const attrs = {
           dir: l.isFromRtl ? 'rtl' : 'ltr',
           lang: l.langCode,
+          readOnly: l.readOnly,
           maxLength,
           style: { textAlign: 'start' as const }
         }

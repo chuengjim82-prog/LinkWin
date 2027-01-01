@@ -309,6 +309,7 @@ export function TextEditor({
             langCode: 'zh',
             langName: text('LangText.Original'),
             isFromRtl: false,
+            readOnly: catalog.areas.some((area) => area.id === row.areaId && area.areaType === 3),
             field: ['defaultVal']
           },
           ...langs.map((l) => ({

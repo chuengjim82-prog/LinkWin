@@ -12,10 +12,13 @@ public class SuppCustPortService(ISuppCustPortRepository repo, ILangTextService 
     public async Task<PagedResult<SuppCustPortDto>> PageAsync(SuppCustPortQueryDto q, CancellationToken ct = default)
     {
         var (total, items) = await repo.PageAsync(q.Page, q.Size, q.Keyword, ct);
-        return new PagedResult<SuppCustPortDto>
+        var rows = await DataNames.ResolveAsync(texts, items.Adapt<List<SuppCustPortDto>>(), ct, x => x.Code);
+        foreach (var row in rows)
         {
-            Total = total,
-            Items = await DataNames.ResolveAsync(texts, items.Adapt<List<SuppCustPortDto>>(), ct, x => x.NameCn)
-        };
+            row.NameCn = row.Names.GetValueOrDefault("zh") ?? "";
+            row.NameEn = row.Names.GetValueOrDefault("en") ?? "";
+            row.NameLc = row.Names.GetValueOrDefault("ar") ?? "";
+        }
+        return new PagedResult<SuppCustPortDto> { Total = total, Items = rows };
     }
 }

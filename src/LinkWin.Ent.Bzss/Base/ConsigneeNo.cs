@@ -24,7 +24,7 @@ public class ConsigneeNo : AuditEntity<int>
 
     public string AuthzExps { get; set; } = "";
 
-    public long? FormFileId { get; set; }
+    public int? FormFileId { get; set; }
 
     public string? FileNameO { get; set; }
 

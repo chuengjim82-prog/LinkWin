@@ -38,6 +38,7 @@ public partial class AppsMenuService
                     !await repo.ValidFunction(dto.AppsId, function, session.Transaction))
                     throw new BusinessException("菜单关联功能必须属于当前应用");
                 dto.Adapt(row);
+                row.NameLtCn = name!.Chinese;
                 if (!existing)
                 {
                     row.NameLtId = await name!.ReserveAsync(session, area, row.MenuCode, row.SortIndex);

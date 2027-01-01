@@ -2,7 +2,7 @@ namespace LinkWin.Dtos.Logs;
 
 public sealed class LogSummary
 {
-    public long Id { get; set; }
+    public int Id { get; set; }
     public DateTime CreateTime { get; set; }
     public string? TraceId { get; set; }
     public string? AppsCode { get; set; }

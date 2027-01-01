@@ -80,7 +80,7 @@ public sealed class LogRepository([FromKeyedServices(DbKeys.Logs)] IFreeSql db) 
         if (pending.Count > 0) await db.Insert(pending).ExecuteAffrowsAsync(ct);
     }
 
-    public async Task<T?> Detail<T>(long id, CancellationToken ct = default) where T : LogEntry =>
+    public async Task<T?> Detail<T>(int id, CancellationToken ct = default) where T : LogEntry =>
         await db.Select<T>().Where(x => x.Id == id).FirstAsync(ct);
 
     public async Task<(long Total, List<LogSummary> Items)> List<T>(LogQuery q, DateTime from, DateTime to, CancellationToken ct = default) where T : LogEntry

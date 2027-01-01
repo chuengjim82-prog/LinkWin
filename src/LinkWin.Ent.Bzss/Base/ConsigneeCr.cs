@@ -10,7 +10,7 @@ public class ConsigneeCr : AuditEntity<int>
 
     public string? AttnType { get; set; }
 
-    public long? FormFileId { get; set; }
+    public int? FormFileId { get; set; }
 
     public string? FileNameO { get; set; }
 

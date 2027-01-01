@@ -149,7 +149,7 @@ for (const part of ['attn', 'cost', 'components']) {
           feeItemId: 11,
           feeItemNames: fee.names,
           feeItemDisplayName: fee.displayName,
-          isNecessary: true,
+          isRequired: true,
           payType: 1,
           servStatusId: 29,
           servStatusNames: { zh: '清关中', ar: 'قيد التخليص' },
@@ -177,7 +177,7 @@ for (const part of ['attn', 'cost', 'components']) {
       if (path.endsWith('/auth/language-resources'))
         data = {
           'Page.Serv4ItemAttn': { names: 'اسم المستند' },
-          'Page.Serv4ItemCost': { Required: 'مطلوب' },
+          'Page.Serv4ItemCost': { Required: 'مطلوب', isRequired: 'هل الدفع إلزامي؟' },
           'Page.Serv3Name': { Sequence: 'تسلسل التنفيذ' }
         }
       const items = records[path.split('/').at(-1)]
@@ -207,7 +207,8 @@ for (const part of ['attn', 'cost', 'components']) {
       await expect(page.getByText('مطلوب', { exact: true })).toBeVisible()
       await expect(page.getByText('قيد التخليص', { exact: true })).toBeVisible()
       await edit.click()
-      await expect(page.getByRole('combobox', { name: 'بند الرسوم' })).toBeVisible()
+      await expect(page.getByRole('combobox', { name: 'بند الإيرادات والمصروفات' })).toBeVisible()
+      await expect(page.getByRole('switch', { name: 'هل الدفع إلزامي؟' })).toBeChecked()
       await expect(page.getByRole('combobox', { name: 'مرحلة الدفع' })).toBeVisible()
       await expect(page.getByRole('dialog')).toContainText('قيد التخليص · الطلب · Sea.Clear')
     }

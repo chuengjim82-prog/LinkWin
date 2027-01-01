@@ -18,7 +18,7 @@ public class SuppCustPortRepository : ISuppCustPortRepository
         var kw = KeywordQueryExtensions.Normalize(keyword);
         if (kw != null)
         {
-            select = select.Where("(CHARINDEX(@kw, Code) = 1 OR CHARINDEX(@kw, NameLc) > 0 OR "
+            select = select.Where("(CHARINDEX(@kw, Code) = 1 OR "
                 + DataNameStore.Bzss.Matches() + ")", new { kw });
         }
         var total = await select.CountAsync(ct);

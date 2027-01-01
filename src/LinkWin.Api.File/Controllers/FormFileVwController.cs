@@ -17,7 +17,7 @@ public class FormFileVwController : ControllerBase
     [HttpGet]
     public Task<PagedResult<FileDto>> Page([FromQuery] FileQueryDto query) => _files.PageAsync(query, HttpContext.RequestAborted);
 
-    [HttpGet("{id:long}")]
-    public async Task<FileDto> Get(long id) =>
+    [HttpGet("{id:int}")]
+    public async Task<FileDto> Get(int id) =>
         await _files.GetAsync(id, HttpContext.RequestAborted) ?? throw new BusinessException("文件不存在", ApiCodes.NotFound);
 }

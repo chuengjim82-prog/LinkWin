@@ -39,6 +39,42 @@ public class AuditQueueTests(TestDatabase db) : IDisposable
     private static LoginLog Login(string type) => new() { LoginTime = DateTime.UtcNow, LoginType = type };
 
     [SqlFact]
+    public async Task LogKeysRoundTripThroughListsAndDetails()
+    {
+        db.Orm.CodeFirst.SyncStructure(typeof(AccessLog), typeof(OperationLog), typeof(ExceptionLog), typeof(DataChangeLog));
+        var repo = new LogRepository(db.Orm);
+        var now = DateTime.UtcNow;
+
+        async Task<T> Verify<T>(T entry) where T : LogEntry
+        {
+            entry.TraceId = Guid.NewGuid().ToString("N");
+            entry.ServiceName = "tests";
+            await repo.SaveAsync([entry], default);
+            var (total, items) = await repo.List<T>(new() { TraceId = entry.TraceId }, now.AddMinutes(-1), now.AddMinutes(1));
+            Assert.Equal(1L, total);
+            int id = Assert.Single(items).Id;
+            Assert.True(id > 0);
+            var row = Assert.IsType<T>(await repo.Detail<T>(id));
+            Assert.Equal(entry.EventId, row.EventId);
+            return row;
+        }
+
+        await Verify(Login("LoginSuccess"));
+        await Verify(new OperationLog { OperationType = "test", OperationName = "test" });
+        await Verify(new ExceptionLog { ExceptionType = "test" });
+        await Verify(new DataChangeLog { DatabaseName = "test", TableName = "test", ChangeType = "test" });
+        const long large = 1L << 32;
+        var access = await Verify(new AccessLog
+        {
+            RequestMethod = "GET", RequestPath = "/", RequestTime = now, ResponseTime = now,
+            ContentLength = large, ResponseLength = large, ElapsedMs = large
+        });
+        Assert.Equal(large, access.ContentLength);
+        Assert.Equal(large, access.ResponseLength);
+        Assert.Equal(large, access.ElapsedMs);
+    }
+
+    [SqlFact]
     public async Task IsolatesRejectedRowAndDrainsRestOnShutdown()
     {
         using var queue = Create(10);

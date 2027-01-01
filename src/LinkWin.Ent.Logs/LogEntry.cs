@@ -8,7 +8,7 @@ namespace LinkWin.Ent.Logs;
 [JsonDerivedType(typeof(OperationLog), "Operation")]
 [JsonDerivedType(typeof(ExceptionLog), "Exception")]
 [JsonDerivedType(typeof(DataChangeLog), "DataChange")]
-public abstract class LogEntry : EntityBase<long>
+public abstract class LogEntry : EntityBase<int>
 {
     public Guid EventId { get; set; } = Guid.NewGuid();
     public string TraceId { get; set; } = "";

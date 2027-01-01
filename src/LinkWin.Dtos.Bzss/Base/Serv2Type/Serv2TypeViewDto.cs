@@ -4,6 +4,7 @@ public class Serv2TypeViewDto
 {
     public int Id { get; set; }
     public int ServKindId { get; set; }
+    public byte DetailType { get; set; }
     public string Code { get; set; } = "";
     public int NameLtId { get; set; }
     public string DisplayName { get; set; } = "";

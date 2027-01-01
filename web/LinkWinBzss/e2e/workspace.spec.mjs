@@ -1088,7 +1088,8 @@ for (const [title, routePath, parentKey] of [
     const kind = { servKindId: 1, isActived: true }
     const baseFee = {
       servKindId: 1,
-      servTypeId: 0,
+      isCommon: true,
+      servTypeIds: [],
       servItemId: 51,
       servItemDisplayName: '清关',
       feeItemIsActived: true,
@@ -1101,17 +1102,30 @@ for (const [title, routePath, parentKey] of [
     const lists = {
       'fee-item-x-view': [
         baseFee,
-        { ...baseFee, servTypeId: 11, servItemId: 52, servItemDisplayName: '派送' },
         {
           ...baseFee,
-          servTypeId: 11,
+          isCommon: false,
+          servTypeIds: [11, 13],
+          servItemId: 52,
+          servItemDisplayName: '派送'
+        },
+        {
+          ...baseFee,
+          isCommon: false,
+          servTypeIds: [11, 13],
           servItemId: 52,
           servItemDisplayName: '派送',
           feeItemId: 32,
           feeItemDisplayName: '运输费',
           feeUnitDisplayName: '车'
         },
-        { ...baseFee, servTypeId: 12, feeItemId: 33, feeItemDisplayName: '其他子类' },
+        {
+          ...baseFee,
+          isCommon: false,
+          servTypeIds: [12],
+          feeItemId: 33,
+          feeItemDisplayName: '其他子类'
+        },
         { ...baseFee, servKindId: 2, feeItemId: 34, feeItemDisplayName: '其他类别' },
         {
           ...baseFee,
@@ -1667,7 +1681,7 @@ for (const [path, title] of [
           feeItemDisplayName: feeItemId === 3 ? '清关费' : '报关费',
           payType: body.payType,
           sortIndex: 0,
-          isNecessary: false
+          isRequired: false
         }))
         return route.fulfill({ json: { code: 0, data: [22, 23] } })
       }
@@ -2315,7 +2329,7 @@ for (const [label, path] of [
                     feeItemDisplayName: '费用' + id,
                     payType: 1,
                     sortIndex: 0,
-                    isNecessary: id === 10
+                    isRequired: id === 10
                   }
                 ],
           'serv4-item-attn':
@@ -3109,7 +3123,7 @@ test('产品服务费用按业务类型区分全部和通用，新增和编辑�
     { id: 1, servKindId: 1, servItemId: 10, feeItemId: 31, feeItemDisplayName: '清关费' },
     { id: 2, servKindId: 1, servItemId: 0, feeItemId: 32, feeItemDisplayName: '单证费' },
     { id: 3, servKindId: 2, servItemId: 0, feeItemId: 33, feeItemDisplayName: '空运费' }
-  ].map((row) => ({ ...row, sortIndex: 0, payType: 1, isNecessary: false }))
+  ].map((row) => ({ ...row, sortIndex: 0, payType: 1, isRequired: row.id === 2 }))
   const fees = [
     ...items,
     { id: 4, servKindId: 1, servItemId: 0, feeItemId: 33, feeItemDisplayName: '保险费' }
@@ -3127,7 +3141,7 @@ test('产品服务费用按业务类型区分全部和通用，新增和编辑�
           ...fees[3],
           sortIndex: 0,
           payType: body.payType,
-          isNecessary: false,
+          isRequired: false,
           servStatusId: body.servStatusId,
           servStatusDisplayName: '待放行'
         })
@@ -3237,6 +3251,7 @@ test('产品服务费用按业务类型区分全部和通用，新增和编辑�
     .first()
     .click()
   await expect(dialog.locator('.ant-select').first()).toContainText('海运 / 通用')
+  await expect(dialog.getByRole('switch', { name: '是否必缴' })).toBeChecked()
   await dialog.locator('textarea').fill('通用备注')
   await dialog.getByRole('button', { name: /^保\s*存$/ }).click()
   await expect(panel.getByText('通用备注')).toBeVisible()
@@ -3244,6 +3259,7 @@ test('产品服务费用按业务类型区分全部和通用，新增和编辑�
     servKindId: 1,
     servItemId: 0,
     feeItemId: 32,
+    isRequired: true,
     servStatusId: null
   })
   await page
@@ -3256,11 +3272,14 @@ test('产品服务费用按业务类型区分全部和通用，新增和编辑�
     .locator('.ant-select')
     .filter({ has: page.getByRole('combobox', { name: '缴费业务状态' }) })
   await expect(statusSelect).toContainText('待放行')
+  const required = dialog.getByRole('switch', { name: '是否必缴' })
+  await expect(required).not.toBeChecked()
+  await required.click()
   await statusSelect.hover()
   await statusSelect.locator('.ant-select-clear').click()
   await dialog.getByRole('button', { name: /^保\s*存$/ }).click()
   await expect(panel.getByText('待放行', { exact: true })).toHaveCount(0)
-  expect(writes[2]).toMatchObject({ servStatusId: null, feeItemId: 33 })
+  expect(writes[2]).toMatchObject({ servStatusId: null, feeItemId: 33, isRequired: true })
   await tab('通用').click()
   await tab('空运').click()
   await expect(tab('全部')).toHaveAttribute('aria-selected', 'true')
@@ -3339,7 +3358,41 @@ test('产品服务费用内新增费用并确认关联，保留原选择', async
   expect(writes[1].body).toMatchObject({
     servKindId: 1,
     servItemId: 2,
-    servTypeId: 0,
+    isCommon: true,
+    servTypeIds: [],
     feeItemIds: [19]
   })
+})
+
+test('选项管理限定当前应用，支持类别与项目联动', async ({ page }) => {
+  const writes = []
+  const kind = { id: 9, appsId: 17, kindCode: 'PortType', names: { zh: '口岸类型' }, sortIndex: 1 }
+  const item = { id: 11, kindId: 9, itemCode: 'SEA', names: { zh: '海港' }, sortIndex: 1 }
+  await page.route('**/base/api/basc/option-**', (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (request.method() !== 'GET') {
+      writes.push(request.postDataJSON())
+      return route.fulfill({ json: { code: 0, data: null } })
+    }
+    expect(url.searchParams.has('appsId')).toBeFalsy()
+    const isKind = url.pathname.endsWith('option-kind')
+    if (!isKind) expect(url.searchParams.get('kindId')).toBe('9')
+    return route.fulfill({ json: { code: 0, data: { items: [isKind ? kind : item], total: 1 } } })
+  })
+  await page.goto('/basc/option')
+  const left = page.getByRole('region', { name: '选项类别' })
+  await expect(left.getByText('口岸类型').first()).toBeVisible({ timeout: 25000 })
+  await expect(left.getByRole('combobox', { name: '筛选所属应用' })).toHaveCount(0)
+  await left.getByRole('button', { name: '编辑' }).first().click()
+  const drawer = page.getByRole('dialog')
+  await expect(drawer.locator('input[lang=zh]')).toHaveValue('口岸类型')
+  await expect(drawer.getByRole('combobox')).toHaveCount(0)
+  await drawer.locator('input[lang=zh]').fill('口岸分类')
+  await drawer.getByRole('button', { name: /保\s*存/ }).click()
+  await expect(left.getByText('口岸分类').first()).toBeVisible()
+  expect(writes[0]).not.toHaveProperty('appsId')
+  if (page.viewportSize().width < 768) await left.getByRole('button', { name: '查看项目' }).click()
+  const right = page.getByRole('region', { name: '选项项目' })
+  await expect(right.getByText('海港').first()).toBeVisible()
 })

@@ -7,7 +7,9 @@ namespace LinkWin.Ent.Bzss.Base;
 public class FeeItemView : AuditView<int>
 {
     public int NameLtId { get; set; }
+    public string? NameLtCn { get; set; }
     public int? FeeUnitNameLtId { get; set; }
+    public string? FeeUnitNameLtCn { get; set; }
     public int SortIndex { get; set; }
     public bool IsActived { get; set; }
     public bool IsSale { get; set; }

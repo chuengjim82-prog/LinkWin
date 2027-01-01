@@ -81,6 +81,12 @@ public sealed class TestDatabase : IAsyncLifetime
                 .Replace("DB_NAME() <> N'LinkWinBzss'", $"DB_NAME() <> N'{name}'")
                 .Replace(":r doc/sql/vw_Order_BaseInfoHy.sql", Script("vw_Order_BaseInfoHy.sql"));
             await Sql(schema);
+            foreach (var area in new[] { "Base", "Bzss", "Logs" })
+            {
+                var jobs = Script($"Jobs{area}.sql").Replace($"N'LinkWin{area}'", $"N'{name}'");
+                await Sql(jobs);
+                await Sql(jobs);
+            }
             // Exercise both directions before handing the shared fixture to any test.
             var references = Script("BzssReferenceIds.sql")
                 .Replace("DB_NAME() <> N'LinkWinBzss'", $"DB_NAME() <> N'{name}'");

@@ -52,7 +52,7 @@ public partial class UserRepository
     private Task RetireAvatarAsync(System.Data.Common.DbTransaction tx, int id, int oldId, int avatarId, CancellationToken ct)
         => Fsql.Ado.ExecuteNonQueryAsync(tx, """
             DECLARE @now datetime2(3) = SYSUTCDATETIME();
-            DECLARE @removed TABLE (FileId bigint, BucketName nvarchar(100), ObjectKey nvarchar(500));
+            DECLARE @removed TABLE (FileId int, BucketName nvarchar(100), ObjectKey nvarchar(500));
             UPDATE f SET IsDeleted = 1, DeleterId = @id, DeleterNic = @nick, DeleteTime = @now
             OUTPUT inserted.Id, b.BucketName,
                 CASE WHEN NULLIF(TRIM(inserted.FileNameN), '') IS NOT NULL THEN

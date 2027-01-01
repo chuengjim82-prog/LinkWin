@@ -8,6 +8,7 @@ namespace LinkWin.Ent.Bzss.Base;
 public class FeeUnit : AuditEntity<int>, IDataNameRow
 {
     public int NameLtId { get; set; }
+    public string? NameLtCn { get; set; }
 
     public int SortIndex { get; set; }
 

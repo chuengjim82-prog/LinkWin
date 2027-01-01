@@ -10,6 +10,7 @@ public class Supplier : AuditEntity<int>, IDataNameRow
     public string Code { get; set; } = "";
 
     public int NameLtId { get; set; }
+    public string? NameLtCn { get; set; }
 
     public int CountryId { get; set; }
 

@@ -8,6 +8,22 @@
 
 同步更新 LinkWin.Api.Base 和 web/LinkWinBase 后，使用 Base 管理员访问「语言管理」。语言配置对应 /#/basc/language，语言维护对应 /#/basc/lang-text。菜单未配置为匿名可用。语言维护写入影响所有应用，因此读写接口均要求 BASE 管理员。
 
+## 中文名称副本
+
+业务表的 NameLtCn 复制 LinkWinBase.dbo.tb_Basc_LangText.DefaultVal，供直接查询和中文报表使用。名称关联和语言回退仍由 NameLtId 驱动。已删除记录按原关联保留中文，archive 归档表不参与。带前缀的视图列沿用相同前缀。数据模块的中文通过所属业务表单修改，语言维护页可修改译文。前端和后台文案模块仍可编辑原文。
+
+### 部署与检查
+
+1. 三库须位于同一实例。在旧版业务迁移及菜单初始化完成后暂停写入，保留备份。核对 [表清单](../sql/NameLtCnRows.sql) 和 [视图清单](../sql/NameLtCnViews.sql)。此版本覆盖 Base 14 张表、Bzss 10 张表、Docs 3 张表。OCR 表回填会更新 SQL Server rowversion，已打开的编辑页需刷新。
+2. 在 doc/sql 目录用具备相应权限的连接执行以下命令。迁移脚本在一个事务内补列、回填、更新视图并安装支持中文副本的菜单初始化过程。检查脚本仅查询。出现缺失关联时先核对业务 ID 和文本归属，不按编码猜测中文。
+
+   ```powershell
+   sqlcmd -b -f 65001 -d LinkWinBase -i NameLtCn.sql
+   sqlcmd -b -f 65001 -d LinkWinBase -i NameLtCnCheck.sql
+   ```
+3. 核对 Missing、Mismatch 均为 0，再更新 Base、Bzss、Docs 接口及管理前端。新增写入或改名后再执行检查。重复迁移的 Updated 应为 0。
+4. 历史脚本和直接 SQL 可绕过服务层。导入旧数据、重建视图或运行旧初始化脚本后，恢复业务写入前重新执行 [迁移](../sql/NameLtCn.sql) 和 [只读检查](../sql/NameLtCnCheck.sql)。新增名称表时同步扩充两份清单、对应实体及写入逻辑。
+
 ## 日常操作
 
 1. 在语言配置中添加语言，填写中文名称、本名和文字方向。语言编码创建后固定。将新语言设为默认会在同一事务中取消旧默认。已使用的语言可停用，中文及当前默认语言不能停用或删除。
@@ -23,7 +39,7 @@ tb_Basc_LangArea.AreaType 使用 tinyint，保存时必须显式提交 1、2 或
 | --- | --- | --- |
 | 1 前端 | 维护页管理 | GET /base/api/auth/language-resources 只返回当前应用和公共模块的前端资源 |
 | 2 后台 | 维护页管理 | 服务端调用 GetBackendTextAsync(appsId, areaCode, textCode)，未命中返回 null，由调用方提供原文 |
-| 3 数据 | 维护页可编辑已有文本，创建和删除通过 InTransactionAsync 的业务事务执行 | GetListAsync、GetDisplayTextsAsync 按 ID 批量读取，SearchAsync 按模块搜索 |
+| 3 数据 | 维护页可编辑已有译文，中文原文只读，创建、中文改名和删除通过 InTransactionAsync 的业务事务执行 | GetListAsync、GetDisplayTextsAsync 按 ID 批量读取，SearchAsync 按模块搜索 |
 
 同一应用内 AreaCode 跨类型唯一，忽略大小写。上级及全部祖先必须同应用、同类型。已有下级或有效文本时不能改类型。切换类型会将上级重置为顶级，选择器排除自身和后代。文本保存时禁止更换模块，避免通过转移文本绕过数据保护。当前没有单独的业务来源标识，数据类型下全部文本按业务管理。
 
@@ -129,9 +145,17 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 产品服务费用在 LinkWinBzss 执行 [Serv4ItemCostKind.sql](../sql/Serv4ItemCostKind.sql) 后同步更新业务 API 和前端。迁移根据原基础服务回填 ServKindId，并更新费用视图。查询「全部」只传当前 ServKindId，查询「通用」同时传 ServItemId 为 0，查询具体基础服务传对应 ID。「通用」费用按业务类型单独保存。
 
+该脚本还将费用表和视图的“是否必缴”字段从 `IsNecessary` 改为 `IsRequired`，保留原值。对应的 JSON 字段为 `isRequired`。在 LinkWinBase 重跑 [ServiceRelationsUILanguage.sql](../sql/ServiceRelationsUILanguage.sql) 可同步更新 `Page.Serv4ItemCost` 下的字段键，保留语言记录 ID 和已有译文。
+
+业务收支定义在 LinkWinBase 执行 [FeeItemXsLanguage.sql](../sql/FeeItemXsLanguage.sql) 补充 `Page.FeeItemX` 的中英阿文案。移除确认文案需保留 `{kind}`、`{name}` 和 `{scope}`。子类名称沿用 `Base.Serv2Type` 的译文。
+
+完成中文名称副本迁移后，在 `doc/sql` 目录用 SQLCMD 对 LinkWinBzss 执行 [FeeItemXs.sql](../sql/FeeItemXs.sql)，同步更新业务 API 和前端。旧 `ServTypeId=0` 迁为通用，其余值保存在 `tb_Finis_FeeItemXs`。新增、批量新增和编辑均传 `isCommon` 与 `servTypeIds`。通用时传空数组，关闭通用时至少选择当前业务类型下的一个子类。列表按 `servTypeId` 查询时同时返回通用定义和适用该子类的定义。报价按同一规则选费，产品服务费用仍按业务类型和基础服务选费。
+
+已建三列子表的环境单独执行 [FeeItemXsAudit.sql](../sql/FeeItemXsAudit.sql) 并同步更新业务 API。首次迁移已包含这一步。升级前暂停收支定义写入，旧关联沿用所属定义的创建信息。取消勾选、改为通用或删除定义时，系统软删除对应的有效关联并记录操作人和 UTC 时间。重新勾选会创建新记录。
+
 在 LinkWinBase 执行 [ServiceCatalogUILanguage.sql](../sql/ServiceCatalogUILanguage.sql) 初始化四个公共前端模块（AppsId=0，AreaType=1）。Page.Serv1Kind、Page.Serv2Type、Page.Serv3Name、Page.Serv4Item 分别维护业务类型、业务子类、产品服务、基础服务的界面文案。列表和表单按字段名共用资源，GuideTitle 的 {name} 表示分类标题，Guide1 等按配置说明中的显示顺序排列。重复执行脚本保留已有译文。业务记录名称仍由对应的 Base.* 数据模块维护。
 
-业务类型、业务子类、产品服务、基础服务分别使用 BZSS 数据模块 Base.Serv1Kind、Base.Serv2Type、Base.Serv3Name 和 Base.Serv4Item。四张业务表只保存非空 NameLtId，指向 LinkWinBase 的 tb_Basc_LangText。相同中文在不同模块有独立译文。业务编码、报价引用、订单引用和服务组成关系保持不变。
+业务类型、业务子类、产品服务、基础服务分别使用 BZSS 数据模块 Base.Serv1Kind、Base.Serv2Type、Base.Serv3Name 和 Base.Serv4Item。四张业务表以非空 NameLtId 关联 LinkWinBase 的 tb_Basc_LangText，并用 NameLtCn 保存中文副本。相同中文在不同模块有独立译文。业务编码、报价引用、订单引用和服务组成关系保持不变。
 
 保存提交 names 字典，zh 必填。未提交的语言保留，显式传 null 清空译文。服务端在同一事务内写入语言文本、业务数据和产品组成。省略 servItemIds 保留组成，传空数组清空启用项，已有订单的产品仍受组成变更限制。查询按当前语言、系统默认语言、中文原文依次回退。视图提供文本编号，服务层批量解析名称。
 
@@ -195,7 +219,9 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 在 LinkWinBase 执行 [PartnerUILanguage.sql](../sql/PartnerUILanguage.sql)，初始化 Page.Customer、Page.Supplier 和 Page.CsReceiver（AppsId=0，AreaType=1）。脚本可重复执行，保留已有译文。Name 为列表合并名称列的标题，nameCn、nameEn、nameLc 分别用于编辑表单。城市选择器的提示使用 Page.Customer 资源，维护时保留 {limit}、{name}、{error} 等占位符。
 
-客户仍保存独立的登记名称。中文界面优先中文名，英文界面优先英文名。阿语界面优先显示含阿拉伯文字母的本地名，否则优先英文名。这是按文字判断的显示规则，无法准确识别语言。列表副行保留其他不重复的名称。供应商通过 [SupplierTypesAndNames.sql](../sql/SupplierTypesAndNames.sql) 迁移至 Base.Supplier 数据模块，名称使用 names 和 NameLtId，中文必填。类别提交 suppTypes 编码数组，查询仍用 suppType 单值筛选。tb_Base_SuppType 仅启用且未删除的关联生效，完成迁移后执行 [DropSupplierLegacyColumns.sql](../sql/DropSupplierLegacyColumns.sql)，删除供应商表的 NameEn、NameCn、NameLc、SuppType。视图中的名称来自语言表，类别来自关联表。收货地址仍按客户 ID 关联。
+客户仍保存独立的登记名称。中文界面优先中文名，英文界面优先英文名。阿语界面优先显示含阿拉伯文字母的本地名，否则优先英文名。这是按文字判断的显示规则，无法准确识别语言。列表副行保留其他不重复的名称。供应商通过 [SupplierTypesAndNames.sql](../sql/SupplierTypesAndNames.sql) 迁移至 Base.Supplier 数据模块，名称使用 names 和 NameLtId，中文必填。类别提交 suppTypes 编码数组，查询仍用 suppType 单值筛选。tb_Base_SuppType 仅启用且未删除的关联生效，完成迁移后执行 [DropSupplierLegacyColumns.sql](../sql/DropSupplierLegacyColumns.sql)，删除供应商表的 NameEn、NameCn、NameLc、SuppType。视图保留 NameLtId，名称由服务层批量解析，类别来自关联表。收货地址仍按客户 ID 关联。
+
+已完成供应商旧列迁移的环境，先部署兼容新旧视图的 Bzss，确认外部调用不再读取视图的 NameCn、NameEn、NameLc 和 Statust 列，并检查同义词的跨库及动态引用。然后在 doc/sql 目录通过 sqlcmd -b -f 65001 执行 [BzssViewDataNames.sql](../sql/BzssViewDataNames.sql)，目标库为 LinkWinBzss。脚本在同一事务更新供应商、清关代理、海关、船公司、清关口岸和业务状态六个视图，核对记录及名称关联后清理无引用的 dbo.tb_Basc_LangText 同义词。海运订单的单据匹配别名由后端提供。仓储的多语言搜索仍需访问 LinkWinBase。
 
 ## 提单收件人与相关文件
 

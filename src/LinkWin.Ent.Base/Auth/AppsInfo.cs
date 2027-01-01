@@ -10,6 +10,7 @@ public class AppsInfo : AuditEntity<int>, IDataNameRow
     public string? AppsCode { get; set; }
 
     public int NameLtId { get; set; }
+    public string? NameLtCn { get; set; }
 
     public string AppKey { get; set; } = "";
 

@@ -12,7 +12,61 @@ SET NUMERIC_ROUNDABORT OFF;
 IF @@TRANCOUNT <> 1 OR DB_NAME() <> @catalog THROW 51000,'Wrong transaction or database',1;
 
 DECLARE @plan TABLE(db sysname, tbl sysname, cols nvarchar(500));
-IF @quotes=1
+IF @logIds=1
+BEGIN
+    IF @logical<>'LinkWinLogs' OR @uploadChunkId=1 OR @businessIds=1 OR @quotes=1 OR @quoteTemplates=1
+        THROW 51019,'Invalid log ID migration target',1;
+    INSERT @plan VALUES
+        ('LinkWinLogs','tb_Logs_Access','Id'),
+        ('LinkWinLogs','tb_Logs_DataChange','Id'),
+        ('LinkWinLogs','tb_Logs_Exception','Id'),
+        ('LinkWinLogs','tb_Logs_Login','Id'),
+        ('LinkWinLogs','tb_Logs_Operation','Id');
+    IF EXISTS (SELECT 1 FROM @plan p WHERE NOT EXISTS (
+        SELECT 1 FROM sys.identity_columns c JOIN sys.indexes i ON i.object_id=c.object_id AND i.is_primary_key=1
+        WHERE c.object_id=OBJECT_ID('dbo.'+p.tbl,'U') AND c.name='Id'
+          AND CONVERT(bigint,c.seed_value)=1 AND CONVERT(bigint,c.increment_value)=1
+          AND INDEX_COL('dbo.'+p.tbl,i.index_id,1)='Id' AND INDEX_COL('dbo.'+p.tbl,i.index_id,2) IS NULL
+    )) THROW 51020,'Expected log identity primary key',1;
+END
+ELSE IF @uploadChunkId=1
+BEGIN
+    IF @logical<>'LinkWinFile' OR @businessIds=1 OR @quotes=1 OR @quoteTemplates=1
+        THROW 51016,'Invalid upload chunk migration target',1;
+    IF NOT EXISTS (
+        SELECT 1 FROM sys.identity_columns c
+        JOIN sys.indexes i ON i.object_id=c.object_id AND i.is_primary_key=1
+        WHERE c.object_id=OBJECT_ID('dbo.tb_File_UploadChunk','U') AND c.name='Id'
+          AND CONVERT(bigint,c.seed_value)=1 AND CONVERT(bigint,c.increment_value)=1
+          AND INDEX_COL('dbo.tb_File_UploadChunk',i.index_id,1)='Id'
+          AND INDEX_COL('dbo.tb_File_UploadChunk',i.index_id,2) IS NULL
+    ) THROW 51017,'Expected upload chunk identity primary key',1;
+    INSERT @plan VALUES ('LinkWinFile','tb_File_UploadChunk','Id');
+END
+ELSE IF @businessIds=1
+BEGIN
+    IF @logical NOT IN ('LinkWinBase','LinkWinBzss','LinkWinFile') OR @quotes=1 OR @quoteTemplates=1
+        THROW 51013,'Invalid business ID migration target',1;
+    -- 仅调整 12 个自增主键及同批关联列。分片主键、字节数、日志不参与。
+    INSERT @plan VALUES
+        ('LinkWinBase','tb_Auth_BaseRole','Id,AppsId,CreatorId,UpdaterId,DeleterId'),
+        ('LinkWinBase','tb_Auth_UserSession','Id'),
+        ('LinkWinBzss','tb_Base_ConsigneeCr','FormFileId'),
+        ('LinkWinBzss','tb_Base_ConsigneeNo','FormFileId'),
+        ('LinkWinBzss','tb_OdrHy_Container','Id,OrderId'),
+        ('LinkWinBzss','tb_OdrHy_GoodsInfo','Id,OrderId,InvoiceId,ContainerId'),
+        ('LinkWinBzss','tb_Order_BaseInfo','Id,CreatorId,UpdaterId,DeleterId'),
+        ('LinkWinBzss','tb_Order_Invoice','Id,OrderId'),
+        ('LinkWinBzss','tb_Order_ServiceAttn','Id,OrderId,FormFileId'),
+        ('LinkWinBzss','tb_Order_ServiceCost','Id,OrderId,ObjectId'),
+        ('LinkWinBzss','tb_Order_TrackingInfo','Id,OrderId,ContainerId'),
+        ('LinkWinBzss','tb_Order_Waybill','Id,OrderId'),
+        ('LinkWinFile','tb_File_DeleteTask','FileId'),
+        ('LinkWinFile','tb_File_FormFile','Id,OwnerId'),
+        ('LinkWinFile','tb_File_UploadChunk','SessionId'),
+        ('LinkWinFile','tb_File_UploadSession','Id,OwnerId');
+END
+ELSE IF @quotes=1
 BEGIN
     IF @logical<>'LinkWinBzss' OR @quoteTemplates=1 THROW 51009,'Invalid quote migration target',1;
     INSERT @plan VALUES
@@ -111,6 +165,9 @@ IF EXISTS(SELECT 1 FROM @columns WHERE oid IS NULL OR (@target='int' AND (oldsee
 DECLARE @expected int = CASE @logical WHEN 'LinkWinBase' THEN 97
     WHEN 'LinkWinBzss' THEN CASE WHEN @quotes=1 THEN 9 WHEN @quoteTemplates=1 THEN 8 ELSE 168 END
     WHEN 'LinkWinFile' THEN 7 WHEN 'LinkWinLogs' THEN 10 ELSE -1 END;
+IF @businessIds=1 SET @expected=CASE @logical WHEN 'LinkWinBzss' THEN 25 ELSE 6 END;
+IF @uploadChunkId=1 SET @expected=1;
+IF @logIds=1 SET @expected=5;
 IF (SELECT COUNT(*) FROM @columns) <> @expected
     THROW 51002,'Incorrect manifest size',1;
 
@@ -204,13 +261,14 @@ BEGIN
     SET @pass=1;
 END
 -- Legacy fee view still selects c.[ItemUnit] after the move to FeeUnitId.
-IF @quotes=0 AND @quoteTemplates=0 AND @logical='LinkWinBzss' AND COL_LENGTH('dbo.tb_Finis_FeeItem','ItemUnit') IS NULL
+IF @businessIds=0 AND @quotes=0 AND @quoteTemplates=0 AND @logical='LinkWinBzss' AND COL_LENGTH('dbo.tb_Finis_FeeItem','ItemUnit') IS NULL
     AND CHARINDEX(N'c.[ItemUnit]',OBJECT_DEFINITION(OBJECT_ID('dbo.vw_Base_Serv4ItemCost')) COLLATE Latin1_General_CI_AS)>0
     EXEC sys.sp_executesql @feeView;
 DECLARE @view nvarchar(300);
 DECLARE viewsToRefresh CURSOR LOCAL FAST_FORWARD FOR
 SELECT QUOTENAME(SCHEMA_NAME(schema_id))+'.'+QUOTENAME(name) FROM sys.views
-WHERE @quoteTemplates=0 AND (@quotes=0 OR name='vw_Order_BaseInfoHy')
+WHERE @logIds=0 AND @uploadChunkId=0 AND @quoteTemplates=0 AND (@quotes=0 OR name='vw_Order_BaseInfoHy')
+    AND (@businessIds=0 OR name IN ('vw_Order_BaseInfoHy','vw_File_FormFile'))
     AND schema_id=SCHEMA_ID('dbo') AND name IN ('vw_Base_Serv2Type','vw_Base_Serv3Name','vw_Base_Serv4ItemCost','vw_Base_Services','vw_Base_SuppCustPort','vw_Base_Supplier','vw_Order_BaseInfoHy','vw_File_FormFile')
 ORDER BY CASE WHEN name='vw_Order_BaseInfoHy' THEN 2 ELSE 1 END;
 OPEN viewsToRefresh;
@@ -222,6 +280,36 @@ BEGIN
 END
 CLOSE viewsToRefresh;
 DEALLOCATE viewsToRefresh;
+IF @logIds=1 AND (
+    (SELECT COUNT(*) FROM sys.identity_columns ic JOIN @columns c ON ic.object_id=c.oid AND ic.column_id=c.cid
+     WHERE TYPE_NAME(ic.user_type_id)=@target)<>5
+    OR (SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tb_Logs_Access')
+        AND name IN ('ContentLength','ResponseLength','ElapsedMs') AND TYPE_NAME(user_type_id)='bigint')<>3
+) THROW 51021,'Unexpected log identity or byte/duration column type',1;
+IF @uploadChunkId=1 AND (
+    NOT EXISTS (SELECT 1 FROM sys.identity_columns WHERE object_id=OBJECT_ID('dbo.tb_File_UploadChunk')
+        AND name='Id' AND TYPE_NAME(user_type_id)=@target)
+    OR NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tb_File_UploadChunk')
+        AND name='SessionId' AND TYPE_NAME(user_type_id)='int')
+    OR NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tb_File_UploadChunk')
+        AND name='ChunkSize' AND TYPE_NAME(user_type_id)='bigint')
+) THROW 51018,'Upload chunk key or size mismatch',1;
+IF @businessIds=1
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM (VALUES
+            ('LinkWinBzss','vw_Order_BaseInfoHy','Id'),
+            ('LinkWinBzss','vw_Order_BaseInfoHy','InvoiceId'),
+            ('LinkWinFile','vw_File_FormFile','Id'),
+            ('LinkWinFile','vw_File_FormFile','OwnerId')
+        ) v(db,viewName,col)
+        WHERE v.db=@logical AND NOT EXISTS (SELECT 1 FROM sys.columns c
+            WHERE c.object_id=OBJECT_ID('dbo.'+v.viewName,'V') AND c.name=v.col AND TYPE_NAME(c.user_type_id)=@target)
+    ) THROW 51014,'Business ID view type mismatch',1;
+    IF @logical='LinkWinFile' AND NOT EXISTS (SELECT 1 FROM sys.identity_columns
+        WHERE object_id=OBJECT_ID('dbo.tb_File_UploadChunk') AND name='Id' AND TYPE_NAME(user_type_id)='bigint')
+        THROW 51015,'Expected bigint upload chunk identity',1;
+END;
 IF @quotes=1 AND NOT EXISTS(SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.vw_Order_BaseInfoHy')
     AND name='XsBjInfoId' AND TYPE_NAME(user_type_id)=@target)
     THROW 51012,'Order view quote type mismatch',1;

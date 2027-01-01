@@ -4,6 +4,7 @@ public class Serv2TypeDto : CatalogNameDto
 {
     public int Id { get; set; }
     public int ServKindId { get; set; }
+    public byte DetailType { get; set; }
     public string Code { get; set; } = "";
     public int? SortIndex { get; set; }
     public string? Remark { get; set; }

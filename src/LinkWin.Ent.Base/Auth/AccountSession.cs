@@ -5,7 +5,7 @@ namespace LinkWin.Ent.Base.Auth;
 [Table(Name="tb_Auth_UserSession")]
 public sealed class AccountSession
 {
-    [Column(IsPrimary=true,IsIdentity=true)] public long Id { get; set; }
+    [Column(IsPrimary=true,IsIdentity=true)] public int Id { get; set; }
     public Guid SessionId { get; set; }
     public int UserId { get; set; }
     public DateTime LoginTime { get; set; }

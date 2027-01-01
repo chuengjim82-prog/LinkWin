@@ -4,7 +4,7 @@ BEGIN TRAN;
 IF OBJECT_ID('dbo.tb_Logs_Login', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.tb_Logs_Login (
-        [Id] bigint IDENTITY PRIMARY KEY,
+        [Id] int IDENTITY PRIMARY KEY,
         [EventId] uniqueidentifier NOT NULL UNIQUE DEFAULT NEWID(),
         [TraceId] varchar(64) NOT NULL,
         [ServiceName] varchar(100) NOT NULL,
@@ -58,7 +58,7 @@ END;
 IF OBJECT_ID('dbo.tb_Logs_Access', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.tb_Logs_Access (
-        [Id] bigint IDENTITY PRIMARY KEY,
+        [Id] int IDENTITY PRIMARY KEY,
         [EventId] uniqueidentifier NOT NULL UNIQUE DEFAULT NEWID(),
         [TraceId] varchar(64) NOT NULL,
         [ServiceName] varchar(100) NOT NULL,
@@ -148,7 +148,7 @@ END;
 IF OBJECT_ID('dbo.tb_Logs_Operation', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.tb_Logs_Operation (
-        [Id] bigint IDENTITY PRIMARY KEY,
+        [Id] int IDENTITY PRIMARY KEY,
         [EventId] uniqueidentifier NOT NULL UNIQUE DEFAULT NEWID(),
         [TraceId] varchar(64) NOT NULL,
         [ServiceName] varchar(100) NOT NULL,
@@ -202,7 +202,7 @@ END;
 IF OBJECT_ID('dbo.tb_Logs_Exception', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.tb_Logs_Exception (
-        [Id] bigint IDENTITY PRIMARY KEY,
+        [Id] int IDENTITY PRIMARY KEY,
         [EventId] uniqueidentifier NOT NULL UNIQUE DEFAULT NEWID(),
         [TraceId] varchar(64) NOT NULL,
         [ServiceName] varchar(100) NOT NULL,
@@ -254,7 +254,7 @@ END;
 IF OBJECT_ID('dbo.tb_Logs_DataChange', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.tb_Logs_DataChange (
-        [Id] bigint IDENTITY PRIMARY KEY,
+        [Id] int IDENTITY PRIMARY KEY,
         [EventId] uniqueidentifier NOT NULL UNIQUE DEFAULT NEWID(),
         [TraceId] varchar(64) NOT NULL,
         [ServiceName] varchar(100) NOT NULL,

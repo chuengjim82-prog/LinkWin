@@ -32,7 +32,7 @@ public partial class FileService : IFileService
         };
     }
 
-    public async Task<FileDto?> GetAsync(long id, CancellationToken ct = default)
+    public async Task<FileDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var file = await _repo.GetViewAsync(id, ct);
         if (file == null) return null;
@@ -40,7 +40,7 @@ public partial class FileService : IFileService
         return Map(file, bucket);
     }
 
-    public async Task<string> GetUrlAsync(long id, CancellationToken ct = default)
+    public async Task<string> GetUrlAsync(int id, CancellationToken ct = default)
     {
         var (_, bucket, objectKey) = await OpenAsync(id, ct);
         return ObjectKeys.PublicUrl(bucket.BindDomain, objectKey);
@@ -54,7 +54,7 @@ public partial class FileService : IFileService
     }
 
     private async Task<UploadResultDto> SaveFileAsync(Bucket bucket, FileArea area,
-        long ownerId, string originalName, string? contentType, Stream content, CancellationToken ct)
+        int ownerId, string originalName, string? contentType, Stream content, CancellationToken ct)
     {
         var fileNameO = string.IsNullOrWhiteSpace(originalName) ? "file" : Path.GetFileName(originalName);
         var fileNameN = ObjectKeys.NewFileName(fileNameO);
@@ -99,7 +99,7 @@ public partial class FileService : IFileService
         };
     }
 
-    public async Task<(FileForm file, Bucket bucket, string objectKey)> OpenAsync(long id, CancellationToken ct = default)
+    public async Task<(FileForm file, Bucket bucket, string objectKey)> OpenAsync(int id, CancellationToken ct = default)
     {
         var file = await RequireFileAsync(id, ct);
         var area = await RequireAreaAsync(file.FileAreaId, ct);
@@ -108,7 +108,7 @@ public partial class FileService : IFileService
         return (file, bucket, objectKey);
     }
 
-    public async Task DeleteAsync(long id, DeleteFileDto dto, CancellationToken ct = default)
+    public async Task DeleteAsync(int id, DeleteFileDto dto, CancellationToken ct = default)
     {
         var file = await _repo.GetIncludingDeletedAsync(id, ct) ?? throw new BusinessException("文件不存在", ApiCodes.NotFound);
         if (file.IsDeleted != true)
@@ -137,7 +137,7 @@ public partial class FileService : IFileService
     private string RouteHash(string bucket) => Convert.ToHexString(
         System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(_store.Destination(bucket))));
 
-    public Task<bool> ProcessDeleteAsync(long id, CancellationToken ct) =>
+    public Task<bool> ProcessDeleteAsync(int id, CancellationToken ct) =>
         _repo.WithDeleteLockAsync(id, async () =>
         {
             var task = await _repo.GetDeleteTaskAsync(id, ct);
@@ -180,7 +180,7 @@ public partial class FileService : IFileService
     }
 
     internal async Task<FileArea> ResolveAreaAsync(int bucketId, string? appName, string? areaName, string? ownerKey,
-        long ownerId, bool create)
+        int ownerId, bool create)
     {
         appName = ObjectKeyRules.RequireDirectory(appName, "AppName", 50);
         areaName = ObjectKeyRules.RequireDirectory(areaName, "AreaName", 50);
@@ -209,7 +209,7 @@ public partial class FileService : IFileService
         return entity;
     }
 
-    internal async Task<FileForm> RequireFileAsync(long id, CancellationToken ct = default) =>
+    internal async Task<FileForm> RequireFileAsync(int id, CancellationToken ct = default) =>
         await _repo.GetAsync(id, ct) ?? throw new BusinessException("文件不存在", ApiCodes.NotFound);
 
     internal async Task<FileArea> RequireAreaAsync(int? areaId, CancellationToken ct = default)

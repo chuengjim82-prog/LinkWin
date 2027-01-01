@@ -6,7 +6,7 @@ namespace LinkWin.Ent.File;
 public sealed class FileDeleteTask
 {
     [Column(IsPrimary = true)]
-    public long FileId { get; set; }
+    public int FileId { get; set; }
     [Column(StringLength = 100)]
     public string BucketName { get; set; } = "";
     [Column(StringLength = 500)]

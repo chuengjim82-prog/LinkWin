@@ -8,6 +8,7 @@ public sealed class Serv2TypeCreateDtoValidator : AbstractValidator<Serv2TypeCre
     public Serv2TypeCreateDtoValidator()
     {
         RuleFor(x => x.ServKindId).GreaterThan(0);
+        RuleFor(x => x.DetailType).InclusiveBetween((byte)1, (byte)3).WithMessage("请选择订单明细类型");
         RuleFor(x => x.Code).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Names).Must(names => names != null && names.TryGetValue("zh", out var zh)
             && !string.IsNullOrWhiteSpace(zh)).WithMessage("请填写中文名称");
@@ -20,6 +21,7 @@ public sealed class Serv2TypeUpdateDtoValidator : AbstractValidator<Serv2TypeUpd
     public Serv2TypeUpdateDtoValidator()
     {
         RuleFor(x => x.ServKindId).GreaterThan(0);
+        RuleFor(x => x.DetailType).InclusiveBetween((byte)1, (byte)3).WithMessage("请选择订单明细类型");
         RuleFor(x => x.Code).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Names).Must(names => names != null && names.TryGetValue("zh", out var zh)
             && !string.IsNullOrWhiteSpace(zh)).WithMessage("请填写中文名称");

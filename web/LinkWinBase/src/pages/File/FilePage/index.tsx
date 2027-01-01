@@ -321,9 +321,17 @@ export default function FilePage() {
             <Form.Item
               name="ownerId"
               label={text('File.OwnerId')}
-              rules={[{ required: true, type: 'number', min: 1, message: text('File.ValidOwner') }]}
+              rules={[
+                {
+                  required: true,
+                  type: 'integer',
+                  min: 1,
+                  max: 2147483647,
+                  message: text('File.ValidOwner')
+                }
+              ]}
             >
-              <InputNumber style={{ width: '100%' }} />
+              <InputNumber min={1} max={2147483647} precision={0} style={{ width: '100%' }} />
             </Form.Item>
             <Form.Item label={text('File.Item')} required>
               <div className={styles.fileInput}>

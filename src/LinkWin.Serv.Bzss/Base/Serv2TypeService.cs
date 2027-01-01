@@ -46,6 +46,9 @@ public partial class Serv2TypeService : IServ2TypeService
         CatalogNames.SaveAsync(_repo, _texts, id, dto.Names, dto.SortIndex ?? 0, async (row, tx) =>
         {
             await _kinds.RequireKindAsync(dto.ServKindId, dto.IsActived);
+            if (dto.DetailType is < 1 or > 3) throw new BusinessException("请选择订单明细类型");
+            if (id.HasValue && row.DetailType != dto.DetailType)
+                await _repo.RequireNoOrdersAsync(id.Value, tx);
             if (id.HasValue && (row.Code != dto.Code || row.ServKindId != dto.ServKindId))
                 await _repo.RequireUnusedAsync(id.Value, tx);
             dto.Adapt(row);

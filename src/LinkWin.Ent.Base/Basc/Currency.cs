@@ -11,6 +11,7 @@ public class Currency : AuditEntity<int>, IDataNameRow
     public string Symbol { get; set; } = "";
 
     public int NameLtId { get; set; }
+    public string? NameLtCn { get; set; }
 
     public string? Remark { get; set; }
 }

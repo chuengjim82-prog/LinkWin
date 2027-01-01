@@ -11,6 +11,7 @@ public class Serv3NameView : AuditView<int>
     public string Code { get; set; } = "";
 
     public int NameLtId { get; set; }
+    public string? NameLtCn { get; set; }
 
     public int SortIndex { get; set; }
 
@@ -25,6 +26,7 @@ public class Serv3NameView : AuditView<int>
     public string ServKindCode { get; set; } = "";
 
     public int ServKindNameLtId { get; set; }
+    public string? ServKindNameLtCn { get; set; }
 
     public int ServKindIndex { get; set; }
 }

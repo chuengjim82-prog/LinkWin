@@ -9,12 +9,24 @@ namespace LinkWin.Api.Base.Infrastructure;
 
 public static class FunctionGuard
 {
-    public static bool CanManage(HttpContext http)
+    public static bool CanManageOptions(HttpContext http)
     {
-        if (http.User.FindFirst("app")?.Value != "BASE" ||
+        if (http.User.FindFirst("app")?.Value == "BASE") return CanManage(http);
+        if (!CanManage(http, "BZSS")) return false;
+        var app = ((List<AppGrant>)http.Items["grants"]!).Single(g => g.AppsCode == "BZSS");
+        if (app.Id <= 0) return false;
+        http.RequestServices.GetRequiredService<LinkWin.Repo.Base.Basc.OptionScope>().AppsId = app.Id;
+        return true;
+    }
+
+    public static bool CanManage(HttpContext http) => CanManage(http, "BASE");
+
+    private static bool CanManage(HttpContext http, string code)
+    {
+        if (http.User.FindFirst("app")?.Value != code ||
             http.Items["grants"] is not List<AppGrant> grants ||
-            !grants.Any(g => g.AppsCode == "BASE")) return false;
-        if (grants.Any(g => g.AppsCode == "BASE" && g.IsAdmin)) return true;
+            !grants.Any(g => g.AppsCode == code)) return false;
+        if (grants.Any(g => g.AppsCode == code && g.IsAdmin)) return true;
         return http.GetEndpoint() is RouteEndpoint endpoint &&
             endpoint.RoutePattern.RawText is string template &&
             http.Items[typeof(FunctionPermissions)] is FunctionPermissions permissions &&

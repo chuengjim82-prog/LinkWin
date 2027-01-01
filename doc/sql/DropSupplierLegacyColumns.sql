@@ -33,7 +33,7 @@ IF EXISTS (
     THROW 51001, N'旧字段仍有未迁移数据，已停止删除。', 1;
 GO
 
--- 保留单据匹配使用的名称别名，全部从语言表读取。
+-- 单据匹配使用的名称别名由服务层按 NameLtId 批量解析。
 CREATE OR ALTER VIEW dbo.vw_Base_Supplier
 AS
 WITH Categories AS (
@@ -43,26 +43,18 @@ WITH Categories AS (
     WHERE IsDeleted = 0 AND IsActived = 1
     GROUP BY SupplierId
 )
-SELECT s.Id, s.Code, tr.NameEn, n.DefaultVal AS NameCn, tr.NameLc, s.CountryId, c.SuppType,
+SELECT s.Id, s.Code, s.CountryId, c.SuppType,
        s.Contact, s.Phone, s.WebUrl, s.Address, s.Remark, s.IsActived, s.IsDeleted,
        s.CreatorId, s.CreatorNic, s.CreateTime, s.UpdaterId, s.UpdaterNic, s.UpdateTime,
        s.DeleterId, s.DeleterNic, s.DeleteTime, s.NameLtId, s.SortIndex
 FROM dbo.tb_Base_Supplier AS s
 LEFT JOIN Categories AS c ON c.SupplierId = s.Id
-LEFT JOIN LinkWinBase.dbo.tb_Basc_LangText AS n ON n.Id = s.NameLtId AND n.IsDeleted = 0
-OUTER APPLY (
-    SELECT MAX(CASE WHEN l.LangCode = 'en' THEN i.LangTextVal END) AS NameEn,
-           MAX(CASE WHEN l.LangCode = 'ar' THEN i.LangTextVal END) AS NameLc
-    FROM LinkWinBase.dbo.tb_Basc_LangTextItem AS i
-    JOIN LinkWinBase.dbo.tb_Basc_Language AS l ON l.Id = i.LanguageId
-    WHERE i.LangTextId = n.Id AND i.IsDeleted = 0 AND l.IsDeleted = 0
-) AS tr
 WHERE s.IsDeleted = 0 AND s.IsActived = 1;
 GO
 
 CREATE OR ALTER VIEW dbo.vw_Base_SuppCustAgent
 AS
-SELECT s.Id, s.Code, s.NameEn, s.NameCn, s.NameLc, s.CountryId, t.SuppType,
+SELECT s.Id, s.Code, s.CountryId, t.SuppType,
        s.Contact, s.Phone, s.WebUrl, s.Address, s.Remark, s.IsActived, s.NameLtId, s.SortIndex
 FROM dbo.vw_Base_Supplier AS s
 JOIN dbo.tb_Base_SuppType AS t ON t.SupplierId = s.Id
@@ -71,7 +63,7 @@ GO
 
 CREATE OR ALTER VIEW dbo.vw_Base_SuppCustPort
 AS
-SELECT s.Id, s.Code, s.NameEn, s.NameCn, s.NameLc, s.CountryId, t.SuppType,
+SELECT s.Id, s.Code, s.CountryId, t.SuppType,
        s.Contact, s.Phone, s.WebUrl, s.Address, s.Remark, s.IsActived, s.NameLtId, s.SortIndex
 FROM dbo.vw_Base_Supplier AS s
 JOIN dbo.tb_Base_SuppType AS t ON t.SupplierId = s.Id
@@ -80,7 +72,7 @@ GO
 
 CREATE OR ALTER VIEW dbo.vw_Base_SuppShipping
 AS
-SELECT s.Id, s.Code, s.NameEn, s.NameCn, s.NameLc, s.CountryId, t.SuppType,
+SELECT s.Id, s.Code, s.CountryId, t.SuppType,
        s.Contact, s.Phone, s.WebUrl, s.Address, s.Remark, s.IsActived, s.NameLtId, s.SortIndex
 FROM dbo.vw_Base_Supplier AS s
 JOIN dbo.tb_Base_SuppType AS t ON t.SupplierId = s.Id

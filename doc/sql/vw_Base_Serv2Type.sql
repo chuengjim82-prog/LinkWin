@@ -20,6 +20,8 @@ SELECT a.[Id]
       ,b.[Code] as ServKindCode
       ,b.[NameLtId] as ServKindNameLtId
       ,b.[SortIndex] as ServKindIndex
+      ,a.NameLtCn,b.NameLtCn AS ServKindNameLtCn
+      ,a.DetailType
 FROM [dbo].[tb_Base_Serv2Type] as a
 inner join [dbo].[tb_Base_Serv1Kind] as b
 on a.[ServKindId] = b.[Id]

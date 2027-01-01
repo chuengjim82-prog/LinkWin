@@ -17,6 +17,7 @@ public partial class Serv4ItemRepository : CatalogRepository<Serv4Item>, IServ4I
         Fsql.Select<Services>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServItemId == id);
 
     public async Task<bool> HasTemplateAsync(int id, System.Data.Common.DbTransaction tx) =>
+        await Fsql.Select<FeeItemX>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServItemId == id) ||
         await Fsql.Select<Serv4ItemAttn>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServItemId == id) ||
         await Fsql.Select<Serv4ItemCost>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServItemId == id);
 

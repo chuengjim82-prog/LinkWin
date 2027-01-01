@@ -7,7 +7,7 @@ namespace LinkWin.Serv.Docs.Doc;
 // 仅接受选中的字段名。所有采用值从业务服务回读，禁止客户端直接覆盖识别快照。
 public static class BillReceipt
 {
-    private const string Bill = "WaybillNo BookingNo Vessel VoyageNo OriginPortName DestPortName ETD ETA ShipperName ShipperAddress ConsigneeName Packages GrossWeight Volume CarrierId ConsigneeId CustomsPortId";
+    private const string Bill = "WaybillNo Vessel VoyageNo OriginPortName DestPortName ETA ShipperName ConsigneeName Packages GrossWeight Volume CarrierId ConsigneeId CustomsPortId";
     private const string Container = "ContainerNo SizeType SealNo Packages GrossWeight Volume";
 
     public static string Capture(ApplyRecognition input, JsonElement data, string type = "BL")
@@ -20,7 +20,7 @@ public static class BillReceipt
             if (input.Bill.Length != 0 || input.Containers.Length != 0)
                 throw new BusinessException("发票回执不能包含提单或货柜");
             var invoice = Select(data.GetProperty("invoice"), input.Invoice ?? [],
-                "InvoiceNo InvoiceDate Exporter BussType TransType DealDetails Currency TtlAmount");
+                "InvoiceNo InvoiceDate ExporterName Currency TtlAmount");
             if (invoice.Count == 0) throw new BusinessException("未找到已保存的发票字段");
             return JsonSerializer.Serialize(new { Invoice = invoice, OrderVersion = version });
         }

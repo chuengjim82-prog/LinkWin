@@ -122,10 +122,10 @@ public sealed class OcrAiAdminRepository([FromKeyedServices(DbKeys.Docs)] IFreeS
 
     public Task<int> SaveProvider(int? id, ProviderInput p, byte[]? cipher, CancellationToken ct) =>
         SaveNamed("AiProvider", id == null ? """
-            INSERT dbo.tb_OcrAi_AiProvider(Code,NameLtId,Protocol,BaseUrl,ApiKeyEncrypted,TimeoutSeconds,IsEnabled,Remark,CreatorId,CreatorNic)
-            VALUES(@Code,@nameId,@Protocol,@BaseUrl,@cipher,@TimeoutSeconds,@IsEnabled,@Remark,@uid,@nic);
+            INSERT dbo.tb_OcrAi_AiProvider(Code,NameLtId,NameLtCn,Protocol,BaseUrl,ApiKeyEncrypted,TimeoutSeconds,IsEnabled,Remark,CreatorId,CreatorNic)
+            VALUES(@Code,@nameId,@Zh,@Protocol,@BaseUrl,@cipher,@TimeoutSeconds,@IsEnabled,@Remark,@uid,@nic);
             """ : """
-            UPDATE dbo.tb_OcrAi_AiProvider SET Protocol=@Protocol,BaseUrl=@BaseUrl,ApiKeyEncrypted=COALESCE(CONVERT(varbinary(max),@cipher),ApiKeyEncrypted),
+            UPDATE dbo.tb_OcrAi_AiProvider SET NameLtCn=@Zh,Protocol=@Protocol,BaseUrl=@BaseUrl,ApiKeyEncrypted=COALESCE(CONVERT(varbinary(max),@cipher),ApiKeyEncrypted),
                 TimeoutSeconds=@TimeoutSeconds,IsEnabled=@IsEnabled,Remark=@Remark,UpdaterId=@uid,UpdaterNic=@nic,UpdateTime=@now
             WHERE Id=@id AND (BaseUrl COLLATE Latin1_General_100_BIN2=@BaseUrl OR @cipher IS NOT NULL)
                 AND NOT EXISTS(SELECT 1 FROM dbo.tb_OcrAi_Recognition WHERE Provider=@Code AND Statusi<2 AND InvalidatedAt IS NULL);
@@ -134,10 +134,10 @@ public sealed class OcrAiAdminRepository([FromKeyedServices(DbKeys.Docs)] IFreeS
 
     public Task<int> SaveModel(int? id, ModelInput m, CancellationToken ct) =>
         SaveNamed("AiModel", id == null ? """
-            INSERT dbo.tb_OcrAi_AiModel(Code,NameLtId,ProviderId,ModelName,Currency,Temperature,MaxTokens,DisableThinking,ExtraParams,IsEnabled)
-            VALUES(@Code,@nameId,@ProviderId,@ModelName,@Currency,@Temperature,@MaxTokens,@DisableThinking,@ExtraParams,@IsEnabled);
+            INSERT dbo.tb_OcrAi_AiModel(Code,NameLtId,NameLtCn,ProviderId,ModelName,Currency,Temperature,MaxTokens,DisableThinking,ExtraParams,IsEnabled)
+            VALUES(@Code,@nameId,@Zh,@ProviderId,@ModelName,@Currency,@Temperature,@MaxTokens,@DisableThinking,@ExtraParams,@IsEnabled);
             """ : """
-            UPDATE m SET ProviderId=@ProviderId,ModelName=@ModelName,Temperature=@Temperature,MaxTokens=@MaxTokens,
+            UPDATE m SET NameLtCn=@Zh,ProviderId=@ProviderId,ModelName=@ModelName,Temperature=@Temperature,MaxTokens=@MaxTokens,
                 DisableThinking=@DisableThinking,ExtraParams=@ExtraParams,IsEnabled=@IsEnabled,UpdateTime=@now
             FROM dbo.tb_OcrAi_AiModel m JOIN dbo.tb_OcrAi_AiProvider p ON m.ProviderId=p.Id
             WHERE m.Id=@id AND m.Currency=@Currency AND NOT EXISTS(

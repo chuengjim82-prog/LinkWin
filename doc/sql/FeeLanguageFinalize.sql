@@ -47,6 +47,7 @@ BEGIN TRY
 
     -- 产品服务目录已完成迁移时保留新版视图，避免再次引用已删除的基础服务名称列。
     IF COL_LENGTH('dbo.tb_Base_Serv4Item','NameCn') IS NOT NULL
+        AND COL_LENGTH('dbo.tb_Base_Serv4ItemCost','ServKindId') IS NULL
     EXEC sys.sp_executesql N'CREATE OR ALTER VIEW dbo.vw_Base_Serv4ItemCost
 AS
 SELECT a.Id, a.ServItemId, a.FeeItemId, a.SortIndex, a.PayType, a.IsNecessary,

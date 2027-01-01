@@ -80,6 +80,14 @@ BEGIN
             THROW 51108,@error,1;
     END;
 
+    -- 兼容尚未执行 NameLtCn.sql 的旧环境。已有菜单以实际中文原文为准。
+    IF COL_LENGTH('dbo.tb_Auth_AppsMenu','NameLtCn') IS NOT NULL
+        EXEC sys.sp_executesql N'UPDATE m SET NameLtCn=t.DefaultVal
+            FROM dbo.tb_Auth_AppsMenu m JOIN dbo.tb_Basc_LangText t ON t.Id=m.NameLtId
+            WHERE m.Id=@menu AND (m.NameLtCn IS NULL OR DATALENGTH(m.NameLtCn)<>DATALENGTH(t.DefaultVal)
+                OR CONVERT(varbinary(500),m.NameLtCn)<>CONVERT(varbinary(500),t.DefaultVal));',
+            N'@menu int',@id;
+
     -- 中文已被人工调整时，不用旧文案对应的译文填空。
     INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT @text,v.LanguageId,v.Val,0,@creator,@nick,@now

@@ -11,6 +11,7 @@ public class Country : AuditEntity<int>, IDataNameRow
     public string Code3 { get; set; } = "";
 
     public int NameLtId { get; set; }
+    public string? NameLtCn { get; set; }
 
     public int SortIndex { get; set; }
 

@@ -25,6 +25,7 @@ internal static class CatalogNames
             var row = id.HasValue ? await repo.LockAsync(id.Value, tx) : new T();
             var before = id.HasValue ? AuditChanges.CaptureBefore(row) : null;
             await apply(row, tx);
+            row.NameLtCn = name.Chinese;
             var area = await repo.AreaAsync(row, tx);
             if (!id.HasValue)
                 row.NameLtId = await name.ReserveAsync(session, area, row.Code, sortIndex);

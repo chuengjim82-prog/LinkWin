@@ -48,7 +48,7 @@ public class Serv4ItemAttnTests
             ALTER TABLE dbo.tb_Base_Serv6Status ADD ServTypeId int NOT NULL DEFAULT 0, IsFinished bit NOT NULL DEFAULT 0;
             CREATE TABLE dbo.tb_Base_Serv2Type(Id int PRIMARY KEY, ServKindId int, IsDeleted bit, IsActived bit);
             INSERT dbo.tb_Base_Serv2Type VALUES(7,1,0,1),(8,2,0,1);
-            CREATE TABLE dbo.tb_Order_ServiceAttn(OrderId bigint,ServItemAttnId int,AttnType varchar(50),IsDeleted bit);
+            CREATE TABLE dbo.tb_Order_ServiceAttn(OrderId int,ServItemAttnId int,AttnType varchar(50),IsDeleted bit);
             INSERT dbo.tb_Order_ServiceAttn VALUES(10,1,'BL',0);
             CREATE TABLE dbo.tb_Base_Serv4ItemAttn(
                 Id bigint IDENTITY PRIMARY KEY, ServItemId bigint NOT NULL, AttnType varchar(100), NameLtId int,
@@ -80,6 +80,7 @@ public class Serv4ItemAttnTests
             .Replace("DB_NAME() <> 'LinkWinBzss'", "DB_NAME() NOT LIKE 'LinkWinTests[_]%'");
         await db.Sql(split);
         await db.Sql(split);
+        await db.Sql("ALTER TABLE dbo.tb_Base_Serv5Attn ADD NameLtCn nvarchar(250) NULL;");
         await db.Sql("""
             IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id=OBJECT_ID('dbo.tb_Base_Serv4ItemAttn'))
                 THROW 51658, 'Attachment rules must use logical references', 1;

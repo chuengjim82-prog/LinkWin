@@ -12,6 +12,6 @@ public abstract class LogController<T>(ILogService logs) : ControllerBase where 
     [HttpGet]
     public Task<PagedResult<LogSummary>> Page([FromQuery] LogQuery query) => logs.List<T>(query, HttpContext.RequestAborted);
 
-    [HttpGet("{id:long}")]
-    public Task<T> Detail(long id) => logs.Detail<T>(id, HttpContext.RequestAborted);
+    [HttpGet("{id:int}")]
+    public Task<T> Detail(int id) => logs.Detail<T>(id, HttpContext.RequestAborted);
 }

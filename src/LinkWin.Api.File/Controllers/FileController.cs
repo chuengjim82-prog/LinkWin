@@ -17,15 +17,15 @@ public class FileController : ControllerBase
         _store = store;
     }
 
-    [HttpGet("{id:long}")]
-    public async Task<FileDto> Get(long id) =>
+    [HttpGet("{id:int}")]
+    public async Task<FileDto> Get(int id) =>
         await _files.GetAsync(id, HttpContext.RequestAborted) ?? throw new BusinessException("文件不存在", ApiCodes.NotFound);
 
-    [HttpGet("{id:long}/url")]
-    public Task<string> Address(long id) => _files.GetUrlAsync(id, HttpContext.RequestAborted);
+    [HttpGet("{id:int}/url")]
+    public Task<string> Address(int id) => _files.GetUrlAsync(id, HttpContext.RequestAborted);
 
-    [HttpGet("{id:long}/content")]
-    public async Task<IActionResult> Content(long id, CancellationToken ct)
+    [HttpGet("{id:int}/content")]
+    public async Task<IActionResult> Content(int id, CancellationToken ct)
     {
         var (file, bucket, objectKey) = await _files.OpenAsync(id, HttpContext.RequestAborted);
         var stream = await _store.OpenContentAsync(bucket.BucketName!, objectKey, file.FileSize, ct);
@@ -41,6 +41,6 @@ public class FileController : ControllerBase
         return await _files.UploadAsync(meta, file.FileName, file.ContentType, stream, ct);
     }
 
-    [HttpPost("{id:long}/delete")]
-    public Task Delete(long id, [FromBody] DeleteFileDto dto) => _files.DeleteAsync(id, dto);
+    [HttpPost("{id:int}/delete")]
+    public Task Delete(int id, [FromBody] DeleteFileDto dto) => _files.DeleteAsync(id, dto);
 }

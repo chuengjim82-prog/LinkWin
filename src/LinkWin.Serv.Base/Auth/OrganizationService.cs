@@ -106,6 +106,7 @@ public sealed class OrganizationService(IOrganizationRepository repo, ILangTextS
                     rows.Assignments.Any(a => a.DeptId == id && a.EmpId == input.DirectorId && a.IsActived && Includes(a.BegDate,a.EndDate,today))),
                     "负责人必须是该部门当前的在职员工");
                 input.Adapt(row);
+                row.NameLtCn = name!.Chinese;
                 if (id == 0)
                 {
                     row.NameLtId = await name!.ReserveAsync(session, area, row.DeptCode);

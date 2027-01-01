@@ -24,7 +24,9 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddLinkWinLogs(config, DbKeys.Base);
 builder.Services.AddScoped<SsoSessions>();
 builder.Services.AddScoped<LinkWin.Repo.Base.Basc.CompanyScope>();
+builder.Services.AddScoped<LinkWin.Repo.Base.Basc.OptionScope>();
 builder.Services.AddMemoryCache();
+builder.Services.AddScoped<LinkWin.Repo.Base.Jobs.JobRepository>();
 builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
 
 builder.Services.AddLinkWinRepositories(typeof(UserRepository).Assembly);
@@ -47,7 +49,9 @@ builder.Services.AddLinkWinLoginRateLimiter();
 builder.Services.AddLinkWinAuthentication(config, SsoGuard.Validate);
 builder.Services.AddAuthorization(options =>
 {
-    foreach (var policyName in new[] { "LanguageAdmin", "OptionAdmin", "ParameterAdmin", "OrganizationAdmin", "AccountAdmin", "LogsAdmin" })
+    options.AddPolicy("OptionAdmin", policy => policy.RequireAuthenticatedUser().RequireClaim("app", "BASE", "BZSS")
+        .RequireAssertion(ctx => ctx.Resource is HttpContext http && FunctionGuard.CanManageOptions(http)));
+    foreach (var policyName in new[] { "LanguageAdmin", "ParameterAdmin", "OrganizationAdmin", "AccountAdmin", "LogsAdmin", "JobsAdmin" })
         options.AddPolicy(policyName, policy => policy.RequireAuthenticatedUser().RequireClaim("app", "BASE")
         .RequireAssertion(ctx => ctx.Resource is HttpContext http && FunctionGuard.CanManage(http)));
 });

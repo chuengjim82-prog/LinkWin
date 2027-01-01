@@ -44,6 +44,7 @@ internal static class PermissionCheck
             yield break;
         }
         var known = new HashSet<Route>(local.Where(r => app == "BASE" || r.Path.StartsWith("/api/base/")
+            || r.Path is "/api/basc/option-kind" or "/api/basc/option-kind/{id}" or "/api/basc/option-item" or "/api/basc/option-item/{id}"
             || r.Path == "/api/basc/company" || r.Path.StartsWith("/api/basc/company/")
             || r.Path == "/api/basc/country" || r.Path.StartsWith("/api/basc/country/")
             || r.Path == "/api/basc/city" || r.Path.StartsWith("/api/basc/city/")

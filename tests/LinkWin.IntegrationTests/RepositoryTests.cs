@@ -10,19 +10,19 @@ namespace LinkWin.IntegrationTests;
 public class RepositoryTests(TestDatabase db)
 {
     [SqlFact]
-    public async Task MixedKeysPreserveLargeFileReferences()
+    public async Task IntKeysPreserveMaxFileReference()
     {
         await db.Sql("""
             IF COL_LENGTH('dbo.tb_Base_ConsigneeNo','Id') <> 4
                 OR COL_LENGTH('dbo.tb_Base_ConsigneeNo','CreatorId') <> 4
-                OR COL_LENGTH('dbo.tb_Base_ConsigneeNo','FormFileId') <> 8
-                OR COL_LENGTH('dbo.tb_Order_BaseInfo','Id') <> 8
+                OR COL_LENGTH('dbo.tb_Base_ConsigneeNo','FormFileId') <> 4
+                OR COL_LENGTH('dbo.tb_Order_BaseInfo','Id') <> 4
                 OR COL_LENGTH('dbo.tb_Order_BaseInfo','CustomerId') <> 4
                 THROW 51000, 'Unexpected key width', 1;
             """);
         var repo = new ConsigneeNoRepository(db.Orm, db.User);
-        var row = Authorization("mixed-width");
-        row.FormFileId = (long)int.MaxValue + 1;
+        var row = Authorization("int-boundary");
+        row.FormFileId = int.MaxValue;
         var id = await repo.InsertAsync(row);
         Assert.Equal(row.FormFileId, (await repo.GetAsync(id))!.FormFileId);
         Assert.Null(await repo.GetAsync(int.MaxValue));

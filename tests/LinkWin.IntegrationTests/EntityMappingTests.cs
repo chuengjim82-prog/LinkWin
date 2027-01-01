@@ -18,15 +18,21 @@ public class EntityMappingTests(TestDatabase db)
     {
         var code = db.Orm.CodeFirst;
         foreach (var type in new[] { typeof(ConsigneeNo), typeof(BjItem), typeof(FileArea),
-                     typeof(FileForm), typeof(LoginLog), typeof(ServicesView) })
+                     typeof(FileForm), typeof(UploadSession), typeof(UploadChunk), typeof(LoginLog), typeof(AccessLog),
+                     typeof(OperationLog), typeof(ExceptionLog), typeof(DataChangeLog),
+                     typeof(LinkWin.Ent.Base.Auth.BaseRole), typeof(LinkWin.Ent.Base.Auth.AccountSession), typeof(ServicesView) })
         {
             var table = code.GetTableByEntity(type);
             var key = Assert.Single(table.Primarys);
             Assert.Equal("Id", key.CsName);
-            Assert.Equal(type == typeof(FileForm) || type == typeof(LoginLog) ? typeof(long) : typeof(int), key.CsType);
+            Assert.Equal(typeof(int), key.CsType);
             Assert.Equal(type != typeof(ServicesView), key.Attribute.IsIdentity);
         }
 
+        Assert.Equal(typeof(int), code.GetTableByEntity(typeof(UploadChunk)).ColumnsByCs[nameof(UploadChunk.SessionId)].CsType);
+        Assert.Equal(typeof(long), code.GetTableByEntity(typeof(UploadChunk)).ColumnsByCs[nameof(UploadChunk.ChunkSize)].CsType);
+        Assert.Equal(typeof(int), code.GetTableByEntity(typeof(FileDeleteTask)).ColumnsByCs[nameof(FileDeleteTask.FileId)].CsType);
+        Assert.Equal(typeof(long?), code.GetTableByEntity(typeof(FileForm)).ColumnsByCs[nameof(FileForm.FileSize)].CsType);
         var kind = code.GetTableByEntity(typeof(OptionKind)).ColumnsByCs;
         Assert.Equal(typeof(int), kind[nameof(OptionKind.AppsId)].CsType);
         Assert.Equal(typeof(int), kind[nameof(OptionKind.NameLtId)].CsType);
@@ -50,7 +56,7 @@ public class EntityMappingTests(TestDatabase db)
         Assert.DoesNotContain("UpdaterNic", detail.Keys);
         Assert.DoesNotContain("UpdateTime", detail.Keys);
         Assert.Equal(typeof(int), detail["CreatorId"].CsType);
-        Assert.Equal(typeof(long?), code.GetTableByEntity(typeof(ConsigneeNo)).ColumnsByCs["FormFileId"].CsType);
+        Assert.Equal(typeof(int?), code.GetTableByEntity(typeof(ConsigneeNo)).ColumnsByCs["FormFileId"].CsType);
     }
 
     [SqlFact]

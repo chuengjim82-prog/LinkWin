@@ -4,7 +4,7 @@ using FreeSql.DataAnnotations;
 namespace LinkWin.Ent.File;
 
 [Table(Name = "tb_File_UploadSession")]
-public class UploadSession : EntityBase<long>
+public class UploadSession : EntityBase<int>
 {
     [Column(StringLength = 64, IsNullable = false)]
     public string SessionKey { get; set; } = "";
@@ -26,7 +26,7 @@ public class UploadSession : EntityBase<long>
     [Column(StringLength = 100)]
     public string? OwnerKey { get; set; }
 
-    public long? OwnerId { get; set; }
+    public int? OwnerId { get; set; }
 
     [Column(StringLength = 200)]
     public string? FileNameOriginal { get; set; }

@@ -104,7 +104,26 @@ function serviceCatalog(title: string, path: string): Omit<ResourceDef, 'key'> {
   }
 }
 
-export const serv2Types = serviceCatalog('业务子类', '/base/serv2-type')
+const subtypeCatalog = serviceCatalog('业务子类', '/base/serv2-type')
+export const serv2Types: typeof subtypeCatalog = {
+  ...subtypeCatalog,
+  columns: [
+    ...subtypeCatalog.columns.slice(0, 2),
+    { dataIndex: 'detailType', title: '订单明细类型' },
+    ...subtypeCatalog.columns.slice(2)
+  ],
+  fields: [
+    ...subtypeCatalog.fields.slice(0, 3),
+    {
+      name: 'detailType',
+      label: '订单明细类型',
+      type: 'number',
+      control: 'lookup',
+      required: true
+    },
+    ...subtypeCatalog.fields.slice(3)
+  ]
+}
 export const serv4Items = serviceCatalog('基础服务', '/base/serv4-item')
 
 export const resources: ResourceDef[] = [
@@ -283,7 +302,7 @@ export const resources: ResourceDef[] = [
       { dataIndex: 'sortIndex', title: '排序' },
       { dataIndex: 'payType', title: '缴费类型' },
       { dataIndex: 'servStatusId', title: '缴费业务状态' },
-      { dataIndex: 'isNecessary', title: '是否必缴' },
+      { dataIndex: 'isRequired', title: '是否必缴' },
       { dataIndex: 'remark', title: '备注' }
     ],
     fields: [
@@ -295,10 +314,10 @@ export const resources: ResourceDef[] = [
         required: true
       },
       { name: 'feeItemId', label: '收支项目', type: 'number', control: 'feeItem', required: true },
-      { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
       { name: 'payType', label: '缴费类型', type: 'number', control: 'lookup', required: true },
       { name: 'servStatusId', label: '缴费业务状态', type: 'number', control: 'serviceStatus' },
-      { name: 'isNecessary', label: '是否必缴', type: 'bool', defaultValue: false },
+      { name: 'isRequired', label: '是否必缴', type: 'bool', defaultValue: false },
+      { name: 'sortIndex', label: '排序', type: 'number', required: true, defaultValue: 0 },
       { name: 'remark', label: '备注', type: 'textarea' }
     ]
   },

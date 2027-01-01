@@ -14,6 +14,7 @@ public partial class Serv1KindRepository : CatalogRepository<Serv1Kind>, IServ1K
         : base(fsql, currentUser) { }
 
     public async Task<bool> HasChildrenAsync(int id, System.Data.Common.DbTransaction tx) =>
+        await Fsql.Select<FeeItemX>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||
         await Fsql.Select<Serv2Type>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||
         await Fsql.Select<Serv3Name>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||
         await Fsql.Select<Serv5Attn>().WithTransaction(tx).AnyAsync(x => !x.IsDeleted && x.ServKindId == id) ||

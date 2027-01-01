@@ -14,5 +14,5 @@ public partial interface IUserRepository
     Task SetMember(int appId, int uid, AppAccess? access);
     Task SetMembers(int appId, int[] userIds, AppAccess? access, CancellationToken ct);
     Task<object> Sessions(Guid current, CancellationToken ct);
-    Task Disconnect(long id, Guid current);
+    Task Disconnect(int id, Guid current);
 }

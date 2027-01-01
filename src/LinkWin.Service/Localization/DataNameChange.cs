@@ -29,6 +29,7 @@ public sealed record DataNameChange(string Chinese, Dictionary<int, string?> Tra
     public async Task SaveRowAsync(ILanguageWriteSession session, int area, IDataNameRow row,
         string title, int sortIndex, Func<Task> insert, bool appendId = false)
     {
+        row.NameLtCn = Chinese;
         if (row.Id == 0)
         {
             row.NameLtId = await ReserveAsync(session, area, title, sortIndex);

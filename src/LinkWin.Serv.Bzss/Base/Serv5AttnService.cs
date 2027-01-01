@@ -50,6 +50,7 @@ public partial class Serv5AttnService(IServ5AttnRepository repo, ILangTextServic
                 await repo.RequireUnusedAsync(row.Id, tx);
             dto.Adapt(row);
             row.AttnType = dto.AttnType.Trim();
+            row.NameLtCn = name.Chinese;
             row.OcrAction = !dto.NeExtract || string.IsNullOrWhiteSpace(dto.OcrAction) ? null : dto.OcrAction.Trim();
             if (row.NeExtract && row.OcrAction == null) throw new BusinessException("请填写识别分类编码");
             if (row.OcrAction != null && !System.Text.RegularExpressions.Regex.IsMatch(row.OcrAction, @"^[A-Za-z][A-Za-z0-9_]{0,63}$"))

@@ -19,11 +19,13 @@ public class ServicesView : AuditView<int>
     public string ServItemCode { get; set; } = "";
 
     public int ServItemNameLtId { get; set; }
+    public string? ServItemNameLtCn { get; set; }
 
     public int? ServItemIndex { get; set; }
     public string ServNameCode { get; set; } = "";
 
     public int ServNameNameLtId { get; set; }
+    public string? ServNameNameLtCn { get; set; }
 
     public int? ServNameIndex { get; set; }
 }

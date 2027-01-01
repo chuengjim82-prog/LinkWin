@@ -7,11 +7,11 @@ namespace LinkWin.Ent.File;
 public class FormFileVw
 {
     [Column(IsPrimary = true)]
-    public long Id { get; set; }
+    public int Id { get; set; }
 
     public int? FileAreaId { get; set; }
 
-    public long? OwnerId { get; set; }
+    public int? OwnerId { get; set; }
 
     [Column(StringLength = 100)]
     public string? FileNameO { get; set; }

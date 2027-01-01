@@ -32,9 +32,36 @@
 
 隔离库验证使用 `./doc/sql/Invoke-IdMigration.ps1 -Quotes -Fixture`。正式迁移使用 `./doc/sql/Invoke-IdMigration.ps1 -Quotes -Apply`。仅在需要逆向迁移时增加 `-Reverse`。
 
+## 第五批业务主键和文件关联
+
+2027-01-01 已在开发库执行。LinkWinBase 调整角色与登录会话，LinkWinBzss 调整八张订单表及收货人文件引用，LinkWinFile 调整文件、上传会话、分片所属会话和删除任务。共修改 12 个自增主键及 25 个关联字段。分片主键和五张日志表的主键仍为 `bigint`。文件大小、分片大小和分页总数保留 64 位。
+
+1. 先在 LocalDB 执行 `./doc/sql/Invoke-IdMigration.ps1 -BusinessIds -Fixture -LocalDb`。增加 `-Reverse` 可验证逆向转换。两次均仅使用临时库。
+2. 预检目标列及其自增末值，核对关联和索引。确认版本和备份，暂停 Base、Bzss、File 以及其他相关写入。
+3. 在尚未执行本批的环境运行 `./doc/sql/Invoke-IdMigration.ps1 -BusinessIds -Apply`。脚本通过 Base 开发配置连接三个库，默认先备份。仅在已确认本次备份可用时增加 `-UseExistingBackup`。开发库本次使用已有备份。
+4. 核对 37 列、26 个受影响的索引（开发库）、自增值、行数和两张视图。启动新版后检查文件上传、授权、会话和海运订单。若需要回退，停止相关写入后在本批命令上增加 `-Reverse`，同步恢复旧服务。
+
+## 第六批上传分片
+
+第五批完成后，单独将 LinkWinFile 的 `dbo.tb_File_UploadChunk.Id` 改为 `int`。保留自增属性和主键，`SessionId` 仍为 `int`，`ChunkSize` 仍为 `bigint`。
+
+- 在隔离环境运行 `./doc/sql/Invoke-IdMigration.ps1 -UploadChunkId -Fixture -LocalDb`。追加 `-Reverse` 可测试回退。
+- 核对备份、自增末值和未完成上传。暂停 File 及分片写入后执行 `./doc/sql/Invoke-IdMigration.ps1 -UploadChunkId -Apply`，核对主键、行数和自增末值，再启动新版 File。已有可用备份时可加 `-UseExistingBackup`。
+- 回退本批时加 `-Reverse` 并恢复相应的 File 版本。若还需回退第五批，先完成第六批的回退。
+
+## 第七批系统日志
+
+2027-01-01 已在开发库使用已有备份完成迁移。核对了 51,388 条日志的行数和主键校验和、五张表的自增末值及 37 个索引的定义，其中重建了 32 个索引。该批完成后，Base、Bzss、Docs、File 和 Logs 五个库的 94 张表均使用 `int` 主键。
+
+将 LinkWinLogs 中 `tb_Logs_Login`、`tb_Logs_Access`、`tb_Logs_Operation`、`tb_Logs_Exception` 和 `tb_Logs_DataChange` 的 `Id` 从 `bigint` 改为 `int`。保留自增、主键和索引，`EventId` 仍为 GUID，访问日志的 `ContentLength`、`ResponseLength` 和 `ElapsedMs` 仍为 `bigint`。
+
+1. 在隔离库运行 `./doc/sql/Invoke-IdMigration.ps1 -LogIds -Fixture -LocalDb`，加 `-Reverse` 可演练回退。
+2. 核对现有编号、自增末值、备份和待写队列。暂停 Base、Bzss、File、Docs 及其他日志写入，执行 `./doc/sql/Invoke-IdMigration.ps1 -LogIds -Apply`。默认先备份，已确认本次备份可用时可加 `-UseExistingBackup`。
+3. 核对五张表的行数、自增末值、主键和索引，启动新版后验证日志写入、列表及详情查询。回退时先暂停写入，在本批执行命令上加 `-Reverse`，再恢复对应的服务版本。
+
 ## 应用兼容性
 
-SQL Server 的 `int` 对应 C# 的 `int`，`bigint` 对应 `long`。主键类型通过 `IEntity<TKey>` 和 `RepositoryBase<TEntity, TKey>` 传递到服务、DTO 和控制器。关联字段按所引用的表选择类型，例如收货人授权记录的 `Id` 是 `int`，关联文件的 `FormFileId` 是 `long?`。审计用户 ID 统一用 `int` 或 `int?`，分页总数仍用 `long`。
+SQL Server 的 `int` 对应 C# 的 `int`，`bigint` 对应 `long`。主键类型通过 `IEntity<TKey>` 和 `RepositoryBase<TEntity, TKey>` 传递到服务、DTO 和控制器。关联字段按所引用的表选择类型，例如收货人授权记录的 `Id` 是 `int`，关联文件的 `FormFileId` 是 `int?`。审计用户 ID 统一用 `int` 或 `int?`，分页总数仍用 `long`。
 
 实体使用 [LinkWin.Entity 中的基类](../../src/LinkWin.Entity/EntityBase.cs)。常规自增主键和公共审计字段只在基类定义一次。属性名与数据库列名一致时无需重复标注列名。
 
@@ -43,7 +70,7 @@ SQL Server 的 `int` 对应 C# 的 `int`，`bigint` 对应 `long`。主键类型
 | 完整审计列，例如用户表 | `AuditEntity<int>` |
 | 仅创建和删除审计列，例如正式报价、报价明细 | `CreateDeleteEntity<int>` |
 | 允许历史创建时间为空，例如选项项 | `NullableTimeAuditEntity<int>` |
-| 仅共用自增主键，例如文件和日志 | `EntityBase<long>`，文件区域和存储桶使用 `EntityBase<int>` |
+| 仅共用自增主键，例如文件和日志 | 文件、上传会话、分片和日志使用 `EntityBase<int>` |
 | 包含完整审计列的只读视图 | `AuditView<int>` 并设置 `DisableSyncStructure = true` |
 | 非自增主键、特殊视图与投影 | 单独映射实际列和主键 |
 

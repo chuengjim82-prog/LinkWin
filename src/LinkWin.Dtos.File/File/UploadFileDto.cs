@@ -6,5 +6,5 @@ public class UploadFileDto
     public string? AppName { get; set; }
     public string? AreaName { get; set; }
     public string? OwnerKey { get; set; }
-    public long OwnerId { get; set; }
+    public int OwnerId { get; set; }
 }

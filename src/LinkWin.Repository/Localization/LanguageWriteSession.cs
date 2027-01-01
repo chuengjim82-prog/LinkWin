@@ -72,6 +72,9 @@ internal sealed class LanguageWriteSession(DbTransaction tx, ICurrentUser user, 
                 throw new BusinessException("业务写入仅允许数据类型模块");
             if (!business && type == LangAreaType.Data && input == null)
                 throw new BusinessException("数据文本请通过所属业务删除");
+            if (!business && type == LangAreaType.Data && input != null &&
+                !string.Equals(input.DefaultVal, before.DefaultVal, StringComparison.Ordinal))
+                throw new BusinessException("数据模块的中文原文请通过所属业务修改");
             await r.NextResultAsync(ct);
             while (await r.ReadAsync(ct))
                 items.Add(Convert.ToInt32(r[1]), new(Convert.ToInt32(r[0]), id, Convert.ToInt32(r[1]), r.GetString(2), false));

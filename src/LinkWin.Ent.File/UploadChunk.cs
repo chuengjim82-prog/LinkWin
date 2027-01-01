@@ -4,9 +4,9 @@ using FreeSql.DataAnnotations;
 namespace LinkWin.Ent.File;
 
 [Table(Name = "tb_File_UploadChunk")]
-public class UploadChunk : EntityBase<long>
+public class UploadChunk : EntityBase<int>
 {
-    public long SessionId { get; set; }
+    public int SessionId { get; set; }
 
     public int PartNumber { get; set; }
 

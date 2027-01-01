@@ -34,6 +34,7 @@ erDiagram
 
 - `tb_Auth_User.Language` 引用语言表的 `Id`，空值表示跟随系统。语言 ID 从接口获取，不能假定阿语一定是 3。
 - `NameLtId` 引用 `tb_Basc_LangText.Id`。业务表中该字段是否允许为空以实际表结构为准。新接入的有效记录应完成关联。
+- `NameLtCn` 是 `DefaultVal` 的中文副本，便于查询、排查和中文报表。业务写入在同一事务内同步两者，管理端的数据模块只允许通过业务入口改中文。参见[迁移与核对](LanguageAdmin.md#中文名称副本)。
 - 中文使用 `zh`，直接读取 `DefaultVal`，不在译文明细重复保存。当前设计不需要 `SourceLanguageId`。
 - `AppsId = 0` 表示所有应用共享，`ParentId = 0` 表示顶级模块。页面中的“前端、后台、数据”分组由类型生成，无需增加分组记录。
 

@@ -53,6 +53,6 @@ public sealed class AccessController(IUserRepository repo, ILangTextService text
     [HttpGet("session"),Authorize(Policy="AccountAdmin")]
     public Task<object> Sessions(CancellationToken ct) => repo.Sessions(Current,ct);
 
-    [HttpDelete("session/{id:long:min(1)}"),Authorize(Policy="AccountAdmin")]
-    public Task Disconnect(long id) => repo.Disconnect(id,Current);
+    [HttpDelete("session/{id:int:min(1)}"),Authorize(Policy="AccountAdmin")]
+    public Task Disconnect(int id) => repo.Disconnect(id,Current);
 }

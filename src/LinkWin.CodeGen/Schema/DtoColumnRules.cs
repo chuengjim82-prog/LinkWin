@@ -10,7 +10,7 @@ public static class DtoColumnRules
 
     public static bool IsSensitive(ColumnInfo c) => c.Name is "Password" or "PwdSalt";
 
-    public static bool IsServerOnly(ColumnInfo c) => c.Name is "PwdSalt";
+    public static bool IsServerOnly(ColumnInfo c) => c.Name is "PwdSalt" || c.Name.EndsWith("LtCn", StringComparison.OrdinalIgnoreCase);
 
     public static bool IncludeInWriteDto(ColumnInfo c) =>
         !IsAuditOrPk(c) && !IsServerOnly(c);

@@ -14,7 +14,7 @@ public class ConsigneeNoDto
     public string AuthzTypes { get; set; } = "";
     public int AuthzExpi { get; set; }
     public string AuthzExps { get; set; } = "";
-    public long? FormFileId { get; set; }
+    public int? FormFileId { get; set; }
     public string? FileNameO { get; set; }
     public string? FileNameN { get; set; }
     public string? Remark { get; set; }

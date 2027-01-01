@@ -26,6 +26,6 @@ public sealed class LogService(ILogRepository repo) : ILogService
         return new PagedResult<LogSummary> { Total=total, Items=items };
     }
 
-    public async Task<T> Detail<T>(long id, CancellationToken ct = default) where T : LogEntry =>
+    public async Task<T> Detail<T>(int id, CancellationToken ct = default) where T : LogEntry =>
         await repo.Detail<T>(id, ct) ?? throw new BusinessException("日志不存在", ApiCodes.NotFound);
 }

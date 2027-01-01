@@ -13,7 +13,6 @@ SELECT a.[Id]
       ,a.[Statusi]
       ,a.[Statuss]
       ,a.[NameLtId]
-      ,d.[DefaultVal] as [Statust]
       ,a.[DisColor]
       ,a.[SortIndex]
       ,a.[IsVisibled]
@@ -46,6 +45,4 @@ on a.[ServKindId] = b.[Id]
 left join [dbo].[tb_Base_Serv2Type] as c
 on a.[ServTypeId] = c.[Id]
 left join [dbo].[tb_Base_Serv4Item] as i
-on a.[ServItemId] = i.[Id]
-left join [LinkWinBase].[dbo].[tb_Basc_LangText] as d
-on a.[NameLtId] = d.[Id] and d.[IsDeleted] = 0;
+on a.[ServItemId] = i.[Id];

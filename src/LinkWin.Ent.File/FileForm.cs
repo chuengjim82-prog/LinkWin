@@ -4,11 +4,11 @@ using FreeSql.DataAnnotations;
 namespace LinkWin.Ent.File;
 
 [Table(Name = "tb_File_FormFile")]
-public class FileForm : EntityBase<long>
+public class FileForm : EntityBase<int>
 {
     public int? FileAreaId { get; set; }
 
-    public long? OwnerId { get; set; }
+    public int? OwnerId { get; set; }
 
     [Column(StringLength = 100)]
     public string? FileNameO { get; set; }

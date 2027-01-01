@@ -73,9 +73,9 @@ public sealed class ProfileRepository([FromKeyedServices(DbKeys.Docs)] IFreeSql 
             SELECT @nameId,Id,IIF(LangCode='en',@En,@Ar),0,@userId,@nick,@now FROM LinkWinBase.dbo.tb_Basc_Language
             WHERE IsDeleted=0 AND LangCode IN ('en','ar') AND NULLIF(IIF(LangCode='en',@En,@Ar),'') IS NOT NULL;
             UPDATE dbo.tb_OcrAi_Profile SET IsActive=0,UpdaterId=@userId,UpdateTime=@now WHERE Id=@old;
-            INSERT dbo.tb_OcrAi_Profile(OcrAction,ProfileCode,NameLtId,ActionCode,ModelCode,OcrPrompt,OcrCheckRule,
+            INSERT dbo.tb_OcrAi_Profile(OcrAction,ProfileCode,NameLtId,NameLtCn,ActionCode,ModelCode,OcrPrompt,OcrCheckRule,
               MatchRule,Priority,IsDefault,Version,IsActive,Remark,CreatorId,CreatorNic)
-            VALUES(@OcrAction,@ProfileCode,@nameId,@ActionCode,@ModelCode,@OcrPrompt,@OcrCheckRule,
+            VALUES(@OcrAction,@ProfileCode,@nameId,@Zh,@ActionCode,@ModelCode,@OcrPrompt,@OcrCheckRule,
               @MatchRule,@Priority,@IsDefault,@next,@IsActive,@Remark,@userId,@nick);
             DECLARE @result int=SCOPE_IDENTITY();
             COMMIT;

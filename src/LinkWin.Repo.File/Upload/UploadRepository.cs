@@ -5,28 +5,28 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.File;
 
-public sealed class UploadRepository(IFreeSql db) : FileRepositoryBase<UploadSession, long>(db), IUploadRepository
+public sealed class UploadRepository(IFreeSql db) : FileRepositoryBase<UploadSession, int>(db), IUploadRepository
 {
     public Task<UploadSession?> GetSessionAsync(string key, CancellationToken ct) =>
         Db.Select<UploadSession>().Where(x => x.SessionKey == key).FirstAsync(ct)!;
 
-    private ISelect<UploadChunk> Uploaded(long sessionId) =>
+    private ISelect<UploadChunk> Uploaded(int sessionId) =>
         Db.Select<UploadChunk>().Where(x => x.SessionId == sessionId && x.Status == "Uploaded");
 
-    public Task<UploadChunk?> GetPartAsync(long sessionId, int partNumber, CancellationToken ct) =>
+    public Task<UploadChunk?> GetPartAsync(int sessionId, int partNumber, CancellationToken ct) =>
         Uploaded(sessionId).Where(x => x.PartNumber == partNumber).FirstAsync(ct)!;
 
-    public Task<List<int>> PartNumbersAsync(long sessionId, CancellationToken ct) =>
+    public Task<List<int>> PartNumbersAsync(int sessionId, CancellationToken ct) =>
         Uploaded(sessionId).OrderBy(x => x.PartNumber).ToListAsync(x => x.PartNumber, ct);
 
-    public Task<List<UploadChunk>> PartsAsync(long sessionId, CancellationToken ct) =>
+    public Task<List<UploadChunk>> PartsAsync(int sessionId, CancellationToken ct) =>
         Uploaded(sessionId).OrderBy(x => x.PartNumber).ToListAsync(ct);
 
     public Task<FileForm?> CompletedFileAsync(UploadSession session, CancellationToken ct) =>
         Db.Select<FileForm>().Where(x => x.FileNameN == session.FileNameNew && x.OwnerId == session.OwnerId
             && (x.IsDeleted == false || x.IsDeleted == null)).FirstAsync(ct)!;
 
-    public Task<List<UploadSession>> ExpiredUploadsAsync(DateTime cutoff, long afterId, int limit, CancellationToken ct) =>
+    public Task<List<UploadSession>> ExpiredUploadsAsync(DateTime cutoff, int afterId, int limit, CancellationToken ct) =>
         Db.Select<UploadSession>()
             .Where(x => x.Id > afterId && x.ExpireTime < cutoff &&
                 (x.Status == "InProgress" || x.Status == "Expired" || x.Status == "Aborting"))
@@ -73,7 +73,7 @@ public sealed class UploadRepository(IFreeSql db) : FileRepositoryBase<UploadSes
             .Set(x => x.Status, session.Status).Set(x => x.CompleteTime, session.CompleteTime)
             .Set(x => x.UpdateTime, session.UpdateTime)
             .Where(x => x.Id == session.Id && x.Status == "Completing").ExecuteAffrowsAsync());
-        file.Id = await Db.Insert(file).WithTransaction(tx).ExecuteIdentityAsync();
+        file.Id = checked((int)await Db.Insert(file).WithTransaction(tx).ExecuteIdentityAsync());
         if (file.Id <= 0) throw new BusinessException("保存文件记录失败");
         unit.Commit();
         AuditChanges.Record(null, file);
@@ -85,7 +85,7 @@ public sealed class UploadRepository(IFreeSql db) : FileRepositoryBase<UploadSes
         var before = AuditChanges.CaptureBefore(session);
         using var unit = Db.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();
-        part.Id = await Db.Insert(part).WithTransaction(tx).ExecuteIdentityAsync();
+        part.Id = checked((int)await Db.Insert(part).WithTransaction(tx).ExecuteIdentityAsync());
         session.UploadedChunks = (int)await Db.Select<UploadChunk>().WithTransaction(tx)
             .Where(x => x.SessionId == session.Id && x.Status == "Uploaded").CountAsync();
         session.UpdateTime = DateTime.UtcNow;

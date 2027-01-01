@@ -9,7 +9,7 @@ IF OBJECT_ID(N'dbo.tb_File_DeleteTask', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.tb_File_DeleteTask
     (
-        FileId bigint NOT NULL PRIMARY KEY,
+        FileId int NOT NULL PRIMARY KEY,
         BucketName nvarchar(100) NOT NULL,
         ObjectKey nvarchar(500) NOT NULL,
         RouteHash varchar(64) NOT NULL,

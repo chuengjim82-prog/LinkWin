@@ -94,9 +94,9 @@ export const fileAdmin = {
   'File.Item': ['文件', 'File', 'الملف'],
   'File.DownloadFailed': ['下载失败', 'Download failed', 'تعذر التنزيل'],
   'File.ValidOwner': [
-    '归属编号不能小于 1',
-    'Owner ID must be at least 1',
-    'يجب ألا يقل معرّف المالك عن 1'
+    '归属编号必须是 1 至 2147483647 之间的整数',
+    'Owner ID must be an integer between 1 and 2147483647',
+    'يجب أن يكون معرّف المالك عددًا صحيحًا بين 1 و2147483647'
   ],
   'File.MaxChars': [
     '{label}不能超过 {max} 个字符',

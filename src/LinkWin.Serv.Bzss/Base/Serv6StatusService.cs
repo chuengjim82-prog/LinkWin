@@ -47,6 +47,7 @@ public class Serv6StatusService(IServ6StatusRepository repo, ILangTextService te
                 await repo.EnsureNoTemplateAsync(row.Id, tx);
             dto.Adapt(row);
             row.Statuss = code;
+            row.NameLtCn = name.Chinese;
             row.DisColor = dto.DisColor?.Trim() ?? "default";
             await repo.ValidateAsync(row, tx);
             var area = await repo.NameAreaAsync(tx, row);

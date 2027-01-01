@@ -39,6 +39,7 @@ public partial class CityService(ICityRepository repo, ICountryRepository countr
             var row = id.HasValue ? await repo.LockAsync(id.Value, tx) : new City();
             var before = id.HasValue ? AuditChanges.CaptureBefore(row) : null;
             row.CountryId = dto.CountryId;
+            row.NameLtCn = name.Chinese;
             row.Remark = dto.Remark;
             var area = await repo.NameAreaAsync(tx, row);
             // 城市没有业务编码，沿用 City.{Id} 作为语言维护中的文本名称。

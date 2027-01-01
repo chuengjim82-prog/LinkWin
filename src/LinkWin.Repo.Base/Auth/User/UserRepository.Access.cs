@@ -98,7 +98,7 @@ public partial class UserRepository
 
     private static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value,DateTimeKind.Utc);
 
-    public async Task Disconnect(long id,Guid current)
+    public async Task Disconnect(int id,Guid current)
     {
         var count = await Fsql.Update<AccountSession>().Where(s=>s.Id==id && !s.IsRevoked && s.SessionId!=current)
             .Set(s=>s.IsRevoked,true).Set(s=>s.RevokedTime,DateTime.UtcNow).ExecuteAffrowsAsync();
