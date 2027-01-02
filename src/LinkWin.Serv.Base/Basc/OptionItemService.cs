@@ -10,7 +10,7 @@ using Mapster;
 namespace LinkWin.Serv.Base.Basc;
 
 public partial class OptionItemService(IOptionItemRepository repo, IOptionKindRepository kinds,
-    ILangTextService texts) : IOptionItemService
+    ILanguageResourceService texts) : IOptionItemService
 {
     private Task<List<OptionItemDto>> ResolveAsync(List<OptionItem> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<OptionItemDto>>(), ct,

@@ -3,12 +3,15 @@ using LinkWin.Core.Localization;
 
 namespace LinkWin.Service.Localization;
 
-public sealed class LangTextService(ILanguageStore store, ICurrentLanguage current, ILanguageCache cache) : ILangTextService
+public sealed class LanguageResourceService(ILanguageStore store, ICurrentLanguage current, ILanguageCache cache) : ILanguageResourceService
 {
     public static readonly LanguageOption Chinese = new(0, "zh", "中文", false, true);
 
-    public Task<IReadOnlyList<LanguageOption>> GetLanguagesAsync(CancellationToken ct = default) =>
-        cache.GetAsync("options", () => store.OptionsAsync(ct));
+    public async Task<IReadOnlyList<LanguageOption>> GetLanguagesAsync(CancellationToken ct = default)
+    {
+        var versions = await cache.VersionsAsync(ct);
+        return await cache.GetAsync($"options:{versions?.Options}", () => store.OptionsAsync(ct), ct);
+    }
 
     public static LanguageOption Default(IReadOnlyList<LanguageOption> options) =>
         options.FirstOrDefault(x => x.IsDefault) ?? options.FirstOrDefault(x => x.LangCode == "zh") ?? Chinese;
@@ -29,7 +32,8 @@ public sealed class LangTextService(ILanguageStore store, ICurrentLanguage curre
         return values["zh"];
     }
 
-    private async Task<Dictionary<int, MultiLangTextDto>> ResolveAsync(List<TranslationRow> rows, CancellationToken ct)
+    private async Task<Dictionary<int, MultiLangTextDto>> ResolveAsync(List<TranslationRow> rows, CancellationToken ct,
+        bool useDefault = false)
     {
         var result = new Dictionary<int, MultiLangTextDto>();
         if (rows.Count == 0) return result;
@@ -40,7 +44,7 @@ public sealed class LangTextService(ILanguageStore store, ICurrentLanguage curre
             foreach (var entry in group)
                 if (entry.LangCode != null && !string.IsNullOrWhiteSpace(entry.Translation))
                     values.TryAdd(entry.LangCode, entry.Translation);
-            result.Add(group.Key, new(group.Key, Display(values, current.LangCode, fallback.LangCode), values));
+            result.Add(group.Key, new(group.Key, Display(values, useDefault ? fallback.LangCode : current.LangCode, fallback.LangCode), values));
         }
         return result;
     }
@@ -49,11 +53,40 @@ public sealed class LangTextService(ILanguageStore store, ICurrentLanguage curre
     {
         var keys = ids.Where(id => id > 0).Distinct().ToArray();
         if (keys.Length == 0) return FrozenDictionary<int, MultiLangTextDto>.Empty;
-        return await ResolveAsync(await store.ReadAsync(LangAreaType.Data, keys, null, ct), ct);
+        var versions = await cache.VersionsAsync(ct);
+        var rows = await cache.ReadAsync(store, LangAreaType.Data, keys, null, versions, ct);
+        return await ResolveAsync(rows, ct);
     }
 
     public async Task<MultiLangTextDto?> GetAsync(int id, CancellationToken ct = default) =>
         (await GetListAsync([id], ct)).GetValueOrDefault(id);
+
+    public async Task<IReadOnlyDictionary<int, string>> ResolveDisplayNamesAsync(
+        IEnumerable<(int Id, string? Chinese)> names, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        if (!string.Equals(current.LangCode, "zh", StringComparison.OrdinalIgnoreCase))
+            return await GetDisplayTextsAsync(names.Select(x => x.Id), ct);
+
+        var result = new Dictionary<int, string>();
+        var missing = new HashSet<int>();
+        foreach (var (id, chinese) in names)
+        {
+            if (id <= 0 || missing.Contains(id)) continue;
+            // 同一名称出现不同副本时回查原文，避免按行顺序选错名称。
+            if (string.IsNullOrWhiteSpace(chinese) ||
+                (result.TryGetValue(id, out var previous) && previous != chinese))
+            {
+                result.Remove(id);
+                missing.Add(id);
+            }
+            else result[id] = chinese;
+        }
+        if (missing.Count > 0)
+            foreach (var pair in await GetDisplayTextsAsync(missing, ct))
+                result.Add(pair.Key, pair.Value);
+        return result;
+    }
 
     public async Task<string?> GetDisplayTextAsync(int id, CancellationToken ct = default) =>
         (await GetAsync(id, ct))?.DisplayName;
@@ -73,12 +106,16 @@ public sealed class LangTextService(ILanguageStore store, ICurrentLanguage curre
         return resources.GetValueOrDefault(areaCode)?.GetValueOrDefault(textCode);
     }
 
-    private Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> ResourcesAsync(
-        int appsId, LangAreaType type, CancellationToken ct) =>
-        cache.GetAsync<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>>($"resources:{type}:{appsId}:{current.Language}", async () =>
+    private async Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> ResourcesAsync(
+        int appsId, LangAreaType type, CancellationToken ct)
+    {
+        var versions = await cache.VersionsAsync(ct);
+        var stamp = versions?.ModuleStamp(type, appsId);
+        var key = $"resources:{type}:{appsId}:{current.Language}:{versions?.Options}:{stamp}";
+        return await cache.GetAsync<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>>(key, async () =>
         {
-            var rows = await store.ReadAsync(type, null, appsId, ct);
-            var texts = await ResolveAsync(rows, ct);
+            var rows = await cache.ReadAsync(store, type, null, appsId, versions, ct);
+            var texts = await ResolveAsync(rows, ct, useDefault: type == LangAreaType.Backend && current.Language == 0);
             var modules = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
             // 应用专用文本覆盖同模块、同编码的公共文本。
             foreach (var row in rows.DistinctBy(r => r.Id).OrderBy(x => x.AppsId))
@@ -90,7 +127,8 @@ public sealed class LangTextService(ILanguageStore store, ICurrentLanguage curre
             return modules.ToFrozenDictionary(x => x.Key,
                 x => (IReadOnlyDictionary<string, string>)x.Value.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase),
                 StringComparer.OrdinalIgnoreCase);
-        });
+        }, ct);
+    }
 
     public Task<T> InTransactionAsync<T>(Func<ILanguageWriteSession, Task<T>> work, CancellationToken ct = default) =>
         WriteAsync(work, ct, business: true);

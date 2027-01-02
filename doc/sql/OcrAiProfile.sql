@@ -35,17 +35,17 @@ INSERT @seed VALUES
 ('BL_COSCO',N'中远海运提单','COSCO bill of lading',N'بوليصة شحن COSCO',N'{"CarrierCode":["COSCO"],"Keywords":["COSCO SHIPPING LINES","COSCO SHIPPING"],"MatchMode":"Any"}',N'注意 COSCO 提单中的 B/L NO. 和附页 Container No. / Seal No. 的对应关系。'),
 ('BL_MAERSK',N'马士基提单','Maersk bill of lading',N'بوليصة شحن ميرسك',N'{"CarrierCode":["MAERSK"],"Keywords":["MAERSK LINE","MAERSK A/S","A.P. MOLLER - MAERSK"],"MatchMode":"Any"}',N'优先查找 Maersk 的 Bill of Lading Number，区分 Shipment No. 和提单号。');
 DELETE s FROM @seed s WHERE EXISTS(SELECT 1 FROM dbo.tb_OcrAi_Profile p WHERE p.ProfileCode=s.code);
-INSERT LinkWinBase.dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+INSERT LinkWinBase.dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
 SELECT @area,'Profile.'+code,code,zh,0,0,0,'Docs',SYSUTCDATETIME() FROM @seed;
-INSERT LinkWinBase.dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+INSERT LinkWinBase.dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
 SELECT t.Id,l.Id,IIF(l.LangCode='en',s.en,s.ar),0,0,'Docs',SYSUTCDATETIME()
-FROM @seed s JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode='Profile.'+s.code AND t.IsDeleted=0
+FROM @seed s JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode='Profile.'+s.code AND t.IsDeleted=0
 CROSS JOIN LinkWinBase.dbo.tb_Basc_Language l WHERE l.LangCode IN ('en','ar') AND l.IsDeleted=0;
 INSERT dbo.tb_OcrAi_Profile(OcrAction,ProfileCode,NameLtId,ActionCode,ModelCode,OcrPrompt,OcrCheckRule,MatchRule,Priority,IsDefault,Version,IsActive,CreatorId,CreatorNic)
 SELECT IIF(s.code='Invoice','Invoice','BL'),s.code,t.Id,IIF(s.code='Invoice','Invoice','BL'),'BillVision',s.prompt,
  IIF(s.code='Invoice','{"Required":["InvoiceNo","Currency","TtlAmount"]}','{"Required":["WaybillNo"]}'),s.matchJson,
  IIF(s.matchJson='{}',0,100),IIF(s.matchJson='{}',1,0),1,1,0,'Docs'
-FROM @seed s JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode='Profile.'+s.code AND t.IsDeleted=0;
+FROM @seed s JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode='Profile.'+s.code AND t.IsDeleted=0;
 -- 仅升级拆分前的旧模板。拆分后由业务附件定义维护识别分类。
 IF COL_LENGTH('LinkWinBzss.dbo.tb_Base_Serv4ItemAttn','AttnType') IS NOT NULL
  AND COL_LENGTH('LinkWinBzss.dbo.tb_Base_Serv4ItemAttn','OcrAction') IS NULL

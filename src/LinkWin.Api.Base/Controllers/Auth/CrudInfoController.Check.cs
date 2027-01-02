@@ -44,7 +44,8 @@ public partial class CrudInfoController
         }
         var business = Catalog("Bzss", 6603);
         var files = Catalog("File", 6604);
-        await Task.WhenAll(business, files);
-        return await PermissionCheck.Load(repository, local, await business, await files, ct);
+        var finance = Catalog("Fmis", 6605);
+        await Task.WhenAll(business, files, finance);
+        return await PermissionCheck.Load(repository, local, await business, await files, ct, await finance);
     }
 }

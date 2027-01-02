@@ -38,7 +38,7 @@ BEGIN TRY
             SELECT @text=NameLtId FROM dbo.tb_Basc_OptionItem WITH(UPDLOCK,HOLDLOCK) WHERE KindId=@kind AND ItemCode=@code AND IsDeleted=0;
         IF @text IS NULL
         BEGIN
-            INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+            INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
                 SELECT @area,@textCode,@code,Zh,Seq,0,0,'system',@now FROM @seed WHERE Seq=@seq;
             SET @text=SCOPE_IDENTITY();
             IF @seq=0
@@ -51,13 +51,13 @@ BEGIN TRY
                 INSERT dbo.tb_Basc_OptionItem(KindId,ItemCode,NameLtId,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
                     VALUES(@kind,@code,@text,@seq,0,0,'system',@now);
         END
-        IF NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE Id=@text AND AreaId=@area AND IsDeleted=0)
+        IF NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem WHERE Id=@text AND AreaId=@area AND IsDeleted=0)
             THROW 50004, 'Invalid existing option language mapping', 1;
-        INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
             SELECT @text,l.Id,CASE l.LangCode WHEN 'zh' THEN s.Zh WHEN 'en' THEN s.En ELSE s.Ar END,0,0,'system',@now
             FROM @seed s CROSS JOIN dbo.tb_Basc_Language l
             WHERE s.Seq=@seq AND l.IsDeleted=0 AND l.LangCode IN ('zh','en','ar')
-              AND NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem WHERE LangTextId=@text AND LanguageId=l.Id AND IsDeleted=0);
+              AND NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE LangItemId=@text AND LanguageId=l.Id AND IsDeleted=0);
         SET @seq+=1;
     END
     COMMIT TRANSACTION;

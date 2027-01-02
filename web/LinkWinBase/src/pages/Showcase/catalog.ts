@@ -516,6 +516,8 @@ const { pick, inputProps, selection, clear } = useUploadSelection<number>()
         params: {
           sidebar:
             'useSidebar 的返回值 · 传入已授权菜单、当前地址、图标和导航回调。详情页用 activePath 指向父列表。',
+          'menus[].isExpand':
+            'boolean | null · 控制目录初始展开，false 表示收起，未配置时展开。菜单刷新时保留配置未变的目录开合状态。',
           menuStatus: "'loading' | 'ready' | 'failed' · 区分加载中、空菜单和请求失败",
           onRetryMenus: '() => void · 仅重新获取菜单，保留当前页面'
         }

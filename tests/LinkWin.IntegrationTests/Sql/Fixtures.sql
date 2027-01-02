@@ -2,11 +2,12 @@
 CREATE TABLE dbo.tb_Base_Customer (Id int PRIMARY KEY, Code varchar(20), NameCn nvarchar(50), IsDeleted bit, IsActived bit, SaleManId int NULL, MercherId int NULL);
 CREATE TABLE dbo.tb_Base_Supplier (Id int PRIMARY KEY, Code varchar(20), NameLtId int, IsDeleted bit, IsActived bit);
 INSERT dbo.tb_Base_Supplier VALUES (9,'AG',9,0,1), (12,'S1',12,0,1), (13,'S2',13,0,0), (14,'S3',14,1,1);
+ALTER TABLE dbo.tb_Base_Supplier ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS NULL;
 CREATE TABLE dbo.tb_Base_SuppType (SupplierId int, SuppType varchar(50), IsActived bit, IsDeleted bit);
 INSERT dbo.tb_Base_SuppType VALUES (9,'CustAgent',1,0), (12,'Shipping',1,0), (13,'Shipping',1,0), (14,'Shipping',1,0);
 GO
 CREATE VIEW dbo.vw_Base_Supplier AS
-SELECT Id, Code, NameLtId, (SELECT STRING_AGG(SuppType, ',') FROM dbo.tb_Base_SuppType
+SELECT Id, Code, NameLtId, NameLtCn, (SELECT STRING_AGG(SuppType, ',') FROM dbo.tb_Base_SuppType
     WHERE SupplierId=s.Id AND IsActived=1 AND IsDeleted=0) SuppType
 FROM dbo.tb_Base_Supplier s
 WHERE IsDeleted = 0 AND IsActived = 1;
@@ -66,16 +67,15 @@ UPDATE dbo.tb_Base_Serv6Status SET ServItemId=1 WHERE Id=1;
 GO
 CREATE TABLE dbo.tb_Basc_Codex (Code varchar(50), IsActived bit, IsDeleted bit);
 INSERT dbo.tb_Basc_Codex VALUES ('OrderNoHY', 1, 0);
-ALTER TABLE dbo.tb_Base_Serv1Kind ADD NameLtCn nvarchar(250) NULL;
-ALTER TABLE dbo.tb_Base_Serv2Type ADD NameLtCn nvarchar(250) NULL, DetailType tinyint NOT NULL DEFAULT(3);
-ALTER TABLE dbo.tb_Base_Serv3Name ADD NameLtCn nvarchar(250) NULL;
-ALTER TABLE dbo.tb_Base_Serv4Item ADD NameLtCn nvarchar(250) NULL;
-ALTER TABLE dbo.tb_Base_Serv5Attn ADD NameLtCn nvarchar(250) NULL;
-ALTER TABLE dbo.tb_Base_Serv6Status ADD NameLtCn nvarchar(250) NULL;
-ALTER TABLE dbo.tb_Base_CustPort ADD NameLtCn nvarchar(250) NULL;
-ALTER TABLE dbo.tb_Base_Supplier ADD NameLtCn nvarchar(250) NULL;
-ALTER TABLE dbo.tb_Finis_FeeItem ADD NameLtCn nvarchar(250) NULL, SuppType varchar(50) DEFAULT 'Shipping';
-ALTER TABLE dbo.tb_Finis_FeeUnit ADD NameLtCn nvarchar(250) NULL;
+ALTER TABLE dbo.tb_Base_Serv1Kind ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS NULL;
+ALTER TABLE dbo.tb_Base_Serv2Type ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS NULL, DetailType tinyint NOT NULL DEFAULT(3);
+ALTER TABLE dbo.tb_Base_Serv3Name ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS NULL;
+ALTER TABLE dbo.tb_Base_Serv4Item ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS NULL;
+ALTER TABLE dbo.tb_Base_Serv5Attn ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS NULL;
+ALTER TABLE dbo.tb_Base_Serv6Status ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS NULL;
+ALTER TABLE dbo.tb_Base_CustPort ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS NULL;
+ALTER TABLE dbo.tb_Finis_FeeItem ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS NULL, SuppType varchar(50) DEFAULT 'Shipping';
+ALTER TABLE dbo.tb_Finis_FeeUnit ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS NULL;
 ALTER TABLE dbo.tb_Base_Serv3Name ADD IsBuy bit NOT NULL DEFAULT 1,
     SortIndex int NOT NULL DEFAULT 0, Remark nvarchar(255),
     CreatorId int NOT NULL DEFAULT 1, CreatorNic nvarchar(50), CreateTime datetime NOT NULL DEFAULT GETDATE(),

@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 using Mapster;
 using LinkWin.Dtos.Base.Auth;
 using LinkWin.Ent.Base.Auth;
@@ -20,7 +21,7 @@ public partial class AppsMenuService
             var tree = await repo.OpenHierarchyAsync(session.Transaction);
             var nodes = tree.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, x.AppsId)).ToList();
             var row = existing ? tree.Items.FirstOrDefault(x => x.Id == id)
-                ?? throw new BusinessException("记录不存在", ApiCodes.NotFound) : new AppsMenu();
+                ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound) : new AppsMenu();
             if (existing && tree.Items.Any(x => x.Id != id && x.NameLtId == row.NameLtId))
                 throw new BusinessException("多个菜单关联同一名称，请先修复关联");
             var area = await repo.NameAreaAsync(session.Transaction, existing ? row.NameLtId : null);
@@ -37,6 +38,8 @@ public partial class AppsMenuService
                 if (dto.CrudInfoId is int function && function != 0 &&
                     !await repo.ValidFunction(dto.AppsId, function, session.Transaction))
                     throw new BusinessException("菜单关联功能必须属于当前应用");
+                // 兼容未传展开状态的旧版管理端，避免编辑其他字段时清空配置。
+                dto.IsExpand ??= row.IsExpand;
                 dto.Adapt(row);
                 row.NameLtCn = name!.Chinese;
                 if (!existing)

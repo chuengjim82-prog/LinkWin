@@ -6,19 +6,22 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Basc;
 
-public partial class LangTextAdminService(
-    ILangTextRepository repo, ILangTextItemService translations, ILangTextService texts) : ILangTextAdminService
+public partial class LangItemService(
+    ILangItemRepository repo, ILangTextService translations, ILanguageResourceService texts) : ILangItemService
 {
-    public async Task<PagedResult<LangTextDto>> PageAsync(TextQuery query, CancellationToken ct)
+    public async Task<List<LanguageIssueDto>> CheckAsync(CancellationToken ct) =>
+        (await repo.CheckAsync(ct)).Adapt<List<LanguageIssueDto>>();
+
+    public async Task<PagedResult<LangItemDto>> PageAsync(LangItemQuery query, CancellationToken ct)
     {
         var (total, rows) = await repo.PageAsync(query.AreaId, query.MissingLanguageId, query, ct);
-        var items = rows.Adapt<List<LangTextDto>>();
+        var items = rows.Adapt<List<LangItemDto>>();
         await translations.FillAsync(items, ct);
         return new() { Total = total, Items = items };
     }
 
     // 文本和译文仍通过共享服务在同一事务中维护。
-    public async Task<int> SaveAsync(int id, LangTextInput? input, CancellationToken ct)
+    public async Task<int> SaveAsync(int id, LangItemInput? input, CancellationToken ct)
     {
         if (input == null) await texts.DeleteAsync(id, ct);
         else

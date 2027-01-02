@@ -392,6 +392,32 @@ test('查询失败可重试，删除末页唯一行后回退', async ({ page }) 
   await page.getByRole('button', { name: /新\s*增/ }).click()
   await expect(page.getByRole('dialog').locator('textarea')).toHaveAttribute('rows', '3')
 })
+test('业务侧栏按目录配置展开，保留空值和旧接口的默认展开行为', async ({ page }) => {
+  await page.route('**/base/api/msg/message/unread-count', (route) =>
+    route.fulfill({ json: { code: 0, data: 0 } })
+  )
+  const menus = [false, true, null, undefined].map((isExpand, i) => ({
+    id: i + 1,
+    menuName: '分组' + i,
+    menuUrl: '',
+    isExpand,
+    children: [{ id: i + 10, menuName: '子项' + i, menuUrl: '/base/item' + i, children: [] }]
+  }))
+  await page.route('**/base/api/auth/menus**', (route) =>
+    route.fulfill({ json: { code: 0, data: menus } })
+  )
+  await page.goto('/home')
+  if (page.viewportSize().width < 768)
+    await page.getByRole('button', { name: '打开导航菜单' }).click()
+  const group = (i) => page.getByRole('menuitem', { name: '分组' + i })
+  await expect(group(0)).toHaveAttribute('aria-expanded', 'false', { timeout: 15000 })
+  for (const i of [1, 2, 3]) await expect(group(i)).toHaveAttribute('aria-expanded', 'true')
+  await group(0).click()
+  await expect(page.getByRole('menuitem', { name: '子项0' })).toBeVisible()
+  await group(1).click()
+  await expect(group(1)).toHaveAttribute('aria-expanded', 'false')
+})
+
 test('业务侧栏按菜单配置显示目录和子项图标', async ({ page }) => {
   await page.setViewportSize({ width: 980, height: 900 })
   const menus = ['UserOutlined', 'User', 'HeartTwoTone'].map((menuIcon, index) => ({
@@ -832,7 +858,7 @@ for (const [title, routePath, parentKey] of [
       .getByRole('button', { name: /取\s*消/ })
       .click()
     await expect(add).toBeEnabled()
-    const last = page.getByRole('button', { name: '编辑明细' }).last()
+    const last = page.getByRole('button', { name: inline ? '编辑备注' : '编辑明细' }).last()
     await expect(page.getByRole('list', { name: '报价明细' })).toBeVisible()
     if (inline) await page.getByRole('button', { name: '表格编辑' }).click()
     await last.scrollIntoViewIfNeeded()
@@ -851,7 +877,7 @@ for (const [title, routePath, parentKey] of [
       await page.locator('main').evaluate((el) => el.scrollHeight - el.clientHeight)
     ).toBeLessThanOrEqual(1)
     await last.click()
-    const editor = sheetEditor(page, '编辑报价明细')
+    const editor = sheetEditor(page, inline ? '编辑备注' : '编辑报价明细')
     await expect(editor).toBeVisible()
     if (page.viewportSize().width >= 768) expect(await scroll()).toBe(top)
     await editor.getByRole('button', { name: /取\s*消/ }).click()
@@ -1087,6 +1113,8 @@ for (const [title, routePath, parentKey] of [
     const writes = []
     const kind = { servKindId: 1, isActived: true }
     const baseFee = {
+      id: 71,
+      sortIndex: 99,
       servKindId: 1,
       isCommon: true,
       servTypeIds: [],
@@ -1104,6 +1132,8 @@ for (const [title, routePath, parentKey] of [
         baseFee,
         {
           ...baseFee,
+          id: 73,
+          sortIndex: 0,
           isCommon: false,
           servTypeIds: [11, 13],
           servItemId: 52,
@@ -1115,6 +1145,8 @@ for (const [title, routePath, parentKey] of [
           servTypeIds: [11, 13],
           servItemId: 52,
           servItemDisplayName: '派送',
+          id: 72,
+          sortIndex: 8,
           feeItemId: 32,
           feeItemDisplayName: '运输费',
           feeUnitDisplayName: '车'
@@ -1208,6 +1240,8 @@ for (const [title, routePath, parentKey] of [
             ? { [purchase ? 'cgBjTplId' : 'xsBjTplId']: 3, statusi: 1, statuss: '草稿' }
             : {})
         })
+      if (url.pathname.endsWith('/' + itemPath + '/route-options'))
+        return ok([{ route: { id: 81, displayName: '测试路线' }, stations: [] }])
       if (path === 'fee-item-x-view') {
         expect(url.searchParams.get('servKindId')).toBe('1')
         expect(url.searchParams.get('servTypeId')).toBe('11')
@@ -1281,12 +1315,13 @@ for (const [title, routePath, parentKey] of [
     await confirmFees.click()
     await expect(picker).toBeHidden()
     await expect(page.getByText('报关费', { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('list', { name: '报价明细' }).getByRole('listitem').first()
+    ).toContainText('报关费')
     expect(itemReads).toBe(beforeAdd)
     await expect(page.getByText('集装箱', { exact: true })).toBeVisible()
-    const inline = purchase && page.viewportSize().width >= 768
-    if (inline) await page.getByRole('button', { name: '表格编辑' }).click()
     await page
-      .getByRole(inline ? 'row' : 'listitem')
+      .getByRole('listitem')
       .filter({ hasText: '报关费' })
       .getByRole('button', { name: '编辑明细' })
       .click()
@@ -1306,11 +1341,7 @@ for (const [title, routePath, parentKey] of [
     await dialog.getByRole('button', { name: /^保\s*存$/ }).click()
     await expect(picker.getByText('已选 0 项')).toBeVisible()
     await picker.getByRole('button', { name: /取\s*消/ }).click()
-    if (inline)
-      await expect(
-        page.getByRole('row').filter({ hasText: '报关费' }).getByText('票', { exact: true })
-      ).toBeVisible()
-    else await expect(page.getByText(/CNY .*票/)).toBeVisible()
+    await expect(page.getByText(/CNY .*票/)).toBeVisible()
     expect(itemReads).toBe(beforeEdit)
     for (const line of writes.flatMap((w) => w.body)) {
       expect(line).toMatchObject({ recMethod: 2, priceMode: 2, tiers: [] })
@@ -1329,7 +1360,8 @@ for (const [title, routePath, parentKey] of [
       { method: 'PUT', body: { [parentKey]: 7, unit: '票', feeItemId: 31 } }
     ])
     if (page.viewportSize().width >= 768) {
-      if (!inline) await page.getByRole('button', { name: '表格编辑' }).click()
+      await page.getByRole('button', { name: '表格编辑' }).click()
+      await expect(page.locator('tr[data-row-key]').first()).toContainText('报关费')
       await expect(page.getByRole('columnheader', { name: '备注', exact: true })).toHaveCount(0)
       for (const name of ['收费方式', '计价方式'])
         await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible()
@@ -1442,10 +1474,31 @@ for (const [title, routePath, parentKey] of [
       ]
     })
     await line.getByRole('button', { name: '编辑明细' }).click()
+    await choose('计价方式', '路线价')
+    await dialog.getByRole('button', { name: '添加路线价' }).click()
+    await choose('派送路线', '测试路线')
+    await dialog.getByLabel('单价').fill('42.125')
+    await saveTier.click()
+    await expect(dialog).toBeHidden()
+    expect(writes.at(-1).body).toMatchObject({
+      [parentKey]: 7,
+      priceMode: 4,
+      recMethod: 2,
+      price: 0,
+      tiers: [],
+      routes: [{ dlvRouteId: 81, cityStationId: 0, price: 42.125 }]
+    })
+    await line.getByRole('button', { name: '编辑明细' }).click()
     await choose('收费方式', '实报')
     await saveTier.click()
     await expect(dialog).toBeHidden()
-    expect(writes.at(-1).body).toMatchObject({ priceMode: 1, recMethod: 1, price: 0, tiers: [] })
+    expect(writes.at(-1).body).toMatchObject({
+      priceMode: 1,
+      recMethod: 1,
+      price: 0,
+      tiers: [],
+      routes: []
+    })
     await add.click()
     await picker.getByText('全选当前结果').click()
     await expect(picker.getByText('已选 2 项')).toBeVisible()
@@ -3396,3 +3449,62 @@ test('选项管理限定当前应用，支持类别与项目联动', async ({ pa
   const right = page.getByRole('region', { name: '选项项目' })
   await expect(right.getByText('海港').first()).toBeVisible()
 })
+
+for (const readonly of [false, true]) {
+  test('城市站点页签' + (readonly ? '只读权限' : '新增与城市关联'), async ({ page }, testInfo) => {
+    const city = { id: 8, countryId: 1, names: { zh: '广州', en: 'Guangzhou' } }
+    const country = { id: 1, code2: 'CN', code3: 'CHN', names: { zh: '中国' } }
+    const station = { id: 42, cityId: 8, names: { zh: '广州南站' }, sortIndex: 1, isActived: true }
+    const reply = (route, data) => route.fulfill({ json: { code: 0, data } })
+    await page.route('**/base/api/auth/menus**', (route) =>
+      reply(route, [
+        {
+          id: 1,
+          menuName: '城市信息',
+          menuUrl: '/basc/city',
+          children: [],
+          deniedActions: readonly ? ['create', 'edit', 'delete'] : []
+        }
+      ])
+    )
+    await page.route('**/base/api/basc/**', (route) =>
+      reply(route, {
+        items: [route.request().url().includes('/country') ? country : city],
+        total: 1
+      })
+    )
+    let body
+    await page.route('**/bzss/api/base/city-station**', (route) => {
+      if (route.request().method() === 'POST') {
+        body = route.request().postDataJSON()
+        return reply(route, 43)
+      }
+      return reply(route, { items: [station], total: 1 })
+    })
+    await page.goto('/basc/city')
+    await expect(page.locator('[data-page="city"]')).toBeVisible({ timeout: 20000 })
+    await page.getByRole('tab', { name: '城市站点' }).click()
+    await expect(page.locator('[data-page="city"]')).toBeHidden()
+    const panel = page.locator('[data-page="city-stations"]')
+    await expect(panel.getByText('广州南站', { exact: true })).toBeVisible()
+    await expect(panel.getByText('广州 (CN)', { exact: true })).toBeVisible()
+    const add = panel.locator('[data-action="create"]')
+    if (readonly) {
+      await expect(add).toHaveCount(0)
+      await expect(panel.getByRole('button', { name: /编辑|删除/ })).toHaveCount(0)
+      return
+    }
+    await page.screenshot({ path: testInfo.outputPath('stations.png') })
+    await add.click()
+    const drawer = page.getByRole('dialog')
+    await drawer.locator('#cityId').click()
+    await page.locator('.ant-select-item-option').first().click()
+    await drawer.locator('#names_zh').fill('广州东站')
+    await drawer.getByRole('button', { name: '保存', exact: true }).click()
+    await expect
+      .poll(() => body)
+      .toMatchObject({ cityId: 8, names: { zh: '广州东站' }, sortIndex: 0, isActived: true })
+    await expect(drawer).toBeHidden()
+    await expect(panel.getByText('广州东站', { exact: true })).toBeVisible()
+  })
+}

@@ -53,20 +53,20 @@ BEGIN
             UPDATE dbo.tb_Auth_AppsMenu SET SortIndex=SortIndex+1
                 WHERE AppsId=@app AND ParentId=0 AND IsDeleted=0 AND SortIndex>=1 AND SortIndex<@gap;
         END;
-        INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES(@area,CONCAT('Pending.',NEWID()),@Code,@Zh,@Sort,0,@creator,@nick,@now);
         SET @text=SCOPE_IDENTITY();
-        INSERT dbo.tb_Auth_AppsMenu(AppsId,ParentId,MenuCode,NameLtId,MenuType,IconName,RoutePath,
+        INSERT dbo.tb_Auth_AppsMenu(AppsId,ParentId,MenuCode,NameLtId,NameLtCn,MenuType,IconName,RoutePath,
             SortIndex,OpenType,IsHided,AllowAny,IsDeleted,CreatorId,CreatorNic,CreateTime)
-        VALUES(@app,@parent,@Code,@text,@type,@Icon,@Route,@Sort,0,0,@AllowAny,0,@creator,@nick,@now);
+        VALUES(@app,@parent,@Code,@text,@Zh,@type,@Icon,@Route,@Sort,0,0,@AllowAny,0,@creator,@nick,@now);
         SET @id=SCOPE_IDENTITY();
-        IF EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE AreaId=@area AND TextCode=CONCAT('Name.',@id) AND IsDeleted=0)
+        IF EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem WHERE AreaId=@area AND TextCode=CONCAT('Name.',@id) AND IsDeleted=0)
             THROW 51106,@error,1;
-        UPDATE dbo.tb_Basc_LangText SET TextCode=CONCAT('Name.',@id) WHERE Id=@text;
+        UPDATE dbo.tb_Basc_LangItem SET TextCode=CONCAT('Name.',@id) WHERE Id=@text;
     END
     ELSE
     BEGIN
-        IF NOT EXISTS(SELECT 1 FROM dbo.tb_Auth_AppsMenu m JOIN dbo.tb_Basc_LangText t ON t.Id=m.NameLtId
+        IF NOT EXISTS(SELECT 1 FROM dbo.tb_Auth_AppsMenu m JOIN dbo.tb_Basc_LangItem t ON t.Id=m.NameLtId
             WHERE m.Id=@id AND m.MenuCode=@Code AND m.MenuType=@type AND ISNULL(m.RoutePath,'')=ISNULL(@Route,'')
               AND t.AreaId=@area AND t.IsDeleted=0 AND t.TextCode=CONCAT('Name.',@id)
               AND (@Code NOT IN ('dev','dev.components','dev.guide','logs','logs.login','logs.access','logs.operation',
@@ -80,18 +80,18 @@ BEGIN
             THROW 51108,@error,1;
     END;
 
-    -- 兼容尚未执行 NameLtCn.sql 的旧环境。已有菜单以实际中文原文为准。
+    -- 已有菜单以实际中文原文为准。
     IF COL_LENGTH('dbo.tb_Auth_AppsMenu','NameLtCn') IS NOT NULL
         EXEC sys.sp_executesql N'UPDATE m SET NameLtCn=t.DefaultVal
-            FROM dbo.tb_Auth_AppsMenu m JOIN dbo.tb_Basc_LangText t ON t.Id=m.NameLtId
-            WHERE m.Id=@menu AND (m.NameLtCn IS NULL OR DATALENGTH(m.NameLtCn)<>DATALENGTH(t.DefaultVal)
-                OR CONVERT(varbinary(500),m.NameLtCn)<>CONVERT(varbinary(500),t.DefaultVal));',
+            FROM dbo.tb_Auth_AppsMenu m JOIN dbo.tb_Basc_LangItem t ON t.Id=m.NameLtId
+            WHERE m.Id=@menu AND (m.NameLtCn IS NULL OR DATALENGTH(CONVERT(nvarchar(250),m.NameLtCn))<>DATALENGTH(t.DefaultVal)
+                OR CONVERT(varbinary(500),CONVERT(nvarchar(250),m.NameLtCn))<>CONVERT(varbinary(500),t.DefaultVal));',
             N'@menu int',@id;
 
     -- 中文已被人工调整时，不用旧文案对应的译文填空。
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT @text,v.LanguageId,v.Val,0,@creator,@nick,@now
     FROM (VALUES(@english,@En),(@arabic,@Ar)) v(LanguageId,Val)
-    WHERE EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE Id=@text AND DefaultVal=@Zh)
-      AND NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem WHERE LangTextId=@text AND LanguageId=v.LanguageId AND IsDeleted=0);
+    WHERE EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem WHERE Id=@text AND DefaultVal=@Zh)
+      AND NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE LangItemId=@text AND LanguageId=v.LanguageId AND IsDeleted=0);
 END;

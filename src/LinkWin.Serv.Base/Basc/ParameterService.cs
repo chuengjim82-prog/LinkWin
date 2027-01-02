@@ -56,7 +56,7 @@ public partial class ParameterService : IParameterService
 
     public async Task UpdateAsync(int id, ParameterUpdateDto dto)
     {
-        var before = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var before = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         var row = Prepare(dto);
         row.Id = id;
         if (before.IsSysParam && (!row.IsSysParam || before.AppsId != row.AppsId || before.ParamCode != row.ParamCode))
@@ -67,7 +67,7 @@ public partial class ParameterService : IParameterService
 
     public async Task DeleteAsync(int id)
     {
-        var before = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var before = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         if (before.IsSysParam) throw new BusinessException("内置参数不允许删除");
         var row = before.Adapt<Parameter>();
         row.IsDeleted = true;

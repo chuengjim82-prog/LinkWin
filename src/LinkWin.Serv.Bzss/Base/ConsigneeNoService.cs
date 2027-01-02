@@ -12,11 +12,11 @@ public partial class ConsigneeNoService : IConsigneeNoService
 {
     private readonly IConsigneeNoRepository _repo;
 
-    private readonly ILangTextService? _texts;
+    private readonly ILanguageResourceService? _texts;
 
     private readonly ICustPortRepository? _ports;
 
-    public ConsigneeNoService(IConsigneeNoRepository repo, ILangTextService? texts = null, ICustPortRepository? ports = null)
+    public ConsigneeNoService(IConsigneeNoRepository repo, ILanguageResourceService? texts = null, ICustPortRepository? ports = null)
     {
         _repo = repo;
         _texts = texts;
@@ -26,7 +26,7 @@ public partial class ConsigneeNoService : IConsigneeNoService
     private async Task ResolvePorts(List<ConsigneeNoRow> rows, CancellationToken ct)
     {
         if (_texts == null || rows.Count == 0) return;
-        var names = await _texts.GetDisplayTextsAsync(rows.Select(x => x.PortTextId).OfType<int>().Distinct(), ct);
+        var names = await _texts.ResolveDisplayNamesAsync(rows.Select(x => (x.PortTextId ?? 0, x.PortTextCn)), ct);
         foreach (var row in rows)
             if (row.PortTextId is int id && names.TryGetValue(id, out var name)) row.CustPortName = name;
     }
@@ -58,7 +58,7 @@ public partial class ConsigneeNoService : IConsigneeNoService
 
     public async Task UpdateAsync(int id, ConsigneeNoUpdateDto dto)
     {
-        var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var entity = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(entity);
         var fileId = entity.FormFileId;
         var fileNameO = entity.FileNameO;
@@ -76,7 +76,7 @@ public partial class ConsigneeNoService : IConsigneeNoService
 
     public async Task BindFileAsync(int id, ConsigneeFileBindDto dto)
     {
-        var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var entity = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(entity);
         if (dto.FormFileId <= 0)
         {

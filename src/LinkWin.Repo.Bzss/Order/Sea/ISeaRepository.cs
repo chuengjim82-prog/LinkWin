@@ -3,7 +3,7 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.Order;
 
-public interface ISeaRepository : IRepository, IAsyncDisposable
+public partial interface ISeaRepository : IRepository, IAsyncDisposable
 {
     Task<T> RunTransactionAsync<T>(Func<Task<T>> work, CancellationToken ct = default);
     Task<List<Row>> DueMasar(string env, int size);
@@ -11,7 +11,6 @@ public interface ISeaRepository : IRepository, IAsyncDisposable
     Task<bool> OwnsMasar(Row ticket, string env, bool manual);
     Task FinishMasar(Row ticket, Row log, int? delay, bool stale);
     Task NoticeMasar(int order, int bill, string code, DateTime? seen);
-    Task<List<Row>> MasarInbox(int? read);
     void MasarSavepoint(bool rollback);
     Task<bool> IsAdminAsync();
     Task<Dictionary<string, List<Row>>> OptionsAsync(bool configuredApprover, CancellationToken ct);

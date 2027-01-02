@@ -9,6 +9,7 @@ export interface Menu {
   id: number
   menuName: string
   menuUrl: string
+  isExpand?: boolean | null
   deniedActions: string[]
   children: Menu[]
 }

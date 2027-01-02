@@ -1,3 +1,5 @@
+import { langItemApi } from '@/api/Basc/LangItem'
+import type { LangItem } from '@/types/Basc/LangItem'
 import useLanguageAdmin from './useLanguageAdmin'
 import { useState, type ReactNode } from 'react'
 import { Form, Input, InputNumber, Select, Switch, message } from 'antd'
@@ -10,7 +12,6 @@ import {
   type LangAreaType,
   type Language,
   type LangArea,
-  type LangText,
   type LanguageCatalog
 } from '@/types/Basc/LanguageAdmin'
 import styles from './Editors.module.css'
@@ -265,11 +266,11 @@ export function AreaEditor({
   )
 }
 
-export function TextEditor({
+export function LangItemEditor({
   row,
   catalog,
   ...props
-}: Props<LangText> & { row: LangText; catalog: LanguageCatalog }) {
+}: Props<LangItem> & { row: LangItem; catalog: LanguageCatalog }) {
   const { text, base, languageName } = useLanguageAdmin()
   const { required, code } = useRules()
   const langs = catalog.languages.filter((l) => l.isActived && l.langCode !== 'zh')
@@ -277,16 +278,16 @@ export function TextEditor({
   return (
     <Editor
       {...props}
-      title={row.id ? text('LangText.Edit') : text('LangText.Create')}
+      title={row.id ? text('LangItem.Edit') : text('LangItem.Create')}
       initial={row}
       save={(v) =>
-        languageApi.text.save(row.id, {
+        langItemApi.save(row.id, {
           ...v,
           translations: Object.fromEntries(langs.map((l) => [l.id, v.translations?.[l.id] ?? null]))
         })
       }
     >
-      <Form.Item label={text('LangText.Module')} name="areaId">
+      <Form.Item label={text('LangItem.Module')} name="areaId">
         <Select
           disabled
           options={catalog.areas.map((a) => ({
@@ -295,10 +296,10 @@ export function TextEditor({
           }))}
         />
       </Form.Item>
-      <Form.Item label={text('LangText.Code')} name="textCode" rules={code}>
+      <Form.Item label={text('LangItem.Code')} name="textCode" rules={code}>
         <Input dir="ltr" maxLength={200} />
       </Form.Item>
-      <Form.Item label={text('LangText.Name')} name="textName" rules={required}>
+      <Form.Item label={text('LangItem.Name')} name="textName" rules={required}>
         <Input maxLength={200} />
       </Form.Item>
       <MultiLangInput
@@ -307,7 +308,7 @@ export function TextEditor({
         languages={[
           {
             langCode: 'zh',
-            langName: text('LangText.Original'),
+            langName: text('LangItem.Original'),
             isFromRtl: false,
             readOnly: catalog.areas.some((area) => area.id === row.areaId && area.areaType === 3),
             field: ['defaultVal']

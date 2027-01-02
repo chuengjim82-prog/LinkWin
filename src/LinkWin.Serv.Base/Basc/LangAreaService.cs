@@ -7,12 +7,12 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Basc;
 
-public partial class LangAreaService(ILangAreaRepository repo, ILangTextRepository texts, ILangTextService languages) : ILangAreaService
+public partial class LangAreaService(ILangAreaRepository repo, ILangItemRepository texts, ILanguageResourceService languages) : ILangAreaService
 {
     public async Task<List<LanguageApp>> AppsAsync(CancellationToken ct)
     {
         var rows = await repo.AppsAsync(ct);
-        var names = await languages.GetDisplayTextsAsync(rows.Select(x => x.NameLtId), ct);
+        var names = await languages.ResolveDisplayNamesAsync(rows.Select(x => (x.NameLtId, x.NameLtCn)), ct);
         var apps = rows
             .Select(x => new LanguageApp(x.Id, names.GetValueOrDefault(x.NameLtId) ?? x.AppsCode ?? x.Id.ToString())).ToList();
         apps.Insert(0, new LanguageApp(0, "公共模块"));

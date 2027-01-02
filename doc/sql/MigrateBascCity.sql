@@ -50,7 +50,7 @@ BEGIN TRY
     IF @area IS NULL OR EXISTS (
         SELECT 1 FROM dbo.tb_Basc_City c WITH (UPDLOCK,HOLDLOCK)
         LEFT JOIN dbo.tb_Basc_Country co ON co.Id=c.CountryId AND co.IsDeleted=0
-        LEFT JOIN dbo.tb_Basc_LangText t ON t.Id=c.NameLtId AND t.AreaId=@area AND t.IsDeleted=0
+        LEFT JOIN dbo.tb_Basc_LangItem t ON t.Id=c.NameLtId AND t.AreaId=@area AND t.IsDeleted=0
             AND t.TextCode=CONCAT('Name.',c.Id)
         WHERE c.IsDeleted=0 AND (co.Id IS NULL OR t.Id IS NULL OR NULLIF(TRIM(t.DefaultVal),N'') IS NULL))
         THROW 51245,'Check city country and name links',1;
@@ -66,19 +66,19 @@ BEGIN TRY
     INSERT @labels
     SELECT t.Id,CONCAT(a.App,N' · 引用城市列表'),CONCAT(a.App,N' · Lookup cities'),CONCAT(a.App,N' · قائمة المدن')
     FROM @apps a JOIN dbo.tb_Auth_CrudInfo f ON f.AppsId=a.AppsId AND f.ParentId=a.PageId AND f.IsDeleted=0
-    JOIN dbo.tb_Basc_LangText t ON t.Id=f.NameLtId AND t.IsDeleted=0 AND t.TextName=f.CrudCode
+    JOIN dbo.tb_Basc_LangItem t ON t.Id=f.NameLtId AND t.IsDeleted=0 AND t.TextName=f.CrudCode
     WHERE f.CrudCode='city.lookup';
     IF @@ROWCOUNT<>2 THROW 51246,'Check city lookup labels',1;
     UPDATE t SET DefaultVal=l.Zh,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangText t JOIN @labels l ON l.TextId=t.Id WHERE t.DefaultVal<>l.Zh;
+    FROM dbo.tb_Basc_LangItem t JOIN @labels l ON l.TextId=t.Id WHERE t.DefaultVal<>l.Zh;
     UPDATE i SET LangTextVal=v.Val,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangTextItem i JOIN @labels l ON l.TextId=i.LangTextId
+    FROM dbo.tb_Basc_LangText i JOIN @labels l ON l.TextId=i.LangItemId
     CROSS APPLY (VALUES (@en,l.En),(@ar,l.Ar)) v(LanguageId,Val)
     WHERE i.LanguageId=v.LanguageId AND i.IsDeleted=0 AND i.LangTextVal<>v.Val;
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT l.TextId,v.LanguageId,v.Val,0,@uid,@nick,@now FROM @labels l
     CROSS APPLY (VALUES (@en,l.En),(@ar,l.Ar)) v(LanguageId,Val)
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem i WHERE i.LangTextId=l.TextId AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText i WHERE i.LangItemId=l.TextId AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
 
     -- 仅同步仍为旧默认值的地址选择器提示，保留自行维护的译文。
     DECLARE @captions TABLE (Code varchar(50) PRIMARY KEY,OldZh nvarchar(200),Zh nvarchar(200),
@@ -93,10 +93,10 @@ BEGIN TRY
     DECLARE @customer int=(SELECT Id FROM dbo.tb_Basc_LangArea
         WHERE AreaCode='Page.Customer' AND AreaType=1 AND AppsId=0 AND IsDeleted=0);
     UPDATE t SET DefaultVal=c.Zh,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangText t JOIN @captions c ON c.Code=t.TextCode
+    FROM dbo.tb_Basc_LangItem t JOIN @captions c ON c.Code=t.TextCode
     WHERE t.AreaId=@customer AND t.IsDeleted=0 AND t.DefaultVal=c.OldZh;
     UPDATE i SET LangTextVal=v.Val,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangTextItem i JOIN dbo.tb_Basc_LangText t ON i.LangTextId=t.Id
+    FROM dbo.tb_Basc_LangText i JOIN dbo.tb_Basc_LangItem t ON i.LangItemId=t.Id
     JOIN @captions c ON c.Code=t.TextCode
     CROSS APPLY (VALUES (@en,c.OldEn,c.En),(@ar,c.OldAr,c.Ar)) v(LanguageId,OldVal,Val)
     WHERE t.AreaId=@customer AND t.IsDeleted=0 AND i.LanguageId=v.LanguageId AND i.IsDeleted=0 AND i.LangTextVal=v.OldVal;

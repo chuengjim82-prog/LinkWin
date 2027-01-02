@@ -32,8 +32,8 @@ BEGIN TRY
             SELECT @oldId=oldId,@key='serv5-attn.'+op,@zh=N'BZSS · '+zh+N'业务附件定义',
                 @english=N'BZSS · '+en+' business attachment definitions',@arabic=N'BZSS · '+ar+N' تعريفات مرفقات الأعمال'
                 FROM @rights WHERE seq=@i;
-            SELECT @area=t.AreaId FROM dbo.tb_Auth_CrudInfo c JOIN dbo.tb_Basc_LangText t ON t.Id=c.NameLtId WHERE c.Id=@oldId;
-            INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+            SELECT @area=t.AreaId FROM dbo.tb_Auth_CrudInfo c JOIN dbo.tb_Basc_LangItem t ON t.Id=c.NameLtId WHERE c.Id=@oldId;
+            INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
             VALUES(@area,CONCAT('Pending.',NEWID()),@key,@zh,@i,0,0,@nic,@now);
             SET @lt=SCOPE_IDENTITY();
             INSERT dbo.tb_Auth_CrudInfo(AppsId,ParentId,NameLtId,CrudCode,CrudType,DataInfoId,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
@@ -41,8 +41,8 @@ BEGIN TRY
             SET @newId=SCOPE_IDENTITY();
             IF @i=1 SET @parent=@newId;
             UPDATE @rights SET newId=@newId WHERE seq=@i;
-            UPDATE dbo.tb_Basc_LangText SET TextCode=CONCAT('Name.',@newId) WHERE Id=@lt;
-            INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+            UPDATE dbo.tb_Basc_LangItem SET TextCode=CONCAT('Name.',@newId) WHERE Id=@lt;
+            INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
             VALUES(@lt,@en,@english,0,0,@nic,@now),(@lt,@ar,@arabic,0,0,@nic,@now);
             SET @i+=1;
         END;
@@ -54,8 +54,8 @@ BEGIN TRY
         INSERT dbo.tb_Auth_CrudRoleCrud(CrudRoleId,CrudInfoId,IsDeleted,CreatorId,CreatorNic,CreateTime)
         SELECT DISTINCT g.CrudRoleId,r.newId,0,0,@nic,@now FROM @rights r JOIN dbo.tb_Auth_CrudRoleCrud g
             ON g.CrudInfoId=r.oldId AND g.IsDeleted=0;
-        SELECT @area=t.AreaId FROM dbo.tb_Auth_AppsMenu m JOIN dbo.tb_Basc_LangText t ON t.Id=m.NameLtId WHERE m.Id=@old;
-        INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        SELECT @area=t.AreaId FROM dbo.tb_Auth_AppsMenu m JOIN dbo.tb_Basc_LangItem t ON t.Id=m.NameLtId WHERE m.Id=@old;
+        INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES(@area,CONCAT('Pending.',NEWID()),'bzss.serv5-attns',N'业务附件定义',44,0,0,@nic,@now);
         SET @lt=SCOPE_IDENTITY();
         INSERT dbo.tb_Auth_AppsMenu(AppsId,ParentId,CrudInfoId,MenuCode,MenuType,IconName,RoutePath,OpenType,SortIndex,IsHided,AllowAny,
@@ -63,8 +63,8 @@ BEGIN TRY
         SELECT @app,ParentId,@parent,'bzss.serv5-attns',MenuType,'PaperClipOutlined','/base/serv5-attn',OpenType,44,0,0,
             0,0,@nic,@now,@lt FROM dbo.tb_Auth_AppsMenu WHERE Id=@old;
         SET @menu=SCOPE_IDENTITY();
-        UPDATE dbo.tb_Basc_LangText SET TextCode=CONCAT('Name.',@menu) WHERE Id=@lt;
-        INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        UPDATE dbo.tb_Basc_LangItem SET TextCode=CONCAT('Name.',@menu) WHERE Id=@lt;
+        INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES(@lt,@en,N'Business attachment definitions',0,0,@nic,@now),(@lt,@ar,N'تعريفات مرفقات الأعمال',0,0,@nic,@now);
     END;
     IF NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangArea WHERE AppsId=0 AND AreaCode='Page.Serv5Attn' AND IsDeleted=0)
@@ -86,15 +86,15 @@ BEGIN TRY
         ('Page.Serv4ItemAttn','servAttnId',N'业务附件',N'Business attachment',N'مرفق النشاط'),
         ('Page.Serv4ItemAttn','General',N'通用',N'General',N'عام'),
         ('Page.Serv4ItemAttn','servStatusId',N'上传状态',N'Upload stage',N'مرحلة الرفع');
-    INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT a.Id,d.code,d.code,d.zh,0,0,0,@nic,@now FROM @texts d JOIN dbo.tb_Basc_LangArea a
         ON a.AreaCode=d.area AND a.AppsId=0 AND a.IsDeleted=0 WHERE NOT EXISTS
-        (SELECT 1 FROM dbo.tb_Basc_LangText t WHERE t.AreaId=a.Id AND t.TextCode=d.code AND t.IsDeleted=0);
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        (SELECT 1 FROM dbo.tb_Basc_LangItem t WHERE t.AreaId=a.Id AND t.TextCode=d.code AND t.IsDeleted=0);
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT t.Id,v.lang,v.val,0,0,@nic,@now FROM @texts d JOIN dbo.tb_Basc_LangArea a
-        ON a.AreaCode=d.area AND a.AppsId=0 AND a.IsDeleted=0 JOIN dbo.tb_Basc_LangText t
+        ON a.AreaCode=d.area AND a.AppsId=0 AND a.IsDeleted=0 JOIN dbo.tb_Basc_LangItem t
         ON t.AreaId=a.Id AND t.TextCode=d.code AND t.IsDeleted=0 CROSS APPLY (VALUES(@en,d.en),(@ar,d.ar))v(lang,val)
-        WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem i WHERE i.LangTextId=t.Id AND i.LanguageId=v.lang AND i.IsDeleted=0);
+        WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText i WHERE i.LangItemId=t.Id AND i.LanguageId=v.lang AND i.IsDeleted=0);
     COMMIT;
 END TRY
 BEGIN CATCH

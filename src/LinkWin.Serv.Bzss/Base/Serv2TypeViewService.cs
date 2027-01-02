@@ -10,7 +10,7 @@ public partial class Serv2TypeViewService : IServ2TypeViewService
 {
     private readonly IServ2TypeViewRepository _repo;
 
-    private readonly ILangTextService _texts;
+    private readonly ILanguageResourceService _texts;
 
     private async Task<List<Serv2TypeViewDto>> ResolveAsync(List<Serv2TypeViewDto> rows, CancellationToken ct)
     {
@@ -31,7 +31,7 @@ public partial class Serv2TypeViewService : IServ2TypeViewService
         return rows;
     }
 
-    public Serv2TypeViewService(IServ2TypeViewRepository repo, ILangTextService texts)
+    public Serv2TypeViewService(IServ2TypeViewRepository repo, ILanguageResourceService texts)
     {
         _repo = repo;
         _texts = texts;

@@ -351,7 +351,7 @@ public class SeaOrderTests(TestDatabase db)
     private sealed class OrderTexts : ILanguageStore
     {
         public Task<IReadOnlyList<LanguageOption>> OptionsAsync(CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<LanguageOption>>([LangTextService.Chinese]);
+            Task.FromResult<IReadOnlyList<LanguageOption>>([LanguageResourceService.Chinese]);
 
         public Task<List<TranslationRow>> ReadAsync(LangAreaType type, int[]? ids, int? appsId, CancellationToken ct) =>
             Task.FromResult(new List<TranslationRow>
@@ -373,7 +373,7 @@ public class SeaOrderTests(TestDatabase db)
         await using var repo = new SeaRepository(db.Config, db.User);
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var language = new LanguageContext();
-        var texts = new LangTextService(new OrderTexts(), language, new LanguageCache(cache));
+        var texts = new LanguageResourceService(new OrderTexts(), language, new LanguageCache(cache));
         var service = new SeaOrderService(repo, db.User, db.Config, new CodexRepository(db.Orm, db.User), texts);
         var id = await service.SaveEditor(Draft("BL-AUDIT-DOC"));
         var detail = JsonSerializer.SerializeToElement(await service.Detail(id));
@@ -382,6 +382,7 @@ public class SeaOrderTests(TestDatabase db)
         Assert.Equal("提单B/L", file.GetProperty("AttnName").GetString());
         Assert.Equal("提单B/L", detail.GetProperty("documents")[0].GetProperty("AttnName").GetString());
         Assert.False(file.TryGetProperty("NameLtId", out _));
+        Assert.False(file.TryGetProperty("NameLtCn", out _));
         var key = file.GetProperty("Id").GetInt32();
         var version = detail.GetProperty("header").GetProperty("RowVer").GetString()!;
         var input = new SeaOrderAttachment(Guid.NewGuid(), id, version, key, null);
@@ -739,12 +740,15 @@ public class SeaOrderTests(TestDatabase db)
         await using var repo = new SeaRepository(db.Config, db.User);
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var language = new LanguageContext { Current = new(3, "ar", "العربية", true, false) };
-        var texts = new LangTextService(new OrderTexts(), language, new LanguageCache(cache));
+        var texts = new LanguageResourceService(new OrderTexts(), language, new LanguageCache(cache));
         var service = new SeaOrderService(repo, db.User, db.Config, new CodexRepository(db.Orm, db.User), texts);
         var options = JsonSerializer.SerializeToElement(await service.Options());
         Assert.Equal(23, Assert.Single(options.GetProperty("customs").EnumerateArray()).GetProperty("Id").GetInt32());
         var carrier = Assert.Single(options.GetProperty("carriers").EnumerateArray());
         Assert.Equal(12, carrier.GetProperty("Id").GetInt32());
+        var supplier = options.GetProperty("suppliers").EnumerateArray().Single(x => x.GetProperty("Id").GetInt32() == 12);
+        Assert.Equal("شركة الشحن", supplier.GetProperty("DisplayName").GetString());
+        Assert.False(supplier.TryGetProperty("NameLtCn", out _));
         Assert.Equal("测试船公司", carrier.GetProperty("NameCn").GetString());
         Assert.Equal("Carrier", carrier.GetProperty("NameEn").GetString());
         Assert.Equal("شركة الشحن", carrier.GetProperty("NameLc").GetString());

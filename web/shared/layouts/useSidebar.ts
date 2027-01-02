@@ -11,6 +11,7 @@ export interface SidebarNode {
   menuName: string
   menuUrl: string
   menuIcon?: string
+  isExpand?: boolean | null
   children: SidebarNode[]
 }
 
@@ -57,6 +58,21 @@ function directoryKey(node: SidebarNode) {
   return 'dir-' + node.id
 }
 
+// 首次加载、新增目录或配置变更时应用默认值，其余目录保留手动开合状态。
+function directoryOpenKeys(
+  directories: ReadonlyMap<string, boolean>,
+  previous?: ReadonlyMap<string, boolean>,
+  current: string[] = []
+) {
+  const open = new Set(current)
+  const keys: string[] = []
+  for (const [key, expanded] of directories) {
+    const unchanged = previous?.get(key) === expanded
+    if (unchanged ? open.has(key) : expanded) keys.push(key)
+  }
+  return keys
+}
+
 function revealSelection(menu: Element | undefined) {
   menu?.querySelector('.ant-menu-item-selected')?.scrollIntoView({ block: 'nearest' })
 }
@@ -78,7 +94,7 @@ function buildMenu(
   menuLabel: ReturnType<typeof useLanguage>['menuLabel'],
   iconFor: SidebarOptions['iconFor']
 ) {
-  const directories: string[] = []
+  const directories = new Map<string, boolean>()
   const targets: (MenuTarget & { chain: SidebarNode[] })[] = []
   function toItem(
     node: SidebarNode,
@@ -89,7 +105,7 @@ function buildMenu(
     const chain = [...parents, node]
     if (node.children.length) {
       const key = directoryKey(node)
-      directories.push(key)
+      directories.set(key, node.isExpand ?? true)
       return {
         key,
         label,
@@ -148,7 +164,7 @@ export default function useSidebar({
   const [density, setDensity] = useState(readDensity)
   const [collapsed, setCollapsed] = useState(false)
   const [drawer, setDrawer] = useState({ mobile: isMobile, open: false })
-  const [openKeys, setOpenKeys] = useState(directories)
+  const [openKeys, setOpenKeys] = useState(() => directoryOpenKeys(directories))
   // 折叠后的浮层单独管理，关闭浮层时仍保留侧栏目录的展开状态。
   const [popupKeys, setPopupKeys] = useState<string[]>([])
   const [popupRevision, setPopupRevision] = useState(0)
@@ -162,12 +178,14 @@ export default function useSidebar({
     setPopupKeys([])
   }
 
-  // 首次展开全部目录。后续只补新增目录和目标页的父级，保留用户收起的其他目录。
+  // 异步加载菜单时遵循目录配置，只有站内跳转才主动展开目标页的父级。
   if (previous.menus !== menus || previous.selectedKey !== selectedKey) {
-    const known = new Set(previous.directories)
-    const added = directories.filter((key) => !known.has(key))
-    const parents = active?.chain.slice(0, -1).map(directoryKey) ?? []
-    setOpenKeys([...new Set([...openKeys, ...added, ...parents])])
+    if (previous.menus !== menus) {
+      setOpenKeys(directoryOpenKeys(directories, previous.directories, openKeys))
+    } else if (active) {
+      const parents = active.chain.slice(0, -1).map(directoryKey)
+      setOpenKeys([...new Set([...openKeys, ...parents])])
+    }
     setPrevious({ menus, directories, selectedKey })
   }
 

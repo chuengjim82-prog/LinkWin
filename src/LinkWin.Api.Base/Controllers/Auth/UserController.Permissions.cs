@@ -14,12 +14,12 @@ public partial class UserController
     [HttpGet("{id:int}/permissions")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<object> Permissions(int id, [FromQuery] int? appId, [FromServices] SsoSessions sessions,
-        [FromServices] IMenuTreeService menus, [FromServices] ILangTextService texts,
+        [FromServices] IMenuTreeService menus, [FromServices] ILanguageResourceService texts,
         [FromServices] IConfiguration config, [FromServices] IPermissionRepository permissionsRepository, CancellationToken ct)
     {
         var user = await _svc.GetAsync(id, ct) ?? throw new BusinessException("用户不存在", ApiCodes.NotFound);
         var grants = await sessions.Grants(id, includeLinkedApps: true);
-        var selected = appId ?? grants.FirstOrDefault(g => g.AppsCode is "BASE" or "BZSS")?.Id
+        var selected = appId ?? grants.FirstOrDefault(g => g.AppsCode is "BASE" or "BZSS" or "FMIS")?.Id
             ?? grants.FirstOrDefault()?.Id ?? 0;
         var report = await permissionsRepository.ReadReportAsync(id, selected, ct);
         string Period(DateTime? start, DateTime? end) =>
@@ -44,7 +44,7 @@ public partial class UserController
         }).ToList();
         var active = grants.SingleOrDefault(x => x.Id == selected);
         var admin = active?.IsAdmin == true;
-        var local = active?.AppsCode is "BASE" or "BZSS";
+        var local = active?.AppsCode is "BASE" or "BZSS" or "FMIS";
         List<MenuTreeDto> tree = [];
         var scopes = new List<object>();
         FunctionPermissions? permissions = null;

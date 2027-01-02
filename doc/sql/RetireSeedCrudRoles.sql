@@ -19,7 +19,7 @@ BEGIN TRY
     JOIN dbo.tb_Auth_AppsInfo a ON a.Id=r.AppsId AND a.IsDeleted=0
     JOIN dbo.tb_Auth_CrudInfo f ON f.AppsId=r.AppsId AND f.CrudCode=r.RoleCode AND f.IsDeleted=0
         AND f.CreateTime=r.CreateTime AND f.CreatorId=r.CreatorId AND f.NameLtId<>r.NameLtId
-    JOIN dbo.tb_Basc_LangText t WITH(UPDLOCK,HOLDLOCK) ON t.Id=r.NameLtId AND t.IsDeleted=0 AND t.UpdateTime IS NULL
+    JOIN dbo.tb_Basc_LangItem t WITH(UPDLOCK,HOLDLOCK) ON t.Id=r.NameLtId AND t.IsDeleted=0 AND t.UpdateTime IS NULL
         AND t.TextName=r.RoleCode AND t.TextCode=CONCAT('Name.',r.Id) AND t.CreateTime=r.CreateTime
     JOIN dbo.tb_Basc_LangArea l ON l.Id=t.AreaId AND l.AreaCode='Auth.CrudRole' AND l.AppsId=0
     WHERE r.IsDeleted=0 AND r.IsSystem=0 AND r.ParentId=0 AND r.IsActived=1 AND r.UpdateTime IS NULL
@@ -53,12 +53,12 @@ BEGIN TRY
     FROM dbo.tb_Auth_CrudRoleCrud g JOIN @roles x ON g.CrudRoleId=x.Id WHERE g.IsDeleted=0;
     IF @@ROWCOUNT<>269 THROW 51405,'Unexpected grant count',1;
     UPDATE v SET IsDeleted=1,DeleterId=0,DeleterNic=@tag,DeleteTime=@now
-    FROM dbo.tb_Basc_LangTextItem v JOIN @roles x ON x.NameLtId=v.LangTextId WHERE v.IsDeleted=0;
-    IF @@ROWCOUNT<>152 OR EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem v JOIN @roles x ON v.LangTextId=x.NameLtId
+    FROM dbo.tb_Basc_LangText v JOIN @roles x ON x.NameLtId=v.LangItemId WHERE v.IsDeleted=0;
+    IF @@ROWCOUNT<>152 OR EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText v JOIN @roles x ON v.LangItemId=x.NameLtId
         WHERE v.DeleterNic=@tag AND (v.UpdateTime IS NOT NULL OR v.CreateTime<>x.Creation))
         THROW 51406,'Role translations changed',1;
     UPDATE t SET IsDeleted=1,DeleterId=0,DeleterNic=@tag,DeleteTime=@now
-    FROM dbo.tb_Basc_LangText t JOIN @roles x ON x.NameLtId=t.Id WHERE t.IsDeleted=0;
+    FROM dbo.tb_Basc_LangItem t JOIN @roles x ON x.NameLtId=t.Id WHERE t.IsDeleted=0;
     IF @@ROWCOUNT<>76 THROW 51407,'Unexpected role name count',1;
     UPDATE r SET IsDeleted=1,DeleterId=0,DeleterNic=@tag,DeleteTime=@now
     FROM dbo.tb_Auth_CrudRole r JOIN @roles x ON r.Id=x.Id WHERE r.IsDeleted=0;

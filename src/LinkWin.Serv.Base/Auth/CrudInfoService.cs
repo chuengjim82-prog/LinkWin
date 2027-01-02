@@ -8,7 +8,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Auth;
 
-public partial class CrudInfoService(ICrudInfoRepository repo, ILangTextService texts) : ICrudInfoService
+public partial class CrudInfoService(ICrudInfoRepository repo, ILanguageResourceService texts) : ICrudInfoService
 {
     private Task<List<CrudInfoDto>> ResolveAsync(List<CrudInfo> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<CrudInfoDto>>(), ct, item => item.CrudCode);

@@ -10,11 +10,11 @@ namespace LinkWin.Repo.Base.Auth;
 
 public partial class UserRepository
 {
-    public async Task<List<(int Id, string? Code, int NameLtId, AppsUser? Grant)>> AppOptionsAsync(int? userId, CancellationToken ct = default)
+    public async Task<List<(int Id, string? Code, int NameLtId, string? NameLtCn, AppsUser? Grant)>> AppOptionsAsync(int? userId, CancellationToken ct = default)
     {
         var apps = await Fsql.Select<AppsInfo>().Where(a => !a.IsDeleted)
             .OrderBy(a => a.SortIndex ?? 0).OrderBy(a => a.Id)
-            .ToListAsync(a => new { a.Id, a.AppsCode, a.NameLtId }, ct);
+            .ToListAsync(a => new { a.Id, a.AppsCode, a.NameLtId, a.NameLtCn }, ct);
         var granted = new Dictionary<int,AppsUser>();
         if (userId.HasValue)
         {
@@ -23,7 +23,7 @@ public partial class UserRepository
                 .OrderByDescending(x => x.Id).ToListAsync(ct);
             foreach (var row in rows) granted.TryAdd(row.AppsId!.Value, row);
         }
-        return apps.Select(a => (a.Id, a.AppsCode, a.NameLtId, granted.GetValueOrDefault(a.Id))).ToList();
+        return apps.Select(a => (a.Id, a.AppsCode, a.NameLtId, a.NameLtCn, granted.GetValueOrDefault(a.Id))).ToList();
     }
 
     public async Task<int> SaveWithAppsAsync(User entity, User? before, int[]? appIds, bool setLanguage = true, int? employeeId = null, AppAccess[]? grants = null)

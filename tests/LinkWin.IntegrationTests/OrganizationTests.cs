@@ -68,7 +68,7 @@ public class OrganizationTests(TestDatabase db)
         }
 
         public Task<IReadOnlyList<LanguageOption>> OptionsAsync(CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<LanguageOption>>([LangTextService.Chinese]);
+            Task.FromResult<IReadOnlyList<LanguageOption>>([LanguageResourceService.Chinese]);
         public Task<List<TranslationRow>> ReadAsync(LangAreaType type, int[]? ids, int? appsId, CancellationToken ct) =>
             Task.FromResult(new List<TranslationRow>());
         public Task<List<int>> SearchAsync(int areaId, string keyword, CancellationToken ct) => throw new NotSupportedException();
@@ -83,7 +83,7 @@ public class OrganizationTests(TestDatabase db)
             CreateTime=DateTime.UtcNow }).ExecuteIdentityAsync();
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var service = new OrganizationService(new OrganizationRepository(orm, db.User),
-            new LangTextService(new TestStore(orm), new LanguageContext(), new LanguageCache(cache)));
+            new LanguageResourceService(new TestStore(orm), new LanguageContext(), new LanguageCache(cache)));
         var dto = new EmployeeCreateDto { EmpCode="TestA", EmpName="测试", EmpStatus=1,
             Assignments=[new() { DeptId=dept, EmpType=1, IsPrimary=true }] };
         var id = await service.Employee(0, dto, null);

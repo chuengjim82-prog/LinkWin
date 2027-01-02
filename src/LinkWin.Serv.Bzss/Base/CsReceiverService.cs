@@ -37,7 +37,7 @@ public partial class CsReceiverService : ICsReceiverService
 
     public async Task UpdateAsync(int id, CsReceiverUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;

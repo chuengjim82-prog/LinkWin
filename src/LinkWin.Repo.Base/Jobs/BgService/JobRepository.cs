@@ -31,6 +31,9 @@ public sealed partial class JobRepository(IConfiguration config)
         return rows;
     }
 
+    public Task DeliverMessages(CancellationToken ct) =>
+        Sql(DbKeys.Bzss, "exec dbo.usp_Order_DeliverMasar", new { }, ct);
+
     public Task Sync(string env, string code, string name, CancellationToken ct) =>
         Sql(DbKeys.Base, """
             insert dbo.tb_Jobs_BgService(EnvCode,JobCode,JobName)

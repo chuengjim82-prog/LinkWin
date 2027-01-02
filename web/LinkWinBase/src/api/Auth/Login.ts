@@ -86,6 +86,7 @@ function isMenuNode(value: unknown): value is MenuNode {
     typeof value.menuUrl === 'string' &&
     'menuIcon' in value &&
     typeof value.menuIcon === 'string' &&
+    (!('isExpand' in value) || value.isExpand === null || typeof value.isExpand === 'boolean') &&
     'children' in value &&
     isMenuTree(value.children)
   )

@@ -9,7 +9,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Basc;
 
-public partial class CountryService(ICountryRepository repo, ILangTextService texts) : ICountryService
+public partial class CountryService(ICountryRepository repo, ILanguageResourceService texts) : ICountryService
 {
     private Task<List<CountryDto>> ResolveAsync(List<Country> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<CountryDto>>(), ct,

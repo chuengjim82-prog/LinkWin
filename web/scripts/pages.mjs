@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 
 const legacy = {
+  LinkWinFmis: { explicit: 'LoginPage HomePage', reserved: 'login home' },
   LinkWinBase: {
     dirs: 'Crud Home Login Showcase',
     reserved: 'login home auth/crud-item dev/components dev/component-guide'
@@ -28,7 +29,7 @@ function ensure(condition, message) {
 function project(root) {
   const app = basename(root)
   const rules = legacy[app]
-  ensure(rules, '请在 LinkWinBase 或 LinkWinBzss 项目目录执行')
+  ensure(rules, '请在 LinkWinBase、LinkWinBzss 或 LinkWinFmis 项目目录执行')
   const src = join(root, 'src')
   const dir = join(src, 'pages')
   const manifest = join(src, 'businessPages.json')

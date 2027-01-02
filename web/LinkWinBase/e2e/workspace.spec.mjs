@@ -22,6 +22,13 @@ async function cancel(dialog) {
   await expect(dialog).toBeHidden()
 }
 
+function expectMenuDetailOnly(calls, id) {
+  const reads = calls.filter((call) => call.method === 'GET').map((call) => call.path)
+  expect(reads).toContain(`/auth/apps-menu/${id}`)
+  expect(reads).not.toContain('/auth/apps-menu')
+  expect(reads).not.toContain('/auth/crud-info')
+}
+
 async function colorContrast(input) {
   return input.evaluate((element) => {
     const view = element.ownerDocument.defaultView
@@ -125,6 +132,35 @@ test('品牌、主题、首页及导航在深浅模式和窄屏下保持一致',
   await noPageOverflow(page)
 })
 
+test('侧栏按目录配置加载，直接进入子页面也保留收起状态', async ({ page }) => {
+  const { menus } = backends.get(page)
+  const root = menus[0]
+  root.isExpand = false
+  const user = root.children.shift()
+  root.children.unshift({
+    ...root,
+    id: 1001,
+    parentId: root.id,
+    menuName: '账号管理',
+    isExpand: true,
+    children: [{ ...user, parentId: 1001 }]
+  })
+  await page.goto('/#/auth/user')
+  await page.reload()
+  if (page.viewportSize().width < 768)
+    await page.getByRole('button', { name: '打开导航菜单' }).click()
+  const directory = page.getByRole('menuitem', { name: '系统维护', exact: true })
+  const accounts = page.getByRole('menuitem', { name: '账号管理', exact: true })
+  await expect(directory).toHaveAttribute('aria-expanded', 'false', { timeout: 15000 })
+  await directory.click()
+  await expect(accounts).toHaveAttribute('aria-expanded', 'true')
+  await accounts.click()
+  await expect(accounts).toHaveAttribute('aria-expanded', 'false')
+  await directory.click()
+  await directory.click()
+  await expect(accounts).toHaveAttribute('aria-expanded', 'false')
+})
+
 test('折叠导航支持多级浮层和键盘操作，并保留目录展开状态', async ({ page }, testInfo) => {
   test.skip(page.viewportSize().width < 768, '桌面折叠导航用例')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -167,6 +203,7 @@ test('折叠导航支持多级浮层和键盘操作，并保留目录展开状�
     // 等内联目录退出动画结束，再操作浮层，避免键盘定位到即将卸载的节点。
     await expect(page.locator('aside .ant-menu-inline')).toHaveCount(0)
   }
+  await expect(directory).toBeVisible({ timeout: 15000 })
   await expect(accounts).toHaveAttribute('aria-expanded', 'true')
   await expect(other).toHaveAttribute('aria-expanded', 'true')
   await accounts.click()
@@ -425,8 +462,24 @@ test('菜单应用页签即时筛选，查询保留应用，重置返回全部',
   const all = page.getByRole('tab', { name: '全部应用' })
   const app = page.getByRole('tab', { name: '演示应用' })
   const other = page.getByText('待整理菜单', { exact: true })
+  const expand = page.getByRole('button', { name: '全部展开', exact: true })
+  const collapse = page.getByRole('button', { name: '全部收起', exact: true })
+  const user = page.getByText('用户维护', { exact: true })
   await expect(all).toHaveAttribute('aria-selected', 'true')
-  await page.getByRole('button', { name: '全部展开' }).click()
+  await expect(user).toBeHidden()
+  await expect(other).toBeHidden()
+  await expect(collapse).toHaveCount(0)
+  await expect(expand.locator('.anticon-plus-square')).toBeVisible()
+  await app.click()
+  await expect(user).toBeHidden()
+  await all.click()
+  const parent = page.locator('article[data-row-key="1"], tr[data-row-key="1"]')
+  await parent.locator('button[aria-expanded]').click()
+  await expect(user).toBeVisible()
+  await expect(other).toBeHidden()
+  await expand.click()
+  await expect(expand).toHaveCount(0)
+  await expect(collapse.locator('.anticon-minus-square')).toBeVisible()
   const rows = page.locator('article[data-row-key], tr[data-row-key]')
   await expect(rows.getByText('演示应用', { exact: true })).toHaveCount(2)
   await expect(rows.getByText('演示功能', { exact: true })).toBeVisible()
@@ -446,11 +499,12 @@ test('菜单应用页签即时筛选，查询保留应用，重置返回全部',
 
 test('菜单顶级和子级新增共用抽屉，保留父级联动', async ({ page }) => {
   if (page.viewportSize().width >= 1153) await page.setViewportSize({ width: 1153, height: 900 })
-  else await page.setViewportSize({ width: 369, height: 844 })
+  else await page.setViewportSize({ width: Math.min(page.viewportSize().width, 369), height: 844 })
   await openResource(page, '/auth/apps-menu', '菜单')
   const bar = page.locator('form').filter({ has: page.getByRole('button', { name: '新增顶级' }) })
   await expect(bar).toBeVisible()
-  if (page.viewportSize().width >= 1153) {
+  await expect(bar.getByRole('button')).toHaveCount(4)
+  if (page.viewportSize().width >= 369) {
     const input = await bar.getByRole('textbox', { name: '关键字' }).boundingBox()
     const add = await bar.getByRole('button', { name: '新增顶级' }).boundingBox()
     expect(Math.abs(input.y + input.height / 2 - (add.y + add.height / 2))).toBeLessThan(5)
@@ -459,7 +513,6 @@ test('菜单顶级和子级新增共用抽屉，保留父级联动', async ({ pa
     const buttons = await bar
       .getByRole('button')
       .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()))
-    expect(buttons).toHaveLength(5)
     expect(Math.abs(buttons[0].left - bounds.x)).toBeLessThan(1)
     expect(Math.abs(buttons.at(-1).right - bounds.x - bounds.width)).toBeLessThan(1)
     for (const button of buttons) {
@@ -467,8 +520,11 @@ test('菜单顶级和子级新增共用抽屉，保留父级联动', async ({ pa
       expect(Math.abs(button.width - buttons[0].width)).toBeLessThan(1)
     }
   }
-  await bar.getByRole('button', { name: '全部收起' }).click()
   await bar.getByRole('button', { name: '全部展开' }).click()
+  await expect(page.getByText('用户维护', { exact: true })).toBeVisible()
+  await bar.getByRole('button', { name: '全部收起' }).click()
+  await expect(page.getByText('用户维护', { exact: true })).toBeHidden()
+  await expect(bar.getByRole('button', { name: '全部展开' })).toBeVisible()
   const drawer = page.locator('.ant-drawer').getByRole('dialog')
   await page.getByRole('button', { name: '新增顶级' }).click()
   await expect(drawer.locator('.ant-drawer-footer')).toBeInViewport({ ratio: 1 })
@@ -480,12 +536,64 @@ test('菜单顶级和子级新增共用抽屉，保留父级联动', async ({ pa
   expect(secondBox.y).toBeGreaterThanOrEqual(firstBox.y + firstBox.height - 1)
   await expect(drawer.getByRole('checkbox')).toBeVisible()
   await expect(drawer.getByText('目录', { exact: true })).toBeVisible()
+  await expect(drawer.getByRole('switch', { name: '是否展开' })).toBeChecked()
   await cancel(drawer)
   const parent = page.locator('article[data-row-key="1"], tr[data-row-key="1"]')
   await parent.getByRole('button', { name: '新增子级' }).click()
   await expect(drawer).toContainText('权限管理')
   await expect(drawer.getByText('菜单', { exact: true })).toBeVisible()
-  await cancel(drawer)
+  await expect(drawer.getByRole('switch', { name: '是否展开' })).toBeHidden()
+  await drawer.getByRole('textbox', { name: '菜单编码', exact: true }).fill('admin.extra')
+  await drawer.getByRole('textbox', { name: '菜单名称 · 中文', exact: true }).fill('新子菜单')
+  await drawer.getByRole('textbox', { name: '路由', exact: true }).fill('/admin/extra')
+  await drawer.getByRole('button', { name: '图标', exact: true }).click()
+  const picker = page.getByRole('dialog', { name: '选择图标' })
+  await picker.getByRole('textbox', { name: '搜索图标' }).fill('LockOutlined')
+  await picker
+    .getByRole('button', { name: /LockOutlined/ })
+    .first()
+    .click()
+  const { calls } = backends.get(page)
+  const start = calls.length
+  await drawer.getByRole('button', { name: /保\s*存/ }).click()
+  await expect(drawer).toBeHidden()
+  await expect(page.getByText('新子菜单', { exact: true })).toBeVisible()
+  await expect(page.getByText('待整理菜单', { exact: true })).toBeHidden()
+  expectMenuDetailOnly(calls.slice(start), 4)
+})
+
+test('菜单编辑只读回单条记录，保留应用、关键字、折叠状态和滚动位置', async ({ page }) => {
+  const { data, calls } = backends.get(page)
+  const menus = data.get('/auth/apps-menu')
+  for (let id = 4; id <= 40; id++) {
+    const name = `测试目录${id}`
+    menus.push({ ...menus[0], id, menuCode: `admin.${id}`, menuName: name, names: { zh: name } })
+  }
+  await openResource(page, '/auth/apps-menu', '菜单')
+  const app = page.getByRole('tab', { name: '演示应用' })
+  await app.click()
+  const keyword = page.getByRole('textbox', { name: '关键字' })
+  await keyword.fill('admin')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
+  await page.getByRole('button', { name: '全部收起' }).click()
+  const row = page.locator('article[data-row-key="25"], tr[data-row-key="25"]')
+  const edit = row.getByRole('button', { name: '编辑', exact: true })
+  await edit.evaluate((button) => button.scrollIntoView({ block: 'center', inline: 'nearest' }))
+  await expect(edit).toBeInViewport()
+  const before = await edit.boundingBox()
+  await edit.click()
+  const drawer = page.getByRole('dialog', { name: '编辑菜单' })
+  await drawer.getByRole('textbox', { name: '菜单名称 · 中文', exact: true }).fill('修改后目录')
+  const start = calls.length
+  await drawer.getByRole('button', { name: /保\s*存/ }).click()
+  await expect(drawer).toBeHidden()
+  await expect(row.getByText('修改后目录', { exact: true })).toBeVisible()
+  await expect(app).toHaveAttribute('aria-selected', 'true')
+  await expect(keyword).toHaveValue('admin')
+  await expect(page.getByRole('button', { name: '全部展开' })).toBeEnabled()
+  await expect(page.getByText('用户维护', { exact: true })).toBeHidden()
+  expect(Math.abs((await edit.boundingBox()).y - before.y)).toBeLessThan(2)
+  expectMenuDetailOnly(calls.slice(start), 25)
 })
 
 test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({ page }, testInfo) => {
@@ -504,11 +612,17 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
   await page.getByRole('textbox', { name: '关键字' }).fill('用户维护')
   await page.getByRole('button', { name: '查询', exact: true }).click()
   await expect(page.locator('mark').filter({ hasText: '用户维护' })).toBeVisible()
+  await page.getByRole('button', { name: '全部收起' }).click()
+  await expect(page.locator('mark').filter({ hasText: '用户维护' })).toBeHidden()
   await page.getByRole('button', { name: '重置' }).click()
-  await page.getByRole('button', { name: '全部展开' }).click()
+  await expect(page.getByRole('button', { name: '全部收起' })).toBeEnabled()
+  await expect(page.getByText('待整理菜单', { exact: true })).toBeVisible()
   await expect(page.getByText('层级异常', { exact: true })).toBeVisible()
   await parent.getByRole('button', { name: '编辑', exact: true }).click()
   const outer = page.getByRole('dialog', { name: '编辑菜单' })
+  const expand = outer.getByRole('switch', { name: '是否展开' })
+  await expect(expand).toBeChecked()
+  await expand.click()
   await expect(page.getByText('打开方式', { exact: true })).toHaveCount(0)
   await expect(outer.locator('.ant-drawer-footer')).toBeInViewport({ ratio: 1 })
   await expect(outer.getByRole('checkbox')).toHaveCount(0)
@@ -537,9 +651,18 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
     (r) => r.method() === 'PUT' && r.url().includes('/auth/apps-menu/')
   )
   await outer.getByRole('textbox', { name: '菜单名称 · 中文', exact: true }).fill('更新后的菜单')
+  backends.get(page).menus[0].isExpand = false
+  const { calls } = backends.get(page)
+  const start = calls.length
   await outer.getByRole('button', { name: /保\s*存/ }).click()
   await expect(outer).toBeHidden()
   expect((await saving).postDataJSON().openType).toBe(true)
+  expect((await saving).postDataJSON().isExpand).toBe(false)
+  if (page.viewportSize().width >= 768)
+    await expect(page.getByRole('menuitem', { name: '系统维护', exact: true })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
   expect((await saving).postDataJSON().names).toEqual({
     zh: '更新后的菜单',
     en: 'Access Control',
@@ -548,6 +671,10 @@ test('树列表、搜索、父级保护和双层图标弹窗可操作', async ({
   await expect(parent.getByText('更新后的菜单', { exact: true })).toBeVisible()
   const child = page.locator('article[data-row-key="2"], tr[data-row-key="2"]')
   await expect(child.getByText('更新后的菜单', { exact: true })).toBeVisible()
+  expectMenuDetailOnly(calls.slice(start), 1)
+  await parent.getByRole('button', { name: '编辑', exact: true }).click()
+  await expect(expand).not.toBeChecked()
+  await cancel(outer)
 })
 
 test('新增公司的注册日期面板在深色主题下完整显示并可选择', async ({ page }, testInfo) => {

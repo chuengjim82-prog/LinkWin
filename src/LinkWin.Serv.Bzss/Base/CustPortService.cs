@@ -9,7 +9,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public partial class CustPortService(ICustPortRepository repo, ILangTextService texts) : ICustPortService
+public partial class CustPortService(ICustPortRepository repo, ILanguageResourceService texts) : ICustPortService
 {
     private Task<List<CustPortDto>> ResolveAsync(List<CustPort> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<CustPortDto>>(), ct, item => item.Code);

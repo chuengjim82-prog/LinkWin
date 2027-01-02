@@ -16,7 +16,7 @@ BEGIN TRY
         THROW 51002,'Missing administrator or languages',1;
 
     DECLARE @areas TABLE(AreaCode varchar(50) PRIMARY KEY,Title nvarchar(50),AreaId int);
-    INSERT @areas(AreaCode,Title) VALUES ('Page.Language',N'语言配置页面'),('Page.LangArea',N'语言模块页面'),('Page.LangText',N'翻译维护页面');
+    INSERT @areas(AreaCode,Title) VALUES ('Page.Language',N'语言配置页面'),('Page.LangArea',N'语言模块页面'),('Page.LangItem',N'翻译维护页面');
     INSERT dbo.tb_Basc_LangArea(AppsId,ParentId,AreaType,AreaCode,AreaName,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT 0,0,1,s.AreaCode,s.Title,0,0,@creator,@nick,@now FROM @areas s
     WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangArea a WHERE a.AppsId=0 AND a.AreaCode=s.AreaCode AND a.IsDeleted=0);
@@ -74,32 +74,32 @@ BEGIN TRY
     ('Page.LangArea','App',N'所属应用',N'Application',N'التطبيق'),
     ('Page.LangArea','Code',N'模块编码',N'Module code',N'رمز الوحدة'),
     ('Page.LangArea','Name',N'模块名称',N'Module name',N'اسم الوحدة'),
-    ('Page.LangText','Title',N'语言维护',N'Translation management',N'إدارة الترجمات'),
-    ('Page.LangText','LoadFailed',N'文本加载失败',N'Could not load texts',N'تعذر تحميل النصوص'),
-    ('Page.LangText','Search',N'搜索文本',N'Search texts',N'البحث في النصوص'),
-    ('Page.LangText','MissingLanguage',N'未翻译语言',N'Missing translation language',N'لغة الترجمة الناقصة'),
-    ('Page.LangText','FilterMissing',N'筛选未翻译语言',N'Missing translations in…',N'ترجمات ناقصة باللغة…'),
-    ('Page.LangText','MissingFor',N'{name}未翻译',N'Missing in {name}',N'غير مترجم إلى {name}'),
-    ('Page.LangText','Create',N'新增文本',N'Add text',N'إضافة نص'),
-    ('Page.LangText','DataHint',N'数据文本由所属业务创建和删除',N'Create or delete data texts in their owning business module.',N'تُنشأ نصوص البيانات وتُحذف في وحدة الأعمال التابعة لها.'),
-    ('Page.LangText','Code',N'文本编码',N'Text code',N'رمز النص'),
-    ('Page.LangText','Name',N'文本名称',N'Text name',N'اسم النص'),
-    ('Page.LangText','Original',N'中文原文',N'Chinese source',N'النص الأصلي بالصينية'),
-    ('Page.LangText','Untranslated',N'未翻译',N'Untranslated',N'غير مترجم'),
-    ('Page.LangText','EditTranslation',N'编辑译文',N'Edit translation',N'تعديل الترجمة'),
-    ('Page.LangText','Edit',N'编辑文本',N'Edit text',N'تعديل النص'),
-    ('Page.LangText','Module',N'所属模块',N'Module',N'الوحدة');
+    ('Page.LangItem','Title',N'语言维护',N'Translation management',N'إدارة الترجمات'),
+    ('Page.LangItem','LoadFailed',N'文本加载失败',N'Could not load texts',N'تعذر تحميل النصوص'),
+    ('Page.LangItem','Search',N'搜索文本',N'Search texts',N'البحث في النصوص'),
+    ('Page.LangItem','MissingLanguage',N'未翻译语言',N'Missing translation language',N'لغة الترجمة الناقصة'),
+    ('Page.LangItem','FilterMissing',N'筛选未翻译语言',N'Missing translations in…',N'ترجمات ناقصة باللغة…'),
+    ('Page.LangItem','MissingFor',N'{name}未翻译',N'Missing in {name}',N'غير مترجم إلى {name}'),
+    ('Page.LangItem','Create',N'新增文本',N'Add text',N'إضافة نص'),
+    ('Page.LangItem','DataHint',N'数据文本由所属业务创建和删除',N'Create or delete data texts in their owning business module.',N'تُنشأ نصوص البيانات وتُحذف في وحدة الأعمال التابعة لها.'),
+    ('Page.LangItem','Code',N'文本编码',N'Text code',N'رمز النص'),
+    ('Page.LangItem','Name',N'文本名称',N'Text name',N'اسم النص'),
+    ('Page.LangItem','Original',N'中文原文',N'Chinese source',N'النص الأصلي بالصينية'),
+    ('Page.LangItem','Untranslated',N'未翻译',N'Untranslated',N'غير مترجم'),
+    ('Page.LangItem','EditTranslation',N'编辑译文',N'Edit translation',N'تعديل الترجمة'),
+    ('Page.LangItem','Edit',N'编辑文本',N'Edit text',N'تعديل النص'),
+    ('Page.LangItem','Module',N'所属模块',N'Module',N'الوحدة');
 
     DECLARE @added int,@translated int;
-    INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT a.AreaId,s.Code,s.Code,s.Zh,0,0,@creator,@nick,@now FROM @seed s JOIN @areas a ON s.AreaCode=a.AreaCode
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText t WHERE t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem t WHERE t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0);
     SET @added=@@ROWCOUNT;
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT t.Id,v.LanguageId,v.Val,0,@creator,@nick,@now FROM @seed s JOIN @areas a ON s.AreaCode=a.AreaCode
-    JOIN dbo.tb_Basc_LangText t ON t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0 AND t.DefaultVal=s.Zh
+    JOIN dbo.tb_Basc_LangItem t ON t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0 AND t.DefaultVal=s.Zh
     CROSS APPLY (VALUES (@en,s.En),(@ar,s.Ar)) v(LanguageId,Val)
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem i WHERE i.LangTextId=t.Id AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText i WHERE i.LangItemId=t.Id AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
     SET @translated=@@ROWCOUNT;
     COMMIT;
     SELECT @added NewTexts,@translated NewTranslations;

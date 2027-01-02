@@ -28,12 +28,12 @@ public sealed class DataNameStore
             throw new ArgumentException("无效的名称关联字段", nameof(column));
         return $"""
             [{column}] IN (
-                SELECT t.Id FROM {_schema}.tb_Basc_LangText t
+                SELECT t.Id FROM {_schema}.tb_Basc_LangItem t
                 JOIN {_schema}.tb_Basc_LangArea a ON a.Id=t.AreaId AND a.IsDeleted=0 AND a.AreaType={(byte)LangAreaType.Data}
                 WHERE t.IsDeleted=0 AND (CHARINDEX(@kw,t.DefaultVal)>0 OR EXISTS (
-                    SELECT 1 FROM {_schema}.tb_Basc_LangTextItem i
+                    SELECT 1 FROM {_schema}.tb_Basc_LangText i
                     JOIN {_schema}.tb_Basc_Language l ON l.Id=i.LanguageId AND l.IsDeleted=0 AND l.IsActived=1
-                    WHERE i.LangTextId=t.Id AND i.IsDeleted=0 AND CHARINDEX(@kw,i.LangTextVal)>0)))
+                    WHERE i.LangItemId=t.Id AND i.IsDeleted=0 AND CHARINDEX(@kw,i.LangTextVal)>0)))
             """;
     }
 
@@ -43,7 +43,7 @@ public sealed class DataNameStore
             : $"(SELECT Id FROM {_schema}.tb_Auth_AppsInfo WHERE AppsCode=@app AND IsDeleted=0)";
         using var cmd = LanguageStore.Command(tx.Connection!, tx, $"""
             SELECT a.Id, CASE WHEN @name IS NULL OR EXISTS (
-                SELECT 1 FROM {_schema}.tb_Basc_LangText t
+                SELECT 1 FROM {_schema}.tb_Basc_LangItem t
                 WHERE t.Id=@name AND t.AreaId=a.Id AND t.IsDeleted=0
             ) THEN 1 ELSE 0 END
             FROM {_schema}.tb_Basc_LangArea a

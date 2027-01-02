@@ -53,7 +53,7 @@ public partial class ConsigneeService : IConsigneeService
 
     public async Task UpdateAsync(int id, ConsigneeUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;

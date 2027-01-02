@@ -29,7 +29,7 @@ public static class SsoGuard
             ctx.HttpContext.Items["grants"] = grants;
             var services = ctx.HttpContext.RequestServices;
             var language = services.GetRequiredService<LanguageContext>();
-            language.Current = await services.GetRequiredService<ILangTextService>()
+            language.Current = await services.GetRequiredService<ILanguageResourceService>()
                 .GetUserLanguageAsync(grants[0].Preference, ctx.HttpContext.RequestAborted);
         }
     }

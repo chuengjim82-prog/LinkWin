@@ -51,13 +51,27 @@ export async function loadQuoteFees(
   )
 }
 
-// 兼容历史重复关联，报价先选服务再去重，优先显示当前业务子类。
+function compareQuoteFees(a: FeeItemX, b: FeeItemX) {
+  return (a.sortIndex ?? Infinity) - (b.sortIndex ?? Infinity) || a.id - b.id
+}
+
+// 子类专用配置优先，同一优先级按收支项目排序和主键确定唯一配置。
 export function uniqueQuoteFees(rows: FeeItemX[], type: number) {
   const fees = new Map<number, FeeItemX>()
   for (const row of rows) {
-    if (!fees.has(row.feeItemId) || row.servTypeIds.includes(type)) fees.set(row.feeItemId, row)
+    const current = fees.get(row.feeItemId)
+    if (current) {
+      const specific = row.servTypeIds.includes(type)
+      if (
+        specific !== current.servTypeIds.includes(type)
+          ? !specific
+          : compareQuoteFees(row, current) >= 0
+      )
+        continue
+    }
+    fees.set(row.feeItemId, row)
   }
-  return [...fees.values()].sort((a, b) => a.sortIndex - b.sortIndex || a.id - b.id)
+  return [...fees.values()].sort(compareQuoteFees)
 }
 
 export const loadFeeItems = (signal: AbortSignal) => loadAll<FeeItemX>(viewPath, {}, signal)

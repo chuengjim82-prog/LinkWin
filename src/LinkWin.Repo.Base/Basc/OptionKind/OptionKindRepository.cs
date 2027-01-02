@@ -52,7 +52,7 @@ public partial class OptionKindRepository : DataNameRepository<OptionKind>, IOpt
         if (_scope.AppsId is int app) row.AppsId = app;
         if (row.AppsId < 0 || row.AppsId != 0 && !await Fsql.Select<AppsInfo>().WithTransaction(tx)
             .AnyAsync(x => x.Id == row.AppsId && !x.IsDeleted))
-            throw new BusinessException("所属应用无效");
+            throw new BusinessException(MessageKeys.InvalidApp);
         if (await Fsql.Select<OptionKind>().WithTransaction(tx)
             .AnyAsync(x => !x.IsDeleted && x.Id != row.Id && x.AppsId == row.AppsId && x.KindCode == row.KindCode))
             throw new BusinessException("该应用下已存在相同的选项类别编码");
@@ -62,7 +62,7 @@ public partial class OptionKindRepository : DataNameRepository<OptionKind>, IOpt
     {
         var app = await Fsql.Select<AppsInfo>().Where(x => !x.IsDeleted && x.AppsCode == appCode)
             .FirstAsync(x => x.Id, ct);
-        if (app <= 0) throw new BusinessException("所属应用无效", ApiCodes.Forbidden);
+        if (app <= 0) throw new BusinessException(MessageKeys.InvalidApp, ApiCodes.Forbidden);
         return await Fsql.Select<OptionKind>()
             .Where(x => !x.IsDeleted && x.KindCode == kindCode && (x.AppsId == app || x.AppsId == 0))
             .OrderByDescending(x => x.AppsId).FirstAsync(x => (int?)x.Id, ct);

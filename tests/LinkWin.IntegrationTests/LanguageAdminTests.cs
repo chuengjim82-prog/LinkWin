@@ -21,21 +21,63 @@ public class LanguageAdminTests(TestDatabase db)
 {
     private ServiceProvider BuildServices()
     {
-        db.Orm.CodeFirst.SyncStructure(typeof(Language), typeof(LangArea), typeof(LangText),
-            typeof(LangTextItem), typeof(AppsInfo), typeof(User));
+        db.Orm.CodeFirst.SyncStructure(typeof(Language), typeof(LangArea), typeof(LangItem),
+            typeof(LangText), typeof(AppsInfo), typeof(User));
         var services = new ServiceCollection();
         services.AddKeyedSingleton<IFreeSql>(DbKeys.Base, db.Orm);
         services.AddSingleton<ICurrentUser>(db.User);
         services.AddMemoryCache();
         services.AddSingleton<ILanguageCache, LanguageCache>();
         services.AddScoped<ICurrentLanguage, LanguageContext>();
+        services.AddScoped<OptionScope>();
         // 共享文本写入会跨库访问 LinkWinBase。管理查询只允许访问本测试库。
         services.AddSingleton<ILanguageStore>(new LanguageStore(
             () => throw new InvalidOperationException("禁止测试访问业务库"), db.User));
-        services.AddScoped<ILangTextService, LangTextService>();
+        services.AddScoped<ILanguageResourceService, LanguageResourceService>();
         services.AddLinkWinRepositories(typeof(LanguageRepository).Assembly);
         services.AddLinkWinServices(typeof(LanguageService).Assembly);
         return services.BuildServiceProvider();
+    }
+
+    [SqlFact]
+    public async Task MissingBatchRejectsStaleAndExistingValuesAndRollsBack()
+    {
+        using var services = BuildServices();
+        var service = services.GetRequiredService<ILangTextService>();
+        var lang = (int)await db.Orm.Insert(new Language
+        {
+            LangCode = "xx", IsActived = true, CreateTime = DateTime.UtcNow
+        }).ExecuteIdentityAsync();
+        var area = (int)await db.Orm.Insert(new LangArea
+        {
+            AreaCode = "Batch", AreaType = LangAreaType.Data, CreateTime = DateTime.UtcNow
+        }).ExecuteIdentityAsync();
+        async Task<int> Add(string code) => (int)await db.Orm.Insert(new LangItem
+        {
+            AreaId = area, TextCode = code, DefaultVal = "名称{name}", CreateTime = DateTime.UtcNow
+        }).ExecuteIdentityAsync();
+        var first = await Add("A");
+        var second = await Add("B");
+        MissingTranslationInput Row(int id) => new()
+        {
+            ItemId = id, Original = "名称{name}", LanguageId = lang, LangCode = "xx", Translation = "Name {name}"
+        };
+        await db.Orm.Insert(new LangText { LangItemId = first, LanguageId = lang,
+            LangTextVal = " ", CreateTime = DateTime.UtcNow }).ExecuteAffrowsAsync();
+        var stale = Row(first);
+        stale.Original = "旧";
+        await Assert.ThrowsAsync<BusinessException>(() => service.SaveMissingAsync([stale], default));
+        var invalid = Row(first);
+        invalid.Translation = "Name";
+        await Assert.ThrowsAsync<BusinessException>(() => service.SaveMissingAsync([invalid], default));
+        await Assert.ThrowsAsync<BusinessException>(() => service.SaveMissingAsync([Row(first), Row(first)], default));
+        Assert.Equal(1, await service.SaveMissingAsync([Row(first)], default));
+        await Assert.ThrowsAsync<BusinessException>(() => service.SaveMissingAsync([Row(second), Row(first)], default));
+        var repo = services.GetRequiredService<ILangTextRepository>();
+        var only = Assert.Single(await repo.ListAsync([first, second], default));
+        Assert.Equal("Name {name}", only.LangTextVal);
+        Assert.Equal(first, only.LangItemId);
+        Assert.Equal(1, await service.SaveMissingAsync([Row(second)], default));
     }
 
     [SqlFact]
@@ -78,7 +120,7 @@ public class LanguageAdminTests(TestDatabase db)
         {
             AreaCode = "Auth.CrudInfo", AreaName = "功能", AreaType = LangAreaType.Data, CreateTime = DateTime.UtcNow
         }).WithTransaction(tx).ExecuteIdentityAsync();
-        var text = (int)await db.Orm.Insert(new LangText
+        var text = (int)await db.Orm.Insert(new LangItem
         {
             AreaId = area, TextCode = "Name.1", TextName = "Read", DefaultVal = "读取", CreateTime = DateTime.UtcNow
         }).WithTransaction(tx).ExecuteIdentityAsync();
@@ -115,7 +157,7 @@ public class LanguageAdminTests(TestDatabase db)
         await Assert.ThrowsAsync<BusinessException>(() => store.RequireAreaAsync(tx, code, null));
         var area = await AddArea(0, LangAreaType.Data);
         Assert.Equal(area, await store.RequireAreaAsync(tx, code, null));
-        var text = (int)await db.Orm.Insert(new LangText
+        var text = (int)await db.Orm.Insert(new LangItem
         {
             AreaId = area, TextName = "Test", TextCode = "Name.1", DefaultVal = "测试", CreateTime = DateTime.UtcNow
         }).WithTransaction(tx).ExecuteIdentityAsync();
@@ -127,13 +169,13 @@ public class LanguageAdminTests(TestDatabase db)
             LangCode = "it", LngNameNl = "Italiano", LngNameCn = "意大利语", IsActived = true,
             CreateTime = DateTime.UtcNow
         }).WithTransaction(tx).ExecuteIdentityAsync();
-        await db.Orm.Insert(new LangTextItem
+        await db.Orm.Insert(new LangText
         {
-            LangTextId = text, LanguageId = lang, LangTextVal = "Prova", CreateTime = DateTime.UtcNow
+            LangItemId = text, LanguageId = lang, LangTextVal = "Prova", CreateTime = DateTime.UtcNow
         }).WithTransaction(tx).ExecuteAffrowsAsync();
-        Task<bool> Matches(string kw) => db.Orm.Select<LangTextItem>().WithTransaction(tx)
-            .Where(x => x.LangTextId == text)
-            .Where(store.Matches(nameof(LangTextItem.LangTextId)), new { kw }).AnyAsync();
+        Task<bool> Matches(string kw) => db.Orm.Select<LangText>().WithTransaction(tx)
+            .Where(x => x.LangItemId == text)
+            .Where(store.Matches(nameof(LangText.LangItemId)), new { kw }).AnyAsync();
         Assert.True(await Matches("测试"));
         Assert.True(await Matches("rov"));
         await db.Orm.Update<Language>().WithTransaction(tx).Set(x => x.IsActived, false)
@@ -165,7 +207,7 @@ public class LanguageAdminTests(TestDatabase db)
         {
             AreaCode = "Basc.OptionItem", AreaName = "Test", AreaType = LangAreaType.Data, CreateTime = DateTime.UtcNow
         }).WithTransaction(tx).ExecuteIdentityAsync();
-        var text = (int)await db.Orm.Insert(new LangText
+        var text = (int)await db.Orm.Insert(new LangItem
         {
             AreaId = area, TextCode = "Name.Test", TextName = "Test", DefaultVal = "测试", CreateTime = DateTime.UtcNow
         }).WithTransaction(tx).ExecuteIdentityAsync();
@@ -233,25 +275,25 @@ public class LanguageAdminTests(TestDatabase db)
         using var services = BuildServices();
         var languages = services.GetRequiredService<ILanguageService>();
         var areas = services.GetRequiredService<ILangAreaService>();
-        var texts = services.GetRequiredService<ILangTextAdminService>();
+        var texts = services.GetRequiredService<ILangItemService>();
         var input = new LangAreaInput { AreaType = LangAreaType.Frontend, AreaCode = "Test", AreaName = "Test" };
         var areaId = await areas.SaveAsync(0, input, default);
         input.ParentId = areaId;
         await Assert.ThrowsAsync<BusinessException>(() => areas.SaveAsync(areaId, input, default));
 
-        var header = new LangText { AreaId = areaId, TextCode = "Save", DefaultVal = "保存" };
+        var header = new LangItem { AreaId = areaId, TextCode = "Save", DefaultVal = "保存" };
         header.Id = checked((int)await db.Orm.Insert(header).ExecuteIdentityAsync());
         await db.Orm.Insert(new[]
         {
-            new LangTextItem { LangTextId = header.Id, LanguageId = 11, LangTextVal = "Apply" },
-            new LangTextItem { LangTextId = header.Id, LanguageId = 12, LangTextVal = "Supprimer", IsDeleted = true }
+            new LangText { LangItemId = header.Id, LanguageId = 11, LangTextVal = "Apply" },
+            new LangText { LangItemId = header.Id, LanguageId = 12, LangTextVal = "Supprimer", IsDeleted = true }
         }).ExecuteAffrowsAsync();
 
         var catalog = await languages.CatalogAsync(default);
         Assert.Equal(0, catalog.Apps.First().Id);
         Assert.True(catalog.Areas.Single(x => x.Id == areaId).HasTexts);
         await Assert.ThrowsAsync<BusinessException>(() => areas.SaveAsync(areaId, null, default));
-        var query = new TextQuery { AreaId = areaId, Keyword = "Apply", MissingLanguageId = 12 };
+        var query = new LangItemQuery { AreaId = areaId, Keyword = "Apply", MissingLanguageId = 12 };
         var page = await texts.PageAsync(query, default);
         Assert.Equal(1, page.Total);
         var item = Assert.Single(page.Items);

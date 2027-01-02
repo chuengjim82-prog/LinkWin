@@ -65,7 +65,7 @@ BEGIN TRY
         WHERE AppsId=@app AND AreaCode IN ('Base.Serv5Status','Base.Serv6Status') AND IsDeleted=0),
         @ui int=(SELECT Id FROM LinkWinBase.dbo.tb_Basc_LangArea WITH(UPDLOCK,HOLDLOCK)
         WHERE AppsId=0 AND AreaCode IN ('Page.OrderStatus','Page.Serv6Status') AND IsDeleted=0),
-        @form int=(SELECT t.Id FROM LinkWinBase.dbo.tb_Basc_LangText t WITH(UPDLOCK,HOLDLOCK)
+        @form int=(SELECT t.Id FROM LinkWinBase.dbo.tb_Basc_LangItem t WITH(UPDLOCK,HOLDLOCK)
         JOIN LinkWinBase.dbo.tb_Basc_LangArea a ON a.Id=t.AreaId AND a.AppsId=0 AND a.AreaCode='Common.Form' AND a.IsDeleted=0
         WHERE t.TextCode IN ('OrderStatus','Serv6Status') AND t.IsDeleted=0);
     IF NOT EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE Id=@area AND AreaType=3)
@@ -74,12 +74,12 @@ BEGIN TRY
 
     -- 菜单优先读取 NameLtId。早期版本另在 Common.Menu 按菜单编码保存备用文案。
     DECLARE @fallback int=(
-        SELECT TOP (1) t.Id FROM LinkWinBase.dbo.tb_Basc_LangText t WITH(UPDLOCK,HOLDLOCK)
+        SELECT TOP (1) t.Id FROM LinkWinBase.dbo.tb_Basc_LangItem t WITH(UPDLOCK,HOLDLOCK)
         JOIN LinkWinBase.dbo.tb_Basc_LangArea a ON a.Id=t.AreaId
         WHERE a.AppsId=@app AND a.AreaCode='Common.Menu' AND a.IsDeleted=0 AND t.IsDeleted=0
             AND t.TextCode IN ('bzss.serv6-statuses','bzss.serv5-statuses','bzss.order-statuses')
         ORDER BY CASE t.TextCode WHEN 'bzss.serv6-statuses' THEN 1 WHEN 'bzss.serv5-statuses' THEN 2 ELSE 3 END);
-    IF EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Auth_AppsMenu m JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=@fallback
+    IF EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Auth_AppsMenu m JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.Id=@fallback
         WHERE m.AppsId=@app AND m.IsDeleted=0 AND m.Id<>@menu AND (m.MenuCode=t.TextCode OR m.NameLtId=t.Id))
         THROW 51612, 'Status fallback still belongs to another menu', 1;
 
@@ -133,26 +133,26 @@ BEGIN TRY
 
     UPDATE LinkWinBase.dbo.tb_Basc_LangArea SET AreaCode='Base.Serv6Status' WHERE Id=@area AND AreaCode='Base.Serv5Status';
     UPDATE LinkWinBase.dbo.tb_Basc_LangArea SET AreaCode='Page.Serv6Status' WHERE Id=@ui AND AreaCode='Page.OrderStatus';
-    UPDATE LinkWinBase.dbo.tb_Basc_LangText SET TextCode='Serv6Status',
+    UPDATE LinkWinBase.dbo.tb_Basc_LangItem SET TextCode='Serv6Status',
         TextName=CASE WHEN TextName='OrderStatus' THEN 'Serv6Status' ELSE TextName END
         WHERE Id=@form AND TextCode='OrderStatus';
     UPDATE t SET TextName='bzss.serv6-statuses'
-        FROM LinkWinBase.dbo.tb_Basc_LangText t JOIN LinkWinBase.dbo.tb_Auth_AppsMenu m ON m.NameLtId=t.Id
+        FROM LinkWinBase.dbo.tb_Basc_LangItem t JOIN LinkWinBase.dbo.tb_Auth_AppsMenu m ON m.NameLtId=t.Id
         WHERE m.Id=@menu AND t.TextName='bzss.serv5-statuses' AND t.IsDeleted=0;
     -- 仅替换原版默认文案，自定义名称和翻译保留。
-    UPDATE LinkWinBase.dbo.tb_Basc_LangText
+    UPDATE LinkWinBase.dbo.tb_Basc_LangItem
         SET TextCode='bzss.serv6-statuses',
             TextName=CASE WHEN TextName=N'订单状态' THEN N'业务状态定义' ELSE TextName END,
             DefaultVal=CASE WHEN DefaultVal=N'订单状态' THEN N'业务状态定义' ELSE DefaultVal END
         WHERE Id=@fallback AND TextCode IN ('bzss.serv5-statuses','bzss.order-statuses');
     IF @@ROWCOUNT=1
         UPDATE i SET LangTextVal=s.NewVal
-        FROM LinkWinBase.dbo.tb_Basc_LangTextItem i
+        FROM LinkWinBase.dbo.tb_Basc_LangText i
         JOIN LinkWinBase.dbo.tb_Basc_Language l ON l.Id=i.LanguageId
         JOIN (VALUES ('zh',N'订单状态',N'业务状态定义'),('en',N'Order Statuses',N'Business Status Definitions'),
             ('ar',N'حالات الطلبات',N'تعريفات حالات الأعمال')) s(LangCode,OldVal,NewVal)
             ON s.LangCode=l.LangCode AND i.LangTextVal=s.OldVal
-        WHERE i.LangTextId=@fallback AND i.IsDeleted=0;
+        WHERE i.LangItemId=@fallback AND i.IsDeleted=0;
 
     IF ISNULL(OBJECT_ID('dbo.tb_Base_Serv6Status','U'),-1)<>@tableId OR ISNULL(OBJECT_ID('dbo.vw_Base_Serv6Status','V'),-1)<>@viewId
         OR EXISTS(SELECT 1 FROM sys.sql_modules WHERE definition LIKE '%Serv5Status%')

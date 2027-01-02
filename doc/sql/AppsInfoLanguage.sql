@@ -36,13 +36,13 @@ BEGIN TRY
         ('FINS',N'财务系统',N'Finance System',N'النظام المالي')
     ) v(Code,Zh,En,Ar) ON v.Code=p.Code AND v.Zh=p.Zh;
     IF EXISTS(SELECT 1 FROM #pending WHERE En IS NULL OR Ar IS NULL) THROW 51004,'Review application names',1;
-    IF EXISTS(SELECT 1 FROM #pending p JOIN dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=CONCAT('Name.',p.Id) AND t.IsDeleted=0)
+    IF EXISTS(SELECT 1 FROM #pending p JOIN dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode=CONCAT('Name.',p.Id) AND t.IsDeleted=0)
         THROW 51005,'Application name already exists',1;
     CREATE TABLE #added(TextCode varchar(200) PRIMARY KEY,Id int);
-    INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     OUTPUT inserted.TextCode,inserted.Id INTO #added
     SELECT @area,CONCAT('Name.',Id),Code,Zh,SortIndex,0,@creator,@nick,@now FROM #pending;
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT t.Id,v.LanguageId,v.Val,0,@creator,@nick,@now FROM #pending p JOIN #added t ON t.TextCode=CONCAT('Name.',p.Id)
     CROSS APPLY (VALUES (@en,p.En),(@ar,p.Ar)) v(LanguageId,Val);
     EXEC(N'UPDATE a SET NameLtId=t.Id FROM dbo.tb_Auth_AppsInfo a JOIN #added t ON t.TextCode=CONCAT(''Name.'',a.Id)

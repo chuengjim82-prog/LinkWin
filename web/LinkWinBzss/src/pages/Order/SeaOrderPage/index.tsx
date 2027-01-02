@@ -7,7 +7,6 @@ import { Alert, Button, Space, message } from 'antd'
 import { ApiError } from '@/api'
 import { loadSeaOrder } from '@/api/Order/SeaOrder'
 import type { Detail } from '@/types/Order/SeaOrder'
-import { MasarInbox } from './Masar'
 import Command, { type Edit } from './Command'
 import DetailDrawer from './DetailDrawer'
 import type { Tab } from './editor'
@@ -125,6 +124,24 @@ export default function SeaOrderPage() {
       else message.error(e instanceof Error ? e.message : String(e))
     }
   }
+
+  // 从费用确认单直接查看订单，保留原页面中尚未提交的计费调整。
+  const viewId = Number(new URLSearchParams(location.search).get('view'))
+  useEffect(() => {
+    if (creating || pageId || !Number.isInteger(viewId) || viewId <= 0 || viewId > 2147483647)
+      return
+    const controller = new AbortController()
+    detailRequest.current?.abort()
+    detailRequest.current = controller
+    loadSeaOrder(viewId, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setDrawer(data)
+      })
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted) message.error(e instanceof Error ? e.message : String(e))
+      })
+    return () => controller.abort()
+  }, [creating, pageId, viewId])
 
   // 列表打开审核或申报时复用已读详情。直接访问或提交审核后按地址读取最新版本。
   const hasDetail = !!current
@@ -294,7 +311,6 @@ export default function SeaOrderPage() {
             }
           />
         )}
-        {visited && !pageId && <MasarInbox open={(id) => void detail(id)} />}
         {visited && (
           <SeaOrderList
             options={o}

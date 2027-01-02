@@ -5,9 +5,9 @@ BEGIN TRANSACTION;
 DECLARE @app int=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BASE' AND IsDeleted=0),
     @settings int,@menuArea int,@crudArea int,@en int,@ar int,@now datetime2(3)=SYSUTCDATETIME();
 SELECT @settings=m.Id,@menuArea=t.AreaId FROM dbo.tb_Auth_AppsMenu m
-JOIN dbo.tb_Basc_LangText t ON t.Id=m.NameLtId
+JOIN dbo.tb_Basc_LangItem t ON t.Id=m.NameLtId
 WHERE m.MenuCode='settings' AND m.AppsId=@app AND m.IsDeleted=0;
-SELECT @crudArea=t.AreaId FROM dbo.tb_Auth_CrudInfo c JOIN dbo.tb_Basc_LangText t ON t.Id=c.NameLtId
+SELECT @crudArea=t.AreaId FROM dbo.tb_Auth_CrudInfo c JOIN dbo.tb_Basc_LangItem t ON t.Id=c.NameLtId
 WHERE c.AppsId=@app AND c.CrudCode='settings.options.view' AND c.IsDeleted=0;
 SELECT @en=Id FROM dbo.tb_Basc_Language WHERE LangCode='en' AND IsDeleted=0;
 SELECT @ar=Id FROM dbo.tb_Basc_Language WHERE LangCode='ar' AND IsDeleted=0;
@@ -34,14 +34,14 @@ BEGIN
         SET @area=IIF(@type=0,@crudArea,@menuArea);
         SET @permission=CONCAT(@code,'.',IIF(@action='query','view',@action));
         SET @key=IIF(@type=0,@permission,@code);
-        SET @lt=(SELECT Id FROM dbo.tb_Basc_LangText WITH(UPDLOCK,HOLDLOCK)
+        SET @lt=(SELECT Id FROM dbo.tb_Basc_LangItem WITH(UPDLOCK,HOLDLOCK)
             WHERE AreaId=@area AND TextCode=@key AND IsDeleted=0);
         IF @lt IS NULL
         BEGIN
-            INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+            INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
                 VALUES(@area,@key,@key,@zh,@seq,0,0,'system',@now);
             SET @lt=SCOPE_IDENTITY();
-            INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+            INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
                 VALUES(@lt,@en,@eng,0,0,'system',@now),(@lt,@ar,@arab,0,0,'system',@now);
         END;
         IF @type=0

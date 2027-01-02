@@ -1,5 +1,3 @@
-import type { PagedQuery } from '@/types/Common/Api'
-
 interface Ordered {
   id: number
   sortIndex: number
@@ -26,21 +24,8 @@ export interface LangArea extends Ordered {
   areaName: string
 }
 
-export interface LangText extends Ordered {
-  areaId: number
-  textCode: string
-  textName: string
-  defaultVal: string
-  translations: Record<number, string | null>
-}
-
 export interface LanguageCatalog {
   apps: { id: number; name: string }[]
   languages: Language[]
   areas: LangArea[]
-}
-
-export interface TextQuery extends PagedQuery {
-  areaId: number
-  missingLanguageId?: number
 }

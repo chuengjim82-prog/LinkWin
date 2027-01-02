@@ -9,7 +9,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public class Serv6StatusService(IServ6StatusRepository repo, ILangTextService texts) : IServ6StatusService
+public class Serv6StatusService(IServ6StatusRepository repo, ILanguageResourceService texts) : IServ6StatusService
 {
     private Task<List<Serv6StatusDto>> ResolveAsync(List<Serv6Status> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<Serv6StatusDto>>(), ct,

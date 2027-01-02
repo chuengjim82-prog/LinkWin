@@ -1,24 +1,93 @@
+.healthFilter {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.issue {
+  display: grid;
+  gap: 6px;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--app-divider);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
 .layout {
   display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
   align-items: stretch;
+}
+.tabBar {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  grid-column: 1 / -1;
+  min-width: 0;
+  container-type: inline-size;
+}
+.tabBar > :first-child {
+  max-width: 54%;
+}
+.tabBar .typeTabs {
+  flex: 1;
+}
+.tabBar .typeTabs > :global(.ant-tabs-nav) {
+  padding-inline: 0;
+}
+.tabBar .typeTabs :global(.ant-tabs-nav .ant-tabs-nav-list) {
+  min-width: 100%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+}
+.tabBar .typeTabs :global(.ant-tabs-nav .ant-tabs-tab) {
+  justify-content: center;
+  margin-inline: 0;
+  padding-inline: 2px;
+}
+.typeTabs :global(.ant-tabs-tab)::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(50% - 8px);
+  height: 16px;
+  border-inline-start: 1px solid var(--app-border);
+}
+.typeTabs :global(.ant-tabs-tab-btn) {
+  padding-inline: 10px;
+  line-height: 30px;
+  border-radius: 15px;
+}
+.typeTabs :global(.ant-tabs-tab-active .ant-tabs-tab-btn) {
+  background: var(--app-accent-bg);
+}
+.typeTabs :global(.ant-tabs-ink-bar) {
+  display: none;
+}
+@container (max-width: 760px) {
+  .tabBar > :global(.ant-tabs) {
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+  .typeTabs :global(.ant-tabs-tab:first-child)::before {
+    display: none;
+  }
+  .typeTabs :global(.ant-tabs-tab-btn) {
+    padding-inline: 6px;
+  }
 }
 @media (min-width: 768px) {
   .layout {
     display: grid;
     min-height: 0;
     grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
   .layout > .tree {
     display: flex;
     flex-direction: column;
     min-height: 0;
     border-inline-end: 1px solid var(--app-divider);
-  }
-  .treeFilters {
-    flex: none;
   }
   .treeNodes {
     flex: 1;
@@ -43,15 +112,11 @@
 }
 .tree {
   min-width: 0;
-  padding: 0 12px 12px;
+  padding-bottom: 12px;
   background: var(--app-surface);
 }
-.treeFilters {
-  margin-inline: -12px;
-  gap: 7px;
-  padding: 12px;
-  background: var(--app-surface);
-  border-bottom: 1px solid var(--app-divider);
+.treeNodes {
+  padding-inline: 12px;
 }
 .tree :global(.ant-tree) {
   margin-top: 12px;
@@ -76,14 +141,22 @@
 .node > div {
   display: flex;
 }
+.treeSearch,
 .heading {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  flex: none;
   background: var(--app-surface);
   padding: 10px 12px;
   border-bottom: 1px solid var(--app-divider);
+}
+.treeSearch > :global(.ant-input-affix-wrapper) {
+  flex: 1;
+  min-width: 0;
+}
+.heading {
+  flex-wrap: wrap;
   overflow-wrap: anywhere;
 }
 .heading strong {
@@ -115,9 +188,6 @@
 @media (max-width: 767px) {
   .tree {
     width: 100%;
-  }
-  .treeFilters {
-    gap: 10px;
   }
   .filters {
     gap: 4px;

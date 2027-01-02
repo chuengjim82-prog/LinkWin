@@ -9,7 +9,7 @@ public partial class UserService
     public async Task<List<TimeZoneOptionDto>> TimeZonesAsync(CancellationToken ct)
     {
         var items = await _repo.TimeZonesAsync(ct);
-        var names = await _languages.GetDisplayTextsAsync(items.Select(x => x.NameLtId), ct);
+        var names = await _languages.ResolveDisplayNamesAsync(items.Select(x => (x.NameLtId, x.NameLtCn)), ct);
         return items.Where(i => DisplayTimeZone.Supported(i.ItemCode))
             .Select(i => new TimeZoneOptionDto(i.ItemCode, names.GetValueOrDefault(i.NameLtId) ?? i.ItemCode))
             .ToList();

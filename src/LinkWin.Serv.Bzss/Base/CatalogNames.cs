@@ -10,11 +10,11 @@ namespace LinkWin.Serv.Bzss.Base;
 
 internal static class CatalogNames
 {
-    internal static Task<List<T>> ResolveAsync<T>(ILangTextService texts, List<T> items, CancellationToken ct)
+    internal static Task<List<T>> ResolveAsync<T>(ILanguageResourceService texts, List<T> items, CancellationToken ct)
         where T : CatalogNameDto
         => DataNames.ResolveAsync(texts, items, ct);
 
-    internal static async Task<int> SaveAsync<T>(ICatalogRepository<T> repo, ILangTextService texts, int? id,
+    internal static async Task<int> SaveAsync<T>(ICatalogRepository<T> repo, ILanguageResourceService texts, int? id,
         Dictionary<string, string?> values, int sortIndex, Func<T, DbTransaction, Task> apply,
         Func<T, DbTransaction, Task<Action>>? saveParts = null) where T : CatalogRow, new()
     {
@@ -39,7 +39,7 @@ internal static class CatalogNames
         return result.row.Id;
     }
 
-    internal static async Task DeleteAsync<T>(ICatalogRepository<T> repo, ILangTextService texts, int id,
+    internal static async Task DeleteAsync<T>(ICatalogRepository<T> repo, ILanguageResourceService texts, int id,
         Func<DbTransaction, Task> validate) where T : CatalogRow, new()
     {
         var result = await texts.InTransactionAsync(async session =>

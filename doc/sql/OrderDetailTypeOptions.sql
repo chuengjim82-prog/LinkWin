@@ -35,13 +35,13 @@ BEGIN
     BEGIN
         SET @area=IIF(@code IS NULL,@kindArea,@itemArea);
         SET @key=@kind+ISNULL('.'+@code,'');
-        IF EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WITH(UPDLOCK,HOLDLOCK)
+        IF EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem WITH(UPDLOCK,HOLDLOCK)
             WHERE AreaId=@area AND TextCode=@key AND IsDeleted=0)
             THROW 51002, 'Option language key already in use', 1;
-        INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
             VALUES(@area,@key,ISNULL(@code,@kind),@zh,@seq,0,0,'system',@now);
         SET @lt=SCOPE_IDENTITY();
-        INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
             VALUES(@lt,@en,@eng,0,0,'system',@now),(@lt,@ar,@arab,0,0,'system',@now);
         IF @code IS NULL
             INSERT dbo.tb_Basc_OptionKind(AppsId,KindCode,NameLtId,NameLtCn,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
@@ -57,9 +57,9 @@ DEALLOCATE seeds;
 IF (SELECT COUNT(*) FROM @seed s
     JOIN dbo.tb_Basc_OptionKind k ON k.AppsId=@app AND k.KindCode=s.Kind AND k.IsDeleted=0
     LEFT JOIN dbo.tb_Basc_OptionItem i ON i.KindId=k.Id AND i.ItemCode=s.Code AND i.IsDeleted=0
-    JOIN dbo.tb_Basc_LangText t ON t.Id=IIF(s.Code IS NULL,k.NameLtId,i.NameLtId) AND t.IsDeleted=0
+    JOIN dbo.tb_Basc_LangItem t ON t.Id=IIF(s.Code IS NULL,k.NameLtId,i.NameLtId) AND t.IsDeleted=0
     WHERE t.DefaultVal=IIF(s.Code IS NULL,k.NameLtCn,i.NameLtCn)
-      AND (SELECT COUNT(DISTINCT LanguageId) FROM dbo.tb_Basc_LangTextItem
-           WHERE LangTextId=t.Id AND LanguageId IN (@en,@ar) AND IsDeleted=0 AND LangTextVal<>N'')=2)<>4
+      AND (SELECT COUNT(DISTINCT LanguageId) FROM dbo.tb_Basc_LangText
+           WHERE LangItemId=t.Id AND LanguageId IN (@en,@ar) AND IsDeleted=0 AND LangTextVal<>N'')=2)<>4
     THROW 51003, 'Incomplete order options or translations', 1;
 COMMIT TRANSACTION;

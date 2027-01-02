@@ -9,7 +9,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Basc;
 
-public partial class CurrencyService(ICurrencyRepository repo, ILangTextService texts) : ICurrencyService
+public partial class CurrencyService(ICurrencyRepository repo, ILanguageResourceService texts) : ICurrencyService
 {
     private Task<List<CurrencyDto>> ResolveAsync(List<Currency> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<CurrencyDto>>(), ct,

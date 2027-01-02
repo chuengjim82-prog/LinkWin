@@ -7,7 +7,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Auth;
 
-public partial class AppsMenuService(IAppsMenuRepository repo, ILangTextService texts) : IAppsMenuService
+public partial class AppsMenuService(IAppsMenuRepository repo, ILanguageResourceService texts) : IAppsMenuService
 {
     private async Task<List<AppsMenuDto>> ResolveAsync(List<AppsMenu> rows, CancellationToken ct)
     {

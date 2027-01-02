@@ -19,12 +19,12 @@ public sealed class SsoSessions(ISessionRepository repository)
     {
         var rows = await repository.GrantsAsync(userId, session, includeLinkedApps);
         return rows.Select(row => new AppGrant(row.AppsCode, row.AppsName, row.IsAdmin, row.Id, row.WebUrl,
-            row.Preference, row.NameLtId, row.AppAdmin, row.AvatarId, row.TimeZone)).ToList();
+            row.Preference, row.NameLtId, row.AppAdmin, row.AvatarId, row.TimeZone, row.NameLtCn)).ToList();
     }
 
     public static AppGrant Require(List<AppGrant> grants, string code)
     {
-        return grants.FirstOrDefault(a => a.AppsCode == code) ?? throw new BusinessException("当前账号未获该系统授权", ApiCodes.Forbidden);
+        return grants.FirstOrDefault(a => a.AppsCode == code) ?? throw new BusinessException(MessageKeys.AppDenied, ApiCodes.Forbidden);
     }
 
     public async Task<string> Create(User user, Guid id, RefreshCookie? prior)

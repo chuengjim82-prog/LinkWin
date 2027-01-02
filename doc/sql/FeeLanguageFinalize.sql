@@ -20,7 +20,7 @@ BEGIN TRY
         OR EXISTS (SELECT 1 FROM #FeeLinks GROUP BY NameLtId HAVING COUNT(*)>1)
         THROW 51003,'Missing or shared fee text ID',1;
     IF EXISTS (SELECT 1 FROM #FeeLinks f WHERE NOT EXISTS (
-        SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangText t
+        SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangItem t
         JOIN LinkWinBase.dbo.tb_Basc_LangArea a ON a.Id=t.AreaId
         JOIN LinkWinBase.dbo.tb_Auth_AppsInfo p ON p.Id=a.AppsId
         WHERE t.Id=f.NameLtId AND a.AreaCode=f.AreaCode AND a.AreaType=3 AND p.AppsCode='BZSS'
@@ -33,13 +33,13 @@ BEGIN TRY
             SELECT 1 FROM (
                 SELECT NameLtId,NameCN,NameEN,NameAR FROM dbo.tb_Finis_FeeUnit
                 UNION ALL SELECT NameLtId,NameCN,NameEN,NameAR FROM dbo.tb_Finis_FeeItem
-            ) f JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=f.NameLtId
+            ) f JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.Id=f.NameLtId
             CROSS APPLY (VALUES (''zh'',TRIM(f.NameCN)),(''en'',TRIM(f.NameEN)),(''ar'',TRIM(f.NameAR))) v(code,val)
             WHERE (v.code=''zh'' AND v.val<>t.DefaultVal)
                OR (v.code<>''zh'' AND v.val<>N'''' AND NOT EXISTS (
-                   SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangTextItem i
+                   SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangText i
                    JOIN LinkWinBase.dbo.tb_Basc_Language l ON l.Id=i.LanguageId
-                   WHERE i.LangTextId=t.Id AND i.IsDeleted=t.IsDeleted AND l.LangCode=v.code AND l.IsDeleted=0
+                   WHERE i.LangItemId=t.Id AND i.IsDeleted=t.IsDeleted AND l.LangCode=v.code AND l.IsDeleted=0
                    AND NULLIF(TRIM(i.LangTextVal),N'''') IS NOT NULL
                    AND (i.LangTextVal=v.val OR v.val=t.DefaultVal OR (v.code=''ar'' AND v.val=TRIM(f.NameEN)))
                )))

@@ -44,7 +44,7 @@ INSERT @resources VALUES
 ('settings.options','/api/basc/option-kind',1),
 ('settings.options','/api/basc/option-item',1),
 ('settings.parameters','/api/basc/parameter',1),
-('i18n.texts','/api/basc/lang-text',0);
+('i18n.texts','/api/basc/lang-item',0);
 
 INSERT @routes
 SELECT Module,Op,Verb,Root+Suffix FROM @resources
@@ -58,6 +58,8 @@ FROM (VALUES('language'),('lang-area')) s(Segment)
 CROSS JOIN (VALUES('create','POST',''),('edit','PUT','/{id}'),('delete','DELETE','/{id}')) v(Op,Verb,Suffix);
 
 INSERT @routes VALUES
+('i18n.texts','view','GET','/api/basc/lang-item/health'),
+('i18n.texts','edit','PUT','/api/basc/lang-item/missing'),
 ('auth.users','view','GET','/api/auth/user/app-options'),
 ('auth.users','inspect','GET','/api/auth/user/{id}/permissions'),
 ('auth.crud-infos','view','GET','/api/auth/crud-info/check'),
@@ -109,9 +111,9 @@ SELECT p.Code+'.'+a.Op,p.Code,a.Op,a.Seq,CONCAT(t.DefaultVal,N' · ',a.Zh),
     CONCAT(COALESCE(e.LangTextVal,p.Code),N' · ',a.En),CONCAT(COALESCE(b.LangTextVal,p.Code),N' · ',a.Ar),f.Id
 FROM @pages p JOIN (SELECT DISTINCT Module,Op FROM @routes) r ON p.Code=r.Module
 JOIN @actions a ON a.Op=r.Op
-JOIN dbo.tb_Basc_LangText t ON t.Id=p.NameId AND t.IsDeleted=0
-LEFT JOIN dbo.tb_Basc_LangTextItem e ON e.LangTextId=t.Id AND e.LanguageId=@en AND e.IsDeleted=0
-LEFT JOIN dbo.tb_Basc_LangTextItem b ON b.LangTextId=t.Id AND b.LanguageId=@ar AND b.IsDeleted=0
+JOIN dbo.tb_Basc_LangItem t ON t.Id=p.NameId AND t.IsDeleted=0
+LEFT JOIN dbo.tb_Basc_LangText e ON e.LangItemId=t.Id AND e.LanguageId=@en AND e.IsDeleted=0
+LEFT JOIN dbo.tb_Basc_LangText b ON b.LangItemId=t.Id AND b.LanguageId=@ar AND b.IsDeleted=0
 LEFT JOIN dbo.tb_Auth_CrudInfo f WITH(UPDLOCK,HOLDLOCK) ON f.AppsId=@app AND f.IsDeleted=0 AND f.CrudCode=p.Code+'.'+a.Op;
 IF EXISTS(SELECT Module,Op FROM @routes EXCEPT SELECT Module,Op FROM @defs)
     THROW 51703,'Missing menu name or action',1;
@@ -135,14 +137,14 @@ BEGIN
         SELECT TOP(1) @code=d.Code,@sort=d.Seq,@zh=d.Zh,@english=d.En,@arabic=d.Ar,
             @parent=IIF(d.Seq=1,0,p.Func)
         FROM @defs d JOIN @defs p ON p.Code=d.Module+'.view' WHERE d.Func IS NULL ORDER BY d.Module,d.Seq;
-        INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES(@area,CONCAT('Pending.',NEWID()),@code,@zh,@sort,0,0,@actor,@now);
         SET @text=SCOPE_IDENTITY();
         INSERT dbo.tb_Auth_CrudInfo(AppsId,ParentId,NameLtId,CrudCode,CrudType,DataInfoId,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES(@app,@parent,@text,@code,IIF(@sort=1,2,3),0,@sort,0,0,@actor,@now);
         SET @id=SCOPE_IDENTITY();
-        UPDATE dbo.tb_Basc_LangText SET TextCode=CONCAT('Name.',@id) WHERE Id=@text;
-        INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        UPDATE dbo.tb_Basc_LangItem SET TextCode=CONCAT('Name.',@id) WHERE Id=@text;
+        INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES(@text,@en,@english,0,0,@actor,@now),(@text,@ar,@arabic,0,0,@actor,@now);
         UPDATE @defs SET Func=@id WHERE Code=@code;
         SET @new+=1;

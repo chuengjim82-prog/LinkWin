@@ -9,7 +9,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Auth;
 
-public partial class AppsInfoService(IAppsInfoRepository repo, ILangTextService texts, ICrudRoleRepository roles) : IAppsInfoService
+public partial class AppsInfoService(IAppsInfoRepository repo, ILanguageResourceService texts, ICrudRoleRepository roles) : IAppsInfoService
 {
     private async Task<List<AppsInfoDto>> ResolveAsync(List<AppsInfo> rows, CancellationToken ct)
     {

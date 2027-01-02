@@ -94,7 +94,7 @@ public sealed partial class SeaRepository
 
     public Task<List<Row>> OutstandingCostsAsync(int id, int? box, int stage, int finalStage, bool completing) =>
         Query("""
-            select c.FeeItemId,f.NameLtId from dbo.tb_Order_ServiceCost c
+            select c.FeeItemId,f.NameLtId,f.NameLtCn from dbo.tb_Order_ServiceCost c
             left join dbo.tb_Finis_FeeItem f on f.Id=c.FeeItemId
             where c.OrderId=@id and c.IsDeleted=0 and c.IsRequired=1 and c.CostStatusi<>3
               and ((c.ObjType=1 and c.ObjectId=@id and ((@completing=1 and c.ServStatusId in (0,@finalStage))

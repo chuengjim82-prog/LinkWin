@@ -11,11 +11,11 @@ namespace LinkWin.Serv.Bzss.Base;
 public partial class Serv2TypeService : IServ2TypeService
 {
     private readonly IServ2TypeRepository _repo;
-    private readonly ILangTextService _texts;
+    private readonly ILanguageResourceService _texts;
 
     private readonly IServ1KindRepository _kinds;
 
-    public Serv2TypeService(ILangTextService texts, IServ2TypeRepository repo, IServ1KindRepository kinds)
+    public Serv2TypeService(ILanguageResourceService texts, IServ2TypeRepository repo, IServ1KindRepository kinds)
     {
         _repo = repo;
         _texts = texts;

@@ -20,7 +20,7 @@ public partial class ParameterRepository : RepositoryBase<Parameter, int>, IPara
     {
         if (row.AppsId < 0 || row.AppsId != 0 && !await Fsql.Select<AppsInfo>()
             .AnyAsync(a => a.Id == row.AppsId && !a.IsDeleted))
-            throw new BusinessException("所属应用无效");
+            throw new BusinessException(MessageKeys.InvalidApp);
         if (await Repo.Select.AnyAsync(x => !x.IsDeleted && x.Id != row.Id &&
             x.AppsId == row.AppsId && x.ParamCode == row.ParamCode))
             throw new BusinessException("该应用下已存在相同的参数编码");
@@ -30,7 +30,7 @@ public partial class ParameterRepository : RepositoryBase<Parameter, int>, IPara
     {
         var appId = await Fsql.Select<AppsInfo>().Where(a => a.AppsCode == appCode && !a.IsDeleted)
             .FirstAsync(a => a.Id, ct);
-        if (appId <= 0) throw new BusinessException("所属应用无效", ApiCodes.Forbidden);
+        if (appId <= 0) throw new BusinessException(MessageKeys.InvalidApp, ApiCodes.Forbidden);
         return await Repo.Select.Where(x => !x.IsDeleted && x.ParamCode == paramCode &&
             (x.AppsId == appId || x.AppsId == 0)).OrderByDescending(x => x.AppsId).FirstAsync(ct);
     }

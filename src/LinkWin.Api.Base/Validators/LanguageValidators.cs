@@ -36,9 +36,9 @@ public class LangAreaInputValidator : AbstractValidator<LangAreaInput>
     }
 }
 
-public class LangTextInputValidator : AbstractValidator<LangTextInput>
+public class LangItemInputValidator : AbstractValidator<LangItemInput>
 {
-    public LangTextInputValidator()
+    public LangItemInputValidator()
     {
         RuleFor(x => x.AreaId).GreaterThan(0);
         RuleFor(x => x.TextCode).NotEmpty().MaximumLength(200).Matches(@"^[A-Za-z0-9_.-]+$");

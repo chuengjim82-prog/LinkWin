@@ -15,7 +15,7 @@
   { "name": "Basc/CompanyPage", "path": "/basc/company", "title": "公司主体" },
   { "name": "Basc/CountryPage", "path": "/basc/country", "title": "国家信息" },
   { "name": "Basc/CurrencyPage", "path": "/basc/currency", "title": "币种列表" },
-  { "name": "Basc/LangTextPage", "path": "/basc/lang-text", "title": "语言维护" },
+  { "name": "Basc/LangItemPage", "path": "/basc/lang-item", "title": "语言维护" },
   { "name": "Basc/LanguagePage", "path": "/basc/language", "title": "语言配置" },
   { "name": "Basc/OptionPage", "path": "/basc/option", "title": "选项管理" },
   { "name": "Basc/ParameterPage", "path": "/basc/parameter", "title": "系统参数" },
@@ -33,6 +33,7 @@
   { "name": "OcrAi/AiModelPricePage", "path": "/ocrai/ai-model-price", "title": "AI模型价格" },
   { "name": "OcrAi/RecognitionPage", "path": "/ocrai/recognition", "title": "AI识别记录" },
   { "name": "OcrAi/AiUsagePage", "path": "/ocrai/ai-usage", "title": "AI 费用统计" },
+  { "name": "Msg/ManagePage", "path": "/msg/manage", "title": "消息管理" },
   { "name": "Jobs/BgServicePage", "path": "/jobs/bg-service", "title": "后台任务管理" },
   { "name": "Jobs/JobRunPage", "path": "/jobs/job-run", "title": "任务执行日志" },
   { "name": "Jobs/OrderMasarPage", "path": "/jobs/order-masar", "title": "MASAR查询日志" }

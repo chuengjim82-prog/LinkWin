@@ -31,7 +31,7 @@ import { useCrudInfoLabels } from './useCrudInfoLabels'
 import { fieldText } from './fieldText'
 import styles from './Crud.module.css'
 import { useCrudRelationOptions } from './useCrudRelationOptions'
-import { hierarchyIssue, localizedMenuType } from './menuType'
+import { canExpandMenu, hierarchyIssue, localizedMenuType } from './menuType'
 
 import ResourceEditForm, { countResourceFormFields } from './ResourceEditForm'
 import { useResourceQuery } from './useResourceQuery'
@@ -104,6 +104,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     query,
     setQuery,
     setReloadVersion,
+    mergeSavedRow,
     expandedKeys,
     setExpandedKeys,
     locatedId,
@@ -133,7 +134,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     resource.relations?.userId
   )
   const departmentLabel = useDepartmentLabels(items, resource.relations?.departmentId)
-  const crudInfoLabel = useCrudInfoLabels(items, resource.relations?.crudId)
+  const crudInfoLabel = useCrudInfoLabels(items, resource.relations?.crudId, request)
   const roleOptions = useCrudRelationOptions(
     'crudRole',
     Boolean(resource.relations?.crudRoleId),
@@ -284,6 +285,12 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     if (field.formControl === 'dataType')
       return resourceTypes(reference.text).find((option) => option.value === value)?.label ?? '—'
     if (field.formControl === 'menuType') return localizedMenuType(value, reference.text)
+    if (
+      isMenu &&
+      field.name === 'isExpand' &&
+      !canExpandMenu(row, !!treeModel?.children.get(row.id)?.length)
+    )
+      return '—'
     if (field.kind === 'bool') return value ? ui('Form.Yes') : ui('Form.No')
     if (field.kind === 'icon')
       return <IconGlyph name={value == null ? undefined : fieldText(value)} />
@@ -382,7 +389,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
     view?.roots ?? items.map((record) => ({ kind: 'record', id: record.id, record }))
   const columns: ListColumn<TreeRow<E>>[] = tableFields.map((field) => ({
     key: field.name,
-    title: field.label,
+    title: isMenu && field.name === 'isExpand' ? ui('Form.Expand') : field.label,
     width: layout?.widths[field.name] ?? columnWidth(field),
     render: (node: TreeRow<E>) => renderField(field, node)
   }))
@@ -443,10 +450,19 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       if (editingId !== null) await api.update(editingId, resource.toUpdate(values))
       else savedId = await api.create(resource.toCreate(values))
       if (!isCurrentSession()) return
-      // 全局刷新与本页生命周期分开；刷新请求失败不改变已成功的保存结果。
+      // 导航树由服务端按当前账号权限生成，独立于管理列表同步。
       if (isMenu) refreshMenus()
       if (!mountedRef.current) return
-      if (resource.tree) pendingLocateRef.current = savedId
+      const saved =
+        tree?.loadSaved && savedId !== null ? await tree.loadSaved(savedId).catch(() => null) : null
+      if (!mountedRef.current || !isCurrentSession()) return
+      if (saved && saved.id === savedId) {
+        mergeSavedRow(saved)
+      } else {
+        // 写入已经成功，详情不可用时回退到原有列表同步，避免重复提交。
+        if (tree) pendingLocateRef.current = savedId
+        setReloadVersion((current) => current + 1)
+      }
       guard.clear()
       message.success(ui('Message.Saved'))
       if (keepAdding) {
@@ -454,7 +470,6 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         setEditingId(null)
         setFormSession((current) => current + 1)
       } else setOpen(false)
-      setReloadVersion((current) => current + 1)
     } catch (error: unknown) {
       if (error instanceof FormValueError) message.error(error.message)
       // 保留弹窗和输入内容，网络错误由请求拦截器提示。
@@ -546,21 +561,34 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
       </Button>
     </span>
   )
+  const expanded = searching ? searchExpandedKeys : expandedKeys
+  const setExpanded = searching ? setSearchExpandedKeys : setExpandedKeys
+  const expandable = view?.expandable ?? []
   function treeButton(expand: boolean) {
     const label = ui(expand ? 'Button.ExpandAll' : 'Button.CollapseAll')
     const Icon = expand ? PlusSquareOutlined : MinusSquareOutlined
     return (
       <Tooltip title={label}>
         <Button
-          disabled={interactionBlocked}
+          disabled={interactionBlocked || (isMenu && !expandable.length)}
           aria-label={label}
           icon={<Icon aria-hidden />}
-          onClick={() => {
-            const update = searching ? setSearchExpandedKeys : setExpandedKeys
-            update(expand ? (view?.expandable ?? []) : [])
-          }}
+          onClick={() => setExpanded(expand ? expandable : [])}
         />
       </Tooltip>
+    )
+  }
+  function treeActions() {
+    if (!tree) return null
+    if (isMenu) {
+      const open = new Set(expanded)
+      return treeButton(!expandable.length || expandable.some((key) => !open.has(key)))
+    }
+    return (
+      <>
+        {treeButton(true)}
+        {treeButton(false)}
+      </>
     )
   }
   return (
@@ -616,8 +644,7 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
             wrap={Boolean(tree)}
             actions={
               <>
-                {tree && treeButton(true)}
-                {tree && treeButton(false)}
+                {treeActions()}
                 {presentation?.toolbarAction}
                 {createButton}
               </>
@@ -641,9 +668,9 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
         tree={
           tree
             ? {
-                expanded: searching ? searchExpandedKeys : expandedKeys,
+                expanded,
                 ...(isRole && { expandColumnKey: tree.nameField }),
-                expand: searching ? setSearchExpandedKeys : setExpandedKeys,
+                expand: setExpanded,
                 children: (node) => node.children,
                 groupTitle: (node) => (node.kind === 'group' ? ui('Table.TreeIssue') : undefined)
               }

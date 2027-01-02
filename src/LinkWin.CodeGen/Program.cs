@@ -65,7 +65,7 @@ static void GenerateArea(string slnRoot, SchemaReader reader, AreaTarget target,
         // 历史空表可能仍在库中，城市、币种仅使用 Basc 下的新表。
         if (table.TableName is "tb_Base_City" or "tb_Base_Currency") continue;
         if (table.Module == "Order" || table.TableName is "tb_Basc_Language" or "tb_Basc_LangArea"
-            or "tb_Basc_LangText" or "tb_Basc_LangTextItem" or "tb_Base_ConsigneeCr" or "tb_Auth_UserSession"
+            or "tb_Basc_LangItem" or "tb_Basc_LangText" or "tb_Base_ConsigneeCr" or "tb_Auth_UserSession"
             || EntityGenerator.BaseClass(table) == null)
         {
             Console.WriteLine($"跳过 {table.TableName}，使用专用映射或事务");

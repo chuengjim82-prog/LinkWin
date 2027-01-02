@@ -29,6 +29,7 @@ public partial class ConsigneeNoRepository : RepositoryBase<ConsigneeNo, int>, I
             Entity = a,
             ConsigneeName = c.NameEn,
             CustPortName = p.Code,
+            PortTextCn = p.NameLtCn,
             PortTextId = (int?)p.NameLtId
         };
 

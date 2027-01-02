@@ -13,7 +13,7 @@ BEGIN TRY
     INSERT @names
     SELECT t.Id,d.Statusi,v.Zh,v.En,v.Ar
     FROM dbo.tb_Base_Serv6Status d
-    JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=d.NameLtId AND t.IsDeleted=0 AND t.TextCode=d.Statuss
+    JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.Id=d.NameLtId AND t.IsDeleted=0 AND t.TextCode=d.Statuss
     JOIN LinkWinBase.dbo.tb_Basc_LangArea a ON a.Id=t.AreaId AND a.AreaCode='Base.Serv6Status' AND a.IsDeleted=0
     JOIN LinkWinBase.dbo.tb_Auth_AppsInfo app ON app.Id=a.AppsId AND app.AppsCode='BZSS' AND app.IsDeleted=0
     JOIN (VALUES(20,'Mgmt.PendingApproval',N'待审核',N'Awaiting review',N'بانتظار المراجعة'),
@@ -23,16 +23,16 @@ BEGIN TRY
     IF @@ROWCOUNT<>2 THROW 51002,'Expected two order statuses',1;
 
     UPDATE t SET DefaultVal=n.Zh
-    FROM LinkWinBase.dbo.tb_Basc_LangText t JOIN @names n ON n.Id=t.Id;
+    FROM LinkWinBase.dbo.tb_Basc_LangItem t JOIN @names n ON n.Id=t.Id;
     UPDATE i SET LangTextVal=CASE l.LangCode WHEN 'en' THEN n.En ELSE n.Ar END
-    FROM LinkWinBase.dbo.tb_Basc_LangTextItem i JOIN @names n ON n.Id=i.LangTextId
+    FROM LinkWinBase.dbo.tb_Basc_LangText i JOIN @names n ON n.Id=i.LangItemId
     JOIN LinkWinBase.dbo.tb_Basc_Language l ON l.Id=i.LanguageId
     WHERE i.IsDeleted=0 AND l.IsDeleted=0 AND l.LangCode IN ('en','ar');
     IF @@ROWCOUNT<>4 THROW 51003,'Expected four translations',1;
     COMMIT;
     SELECT n.Statusi,t.DefaultVal,l.LangCode,i.LangTextVal
-    FROM @names n JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=n.Id
-    JOIN LinkWinBase.dbo.tb_Basc_LangTextItem i ON i.LangTextId=t.Id AND i.IsDeleted=0
+    FROM @names n JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.Id=n.Id
+    JOIN LinkWinBase.dbo.tb_Basc_LangText i ON i.LangItemId=t.Id AND i.IsDeleted=0
     JOIN LinkWinBase.dbo.tb_Basc_Language l ON l.Id=i.LanguageId AND l.LangCode IN ('en','ar');
 END TRY
 BEGIN CATCH

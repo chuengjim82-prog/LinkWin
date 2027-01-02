@@ -56,7 +56,7 @@ BEGIN TRY
         SELECT TOP(1) @seq=Seq,@app=AppId,@scope=ScopeType,@code=Code,@key=ResourceCode,
             @sort=SortIndex,@zh=Zh,@en=En,@ar=Ar FROM @seed ORDER BY ScopeType,Seq;
         SET @area=IIF(@scope=0,@infoArea,@roleArea);
-        INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES(@area,CONCAT('Pending.',NEWID()),@code,@zh,@sort,0,0,@actor,@now);
         SET @text=SCOPE_IDENTITY();
         IF @scope=0
@@ -76,8 +76,8 @@ BEGIN TRY
             INSERT dbo.tb_Auth_DataRoleRule(DataRoleId,DataInfoId,ScopeType,Remark,IsActived,IsDeleted,CreatorId,CreatorNic,CreateTime)
             SELECT @id,ResourceId,@scope,N'',1,0,0,@actor,@now FROM @resources WHERE AppId=@app AND Code=@key;
         END;
-        UPDATE dbo.tb_Basc_LangText SET TextCode=CONCAT('Name.',@id) WHERE Id=@text;
-        INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        UPDATE dbo.tb_Basc_LangItem SET TextCode=CONCAT('Name.',@id) WHERE Id=@text;
+        INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
         SELECT @text,Id,IIF(LangCode='en',@en,@ar),0,0,@actor,@now
         FROM dbo.tb_Basc_Language WHERE LangCode IN ('en','ar') AND IsDeleted=0;
         DELETE FROM @seed WHERE Seq=@seq;

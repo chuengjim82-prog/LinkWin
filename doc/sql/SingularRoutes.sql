@@ -118,7 +118,7 @@ BEGIN TRY
     DECLARE @from varchar(160),@to varchar(160);
     SELECT @from=OldPath,@to=NewPath FROM @api WHERE OldPath IN ('/api/basc/companies','/api/basc/company');
     DECLARE @hints TABLE (Id int PRIMARY KEY);
-    INSERT @hints SELECT t.Id FROM dbo.tb_Basc_LangText t
+    INSERT @hints SELECT t.Id FROM dbo.tb_Basc_LangItem t
     JOIN dbo.tb_Basc_LangArea a ON a.Id=t.AreaId AND a.IsDeleted=0
     WHERE a.AreaCode='Page.CrudItem' AND t.TextCode='PathHint' AND t.IsDeleted=0;
 
@@ -132,10 +132,10 @@ BEGIN TRY
         WHERE m.IsDeleted=0;
         IF @@ROWCOUNT<>@m THROW 51607, 'Menu count changed', 1;
         UPDATE t SET DefaultVal=REPLACE(t.DefaultVal,@from,@to)
-        FROM dbo.tb_Basc_LangText t JOIN @hints h ON h.Id=t.Id WHERE CHARINDEX(@from+'/',t.DefaultVal)>0;
+        FROM dbo.tb_Basc_LangItem t JOIN @hints h ON h.Id=t.Id WHERE CHARINDEX(@from+'/',t.DefaultVal)>0;
         SET @texts=@@ROWCOUNT;
         UPDATE l SET LangTextVal=REPLACE(l.LangTextVal,@from,@to)
-        FROM dbo.tb_Basc_LangTextItem l JOIN @hints h ON h.Id=l.LangTextId
+        FROM dbo.tb_Basc_LangText l JOIN @hints h ON h.Id=l.LangItemId
         WHERE l.IsDeleted=0 AND CHARINDEX(@from+'/',l.LangTextVal)>0;
         SET @texts+=@@ROWCOUNT;
         IF EXISTS (SELECT 1 FROM @rights r JOIN dbo.tb_Auth_CrudItem i ON i.Id=r.Id WHERE i.ApiPath<>r.NewPath)

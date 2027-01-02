@@ -64,7 +64,7 @@ BEGIN
         WHERE AppsId=@app AND MenuCode=@code AND IsDeleted=0;
     IF @id IS NULL
     BEGIN
-        INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES(@area,CONCAT('Pending.',NEWID()),@code,@zh,@sort,0,@uid,@nic,@now);
         SET @text=SCOPE_IDENTITY();
         IF @seq=1
@@ -81,9 +81,9 @@ BEGIN
                 SortIndex,IsHided,AllowAny,IsDeleted,CreatorId,CreatorNic,CreateTime)
             VALUES(@app,@parent,@view,@code,@text,'menu','EnvironmentOutlined',@route,@sort,0,0,0,@uid,@nic,@now);
         SET @id=SCOPE_IDENTITY();
-        UPDATE dbo.tb_Basc_LangText SET TextCode=CONCAT('Name.',@id) WHERE Id=@text;
+        UPDATE dbo.tb_Basc_LangItem SET TextCode=CONCAT('Name.',@id) WHERE Id=@text;
     END;
-    IF NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE Id=@text AND AreaId=@area AND IsDeleted=0)
+    IF NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem WHERE Id=@text AND AreaId=@area AND IsDeleted=0)
         THROW 51505,'Unexpected language reference',1;
     IF @seq=1 SET @kind=@id;
     IF @seq=5 SET @view=@id;
@@ -137,18 +137,18 @@ INSERT @labels VALUES
 ('InvalidCountry',N'请选择有效的国家',N'Select a valid country.',N'اختر دولة صالحة.'),
 ('DuplicateCode',N'口岸编码已存在，请刷新后选择已有口岸',N'This port code already exists. Refresh and select the existing port.',N'رمز المنفذ موجود بالفعل. حدّث القائمة واختر المنفذ الموجود.'),
 ('InUse',N'该清关口岸已被授权码或提单引用，无法删除',N'This port is in use by an authorization code or a waybill and cannot be deleted.',N'لا يمكن حذف هذا المنفذ لارتباطه برمز تفويض أو بوليصة شحن.');
-INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
 SELECT @page,l.Code,l.Code,l.Zh,0,0,@uid,@nic,@now FROM @labels l
-WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText t WHERE t.AreaId=@page AND t.TextCode=l.Code AND t.IsDeleted=0);
+WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem t WHERE t.AreaId=@page AND t.TextCode=l.Code AND t.IsDeleted=0);
 
 WITH names AS (
     SELECT TextId,En,Ar FROM @seed
     UNION ALL
-    SELECT t.Id,l.En,l.Ar FROM @labels l JOIN dbo.tb_Basc_LangText t
+    SELECT t.Id,l.En,l.Ar FROM @labels l JOIN dbo.tb_Basc_LangItem t
         ON t.AreaId=@page AND t.TextCode=l.Code AND t.IsDeleted=0
 )
-INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
 SELECT n.TextId,v.Lang,v.Val,0,@uid,@nic,@now FROM names n CROSS APPLY (VALUES(@en,n.En),(@ar,n.Ar)) v(Lang,Val)
-WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem i WHERE i.LangTextId=n.TextId AND i.LanguageId=v.Lang AND i.IsDeleted=0);
+WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText i WHERE i.LangItemId=n.TextId AND i.LanguageId=v.Lang AND i.IsDeleted=0);
 COMMIT;
 SELECT Code,RowId,TextId FROM @seed ORDER BY Seq;

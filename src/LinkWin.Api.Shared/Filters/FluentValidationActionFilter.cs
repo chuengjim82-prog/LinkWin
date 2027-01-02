@@ -1,5 +1,9 @@
 using FluentValidation;
 using FluentValidation.Results;
+using FluentValidation.Internal;
+using LinkWin.Api.Shared.Services;
+using LinkWin.Core.Dtos;
+using LinkWin.Core.Localization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -24,6 +28,18 @@ public sealed class FluentValidationActionFilter : IAsyncActionFilter
             if (result is null || result.IsValid)
                 continue;
 
+            // 仅在注册了语言服务的应用中处理，保留字段名、错误顺序和自定义业务提示。
+            if (context.HttpContext.RequestServices.GetService<ILanguageResourceService>() != null)
+            {
+                foreach (var error in result.Errors)
+                {
+                    var key = ValidationMessage(error);
+                    if (key == null) continue;
+                    var localized = await BackendMessages.ResolveAsync(context.HttpContext, key);
+                    error.ErrorMessage = error.CustomState is BackendMessage || string.IsNullOrEmpty(error.PropertyName)
+                        ? localized : $"{error.PropertyName}: {localized}";
+                }
+            }
             context.Result = new BadRequestObjectResult(ToValidationProblemDetails(result));
             return;
         }
@@ -50,6 +66,30 @@ public sealed class FluentValidationActionFilter : IAsyncActionFilter
         var contextType = typeof(ValidationContext<>).MakeGenericType(type);
         var validationContext = (IValidationContext)Activator.CreateInstance(contextType, instance)!;
         return await validator.ValidateAsync(validationContext, cancellation);
+    }
+
+    private static BackendMessage? ValidationMessage(ValidationFailure error)
+    {
+        if (error.CustomState is BackendMessage message) return message;
+        var args = error.FormattedMessagePlaceholderValues;
+        if (args == null || string.IsNullOrEmpty(error.ErrorCode)) return null;
+        var key = error.ErrorCode switch
+        {
+            "NotEmptyValidator" or "NotNullValidator" => MessageKeys.Required,
+            "MaximumLengthValidator" when args.GetValueOrDefault("MaxLength") is int max => MessageKeys.MaxLength(max),
+            "MinimumLengthValidator" when args.GetValueOrDefault("MinLength") is int min => MessageKeys.MinLength(min),
+            "EmailValidator" => MessageKeys.Email,
+            "RegularExpressionValidator" => MessageKeys.InvalidFormat,
+            "EnumValidator" => MessageKeys.InvalidOption,
+            _ => null
+        };
+        if (key == null) return null;
+        // 同一验证器可能用 WithMessage 提供了具体业务提示，只转换框架默认消息。
+        var template = ValidatorOptions.Global.LanguageManager.GetString(error.ErrorCode);
+        if (string.IsNullOrEmpty(template)) return null;
+        var formatter = new MessageFormatter();
+        foreach (var arg in args) formatter.AppendArgument(arg.Key, arg.Value);
+        return formatter.BuildMessage(template) == error.ErrorMessage ? key : null;
     }
 
     static ValidationProblemDetails ToValidationProblemDetails(ValidationResult result)

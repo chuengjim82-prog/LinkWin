@@ -30,7 +30,7 @@ export function frontendConfig({
       extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],
       languageOptions: {
         parserOptions: {
-          projectService: root.endsWith('LinkWinBzss')
+          projectService: root.endsWith('LinkWinBzss') || root.endsWith('LinkWinFmis')
             ? { allowDefaultProject: ['vite.config.ts'] }
             : true,
           tsconfigRootDir: root

@@ -83,7 +83,7 @@ public sealed class HierarchySession<TEntity> where TEntity : class, IAuditEntit
         if (entity.IsDeleted)
             update.UpdateColumns(x => new { x.IsDeleted, x.DeleterId, x.DeleterNic, x.DeleteTime });
         var count = await update.ExecuteAffrowsAsync();
-        if (count == 0) throw new BusinessException("记录不存在或已删除", ApiCodes.NotFound);
+        if (count == 0) throw new BusinessException(MessageKeys.RecordDeleted, ApiCodes.NotFound);
         _committed.Add(()=>AuditChanges.Record(_before.GetValueOrDefault(entity.Id),entity));
         return count;
     }

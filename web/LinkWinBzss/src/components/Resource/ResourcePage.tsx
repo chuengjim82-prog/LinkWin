@@ -169,7 +169,7 @@ export function ResourceList({
           mode="subtitle"
         />
       )
-    if (fees && field === 'isActived')
+    if ((fees || resource.key === 'city-stations') && field === 'isActived')
       return (
         <Tag color={value ? 'green' : undefined}>
           {value ? ui('Form.Enabled') : ui('Form.Disabled')}
@@ -180,7 +180,7 @@ export function ResourceList({
       if (!lookup.options) return ui('Message.LoadingHint')
       return (
         lookup.options.find((option) => option.value === value)?.label ??
-        reference.text('FeeUnit.Unavailable')
+        reference.text(field === 'cityId' ? 'CityStation.Unavailable' : 'FeeUnit.Unavailable')
       )
     }
     if (typeof value === 'boolean') return ui(value ? 'Form.Yes' : 'Form.No')

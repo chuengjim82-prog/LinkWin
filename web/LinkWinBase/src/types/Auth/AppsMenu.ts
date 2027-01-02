@@ -24,6 +24,7 @@ export interface AppsMenuDto {
   redirect: string | null
   openType: boolean | null
   sortIndex: number
+  isExpand: boolean | null
   isHided: boolean
   allowAny: boolean
   remark: string | null
@@ -51,6 +52,7 @@ export interface AppsMenuCreateDto {
   redirect: string | null
   openType: boolean | null
   sortIndex: number
+  isExpand: boolean | null
   isHided: boolean
   allowAny: boolean
   remark: string | null
@@ -68,6 +70,7 @@ export interface AppsMenuUpdateDto {
   redirect: string | null
   openType: boolean | null
   sortIndex: number
+  isExpand: boolean | null
   isHided: boolean
   allowAny: boolean
   remark: string | null

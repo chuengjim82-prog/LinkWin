@@ -21,7 +21,7 @@
 ## 业务名称与提示
 
 - 业务名称使用独立数据模块，修改业务编码时保留原有语言关联。随业务记录在事务内维护原文与译文，批量查询使用文本 ID，删除前检查引用。
-- 业务视图提供名称关联 ID 和同前缀中文副本。服务层使用 DataNames.ResolveAsync 或 ILangTextService.GetListAsync 批量解析，按当前语言、系统默认语言、中文原文回退。整条名称关联缺失时按业务约定显示编码。
+- 业务视图提供名称关联 ID 和同前缀中文副本。只需显示名称时使用 ILanguageResourceService.ResolveDisplayNamesAsync，中文优先读取 NameLtCn，空白或同 ID 副本冲突时批量回查。需要完整译文时使用 DataNames.ResolveAsync 或 ILanguageResourceService.GetListAsync 批量解析，按当前语言、系统默认语言、中文原文回退。整条名称关联缺失时按业务约定显示编码。
 - 多语言关键字过滤必须早于计数和分页。Bzss 仓储复用 DataNameStore.Bzss.Matches()，使用绑定参数。禁止取一页后再按译文过滤。
 - NameLtCn 由后端从规范化的中文原文赋值，禁止作为可写 DTO 字段。数据模块的语言维护页只读中文，后端同时拦截修改原文。改名请走所属业务入口。
 - 标准名称接口提供 nameLtId、names 和 displayName。单据匹配需要的 NameCn、NameEn、NameLc 等别名由服务层从对应语言值生成，缺失时留空。独立登记值与历史快照保持原语义。
@@ -37,3 +37,13 @@
 - [ ] 验证中文、英文、阿语、跟随系统、缺失译文、阿语布局、移动端、并发保存和失败回滚。旧列清理单独安排。
 
 数据结构、查找顺序和事务边界见[多语言设计](../doc/md/LanguageDesign.md)。部署与录入步骤见[语言维护](../doc/md/LanguageAdmin.md)。
+
+## 后台异常和校验
+
+- 公共异常使用 `throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);`，动态长度使用 `MessageKeys.MaxLength(limit)`。代码保留中文原文，统一在响应边界解析后台译文。不得将异常堆栈和数据库错误作为译文参数。
+- 新增公共提示时同步更新 [MessageKeys](../src/LinkWin.Core/Dtos/MessageKeys.cs) 和 [BackendMessages.sql](../doc/sql/BackendMessages.sql)。公共校验优先使用 FluentValidation 默认规则，专用规则可通过 `.WithMessage(MessageKeys.ChineseName.Chinese).WithState(_ => MessageKeys.ChineseName)` 指定资源。
+- 迁移业务提示前检查前端是否用中文消息判断分支。前端应依赖稳定的错误码或结构化字段。
+
+## 缓存版本
+
+语言四表的 CacheVersion 是数据库自动生成的 rowversion，不允许手动赋值。业务名称按 LangItemId 批量读取，页面资源按模块读取。新增写入路径在事务成功提交后通知缓存重新核对版本，禁止在事务内刷新共享缓存。详见[缓存部署及刷新](../doc/md/LanguageAdmin.md#缓存部署及刷新)。

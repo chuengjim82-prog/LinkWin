@@ -36,6 +36,8 @@ BEGIN
         SET @def=N'ALTER '+SUBSTRING(@def,CHARINDEX('VIEW',UPPER(@def),@pos),LEN(@def));
         EXEC sys.sp_executesql @def;
     END;
+    DECLARE @qualified nvarchar(260)=N'dbo.'+@v;
+    EXEC sys.sp_refreshview @qualified;
     IF EXISTS(SELECT 1 FROM sys.columns c WHERE c.object_id=@id AND c.name LIKE '%NameLtId'
         AND ISNULL(COL_LENGTH('dbo.'+@v,LEFT(c.name,LEN(c.name)-2)+'Cn'),0)<>500)
         THROW 51211,@err,1;

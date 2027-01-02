@@ -40,7 +40,7 @@ BEGIN TRY
     SELECT t.Id,CONCAT(a.App,N' · ',n.Zh),CONCAT(a.App,N' · ',n.En),CONCAT(a.App,N' · ',n.Ar)
     FROM @apps a JOIN dbo.tb_Auth_CrudInfo f ON f.AppsId=a.AppsId AND f.IsDeleted=0
     JOIN @names n ON n.Code=f.CrudCode
-    JOIN dbo.tb_Basc_LangText t ON t.Id=f.NameLtId AND t.IsDeleted=0 AND t.TextName=f.CrudCode
+    JOIN dbo.tb_Basc_LangItem t ON t.Id=f.NameLtId AND t.IsDeleted=0 AND t.TextName=f.CrudCode
     WHERE f.Id=a.PageId OR f.ParentId=a.PageId;
     IF @@ROWCOUNT<>10 THROW 51224,'Check country functions and labels',1;
 
@@ -66,14 +66,14 @@ BEGIN TRY
         WHERE AppsId=0 AND AreaType=3 AND IsDeleted=0 AND AreaCode IN ('Base.Country','Basc.Country'));
     IF @data IS NULL OR EXISTS (
         SELECT 1 FROM dbo.tb_Basc_Country c WITH (UPDLOCK,HOLDLOCK)
-        LEFT JOIN dbo.tb_Basc_LangText t ON t.Id=c.NameLtId AND t.AreaId=@data AND t.IsDeleted=0
+        LEFT JOIN dbo.tb_Basc_LangItem t ON t.Id=c.NameLtId AND t.AreaId=@data AND t.IsDeleted=0
             AND t.TextCode=CONCAT('Name.',c.Id)
         WHERE c.IsDeleted=0 AND t.Id IS NULL)
         THROW 51227,'Check country name links',1;
     UPDATE dbo.tb_Basc_LangArea SET AreaCode='Basc.Country',UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
         WHERE Id=@data AND AreaCode='Base.Country';
     UPDATE t SET SortIndex=c.SortIndex,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangText t JOIN dbo.tb_Basc_Country c ON c.NameLtId=t.Id
+    FROM dbo.tb_Basc_LangItem t JOIN dbo.tb_Basc_Country c ON c.NameLtId=t.Id
     WHERE c.IsDeleted=0 AND t.AreaId=@data AND t.IsDeleted=0 AND t.SortIndex<>c.SortIndex;
 
     UPDATE m SET RoutePath='/basc/country',UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
@@ -85,31 +85,31 @@ BEGIN TRY
     INSERT @fields VALUES
     ('sortIndex',N'排序',N'Sort order',N'الترتيب'),
     ('InvalidNumber',N'排序必须是 -2147483648 至 2147483647 之间的整数',N'Enter an integer from -2147483648 to 2147483647 for the sort order.',N'أدخل عددًا صحيحًا بين ‎-2147483648 و2147483647 للترتيب.');
-    INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT @area,s.Code,s.Code,s.Zh,0,0,@uid,@nick,@now FROM @fields s
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText t WHERE t.AreaId=@area AND t.TextCode=s.Code AND t.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem t WHERE t.AreaId=@area AND t.TextCode=s.Code AND t.IsDeleted=0);
     INSERT @labels
-    SELECT t.Id,s.Zh,s.En,s.Ar FROM dbo.tb_Basc_LangText t JOIN @fields s ON s.Code=t.TextCode
+    SELECT t.Id,s.Zh,s.En,s.Ar FROM dbo.tb_Basc_LangItem t JOIN @fields s ON s.Code=t.TextCode
     WHERE t.AreaId=@area AND t.IsDeleted=0;
     IF @@ROWCOUNT<>2 THROW 51226,'Check country field labels',1;
     UPDATE t SET DefaultVal=l.Zh,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangText t JOIN @labels l ON l.TextId=t.Id WHERE t.DefaultVal<>l.Zh;
+    FROM dbo.tb_Basc_LangItem t JOIN @labels l ON l.TextId=t.Id WHERE t.DefaultVal<>l.Zh;
     UPDATE i SET LangTextVal=v.Val,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangTextItem i JOIN @labels l ON l.TextId=i.LangTextId
+    FROM dbo.tb_Basc_LangText i JOIN @labels l ON l.TextId=i.LangItemId
     CROSS APPLY (VALUES (@en,l.En),(@ar,l.Ar)) v(LanguageId,Val)
     WHERE i.LanguageId=v.LanguageId AND i.IsDeleted=0 AND i.LangTextVal<>v.Val;
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT l.TextId,v.LanguageId,v.Val,0,@uid,@nick,@now FROM @labels l
     CROSS APPLY (VALUES (@en,l.En),(@ar,l.Ar)) v(LanguageId,Val)
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem i WHERE i.LangTextId=l.TextId AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText i WHERE i.LangItemId=l.TextId AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
 
     -- 仅停用国家页面已移除字段的资源，保留其他模块同名字段。
     DECLARE @obsolete TABLE(Id int PRIMARY KEY);
-    INSERT @obsolete SELECT Id FROM dbo.tb_Basc_LangText WHERE AreaId=@area AND IsDeleted=0
+    INSERT @obsolete SELECT Id FROM dbo.tb_Basc_LangItem WHERE AreaId=@area AND IsDeleted=0
         AND TextCode IN ('currency','timeZone');
-    UPDATE dbo.tb_Basc_LangTextItem SET IsDeleted=1,DeleterId=@uid,DeleterNic=@nick,DeleteTime=@now
-        WHERE LangTextId IN (SELECT Id FROM @obsolete) AND IsDeleted=0;
     UPDATE dbo.tb_Basc_LangText SET IsDeleted=1,DeleterId=@uid,DeleterNic=@nick,DeleteTime=@now
+        WHERE LangItemId IN (SELECT Id FROM @obsolete) AND IsDeleted=0;
+    UPDATE dbo.tb_Basc_LangItem SET IsDeleted=1,DeleterId=@uid,DeleterNic=@nick,DeleteTime=@now
         WHERE Id IN (SELECT Id FROM @obsolete);
 
     COMMIT;

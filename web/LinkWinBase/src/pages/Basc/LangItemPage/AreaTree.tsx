@@ -1,7 +1,13 @@
 import useLanguageAdmin from '@/components/Language/useLanguageAdmin'
 import { useState, type Key } from 'react'
-import { Button, Input, Select, Tree, Flex, Popconfirm, Tooltip } from 'antd'
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
+import { Button, Input, Tree, Popconfirm, Tooltip } from 'antd'
+import {
+  PlusOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  PlusSquareOutlined,
+  MinusSquareOutlined
+} from '@ant-design/icons'
 import type { DataNode } from 'antd/es/tree'
 import type { LangAreaType, LanguageCatalog, LangArea } from '@/types/Basc/LanguageAdmin'
 import styles from './index.module.css'
@@ -9,32 +15,21 @@ import styles from './index.module.css'
 type Props = {
   catalog: LanguageCatalog
   filter: LangAreaType | undefined
-  setFilter: (type: LangAreaType | undefined) => void
   selected: number
   app: number | undefined
-  setApp: (app: number | undefined) => void
   select: (id: number) => void
   edit: (row: LangArea) => void
   remove: (id: number) => Promise<void>
 }
 
-export default function AreaTree({
-  catalog,
-  selected,
-  select,
-  edit,
-  remove,
-  app,
-  setApp,
-  filter,
-  setFilter
-}: Props) {
+export default function AreaTree({ catalog, selected, select, edit, remove, app, filter }: Props) {
   const { ui, text, areaTypes, applicationName } = useLanguageAdmin()
   const appNames = new Map(catalog.apps.map((a) => [a.id, applicationName(a)]))
   const [search, setSearch] = useState('')
-  const [collapsed, setCollapsed] = useState<Key[]>([])
+  const [expanded, setExpanded] = useState<Key[]>([])
+  const [searchExpanded, setSearchExpanded] = useState<Key[]>()
   const term = search.trim().toLowerCase()
-  const keys: Key[] = []
+  const expandable: Key[] = []
   const children = new Map<string, LangArea[]>()
   for (const a of catalog.areas) {
     const key = a.appsId + '/' + a.areaType + '/' + a.parentId
@@ -63,7 +58,7 @@ export default function AreaTree({
       !(title + ' ' + (area?.areaCode ?? '')).toLowerCase().includes(term)
     )
       return []
-    keys.push(key)
+    if (nested.length) expandable.push(key)
     function add() {
       edit({
         id: 0,
@@ -136,41 +131,42 @@ export default function AreaTree({
   const tree = catalog.apps
     .filter((a) => app === undefined || a.id === app)
     .flatMap((a) => node(a.id, 0, applicationName(a)))
+  const expandedKeys = term ? (searchExpanded ?? expandable) : expanded
+  const setExpandedKeys = term ? setSearchExpanded : setExpanded
+  const open = new Set(expandedKeys)
+  const expand = !expandable.length || expandable.some((key) => !open.has(key))
+  const label = ui(expand ? 'Button.ExpandAll' : 'Button.CollapseAll')
+  const Icon = expand ? PlusSquareOutlined : MinusSquareOutlined
   return (
     <aside className={styles.tree}>
-      <Flex vertical className={styles.treeFilters}>
-        <Select
-          aria-label={text('LangArea.FilterApp')}
-          allowClear
-          placeholder={ui('Form.AllApps')}
-          value={app}
-          onChange={setApp}
-          options={catalog.apps.map((a) => ({ value: a.id, label: applicationName(a) }))}
-        />
-        <Select<LangAreaType | undefined>
-          aria-label={text('LangArea.FilterType')}
-          allowClear
-          placeholder={ui('Form.AllTypes')}
-          value={filter}
-          onChange={setFilter}
-          options={areaTypes}
-        />
+      <div className={styles.treeSearch}>
         <Input
           allowClear
           aria-label={text('LangArea.Search')}
           placeholder={ui('Form.ModuleSearch')}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value)
+            setSearchExpanded(undefined)
+          }}
         />
-      </Flex>
+        <Tooltip title={label}>
+          <Button
+            aria-label={label}
+            icon={<Icon aria-hidden />}
+            disabled={!expandable.length}
+            onClick={() => setExpandedKeys(expand ? expandable : [])}
+          />
+        </Tooltip>
+      </div>
       <div className={styles.treeNodes}>
         <Tree
           blockNode
           showLine={{ showLeafIcon: false }}
           treeData={tree}
           selectedKeys={[selected]}
-          expandedKeys={keys.filter((k) => term || !collapsed.includes(k))}
-          onExpand={(expanded) => setCollapsed(keys.filter((k) => !expanded.includes(k)))}
+          expandedKeys={expandedKeys}
+          onExpand={setExpandedKeys}
           onSelect={(_, info) => {
             if (typeof info.node.key === 'number') select(info.node.key)
           }}

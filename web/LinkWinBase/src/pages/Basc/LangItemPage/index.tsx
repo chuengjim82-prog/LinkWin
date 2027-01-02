@@ -1,3 +1,5 @@
+import { langItemApi } from '@/api/Basc/LangItem'
+import type { LangItem } from '@/types/Basc/LangItem'
 import CatalogView from '@/components/Language/CatalogView'
 import { useColumns } from './DesktopTable'
 import { cardTitle } from './MobileCards'
@@ -5,31 +7,28 @@ import { useAutoSearch } from '@shared/hooks/useAutoSearch'
 import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import PageDrawer from '@shared/components/PageDrawer'
 import { useEffect, useState } from 'react'
-import { Button, Flex, Input, Select, Tag, Empty } from 'antd'
+import { Button, Flex, Input, Select, Tabs, Tag, Empty } from 'antd'
 import { PlusOutlined, ApartmentOutlined } from '@ant-design/icons'
 import useLanguageAdmin from '@/components/Language/useLanguageAdmin'
 import DataList from '@shared/components/DataList'
 import useMediaQuery from '@shared/components/useMediaQuery'
 import { languageApi } from '@/api/Basc/LanguageAdmin'
-import {
-  type LangAreaType,
-  type LangArea,
-  type LanguageCatalog,
-  type LangText
-} from '@/types/Basc/LanguageAdmin'
+import { type LangAreaType, type LangArea, type LanguageCatalog } from '@/types/Basc/LanguageAdmin'
 import type { PagedResult } from '@/types/Common/Api'
-import { AreaEditor, TextEditor } from '@/components/Language/Editors'
+import { AreaEditor, LangItemEditor } from '@/components/Language/Editors'
+import HealthDrawer from './HealthDrawer'
 import AreaTree from './AreaTree'
 import styles from './index.module.css'
 import crud from '@/pages/Crud/Crud.module.css'
 
-export default function LangTextPage() {
+export default function LangItemPage() {
   return <CatalogView maintenance view={Maintenance} />
 }
 function Maintenance({ catalog, reload }: { catalog: LanguageCatalog; reload: () => void }) {
-  const { ui, rtl, text, areaTypes } = useLanguageAdmin()
+  const { ui, rtl, text, areaTypes, applicationName } = useLanguageAdmin()
   const mobile = useMediaQuery('(max-width: 767px)')
   const [open, setOpen] = useState(false)
+  const [revision, setRevision] = useState(0)
   const [selected, setSelected] = useState(0)
   const [editing, setEditing] = useState<LangArea>()
   const [app, setApp] = useState<number>()
@@ -41,9 +40,7 @@ function Maintenance({ catalog, reload }: { catalog: LanguageCatalog; reload: ()
   const tree = (
     <AreaTree
       filter={filter}
-      setFilter={setFilter}
       app={app}
-      setApp={setApp}
       catalog={catalog}
       selected={area?.id ?? 0}
       select={(id) => {
@@ -59,6 +56,28 @@ function Maintenance({ catalog, reload }: { catalog: LanguageCatalog; reload: ()
   )
   return (
     <div className={styles.layout}>
+      <div className={styles.tabBar}>
+        <Tabs
+          className={crud.appTabs ?? ''}
+          aria-label={text('LangArea.FilterApp')}
+          activeKey={String(app ?? 'all')}
+          items={[
+            { key: 'all', label: ui('Form.AllApps') },
+            ...catalog.apps.map((item) => ({ key: String(item.id), label: applicationName(item) }))
+          ]}
+          onChange={(key) => setApp(key === 'all' ? undefined : Number(key))}
+        />
+        <Tabs
+          className={`${crud.appTabs} ${styles.typeTabs}`}
+          aria-label={text('LangArea.FilterType')}
+          activeKey={String(filter ?? 'all')}
+          items={[
+            { key: 'all', label: ui('Form.AllTypes') },
+            ...areaTypes.map(({ value, label }) => ({ key: String(value), label }))
+          ]}
+          onChange={(key) => setFilter(areaTypes.find((type) => String(type.value) === key)?.value)}
+        />
+      </div>
       {mobile ? (
         <PageDrawer
           title={text('LangArea.Title')}
@@ -73,14 +92,14 @@ function Maintenance({ catalog, reload }: { catalog: LanguageCatalog; reload: ()
       ) : (
         tree
       )}
-      <section className={crud.page} aria-label={text('LangText.Title')}>
+      <section className={crud.page} aria-label={text('LangItem.Title')}>
         <div className={styles.heading}>
           {mobile && (
             <Button icon={<ApartmentOutlined aria-hidden />} onClick={() => setOpen(true)}>
               {ui('Form.Module')}
             </Button>
           )}
-          <strong>{area?.areaName ?? text('LangText.Title')}</strong>
+          <strong>{area?.areaName ?? text('LangItem.Title')}</strong>
           {area && (
             <Tag color="blue">{areaTypes.find((t) => t.value === area.areaType)?.label}</Tag>
           )}
@@ -102,9 +121,16 @@ function Maintenance({ catalog, reload }: { catalog: LanguageCatalog; reload: ()
               {text('LangArea.AddSibling')}
             </Button>
           )}
+          <HealthDrawer catalog={catalog} saved={() => setRevision((n) => n + 1)} />
         </div>
         {area ? (
-          <TextList key={area.id} area={area} catalog={catalog} reload={reload} />
+          <TextList
+            key={area.id}
+            revision={revision}
+            area={area}
+            catalog={catalog}
+            reload={reload}
+          />
         ) : (
           <div className={styles.empty}>
             <Empty description={text('LangArea.Empty')}>
@@ -156,10 +182,12 @@ function Maintenance({ catalog, reload }: { catalog: LanguageCatalog; reload: ()
 }
 
 function TextList({
+  revision,
   area,
   catalog,
   reload
 }: {
+  revision: number
   area: LangArea
   catalog: LanguageCatalog
   reload: () => void
@@ -167,16 +195,16 @@ function TextList({
   const { ui, text, languageName } = useLanguageAdmin()
   const areaId = area.id
   const dataArea = area.areaType === 3
-  const [editing, setEditing] = useState<LangText>()
+  const [editing, setEditing] = useState<LangItem>()
   const [keyword, setKeyword] = useState('')
   const [missing, setMissing] = useState<number>()
   const [query, setQuery] = useState(() => ({
     page: 1,
-    size: readPageSize('/basc/lang-text'),
+    size: readPageSize('/basc/lang-item'),
     keyword: '',
     missing: 0
   }))
-  const [data, setData] = useState<PagedResult<LangText>>({ total: 0, items: [] })
+  const [data, setData] = useState<PagedResult<LangItem>>({ total: 0, items: [] })
   const [failed, setFailed] = useState(false)
   const [finished, setFinished] = useState<typeof query>()
   const search = () =>
@@ -189,8 +217,8 @@ function TextList({
   useEffect(() => {
     let active = true
     const { page, size, keyword, missing } = query
-    languageApi
-      .texts({ areaId, page, size, keyword, ...(missing ? { missingLanguageId: missing } : {}) })
+    langItemApi
+      .page({ areaId, page, size, keyword, ...(missing ? { missingLanguageId: missing } : {}) })
       .then((result) => {
         if (!active) return
         setFailed(false)
@@ -207,14 +235,14 @@ function TextList({
     return () => {
       active = false
     }
-  }, [query, areaId])
+  }, [query, areaId, revision])
   return (
     <>
-      <DataList<LangText>
+      <DataList<LangItem>
         actionWidth={dataArea ? 165 : 112}
         stickyHeader
         loading={loading}
-        error={!loading && failed ? text('LangText.LoadFailed') : null}
+        error={!loading && failed ? text('LangItem.LoadFailed') : null}
         retry={refresh}
         filters={
           <form
@@ -227,7 +255,7 @@ function TextList({
           >
             <Input
               allowClear
-              aria-label={text('LangText.Search')}
+              aria-label={text('LangItem.Search')}
               placeholder={ui('Form.TextSearch')}
               value={keyword}
               {...auto.composition}
@@ -238,12 +266,12 @@ function TextList({
             />
             <Select
               allowClear
-              aria-label={text('LangText.MissingLanguage')}
-              placeholder={text('LangText.FilterMissing')}
+              aria-label={text('LangItem.MissingLanguage')}
+              placeholder={text('LangItem.FilterMissing')}
               value={missing}
               options={languages.map((l) => ({
                 value: l.id,
-                label: text('LangText.MissingFor', { name: languageName(l) })
+                label: text('LangItem.MissingFor', { name: languageName(l) })
               }))}
               onChange={(value: number | undefined) => {
                 auto.cancel()
@@ -281,11 +309,11 @@ function TextList({
                     })
                   }
                 >
-                  {text('LangText.Create')}
+                  {text('LangItem.Create')}
                 </Button>
               )}
             </Flex>
-            {dataArea && <Tag>{text('LangText.DataHint')}</Tag>}
+            {dataArea && <Tag>{text('LangItem.DataHint')}</Tag>}
           </form>
         }
         cardTitle={cardTitle}
@@ -296,7 +324,7 @@ function TextList({
           size: query.size,
           total: data.total,
           onChange: (page, size) => {
-            if (size !== query.size) writePageSize('/basc/lang-text', size)
+            if (size !== query.size) writePageSize('/basc/lang-item', size)
             setQuery({ ...query, page, size })
           }
         }}
@@ -304,20 +332,20 @@ function TextList({
           dataArea
             ? (row) => (
                 <Button type="link" size="small" onClick={() => setEditing(row)}>
-                  {text('LangText.EditTranslation')}
+                  {text('LangItem.EditTranslation')}
                 </Button>
               )
             : undefined
         }
         onEdit={setEditing}
         onDelete={async (t) => {
-          await languageApi.text.remove(t.id)
+          await langItemApi.remove(t.id)
           reload()
           refresh()
         }}
       />
       {editing && (
-        <TextEditor
+        <LangItemEditor
           catalog={catalog}
           row={editing}
           onContinue={(sortIndex) => {

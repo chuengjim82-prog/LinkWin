@@ -9,7 +9,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public partial class FeeItemService(IFeeItemRepository repo, ILangTextService texts) : IFeeItemService
+public partial class FeeItemService(IFeeItemRepository repo, ILanguageResourceService texts) : IFeeItemService
 {
     private Task<List<FeeItemDto>> ResolveAsync(List<FeeItem> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<FeeItemDto>>(), ct,

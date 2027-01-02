@@ -41,8 +41,6 @@ async function openList(page, intercept, optionOverrides) {
     })
   )
   await page.route('**/bzss/api/order/sea-order/**', async (r) => {
-    if (r.request().url().endsWith('/masar-notices'))
-      return r.fulfill({ json: { code: 0, data: [] } })
     if (r.request().url().endsWith('/options'))
       return r.fulfill({ json: { code: 0, data: options } })
     const q = r.request().postDataJSON()

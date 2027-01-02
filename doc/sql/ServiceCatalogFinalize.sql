@@ -31,7 +31,7 @@ BEGIN TRY
     IF EXISTS(SELECT 1 FROM #CatalogLinks GROUP BY NameLtId HAVING COUNT(*)>1)
         THROW 51003,'Duplicate catalog text ID',1;
     IF EXISTS(SELECT 1 FROM #CatalogLinks f WHERE NOT EXISTS (
-        SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangText t
+        SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangItem t
         JOIN LinkWinBase.dbo.tb_Basc_LangArea a ON a.Id=t.AreaId
         JOIN LinkWinBase.dbo.tb_Auth_AppsInfo p ON p.Id=a.AppsId
         WHERE t.Id=f.NameLtId AND t.IsDeleted=f.IsDeleted AND NULLIF(TRIM(t.DefaultVal),N'') IS NOT NULL
@@ -48,12 +48,12 @@ BEGIN TRY
                 SELECT NameLtId,NameCn,NameEn,NameAR FROM dbo.tb_Base_Serv3Name
                 UNION ALL
                 SELECT NameLtId,NameCn,NameEn,NameAR FROM dbo.tb_Base_Serv4Item
-            ) f JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=f.NameLtId
+            ) f JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.Id=f.NameLtId
             CROSS APPLY (VALUES (''en'',TRIM(f.NameEn)),(''ar'',TRIM(f.NameAR))) v(code,val)
             WHERE TRIM(f.NameCn)<>t.DefaultVal OR NOT EXISTS (
-                SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangTextItem i
+                SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangText i
                 JOIN LinkWinBase.dbo.tb_Basc_Language l ON l.Id=i.LanguageId
-                WHERE i.LangTextId=t.Id AND i.IsDeleted=t.IsDeleted AND l.LangCode=v.code AND l.IsDeleted=0
+                WHERE i.LangItemId=t.Id AND i.IsDeleted=t.IsDeleted AND l.LangCode=v.code AND l.IsDeleted=0
                     AND NULLIF(TRIM(i.LangTextVal),N'''') IS NOT NULL
                     AND (NULLIF(v.val,N'''') IS NULL OR v.val=t.DefaultVal OR i.LangTextVal=v.val)
             )) THROW 51005,''Unmigrated catalog name or translation'',1;';

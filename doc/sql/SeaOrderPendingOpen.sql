@@ -18,13 +18,13 @@ IF EXISTS(SELECT 1 FROM dbo.tb_Order_BaseInfo o WITH(UPDLOCK,HOLDLOCK)
  OR EXISTS(SELECT 1 FROM dbo.tb_Order_ServiceAttn WHERE ServStatusId=@old)
  OR EXISTS(SELECT 1 FROM dbo.tb_Order_ServiceCost WHERE ServStatusId=@old)
  THROW 51002,'Review references to old declaration stage before migration',1;
-SELECT @area=AreaId FROM LinkWinBase.dbo.tb_Basc_LangText WHERE Id=@decl AND TextCode='1.0.2.PendingDecl' AND IsDeleted=0;
-IF @area IS NULL OR EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangText WITH(UPDLOCK,HOLDLOCK)
+SELECT @area=AreaId FROM LinkWinBase.dbo.tb_Basc_LangItem WHERE Id=@decl AND TextCode='1.0.2.PendingDecl' AND IsDeleted=0;
+IF @area IS NULL OR EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangItem WITH(UPDLOCK,HOLDLOCK)
  WHERE AreaId=@area AND TextCode='1.0.2.PendingOpen') THROW 51003,'Check status language keys',1;
-INSERT LinkWinBase.dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+INSERT LinkWinBase.dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
 VALUES(@area,'1.0.2.PendingOpen','PendingOpen',N'待上网',3,0,1,N'管理员',GETUTCDATE());
 SET @open=SCOPE_IDENTITY();
-INSERT LinkWinBase.dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+INSERT LinkWinBase.dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
 SELECT @open,Id,CASE LangCode WHEN 'en' THEN N'Awaiting MASAR availability' ELSE N'بانتظار الإتاحة على مسار' END,0,1,N'管理员',GETUTCDATE()
 FROM LinkWinBase.dbo.tb_Basc_Language WHERE LangCode IN ('en','ar') AND IsDeleted=0;
 IF @@ROWCOUNT<>2 THROW 51004,'Check enabled languages',1;
@@ -37,7 +37,7 @@ UPDATE s SET SortIndex=v.seq,UpdaterId=1,UpdaterNic=N'管理员',UpdateTime=GETU
 FROM dbo.tb_Base_Serv6Status s JOIN (VALUES(40,5),(41,6),(42,7),(43,8),(44,9),(45,10),(80,11),(90,12)) v(i,seq) ON v.i=s.Statusi
 WHERE s.StatusLevel=2 AND s.ServKindId=1 AND s.ServTypeId=0 AND s.ServItemId=0 AND s.IsDeleted=0;
 IF @@ROWCOUNT<>8 THROW 51005,'Check sea order stages',1;
-UPDATE t SET SortIndex=s.SortIndex FROM LinkWinBase.dbo.tb_Basc_LangText t JOIN dbo.tb_Base_Serv6Status s ON t.Id=s.NameLtId
+UPDATE t SET SortIndex=s.SortIndex FROM LinkWinBase.dbo.tb_Basc_LangItem t JOIN dbo.tb_Base_Serv6Status s ON t.Id=s.NameLtId
 WHERE t.AreaId=@area AND s.StatusLevel=2 AND s.ServKindId=1 AND s.ServTypeId=0 AND s.ServItemId=0 AND s.IsDeleted=0 AND s.SortIndex>=4;
 IF @@ROWCOUNT<>9 THROW 51006,'Check status translations',1;
 SELECT Id,Statusi,Statuss,NameLtCn,SortIndex,NxStatusiY,NxStatusiN FROM dbo.tb_Base_Serv6Status

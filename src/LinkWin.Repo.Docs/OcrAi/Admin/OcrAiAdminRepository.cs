@@ -62,10 +62,10 @@ public sealed class OcrAiAdminRepository([FromKeyedServices(DbKeys.Docs)] IFreeS
     private const string PublicProviders = """
         SELECT p.Id,p.Code,p.NameLtId,p.Protocol,p.BaseUrl,p.TimeoutSeconds,p.IsEnabled,p.Remark,p.CreateTime,p.RowVer,
             CAST(IIF(DATALENGTH(p.ApiKeyEncrypted)>0,1,0) AS bit) HasKey,t.DefaultVal Zh,n.En,n.Ar
-        FROM dbo.tb_OcrAi_AiProvider p JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=p.NameLtId
+        FROM dbo.tb_OcrAi_AiProvider p JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.Id=p.NameLtId
         OUTER APPLY (SELECT MAX(IIF(l.LangCode='en',i.LangTextVal,NULL)) En,MAX(IIF(l.LangCode='ar',i.LangTextVal,NULL)) Ar
-            FROM LinkWinBase.dbo.tb_Basc_LangTextItem i JOIN LinkWinBase.dbo.tb_Basc_Language l ON l.Id=i.LanguageId
-            WHERE i.LangTextId=t.Id AND i.IsDeleted=0 AND l.IsDeleted=0)n
+            FROM LinkWinBase.dbo.tb_Basc_LangText i JOIN LinkWinBase.dbo.tb_Basc_Language l ON l.Id=i.LanguageId
+            WHERE i.LangItemId=t.Id AND i.IsDeleted=0 AND l.IsDeleted=0)n
         """;
 
     public Task<AdminPage<ProviderDto>> Providers(AdminQuery q, CancellationToken ct) =>
@@ -89,7 +89,7 @@ public sealed class OcrAiAdminRepository([FromKeyedServices(DbKeys.Docs)] IFreeS
                 SELECT Id FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE AppsId=0 AND AreaCode='OcrAi.{table}' AND AreaType=3 AND IsDeleted=0);
             IF @id=0
             BEGIN
-                INSERT LinkWinBase.dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+                INSERT LinkWinBase.dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
                 VALUES(@area,CONCAT('Name.',NEWID()),@Code,@Zh,0,0,@uid,@nic,@now);
                 SET @nameId=SCOPE_IDENTITY();
             END
@@ -97,16 +97,16 @@ public sealed class OcrAiAdminRepository([FromKeyedServices(DbKeys.Docs)] IFreeS
             BEGIN
                 SELECT @nameId=NameLtId FROM dbo.tb_OcrAi_{table} WITH(UPDLOCK,HOLDLOCK)
                     WHERE Id=@id AND Code COLLATE Latin1_General_100_BIN2=@Code AND RowVer=@RowVer;
-                UPDATE LinkWinBase.dbo.tb_Basc_LangText SET DefaultVal=@Zh,UpdaterId=@uid,UpdaterNic=@nic,UpdateTime=@now
+                UPDATE LinkWinBase.dbo.tb_Basc_LangItem SET DefaultVal=@Zh,UpdaterId=@uid,UpdaterNic=@nic,UpdateTime=@now
                     WHERE Id=@nameId AND AreaId=@area AND IsDeleted=0;
                 IF @@ROWCOUNT<>1 BEGIN ROLLBACK; SELECT 0; RETURN; END;
             END;
-            MERGE LinkWinBase.dbo.tb_Basc_LangTextItem WITH(HOLDLOCK) AS t
+            MERGE LinkWinBase.dbo.tb_Basc_LangText WITH(HOLDLOCK) AS t
             USING (SELECT Id,IIF(LangCode='en',@En,@Ar) Val FROM LinkWinBase.dbo.tb_Basc_Language
                 WHERE LangCode IN ('en','ar') AND IsDeleted=0) AS n
-            ON t.LangTextId=@nameId AND t.LanguageId=n.Id AND t.IsDeleted=0
+            ON t.LangItemId=@nameId AND t.LanguageId=n.Id AND t.IsDeleted=0
             WHEN MATCHED THEN UPDATE SET LangTextVal=n.Val,IsDeleted=IIF(n.Val='',1,0),UpdaterId=@uid,UpdaterNic=@nic,UpdateTime=@now
-            WHEN NOT MATCHED AND n.Val<>'' THEN INSERT(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+            WHEN NOT MATCHED AND n.Val<>'' THEN INSERT(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
                 VALUES(@nameId,n.Id,n.Val,0,@uid,@nic,@now);
             {statement}
             IF @@ROWCOUNT<>1 BEGIN ROLLBACK; SELECT 0; RETURN; END;

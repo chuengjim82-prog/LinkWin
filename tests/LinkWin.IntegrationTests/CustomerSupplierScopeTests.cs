@@ -22,7 +22,7 @@ public class CustomerSupplierScopeTests
             typeof(CrudInfo), typeof(DataInfo), typeof(DataRole), typeof(DataRoleUser), typeof(DataRoleRule),
             typeof(DataRoleRuleItem), typeof(Department), typeof(DeptEmpl), typeof(Employee), typeof(Company));
         // 语言表也放在本次隔离测试库中，不访问开发库。
-        orm.CodeFirst.SyncStructure(typeof(LangArea), typeof(LangText), typeof(LangTextItem), typeof(Language));
+        orm.CodeFirst.SyncStructure(typeof(LangArea), typeof(LangItem), typeof(LangText), typeof(Language));
         orm.Aop.CommandBefore += (_, e) =>
             e.Command.CommandText = e.Command.CommandText.Replace("LinkWinBase.dbo.", "dbo.");
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

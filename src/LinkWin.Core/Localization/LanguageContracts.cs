@@ -24,13 +24,15 @@ public interface ICurrentLanguage
     bool IsFromRtl => Current.IsFromRtl;
 }
 
-public interface ILangTextService
+public interface ILanguageResourceService
 {
     Task<IReadOnlyList<LanguageOption>> GetLanguagesAsync(CancellationToken ct = default);
     Task<LanguageOption> GetDefaultLanguageAsync(CancellationToken ct = default);
     Task<LanguageOption> GetUserLanguageAsync(int? preference, CancellationToken ct = default);
     Task<MultiLangTextDto?> GetAsync(int id, CancellationToken ct = default);
     Task<IReadOnlyDictionary<int, MultiLangTextDto>> GetListAsync(IEnumerable<int> ids, CancellationToken ct = default);
+    Task<IReadOnlyDictionary<int, string>> ResolveDisplayNamesAsync(
+        IEnumerable<(int Id, string? Chinese)> names, CancellationToken ct = default);
     Task<string?> GetDisplayTextAsync(int id, CancellationToken ct = default);
     Task<IReadOnlyDictionary<int, string>> GetDisplayTextsAsync(IEnumerable<int> ids, CancellationToken ct = default);
     Task<List<int>> SearchAsync(int areaId, string keyword, CancellationToken ct = default);
@@ -52,7 +54,7 @@ public interface ILanguageWriteSession
 }
 
 public record TranslationRow(int Id, int AppsId, string AreaCode, string TextCode, string DefaultVal,
-    string? LangCode, string? Translation);
+    string? LangCode, string? Translation, int AreaId = 0);
 
 public interface ILanguageStore
 {
@@ -64,6 +66,9 @@ public interface ILanguageStore
 
 public interface ILanguageCache
 {
-    Task<T> GetAsync<T>(string key, Func<Task<T>> load) where T : class;
+    Task<T> GetAsync<T>(string key, Func<Task<T>> load, CancellationToken ct = default) where T : class;
+    Task<LanguageVersions?> VersionsAsync(CancellationToken ct) => Task.FromResult<LanguageVersions?>(null);
+    Task<List<TranslationRow>> ReadAsync(ILanguageStore store, LangAreaType type, int[]? ids, int? app,
+        LanguageVersions? versions, CancellationToken ct) => store.ReadAsync(type, ids, app, ct);
     void Invalidate();
 }

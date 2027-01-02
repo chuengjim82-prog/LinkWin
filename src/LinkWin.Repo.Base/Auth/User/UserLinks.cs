@@ -7,5 +7,5 @@ using LinkWin.Repository.Localization;
 
 namespace LinkWin.Repo.Base.Auth;
 
-public record UserLinks(int UserId, int EmployeeId, string? EmployeeName, string? CompanyName, int? DepartmentText,
-    List<(string? Code,int TextId)> Apps);
+public record UserLinks(int UserId, int EmployeeId, string? EmployeeName, string? CompanyName, int? DepartmentText, string? DepartmentCn,
+    List<(string? Code,int TextId, string? TextCn)> Apps);

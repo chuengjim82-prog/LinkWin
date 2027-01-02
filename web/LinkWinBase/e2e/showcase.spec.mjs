@@ -281,6 +281,7 @@ test('布局接入示意和手册指向同一份共享源码，不触发真实�
   }
   const count = calls.length
   for (const [layout, area, parameter] of [
+    ['Workspace', '侧栏导航', 'menus[].isExpand'],
     ['Workspace', '业务内容', 'children'],
     ['Workspace', '品牌和账号', 'onChangePassword'],
     ['HeaderBar', '当前位置', 'trail'],

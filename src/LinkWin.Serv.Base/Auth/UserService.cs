@@ -11,9 +11,9 @@ public partial class UserService : IUserService
 {
     private readonly IUserRepository _repo;
 
-    private readonly ILangTextService _languages;
+    private readonly ILanguageResourceService _languages;
 
-    public UserService(IUserRepository repo, ILangTextService languages)
+    public UserService(IUserRepository repo, ILanguageResourceService languages)
     {
         _repo = repo;
         _languages = languages;
@@ -49,8 +49,8 @@ public partial class UserService : IUserService
     private async Task FillLanguagesAsync(List<UserDto> users, CancellationToken ct)
     {
         var links = await _repo.Links(users.Select(x=>x.Id).ToArray(),ct);
-        var names = await _languages.GetDisplayTextsAsync(links.SelectMany(l=>l.Apps.Select(a=>a.TextId))
-            .Concat(links.Where(l=>l.DepartmentText.HasValue).Select(l=>l.DepartmentText!.Value)),ct);
+        var names = await _languages.ResolveDisplayNamesAsync(links.SelectMany(l => l.Apps.Select(a => (a.TextId, a.TextCn)))
+            .Concat(links.Where(l=>l.DepartmentText.HasValue).Select(l => (l.DepartmentText!.Value, l.DepartmentCn))),ct);
         foreach (var row in users)
         {
             var link = links.Single(l=>l.UserId==row.Id);

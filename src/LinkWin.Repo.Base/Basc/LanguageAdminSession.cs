@@ -23,13 +23,15 @@ public sealed class LanguageAdminSession<TEntity> where TEntity : AuditEntity<in
         => (this.db, this.user, Transaction, Items, this.ct) = (db, user, tx, items, ct);
 
     internal static async Task<int> RunAsync(IFreeSql db, ICurrentUser user, ILanguageCache cache,
-        Func<LanguageAdminSession<TEntity>, Task<int>> action, CancellationToken ct, bool includeDeleted = false)
+        Func<LanguageAdminSession<TEntity>, Task<int>> action, CancellationToken ct, bool includeDeleted = false,
+        System.Linq.Expressions.Expression<Func<TEntity, bool>>? scope = null)
     {
         using var unit = db.CreateUnitOfWork();
         var tx = unit.GetOrBeginTransaction();
         await LanguageStore.LockAsync(tx, ct, useCurrentDatabase: true);
-        var items = await db.Select<TEntity>().WithTransaction(tx)
-            .WhereIf(!includeDeleted, x => !x.IsDeleted).ToListAsync(ct);
+        var query = db.Select<TEntity>().WithTransaction(tx).WhereIf(!includeDeleted, x => !x.IsDeleted);
+        if (scope != null) query = query.Where(scope).ForUpdate();
+        var items = await query.ToListAsync(ct);
         var session = new LanguageAdminSession<TEntity>(db, user, tx, items, ct);
         var result = await action(session);
         unit.Commit();

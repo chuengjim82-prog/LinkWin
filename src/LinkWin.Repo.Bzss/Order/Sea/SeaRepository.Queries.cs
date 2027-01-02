@@ -24,7 +24,7 @@ public sealed partial class SeaRepository
         """;
     const string AttachmentSelect = $"""
         select a.Id,a.OrderId,scope.ContainerId,a.ServItemAttnId,a.ServAttnId,a.ServStatusId,a.IsApplicable,
-            st.ObjectType AttachmentObject,st.Statusi AttachmentStage,a.AttnType,t.NameLtId,a.IsNeedful,a.NeAudit,a.NeExtract,
+            st.ObjectType AttachmentObject,st.Statusi AttachmentStage,a.AttnType,t.NameLtId,t.NameLtCn,a.IsNeedful,a.NeAudit,a.NeExtract,
             CASE WHEN a.IsApplicable=1 AND t.IsDeleted=0 AND t.IsActived=1 AND t.NeExtract=1 THEN t.OcrAction END OcrAction,
             a.IsExtract,a.IsAudit,a.IsQuoted,a.FormFileId,a.FileNameO,a.FileNameN,a.IsUpload,a.UploadTime,
             a.AuditResult,a.AuditerId,a.AuditTime,a.AuditMemo,a.Remark,a.CreatorNic,a.CreateTime
@@ -99,13 +99,13 @@ public sealed partial class SeaRepository
             ("custAgents", "select Id,Code,NameLtId from dbo.vw_Base_SuppCustAgent order by Code,Id"),
             ("customs", "select distinct Id,Code,NameLtId from dbo.vw_Base_SuppCustoms order by Code,Id"),
             ("carriers", "select Id,Code,NameLtId from dbo.vw_Base_SuppShipping order by Code,Id"),
-            ("suppliers", "select Id,Code,NameLtId,SuppType from dbo.vw_Base_Supplier"),
-            ("ports", "select Id,Code,NameLtId,Num from dbo.tb_Base_CustPort where IsActived=1 and IsDeleted=0 order by SortIndex,Id"),
+            ("suppliers", "select Id,Code,NameLtId,NameLtCn,SuppType from dbo.vw_Base_Supplier"),
+            ("ports", "select Id,Code,NameLtId,NameLtCn,Num from dbo.tb_Base_CustPort where IsActived=1 and IsDeleted=0 order by SortIndex,Id"),
             ("consignees", "select Id,Code,NameEn from dbo.tb_Base_Consignee where IsDeleted=0 and IsActived=1"),
-            ("types", $"select Id,Code,DetailType,NameLtId from dbo.tb_Base_Serv2Type where ServKindId in ({Kind}) and IsDeleted=0 and IsActived=1"),
+            ("types", $"select Id,Code,DetailType,NameLtId,NameLtCn from dbo.tb_Base_Serv2Type where ServKindId in ({Kind}) and IsDeleted=0 and IsActived=1"),
             ("statuses", $"""
                 select d.Id,d.ParentId,(select p.Statusi from dbo.tb_Base_Serv6Status p where p.Id=d.ParentId and p.IsDeleted=0) ParentStatus,
-                       d.NxStatusiY,d.NxStatusiN,d.CanCancel,d.StatusLevel,d.ObjectType,d.Statusi,d.Statuss Code,d.NameLtId,d.DisColor,
+                       d.NxStatusiY,d.NxStatusiN,d.CanCancel,d.StatusLevel,d.ObjectType,d.Statusi,d.Statuss Code,d.NameLtId,d.NameLtCn,d.DisColor,
                        d.ServTypeId,d.ServItemId,d.IsActived,d.IsVisibled,d.IsFinished,i.Code Parts
                 from dbo.tb_Base_Serv6Status d
                 left join dbo.tb_Base_Serv4Item i on i.Id=d.ServItemId and i.ServKindId in ({Kind})
@@ -115,15 +115,15 @@ public sealed partial class SeaRepository
                 order by d.StatusLevel,d.SortIndex,d.Id
                 """),
             ("products", $"""
-                select p.Id,p.Code,p.NameLtId,p.IsSale,p.IsActived,string_agg(i.Code,',') Parts,
+                select p.Id,p.Code,p.NameLtId,p.NameLtCn,p.IsSale,p.IsActived,string_agg(i.Code,',') Parts,
                        string_agg(convert(varchar(11),i.Id),',') PartIds
                 from dbo.tb_Base_Serv3Name p
                 left join dbo.tb_Base_Services s on s.ServNameId=p.Id and s.IsDeleted=0 and s.IsActived=1
                 left join dbo.tb_Base_Serv4Item i on i.Id=s.ServItemId and i.IsDeleted=0 and i.IsActived=1
-                where p.ServKindId in ({Kind}) and p.IsDeleted=0 group by p.Id,p.Code,p.NameLtId,p.IsSale,p.IsActived
+                where p.ServKindId in ({Kind}) and p.IsDeleted=0 group by p.Id,p.Code,p.NameLtId,p.NameLtCn,p.IsSale,p.IsActived
                 """),
             ("fees", """
-                select f.Id,f.SuppType,f.FeeUnitId,f.NameLtId as ItemLtId,u.NameLtId
+                select f.Id,f.SuppType,f.FeeUnitId,f.NameLtId as ItemLtId,f.NameLtCn as ItemLtCn,u.NameLtId,u.NameLtCn
                 from dbo.tb_Finis_FeeItem f
                 join dbo.tb_Finis_FeeUnit u on u.Id=f.FeeUnitId and u.IsDeleted=0 and u.IsActived=1
                 where f.IsDeleted=0 and f.IsActived=1 order by f.SortIndex, f.Id
@@ -209,7 +209,7 @@ public sealed partial class SeaRepository
             o.ServTypeId,o.Status1Id,o.Status1i OrderStatus,o.Status2Id,o.Status2i OrderStage,o.OrderNo,o.CustomerName,o.WaybillNo,
             coalesce(c.DeliverySupplierId,c.PickupSupplierId) SupplierId
             """ : $"""
-            o.Id,o.Id OrderId,o.OrderNo,o.CustomerName,o.ServTypeNameLtId,o.ServNameLtId,o.WaybillNo,o.InvoiceNo,
+            o.Id,o.Id OrderId,o.OrderNo,o.CustomerName,o.ServTypeNameLtId,o.ServTypeNameLtCn,o.ServNameLtId,o.ServNameLtCn,o.WaybillNo,o.InvoiceNo,
             o.Vessel,o.VoyageNo,o.ETA,o.ReleasedCount,o.ContainerCount,o.SignedCount,o.PendingReturnCount,
             o.ReturnedPortCount,o.ClosedCount,o.ServTypeId,o.Status1Id,o.Status1i OrderStatus,o.Status2Id,o.Status2i OrderStage,
             o.ConsigneeName,o.CustomsPortId,o.ArrivedAt,o.OrderDate,
@@ -233,7 +233,7 @@ public sealed partial class SeaRepository
     {
         return ReadBatchAsync(new { id }, ct,
             ("header", $"""
-                select {HeaderColumns},v.CustomerName,v.ServNameLtId,v.ServTypeNameLtId,t.Code TypeCode,isnull(t.DetailType,3) DetailType
+                select {HeaderColumns},v.CustomerName,v.ServNameLtId,v.ServNameLtCn,v.ServTypeNameLtId,v.ServTypeNameLtCn,t.Code TypeCode,isnull(t.DetailType,3) DetailType
                 from dbo.tb_Order_BaseInfo b with(holdlock) join dbo.vw_Order_BaseInfoHy v on v.Id=b.Id
                 left join dbo.tb_Base_Serv2Type t on t.Id=b.ServTypeId where b.Id=@id
                 """),
@@ -249,7 +249,7 @@ public sealed partial class SeaRepository
             ("costs", $"""
                 select c.Id,c.OrderId,c.ObjType,c.ObjectId,isnull(c.ServItemCostId,0) ServItemCostId,c.ServStatusId,
                     c.FeeItemId,c.CostStatusi,c.PayFeeType,c.IsRequired,c.SuppType,c.SupplierId,c.Currency,
-                    c.Amount,c.Remark,f.NameLtId FeeLtId,s.NameLtId SupplierLtId,st.NameLtId StageLtId,
+                    c.Amount,c.Remark,f.NameLtId FeeLtId,f.NameLtCn FeeLtCn,s.NameLtId SupplierLtId,s.NameLtCn SupplierLtCn,st.NameLtId StageLtId,st.NameLtCn StageLtCn,
                     s.Code SupplierCode,c.UpdaterNic,c.UpdateTime,c.CanDiscard,ret.ReturnReason
                 from (select *,convert(bit,case when {UnusedCost} then 1 else 0 end) CanDiscard
                       from dbo.{Cost} where OrderId=@id and IsDeleted=0) c

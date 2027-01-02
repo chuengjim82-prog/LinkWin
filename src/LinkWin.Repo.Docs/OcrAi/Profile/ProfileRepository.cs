@@ -22,11 +22,11 @@ public sealed class ProfileRepository([FromKeyedServices(DbKeys.Docs)] IFreeSql 
 
     private const string Source = """
         FROM dbo.tb_OcrAi_Profile p
-        JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=p.NameLtId
+        JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.Id=p.NameLtId
         OUTER APPLY (SELECT MAX(CASE WHEN l.LangCode='en' THEN i.LangTextVal END) En,
           MAX(CASE WHEN l.LangCode='ar' THEN i.LangTextVal END) Ar
-          FROM LinkWinBase.dbo.tb_Basc_LangTextItem i JOIN LinkWinBase.dbo.tb_Basc_Language l ON i.LanguageId=l.Id
-          WHERE i.LangTextId=t.Id AND i.IsDeleted=0 AND l.IsDeleted=0) n
+          FROM LinkWinBase.dbo.tb_Basc_LangText i JOIN LinkWinBase.dbo.tb_Basc_Language l ON i.LanguageId=l.Id
+          WHERE i.LangItemId=t.Id AND i.IsDeleted=0 AND l.IsDeleted=0) n
 
         """;
     private const string Select = "SELECT p.*,t.DefaultVal Zh,n.En,n.Ar,CAST(IIF(p.CreatorId=0 AND p.CreatorNic='CarrierDiscovery' AND p.UpdaterId IS NULL AND p.IsActive=0,1,0) AS bit) PendingReview " + Source;
@@ -66,10 +66,10 @@ public sealed class ProfileRepository([FromKeyedServices(DbKeys.Docs)] IFreeSql 
                     AND ProfileCode<>@ProfileCode AND IsDefault=1 AND IsActive=1)))
             BEGIN ROLLBACK; SELECT 0; RETURN; END;
             DECLARE @area int=(SELECT Id FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE AppsId=0 AND AreaType=3 AND AreaCode='OcrAi.Profile' AND IsDeleted=0);
-            INSERT LinkWinBase.dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+            INSERT LinkWinBase.dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
             VALUES(@area,CONCAT('Profile.',NEWID()),@ProfileCode,@Zh,0,0,@userId,@nick,@now);
             SET @nameId=SCOPE_IDENTITY();
-            INSERT LinkWinBase.dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+            INSERT LinkWinBase.dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
             SELECT @nameId,Id,IIF(LangCode='en',@En,@Ar),0,@userId,@nick,@now FROM LinkWinBase.dbo.tb_Basc_Language
             WHERE IsDeleted=0 AND LangCode IN ('en','ar') AND NULLIF(IIF(LangCode='en',@En,@Ar),'') IS NOT NULL;
             UPDATE dbo.tb_OcrAi_Profile SET IsActive=0,UpdaterId=@userId,UpdateTime=@now WHERE Id=@old;

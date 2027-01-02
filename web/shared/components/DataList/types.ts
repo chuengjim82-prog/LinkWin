@@ -12,6 +12,7 @@ export type MobileFeedOptions = {
 export type ListColumn<T> = {
   key: string
   title: string
+  header?: ReactNode
   align?: 'left' | 'center' | 'right' | undefined
   width?: number | undefined
   render: (row: T) => ReactNode

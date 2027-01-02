@@ -9,7 +9,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public partial class SupplierService(ISupplierRepository repo, ILangTextService texts) : ISupplierService
+public partial class SupplierService(ISupplierRepository repo, ILanguageResourceService texts) : ISupplierService
 {
     private async Task<List<SupplierDto>> ResolveAsync(List<Supplier> rows, CancellationToken ct)
     {

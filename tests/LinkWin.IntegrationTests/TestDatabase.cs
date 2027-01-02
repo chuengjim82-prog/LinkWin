@@ -61,10 +61,10 @@ public sealed class TestDatabase : IAsyncLifetime
             if (!includeFixtures) return;
             Orm.CodeFirst.SyncStructure(typeof(Bucket), typeof(FileArea), typeof(FileForm), typeof(UploadSession),
                 typeof(UploadChunk), typeof(ConsigneeNo), typeof(LoginLog),
-                typeof(LinkWin.Ent.Bzss.FinsCg.BjTplInfo), typeof(LinkWin.Ent.Bzss.FinsCg.BjTplItemDet), typeof(LinkWin.Ent.Bzss.FinsCg.BjTplItem),
-                typeof(LinkWin.Ent.Bzss.FinsXs.BjTplInfo), typeof(LinkWin.Ent.Bzss.FinsXs.BjTplItemDet), typeof(LinkWin.Ent.Bzss.FinsXs.BjTplItem),
-                typeof(LinkWin.Ent.Bzss.FinsCg.BjInfo), typeof(LinkWin.Ent.Bzss.FinsCg.BjItemDet), typeof(LinkWin.Ent.Bzss.FinsCg.BjItem),
-                typeof(LinkWin.Ent.Bzss.FinsXs.BjInfo), typeof(LinkWin.Ent.Bzss.FinsXs.BjItemDet), typeof(LinkWin.Ent.Bzss.FinsXs.BjItem));
+                typeof(LinkWin.Ent.Bzss.FinsCg.BjTplInfo), typeof(LinkWin.Ent.Bzss.FinsCg.BjTplItem3Qty), typeof(LinkWin.Ent.Bzss.FinsCg.BjTplItem4Dlv), typeof(LinkWin.Ent.Bzss.FinsCg.BjTplItem),
+                typeof(LinkWin.Ent.Bzss.FinsXs.BjTplInfo), typeof(LinkWin.Ent.Bzss.FinsXs.BjTplItem3Qty), typeof(LinkWin.Ent.Bzss.FinsXs.BjTplItem4Dlv), typeof(LinkWin.Ent.Bzss.FinsXs.BjTplItem),
+                typeof(LinkWin.Ent.Bzss.FinsCg.BjInfo), typeof(LinkWin.Ent.Bzss.FinsCg.BjItem3Qty), typeof(LinkWin.Ent.Bzss.FinsCg.BjItem4Dlv), typeof(LinkWin.Ent.Bzss.FinsCg.BjItem),
+                typeof(LinkWin.Ent.Bzss.FinsXs.BjInfo), typeof(LinkWin.Ent.Bzss.FinsXs.BjItem3Qty), typeof(LinkWin.Ent.Bzss.FinsXs.BjItem4Dlv), typeof(LinkWin.Ent.Bzss.FinsXs.BjItem));
             await Sql(Script("FileMaintenance.sql"));
             await Sql(Script("FileMaintenance.sql"));
             await Sql(Script("Fixtures.sql"));
@@ -86,6 +86,15 @@ public sealed class TestDatabase : IAsyncLifetime
                 var jobs = Script($"Jobs{area}.sql").Replace($"N'LinkWin{area}'", $"N'{name}'");
                 await Sql(jobs);
                 await Sql(jobs);
+            }
+            await Sql("create table TestMessageApps(Id int, AppsCode varchar(20), IsDeleted bit); insert TestMessageApps values(2,'BZSS',0)");
+            foreach (var file in new[] { "MsgBase.sql", "MsgInbox.sql", "MsgMasar.sql" })
+            {
+                var sql = Script(file).Replace("N'LinkWinBase'", $"N'{name}'").Replace("N'LinkWinBzss'", $"N'{name}'")
+                    .Replace("LinkWinBase.dbo.", "dbo.").Replace("LinkWinBzss.dbo.", "dbo.")
+                    .Replace("tb_Auth_AppsInfo", "TestMessageApps");
+                await Sql(sql);
+                await Sql(sql);
             }
             // Exercise both directions before handing the shared fixture to any test.
             var references = Script("BzssReferenceIds.sql")

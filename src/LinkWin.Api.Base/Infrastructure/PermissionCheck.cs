@@ -38,7 +38,7 @@ internal static class PermissionCheck
         var map = items.ToLookup(i => i.Route);
         foreach (var group in map.Where(g => g.Count() > 1))
             yield return new(app, "duplicate", group.Key + " · " + string.Join("、", group.Select(x => x.Owner)));
-        if (app is not ("BASE" or "BZSS"))
+        if (app is not ("BASE" or "BZSS" or "FMIS"))
         {
             yield return new(app, "unavailable", app);
             yield break;
@@ -49,6 +49,7 @@ internal static class PermissionCheck
             || r.Path == "/api/basc/country" || r.Path.StartsWith("/api/basc/country/")
             || r.Path == "/api/basc/city" || r.Path.StartsWith("/api/basc/city/")
             || r.Path == "/api/basc/currency" || r.Path.StartsWith("/api/basc/currency/")));
+        if (app == "FMIS") known.Clear();
         if (app == "BASE")
         {
             if (files == null) yield return new(app, "unavailable", "File");
@@ -56,7 +57,7 @@ internal static class PermissionCheck
         }
         else
         {
-            if (business == null) yield return new(app, "unavailable", "Bzss");
+            if (business == null) yield return new(app, "unavailable", app == "FMIS" ? "Fmis" : "Bzss");
             else known.UnionWith(business);
         }
         foreach (var route in known)
@@ -73,13 +74,13 @@ internal static class PermissionCheck
             var route = group.Key;
             if (known.Contains(route) || route.Deferred ||
                 (route.Path.StartsWith("/api/file/") && (files == null || app != "BASE")) ||
-                (app == "BZSS" && business == null)) continue;
+                (app != "BASE" && business == null)) continue;
             yield return new(app, "stale", route + " · " + string.Join("、", group.Select(x => x.Owner)));
         }
     }
 
     public static async Task<object> Load(IPermissionRepository repository, HashSet<Route> local,
-        HashSet<Route>? business, HashSet<Route>? files, CancellationToken ct)
+        HashSet<Route>? business, HashSet<Route>? files, CancellationToken ct, HashSet<Route>? finance = null)
     {
         var catalog = await repository.ReadCatalogAsync(ct);
         var apps = catalog.Apps.ToDictionary(pair => pair.Key,
@@ -100,7 +101,7 @@ internal static class PermissionCheck
         }
         var byApp = items.ToLookup(i => i.App, i => i.Item);
         foreach (var (id, code) in apps)
-            issues.AddRange(Compare(code, byApp[id], local, business, files));
+            issues.AddRange(Compare(code, byApp[id], local, code == "FMIS" ? finance : business, files));
         return new { Apps = apps.Values, Issues = issues.OrderBy(i => i.App).ThenBy(i => i.Target) };
     }
 }

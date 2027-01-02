@@ -15,6 +15,10 @@ export function appsMenuTypeLabel(value: unknown): string {
   return isAppsMenuType(value) ? labels[value] : '未识别类型'
 }
 
+export function canExpandMenu(item: object, hasChildren: boolean) {
+  return hasChildren || ('menuType' in item && item.menuType === AppsMenuType.Directory)
+}
+
 export function localizedMenuType(value: unknown, text: ReturnType<typeof referenceTexts>['text']) {
   return !isAppsMenuType(value)
     ? text('AppsMenu.UnknownType')

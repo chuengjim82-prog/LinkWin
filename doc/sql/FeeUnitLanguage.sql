@@ -32,18 +32,18 @@ BEGIN TRY
     CROSS APPLY (VALUES (TRIM(k.NameCN),NULLIF(TRIM(k.NameEN),''),NULLIF(TRIM(k.NameAR),N''))) v(Zh,En,Ar)
     WHERE k.IsDeleted=0 AND k.NameLtId IS NULL;
     IF EXISTS(SELECT 1 FROM @todo WHERE NULLIF(Zh,N'') IS NULL) THROW 51008,'Missing Chinese name',1;
-    IF EXISTS(SELECT 1 FROM @todo k JOIN dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=k.TextCode AND t.IsDeleted=0)
+    IF EXISTS(SELECT 1 FROM @todo k JOIN dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode=k.TextCode AND t.IsDeleted=0)
         THROW 51004,'Existing text code requires manual review',1;
 
     DECLARE @added TABLE(TextCode varchar(200) PRIMARY KEY,Id int);
-    INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     OUTPUT inserted.TextCode,inserted.Id INTO @added
     SELECT @area,TextCode,CONCAT(N'费用单位 ',Id),Zh,SortIndex,0,@creator,@nick,@now FROM @todo;
     DECLARE @count int=(SELECT COUNT(*) FROM @todo);
     DECLARE @en int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='en' AND IsDeleted=0 AND IsActived=1),
             @ar int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='ar' AND IsDeleted=0 AND IsActived=1);
     IF @count>0 AND (@en IS NULL OR @ar IS NULL) THROW 51005,'Missing English or Arabic',1;
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT a.Id,v.LanguageId,v.Val,0,@creator,@nick,@now FROM @todo k JOIN @added a ON a.TextCode=k.TextCode
     CROSS APPLY (VALUES (@en,k.En),(@ar,k.Ar)) v(LanguageId,Val) WHERE v.Val IS NOT NULL;
     IF @@ROWCOUNT<>(SELECT COUNT(En)+COUNT(Ar) FROM @todo) THROW 51006,'Translation count mismatch',1;

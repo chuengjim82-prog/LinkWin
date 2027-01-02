@@ -31,12 +31,6 @@ public class SeaOrderController(ISeaOrderService service) : ControllerBase
         return command.OrderId;
     }
 
-    [HttpGet("masar-notices")]
-    public Task<object> Notices() => service.MasarInbox(null);
-
-    [HttpPost("masar-notices/{id:int}")]
-    public Task<object> ReadNotice(int id) => service.MasarInbox(id);
-
     [HttpPost("attachment")]
     public Task<object> SaveAttachment(SeaOrderAttachment input) => service.SaveAttachment(input);
 

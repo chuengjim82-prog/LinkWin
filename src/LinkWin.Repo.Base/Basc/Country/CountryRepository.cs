@@ -15,6 +15,16 @@ public partial class CountryRepository : DataNameRepository<Country>, ICountryRe
 
     public Task<Country?> GetAsync(int id, CancellationToken ct = default) => GetByIdAsync(id, ct);
 
+    protected override async Task ValidateDeleteAsync(Country row, System.Data.Common.DbTransaction tx)
+    {
+        var used = await Fsql.Ado.ExecuteScalarAsync(tx, """
+            IF OBJECT_ID(N'LinkWinBzss.dbo.tb_Base_DlvRoute', N'U') IS NOT NULL
+                SELECT TOP (1) 1 FROM LinkWinBzss.dbo.tb_Base_DlvRoute WITH (HOLDLOCK)
+                WHERE CountryId=@id AND IsDeleted=0
+            """, new { id = row.Id });
+        if (used is 1) throw new LinkWin.Core.Dtos.BusinessException("该国家已被派送路线引用，不能删除");
+    }
+
     public async Task<(long total, List<Country> items)> PageAsync(int page, int size, string? keyword, CancellationToken ct = default)
     {
         var select = Repo.Select.Where(x => !x.IsDeleted);

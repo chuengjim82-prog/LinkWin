@@ -24,10 +24,10 @@ BEGIN
         UpdaterId int NULL,UpdaterNic nvarchar(100) NULL,UpdateTime datetime2 NULL,RowVer rowversion NOT NULL
     );
     DECLARE @area int=(SELECT Id FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE AppsId=0 AND AreaCode='OcrAi.AiProvider' AND AreaType=3 AND IsDeleted=0);
-    INSERT LinkWinBase.dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT LinkWinBase.dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     VALUES(@area,'Provider.Bailian','Bailian',N'阿里云百炼',0,0,0,'Docs',@now);
     DECLARE @nameId int=SCOPE_IDENTITY();
-    INSERT LinkWinBase.dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT LinkWinBase.dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT @nameId,Id,IIF(LangCode='en',N'Alibaba Cloud Model Studio',N'علي بابا كلاود'),0,0,'Docs',@now
     FROM LinkWinBase.dbo.tb_Basc_Language WHERE IsDeleted=0 AND LangCode IN ('en','ar');
     INSERT dbo.tb_OcrAi_AiProvider(Code,NameLtId,Protocol,BaseUrl,ApiKeyEncrypted,TimeoutSeconds,IsEnabled,CreatorId,CreatorNic)
@@ -38,11 +38,11 @@ BEGIN
         DisableThinking bit NOT NULL DEFAULT 1,ExtraParams nvarchar(max) NULL CHECK(ISJSON(ExtraParams)=1);
     EXEC(N'
         DECLARE @area int=(SELECT Id FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE AppsId=0 AND AreaCode=''OcrAi.AiModel'' AND AreaType=3 AND IsDeleted=0);
-        INSERT LinkWinBase.dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT LinkWinBase.dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
         SELECT @area,CONCAT(''Model.'',Id),Code,ModelName,0,0,0,''Docs'',SYSUTCDATETIME() FROM dbo.tb_OcrAi_AiModel;
         UPDATE m SET ProviderId=p.Id,NameLtId=t.Id FROM dbo.tb_OcrAi_AiModel m
         JOIN dbo.tb_OcrAi_AiProvider p ON p.Code=m.Provider
-        JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=CONCAT(''Model.'',m.Id) AND t.IsDeleted=0;
+        JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode=CONCAT(''Model.'',m.Id) AND t.IsDeleted=0;
         ALTER TABLE dbo.tb_OcrAi_AiModel ALTER COLUMN ProviderId int NOT NULL;
         ALTER TABLE dbo.tb_OcrAi_AiModel ALTER COLUMN NameLtId int NOT NULL;
         ALTER TABLE dbo.tb_OcrAi_AiModel ADD FOREIGN KEY(ProviderId) REFERENCES dbo.tb_OcrAi_AiProvider(Id), UNIQUE(ProviderId,ModelName), UNIQUE(NameLtId);');
@@ -56,10 +56,10 @@ END;
 EXEC(N'CREATE OR ALTER VIEW dbo.vw_OcrAi_AiModel AS
     SELECT m.*,p.Code Provider,p.IsEnabled ProviderEnabled,t.DefaultVal Zh,n.En,n.Ar
     FROM dbo.tb_OcrAi_AiModel m JOIN dbo.tb_OcrAi_AiProvider p ON p.Id=m.ProviderId
-    JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=m.NameLtId
+    JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.Id=m.NameLtId
     OUTER APPLY (SELECT MAX(IIF(l.LangCode=''en'',i.LangTextVal,NULL)) En,MAX(IIF(l.LangCode=''ar'',i.LangTextVal,NULL)) Ar
-       FROM LinkWinBase.dbo.tb_Basc_LangTextItem i JOIN LinkWinBase.dbo.tb_Basc_Language l ON l.Id=i.LanguageId
-       WHERE i.LangTextId=t.Id AND i.IsDeleted=0 AND l.IsDeleted=0)n');
+       FROM LinkWinBase.dbo.tb_Basc_LangText i JOIN LinkWinBase.dbo.tb_Basc_Language l ON l.Id=i.LanguageId
+       WHERE i.LangItemId=t.Id AND i.IsDeleted=0 AND l.IsDeleted=0)n');
 COMMIT;
 END TRY
 BEGIN CATCH

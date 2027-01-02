@@ -26,7 +26,7 @@
 
 ### 业务视图与多语言
 
-- 业务名称关联列 xxxLtId 对应 xxxLtCn，复制 tb_Basc_LangText.DefaultVal，当前类型 nvarchar(250)。原文为唯一来源，副本可空以兼容分阶段迁移。业务写入必须同事务维护。不要为每种目标语言增加列。
+- 业务名称关联列 xxxLtId 对应 xxxLtCn，复制 tb_Basc_LangItem.DefaultVal，原文与副本均用 nvarchar(250)，保留现有可空性。原文是唯一来源。业务写入必须同事务维护。不要为每种目标语言增加列。
 - 旧版 SQL 初始化、批量导入、重建视图后，检查 [中文副本](../doc/md/LanguageAdmin.md#中文名称副本)，禁止只改原文或只改副本。
 - 视图保留业务键、编码、关联条件、有效性和排序字段。可翻译名称成对输出 NameLtId、NameLtCn，多个关联使用相同前缀（如 FeeUnitNameLtId、FeeUnitNameLtCn），禁止在视图中联接语言表或通过同义词生成译名。
 - 移除派生名称列前，递归核对下游视图、仓储查询、实体映射和单据匹配。先部署兼容旧视图的新读取代码。删除同义词前核查静态依赖、动态 SQL 和跨库调用，核对对象类型和目标库。

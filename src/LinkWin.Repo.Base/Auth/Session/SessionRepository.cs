@@ -22,13 +22,13 @@ public sealed class SessionRepository(IConfiguration config) : ISessionRepositor
         cmd.CommandText = """
             DECLARE @today date=CONVERT(date,GETDATE());
             SELECT COALESCE(a.AppsCode,''),COALESCE(a.AppsCode,''),u.IsAdmin,a.Id,a.WebUrl,u.[Language],a.NameLtId,
-                CONVERT(bit,ISNULL(g.AppAdmin,0)),u.AvatarId,u.[TimeZone]
+                CONVERT(bit,ISNULL(g.AppAdmin,0)),u.AvatarId,u.[TimeZone],a.NameLtCn
             FROM dbo.tb_Auth_AppsInfo a CROSS JOIN dbo.tb_Auth_User u
             OUTER APPLY (SELECT MAX(CONVERT(int,au.IsAdmin)) AppAdmin FROM dbo.tb_Auth_AppsUser au
                 WHERE au.UserId=u.Id AND au.AppsId=a.Id AND au.IsDeleted=0
                 AND (au.BegDate IS NULL OR au.BegDate<=@today)
                 AND (au.EndDate IS NULL OR au.EndDate>=@today)) g
-            WHERE a.IsDeleted=0 AND (@includeLinkedApps=1 OR a.AppsCode IN ('BASE','BZSS'))
+            WHERE a.IsDeleted=0 AND (@includeLinkedApps=1 OR a.AppsCode IN ('BASE','BZSS','FMIS'))
             AND u.Id=@uid AND u.IsDeleted=0 AND u.IsActived=1
             AND (u.IsAdmin=1 OR g.AppAdmin IS NOT NULL)
             AND (@sid IS NULL OR EXISTS (SELECT 1 FROM dbo.tb_Auth_UserSession s
@@ -44,7 +44,7 @@ public sealed class SessionRepository(IConfiguration config) : ISessionRepositor
             list.Add(new(reader.GetString(0).ToUpperInvariant(), reader.GetString(1),
                 reader.GetBoolean(2), Convert.ToInt32(reader[3]), reader.IsDBNull(4) ? null : reader.GetString(4),
                 reader.IsDBNull(5) ? null : Convert.ToInt32(reader[5]), reader.GetInt32(6), reader.GetBoolean(7), reader.GetInt32(8),
-                reader.IsDBNull(9) ? null : reader.GetString(9)));
+                reader.IsDBNull(9) ? null : reader.GetString(9), reader.IsDBNull(10) ? null : reader.GetString(10)));
         return list;
     }
 

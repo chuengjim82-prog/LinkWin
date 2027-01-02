@@ -61,7 +61,7 @@ WHERE NULLIF(TRIM(s.SuppType), '') IS NOT NULL
 -- 只为尚未关联的记录初始化文本，不覆盖后续在语言管理中维护的译文。
 DECLARE @NewNames TABLE (Id int PRIMARY KEY, TextCode varchar(100));
 
-INSERT INTO LinkWinBase.dbo.tb_Basc_LangText
+INSERT INTO LinkWinBase.dbo.tb_Basc_LangItem
     (AreaId, TextCode, TextName, DefaultVal, SortIndex, IsDeleted, CreatorId, CreatorNic, CreateTime)
 OUTPUT inserted.Id, inserted.TextCode INTO @NewNames
 SELECT @AreaId, CONCAT('Name.', s.Id), CONCAT(N'供应商 ', s.Id), s.NameCn,
@@ -75,8 +75,8 @@ FROM dbo.tb_Base_Supplier AS s
 JOIN @NewNames AS n ON n.TextCode = CONCAT('Name.', s.Id)
 WHERE s.NameLtId IS NULL;
 
-INSERT INTO LinkWinBase.dbo.tb_Basc_LangTextItem
-    (LangTextId, LanguageId, LangTextVal, IsDeleted, CreatorId, CreatorNic, CreateTime)
+INSERT INTO LinkWinBase.dbo.tb_Basc_LangText
+    (LangItemId, LanguageId, LangTextVal, IsDeleted, CreatorId, CreatorNic, CreateTime)
 SELECT n.Id, l.Id, v.Translation, 0, s.CreatorId, s.CreatorNic, s.CreateTime
 FROM dbo.tb_Base_Supplier AS s
 JOIN @NewNames AS n ON n.Id = s.NameLtId
@@ -90,7 +90,7 @@ WHERE NULLIF(TRIM(v.Translation), N'') IS NOT NULL;
 IF EXISTS (
     SELECT 1
     FROM dbo.tb_Base_Supplier AS s
-    LEFT JOIN LinkWinBase.dbo.tb_Basc_LangText AS t
+    LEFT JOIN LinkWinBase.dbo.tb_Basc_LangItem AS t
         ON t.Id = s.NameLtId AND t.AreaId = @AreaId AND t.IsDeleted = 0
     WHERE s.IsDeleted = 0 AND t.Id IS NULL
 )

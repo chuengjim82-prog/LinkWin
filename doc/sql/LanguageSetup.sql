@@ -40,5 +40,5 @@ EXEC dbo.usp_LinkWinSeedMenu 'BASE','i18n','i18n.languages',
     'GlobalOutlined','/basc/language',10,0;
 EXEC dbo.usp_LinkWinSeedMenu 'BASE','i18n','i18n.texts',
     N'语言维护',N'Translations',N'الترجمات',
-    'FormOutlined','/basc/lang-text',20,0;
+    'FormOutlined','/basc/lang-item',20,0;
 COMMIT;

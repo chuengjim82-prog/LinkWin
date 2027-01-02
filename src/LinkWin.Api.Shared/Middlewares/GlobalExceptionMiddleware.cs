@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using LinkWin.Api.Shared.Dtos;
+using LinkWin.Api.Shared.Services;
 using LinkWin.Core.Dtos;
 
 namespace LinkWin.Api.Shared.Middlewares;
@@ -49,11 +50,14 @@ public class GlobalExceptionMiddleware
             }
             else
             {
-                _logger.LogWarning(ex, "BusinessException {Code}, TraceId {TraceId}", code, ctx.TraceIdentifier);
+                _logger.LogWarning(ex, "BusinessException {Code} {MessageKey} {Original}, TraceId {TraceId}",
+                    code, ((BusinessException)ex).Resource?.Key, message, ctx.TraceIdentifier);
             }
 
             // 下载等响应已开始时交给宿主中止传输，避免在文件末尾追加 JSON。
             if (ctx.Response.HasStarted) throw;
+            var resource = ex is BusinessException error ? error.Resource : MessageKeys.ServerError;
+            if (resource != null) message = await BackendMessages.ResolveAsync(ctx, resource);
             ctx.Response.Clear();
             ctx.Response.StatusCode = code switch
             {

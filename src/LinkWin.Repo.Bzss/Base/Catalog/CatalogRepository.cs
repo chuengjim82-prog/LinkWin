@@ -13,7 +13,7 @@ public abstract class CatalogRepository<T>(IFreeSql orm, ICurrentUser user)
 {
     public async Task<T> LockAsync(int id, DbTransaction tx) =>
         await Fsql.Select<T>().WithTransaction(tx).Where(x => x.Id == id && !x.IsDeleted).ForUpdate().FirstAsync()
-            ?? throw new BusinessException("记录不存在或已删除", ApiCodes.NotFound);
+            ?? throw new BusinessException(MessageKeys.RecordDeleted, ApiCodes.NotFound);
 
     public async Task<int> AreaAsync(T row, DbTransaction tx)
     {

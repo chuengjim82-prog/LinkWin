@@ -17,7 +17,7 @@ INSERT @names
 SELECT m.NameLtId,N'业务收支项目',N'业务收支定义',
     N'Business Income and Expense Items',N'Business Income and Expense Definitions',
     N'بنود الإيرادات والمصروفات التشغيلية',N'تعريفات الإيرادات والمصروفات التشغيلية'
-FROM dbo.tb_Auth_AppsMenu m JOIN dbo.tb_Basc_LangText t ON m.NameLtId=t.Id AND t.IsDeleted=0
+FROM dbo.tb_Auth_AppsMenu m JOIN dbo.tb_Basc_LangItem t ON m.NameLtId=t.Id AND t.IsDeleted=0
 JOIN dbo.tb_Basc_LangArea a ON a.Id=t.AreaId AND a.AreaCode='Auth.AppsMenu' AND a.IsDeleted=0
 WHERE m.AppsId=@app AND m.MenuCode='bzss.fee-item-x' AND m.RoutePath='/finis/fee-item-x' AND m.IsDeleted=0;
 IF @@ROWCOUNT<>1 THROW 51111,'Missing business income and expense menu',1;
@@ -28,15 +28,15 @@ SELECT c.NameLtId,N'BZSS · '+v.zh+N'业务收支项目',N'BZSS · '+v.zh+N'业�
 FROM (VALUES('view',N'查询',N'View',N'عرض'),('create',N'新增',N'Create',N'إضافة'),
     ('edit',N'编辑',N'Edit',N'تعديل'),('delete',N'删除',N'Delete',N'حذف')) v(op,zh,en,ar)
 JOIN dbo.tb_Auth_CrudInfo c ON c.AppsId=@app AND c.CrudCode='fee-link.'+v.op AND c.IsDeleted=0
-JOIN dbo.tb_Basc_LangText t ON c.NameLtId=t.Id AND t.IsDeleted=0
+JOIN dbo.tb_Basc_LangItem t ON c.NameLtId=t.Id AND t.IsDeleted=0
 JOIN dbo.tb_Basc_LangArea a ON a.Id=t.AreaId AND a.AreaCode='Auth.CrudInfo' AND a.IsDeleted=0;
 UPDATE t SET DefaultVal=n.newZh,UpdaterId=0,UpdaterNic=@nic,UpdateTime=@now
-FROM dbo.tb_Basc_LangText t JOIN @names n ON n.Id=t.Id
+FROM dbo.tb_Basc_LangItem t JOIN @names n ON n.Id=t.Id
 WHERE t.IsDeleted=0 AND t.DefaultVal=n.oldZh;
 UPDATE i SET LangTextVal=CASE l.LangCode WHEN 'en' THEN n.newEn ELSE n.newAr END,
     UpdaterId=0,UpdaterNic=@nic,UpdateTime=@now
-FROM dbo.tb_Basc_LangTextItem i JOIN @names n ON n.Id=i.LangTextId
-JOIN dbo.tb_Basc_LangText t ON t.Id=n.Id AND t.DefaultVal=n.newZh AND t.IsDeleted=0
+FROM dbo.tb_Basc_LangText i JOIN @names n ON n.Id=i.LangItemId
+JOIN dbo.tb_Basc_LangItem t ON t.Id=n.Id AND t.DefaultVal=n.newZh AND t.IsDeleted=0
 JOIN dbo.tb_Basc_Language l ON l.Id=i.LanguageId AND l.IsDeleted=0
 WHERE i.IsDeleted=0 AND ((l.LangCode='en' AND i.LangTextVal IN
     (n.oldEn,REPLACE(n.oldEn,N'Business income and expense items',N'Business fee items')))

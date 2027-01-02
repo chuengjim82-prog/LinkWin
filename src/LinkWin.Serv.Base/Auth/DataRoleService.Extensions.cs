@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 using Mapster;
 using LinkWin.Dtos.Base.Auth;
 using LinkWin.Ent.Base.Auth;
@@ -20,7 +21,7 @@ public partial class DataRoleService
             var tree = await repo.OpenHierarchyAsync(session.Transaction);
             var nodes = tree.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, x.AppsId)).ToList();
             var row = existing ? tree.Items.FirstOrDefault(x => x.Id == id)
-                ?? throw new BusinessException("记录不存在", ApiCodes.NotFound) : new DataRole { AppsId = dto!.AppsId };
+                ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound) : new DataRole { AppsId = dto!.AppsId };
             await repo.CheckRoleWrite(session.Transaction, new DataRole
             {
                 Id = row.Id, AppsId = row.AppsId, RoleCode = row.RoleCode, IsSystem = row.IsSystem || dto?.IsSystem == true
@@ -39,7 +40,7 @@ public partial class DataRoleService
             else
             {
                 if (dto.AppsId <= 0 || !await repo.AppExistsAsync(dto.AppsId, session.Transaction))
-                    throw new BusinessException("所属应用无效");
+                    throw new BusinessException(MessageKeys.InvalidApp);
                 if (existing) HierarchyRules.ValidateAppChange(nodes, id, row.AppsId, dto.AppsId);
                 HierarchyRules.ValidateParent(nodes, id, dto.ParentId, dto.AppsId, true);
                 if (existing && row.AppsId != dto.AppsId) throw new BusinessException("不能变更角色所属应用");

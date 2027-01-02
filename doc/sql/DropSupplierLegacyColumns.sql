@@ -11,19 +11,19 @@ BEGIN TRANSACTION;
 IF EXISTS (
     SELECT 1
     FROM dbo.tb_Base_Supplier AS s WITH (TABLOCKX, HOLDLOCK)
-    LEFT JOIN LinkWinBase.dbo.tb_Basc_LangText AS n ON n.Id = s.NameLtId
+    LEFT JOIN LinkWinBase.dbo.tb_Basc_LangItem AS n ON n.Id = s.NameLtId
     WHERE n.Id IS NULL OR n.DefaultVal <> s.NameCn
        OR (NULLIF(s.NameEn, '') IS NOT NULL AND NOT EXISTS (
            SELECT 1
-           FROM LinkWinBase.dbo.tb_Basc_LangTextItem AS i
+           FROM LinkWinBase.dbo.tb_Basc_LangText AS i
            JOIN LinkWinBase.dbo.tb_Basc_Language AS l ON l.Id = i.LanguageId
-           WHERE i.LangTextId = n.Id AND l.LangCode = 'en' AND i.IsDeleted = 0
+           WHERE i.LangItemId = n.Id AND l.LangCode = 'en' AND i.IsDeleted = 0
              AND i.LangTextVal = s.NameEn
        ))
        OR (NULLIF(s.NameLc, N'') IS NOT NULL AND s.NameLc NOT IN (s.Code, s.NameCn, s.NameEn)
            AND NOT EXISTS (
-               SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangTextItem AS i
-               WHERE i.LangTextId = n.Id AND i.IsDeleted = 0 AND i.LangTextVal = s.NameLc
+               SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangText AS i
+               WHERE i.LangItemId = n.Id AND i.IsDeleted = 0 AND i.LangTextVal = s.NameLc
            ))
        OR (NULLIF(s.SuppType, '') IS NOT NULL AND NOT EXISTS (
            SELECT 1 FROM dbo.tb_Base_SuppType AS t

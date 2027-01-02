@@ -13,7 +13,7 @@ INSERT @pages VALUES
     ('BASE', '/auth/departments', '/auth/department'),
     ('BASE', '/auth/employees', '/auth/employee'),
     ('BASE', '/languages', '/basc/language'),
-    ('BASE', '/lang-texts', '/basc/lang-text'),
+    ('BASE', '/lang-texts', '/basc/lang-item'),
     ('BZSS', '/currency', '/basc/currency'),
     ('BZSS', '/company', '/basc/company'),
     ('BZSS', '/country', '/basc/country'),
@@ -46,7 +46,7 @@ INSERT @api VALUES
     ('BASE', '/api/basc/language-catalog', '/api/basc/language', 1),
     ('BASE', '/api/basc/languages', '/api/basc/language', 0),
     ('BASE', '/api/basc/lang-areas', '/api/basc/lang-area', NULL),
-    ('BASE', '/api/basc/lang-texts', '/api/basc/lang-text', NULL),
+    ('BASE', '/api/basc/lang-texts', '/api/basc/lang-item', NULL),
     ('BZSS', '/api/sea-order', '/api/order/sea-order', NULL);
 
 BEGIN TRY

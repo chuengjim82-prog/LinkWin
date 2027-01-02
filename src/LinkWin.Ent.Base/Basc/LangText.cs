@@ -6,10 +6,7 @@ namespace LinkWin.Ent.Base.Basc;
 [Table(Name = "tb_Basc_LangText")]
 public class LangText : AuditEntity<int>
 {
-    public int AreaId { get; set; }
-    public string TextCode { get; set; } = "";
-    public string TextName { get; set; } = "";
-    public string DefaultVal { get; set; } = "";
-    public int SortIndex { get; set; }
-    public string? Remark { get; set; }
+    public int LangItemId { get; set; }
+    public int LanguageId { get; set; }
+    public string LangTextVal { get; set; } = "";
 }

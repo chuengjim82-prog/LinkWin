@@ -27,7 +27,7 @@ BEGIN TRY
  IF @@ROWCOUNT<>2 THROW 51003,N'未匹配到两个原语言模块',1;
  IF EXISTS(SELECT 1 FROM (SELECT NameLtId,'Basc.OptionKind' Code FROM dbo.tb_Basc_OptionKind WHERE IsDeleted=0
           UNION ALL SELECT NameLtId,'Basc.OptionItem' FROM dbo.tb_Basc_OptionItem WHERE IsDeleted=0) v
-          WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText t JOIN dbo.tb_Basc_LangArea a ON a.Id=t.AreaId
+          WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem t JOIN dbo.tb_Basc_LangArea a ON a.Id=t.AreaId
           WHERE t.Id=v.NameLtId AND t.IsDeleted=0 AND a.AppsId=0 AND a.AreaCode=v.Code AND a.IsDeleted=0))
     THROW 51004,N'名称关联异常',1;
  UPDATE dbo.tb_Auth_AppsMenu SET AppsId=@base, ParentId=@parent, MenuCode='settings.options', RoutePath='/basc/option', SortIndex=20

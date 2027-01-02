@@ -9,7 +9,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Basc;
 
-public partial class OptionKindService(IOptionKindRepository repo, ILangTextService texts) : IOptionKindService
+public partial class OptionKindService(IOptionKindRepository repo, ILanguageResourceService texts) : IOptionKindService
 {
     private Task<List<OptionKindDto>> ResolveAsync(List<OptionKind> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<OptionKindDto>>(), ct,

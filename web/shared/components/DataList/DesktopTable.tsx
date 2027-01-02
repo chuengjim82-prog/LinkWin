@@ -41,12 +41,12 @@ export default function DesktopTable<T extends ListRow>({
   // col 的混合百分比 calc 在固定布局下可能被忽略，改用实际可用宽度分配像素。
   const scale = flexible ? Math.max(1, (bodyWidth - reserved) / flexible) : 1
   const fields: TableColumnsType<T> = columns.map(
-    ({ key, title, width, fixed, align, render }) => ({
+    ({ key, title, header, width, fixed, align, render }) => ({
       key,
       title:
         resizeColumn && !fixed ? (
           <>
-            {title}
+            {header ?? title}
             <ResizeHandle
               title={title}
               width={width ?? 160}
@@ -54,9 +54,11 @@ export default function DesktopTable<T extends ListRow>({
             />
           </>
         ) : (
-          title
+          (header ?? title)
         ),
-      ...(resizeColumn && !fixed ? { onHeaderCell: () => ({ 'aria-label': title, title }) } : {}),
+      ...(header || (resizeColumn && !fixed)
+        ? { onHeaderCell: () => ({ 'aria-label': title, title }) }
+        : {}),
       ellipsis: { showTitle: false },
       ...(copyEnabled
         ? { onCell: () => ({ className: styles.copyCell ?? '', tabIndex: -1 }) }

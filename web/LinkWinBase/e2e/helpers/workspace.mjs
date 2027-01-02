@@ -258,6 +258,8 @@ export async function installWorkspace(context) {
           : { code: 401 }
       })
     if (path === '/auth/language-resources') return route.fulfill({ json: { code: 0, data: {} } })
+    if (path === '/msg/message/unread-count' && method === 'GET')
+      return route.fulfill({ json: { code: 0, data: 0 } })
     if (path === '/auth/languages' && method === 'GET')
       return route.fulfill({
         json: {
@@ -317,7 +319,9 @@ export async function installWorkspace(context) {
       }
     } else if (method === 'POST' && id === null) {
       const created = Math.max(0, ...rows.map((row) => row.id)) + 1
-      rows.push({ ...audit, ...request.postDataJSON(), id: created })
+      const row = { ...audit, ...request.postDataJSON(), id: created }
+      if (base === '/auth/apps-menu') row.menuName = row.names.zh
+      rows.push(row)
       await route.fulfill({ json: success(created) })
     } else if (method === 'PUT' && id !== null) {
       const index = rows.findIndex((row) => row.id === id)

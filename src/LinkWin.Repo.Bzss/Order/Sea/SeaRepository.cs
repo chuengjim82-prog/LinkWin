@@ -21,6 +21,7 @@ public sealed partial class SeaRepository(IConfiguration config, ICurrentUser us
         {
             var result = await work();
             await tx.CommitAsync();
+            if (deliveryPending) await DeliverAfterCommit();
             return result;
         }
         catch (SqlException ex) when (ex.Number is 2601 or 2627 or 547 or 2628 or 8152 or 8115 or 241 or 8114)
@@ -29,6 +30,7 @@ public sealed partial class SeaRepository(IConfiguration config, ICurrentUser us
         }
         finally
         {
+            deliveryPending = false;
             transaction = null;
         }
     }

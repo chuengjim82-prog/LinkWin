@@ -10,7 +10,7 @@ using Microsoft.Extensions.Configuration;
 namespace LinkWin.Serv.Bzss.Order;
 
 public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user, IConfiguration config,
-    ICodexRepository codex, ILangTextService? texts = null, IMasarClient? masar = null) : ISeaOrderService
+    ICodexRepository codex, ILanguageResourceService? texts = null, IMasarClient? masar = null) : ISeaOrderService
 {
     bool ConfiguredApprover => config.GetSection("SeaOrders:Approvers").Get<int[]>()?.Contains(user.UserId) == true;
     Task<bool> CanApprove() => ConfiguredApprover ? Task.FromResult(true) : db.IsAdminAsync();
@@ -25,21 +25,7 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
     {
         var rows = await db.OptionsAsync(ConfiguredApprover, ct);
         await ResolveOptionsAsync(rows, ct);
-        var fees = rows["fees"];
-        if (texts != null)
-        {
-            var names = await texts.GetDisplayTextsAsync(fees.SelectMany(f => new[] { (int)f.Number("NameLtId"), (int)f.Number("ItemLtId") }), ct);
-            foreach (var fee in fees)
-            {
-                if (names.TryGetValue((int)fee.Number("ItemLtId"), out var item)) fee["DisplayName"] = item;
-                if (names.TryGetValue((int)fee.Number("NameLtId"), out var name)) fee["FeeUnitName"] = name;
-            }
-        }
-        foreach (var fee in fees)
-        {
-            fee.Remove("ItemLtId");
-            fee.Remove("NameLtId");
-        }
+        await ResolveCatalogAsync(rows["fees"], ct, ("ItemLtId", "DisplayName"), ("NameLtId", "FeeUnitName"));
         return new
         {
             canApprove = rows["approval"].Count == 1,
@@ -52,7 +38,11 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
 
     private async Task ResolveOptionsAsync(Dictionary<string, List<Row>> rows, CancellationToken ct)
     {
-        string[] keys = ["suppliers", "custAgents", "carriers", "customs", "ports", "types", "products", "statuses"];
+        var displayRows = new[] { "suppliers", "ports", "types", "products", "statuses" }
+            .SelectMany(key => rows[key]).ToList();
+        await ResolveCatalogAsync(displayRows, ct, ("NameLtId", "DisplayName"));
+
+        string[] keys = ["custAgents", "carriers", "customs"];
         var ids = keys.SelectMany(key => rows[key]).Select(row => (int)row.Number("NameLtId"));
         var names = texts == null ? null : await texts.GetListAsync(ids, ct);
         foreach (var key in keys)
@@ -62,7 +52,6 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
             row["DisplayName"] = name?.DisplayName ?? row.Text("Code");
             row.Remove("NameLtId");
             // 提单识别按原文和各语种别名匹配，不能用当前语言的显示值覆盖缺失译文。
-            if (key is not ("custAgents" or "carriers" or "customs")) continue;
             row["NameCn"] = name?.Values.GetValueOrDefault("zh");
             row["NameEn"] = name?.Values.GetValueOrDefault("en");
             row["NameLc"] = name?.Values.GetValueOrDefault("ar");
@@ -71,13 +60,17 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
 
     private async Task ResolveCatalogAsync(List<Row> rows, CancellationToken ct, params (string Id, string Label)[] fields)
     {
-        if (rows.Count == 0 || texts == null) return;
-        var names = await texts.GetDisplayTextsAsync(rows.SelectMany(row => fields.Select(f => (int)row.Number(f.Id))), ct);
+        if (rows.Count == 0) return;
+        var columns = fields.Select(f => (f.Id, Chinese: f.Id[..^2] + "Cn", f.Label)).ToArray();
+        var names = texts == null ? null : await texts.ResolveDisplayNamesAsync(
+            rows.SelectMany(row => columns.Select(f => ((int)row.Number(f.Id), (string?)row.Text(f.Chinese)))), ct);
         foreach (var row in rows)
-        foreach (var field in fields)
+        foreach (var field in columns)
         {
-            row[field.Label] = names.GetValueOrDefault((int)row.Number(field.Id)) ?? row.Text("Code");
+            var name = names?.GetValueOrDefault((int)row.Number(field.Id));
+            row[field.Label] = name ?? row.Text("Code");
             row.Remove(field.Id);
+            row.Remove(field.Chinese);
         }
     }
 
@@ -105,7 +98,8 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
     private async Task ResolveAttachmentsAsync(IReadOnlyList<Row> files, CancellationToken ct = default)
     {
         if (files.Count == 0) return;
-        var names = texts == null ? null : await texts.GetDisplayTextsAsync(files.Select(f => (int)f.Number("NameLtId")), ct);
+        var names = texts == null ? null : await texts.ResolveDisplayNamesAsync(
+            files.Select(f => ((int)f.Number("NameLtId"), (string?)f.Text("NameLtCn"))), ct);
         foreach (var file in files)
         {
             var name = names?.GetValueOrDefault((int)file.Number("NameLtId"));
@@ -113,6 +107,7 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
             // 旧单可能早于识别配置。接口返回当前开关，补传时仍复制原始订单快照。
             if (file.ContainsKey("OcrAction")) file["NeExtract"] = !string.IsNullOrWhiteSpace(file.Text("OcrAction"));
             file.Remove("NameLtId");
+            file.Remove("NameLtCn");
         }
     }
 

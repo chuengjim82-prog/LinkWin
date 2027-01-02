@@ -7,15 +7,15 @@ IF DB_NAME()<>N'LinkWinBase' THROW 51000,'Expected LinkWinBase',1;
              WHEN m.Id IS NULL THEN 'independent'
              WHEN n.Id IS NULL THEN 'missing-link'
              WHEN n.DefaultVal<>t.DefaultVal OR EXISTS (
-                SELECT LanguageId,LangTextVal FROM dbo.tb_Basc_LangTextItem WHERE LangTextId=t.Id AND IsDeleted=0
-                EXCEPT SELECT LanguageId,LangTextVal FROM dbo.tb_Basc_LangTextItem WHERE LangTextId=n.Id AND IsDeleted=0)
+                SELECT LanguageId,LangTextVal FROM dbo.tb_Basc_LangText WHERE LangItemId=t.Id AND IsDeleted=0
+                EXCEPT SELECT LanguageId,LangTextVal FROM dbo.tb_Basc_LangText WHERE LangItemId=n.Id AND IsDeleted=0)
              OR EXISTS (
-                SELECT LanguageId,LangTextVal FROM dbo.tb_Basc_LangTextItem WHERE LangTextId=n.Id AND IsDeleted=0
-                EXCEPT SELECT LanguageId,LangTextVal FROM dbo.tb_Basc_LangTextItem WHERE LangTextId=t.Id AND IsDeleted=0)
+                SELECT LanguageId,LangTextVal FROM dbo.tb_Basc_LangText WHERE LangItemId=n.Id AND IsDeleted=0
+                EXCEPT SELECT LanguageId,LangTextVal FROM dbo.tb_Basc_LangText WHERE LangItemId=t.Id AND IsDeleted=0)
              THEN 'different' ELSE 'matched' END AS Status
-    FROM dbo.tb_Basc_LangArea a JOIN dbo.tb_Basc_LangText t ON t.AreaId=a.Id AND t.IsDeleted=0
+    FROM dbo.tb_Basc_LangArea a JOIN dbo.tb_Basc_LangItem t ON t.AreaId=a.Id AND t.IsDeleted=0
     LEFT JOIN dbo.tb_Auth_AppsMenu m ON a.AppsId IN (0,m.AppsId) AND m.MenuCode=t.TextCode AND m.IsDeleted=0
-    LEFT JOIN dbo.tb_Basc_LangText n ON n.Id=m.NameLtId AND n.IsDeleted=0
+    LEFT JOIN dbo.tb_Basc_LangItem n ON n.Id=m.NameLtId AND n.IsDeleted=0
     WHERE a.AreaCode='Common.Menu' AND a.AreaType=1 AND a.IsDeleted=0
 )
 SELECT Status,COUNT(*) OVER(PARTITION BY Status) AS StatusCount,AppsId,TextCode,ResourceZh,MenuId,MenuZh

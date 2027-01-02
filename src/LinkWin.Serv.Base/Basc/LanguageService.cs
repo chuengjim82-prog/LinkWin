@@ -7,7 +7,7 @@ using Mapster;
 namespace LinkWin.Serv.Base.Basc;
 
 public partial class LanguageService(
-    ILanguageRepository repo, ILangAreaService areas, ILangTextItemRepository items) : ILanguageService
+    ILanguageRepository repo, ILangAreaService areas, ILangTextRepository items) : ILanguageService
 {
     public async Task<LanguageCatalog> CatalogAsync(CancellationToken ct)
     {

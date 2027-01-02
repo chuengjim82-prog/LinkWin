@@ -28,10 +28,11 @@ export function useResourceQuery<E extends Entity, F extends object, C, U>(
   const [reloadVersion, setReloadVersion] = useState(0)
   const [expandedKeys, setExpandedKeys] = useState<Key[]>([])
   const [searchExpansion, setSearchExpansion] = useState<{
-    view?: ReturnType<typeof treeView<E>> | undefined
+    source: object | undefined
     keys: Key[]
-  }>({ keys: [] })
-  const [locatedId, setLocatedId] = useState<number | null>(null)
+  }>()
+  const [location, setLocation] = useState<{ id: number; scroll: boolean }>()
+  const locatedId = location?.id ?? null
   const [selectedId, setSelectedId] = useState<number | typeof ISSUE_GROUP | null>(null)
   const initializedTree = useRef(false)
   const pendingLocateRef = useRef<number | null>(null)
@@ -41,9 +42,15 @@ export function useResourceQuery<E extends Entity, F extends object, C, U>(
     () => (treeModel ? treeView(treeModel, query.keyword, query.appsId) : undefined),
     [treeModel, query.keyword, query.appsId]
   )
+  // 单行合并会产生新视图，按查询条件保留用户手动调整的展开状态。
+  const searchSource = resource.tree?.loadSaved ? query : view
   const searchExpandedKeys =
-    searchExpansion.view === view ? searchExpansion.keys : (view?.expandable ?? [])
-  const setSearchExpandedKeys = (keys: Key[]) => setSearchExpansion({ view, keys })
+    searchExpansion && searchExpansion.source === searchSource
+      ? searchExpansion.keys
+      : resource.tree?.defaultCollapsed && !query.keyword.trim()
+        ? expandedKeys
+        : (view?.expandable ?? [])
+  const setSearchExpandedKeys = (keys: Key[]) => setSearchExpansion({ source: searchSource, keys })
   const searching = Boolean(resource.tree && (query.keyword.trim() || query.appsId != null))
   const requestPage = resource.tree ? 1 : query.page
   const requestSize = resource.tree ? 0 : size
@@ -91,11 +98,11 @@ export function useResourceQuery<E extends Entity, F extends object, C, U>(
           pendingLocateRef.current = null
           const path: Key[] = focusId === null ? [] : ancestors(model, focusId)
           if (focusId !== null && model.issues.get(focusId)) path.push(ISSUE_GROUP)
-          const initial = !initializedTree.current
+          const expandRoots = !initializedTree.current && !request.tree.defaultCollapsed
           initializedTree.current = true
           setExpandedKeys((current) => [
             ...new Set([
-              ...(initial
+              ...(expandRoots
                 ? treeView(model, '')
                     .roots.filter((row) => row.children?.length)
                     .map((row) => row.id)
@@ -104,7 +111,7 @@ export function useResourceQuery<E extends Entity, F extends object, C, U>(
             ])
           ])
           if (focusId !== null) {
-            setLocatedId(focusId)
+            setLocation({ id: focusId, scroll: true })
             setSelectedId(focusId)
           }
         }
@@ -120,18 +127,38 @@ export function useResourceQuery<E extends Entity, F extends object, C, U>(
     }
   }, [request, viewportRef, isCurrentSession, setQuery])
 
+  function mergeSavedRow(row: E) {
+    if (!request.tree || !treeModel) return
+    const existing = treeModel.byId.has(row.id)
+    const rows = existing ? items.map((item) => (item.id === row.id ? row : item)) : [...items, row]
+    // 上级、排序和名称可能同时变化，复用完整树的排序和层级校验。
+    const model = buildTree(rows, request.tree)
+    setItems(rows)
+    setTotal(rows.length)
+    setTreeModel(model)
+    const path: Key[] = ancestors(model, row.id)
+    if (model.issues.get(row.id)) path.push(ISSUE_GROUP)
+    const expanded = searching ? searchExpandedKeys : expandedKeys
+    const keys = [...new Set([...expanded, ...path])]
+    if (searching) setSearchExpandedKeys(keys)
+    else setExpandedKeys(keys)
+    setSelectedId(row.id)
+    setLocation({ id: row.id, scroll: !existing })
+  }
+
   useEffect(() => {
-    if (locatedId === null || loading || !view?.visible.has(locatedId)) return
+    if (!location?.scroll || loading || !view?.visible.has(location.id)) return
     const frame = requestAnimationFrame(() => {
-      const row = viewportRef.current?.querySelector<HTMLElement>(`[data-row-key="${locatedId}"]`)
+      const row = viewportRef.current?.querySelector<HTMLElement>(`[data-row-key="${location.id}"]`)
       row?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     })
     return () => cancelAnimationFrame(frame)
-  }, [locatedId, loading, view, viewportRef])
+  }, [location, loading, view, viewportRef])
   return {
     query,
     setQuery,
     setReloadVersion,
+    mergeSavedRow,
     expandedKeys,
     setExpandedKeys,
     locatedId,

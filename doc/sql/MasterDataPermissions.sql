@@ -128,14 +128,14 @@ BEGIN
         SELECT TOP(1) @app=AppId,@module=Module,@code=Code,@seq=Seq,@zh=Zh,@english=En,@arabic=Ar
         FROM @defs WHERE Func IS NULL ORDER BY AppId,Module,Seq,Code;
         SET @parent=IIF(@seq=1,0,(SELECT Func FROM @defs WHERE AppId=@app AND Code=@module+'.view'));
-        INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES(@fa,CONCAT('Pending.',NEWID()),@code,@zh,@seq,0,@uid,@nic,@now);
         SET @text=SCOPE_IDENTITY();
         INSERT dbo.tb_Auth_CrudInfo(AppsId,ParentId,NameLtId,CrudCode,CrudType,DataInfoId,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES(@app,@parent,@text,@code,IIF(@seq=1,2,3),0,@seq,0,@uid,@nic,@now);
         SET @func=SCOPE_IDENTITY();
-        UPDATE dbo.tb_Basc_LangText SET TextCode=CONCAT('Name.',@func) WHERE Id=@text;
-        INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        UPDATE dbo.tb_Basc_LangItem SET TextCode=CONCAT('Name.',@func) WHERE Id=@text;
+        INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
         VALUES(@text,@en,@english,0,@uid,@nic,@now),(@text,@ar,@arabic,0,@uid,@nic,@now);
         UPDATE @defs SET Func=@func WHERE AppId=@app AND Code=@code;
     END;

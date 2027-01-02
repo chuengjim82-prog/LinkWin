@@ -11,9 +11,9 @@ namespace LinkWin.Serv.Bzss.Base;
 public partial class Serv1KindService : IServ1KindService
 {
     private readonly IServ1KindRepository _repo;
-    private readonly ILangTextService _texts;
+    private readonly ILanguageResourceService _texts;
 
-    public Serv1KindService(ILangTextService texts, IServ1KindRepository repo)
+    public Serv1KindService(ILanguageResourceService texts, IServ1KindRepository repo)
     {
         _repo = repo;
         _texts = texts;

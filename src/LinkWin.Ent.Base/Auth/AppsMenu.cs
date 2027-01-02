@@ -28,6 +28,8 @@ public class AppsMenu : AuditEntity<int>
 
     public int SortIndex { get; set; }
 
+    public bool? IsExpand { get; set; }
+
     public bool IsHided { get; set; }
 
     public bool AllowAny { get; set; }

@@ -8,7 +8,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Auth;
 
-public partial class CrudRoleService(ICrudRoleRepository repo, ILangTextService texts) : ICrudRoleService
+public partial class CrudRoleService(ICrudRoleRepository repo, ILanguageResourceService texts) : ICrudRoleService
 {
     private Task<List<CrudRoleDto>> ResolveAsync(List<CrudRole> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<CrudRoleDto>>(), ct, item => item.RoleCode);

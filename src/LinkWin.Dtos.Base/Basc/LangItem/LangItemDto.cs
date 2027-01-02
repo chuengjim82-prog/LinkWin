@@ -1,6 +1,6 @@
 namespace LinkWin.Dtos.Base.Basc;
 
-public class LangTextDto : LangTextInput
+public class LangItemDto : LangItemInput
 {
     public int Id { get; set; }
 }

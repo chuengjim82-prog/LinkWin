@@ -9,7 +9,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Basc;
 
-public partial class CityService(ICityRepository repo, ICountryRepository countries, ILangTextService texts) : ICityService
+public partial class CityService(ICityRepository repo, ICountryRepository countries, ILanguageResourceService texts) : ICityService
 {
     private Task<List<CityDto>> ResolveAsync(List<City> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<CityDto>>(), ct);
@@ -37,6 +37,7 @@ public partial class CityService(ICityRepository repo, ICountryRepository countr
             var tx = session.Transaction;
             await countries.LockAsync(dto.CountryId, tx);
             var row = id.HasValue ? await repo.LockAsync(id.Value, tx) : new City();
+            if (id.HasValue && row.CountryId != dto.CountryId) await repo.CheckDeliveryRoutesAsync(row.Id, tx);
             var before = id.HasValue ? AuditChanges.CaptureBefore(row) : null;
             row.CountryId = dto.CountryId;
             row.NameLtCn = name.Chinese;

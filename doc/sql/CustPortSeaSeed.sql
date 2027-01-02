@@ -29,10 +29,10 @@ BEGIN TRY
             OR EXISTS(SELECT 1 FROM dbo.tb_Order_Waybill WITH(UPDLOCK,HOLDLOCK) WHERE CustomsPortId<>2)
             THROW 51504,'Check legacy port references',1;
         DECLARE @texts TABLE (Id int, TextCode varchar(100));
-        INSERT LinkWinBase.dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT LinkWinBase.dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
         OUTPUT inserted.Id,inserted.TextCode INTO @texts
         SELECT @area,CONCAT('Name.',Id),Code,Zh,Num,0,0,N'CustPortSeed',@now FROM @ports;
-        INSERT LinkWinBase.dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT LinkWinBase.dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
         SELECT t.Id,l.Id,IIF(l.LangCode='en',p.En,p.Ar),0,0,N'CustPortSeed',@now
         FROM @ports p JOIN @texts t ON t.TextCode=CONCAT('Name.',p.Id)
         CROSS JOIN LinkWinBase.dbo.tb_Basc_Language l WHERE l.LangCode IN ('en','ar') AND l.IsDeleted=0;
@@ -50,6 +50,6 @@ BEGIN CATCH
     THROW;
 END CATCH;
 SELECT p.Id,p.Num,p.Code,t.DefaultVal,COUNT(n.Id) Authorizations
-FROM dbo.tb_Base_CustPort p JOIN LinkWinBase.dbo.tb_Basc_LangText t ON p.NameLtId=t.Id
+FROM dbo.tb_Base_CustPort p JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON p.NameLtId=t.Id
 LEFT JOIN dbo.tb_Base_ConsigneeNo n ON n.CustPortId=p.Id AND n.IsDeleted=0
 WHERE p.Id IN (1,2) GROUP BY p.Id,p.Num,p.Code,t.DefaultVal;

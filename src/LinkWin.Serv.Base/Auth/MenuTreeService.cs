@@ -7,11 +7,11 @@ namespace LinkWin.Serv.Base.Auth;
 
 public class MenuTreeService : IMenuTreeService
 {
-    private readonly ILangTextService _texts;
+    private readonly ILanguageResourceService _texts;
     private readonly IAppsMenuRepository _menuRepo;
     private readonly IAppsInfoRepository _appsRepo;
 
-    public MenuTreeService(IAppsMenuRepository menuRepo, IAppsInfoRepository appsRepo, ILangTextService texts)
+    public MenuTreeService(IAppsMenuRepository menuRepo, IAppsInfoRepository appsRepo, ILanguageResourceService texts)
     {
         _texts = texts;
         _menuRepo = menuRepo;
@@ -37,6 +37,7 @@ public class MenuTreeService : IMenuTreeService
                 CrudInfoId = m.CrudInfoId ?? 0,
                 AllowAny = m.AllowAny,
                 IsDirectory = m.MenuType == "dir",
+                IsExpand = m.IsExpand,
                 ParentId = m.ParentId,
                 MenuCode = m.MenuCode,
                 NameLtId = m.NameLtId,

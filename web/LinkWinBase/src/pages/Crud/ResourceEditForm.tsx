@@ -11,6 +11,7 @@ import UserAppGrants from './UserAppGrants'
 import type { Entity, ResourceDef } from '@/resources/types'
 import { integerError } from '@/resources/formValues'
 import { parentOptions, type TreeModel } from './tree'
+import { canExpandMenu } from './menuType'
 
 import { renderControl } from './ResourceFieldRenderer'
 
@@ -62,6 +63,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
   )
   const hasChildren = editingId !== null && Boolean(treeModel?.children.get(editingId)?.length)
   const menu = resource.path === '/auth/apps-menu'
+  const expandable = Form.useWatch((values: F) => menu && canExpandMenu(values, hasChildren), form)
   const app = resource.path === '/auth/apps-info'
   const company = resource.path === '/basc/company'
   const permission = ['/auth/crud-info', '/auth/crud-item', '/auth/data-info'].includes(
@@ -183,6 +185,11 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
               key={field.name}
               name={field.formName}
               label={field.label}
+              hidden={
+                menu &&
+                field.name === 'isExpand' &&
+                !(expandable ?? canExpandMenu(initialValues, hasChildren))
+              }
               valuePropName={field.kind === 'bool' ? 'checked' : 'value'}
               {...(isParent && field.nullable
                 ? { getValueProps: (value: unknown) => ({ value: value === null ? 0 : value }) }

@@ -20,6 +20,8 @@ dotnet test tests/LinkWin.IntegrationTests --filter "FullyQualifiedName~Controll
 
 ## 前端验证
 
+在任一前端运行 `npm run check:i18n` 可扫描管理端、业务端与共享代码的中文文案。使用 `npm run check:i18n -- --report` 更新[扫描报告](../doc/md/FrontendI18n.md)和逐项 CSV。检查只提供复核线索，不能代替切换语言后的页面验证。修改扫描规则后运行 `node --test web/scripts/i18n.test.mjs`（仓库根目录）。
+
 - 在目标项目执行 `npm run check`。修改页面生成器时，两个项目均安装依赖后从任一项目执行 `npm run test:pages`。修改主题检查脚本时执行 `npm run test:theme`。浏览器回归单独执行 `npm run test:e2e`，模拟接口不能代替真实联调。
 - ESLint 零警告。两个项目都执行 `npm run lint:strict`，禁止添加错误豁免或按文件增加配额。布局、交互、翻译、日志和评审规范仍要结合测试与人工审查。
 

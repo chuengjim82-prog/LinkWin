@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 import { noPageOverflow, selectTheme } from './helpers/workspace.mjs'
 
 async function mockLanguages(page, locale = 'zh') {
@@ -56,19 +57,21 @@ async function mockLanguages(page, locale = 'zh') {
       data = {
         'Page.Language': { Code: 'Custom code' },
         'Page.LangArea': { Type: 'Custom type' },
-        'Page.LangText': { Code: 'Custom text code' }
+        'Page.LangItem': { Code: 'Custom text code' }
       }
     if (path.endsWith('/language'))
       data = {
         apps: [
           { id: 0, name: '公共模块' },
-          { id: 1, name: '测试应用' }
+          { id: 1, name: '测试应用' },
+          { id: 2, name: '业务系统' },
+          { id: 3, name: '财务系统' }
         ],
         languages,
         areas
       }
-    if (path.endsWith('/lang-text')) data = { total: 1, items: [row] }
-    if (path.endsWith('/lang-text/9')) {
+    if (path.endsWith('/lang-item')) data = { total: 1, items: [row] }
+    if (path.endsWith('/lang-item/9')) {
       row = { ...row, ...request.postDataJSON() }
       data = 9
     }
@@ -81,25 +84,146 @@ async function mockLanguages(page, locale = 'zh') {
     getRow: () => row
   }
 }
-test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }) => {
+test('批量补译复用、粘贴、预览确认及冲突重试', async ({ page }) => {
+  await mockLanguages(page)
+  const requests = []
+  await page.route('**/basc/lang-item/health', async (route) => {
+    const data = ['保存', '提交', '返回', '名称{name}'].map((original, i) => ({
+      kind: 'Missing',
+      itemId: i + 1,
+      textCode: 'Item' + i,
+      original,
+      appsId: 0,
+      areaCode: 'Common',
+      langCode: 'ar',
+      suggestion: i < 2 ? 'حفظ' : null
+    }))
+    await route.fulfill({ json: { code: 0, data: requests.length === 2 ? [] : data } })
+  })
+  await page.route('**/basc/lang-item/missing', async (route) => {
+    expect(route.request().method()).toBe('PUT')
+    requests.push(route.request().postDataJSON())
+    await route.fulfill({
+      json: requests.length === 1 ? { code: 400, message: '冲突' } : { code: 0, data: 4 }
+    })
+  })
+  await page.goto('/#/basc/lang-item')
+  await page.getByRole('button', { name: '数据检查' }).click()
+  await page.getByRole('button', { name: '批量补译' }).click()
+  const dialog = page.getByRole('dialog', { name: '批量补译' })
+  const field = (n) => dialog.getByRole('textbox', { name: '译文 ' + n, exact: true })
+  await field(2).fill('إرسال')
+  await dialog.getByRole('button', { name: /复用本地译文/ }).click()
+  await expect(field(1)).toHaveValue('حفظ')
+  await expect(field(2)).toHaveValue('إرسال')
+  await expect(field(1)).toHaveAttribute('dir', 'rtl')
+  const paste = dialog.getByRole('textbox', { name: '批量粘贴' })
+  await paste.fill('رجوع')
+  const apply = dialog.getByRole('button', { name: '填入空白项' })
+  await expect(apply).toBeDisabled()
+  await paste.fill('رجوع\nالاسم')
+  await apply.click()
+  const review = dialog.getByRole('button', { name: '预览 4 条译文' })
+  await expect(review).toBeDisabled()
+  await field(4).fill('الاسم {name}')
+  await review.click()
+  await noPageOverflow(page)
+  expect(requests).toHaveLength(0)
+  const save = dialog.getByRole('button', { name: '确认保存 4 条' })
+  await save.click()
+  await expect(dialog.getByText(/未能保存本批译文/)).toBeVisible()
+  await expect(dialog.getByText('الاسم {name}', { exact: true })).toBeVisible()
+  await save.click()
+  await expect(page.getByText('未发现异常')).toBeVisible()
+  expect(requests[1]).toEqual(requests[0])
+  expect(requests[1][1]).toEqual({
+    itemId: 2,
+    original: '提交',
+    languageId: 3,
+    langCode: 'ar',
+    translation: 'إرسال'
+  })
+})
+
+test('数据检查只读筛选、导出和刷新', async ({ page }) => {
+  await mockLanguages(page)
+  let checks = 0
+  await page.route('**/basc/lang-item/health', async (route) => {
+    expect(route.request().method()).toBe('GET')
+    checks++
+    const data = Array.from({ length: 22 }, (_, i) => ({
+      kind: 'Missing',
+      itemId: i + 1,
+      textCode: i === 0 ? '=SUM(1)' : 'Item' + i,
+      original: '名称',
+      appsId: 0,
+      areaCode: 'Common',
+      langCode: i === 21 ? 'ar' : 'en'
+    }))
+    await route.fulfill({ json: { code: 0, data: checks === 1 ? data : [] } })
+  })
+  await page.goto('/#/basc/lang-item')
+  await page.getByRole('button', { name: '数据检查' }).click()
+  const drawer = page.getByRole('dialog')
+  await expect(drawer.getByText('共 22 项，筛选后 22 项')).toBeVisible()
+  await drawer.getByRole('combobox', { name: '目标语言' }).click()
+  await page.locator('.ant-select-item-option').filter({ hasText: '英语' }).click()
+  await expect(drawer.getByText('共 22 项，筛选后 21 项')).toBeVisible()
+  const download = page.waitForEvent('download')
+  await drawer.getByRole('button', { name: '导出筛选结果' }).click()
+  const csv = await readFile(await (await download).path(), 'utf8')
+  expect(csv).toContain("'=SUM(1)")
+  expect(csv).toContain('Item20')
+  expect(csv).not.toContain('Item21')
+  await noPageOverflow(page)
+  await drawer.getByRole('button', { name: '重新检查' }).click()
+  await expect(drawer.getByText('未发现异常')).toBeVisible()
+})
+
+test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }, testInfo) => {
   const fixture = await mockLanguages(page)
   await page.goto('/#/basc/language')
   await expect(page.getByText('العربية', { exact: true })).toBeVisible({ timeout: 20000 })
   await noPageOverflow(page)
-  await selectTheme(page, '深色主题')
-  await page.goto('/#/basc/lang-text')
+  await page.goto('/#/basc/lang-item')
   await expect(page.getByText('未翻译', { exact: true })).toBeVisible()
   await noPageOverflow(page)
+  const all = page.getByRole('tab', { name: '全部应用', exact: true })
+  const shared = page.getByRole('tab', { name: '公共模块', exact: true })
+  await expect(all).toHaveAttribute('aria-selected', 'true')
+  const types = page.getByRole('tab', { name: '全部类型', exact: true })
+  const frontend = page.getByRole('tab', { name: '前端', exact: true })
+  await expect(types).toHaveAttribute('aria-selected', 'true')
+  const appBox = await all.boundingBox()
+  const typeBox = await types.boundingBox()
+  if (page.viewportSize().width < 768) {
+    expect(typeBox.y).toBeGreaterThan(appBox.y)
+  } else {
+    const appCenter = appBox.y + appBox.height / 2
+    const typeCenter = typeBox.y + typeBox.height / 2
+    expect(Math.abs(typeCenter - appCenter)).toBeLessThan(1)
+    expect(typeBox.x).toBeGreaterThan(appBox.x + appBox.width)
+  }
+  await page.screenshot({ path: testInfo.outputPath('language-filter-tabs.png') })
+  await selectTheme(page, '深色主题')
+  await noPageOverflow(page)
+  await frontend.click()
+  await page.getByRole('tab', { name: '测试应用', exact: true }).click()
+  await expect(page.getByText('新增顶级模块', { exact: true })).toBeVisible()
+  await shared.click()
+  await expect(shared).toHaveAttribute('aria-selected', 'true')
+  await expect(frontend).toHaveAttribute('aria-selected', 'true')
+  await types.click()
+  await expect(shared).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByText('未翻译', { exact: true })).toBeVisible()
   if (page.viewportSize().width < 768)
     await page
       .getByRole('button', { name: /模\s*块/, exact: true })
       .first()
       .click()
-  await page.getByLabel('筛选应用').click()
-  await page.locator('.ant-select-item-option-content').filter({ hasText: '测试应用' }).click()
-  await expect(page.getByText('新增顶级模块', { exact: true })).toBeAttached()
-  await page.getByLabel('筛选应用').click()
-  await page.locator('.ant-select-item-option-content').filter({ hasText: '公共模块' }).click()
+  await expect(page.getByRole('combobox', { name: '筛选应用' })).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: '筛选模块类型' })).toHaveCount(0)
+  await page.getByRole('button', { name: '全部展开', exact: true }).click()
   await page.getByRole('button', { name: '在通用操作下新增模块' }).click()
   await expect(page.getByLabel('模块编码')).toBeVisible()
   await page.keyboard.press('Escape')
@@ -120,6 +244,7 @@ test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }) 
   for (const width of [767, 768]) {
     await page.setViewportSize({ width, height: 820 })
     await expect(arabic).toHaveValue('حفظ')
+    await expect(shared).toHaveAttribute('aria-selected', 'true')
   }
   await page
     .getByRole('dialog')
@@ -142,10 +267,17 @@ for (const locale of ['en', 'ar']) {
     await edit.click()
     await expect(page.getByRole('dialog').getByLabel('Custom code')).toBeDisabled()
     await page.keyboard.press('Escape')
-    await page.goto('/#/basc/lang-text')
+    await page.goto('/#/basc/lang-item')
     await expect(
       page.getByRole('region', { name: ar ? 'إدارة الترجمات' : 'Translation management' })
     ).toBeVisible()
+    await expect(
+      page.getByRole('tab', { name: ar ? 'كل التطبيقات' : 'All applications' })
+    ).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tab', { name: ar ? 'كل الأنواع' : 'All types' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
     await noPageOverflow(page)
     const mobile = page.viewportSize().width < 768
     if (mobile)
@@ -153,6 +285,8 @@ for (const locale of ['en', 'ar']) {
         .getByRole('button', { name: ar ? 'الوحدة' : 'Module', exact: true })
         .first()
         .click()
+    await page.getByRole('button', { name: ar ? 'توسيع الكل' : 'Expand all', exact: true }).click()
+    await expect(page.getByRole('button', { name: ar ? 'طي الكل' : 'Collapse all' })).toBeVisible()
     await page.getByLabel(ar ? 'تعديل وحدة 通用操作' : 'Edit module 通用操作').click()
     await expect(page.getByRole('dialog').getByLabel('Custom type')).toBeDisabled()
     await page.keyboard.press('Escape')

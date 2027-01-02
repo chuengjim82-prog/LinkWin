@@ -18,7 +18,7 @@ builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration
 
 var config = builder.Configuration;
 builder.Services.AddLinkWinDatabase(config, DbKeys.Base);
-builder.Services.AddLanguages<LinkWin.Service.Localization.LangTextService>(config, DbKeys.Base);
+builder.Services.AddLanguages<LinkWin.Service.Localization.LanguageResourceService>(config, DbKeys.Base);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddLinkWinLogs(config, DbKeys.Base);
@@ -51,7 +51,7 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("OptionAdmin", policy => policy.RequireAuthenticatedUser().RequireClaim("app", "BASE", "BZSS")
         .RequireAssertion(ctx => ctx.Resource is HttpContext http && FunctionGuard.CanManageOptions(http)));
-    foreach (var policyName in new[] { "LanguageAdmin", "ParameterAdmin", "OrganizationAdmin", "AccountAdmin", "LogsAdmin", "JobsAdmin" })
+    foreach (var policyName in new[] { "LanguageAdmin", "ParameterAdmin", "OrganizationAdmin", "AccountAdmin", "LogsAdmin", "JobsAdmin", "MessageAdmin" })
         options.AddPolicy(policyName, policy => policy.RequireAuthenticatedUser().RequireClaim("app", "BASE")
         .RequireAssertion(ctx => ctx.Resource is HttpContext http && FunctionGuard.CanManage(http)));
 });

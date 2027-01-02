@@ -51,7 +51,7 @@ public abstract class CreatorScopedRepository<T>(
     {
         var ids = await Allowed(default);
         if (ids == null) return;
-        var row = await GetByIdAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var row = await GetByIdAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         Require(ids, row.CreatorId);
     }
 

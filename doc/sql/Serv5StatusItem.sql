@@ -84,7 +84,7 @@ left join [dbo].[tb_Base_Serv2Type] as c
 on a.[ServTypeId] = c.[Id]
 left join [dbo].[tb_Base_Serv4Item] as i
 on a.[ServItemId] = i.[Id]
-left join [LinkWinBase].[dbo].[tb_Basc_LangText] as d
+left join [LinkWinBase].[dbo].[tb_Basc_LangItem] as d
 on a.[NameLtId] = d.[Id] and d.[IsDeleted] = 0;');
     EXEC(N'IF (SELECT COUNT_BIG(*) FROM dbo.vw_Base_Serv5Status)<>(SELECT COUNT_BIG(*) FROM dbo.tb_Base_Serv5Status)
         THROW 51407,''Status view mismatch'',1;');
@@ -118,13 +118,13 @@ on a.[NameLtId] = d.[Id] and d.[IsDeleted] = 0;');
         WHERE AppsId=@app AND MenuCode='bzss.serv-statuses' AND IsDeleted=0;
     UPDATE LinkWinBase.dbo.tb_Auth_AppsMenu SET CrudInfoId=@view,AllowAny=0 WHERE Id=@new;
     UPDATE t SET DefaultVal=REPLACE(t.DefaultVal,N'产品服务状态',N'业务状态定义')
-    FROM LinkWinBase.dbo.tb_Basc_LangText t JOIN LinkWinBase.dbo.tb_Auth_CrudInfo c ON t.Id=c.NameLtId
+    FROM LinkWinBase.dbo.tb_Basc_LangItem t JOIN LinkWinBase.dbo.tb_Auth_CrudInfo c ON t.Id=c.NameLtId
     WHERE c.AppsId=@app AND c.IsDeleted=0 AND c.CrudCode IN (SELECT Code FROM @routes) AND t.DefaultVal LIKE N'%产品服务状态%';
     UPDATE i SET LangTextVal=CASE l.LangCode
         WHEN 'en' THEN REPLACE(i.LangTextVal,N'Service statuses',N'Business status definitions')
         WHEN 'ar' THEN REPLACE(i.LangTextVal,N'حالات الخدمة',N'تعريفات حالات الأعمال')
         ELSE REPLACE(i.LangTextVal,N'产品服务状态',N'业务状态定义') END
-    FROM LinkWinBase.dbo.tb_Basc_LangTextItem i JOIN LinkWinBase.dbo.tb_Auth_CrudInfo c ON i.LangTextId=c.NameLtId
+    FROM LinkWinBase.dbo.tb_Basc_LangText i JOIN LinkWinBase.dbo.tb_Auth_CrudInfo c ON i.LangItemId=c.NameLtId
     JOIN LinkWinBase.dbo.tb_Basc_Language l ON l.Id=i.LanguageId
     WHERE c.AppsId=@app AND c.IsDeleted=0 AND i.IsDeleted=0 AND c.CrudCode IN (SELECT Code FROM @routes)
       AND l.LangCode IN ('zh','en','ar');

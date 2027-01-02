@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('模块分组、类型继承、切换类型清空上级和数据文本保护', async ({ page }) => {
+test('模块分组、类型继承、切换类型清空上级和数据文本保护', async ({ page }, testInfo) => {
   const areas = ['通用操作', '认证消息', '费用项目'].map((areaName, index) => ({
     id: index + 1,
     appsId: 0,
@@ -22,7 +22,7 @@ test('模块分组、类型继承、切换类型清空上级和数据文本保�
         data = { token: 'fixture', userName: 'demo', nickName: '测试', expiresIn: 900 }
       if (path.endsWith('/language'))
         data = { apps: [{ id: 0, name: '公共模块' }], languages: [], areas }
-      if (path.endsWith('/lang-text'))
+      if (path.endsWith('/lang-item'))
         data = {
           total: 1,
           items: [
@@ -45,11 +45,35 @@ test('模块分组、类型继承、切换类型清空上级和数据文本保�
       await route.fulfill({ json: { code: 0, data } })
     }
   )
-  await page.goto('/#/basc/lang-text')
+  await page.goto('/#/basc/lang-item')
   const mobile = page.viewportSize().width < 768
   if (mobile)
     await page.getByRole('button', { name: '模块', exact: true }).click({ timeout: 30000 })
-  await page.getByLabel('编辑模块通用操作').click()
+  const search = page.getByRole('textbox', { name: '搜索模块' })
+  const expand = page.getByRole('button', { name: '全部展开', exact: true })
+  const collapse = page.getByRole('button', { name: '全部收起', exact: true })
+  const edit = page.getByLabel('编辑模块通用操作')
+  await expect(expand).toBeEnabled({ timeout: 30000 })
+  await expect(edit).toBeHidden()
+  await page.screenshot({ path: testInfo.outputPath('modules-collapsed.png') })
+  await search.fill('Buttons')
+  await expect(edit).toBeVisible()
+  await collapse.click()
+  await expect(edit).toBeHidden()
+  await expand.click()
+  await expect(edit).toBeVisible()
+  await search.clear()
+  await expect(edit).toBeHidden()
+  await expand.click()
+  await expect(edit).toBeVisible()
+  await expect(page.getByLabel('编辑模块费用项目')).toBeVisible()
+  await collapse.click()
+  await expect(edit).toBeHidden()
+  await search.fill('不存在的模块')
+  await expect(expand).toBeDisabled()
+  await search.clear()
+  await expand.click()
+  await edit.click()
   await expect(page.getByRole('combobox', { name: '模块类型', exact: true })).toBeDisabled()
   await page.keyboard.press('Escape')
   await page.getByLabel('在认证消息下新增模块').click()
@@ -64,9 +88,8 @@ test('模块分组、类型继承、切换类型清空上级和数据文本保�
   await page.locator('button[form="language-editor"]').click()
   await expect.poll(() => saved).toMatchObject({ areaType: 1, appsId: 0, parentId: 0 })
   await expect(page.getByRole('region', { name: '语言维护' })).toContainText('测试模块')
+  await page.getByRole('tab', { name: '数据', exact: true }).click()
   if (mobile) await page.getByRole('button', { name: '模块', exact: true }).click()
-  await page.getByLabel('筛选模块类型').click()
-  await page.locator('.ant-select-item-option-content').filter({ hasText: '数据' }).click()
   await expect(page.getByLabel('编辑模块认证消息')).toHaveCount(0)
   await page.getByTitle('费用项目', { exact: true }).first().click()
   const panel = page.getByRole('region', { name: '语言维护' })

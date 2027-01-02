@@ -49,7 +49,7 @@ BEGIN TRY
         WHERE AppsId=0 AND AreaType=3 AND IsDeleted=0 AND AreaCode IN ('Base.Currency','Basc.Currency'));
     IF @area IS NULL OR EXISTS (
         SELECT 1 FROM dbo.tb_Basc_Currency c WITH (UPDLOCK,HOLDLOCK)
-        LEFT JOIN dbo.tb_Basc_LangText t ON t.Id=c.NameLtId AND t.AreaId=@area AND t.IsDeleted=0
+        LEFT JOIN dbo.tb_Basc_LangItem t ON t.Id=c.NameLtId AND t.AreaId=@area AND t.IsDeleted=0
             AND t.TextCode=CONCAT('Name.',c.Id)
         WHERE c.IsDeleted=0 AND t.Id IS NULL)
         THROW 51235,'Check currency name links',1;
@@ -65,19 +65,19 @@ BEGIN TRY
     INSERT @labels
     SELECT t.Id,CONCAT(a.App,N' · 引用币种列表'),CONCAT(a.App,N' · Lookup currencies'),CONCAT(a.App,N' · قائمة العملات')
     FROM @apps a JOIN dbo.tb_Auth_CrudInfo f ON f.AppsId=a.AppsId AND f.ParentId=a.PageId AND f.IsDeleted=0
-    JOIN dbo.tb_Basc_LangText t ON t.Id=f.NameLtId AND t.IsDeleted=0 AND t.TextName=f.CrudCode
+    JOIN dbo.tb_Basc_LangItem t ON t.Id=f.NameLtId AND t.IsDeleted=0 AND t.TextName=f.CrudCode
     WHERE f.CrudCode='currency.lookup';
     IF @@ROWCOUNT<>2 THROW 51236,'Check currency lookup labels',1;
     UPDATE t SET DefaultVal=l.Zh,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangText t JOIN @labels l ON l.TextId=t.Id WHERE t.DefaultVal<>l.Zh;
+    FROM dbo.tb_Basc_LangItem t JOIN @labels l ON l.TextId=t.Id WHERE t.DefaultVal<>l.Zh;
     UPDATE i SET LangTextVal=v.Val,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangTextItem i JOIN @labels l ON l.TextId=i.LangTextId
+    FROM dbo.tb_Basc_LangText i JOIN @labels l ON l.TextId=i.LangItemId
     CROSS APPLY (VALUES (@en,l.En),(@ar,l.Ar)) v(LanguageId,Val)
     WHERE i.LanguageId=v.LanguageId AND i.IsDeleted=0 AND i.LangTextVal<>v.Val;
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT l.TextId,v.LanguageId,v.Val,0,@uid,@nick,@now FROM @labels l
     CROSS APPLY (VALUES (@en,l.En),(@ar,l.Ar)) v(LanguageId,Val)
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem i WHERE i.LangTextId=l.TextId AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText i WHERE i.LangItemId=l.TextId AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
 
     COMMIT;
     SELECT App,MenuId,PageId,(SELECT COUNT(*) FROM @routes r WHERE r.App=a.App) AS ApiMappings FROM @apps a;

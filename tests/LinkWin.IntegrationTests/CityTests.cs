@@ -14,8 +14,8 @@ public class CityTests
         await using var db = new TestDatabase();
         await db.InitializeAsync(includeFixtures: false);
         var orm = db.Orm;
-        orm.CodeFirst.SyncStructure(typeof(City), typeof(Country), typeof(LangArea), typeof(LangText),
-            typeof(LangTextItem), typeof(Language));
+        orm.CodeFirst.SyncStructure(typeof(City), typeof(Country), typeof(LangArea), typeof(LangItem),
+            typeof(LangText), typeof(Language));
         var cities = new CityRepository(orm, db.User);
         var countries = new CountryRepository(orm, db.User);
         var area = (int)await orm.Insert(new LangArea
@@ -39,17 +39,17 @@ public class CityTests
                 await countries.InsertAsync(country, tx);
                 row.CountryId = (await countries.LockAsync(country.Id, tx)).Id;
                 Assert.Equal(area, await cities.NameAreaAsync(tx, row));
-                row.NameLtId = (int)await orm.Insert(new LangText
+                row.NameLtId = (int)await orm.Insert(new LangItem
                 {
                     AreaId = area, TextCode = $"Pending.{Guid.NewGuid():N}", TextName = "City",
                     DefaultVal = zh, CreateTime = DateTime.UtcNow
                 }).WithTransaction(tx).ExecuteIdentityAsync();
-                await orm.Insert(new LangTextItem
+                await orm.Insert(new LangText
                 {
-                    LangTextId = row.NameLtId, LanguageId = english, LangTextVal = en, CreateTime = DateTime.UtcNow
+                    LangItemId = row.NameLtId, LanguageId = english, LangTextVal = en, CreateTime = DateTime.UtcNow
                 }).WithTransaction(tx).ExecuteAffrowsAsync();
                 await cities.InsertAsync(row, tx);
-                await orm.Update<LangText>().WithTransaction(tx).Where(t => t.Id == row.NameLtId)
+                await orm.Update<LangItem>().WithTransaction(tx).Where(t => t.Id == row.NameLtId)
                     .Set(t => t.TextCode, $"Name.{row.Id}").Set(t => t.TextName, $"City.{row.Id}")
                     .ExecuteAffrowsAsync();
                 Assert.Equal(area, await cities.NameAreaAsync(tx, row));

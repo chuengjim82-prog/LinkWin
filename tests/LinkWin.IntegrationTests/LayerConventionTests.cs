@@ -84,6 +84,10 @@ public class LayerConventionTests
         Assert.False(permissions.ExplicitlyAllows("PUT", "api/basc/city/{id}"));
         Assert.False(permissions.ExplicitlyAllows("GET", "api/other"));
         Assert.True(permissions.Granted(4));
+        Assert.True(permissions.ExplicitlyAllows("GET", "api/msg/manage"));
+        Assert.True(permissions.ExplicitlyAllows("GET", "api/msg/manage/{id:int}/receivers"));
+        Assert.False(permissions.ExplicitlyAllows("POST", "api/msg/message/send"));
+        Assert.False(permissions.ExplicitlyAllows("GET", "api/msg/manage/targets"));
     }
 
     private sealed class Rows : IPermissionRepository
@@ -93,7 +97,11 @@ public class LayerConventionTests
                 new(1, 0, true, "get", "/api/basc/city/{id:int}", " query "),
                 new(2, 1, true, "put", "/api/basc/city/{id:int}", "edit"),
                 new(3, 1, false, "PUT", "/api/basc/city/{id}", "edit"),
-                new(4, 0, true, null, null, null)
+                new(4, 0, true, null, null, null),
+                new(5, 0, true, "GET", "/api/msg/manage", "query"),
+                new(5, 0, true, "GET", "/api/msg/manage/{id}/receivers", "query"),
+                new(6, 5, false, "POST", "/api/msg/message/send", "send"),
+                new(6, 5, false, "GET", "/api/msg/manage/targets", "send")
             ]);
         public Task<PermissionCatalog> ReadCatalogAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task<PermissionReport> ReadReportAsync(int uid, int app, CancellationToken ct) => throw new NotSupportedException();

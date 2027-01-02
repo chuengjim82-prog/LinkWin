@@ -6,7 +6,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public partial class FeeItemXViewService(IFeeItemXViewRepository repo, IFeeItemXRepository links, ILangTextService texts) : IFeeItemXViewService
+public partial class FeeItemXViewService(IFeeItemXViewRepository repo, IFeeItemXRepository links, ILanguageResourceService texts) : IFeeItemXViewService
 {
     public async Task<PagedResult<FeeItemChoiceDto>> ChoicesAsync(PagedQuery q, CancellationToken ct)
     {

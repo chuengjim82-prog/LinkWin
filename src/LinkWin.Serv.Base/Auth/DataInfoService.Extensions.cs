@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 using Mapster;
 using LinkWin.Dtos.Base.Auth;
 using LinkWin.Ent.Base.Auth;
@@ -20,7 +21,7 @@ public partial class DataInfoService
             var tree = await repo.OpenHierarchyAsync(session.Transaction);
             var nodes = tree.Items.Select(x => new HierarchyNode(x.Id, x.ParentId, x.AppsId)).ToList();
             var row = existing ? tree.Items.FirstOrDefault(x => x.Id == id)
-                ?? throw new BusinessException("记录不存在", ApiCodes.NotFound) : new DataInfo();
+                ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound) : new DataInfo();
             if (row.IsSystem) throw new BusinessException("系统预设资源只读");
             if (existing && tree.Items.Any(x => x.Id != id && x.NameLtId == row.NameLtId))
                 throw new BusinessException("多个数据资源关联同一名称，请先修复关联");
@@ -37,7 +38,7 @@ public partial class DataInfoService
             else
             {
                 if (dto.AppsId <= 0 || !await repo.AppExistsAsync(dto.AppsId, session.Transaction))
-                    throw new BusinessException("所属应用无效");
+                    throw new BusinessException(MessageKeys.InvalidApp);
                 ValidateResource(tree.Items, nodes, row, dto);
                 dto.Adapt(row);
                 row.DataCode = dto.DataCode.Trim();

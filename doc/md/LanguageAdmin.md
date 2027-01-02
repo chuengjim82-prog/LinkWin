@@ -4,17 +4,19 @@
 
 ## 环境和入口
 
-使用 LinkWinBase 已有的 tb_Basc_Language、tb_Basc_LangArea、tb_Basc_LangText、tb_Basc_LangTextItem 四表。按下文「导航菜单和页面标题」中的部署顺序执行 [LanguageSetup.sql](../sql/LanguageSetup.sql)，补齐 zh、en、ar 和 Base 菜单。脚本保留已有语言设置，初始化需要有效的 BASE 应用和管理员。旧的 BascLangText.sql 三表草案已停用。
+旧库先在 LinkWinBase 执行 [RenameLangItem.sql](../sql/RenameLangItem.sql)，再执行 [RenameLangText.sql](../sql/RenameLangText.sql)，同步部署 Base、Bzss、Docs。主表为 tb_Basc_LangItem，译文表为 tb_Basc_LangText，通过 LangItemId 关联主表 Id。译文值仍为 LangTextVal。已有语言维护菜单的环境执行 [LangItemRoutes.sql](../sql/LangItemRoutes.sql)，同步更新管理端、Base 和 Bzss。脚本保留 i18n.texts 功能编码和授权，切换菜单、接口路径及 Page.LangItem 资源模块。
 
-同步更新 LinkWin.Api.Base 和 web/LinkWinBase 后，使用 Base 管理员访问「语言管理」。语言配置对应 /#/basc/language，语言维护对应 /#/basc/lang-text。菜单未配置为匿名可用。语言维护写入影响所有应用，因此读写接口均要求 BASE 管理员。
+使用 LinkWinBase 已有的 tb_Basc_Language、tb_Basc_LangArea、tb_Basc_LangItem、tb_Basc_LangText 四表。按下文「导航菜单和页面标题」中的部署顺序执行 [LanguageSetup.sql](../sql/LanguageSetup.sql)，补齐 zh、en、ar 和 Base 菜单。脚本保留已有语言设置，初始化需要有效的 BASE 应用和管理员。旧的 BascLangText.sql 三表草案已停用。
+
+同步更新 LinkWin.Api.Base 和 web/LinkWinBase 后，使用 Base 管理员访问「语言管理」。语言配置对应 /#/basc/language，语言维护对应 /#/basc/lang-item。菜单未配置为匿名可用。语言维护写入影响所有应用，因此读写接口均要求 BASE 管理员。
 
 ## 中文名称副本
 
-业务表的 NameLtCn 复制 LinkWinBase.dbo.tb_Basc_LangText.DefaultVal，供直接查询和中文报表使用。名称关联和语言回退仍由 NameLtId 驱动。已删除记录按原关联保留中文，archive 归档表不参与。带前缀的视图列沿用相同前缀。数据模块的中文通过所属业务表单修改，语言维护页可修改译文。前端和后台文案模块仍可编辑原文。
+业务表的 NameLtCn 和原文统一使用 nvarchar(250)。NameLtCn 复制 LinkWinBase.dbo.tb_Basc_LangItem.DefaultVal，供直接查询和中文报表使用。名称关联和语言回退仍由 NameLtId 驱动。已删除记录按原关联保留中文，archive 归档表不参与。带前缀的视图列沿用相同前缀。数据模块的中文通过所属业务表单修改，语言维护页可修改译文。前端和后台文案模块仍可编辑原文。
 
 ### 部署与检查
 
-1. 三库须位于同一实例。在旧版业务迁移及菜单初始化完成后暂停写入，保留备份。核对 [表清单](../sql/NameLtCnRows.sql) 和 [视图清单](../sql/NameLtCnViews.sql)。此版本覆盖 Base 14 张表、Bzss 10 张表、Docs 3 张表。OCR 表回填会更新 SQL Server rowversion，已打开的编辑页需刷新。
+1. 三库须位于同一实例。在旧版业务迁移及菜单初始化完成后暂停写入，保留备份。核对 [表清单](../sql/NameLtCnRows.sql) 和 [视图清单](../sql/NameLtCnViews.sql)。此版本覆盖 Base 14 张表、Bzss 12 张表（含 PodPort 和 CityStation）、Docs 3 张表。OCR 表回填会更新 SQL Server rowversion，已打开的编辑页需刷新。
 2. 在 doc/sql 目录用具备相应权限的连接执行以下命令。迁移脚本在一个事务内补列、回填、更新视图并安装支持中文副本的菜单初始化过程。检查脚本仅查询。出现缺失关联时先核对业务 ID 和文本归属，不按编码猜测中文。
 
    ```powershell
@@ -23,6 +25,24 @@
    ```
 3. 核对 Missing、Mismatch 均为 0，再更新 Base、Bzss、Docs 接口及管理前端。新增写入或改名后再执行检查。重复迁移的 Updated 应为 0。
 4. 历史脚本和直接 SQL 可绕过服务层。导入旧数据、重建视图或运行旧初始化脚本后，恢复业务写入前重新执行 [迁移](../sql/NameLtCn.sql) 和 [只读检查](../sql/NameLtCnCheck.sql)。新增名称表时同步扩充两份清单、对应实体及写入逻辑。
+
+## 数据检查
+
+在「语言维护」点击「数据检查」运行全应用只读检查。按应用、模块、目标语言或问题类型筛选后，导出会包含所有匹配页的 CSV 数据。修订资源后点击「重新检查」获取最新结果。导出文件可能包含业务名称，请按管理权限保管。
+
+- 启用语言中除 zh 外，译文缺失、已删除或仅含空白均计入缺失。仅当原文含汉字且译文与原文相同时提示重复，保留人工判断。
+- 同模块有效资源编码重复、资源所属模块不存在、已删除或类型异常会列为问题。业务名称必须关联数据模块。
+- 中文副本逐字比较，包含尾部空格。已删除业务记录仍计入引用。数据模块中未被检查范围内任何记录引用的有效资源标为疑似孤立，使用代码动态读取的资源需另外核对。检查不会自动修复或删除。
+- 部署时在 LinkWinBase 执行 [LanguageHealth.sql](../sql/LanguageHealth.sql)，补齐 Page.LangItem 文案并复用语言维护查询权限。接口为 `GET /api/basc/lang-item/health`。Base 数据库连接需能读取 Base、Bzss、Docs 的目标表。缺表或权限不足时检查失败，不出具部分报告。
+- 新增业务名称表时同步更新 [检查范围](../../src/LinkWin.Repo.Base/Basc/LangItem/LangItemRepository.Health.cs) 和 [中文副本清单](../sql/NameLtCnRows.sql)。归档表不纳入检查。
+
+### 批量补译
+
+在「语言维护 → 数据检查」筛选需要处理的范围，选择「批量补译」。按目标语言分组，每批最多 50 条。可手工填写，或点击「复用本地译文」。只复用中文原文逐字相同、目标语言相同且译法唯一的有效译文，已有草稿不会被覆盖。请结合应用、模块和文本编码判断译法是否适用。系统不调用外部翻译服务。
+
+批量粘贴按当前空白项的显示顺序填入，每条一行。粘贴行数必须与空白项数相同，每条最多 250 个字符。只需处理部分记录时直接填写对应输入框。请保留原文中的占位符，例如 `{name}`。点击「预览」核对，确认后仅提交已填写的译文。
+
+部署时在 [数据检查](#数据检查) 初始化之后执行 [LanguageBatch.sql](../sql/LanguageBatch.sql)。检查沿用查询权限，`PUT /api/basc/lang-item/missing` 复用语言维护编辑权限。保存时在语言管理事务内核对资源、原文、启用语言和现有译文，冲突则整批回滚。失败后草稿保留在当前窗口，重新检查前请另存需要保留的草稿。提交成功后刷新缓存、记录审计并重新检查。
 
 ## 日常操作
 
@@ -52,8 +72,8 @@ tb_Basc_LangArea.AreaType 使用 tinyint，保存时必须显式提交 1、2 或
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
 | GET | /basc/language | 应用、语言和模块目录 |
-| GET | /basc/lang-text | 按 areaId 分页，支持 keyword、missingLanguageId、page、size |
-| POST | /basc/language、/basc/lang-area、/basc/lang-text | 新增，返回主键 |
+| GET | /basc/lang-item | 按 areaId 分页，支持 keyword、missingLanguageId、page、size |
+| POST | /basc/language、/basc/lang-area、/basc/lang-item | 新增，返回主键 |
 | PUT、DELETE | 上述各资源路径附加 /{id} | 更新或软删除 |
 
 提交文本时 translations 的键为 LanguageId，值为空表示清除该译文，未提交的语言保持原样。停用语言的历史译文保留。
@@ -68,10 +88,10 @@ tb_Basc_LangArea.AreaType 使用 tinyint，保存时必须显式提交 1、2 或
 | --- | --- | --- |
 | Language | LanguageService | 汇总目录、切换默认语言、校验语言引用 |
 | LangArea | LangAreaService | 加载应用和模块树、校验父子关系及文本引用 |
-| LangText | LangTextAdminService | 分页、搜索、筛选缺失译文、提交文本及译文 |
-| LangTextItem | LangTextItemService | 批量加载当前页的有效译文 |
+| LangItem | LangItemService | 分页、搜索、筛选缺失译文、提交文本及译文 |
+| LangText | LangTextService | 批量加载当前页的有效译文 |
 
-语言和模块通过 [LanguageAdminSession](../../src/LinkWin.Repo.Base/Basc/LanguageAdminSession.cs) 在锁内读取并保存，提交后再刷新缓存和记录变更。文本和译文由 Base 与 Bzss 共用的 [LangTextService](../../src/LinkWin.Service/Localization/LangTextService.cs) 在同一事务内写入。
+语言和模块通过 [LanguageAdminSession](../../src/LinkWin.Repo.Base/Basc/LanguageAdminSession.cs) 在锁内读取并保存，提交后再刷新缓存和记录变更。文本和译文由 Base 与 Bzss 共用的 [LanguageResourceService](../../src/LinkWin.Service/Localization/LanguageResourceService.cs) 在同一事务内写入。
 
 ## 第二批接入
 
@@ -87,9 +107,9 @@ tb_Basc_LangArea.AreaType 使用 tinyint，保存时必须显式提交 1、2 或
 
 解析顺序为有效用户偏好、启用的系统默认语言、中文。每条文本依次尝试实际语言、系统默认语言、中文原文。选择中文直接读取 DefaultVal。langName 使用语言本名。获取选项时从数据库读取真实 ID，不依赖插入顺序。
 
-Base 与 Bzss 都可注入 ICurrentLanguage 和 ILangTextService。GetListAsync 和 GetDisplayTextsAsync 用 OPENJSON 批量传入 ID，两个库须位于同一 SQL Server 实例，兼容级别至少为 130。Bzss 的连接需要具有相应的 LinkWinBase 访问权限。业务写入使用 InTransactionAsync，回调中通过 session.CreateAsync、UpdateAsync、DeleteAsync 维护文本，业务 SQL 使用 session.Transaction 及其连接，提交由外层统一负责。
+Base 与 Bzss 都可注入 ICurrentLanguage 和 ILanguageResourceService。GetListAsync 和 GetDisplayTextsAsync 用 OPENJSON 批量传入 ID，两个库须位于同一 SQL Server 实例，兼容级别至少为 130。Bzss 的连接需要具有相应的 LinkWinBase 访问权限。业务写入使用 InTransactionAsync，回调中通过 session.CreateAsync、UpdateAsync、DeleteAsync 维护文本，业务 SQL 使用 session.Transaction 及其连接，提交由外层统一负责。
 
-资源缓存按模块类型、应用和实际语言隔离。成功写入后本进程切换缓存版本。Bzss 通过 /me 的 X-Language-Version 感知 Base 更新，跨实例和其他写入由 15 秒绝对过期兜底。用户偏好在每次校验会话时读取。前端共享 SSO 保留生效语言和当前用户设置方法，后续界面切换以 sso.read() 为准。
+资源缓存按版本、类型、应用和实际语言隔离，见[缓存部署及刷新](#缓存部署及刷新)。用户偏好在每次校验会话时读取。前端共享 SSO 保留生效语言和当前用户设置方法，后续界面切换以 sso.read() 为准。
 
 ## 第三批前端接入
 
@@ -106,7 +126,7 @@ Base 和 Bzss 顶栏显示当前生效语言。选择具体语言保存用户偏
 
 - 列表和详情使用 IDataNameDto 与 DataNames.ResolveAsync。先映射 DTO，再一次读取整批 NameLtId。缺失关联的显示值由调用方指定，避免把编码作为中文原文保存。
 - 单个非空 NameLtId 的自增表可实现 IDataNameRow，仓储继承 DataNameRepository<T>。指定 DataNameStore.Public 或 DataNameStore.Bzss、模块编码和业务名称。NameAreaAsync 在当前事务中检查数据模块归属和有效记录间的重复关联。
-- 写入前调用 DataNameChange.PrepareAsync，使用 ILangTextService.InTransactionAsync 开启会话。在同一事务中锁定记录、校验业务约束和模块，再调用 SaveRowAsync。新增由回调插入业务行并回填主键，编辑时由调用方继续保存业务行。提交后记录审计。
+- 写入前调用 DataNameChange.PrepareAsync，使用 ILanguageResourceService.InTransactionAsync 开启会话。在同一事务中锁定记录、校验业务约束和模块，再调用 SaveRowAsync。新增由回调插入业务行并回填主键，编辑时由调用方继续保存业务行。提交后记录审计。
 - 删除前的引用检查在仓储重写 ValidateDeleteAsync。DeleteNamedAsync 返回的审计操作在事务成功提交后执行。
 - 菜单树、部门、产品组合和保留兼容列的基础资料使用各自的事务逻辑，通过 ReserveAsync 预留文本。订单状态沿用业务范围和状态码组成的文本编码。
 - 名称搜索使用 DataNameStore.Matches，关键词绑定到 @kw。查询范围与显示一致，限有效数据模块下的中文原文及已启用语言的有效译文。
@@ -121,13 +141,13 @@ Base 和 Bzss 顶栏显示当前生效语言。选择具体语言保存用户偏
 
 选项管理入口为管理后台「系统设置 → 选项管理」。BASE 管理员通过 /base/api/basc/option-kind 和 /base/api/basc/option-item 管理。类别 AppsId 为 0 时公共，其他值对应应用主键。未删除的类别在所属应用内 KindCode 唯一。项目通过 KindId 继承归属。已有类别保留 BZSS 归属。两个列表按 SortIndex、Id 排序。
 
-两个公共数据模块 Basc.OptionKind 和 Basc.OptionItem 沿用原模块主键、语言文本及译文。NameLtId 关联 tb_Basc_LangText.Id。新增时同一事务内先创建临时文本，再写入选项、更新文本编码为 Name.{主键}。编辑和移动保留名称关联，前端提交 names 字典，zh 必填，每种语言最多 250 字符。未提交的译文保持不变，传 null 清空。删除同步软删除名称和译文，类别下有项目时禁止删除。
+两个公共数据模块 Basc.OptionKind 和 Basc.OptionItem 沿用原模块主键、语言文本及译文。NameLtId 关联 tb_Basc_LangItem.Id。新增时同一事务内先创建临时文本，再写入选项、更新文本编码为 Name.{主键}。编辑和移动保留名称关联，前端提交 names 字典，zh 必填，每种语言最多 250 字符。未提交的译文保持不变，传 null 清空。删除同步软删除名称和译文，类别下有项目时禁止删除。
 
 业务系统调用 /base/api/basc/option/{kindCode}，后端根据登录应用优先查找专属类别，无匹配才使用公共类别。供应商类别使用 SuppType，保存 ItemCode。管理端使用 options.spec.mjs，业务端使用 workspace.spec.mjs 的供应商用例验证。
 
 ## 费用单位与费用项目
 
-LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段 NameLtId 关联 LinkWinBase 的 tb_Basc_LangText.Id。两个数据模块分别为 BZSS 下的 Finis.FeeUnit 和 Finis.FeeItem，AreaType 均为 3。两张表不再保存 NameCn、NameEn、NameAR。
+LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段 NameLtId 关联 LinkWinBase 的 tb_Basc_LangItem.Id。两个数据模块分别为 BZSS 下的 Finis.FeeUnit 和 Finis.FeeItem，AreaType 均为 3。两张表不再保存 NameCn、NameEn、NameAR。
 
 `/bzss/api/finis/fee-unit` 与 `/bzss/api/finis/fee-item` 返回 nameLtId、names、displayName。保存提交 names 字典，zh 必填，每种语言最多 250 个字符，未提交的译文保留，null 清除译文。新增在同一事务内先创建文本，再插入业务行并将编码定为 Name.{主键}。编辑沿用关联，删除同步软删除文本和译文。
 
@@ -155,7 +175,7 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 在 LinkWinBase 执行 [ServiceCatalogUILanguage.sql](../sql/ServiceCatalogUILanguage.sql) 初始化四个公共前端模块（AppsId=0，AreaType=1）。Page.Serv1Kind、Page.Serv2Type、Page.Serv3Name、Page.Serv4Item 分别维护业务类型、业务子类、产品服务、基础服务的界面文案。列表和表单按字段名共用资源，GuideTitle 的 {name} 表示分类标题，Guide1 等按配置说明中的显示顺序排列。重复执行脚本保留已有译文。业务记录名称仍由对应的 Base.* 数据模块维护。
 
-业务类型、业务子类、产品服务、基础服务分别使用 BZSS 数据模块 Base.Serv1Kind、Base.Serv2Type、Base.Serv3Name 和 Base.Serv4Item。四张业务表以非空 NameLtId 关联 LinkWinBase 的 tb_Basc_LangText，并用 NameLtCn 保存中文副本。相同中文在不同模块有独立译文。业务编码、报价引用、订单引用和服务组成关系保持不变。
+业务类型、业务子类、产品服务、基础服务分别使用 BZSS 数据模块 Base.Serv1Kind、Base.Serv2Type、Base.Serv3Name 和 Base.Serv4Item。四张业务表以非空 NameLtId 关联 LinkWinBase 的 tb_Basc_LangItem，并用 NameLtCn 保存中文副本。相同中文在不同模块有独立译文。业务编码、报价引用、订单引用和服务组成关系保持不变。
 
 保存提交 names 字典，zh 必填。未提交的语言保留，显式传 null 清空译文。服务端在同一事务内写入语言文本、业务数据和产品组成。省略 servItemIds 保留组成，传空数组清空启用项，已有订单的产品仍受组成变更限制。查询按当前语言、系统默认语言、中文原文依次回退。视图提供文本编号，服务层批量解析名称。
 
@@ -172,7 +192,7 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 | Common.Table | 分页范围、总条数、列表状态 |
 | Common.Message | 操作确认、成功和失败提示 |
 
-组件通过 `useLanguage()` 返回的 `ui` 读取资源，例如 `ui('Table.Total', { count: total })`。优先使用接口返回的文案，资源不可用时使用 `web/shared/i18n/common.ts` 内置的中、英、阿文案。维护译文时保留 `{count}`、`{start}`、`{end}` 等占位符，可按语序调整位置。修改后等待服务端缓存过期（约 15 秒），刷新页面核对。
+组件通过 `useLanguage()` 返回的 `ui` 读取资源，例如 `ui('Table.Total', { count: total })`。优先使用接口返回的文案，资源不可用时使用 `web/shared/i18n/common.ts` 内置的中、英、阿文案。维护译文时保留 `{count}`、`{start}`、`{end}` 等占位符，可按语序调整位置。保存后刷新页面核对。其他实例在下次版本检查时感知变更。
 
 ## 导航菜单和页面标题
 
@@ -221,7 +241,7 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 客户仍保存独立的登记名称。中文界面优先中文名，英文界面优先英文名。阿语界面优先显示含阿拉伯文字母的本地名，否则优先英文名。这是按文字判断的显示规则，无法准确识别语言。列表副行保留其他不重复的名称。供应商通过 [SupplierTypesAndNames.sql](../sql/SupplierTypesAndNames.sql) 迁移至 Base.Supplier 数据模块，名称使用 names 和 NameLtId，中文必填。类别提交 suppTypes 编码数组，查询仍用 suppType 单值筛选。tb_Base_SuppType 仅启用且未删除的关联生效，完成迁移后执行 [DropSupplierLegacyColumns.sql](../sql/DropSupplierLegacyColumns.sql)，删除供应商表的 NameEn、NameCn、NameLc、SuppType。视图保留 NameLtId，名称由服务层批量解析，类别来自关联表。收货地址仍按客户 ID 关联。
 
-已完成供应商旧列迁移的环境，先部署兼容新旧视图的 Bzss，确认外部调用不再读取视图的 NameCn、NameEn、NameLc 和 Statust 列，并检查同义词的跨库及动态引用。然后在 doc/sql 目录通过 sqlcmd -b -f 65001 执行 [BzssViewDataNames.sql](../sql/BzssViewDataNames.sql)，目标库为 LinkWinBzss。脚本在同一事务更新供应商、清关代理、海关、船公司、清关口岸和业务状态六个视图，核对记录及名称关联后清理无引用的 dbo.tb_Basc_LangText 同义词。海运订单的单据匹配别名由后端提供。仓储的多语言搜索仍需访问 LinkWinBase。
+已完成供应商旧列迁移的环境，先部署兼容新旧视图的 Bzss，确认外部调用不再读取视图的 NameCn、NameEn、NameLc 和 Statust 列，并检查同义词的跨库及动态引用。然后在 doc/sql 目录通过 sqlcmd -b -f 65001 执行 [BzssViewDataNames.sql](../sql/BzssViewDataNames.sql)，目标库为 LinkWinBzss。脚本在同一事务更新供应商、清关代理、海关、船公司、清关口岸和业务状态六个视图，核对记录及名称关联后清理旧版主表的 dbo.tb_Basc_LangText 同义词。海运订单的单据匹配别名由后端提供。仓储的多语言搜索仍需访问 LinkWinBase。
 
 ## 提单收件人与相关文件
 
@@ -299,7 +319,7 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 
 ## 语言配置、语言模块和翻译维护
 
-在 LinkWinBase 执行 `doc/sql/LanguageAdminUILanguage.sql`，为 `Page.Language`、`Page.LangArea`、`Page.LangText` 初始化公共前端资源（AppsId = 0，AreaType = 1）。重复执行只补缺失项，保留已有译文。
+在 LinkWinBase 执行 `doc/sql/LanguageAdminUILanguage.sql`，为 `Page.Language`、`Page.LangArea`、`Page.LangItem` 初始化公共前端资源（AppsId = 0，AreaType = 1）。重复执行只补缺失项，保留已有译文。
 
 页面优先使用语言资源，缺失时使用 `web/shared/i18n/languageAdmin.ts` 中的本地文案。编辑译文时保留原文中的 `{name}`、`{type}`、`{app}` 等占位符。切换界面语言不改变模块名称、文本编码或中文原文。各语言输入框按所维护语言的书写方向显示。
 
@@ -330,3 +350,18 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 ## 验证
 
 两个前端分别运行 npm run check 和 npm run test:e2e -- language-switch.spec.mjs。Base 另外运行 npm run test:e2e -- languages.spec.mjs language-areas.spec.mjs user-language.spec.mjs。使用已安装的 Edge 时可设置 PLAYWRIGHT_CHANNEL=msedge。浏览器用例模拟接口，验证语言切换、公共资源、深浅主题、窄屏、应用筛选、抽屉和阿文译文提交。
+
+## 后台提示初始化
+
+在 LinkWinBase 执行 [BackendMessages.sql](../sql/BackendMessages.sql)。脚本创建公共后台模块 Common.Error、Common.Permission 和 Common.Validation，补充缺少的原文及英、阿译文，不覆盖已维护的内容。部署新版 Base 和 Bzss 后，管理员可在语言维护的后台分组调整提示。
+
+已登录请求沿用用户语言，未识别用户语言时采用系统默认语言。译文先按当前语言、系统默认语言、中文原文的顺序回退。找不到资源或读取失败时使用代码中的中文。长度模板必须保留数字占位符 `{0}`，例如 `长度不能超过 {0} 个字符`。错误码、HTTP 状态、字段名及跟踪编号保持原有含义。
+
+本批覆盖标记了资源的业务异常、系统异常的通用提示和常见 FluentValidation 校验。直接返回的 401、403、模型绑定错误及尚未接入的业务专用提示仍沿用原处理。
+
+## 缓存部署及刷新
+
+1. 先在 LinkWinBase 执行 [LanguageCacheVersion.sql](../sql/LanguageCacheVersion.sql)，再部署 Base、Bzss。四张语言表的 CacheVersion 均由 SQL Server 自动维护，写入 SQL 不指定该列。两个服务的数据库账号均需能连接 LinkWinBase 并读取四张表。
+2. [LanguageVersionSource](../../src/LinkWin.Repository/Localization/LanguageVersionSource.cs) 按需检查四表版本和行数，变化时读取模块和名称版本摘要。各实例在有请求时每 5 秒检查一次，提交成功后的本地读取或收到新的上游版本时会提前检查。回滚不发送失效通知。
+3. [LanguageCache](../../src/LinkWin.Api.Shared/Services/LanguageCache.cs) 使用本机内存。配置、前端和后台资源缓存 30 分钟，业务名称缓存 10 分钟。配置变化更新全部依赖项，文案变化只补读变动模块，数据变化只补读对应名称。相同键的并发请求共享一次加载，失败可重试。批量名称保留一次查询，搜索条件直接查库。
+4. /me 响应头 X-Language-Version 用于服务间同步。响应体 languageVersion 仅跟随配置、公共及所属应用前端模块、应用和菜单名称更新。已打开的客户端在下一次会话检查时刷新资源，服务端检查间隔不等于浏览器的刷新时限。数据库恢复或整体切库后重启实例以清空旧版本缓存。

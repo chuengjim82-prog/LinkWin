@@ -21,6 +21,7 @@ public class AuthWriteDefaultsTests
         Assert.Equal("", menu.IconName);
         Assert.Equal("", menu.MenuCode);
         Assert.Null(menu.CrudInfoId);
+        Assert.Null(menu.IsExpand);
         Assert.Null(menu.RoutePath);
     }
 
@@ -32,8 +33,9 @@ public class AuthWriteDefaultsTests
         Assert.Equal("张三", user.NickName);
         Assert.Null(user.Password);
         Assert.False(user.HasLanguage);
-        var menu = Read<AppsMenuUpdateDto>("""{"parentId":"12","sortIndex":7}""");
+        var menu = Read<AppsMenuUpdateDto>("""{"parentId":"12","sortIndex":7,"isExpand":false}""");
         Assert.Equal(12, menu.ParentId);
+        Assert.False(menu.IsExpand);
         Assert.Equal(7, menu.SortIndex);
         Assert.Throws<JsonException>(() => Read<AppsMenuUpdateDto>("""{"parentId":"invalid"}"""));
     }

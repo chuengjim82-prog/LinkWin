@@ -20,11 +20,11 @@ BEGIN TRY
         IF @text IS NULL OR EXISTS(SELECT 1 FROM dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK)
             WHERE IsDeleted=0 AND (ParentId=@id OR (NameLtId=@text AND Id<>@id)))
             THROW 51603,'Menu changed, linked or in use',1;
-        UPDATE dbo.tb_Basc_LangText SET IsDeleted=1,DeleterId=0,DeleterNic=@actor,DeleteTime=@now
+        UPDATE dbo.tb_Basc_LangItem SET IsDeleted=1,DeleterId=0,DeleterNic=@actor,DeleteTime=@now
             WHERE Id=@text AND IsDeleted=0 AND TextName='auth.crud-items' AND TextCode=CONCAT('Name.',@id);
         IF @@ROWCOUNT<>1 THROW 51604,'Unexpected menu name',1;
-        UPDATE dbo.tb_Basc_LangTextItem SET IsDeleted=1,DeleterId=0,DeleterNic=@actor,DeleteTime=@now
-            WHERE LangTextId=@text AND IsDeleted=0;
+        UPDATE dbo.tb_Basc_LangText SET IsDeleted=1,DeleterId=0,DeleterNic=@actor,DeleteTime=@now
+            WHERE LangItemId=@text AND IsDeleted=0;
         UPDATE dbo.tb_Auth_AppsMenu SET IsDeleted=1,DeleterId=0,DeleterNic=@actor,DeleteTime=@now
             WHERE Id=@id AND IsDeleted=0;
         IF @@ROWCOUNT<>1 THROW 51605,'Unexpected menu count',1;

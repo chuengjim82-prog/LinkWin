@@ -53,7 +53,7 @@ BEGIN TRY
     DECLARE @names TABLE(Id int PRIMARY KEY,zh nvarchar(100),en nvarchar(100),ar nvarchar(100));
     INSERT @names SELECT NameLtId,N'业务状态定义',N'Business Status Definitions',N'تعريفات حالات الأعمال'
         FROM LinkWinBase.dbo.tb_Auth_AppsMenu WHERE Id=@menu;
-    INSERT @names SELECT t.Id,x.zh,x.en,x.ar FROM LinkWinBase.dbo.tb_Basc_LangText t
+    INSERT @names SELECT t.Id,x.zh,x.en,x.ar FROM LinkWinBase.dbo.tb_Basc_LangItem t
         JOIN LinkWinBase.dbo.tb_Basc_LangArea a ON a.Id=t.AreaId
         JOIN (VALUES ('Common.Form','OrderStatus',N'业务状态定义',N'Business status definition',N'تعريف حالة العمل'),
                      ('Page.OrderStatus','Edit',N'编辑业务状态定义',N'Edit business status definition',N'تعديل تعريف حالة العمل'),
@@ -61,9 +61,9 @@ BEGIN TRY
              x(area,code,zh,en,ar) ON x.area=a.AreaCode AND x.code=t.TextCode
         WHERE t.IsDeleted=0 AND a.IsDeleted=0 AND a.AppsId IN (0,@app) AND t.DefaultVal LIKE N'%订单状态';
     UPDATE t SET DefaultVal=x.zh,TextName=CASE WHEN TextName='bzss.order-statuses' THEN 'bzss.serv5-statuses' ELSE TextName END
-        FROM LinkWinBase.dbo.tb_Basc_LangText t JOIN @names x ON t.Id=x.Id;
+        FROM LinkWinBase.dbo.tb_Basc_LangItem t JOIN @names x ON t.Id=x.Id;
     UPDATE i SET LangTextVal=CASE l.LangCode WHEN 'en' THEN x.en WHEN 'ar' THEN x.ar ELSE x.zh END
-        FROM LinkWinBase.dbo.tb_Basc_LangTextItem i JOIN @names x ON i.LangTextId=x.Id
+        FROM LinkWinBase.dbo.tb_Basc_LangText i JOIN @names x ON i.LangItemId=x.Id
         JOIN LinkWinBase.dbo.tb_Basc_Language l ON i.LanguageId=l.Id
         WHERE l.LangCode IN ('en','ar','zh') AND i.IsDeleted=0;
     COMMIT;

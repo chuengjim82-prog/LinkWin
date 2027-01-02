@@ -186,7 +186,7 @@ public sealed partial class SeaRepository
     {
         // 同一模板可有多次补传。按模板 ID 核对，不能用同名的其他资料代替。
         var required = await Query($"""
-            select a.ServItemAttnId,a.AttnType,t.NameLtId,
+            select a.ServItemAttnId,a.AttnType,t.NameLtId,t.NameLtCn,
                 case when isnull(scope.ContainerId,0)=@boxId and a.IsUpload=1 and a.FormFileId>0 and (a.IsAudit=0 or a.AuditResult=1)
                      and (@includeReview=1 or a.NeAudit=0 or (a.IsAudit=1 and a.AuditResult=1))
                      then a.FormFileId end FileId

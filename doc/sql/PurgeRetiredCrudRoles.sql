@@ -19,7 +19,7 @@ BEGIN TRY
     JOIN dbo.tb_Auth_AppsInfo a ON a.Id=r.AppsId AND a.IsDeleted=0
     JOIN dbo.tb_Auth_CrudInfo f ON f.AppsId=r.AppsId AND f.CrudCode=r.RoleCode AND f.IsDeleted=0
         AND f.CreateTime=r.CreateTime AND f.CreatorId=r.CreatorId AND f.NameLtId<>r.NameLtId
-    JOIN dbo.tb_Basc_LangText t WITH(UPDLOCK,HOLDLOCK) ON t.Id=r.NameLtId AND t.IsDeleted=1 AND t.DeleterNic=@tag AND t.DeleteTime=r.DeleteTime AND t.UpdateTime IS NULL
+    JOIN dbo.tb_Basc_LangItem t WITH(UPDLOCK,HOLDLOCK) ON t.Id=r.NameLtId AND t.IsDeleted=1 AND t.DeleterNic=@tag AND t.DeleteTime=r.DeleteTime AND t.UpdateTime IS NULL
         AND t.TextName=r.RoleCode AND t.TextCode=CONCAT('Name.',r.Id) AND t.CreateTime=r.CreateTime
     JOIN dbo.tb_Basc_LangArea l ON l.Id=t.AreaId AND l.AreaCode='Auth.CrudRole' AND l.AppsId=0
     WHERE r.IsDeleted=1 AND r.DeleterNic=@tag AND r.DeleterId=0 AND r.IsSystem=0 AND r.ParentId=0 AND r.IsActived=1 AND r.UpdateTime IS NULL
@@ -42,11 +42,11 @@ BEGIN TRY
         THROW 51404,'Unexpected role grants',1;
     DELETE c FROM dbo.tb_Auth_CrudRole c JOIN @roles r ON r.Id=c.Id;
     IF @@ROWCOUNT<>76 THROW 51405,'Unexpected role count',1;
-    DELETE v FROM dbo.tb_Basc_LangTextItem v JOIN @roles r ON r.NameLtId=v.LangTextId
+    DELETE v FROM dbo.tb_Basc_LangText v JOIN @roles r ON r.NameLtId=v.LangItemId
     WHERE v.IsDeleted=1 AND v.DeleterNic=@tag AND v.DeleterId=0 AND v.CreateTime=r.Creation;
-    IF @@ROWCOUNT<>152 OR EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem v WITH(UPDLOCK,HOLDLOCK) JOIN @roles r ON r.NameLtId=v.LangTextId)
+    IF @@ROWCOUNT<>152 OR EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText v WITH(UPDLOCK,HOLDLOCK) JOIN @roles r ON r.NameLtId=v.LangItemId)
         THROW 51406,'Unexpected translations',1;
-    DELETE t FROM dbo.tb_Basc_LangText t JOIN @roles r ON r.NameLtId=t.Id;
+    DELETE t FROM dbo.tb_Basc_LangItem t JOIN @roles r ON r.NameLtId=t.Id;
     IF @@ROWCOUNT<>76 THROW 51407,'Unexpected role names',1;
 
     -- 恢复原接口，仅检查同应用内的冲突。

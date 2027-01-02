@@ -5,7 +5,7 @@ namespace LinkWin.Service.Localization;
 
 public sealed record DataNameChange(string Chinese, Dictionary<int, string?> Translations)
 {
-    public static async Task<DataNameChange> PrepareAsync(ILangTextService texts, Dictionary<string, string?> names)
+    public static async Task<DataNameChange> PrepareAsync(ILanguageResourceService texts, Dictionary<string, string?> names)
     {
         if (names == null || !names.TryGetValue("zh", out var zh) || string.IsNullOrWhiteSpace(zh))
             throw new BusinessException("请填写中文名称");

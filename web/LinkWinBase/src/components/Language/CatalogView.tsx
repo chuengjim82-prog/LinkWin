@@ -13,7 +13,7 @@ export default function CatalogView({
   view: ComponentType<{ catalog: LanguageCatalog; reload: () => void }>
 }) {
   const { ui, text } = useLanguageAdmin()
-  usePageTitle(maintenance ? text('LangText.Title') : text('Language.Title'))
+  usePageTitle(maintenance ? text('LangItem.Title') : text('Language.Title'))
   const [catalog, setCatalog] = useState<LanguageCatalog>()
   const [revision, setRevision] = useState(0)
   const [failed, setFailed] = useState(false)

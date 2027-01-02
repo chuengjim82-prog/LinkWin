@@ -129,6 +129,7 @@ export function CatalogEditor({
   const stacked = [
     'country',
     'city',
+    'city-stations',
     'currency',
     'suppliers',
     'customers',

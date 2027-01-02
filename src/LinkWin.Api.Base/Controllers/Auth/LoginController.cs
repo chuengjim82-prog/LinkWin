@@ -18,9 +18,9 @@ public class LoginController : ControllerBase
     private readonly IAuthLoginService _svc;
     private readonly SsoSessions _sessions;
     private readonly bool _secure;
-    private readonly ILangTextService _languages;
+    private readonly ILanguageResourceService _languages;
 
-    public LoginController(IAuthLoginService svc, SsoSessions sessions, IWebHostEnvironment env, IConfiguration config, ILangTextService languages)
+    public LoginController(IAuthLoginService svc, SsoSessions sessions, IWebHostEnvironment env, IConfiguration config, ILanguageResourceService languages)
     {
         _languages = languages;
         _svc = svc;
@@ -49,7 +49,7 @@ public class LoginController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         var code = Request.Headers["X-LinkWin-App"].ToString();
-        if (code is not ("BASE" or "BZSS")) throw new BusinessException("缺少应用标识", ApiCodes.Forbidden);
+        if (code is not ("BASE" or "BZSS" or "FMIS")) throw new BusinessException("缺少应用标识", ApiCodes.Forbidden);
         return code;
     }
 
@@ -84,7 +84,8 @@ public class LoginController : ControllerBase
     {
         var option = await _languages.GetUserLanguageAsync(grant.Preference, HttpContext.RequestAborted);
         HttpContext.RequestServices.GetRequiredService<LanguageContext>().Current = option;
-        var name = await _languages.GetDisplayTextAsync(grant.NameLtId, HttpContext.RequestAborted) ?? grant.AppsCode;
+        var labels = await _languages.ResolveDisplayNamesAsync([(grant.NameLtId, grant.NameLtCn)], HttpContext.RequestAborted);
+        var name = labels.GetValueOrDefault(grant.NameLtId) ?? grant.AppsCode;
         HttpContext.Items["log.appName"] = name;
         var result = _svc.Issue(user, session, grant.AppsCode, grant.Id, name);
         result.AvatarId = grant.AvatarId;
@@ -107,15 +108,17 @@ public class LoginController : ControllerBase
     }
 
     [HttpGet("me"), Authorize]
-    public object Me([FromServices] ICurrentLanguage language, [FromServices] LanguageCache cache)
+    public async Task<object> Me([FromServices] ICurrentLanguage language, [FromServices] LanguageCache cache, CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
-        Response.Headers["X-Language-Version"] = cache.Version;
+        var versions = await cache.VersionsAsync(ct);
+        Response.Headers["X-Language-Version"] = versions?.Revision ?? cache.Version;
+        var appId = int.TryParse(User.FindFirst("app_id")?.Value, out var id) ? id : 0;
         var profile = ((List<AppGrant>)HttpContext.Items["grants"]!)[0];
         return new { userId = User.FindFirst("sub")!.Value, nickName = User.Identity!.Name,
             appsCode = User.FindFirst("app")!.Value, language.Language, language.LangCode,
             profile.AvatarId, profile.TimeZone,
-            languagePreference = profile.Preference, languageVersion = cache.Version,
+            languagePreference = profile.Preference, languageVersion = versions?.Frontend(appId) ?? cache.Version,
             language.LangName, language.IsFromRtl };
     }
 
@@ -148,7 +151,8 @@ public class LoginController : ControllerBase
         var app = SsoSessions.Require((List<AppGrant>)HttpContext.Items["grants"]!, User.FindFirst("app")!.Value);
         var resources = await _languages.GetResourcesAsync(app.Id, ct);
         var rows = await menus.ListByAppAsync(app.Id, ct);
-        var labels = await _languages.GetDisplayTextsAsync(rows.Select(x => x.NameLtId).Append(app.NameLtId), ct);
+        var labels = await _languages.ResolveDisplayNamesAsync(
+            rows.Select(x => (x.NameLtId, x.NameLtCn)).Append((app.NameLtId, app.NameLtCn)), ct);
         // 克隆后覆盖系统标题，避免修改缓存中的公共菜单资源。
         var menu = resources.TryGetValue("Common.Menu", out var items)
             ? new Dictionary<string, string>(items) : new Dictionary<string, string>();
@@ -163,7 +167,7 @@ public class LoginController : ControllerBase
     public async Task<List<AppGrant>> Apps(CancellationToken ct)
     {
         var grants = (List<AppGrant>)HttpContext.Items["grants"]!;
-        var names = await _languages.GetDisplayTextsAsync(grants.Select(x => x.NameLtId), ct);
+        var names = await _languages.ResolveDisplayNamesAsync(grants.Select(x => (x.NameLtId, x.NameLtCn)), ct);
         return grants.Select(x => x with { AppsName = names.GetValueOrDefault(x.NameLtId) ?? x.AppsCode }).ToList();
     }
 

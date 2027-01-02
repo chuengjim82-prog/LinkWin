@@ -18,7 +18,7 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
     private static string? Clip(string? s,int n) => s?.Length>n ? s[..n] : s;
     private static readonly string[] SafeKeys = ["page","size","id","parentId","appsCode","sortIndex","isDeleted","statusI"];
     private static bool Safe(string key,string value) => SafeKeys.Contains(key,StringComparer.OrdinalIgnoreCase)
-        && Regex.IsMatch(value,@"^(?:-?[0-9]{1,19}|BASE|BZSS|FINS|true|false)$",RegexOptions.IgnoreCase);
+        && Regex.IsMatch(value,@"^(?:-?[0-9]{1,19}|BASE|BZSS|FMIS|FINS|true|false)$",RegexOptions.IgnoreCase);
 
     private async Task<string?> Body(HttpRequest request)
     {
@@ -74,7 +74,7 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
         var items=ctx.Items;
         var login=path is "/api/auth/login" or "/api/auth/refresh" or "/api/auth/logout" or "/api/auth/change-password";
         var app=ctx.User.FindFirst("app")?.Value ?? (login ? req.Headers["X-LinkWin-App"].ToString() : null);
-        if (app is not ("BASE" or "BZSS" or "FINS")) app=null;
+        if (app is not ("BASE" or "BZSS" or "FMIS" or "FINS")) app=null;
         var code=items["log.code"] as int? ?? res.StatusCode;
         var ok=res.StatusCode<400 && (code==ApiCodes.Success || code is >=200 and <400);
         var message = ok ? "成功" : code switch
@@ -145,7 +145,7 @@ public sealed class AccessLogMiddleware(RequestDelegate next, AuditQueue queue, 
                 BusinessId=Clip((req.RouteValues["id"]??items["log.id"])?.ToString(),100),
                 OperationContent=requestPath,IsSuccess=ok,ResultMessage=message});
         foreach(var change in changes)
-            await EmitAsync(new DataChangeLog { DatabaseName=env.ApplicationName switch {"LinkWin.Api.Docs"=>"LinkWinDocs","LinkWin.Api.File"=>"LinkWinFile","LinkWin.Api.Bzss"=>"LinkWinBzss",_=>"LinkWinBase"},
+            await EmitAsync(new DataChangeLog { DatabaseName=env.ApplicationName switch {"LinkWin.Api.Docs"=>"LinkWinDocs","LinkWin.Api.File"=>"LinkWinFile","LinkWin.Api.Fmis"=>"LinkWinFmis","LinkWin.Api.Bzss"=>"LinkWinBzss",_=>"LinkWinBase"},
                 TableName=change.Table,TableDesc=controller,RecordId=change.Id,ChangeType=change.Kind,
                 BeforeData=change.Before,AfterData=change.After,ChangedFields=change.Fields});
     }

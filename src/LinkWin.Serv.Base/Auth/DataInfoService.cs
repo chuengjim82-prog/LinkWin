@@ -8,7 +8,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Auth;
 
-public partial class DataInfoService(IDataInfoRepository repo, ILangTextService texts) : IDataInfoService
+public partial class DataInfoService(IDataInfoRepository repo, ILanguageResourceService texts) : IDataInfoService
 {
     private Task<List<DataInfoDto>> ResolveAsync(List<DataInfo> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<DataInfoDto>>(), ct, item => item.DataCode);

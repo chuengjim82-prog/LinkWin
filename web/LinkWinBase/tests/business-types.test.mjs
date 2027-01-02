@@ -275,6 +275,16 @@ test('全量查询保留完整性与重复编号检查', () => {
   trees.validateTreeResult({ total: 0, items: [] })
 })
 
+test('菜单未配置时默认展开，新增和编辑均保留显式收起', () => {
+  assert.equal(authForms.appsMenuToForm().isExpand, true)
+  for (const isExpand of [true, false, null, undefined]) {
+    const form = authForms.appsMenuToForm({ menuType: 'dir', isExpand })
+    assert.equal(form.isExpand, isExpand ?? true)
+    assert.equal(authForms.appsMenuToCreate(form).isExpand, isExpand ?? true)
+    assert.equal(authForms.appsMenuToUpdate(form).isExpand, isExpand ?? true)
+  }
+})
+
 test('菜单默认值区分顶级、子项和编辑，不按层级修复历史值', () => {
   const { AppsMenuType } = menuTypes
   const root = authForms.appsMenuToForm()

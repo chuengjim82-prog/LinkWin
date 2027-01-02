@@ -63,10 +63,29 @@ async function loadLocations<K extends LocationKind>(
 }
 
 export function locationPath(kind: LocationKind, countryId?: number | null) {
-  return kind === 'city' ? '/base/api/basc/city?countryId=' + countryId : '/base/api/basc/country'
+  if (kind === 'country') return '/base/api/basc/country'
+  return '/base/api/basc/city' + (countryId == null ? '' : '?countryId=' + countryId)
 }
 export function listLocations<K extends LocationKind>(kind: K, endpoint: string) {
   return optionsCache.get(endpoint, kind === 'city' ? 10 : 30, (signal) =>
     loadLocations(kind, endpoint, signal)
   )
+}
+
+export async function searchCities(
+  countryId: number,
+  keyword: string,
+  page: number,
+  signal: AbortSignal
+) {
+  const params = new URLSearchParams({ keyword, page: String(page), size: '30' })
+  const result = await api<Page<LocationRow['city']>>(
+    locationPath('city', countryId) + '&' + params.toString(),
+    { signal }
+  )
+  if (!Array.isArray(result?.items) || !Number.isSafeInteger(result.total) || result.total < 0)
+    throw new LocationError('Customer.ListInvalid')
+  if (result.items.some((city) => !isValidRow('city', city) || city.countryId !== countryId))
+    throw new LocationError('Customer.RowInvalid')
+  return result
 }

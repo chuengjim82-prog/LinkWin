@@ -20,12 +20,4 @@ IF OBJECT_ID('dbo.tb_Order_MasarOutbox') IS NULL
     WaybillNo nvarchar(255), TriggerType tinyint NOT NULL, UserId int NOT NULL, RequestId uniqueidentifier NOT NULL,
     DurationMs bigint NOT NULL, HttpStatus int, ResultCode varchar(40) NOT NULL, MasarSeenAt datetime2(3),
     ApplyResult varchar(40) NOT NULL, FailReason nvarchar(500));
-IF OBJECT_ID('dbo.tb_Order_MasarNotice') IS NULL
-BEGIN
-    CREATE TABLE dbo.tb_Order_MasarNotice(Id int IDENTITY PRIMARY KEY, OrderId int NOT NULL, WaybillId int NOT NULL,
-        WaybillNo nvarchar(255), UserId int NOT NULL, ResultCode varchar(40) NOT NULL, SeenAt datetime2(3),
-        CreateTime datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME(), ReadAt datetime2(3));
-    CREATE UNIQUE INDEX UX_Masar_Notice ON dbo.tb_Order_MasarNotice(OrderId,WaybillId,WaybillNo,ResultCode,SeenAt);
-    CREATE INDEX IX_Masar_Unread ON dbo.tb_Order_MasarNotice(UserId,ReadAt);
-END;
 COMMIT;

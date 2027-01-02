@@ -13,7 +13,7 @@ public sealed class CreatorScope(IConfiguration config, ICurrentUser user) : ICr
     public async Task<int[]?> ResolveAsync(string app, string feature, CancellationToken ct)
     {
         var uid = user.UserId;
-        if (!user.IsAuthenticated || uid <= 0) throw new BusinessException("用户无效", ApiCodes.Forbidden);
+        if (!user.IsAuthenticated || uid <= 0) throw new BusinessException(MessageKeys.InvalidUser, ApiCodes.Forbidden);
         var key = (app, feature, uid);
         if (cache.TryGetValue(key, out var cached)) return cached;
         return cache[key] = await ResolveForUserAsync(config, uid, app, feature, ct);

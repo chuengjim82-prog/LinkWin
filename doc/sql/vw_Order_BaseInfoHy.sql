@@ -34,7 +34,8 @@ SELECT o.Id, o.OrderNo, o.OrderDate, o.CustomerId, c.NameCn AS CustomerName,
        COALESCE(b.ReturnedPortCount, 0) AS ReturnedPortCount,
        COALESCE(b.ClosedCount, 0) AS ClosedCount,
        i.Id AS InvoiceId, i.InvoiceNo, i.InvoiceDate, i.Currency AS InvoiceCurrency, i.TtlAmount AS InvoiceAmount,
-       COALESCE(g.GoodsLineCount, 0) AS GoodsLineCount
+       COALESCE(g.GoodsLineCount, 0) AS GoodsLineCount,
+       k.NameLtCn AS ServKindNameLtCn, t.NameLtCn AS ServTypeNameLtCn, p.NameLtCn AS ServNameLtCn
 FROM dbo.tb_Order_BaseInfo AS o
 JOIN dbo.tb_Base_Serv1Kind AS k ON k.Id = o.ServKindId AND k.Code = 'HY'
 LEFT JOIN dbo.tb_Base_Customer AS c ON c.Id = o.CustomerId

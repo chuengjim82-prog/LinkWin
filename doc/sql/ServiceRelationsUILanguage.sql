@@ -25,11 +25,11 @@ BEGIN TRY
 
     -- 沿用原语言记录 ID 和译文，只改系统生成的字段名。
     DECLARE @costArea int=(SELECT AreaId FROM @areas WHERE AreaCode='Page.Serv4ItemCost');
-    IF EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE AreaId=@costArea AND TextCode='isNecessary' AND IsDeleted=0)
+    IF EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem WHERE AreaId=@costArea AND TextCode='isNecessary' AND IsDeleted=0)
     BEGIN
-        IF EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE AreaId=@costArea AND TextCode='isRequired' AND IsDeleted=0)
+        IF EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem WHERE AreaId=@costArea AND TextCode='isRequired' AND IsDeleted=0)
             THROW 51004,'Duplicate service cost required field labels',1;
-        UPDATE dbo.tb_Basc_LangText SET TextCode='isRequired',
+        UPDATE dbo.tb_Basc_LangItem SET TextCode='isRequired',
             TextName=CASE WHEN TextName='isNecessary' THEN 'isRequired' ELSE TextName END,
             UpdaterId=@creator,UpdaterNic=@nick,UpdateTime=@now
         WHERE AreaId=@costArea AND TextCode='isNecessary' AND IsDeleted=0;
@@ -98,15 +98,15 @@ BEGIN TRY
     ('Page.Serv4ItemCost','Empty',N'该基础服务暂无费用',N'No fees for this service',N'لا توجد رسوم لهذه الخدمة');
 
     DECLARE @added int,@translated int;
-    INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT a.AreaId,s.Code,s.Code,s.Zh,0,0,@creator,@nick,@now FROM @seed s JOIN @areas a ON s.AreaCode=a.AreaCode
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText t WHERE t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem t WHERE t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0);
     SET @added=@@ROWCOUNT;
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT t.Id,v.LanguageId,v.Val,0,@creator,@nick,@now FROM @seed s JOIN @areas a ON s.AreaCode=a.AreaCode
-    JOIN dbo.tb_Basc_LangText t ON t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0 AND t.DefaultVal=s.Zh
+    JOIN dbo.tb_Basc_LangItem t ON t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0 AND t.DefaultVal=s.Zh
     CROSS APPLY (VALUES (@en,s.En),(@ar,s.Ar)) v(LanguageId,Val)
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem i WHERE i.LangTextId=t.Id AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText i WHERE i.LangItemId=t.Id AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
     SET @translated=@@ROWCOUNT;
     COMMIT;
     SELECT @added NewTexts,@translated NewTranslations;

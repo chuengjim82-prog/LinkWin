@@ -9,20 +9,20 @@ using Microsoft.AspNetCore.Mvc;
 namespace LinkWin.Api.Base.Controllers.Auth;
 
 [ApiController, Authorize, Route("api/auth")]
-public sealed class AccessController(IUserRepository repo, ILangTextService texts) : ControllerBase
+public sealed class AccessController(IUserRepository repo, ILanguageResourceService texts) : ControllerBase
 {
     private IEnumerable<AppGrant> Managed => ((List<AppGrant>)HttpContext.Items["grants"]!)
         .Where(a=>a.IsAdmin || a.AppAdmin);
 
     private AppGrant Require(int id) => Managed.SingleOrDefault(a=>a.Id==id)
-        ?? throw new BusinessException("无此应用管理权限",ApiCodes.Forbidden);
+        ?? throw new BusinessException(MessageKeys.AppAdminDenied,ApiCodes.Forbidden);
 
     [HttpGet("app-access")]
     public async Task<object> Apps(CancellationToken ct)
     {
         var apps = Managed.ToList();
-        if (apps.Count==0) throw new BusinessException("无应用管理权限",ApiCodes.Forbidden);
-        var names = await texts.GetDisplayTextsAsync(apps.Select(a=>a.NameLtId),ct);
+        if (apps.Count==0) throw new BusinessException(MessageKeys.NoManagedApps,ApiCodes.Forbidden);
+        var names = await texts.ResolveDisplayNamesAsync(apps.Select(a => (a.NameLtId, a.NameLtCn)),ct);
         return apps.Select(a=>new {a.Id,Name=names.GetValueOrDefault(a.NameLtId)??a.AppsCode, CanDelegate=a.IsAdmin}).ToList();
     }
 

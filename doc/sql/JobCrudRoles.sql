@@ -72,15 +72,15 @@ BEGIN TRY
         IF @n IS NULL BREAK;
         IF EXISTS(SELECT 1 FROM dbo.tb_Auth_CrudRole r WITH(UPDLOCK,HOLDLOCK) JOIN @jobs j ON j.AppsId=r.AppsId AND j.Code=r.RoleCode WHERE j.N=@n)
             CONTINUE;
-        INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
         SELECT @area,CONCAT('Job.',App,'.',Code),Code,Zh,N*10,0,0,@actor,@now FROM @jobs WHERE N=@n;
         SET @text=SCOPE_IDENTITY();
         INSERT dbo.tb_Auth_CrudRole(AppsId,ParentId,NameLtId,RoleCode,SortIndex,IsSystem,IsActived,IsDeleted,CreatorId,CreatorNic,CreateTime)
         SELECT AppsId,0,@text,Code,N*10,0,1,0,0,@actor,@now FROM @jobs WHERE N=@n;
         SET @id=SCOPE_IDENTITY();
         UPDATE @jobs SET RoleId=@id WHERE N=@n;
-        UPDATE dbo.tb_Basc_LangText SET TextCode=CONCAT('Name.',@id) WHERE Id=@text;
-        INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        UPDATE dbo.tb_Basc_LangItem SET TextCode=CONCAT('Name.',@id) WHERE Id=@text;
+        INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
         SELECT @text,@en,En,0,0,@actor,@now FROM @jobs WHERE N=@n
         UNION ALL SELECT @text,@ar,Ar,0,0,@actor,@now FROM @jobs WHERE N=@n;
         SET @created+=1;

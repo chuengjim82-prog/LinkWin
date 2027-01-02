@@ -11,7 +11,6 @@ public interface ISeaOrderService : IService
     Task<object> Detail(int id, CancellationToken ct = default);
     Task<List<int>> DueMasar(int size, CancellationToken ct);
     Task<string> QueryMasar(int id, string? version, Guid? run, CancellationToken ct);
-    Task<object> MasarInbox(int? read);
     Task<int> Execute(SeaCommand command);
     Task<object> SaveAttachment(SeaOrderAttachment input);
     Task<int> SaveEditor(SeaEditor editor);

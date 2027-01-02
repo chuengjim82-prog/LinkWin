@@ -25,6 +25,7 @@ public static class DatabaseServiceCollectionExtensions
         {
             DbKeys.Base => "Db:Base",
             DbKeys.Bzss => "Db:Bzss",
+            DbKeys.Fmis => "Db:Fmis",
             DbKeys.Docs => "Db:Docs",
             DbKeys.File => "Db:File",
             DbKeys.Logs => "Db:Logs",

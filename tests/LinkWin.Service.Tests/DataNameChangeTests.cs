@@ -5,7 +5,7 @@ using LinkWin.Dtos.Base.Auth;
 using LinkWin.Ent.Base.Auth;
 using LinkWin.Ent.Base.Basc;
 using LinkWin.Service.Localization;
-using Mapster;
+using LinkWin.Serv.Base.Auth;
 
 namespace LinkWin.Service.Tests;
 
@@ -39,7 +39,9 @@ public class DataNameChangeTests
     public async Task CrudInfoDefaultsToUnlinkedAndEditingPreservesBothLinks()
     {
         var session = new Session();
-        var row = new CrudInfoCreateDto { AppsId = 1, CrudCode = "Read" }.Adapt<CrudInfo>();
+        var row = new CrudInfo();
+        await CrudInfoService.ApplyChangesAsync(new CrudInfoCreateDto { AppsId = 1, CrudCode = "Read", CrudType = 3 },
+            row, _ => throw new InvalidOperationException());
         Assert.Equal(0, row.DataInfoId);
         await change.SaveRowAsync(session, 4, row, row.CrudCode, 0, () =>
         {
@@ -48,12 +50,36 @@ public class DataNameChangeTests
         });
 
         row.DataInfoId = 22;
-        new CrudInfoUpdateDto { AppsId = 1, CrudCode = "View" }.Adapt(row);
+        await CrudInfoService.ApplyChangesAsync(new CrudInfoUpdateDto { AppsId = 1, CrudCode = "View", CrudType = 3 },
+            row, id => Task.FromResult(id == 22));
         await change.SaveRowAsync(session, 4, row, row.CrudCode, 0, () => throw new InvalidOperationException());
         Assert.Equal("View", row.CrudCode);
         Assert.Equal(22, row.DataInfoId);
         Assert.Equal(17, row.NameLtId);
         Assert.Single(session.Created);
+    }
+
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData(0, 0)]
+    [InlineData(31, 31)]
+    public async Task CrudInfoExplicitDataLinkCanBeClearedOrReplaced(int? supplied, int expected)
+    {
+        var row = new CrudInfo { DataInfoId = 22, NameLtId = 17 };
+        var dto = new CrudInfoUpdateDto { CrudCode = "View", CrudType = 3, DataInfoId = supplied };
+        await CrudInfoService.ApplyChangesAsync(dto, row, id => Task.FromResult(id == 31));
+        Assert.Equal(expected, row.DataInfoId);
+        Assert.Equal(17, row.NameLtId);
+    }
+
+    [Fact]
+    public async Task CrudInfoInvalidDataLinkLeavesExistingLinkUnchanged()
+    {
+        var row = new CrudInfo { DataInfoId = 22 };
+        var dto = new CrudInfoUpdateDto { CrudCode = "View", CrudType = 3, DataInfoId = 31 };
+        await Assert.ThrowsAsync<BusinessException>(() =>
+            CrudInfoService.ApplyChangesAsync(dto, row, _ => Task.FromResult(false)));
+        Assert.Equal(22, row.DataInfoId);
     }
 
     [Fact]

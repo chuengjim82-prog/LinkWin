@@ -12,7 +12,7 @@ using static LinkWin.Serv.Base.Auth.OrganizationRules;
 
 namespace LinkWin.Serv.Base.Auth;
 
-public sealed class OrganizationService(IOrganizationRepository repo, ILangTextService texts) : IOrganizationService
+public sealed class OrganizationService(IOrganizationRepository repo, ILanguageResourceService texts) : IOrganizationService
 {
     private static string Version(AuditEntity<int> row) => (row.UpdateTime ?? row.CreateTime).Ticks.ToString();
     private static void Check(bool invalid, string message)

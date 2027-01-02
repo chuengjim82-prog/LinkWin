@@ -1,6 +1,10 @@
-namespace LinkWin.Dtos.Base.Basc;
+using FreeSql.DataAnnotations;
+using LinkWin.Entity;
 
-public class LangTextInput
+namespace LinkWin.Ent.Base.Basc;
+
+[Table(Name = "tb_Basc_LangItem")]
+public class LangItem : AuditEntity<int>
 {
     public int AreaId { get; set; }
     public string TextCode { get; set; } = "";
@@ -8,5 +12,4 @@ public class LangTextInput
     public string DefaultVal { get; set; } = "";
     public int SortIndex { get; set; }
     public string? Remark { get; set; }
-    public Dictionary<int, string?> Translations { get; set; } = new();
 }

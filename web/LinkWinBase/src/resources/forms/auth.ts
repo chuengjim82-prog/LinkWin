@@ -269,6 +269,7 @@ export interface AppsMenuForm {
   redirect: string
   openType: boolean | null
   sortIndex: IntegerInputValue
+  isExpand: boolean
   isHided: boolean
   allowAny: boolean
   remark: string
@@ -292,6 +293,7 @@ export function appsMenuToForm(row?: AppsMenuDto): AppsMenuForm {
     redirect: row?.redirect ?? '',
     openType: row ? row.openType : false,
     sortIndex: row?.sortIndex ?? 0,
+    isExpand: row?.isExpand ?? true,
     isHided: row?.isHided ?? false,
     allowAny: row?.allowAny ?? false,
     remark: row?.remark ?? ''
@@ -320,6 +322,7 @@ export function appsMenuToCreate(values: AppsMenuForm): AppsMenuCreateDto {
     redirect: values.redirect,
     openType: values.openType,
     sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    isExpand: values.isExpand,
     isHided: values.isHided,
     allowAny: values.allowAny,
     remark: values.remark
@@ -339,6 +342,7 @@ export function appsMenuToUpdate(values: AppsMenuForm): AppsMenuUpdateDto {
     redirect: values.redirect,
     openType: values.openType,
     sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    isExpand: values.isExpand,
     isHided: values.isHided,
     allowAny: values.allowAny,
     remark: values.remark

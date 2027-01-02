@@ -11,11 +11,11 @@ namespace LinkWin.Serv.Bzss.Base;
 public partial class Serv3NameService : IServ3NameService
 {
     private readonly IServ3NameRepository _repo;
-    private readonly ILangTextService _texts;
+    private readonly ILanguageResourceService _texts;
 
     private readonly IServ1KindRepository _kinds;
 
-    public Serv3NameService(ILangTextService texts, IServ3NameRepository repo, IServ1KindRepository kinds)
+    public Serv3NameService(ILanguageResourceService texts, IServ3NameRepository repo, IServ1KindRepository kinds)
     {
         _repo = repo;
         _texts = texts;

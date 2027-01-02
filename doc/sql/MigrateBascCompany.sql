@@ -39,7 +39,7 @@ BEGIN TRY
     SELECT t.Id,CONCAT(a.App,N' · ',n.Zh),CONCAT(a.App,N' · ',n.En),CONCAT(a.App,N' · ',n.Ar)
     FROM @apps a JOIN dbo.tb_Auth_CrudInfo f ON f.AppsId=a.AppsId AND f.IsDeleted=0
     JOIN @names n ON n.Code=f.CrudCode
-    JOIN dbo.tb_Basc_LangText t ON t.Id=f.NameLtId AND t.IsDeleted=0 AND t.TextName=f.CrudCode
+    JOIN dbo.tb_Basc_LangItem t ON t.Id=f.NameLtId AND t.IsDeleted=0 AND t.TextName=f.CrudCode
     WHERE f.Id=a.PageId OR f.ParentId=a.PageId;
     IF @@ROWCOUNT<>8 THROW 51214,'Check company functions and labels',1;
 
@@ -78,42 +78,42 @@ BEGIN TRY
     ('isActived',N'启用',N'Enabled',N'مفعّلة'),
     ('remark',N'备注',N'Remarks',N'ملاحظات');
     UPDATE t SET TextCode=v.NewCode, TextName=v.NewCode,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangText t JOIN (VALUES ('cnName','nameLc'),('enName','nameEn'),('legalMan','legalName')) v(OldCode,NewCode)
+    FROM dbo.tb_Basc_LangItem t JOIN (VALUES ('cnName','nameLc'),('enName','nameEn'),('legalMan','legalName')) v(OldCode,NewCode)
         ON t.TextCode=v.OldCode
     WHERE t.AreaId=@area AND t.IsDeleted=0 AND NOT EXISTS
-        (SELECT 1 FROM dbo.tb_Basc_LangText x WHERE x.AreaId=@area AND x.TextCode=v.NewCode AND x.IsDeleted=0);
-    INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+        (SELECT 1 FROM dbo.tb_Basc_LangItem x WHERE x.AreaId=@area AND x.TextCode=v.NewCode AND x.IsDeleted=0);
+    INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT @area,s.Code,s.Code,s.Zh,0,0,@uid,@nick,@now FROM @fields s
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText t WHERE t.AreaId=@area AND t.TextCode=s.Code AND t.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem t WHERE t.AreaId=@area AND t.TextCode=s.Code AND t.IsDeleted=0);
     INSERT @labels
-    SELECT t.Id,s.Zh,s.En,s.Ar FROM dbo.tb_Basc_LangText t JOIN @fields s ON s.Code=t.TextCode
+    SELECT t.Id,s.Zh,s.En,s.Ar FROM dbo.tb_Basc_LangItem t JOIN @fields s ON s.Code=t.TextCode
     WHERE t.AreaId=@area AND t.IsDeleted=0;
     IF @@ROWCOUNT<>10 THROW 51216,'Check company field labels',1;
     UPDATE t SET DefaultVal=l.Zh,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangText t JOIN @labels l ON l.TextId=t.Id WHERE t.DefaultVal<>l.Zh;
+    FROM dbo.tb_Basc_LangItem t JOIN @labels l ON l.TextId=t.Id WHERE t.DefaultVal<>l.Zh;
     UPDATE i SET LangTextVal=v.Val,UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-    FROM dbo.tb_Basc_LangTextItem i JOIN @labels l ON l.TextId=i.LangTextId
+    FROM dbo.tb_Basc_LangText i JOIN @labels l ON l.TextId=i.LangItemId
     CROSS APPLY (VALUES (@en,l.En),(@ar,l.Ar)) v(LanguageId,Val)
     WHERE i.LanguageId=v.LanguageId AND i.IsDeleted=0 AND i.LangTextVal<>v.Val;
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT l.TextId,v.LanguageId,v.Val,0,@uid,@nick,@now FROM @labels l
     CROSS APPLY (VALUES (@en,l.En),(@ar,l.Ar)) v(LanguageId,Val)
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem i WHERE i.LangTextId=l.TextId AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText i WHERE i.LangItemId=l.TextId AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
 
     -- 仅停用公司页面已移除字段的资源，保留其他模块同名字段。
     DECLARE @obsolete TABLE(Id int PRIMARY KEY);
-    INSERT @obsolete SELECT Id FROM dbo.tb_Basc_LangText WHERE AreaId=@area AND IsDeleted=0
+    INSERT @obsolete SELECT Id FROM dbo.tb_Basc_LangItem WHERE AreaId=@area AND IsDeleted=0
         AND TextCode IN ('statusI','statusS','cityName','address','phone','email','cnName','enName','legalMan');
-    UPDATE dbo.tb_Basc_LangTextItem SET IsDeleted=1,DeleterId=@uid,DeleterNic=@nick,DeleteTime=@now
-        WHERE LangTextId IN (SELECT Id FROM @obsolete) AND IsDeleted=0;
     UPDATE dbo.tb_Basc_LangText SET IsDeleted=1,DeleterId=@uid,DeleterNic=@nick,DeleteTime=@now
+        WHERE LangItemId IN (SELECT Id FROM @obsolete) AND IsDeleted=0;
+    UPDATE dbo.tb_Basc_LangItem SET IsDeleted=1,DeleterId=@uid,DeleterNic=@nick,DeleteTime=@now
         WHERE Id IN (SELECT Id FROM @obsolete);
-    DECLARE @hint int=(SELECT t.Id FROM dbo.tb_Basc_LangText t JOIN dbo.tb_Basc_LangArea a ON a.Id=t.AreaId
+    DECLARE @hint int=(SELECT t.Id FROM dbo.tb_Basc_LangItem t JOIN dbo.tb_Basc_LangArea a ON a.Id=t.AreaId
         WHERE a.AreaCode='Page.CrudItem' AND a.AppsId=0 AND a.IsDeleted=0 AND t.TextCode='PathHint' AND t.IsDeleted=0);
-    UPDATE dbo.tb_Basc_LangText SET DefaultVal=REPLACE(DefaultVal,@old,@new),UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
+    UPDATE dbo.tb_Basc_LangItem SET DefaultVal=REPLACE(DefaultVal,@old,@new),UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
         WHERE Id=@hint AND DefaultVal LIKE '%'+@old+'%';
-    UPDATE dbo.tb_Basc_LangTextItem SET LangTextVal=REPLACE(LangTextVal,@old,@new),UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
-        WHERE LangTextId=@hint AND IsDeleted=0 AND LangTextVal LIKE '%'+@old+'%';
+    UPDATE dbo.tb_Basc_LangText SET LangTextVal=REPLACE(LangTextVal,@old,@new),UpdaterId=@uid,UpdaterNic=@nick,UpdateTime=@now
+        WHERE LangItemId=@hint AND IsDeleted=0 AND LangTextVal LIKE '%'+@old+'%';
 
     COMMIT;
     SELECT App,MenuId,PageId,(SELECT COUNT(*) FROM @routes r WHERE r.App=a.App) AS ApiMappings FROM @apps a;

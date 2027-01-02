@@ -38,7 +38,7 @@ public partial class Serv5AttnRepository : RepositoryBase<Serv5Attn, int>, IServ
 
     public async Task<Serv5Attn> LockAsync(int id, DbTransaction tx) =>
         await Fsql.Select<Serv5Attn>().WithTransaction(tx).Where(x => x.Id == id && !x.IsDeleted).ForUpdate().FirstAsync()
-            ?? throw new BusinessException("记录不存在或已删除", ApiCodes.NotFound);
+            ?? throw new BusinessException(MessageKeys.RecordDeleted, ApiCodes.NotFound);
 
     public async Task<int> AreaAsync(Serv5Attn row, DbTransaction tx)
     {

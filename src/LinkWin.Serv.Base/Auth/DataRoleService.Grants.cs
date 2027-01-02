@@ -18,8 +18,8 @@ public partial class DataRoleService
     {
         var rows = await repo.Grants(role, null, ct);
         var org = await organization.Load(null, ct);
-        var names = await texts.GetListAsync(rows.Resources.Select(x => x.NameLtId)
-            .Concat(org.Departments.Select(x => x.NameLtId)), ct);
+        var names = await texts.ResolveDisplayNamesAsync(rows.Resources.Select(x => (x.NameLtId, x.NameLtCn))
+            .Concat(org.Departments.Select(x => (x.NameLtId, x.NameLtCn))), ct);
         return new
         {
             rows.ReadOnlyReason,
@@ -33,15 +33,15 @@ public partial class DataRoleService
             Users = org.Users.Where(u => rows.Users.Contains(u.Value)),
             Resources = rows.Resources.Where(r => r.DataType == 2).Select(r => new
             {
-                Value = r.Id, r.ParentId, Label = r.DataCode + " · " + names.GetValueOrDefault(r.NameLtId)?.DisplayName
+                Value = r.Id, r.ParentId, Label = r.DataCode + " · " + names.GetValueOrDefault(r.NameLtId)
             }),
             Directories = rows.Resources.Where(r => r.DataType == 1).Select(r => new
             {
-                Value = r.Id, r.ParentId, Label = r.DataCode + " · " + names.GetValueOrDefault(r.NameLtId)?.DisplayName
+                Value = r.Id, r.ParentId, Label = r.DataCode + " · " + names.GetValueOrDefault(r.NameLtId)
             }),
             org.Companies,
             Departments = org.Departments.Where(d => d.IsActived)
-                .Select(d => new OrgOption(d.Id, d.DeptCode + " · " + names.GetValueOrDefault(d.NameLtId)?.DisplayName)),
+                .Select(d => new OrgOption(d.Id, d.DeptCode + " · " + names.GetValueOrDefault(d.NameLtId))),
             Employees = Employees(org)
         };
     }

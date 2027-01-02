@@ -99,6 +99,9 @@ type ParentDefault<F> = {
 }[Extract<keyof F, string>]
 
 export interface TreeDef<E, F> extends TreeConfig<E> {
+  defaultCollapsed?: boolean
+  /** 保存后按主键读取最终记录，在当前树中合并。 */
+  loadSaved?: (id: number) => Promise<E | null>
   form: {
     parentField: Extract<keyof F, string> & NonNullable<FormItemProps<F>['name']>
     parentId: (values: F) => number | null | undefined

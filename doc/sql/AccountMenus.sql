@@ -16,7 +16,7 @@ UPDATE m SET ParentId=@parent,SortIndex=t.Sort,AllowAny=0
 FROM dbo.tb_Auth_AppsMenu m JOIN @menus t ON m.MenuCode=t.Code
 WHERE m.AppsId=@app AND m.IsDeleted=0 AND m.ParentId IN (@old,@parent);
 UPDATE t SET DefaultVal=CASE m.MenuCode WHEN 'auth.users' THEN N'用户管理' ELSE N'应用授权' END
-FROM dbo.tb_Basc_LangText t JOIN dbo.tb_Auth_AppsMenu m ON m.NameLtId=t.Id
+FROM dbo.tb_Basc_LangItem t JOIN dbo.tb_Auth_AppsMenu m ON m.NameLtId=t.Id
 WHERE m.AppsId=@app AND m.ParentId=@parent AND m.IsDeleted=0 AND t.IsDeleted=0
     AND ((m.MenuCode='auth.users' AND t.DefaultVal=N'用户列表') OR (m.MenuCode='auth.apps-users' AND t.DefaultVal=N'应用用户'));
 COMMIT;

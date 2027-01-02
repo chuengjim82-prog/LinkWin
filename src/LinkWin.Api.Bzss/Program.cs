@@ -24,7 +24,7 @@ if (string.IsNullOrWhiteSpace(config["Db:Base"]))
 builder.Services.AddLinkWinDatabase(config, DbKeys.Base);
 builder.Services.AddScoped<ICodexRepository, CodexRepository>();
 builder.Services.AddScoped<ICurrencyRepository, CurrencyRepository>();
-builder.Services.AddLanguages<LinkWin.Service.Localization.LangTextService>(config, DbKeys.Bzss);
+builder.Services.AddLanguages<LinkWin.Service.Localization.LanguageResourceService>(config, DbKeys.Bzss);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddLinkWinLogs(config, DbKeys.Bzss);

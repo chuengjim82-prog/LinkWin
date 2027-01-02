@@ -5,7 +5,7 @@ BEGIN TRANSACTION;
 IF DB_NAME() <> 'LinkWinBzss' OR EXISTS (SELECT 1 FROM dbo.tb_Base_Serv6Status WITH(TABLOCKX,HOLDLOCK))
     THROW 51000,'Expected empty LinkWinBzss business status definition table',1;
 DECLARE @area int=(SELECT Id FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE AreaCode='Base.Serv6Status' AND IsDeleted=0 AND AppsId=2);
-IF @area IS NULL OR EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangText WITH(UPDLOCK,HOLDLOCK) WHERE AreaId=@area)
+IF @area IS NULL OR EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangItem WITH(UPDLOCK,HOLDLOCK) WHERE AreaId=@area)
     THROW 51001,'Check status language area',1;
 DECLARE @s TABLE (lvl tinyint,parentValue int,kind int,subtype int,obj int,i int,code varchar(50),y int,n int,
  zh nvarchar(100),en nvarchar(100),ar nvarchar(100),color varchar(50),seq tinyint,cancel bit,visible bit,finished bit,active bit,
@@ -29,11 +29,11 @@ INSERT @s VALUES
 (2,8,1,0,2,80,'Returned',0,0,N'已还柜',N'Container returned',N'تمت إعادة الحاوية','green',11,0,1,1,1),
 (1,0,1,0,1,9,'Canceled',0,0,N'已取消',N'Canceled',N'ملغى','default',6,0,1,1,1),
 (2,9,1,0,1,90,'Canceled',0,0,N'已取消',N'Canceled',N'ملغى','default',12,0,1,1,1);
-INSERT LinkWinBase.dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+INSERT LinkWinBase.dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
 SELECT @area,textKey,code,zh,seq,0,1,N'管理员',GETUTCDATE() FROM @s;
-INSERT LinkWinBase.dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+INSERT LinkWinBase.dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
 SELECT t.Id,l.Id,CASE l.LangCode WHEN 'en' THEN s.en ELSE s.ar END,0,1,N'管理员',GETUTCDATE()
-FROM @s s JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=s.textKey
+FROM @s s JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode=s.textKey
 JOIN LinkWinBase.dbo.tb_Basc_Language l ON l.LangCode IN ('en','ar') AND l.IsDeleted=0;
 IF @@ROWCOUNT<>36 THROW 51002,'Incorrect translation count',1;
 DECLARE @level int=1;
@@ -42,7 +42,7 @@ BEGIN
  INSERT dbo.tb_Base_Serv6Status(ParentId,ServKindId,ServTypeId,StatusLevel,ObjectType,Statusi,Statuss,NxStatusiY,NxStatusiN,
  NameLtId,NameLtCn,DisColor,SortIndex,CanCancel,IsVisibled,IsFinished,IsActived,IsDeleted,CreatorId,CreatorNic,CreateTime)
  SELECT ISNULL(p.Id,0),s.kind,s.subtype,s.lvl,s.obj,s.i,s.code,s.y,s.n,t.Id,s.zh,s.color,s.seq,s.cancel,s.visible,s.finished,s.active,0,1,N'管理员',GETUTCDATE()
- FROM @s s JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=s.textKey
+ FROM @s s JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode=s.textKey
  LEFT JOIN dbo.tb_Base_Serv6Status p ON p.StatusLevel=1 AND p.Statusi=s.parentValue
  WHERE s.lvl=@level ORDER BY s.seq;
  SET @level+=1;
@@ -54,4 +54,4 @@ IF (SELECT COUNT(*) FROM dbo.tb_Base_Serv6Status)<>18 OR EXISTS(
  THROW 51003,'Invalid status graph',1;
 COMMIT;
 SELECT d.StatusLevel,COUNT(DISTINCT d.Id) definitions,COUNT(i.Id) translations
-FROM dbo.tb_Base_Serv6Status d JOIN LinkWinBase.dbo.tb_Basc_LangTextItem i ON i.LangTextId=d.NameLtId GROUP BY d.StatusLevel;
+FROM dbo.tb_Base_Serv6Status d JOIN LinkWinBase.dbo.tb_Basc_LangText i ON i.LangItemId=d.NameLtId GROUP BY d.StatusLevel;

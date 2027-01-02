@@ -69,7 +69,7 @@ public partial class ServicesService(IServicesRepository _repo, IServ3NameReposi
 
     public async Task UpdateAsync(int id, ServicesWriteDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         if (dto.ServNameId != e.ServNameId) throw new BusinessException("不能修改组成所属的产品");
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);

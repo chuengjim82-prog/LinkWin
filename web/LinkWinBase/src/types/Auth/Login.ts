@@ -26,5 +26,6 @@ export interface MenuNode {
   nameLtId?: number
   menuUrl: string
   menuIcon: string
+  isExpand?: boolean | null
   children: MenuNode[]
 }

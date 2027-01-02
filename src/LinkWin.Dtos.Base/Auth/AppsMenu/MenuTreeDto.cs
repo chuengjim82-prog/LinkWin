@@ -14,5 +14,7 @@ public class MenuTreeDto
     public string MenuName { get; set; } = "";
     public string MenuUrl { get; set; } = "";
     public string MenuIcon { get; set; } = "";
+    /// <summary>仅有子项的目录使用。未配置时沿用默认展开。</summary>
+    public bool? IsExpand { get; set; }
     public List<MenuTreeDto> Children { get; set; } = new();
 }

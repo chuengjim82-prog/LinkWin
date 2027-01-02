@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 using FluentValidation;
 using LinkWin.Dtos.Bzss.Base;
 
@@ -9,7 +10,7 @@ public sealed class SupplierCreateDtoValidator : AbstractValidator<SupplierCreat
     {
         RuleFor(x => x.Code).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Names).Must(names => names != null && names.TryGetValue("zh", out var zh)
-            && !string.IsNullOrWhiteSpace(zh)).WithMessage("请填写中文名称");
+            && !string.IsNullOrWhiteSpace(zh)).WithMessage(MessageKeys.ChineseName.Chinese).WithState(_ => MessageKeys.ChineseName);
         RuleForEach(x => x.Names.Values).MaximumLength(200).When(x => x.Names != null);
         RuleFor(x => x.CountryId).GreaterThan(0);
         RuleFor(x => x.SuppTypes).NotEmpty();

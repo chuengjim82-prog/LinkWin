@@ -10,7 +10,7 @@ public partial class ServicesViewService : IServicesViewService
 {
     private readonly IServicesViewRepository _repo;
 
-    private readonly ILangTextService _texts;
+    private readonly ILanguageResourceService _texts;
 
     private async Task<List<ServicesViewDto>> ResolveAsync(List<ServicesViewDto> rows, CancellationToken ct)
     {
@@ -31,7 +31,7 @@ public partial class ServicesViewService : IServicesViewService
         return rows;
     }
 
-    public ServicesViewService(IServicesViewRepository repo, ILangTextService texts)
+    public ServicesViewService(IServicesViewRepository repo, ILanguageResourceService texts)
     {
         _repo = repo;
         _texts = texts;

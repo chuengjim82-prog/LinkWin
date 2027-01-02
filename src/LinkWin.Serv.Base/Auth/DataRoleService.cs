@@ -8,7 +8,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Base.Auth;
 
-public partial class DataRoleService(IDataRoleRepository repo, ILangTextService texts, IOrganizationRepository organization) : IDataRoleService
+public partial class DataRoleService(IDataRoleRepository repo, ILanguageResourceService texts, IOrganizationRepository organization) : IDataRoleService
 {
     private Task<List<DataRoleDto>> ResolveAsync(List<DataRole> rows, CancellationToken ct)
         => DataNames.ResolveAsync(texts, rows.Adapt<List<DataRoleDto>>(), ct, item => item.RoleCode);

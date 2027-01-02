@@ -31,7 +31,7 @@ internal static class FunctionWrites
         var id = input.Id;
         var old = id == 0 ? null : await db.Select<T>().WithTransaction(tx)
             .Where(x => x.Id == id && !x.IsDeleted).ForUpdate().FirstAsync();
-        if ((delete || id != 0) && old == null) throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        if ((delete || id != 0) && old == null) throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         if (!syncAdmin && input is CrudRoleUser target)
         {
             var previous = (old as CrudRoleUser)?.CrudRoleId ?? 0;

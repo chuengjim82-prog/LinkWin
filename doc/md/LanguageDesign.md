@@ -17,11 +17,11 @@
 ```mermaid
 erDiagram
     tb_Basc_Language o|--o{ tb_Auth_User : "Language 可空"
-    tb_Basc_Language ||--o{ tb_Basc_LangTextItem : LanguageId
+    tb_Basc_Language ||--o{ tb_Basc_LangText : LanguageId
     tb_Basc_LangArea o|--o{ tb_Basc_LangArea : ParentId
-    tb_Basc_LangArea ||--o{ tb_Basc_LangText : AreaId
-    tb_Basc_LangText ||--o{ tb_Basc_LangTextItem : LangTextId
-    tb_Basc_LangText o|--o{ BusinessRow : NameLtId
+    tb_Basc_LangArea ||--o{ tb_Basc_LangItem : AreaId
+    tb_Basc_LangItem ||--o{ tb_Basc_LangText : LangItemId
+    tb_Basc_LangItem o|--o{ BusinessRow : NameLtId
 ```
 
 | 表 | 关键字段 | 含义 |
@@ -29,12 +29,13 @@ erDiagram
 | `tb_Basc_Language` | `Id`、`LangCode`、`LngNameCn`、`LngNameNl` | 语言主键、编码、中文名称和语言本名 |
 | 同上 | `IsDefault`、`IsFromRtl`、`IsActived` | 系统默认、从右向左显示、启用状态 |
 | `tb_Basc_LangArea` | `AppsId`、`ParentId`、`AreaType`、`AreaCode`、`AreaName` | 应用归属、模块树、类型、稳定编码和管理名称 |
-| `tb_Basc_LangText` | `AreaId`、`TextCode`、`TextName`、`DefaultVal` | 所属模块、稳定文本编码、管理识别名和中文原文 |
-| `tb_Basc_LangTextItem` | `LangTextId`、`LanguageId`、`LangTextVal` | 一条文本在一种非中文语言下的译文 |
+| `tb_Basc_LangItem` | `AreaId`、`TextCode`、`TextName`、`DefaultVal` | 所属模块、稳定文本编码、管理识别名和中文原文 |
+| `tb_Basc_LangText` | `LangItemId`、`LanguageId`、`LangTextVal` | 一条文本在一种非中文语言下的译文 |
 
 - `tb_Auth_User.Language` 引用语言表的 `Id`，空值表示跟随系统。语言 ID 从接口获取，不能假定阿语一定是 3。
-- `NameLtId` 引用 `tb_Basc_LangText.Id`。业务表中该字段是否允许为空以实际表结构为准。新接入的有效记录应完成关联。
+- `NameLtId` 引用 `tb_Basc_LangItem.Id`。业务表中该字段是否允许为空以实际表结构为准。新接入的有效记录应完成关联。
 - `NameLtCn` 是 `DefaultVal` 的中文副本，便于查询、排查和中文报表。业务写入在同一事务内同步两者，管理端的数据模块只允许通过业务入口改中文。参见[迁移与核对](LanguageAdmin.md#中文名称副本)。
+- 仅返回显示名称的查询传入名称 ID 和中文副本。当前语言为 zh 时，ResolveDisplayNamesAsync 直接使用非空副本，缺失或同一 ID 副本冲突时批量读取公共资源。其他语言仍按当前语言、默认语言、中文原文回退。编辑、多语言并排展示及提单识别别名保留完整译文字典。
 - 中文使用 `zh`，直接读取 `DefaultVal`，不在译文明细重复保存。当前设计不需要 `SourceLanguageId`。
 - `AppsId = 0` 表示所有应用共享，`ParentId = 0` 表示顶级模块。页面中的“前端、后台、数据”分组由类型生成，无需增加分组记录。
 
@@ -43,12 +44,12 @@ erDiagram
 | AreaType | 读取入口 | 范围 |
 | --- | --- | --- |
 | 1 前端 | `GET /base/api/auth/language-resources` | 公共模块和当前会话应用的前端资源 |
-| 2 后台 | `ILangTextService.GetBackendTextAsync` | 服务端按应用、模块和文本编码读取。未命中返回 null，调用方提供原文 |
+| 2 后台 | `ILanguageResourceService.GetBackendTextAsync` | 服务端按应用、模块和文本编码读取。未命中返回 null，调用方提供原文 |
 | 3 数据 | `GetListAsync`、`GetDisplayTextsAsync`、`SearchAsync` | 按文本 ID 批量读取，或按模块搜索。不会随页面资源整包下发 |
 
 前端、后台资源各自按类型加载。服务端先解析各条文本的显示值，再按 `AreaCode + TextCode` 合并公共与应用资源。应用内同键文本覆盖公共文本，其他公共键保留。若应用文本缺少阿语，先对该条文本执行语言回退，不会自动借用公共同键的阿语译文。
 
-**接入边界**：后台类型已有管理及读取能力。当前仓库未发现业务代码直接调用 `GetBackendTextAsync`，已有中文异常和校验消息仍需逐项接入。
+**后台提示**  Base 和 Bzss 通过 [MessageKeys](../../src/LinkWin.Core/Dtos/MessageKeys.cs) 标记公共异常、权限和校验消息。异常中间件保留中文日志及业务码，只在生成响应时解析译文。FluentValidation 过滤器逐字段处理公共消息，未接入的专用提示保持原样。部署见[后台提示初始化](LanguageAdmin.md#后台提示初始化)。
 
 ### 编码与归属
 
@@ -108,7 +109,7 @@ erDiagram
 - 同一应用内模块编码跨类型唯一，忽略大小写。父子模块须同应用、同类型，禁止循环。存在有效下级或文本时不能变更类型。文本不能移动到其他模块。
 - 数据模块由业务流程创建或删除文本。删除前校验关联，避免误删其他业务行使用的文本。删除文本时一并软删除译文。
 - 跨库事务要求两个库位于同一 SQL Server 实例，Bzss 连接具备所需的 LinkWinBase 权限。批量查询使用 `OPENJSON`，数据库兼容级别至少为 130。
-- 资源缓存按类型、应用和实际语言隔离。写入成功后切换本进程缓存版本，Bzss 通过 `/me` 的 `X-Language-Version` 感知 Base 更新。服务端缓存有 15 秒绝对过期时间，已打开的页面可能仍需刷新资源。
+- 配置、前台和后台文案的绝对过期时间为 30 分钟，业务名称为 10 分钟。每个进程有读取时最多每 5 秒核对一次数据库版本，提交后本实例下次读取立即核对。见[缓存部署及刷新](LanguageAdmin.md#缓存部署及刷新)。
 
 ## 7. 新模块接入清单
 
@@ -119,7 +120,7 @@ erDiagram
 | 层次 | 代码或脚本 |
 | --- | --- |
 | 语言维护 | [管理接口](../../src/LinkWin.Api.Base/Controllers/Basc/LanguageAdminController.cs) · [管理事务](../../src/LinkWin.Repo.Base/Basc/LanguageAdminSession.cs) |
-| 请求语言与资源 | [语言上下文和缓存](../../src/LinkWin.Api.Shared/Services/LanguageContext.cs) · [语言解析服务](../../src/LinkWin.Service/Localization/LangTextService.cs) |
+| 请求语言与资源 | [语言上下文和注册](../../src/LinkWin.Api.Shared/Services/LanguageContext.cs) · [语言解析服务](../../src/LinkWin.Service/Localization/LanguageResourceService.cs) |
 | 业务名称 | [名称变更](../../src/LinkWin.Service/Localization/DataNameChange.cs) · [批量解析](../../src/LinkWin.Service/Localization/DataNames.cs) · [模块校验与搜索](../../src/LinkWin.Repository/Localization/DataNameStore.cs) |
 | 前端共用 | [语言状态](../../web/shared/i18n/languageStore.ts) · [语言钩子](../../web/shared/i18n/useLanguage.ts) · [多语言输入](../../web/shared/components/MultiLangInput.tsx) · [多语言显示](../../web/shared/components/MultiLangText.tsx) |
 | 附件接入示例 | [定义服务](../../src/LinkWin.Serv.Bzss/Base/Serv5AttnService.cs) · [名称及页面文案迁移](../sql/Serv5AttnMenu.sql) · [规则与迁移顺序](Serv5Attn.md) |

@@ -24,7 +24,7 @@ public partial class UserRepository
         var depts = await Fsql.Select<Department>().Where(d => !d.IsDeleted && d.IsActived && deptIds.Contains(d.Id)).ToListAsync(ct);
         var access = await Fsql.Select<AppsUser>().Where(a => !a.IsDeleted && a.UserId != null && ids.Contains(a.UserId.Value)
             && (a.BegDate == null || a.BegDate <= day) && (a.EndDate == null || a.EndDate >= day)).ToListAsync(ct);
-        var apps = await Fsql.Select<AppsInfo>().Where(a => !a.IsDeleted).ToListAsync(a=>new {a.Id,a.AppsCode,a.NameLtId},ct);
+        var apps = await Fsql.Select<AppsInfo>().Where(a => !a.IsDeleted).ToListAsync(a=>new {a.Id,a.AppsCode,a.NameLtId,a.NameLtCn},ct);
         return ids.Select(id =>
         {
             var e = employees.Find(x => x.AuthUserId == id);
@@ -32,7 +32,7 @@ public partial class UserRepository
             var position = positions.Find(x => x.EmpId == e?.Id);
             var dept = depts.Find(x => x.Id == position?.DeptId);
             return new UserLinks(id,e?.Id ?? 0,e?.EmpName,string.IsNullOrEmpty(company?.NameLc) ? company?.NameEn : company.NameLc,
-                dept?.NameLtId,apps.Where(a=>access.Any(g=>g.UserId==id && g.AppsId==a.Id)).Select(a=>(a.AppsCode,a.NameLtId)).ToList());
+                dept?.NameLtId,dept?.NameLtCn,apps.Where(a=>access.Any(g=>g.UserId==id && g.AppsId==a.Id)).Select(a=>(a.AppsCode,a.NameLtId,a.NameLtCn)).ToList());
         }).ToList();
     }
 
@@ -68,7 +68,7 @@ public partial class UserRepository
         if (actor == null || (!actor.IsAdmin && !await Fsql.Select<AppsUser>().WithTransaction(tx)
             .AnyAsync(a=>a.AppsId==appId && a.UserId==actor.Id && !a.IsDeleted && a.IsAdmin
                 && (a.BegDate==null || a.BegDate<=day) && (a.EndDate==null || a.EndDate>=day))))
-            throw new BusinessException("无此应用管理权限", ApiCodes.Forbidden);
+            throw new BusinessException(MessageKeys.AppAdminDenied, ApiCodes.Forbidden);
         if (!await Fsql.Select<AppsInfo>().WithTransaction(tx).AnyAsync(a=>a.Id==appId && !a.IsDeleted))
             throw new BusinessException("请选择有效应用和普通用户");
         var changes = new List<(object? Before,object After)>();

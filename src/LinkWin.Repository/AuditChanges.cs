@@ -20,6 +20,7 @@ public static class AuditChanges
         foreach (var prop in row.GetType().GetProperties(BindingFlags.Instance|BindingFlags.Public))
         {
             var name = prop.Name;
+            if (name is "AccountNum" or "AccountName") continue;
             if (employee && name is "EmpName" or "NameEn" or "Phone" or "Email") continue;
             var type = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
             if (!prop.CanRead || prop.GetIndexParameters().Length!=0 || 

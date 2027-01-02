@@ -14,8 +14,8 @@ public class CurrencyTests
         await using var db = new TestDatabase();
         await db.InitializeAsync(includeFixtures: false);
         var orm = db.Orm;
-        orm.CodeFirst.SyncStructure(typeof(Currency), typeof(LangArea), typeof(LangText),
-            typeof(LangTextItem), typeof(Language));
+        orm.CodeFirst.SyncStructure(typeof(Currency), typeof(LangArea), typeof(LangItem),
+            typeof(LangText), typeof(Language));
         var repo = new CurrencyRepository(orm, db.User);
         var area = (int)await orm.Insert(new LangArea
         {
@@ -33,14 +33,14 @@ public class CurrencyTests
             foreach (var (row, zh, en) in new[] { (yuan, "人民币", "Yuan"), (riyal, "沙币", "Riyal") })
             {
                 Assert.Equal(area, await repo.NameAreaAsync(tx, row));
-                row.NameLtId = (int)await orm.Insert(new LangText
+                row.NameLtId = (int)await orm.Insert(new LangItem
                 {
                     AreaId = area, TextCode = row.Code, TextName = row.Code,
                     DefaultVal = zh, CreateTime = DateTime.UtcNow
                 }).WithTransaction(tx).ExecuteIdentityAsync();
-                await orm.Insert(new LangTextItem
+                await orm.Insert(new LangText
                 {
-                    LangTextId = row.NameLtId, LanguageId = english, LangTextVal = en, CreateTime = DateTime.UtcNow
+                    LangItemId = row.NameLtId, LanguageId = english, LangTextVal = en, CreateTime = DateTime.UtcNow
                 }).WithTransaction(tx).ExecuteAffrowsAsync();
                 await repo.InsertAsync(row, tx);
                 Assert.Equal(area, await repo.NameAreaAsync(tx, row));

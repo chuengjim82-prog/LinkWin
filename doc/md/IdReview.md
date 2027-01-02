@@ -41,8 +41,8 @@
 | tb_Auth_UserSession | Id | 22 | 22 | bigint | bigint | 1 | 0 |
 | tb_Basc_Codex | Id | 0 | — | bigint | int | 3 | 0 |
 | tb_Basc_LangArea | Id | 0 | — | bigint | int | 5 | 2 |
-| tb_Basc_LangText | Id | 0 | — | bigint | int | 4 | 1 |
-| tb_Basc_LangTextItem | Id | 0 | — | bigint | int | 5 | 0 |
+| tb_Basc_LangItem | Id | 0 | — | bigint | int | 4 | 1 |
+| tb_Basc_LangText | Id | 0 | — | bigint | int | 5 | 0 |
 | tb_Basc_Language | Id | 3 | 3 | bigint | int | 3 | 2 |
 | tb_Base_City | Id | 1 | 1 | bigint | int | 4 | 0 |
 | tb_Base_Company | Id | 0 | — | bigint | int | 4 | 0 |

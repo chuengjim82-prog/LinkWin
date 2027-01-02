@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 using FluentValidation;
 using LinkWin.Dtos.Bzss.Base;
 
@@ -11,7 +12,7 @@ public sealed class Serv2TypeCreateDtoValidator : AbstractValidator<Serv2TypeCre
         RuleFor(x => x.DetailType).InclusiveBetween((byte)1, (byte)3).WithMessage("请选择订单明细类型");
         RuleFor(x => x.Code).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Names).Must(names => names != null && names.TryGetValue("zh", out var zh)
-            && !string.IsNullOrWhiteSpace(zh)).WithMessage("请填写中文名称");
+            && !string.IsNullOrWhiteSpace(zh)).WithMessage(MessageKeys.ChineseName.Chinese).WithState(_ => MessageKeys.ChineseName);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }
@@ -24,7 +25,7 @@ public sealed class Serv2TypeUpdateDtoValidator : AbstractValidator<Serv2TypeUpd
         RuleFor(x => x.DetailType).InclusiveBetween((byte)1, (byte)3).WithMessage("请选择订单明细类型");
         RuleFor(x => x.Code).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Names).Must(names => names != null && names.TryGetValue("zh", out var zh)
-            && !string.IsNullOrWhiteSpace(zh)).WithMessage("请填写中文名称");
+            && !string.IsNullOrWhiteSpace(zh)).WithMessage(MessageKeys.ChineseName.Chinese).WithState(_ => MessageKeys.ChineseName);
         RuleFor(x => x.Remark).MaximumLength(255);
     }
 }

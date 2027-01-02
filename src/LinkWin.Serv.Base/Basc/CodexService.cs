@@ -55,12 +55,12 @@ public partial class CodexService : ICodexService
 
     public async Task UpdateAsync(int id, CodexUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(e);
         dto.Adapt(e);
         e.Id = id;
         if (await SaveAsync(e, () => _repo.UpdateAsync(e, before)) == 0)
-            throw new BusinessException("记录不存在或已删除", ApiCodes.NotFound);
+            throw new BusinessException(MessageKeys.RecordDeleted, ApiCodes.NotFound);
     }
 
     public Task DeleteAsync(int id) => _repo.SoftDeleteAsync(id);

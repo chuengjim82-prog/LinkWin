@@ -7,7 +7,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public class SuppCustPortService(ISuppCustPortRepository repo, ILangTextService texts) : ISuppCustPortService
+public class SuppCustPortService(ISuppCustPortRepository repo, ILanguageResourceService texts) : ISuppCustPortService
 {
     public async Task<PagedResult<SuppCustPortDto>> PageAsync(SuppCustPortQueryDto q, CancellationToken ct = default)
     {

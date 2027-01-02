@@ -13,6 +13,7 @@ function isSidebarNode(value: unknown): value is SidebarNode {
     value.id > 0 &&
     (!('menuCode' in value) || typeof value.menuCode === 'string') &&
     (!('menuIcon' in value) || typeof value.menuIcon === 'string') &&
+    (!('isExpand' in value) || value.isExpand === null || typeof value.isExpand === 'boolean') &&
     'menuName' in value &&
     typeof value.menuName === 'string' &&
     'menuUrl' in value &&

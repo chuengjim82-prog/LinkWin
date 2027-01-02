@@ -412,6 +412,8 @@ export const appsMenuResource = {
   toCreate: authForms.appsMenuToCreate,
   toUpdate: authForms.appsMenuToUpdate,
   tree: {
+    defaultCollapsed: true,
+    loadSaved: appsMenuApi.detail,
     nameField: 'names',
     labelFields: ['menuName'],
     searchNames: (row) => Object.values(row.names ?? {}),
@@ -516,6 +518,12 @@ export const appsMenuResource = {
       '排序',
       { kind: 'number', numberKind: 'int32', table: true },
       (row) => row.sortIndex
+    ),
+    appsMenuFields.form(
+      'isExpand',
+      '是否展开',
+      { kind: 'bool', table: true },
+      (row) => row.isExpand ?? true
     ),
     appsMenuFields.form('isHided', '隐藏', { kind: 'bool', table: true }, (row) => row.isHided),
     appsMenuFields.form(

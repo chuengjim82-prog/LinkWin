@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 using Mapster;
 using LinkWin.Repository;
 using LinkWin.Ent.Base.Auth;
@@ -11,7 +12,7 @@ public partial class UserService
     public async Task<List<UserAppOptionDto>> AppOptionsAsync(int? userId, CancellationToken ct = default)
     {
         var options = await _repo.AppOptionsAsync(userId, ct);
-        var names = await _languages.GetDisplayTextsAsync(options.Select(x => x.NameLtId), ct);
+        var names = await _languages.ResolveDisplayNamesAsync(options.Select(x => (x.NameLtId, x.NameLtCn)), ct);
         return options.Select(x => new UserAppOptionDto(x.Id, x.Code, names.GetValueOrDefault(x.NameLtId) ?? x.Code, x.Grant != null, x.Grant?.IsAdmin ?? false, x.Grant?.BegDate, x.Grant?.EndDate)).ToList();
     }
 
@@ -33,7 +34,7 @@ public partial class UserService
 
     public async Task UpdateAsync(int id, UserUpdateDto dto)
     {
-        var entity = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var entity = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         var before = AuditChanges.CaptureBefore(entity);
         var savedPassword = entity.Password;
         var savedPwdSalt = entity.PwdSalt;

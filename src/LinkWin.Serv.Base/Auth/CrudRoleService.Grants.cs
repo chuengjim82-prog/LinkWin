@@ -9,9 +9,9 @@ public partial class CrudRoleService
     public async Task<object> Grants(int roleId, CancellationToken ct)
     {
         var rows = await repo.ReadGrants(roleId, ct);
-        var names = await texts.GetListAsync(rows.Features.Select(x => x.NameLtId)
-            .Concat(rows.Menus.Select(x => x.NameLtId)).Distinct(), ct);
-        string Name(int id, string code) => names.GetValueOrDefault(id)?.DisplayName ?? code;
+        var names = await texts.ResolveDisplayNamesAsync(rows.Features.Select(x => (x.NameLtId, x.NameLtCn))
+            .Concat(rows.Menus.Select(x => (x.NameLtId, x.NameLtCn))), ct);
+        string Name(int id, string code) => names.GetValueOrDefault(id) ?? code;
         return new
         {
             rows.Version, rows.Role.IsActived, rows.Users, rows.ReadOnlyReason, rows.Assignable,

@@ -1,18 +1,32 @@
-import { ResourcePage } from '@/components/Resource/ResourcePage'
-import { findResource } from '@/resources'
-import { columnWidths } from './DesktopTable'
-import { cardHeader } from './MobileCards'
+import useLanguage from '@shared/i18n/useLanguage'
+import { useState } from 'react'
+import { Tabs } from 'antd'
+import CitiesPage from './CitiesPage'
+import CityStationsPage from './CityStationsPage'
 import styles from './index.module.css'
 
 export default function CityPage() {
-  const resource = findResource('city')
-  if (!resource) return null
+  const {
+    reference: { text }
+  } = useLanguage()
+  const [revision, setRevision] = useState(0)
   return (
-    <ResourcePage
-      resource={resource}
-      columnWidths={columnWidths}
-      cardHeader={cardHeader}
-      mobileCardClass={styles.card}
+    <Tabs
+      className={styles.tabs}
+      defaultActiveKey="cities"
+      tabBarGutter={0}
+      items={[
+        {
+          key: 'cities',
+          label: text('City.Title'),
+          children: <CitiesPage onChanged={() => setRevision((value) => value + 1)} />
+        },
+        {
+          key: 'stations',
+          label: text('CityStation.Title'),
+          children: <CityStationsPage key={revision} />
+        }
+      ]}
     />
   )
 }

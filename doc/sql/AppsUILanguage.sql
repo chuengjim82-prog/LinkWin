@@ -51,6 +51,7 @@ BEGIN TRY
     ('Page.AppsMenu','redirect',N'重定向',N'Redirect',N'إعادة التوجيه'),
     ('Page.AppsMenu','openType',N'打开方式',N'Open mode',N'طريقة الفتح'),
     ('Page.AppsMenu','sortIndex',N'排序',N'Sort order',N'ترتيب العرض'),
+    ('Page.AppsMenu','isExpand',N'是否展开',N'Expand by default',N'توسيع افتراضي'),
     ('Page.AppsMenu','isHided',N'隐藏',N'Hidden',N'مخفي'),
     ('Page.AppsMenu','allowAny',N'匿名访问',N'Allow anonymous access',N'السماح بالوصول دون تسجيل الدخول'),
     ('Page.AppsMenu','remark',N'备注',N'Remarks',N'ملاحظات'),
@@ -102,15 +103,15 @@ BEGIN TRY
     ('Page.AppsMenu','CrossApp',N'自身或上级存在跨应用父子关系',N'Parent belongs to another application',N'القائمة الأم تابعة لتطبيق آخر');
 
     DECLARE @added int,@translated int;
-    INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT a.AreaId,s.Code,s.Code,s.Zh,0,0,@creator,@nick,@now FROM @seed s JOIN @areas a ON s.AreaCode=a.AreaCode
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText t WHERE t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem t WHERE t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0);
     SET @added=@@ROWCOUNT;
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT t.Id,v.LanguageId,v.Val,0,@creator,@nick,@now FROM @seed s JOIN @areas a ON s.AreaCode=a.AreaCode
-    JOIN dbo.tb_Basc_LangText t ON t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0 AND t.DefaultVal=s.Zh
+    JOIN dbo.tb_Basc_LangItem t ON t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0 AND t.DefaultVal=s.Zh
     CROSS APPLY (VALUES (@en,s.En),(@ar,s.Ar)) v(LanguageId,Val)
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem i WHERE i.LangTextId=t.Id AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText i WHERE i.LangItemId=t.Id AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
     SET @translated=@@ROWCOUNT;
     COMMIT;
     SELECT @added NewTexts,@translated NewTranslations;

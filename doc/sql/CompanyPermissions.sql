@@ -52,7 +52,7 @@ BEGIN
         SELECT @code=Code,@verb=Verb,@action=Act,@suffix=Suffix,@zh=Zh,@english=En,@arabic=Ar FROM @spec WHERE Seq=@seq;
         IF @bound=0
         BEGIN
-            INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+            INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
             VALUES(@fa,CONCAT('Pending.',NEWID()),@code,CONCAT(@tag,' · ',@zh),@seq,0,@uid,@nick,@now);
             SET @text=SCOPE_IDENTITY();
             INSERT dbo.tb_Auth_CrudInfo(AppsId,ParentId,NameLtId,CrudCode,CrudType,DataInfoId,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
@@ -62,8 +62,8 @@ BEGIN
             INSERT dbo.tb_Auth_CrudItem(CrudInfoId,ParentId,Method,[Action],ApiPath,IsDeleted,CreatorId,CreatorNic,CreateTime)
             SELECT @func,0,@verb,@action,@path+v.suffix,0,@uid,@nick,@now
             FROM (VALUES(1,@suffix),(2,'/{id}')) v(n,suffix) WHERE v.n=1 OR @seq=1;
-            UPDATE dbo.tb_Basc_LangText SET TextCode=CONCAT('Name.',@func) WHERE Id=@text;
-            INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+            UPDATE dbo.tb_Basc_LangItem SET TextCode=CONCAT('Name.',@func) WHERE Id=@text;
+            INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
             VALUES(@text,@en,CONCAT(@tag,' · ',@english),0,@uid,@nick,@now),
                   (@text,@ar,CONCAT(@tag,' · ',@arabic),0,@uid,@nick,@now);
         END;

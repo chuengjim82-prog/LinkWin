@@ -1,1 +1,1 @@
-export const columnWidths = { countryId: 200, names: 240 }
+export const columnWidths = { cityId: 210, countryId: 200, names: 240 }

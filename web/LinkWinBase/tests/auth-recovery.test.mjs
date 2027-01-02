@@ -624,6 +624,7 @@ test('导航菜单必须为结构完整的树，异常数据报错且不作为�
     [{ ...node, menuName: null }],
     [{ ...node, menuUrl: 1 }],
     [{ ...node, menuIcon: null }],
+    [{ ...node, isExpand: 'false' }],
     [{ ...node, children: null }],
     [{ ...node, children: [{}] }]
   ]) {
@@ -637,6 +638,8 @@ test('导航菜单必须为结构完整的树，异常数据报错且不作为�
   for (const value of [
     [],
     [node],
+    [{ ...node, isExpand: null }],
+    [{ ...node, isExpand: false }],
     [{ ...node, children: [{ ...node, id: 2, parentId: 1, extra: true }] }]
   ]) {
     const request = await issueRequest(() => auth.fetchMenuTree())

@@ -48,13 +48,13 @@ BEGIN TRY
     IF EXISTS(SELECT 1 FROM @todo WHERE NULLIF(Zh,N'') IS NULL OR En IS NULL OR Ar IS NULL)
         THROW 51004,'Review missing catalog translations',1;
     IF EXISTS(SELECT 1 FROM @todo f JOIN @areas a ON a.Code=f.AreaCode
-        JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.AreaId=a.AreaId AND t.TextCode=CONCAT('Name.',f.Id) AND t.IsDeleted=0)
+        JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.AreaId=a.AreaId AND t.TextCode=CONCAT('Name.',f.Id) AND t.IsDeleted=0)
         THROW 51005,'Text code already exists',1;
     DECLARE @added TABLE(AreaId int,TextCode varchar(200),Id int,PRIMARY KEY(AreaId,TextCode));
-    INSERT LinkWinBase.dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT LinkWinBase.dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     OUTPUT inserted.AreaId,inserted.TextCode,inserted.Id INTO @added
     SELECT a.AreaId,CONCAT('Name.',f.Id),f.Code,f.Zh,f.SortIndex,0,@creator,@nick,@now FROM @todo f JOIN @areas a ON a.Code=f.AreaCode;
-    INSERT LinkWinBase.dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT LinkWinBase.dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT t.Id,v.LanguageId,v.Val,0,@creator,@nick,@now FROM @todo f JOIN @areas a ON a.Code=f.AreaCode
     JOIN @added t ON t.AreaId=a.AreaId AND t.TextCode=CONCAT('Name.',f.Id)
     CROSS APPLY (VALUES (@en,f.En),(@ar,f.Ar)) v(LanguageId,Val);

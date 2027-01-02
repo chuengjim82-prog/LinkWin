@@ -1,3 +1,4 @@
+using LinkWin.Core.Dtos;
 ﻿using FluentValidation;
 using LinkWin.Dtos.Base.Auth;
 
@@ -23,7 +24,7 @@ public class UserCreateDtoValidator : AbstractValidator<UserCreateDto>
             .MinimumLength(6).WithMessage("密码至少 6 位")
             .MaximumLength(128).WithMessage("密码最多 128 位");
         RuleFor(x => x.Email)
-            .EmailAddress().WithMessage("邮箱格式不正确")
+            .EmailAddress().WithMessage(MessageKeys.Email.Chinese).WithState(_ => MessageKeys.Email)
             .MaximumLength(128)
             .When(x => !string.IsNullOrWhiteSpace(x.Email));
     }
@@ -37,7 +38,7 @@ public class UserUpdateDtoValidator : AbstractValidator<UserUpdateDto>
         RuleFor(x => x.NickName).NotEmpty().MaximumLength(64);
         RuleFor(x => x.Password).MinimumLength(6).MaximumLength(128).When(x => !string.IsNullOrWhiteSpace(x.Password));
         RuleFor(x => x.Email)
-            .EmailAddress().WithMessage("邮箱格式不正确")
+            .EmailAddress().WithMessage(MessageKeys.Email.Chinese).WithState(_ => MessageKeys.Email)
             .MaximumLength(128)
             .When(x => !string.IsNullOrWhiteSpace(x.Email));
     }

@@ -10,7 +10,7 @@ public partial class Serv3NameViewService : IServ3NameViewService
 {
     private readonly IServ3NameViewRepository _repo;
 
-    private readonly ILangTextService _texts;
+    private readonly ILanguageResourceService _texts;
 
     private async Task<List<Serv3NameViewDto>> ResolveAsync(List<Serv3NameViewDto> rows, CancellationToken ct)
     {
@@ -31,7 +31,7 @@ public partial class Serv3NameViewService : IServ3NameViewService
         return rows;
     }
 
-    public Serv3NameViewService(IServ3NameViewRepository repo, ILangTextService texts)
+    public Serv3NameViewService(IServ3NameViewRepository repo, ILanguageResourceService texts)
     {
         _repo = repo;
         _texts = texts;

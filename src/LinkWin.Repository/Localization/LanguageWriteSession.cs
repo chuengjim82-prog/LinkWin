@@ -11,11 +11,11 @@ internal sealed class LanguageWriteSession(DbTransaction tx, ICurrentUser user, 
 {
     public DbTransaction Transaction => tx;
 
-    [Table(Name = "tb_Basc_LangText")]
+    [Table(Name = "tb_Basc_LangItem")]
     private record Header(int Id, int AreaId, string TextCode, string TextName, string DefaultVal, int SortIndex, bool IsDeleted);
 
-    [Table(Name = "tb_Basc_LangTextItem")]
-    private record Item(int Id, int LangTextId, int LanguageId, string LangTextVal, bool IsDeleted);
+    [Table(Name = "tb_Basc_LangText")]
+    private record Item(int Id, int LangItemId, int LanguageId, string LangTextVal, bool IsDeleted);
 
     private readonly List<(object? Before, object After)> changes = new();
     internal void FlushAudit()
@@ -55,11 +55,11 @@ internal sealed class LanguageWriteSession(DbTransaction tx, ICurrentUser user, 
         {
             using var query = Command("""
                 SELECT t.AreaId,t.TextCode,t.TextName,t.DefaultVal,t.SortIndex,a.AreaType
-                    FROM LinkWinBase.dbo.tb_Basc_LangText t
+                    FROM LinkWinBase.dbo.tb_Basc_LangItem t
                     JOIN LinkWinBase.dbo.tb_Basc_LangArea a ON a.Id=t.AreaId AND a.IsDeleted=0
                     WHERE t.Id=@id AND t.IsDeleted=0;
-                SELECT Id,LanguageId,LangTextVal FROM LinkWinBase.dbo.tb_Basc_LangTextItem
-                    WHERE LangTextId=@id AND IsDeleted=0;
+                SELECT Id,LanguageId,LangTextVal FROM LinkWinBase.dbo.tb_Basc_LangText
+                    WHERE LangItemId=@id AND IsDeleted=0;
                 """, ("@id", id));
             await using var r = await query.ExecuteReaderAsync(ct);
             if (!await r.ReadAsync(ct)) throw new BusinessException("语言文本不存在", 404);
@@ -83,9 +83,9 @@ internal sealed class LanguageWriteSession(DbTransaction tx, ICurrentUser user, 
         if (input == null)
         {
             using var delete = Command("""
-                UPDATE LinkWinBase.dbo.tb_Basc_LangTextItem SET IsDeleted=1,DeleterId=@uid,DeleterNic=@nic,DeleteTime=SYSUTCDATETIME()
-                    WHERE LangTextId=@id AND IsDeleted=0;
                 UPDATE LinkWinBase.dbo.tb_Basc_LangText SET IsDeleted=1,DeleterId=@uid,DeleterNic=@nic,DeleteTime=SYSUTCDATETIME()
+                    WHERE LangItemId=@id AND IsDeleted=0;
+                UPDATE LinkWinBase.dbo.tb_Basc_LangItem SET IsDeleted=1,DeleterId=@uid,DeleterNic=@nic,DeleteTime=SYSUTCDATETIME()
                     WHERE Id=@id AND IsDeleted=0;
                 """, ("@id", id));
             await delete.ExecuteNonQueryAsync(ct);
@@ -98,7 +98,7 @@ internal sealed class LanguageWriteSession(DbTransaction tx, ICurrentUser user, 
             SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE Id=@area AND IsDeleted=0)
                 THEN 1 WHEN NOT EXISTS (SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangArea WHERE Id=@area
                     AND ((@business=1 AND AreaType=@data) OR (@business=0 AND (AreaType IN (@front,@back) OR (@id>0 AND AreaType=@data)))))
-                THEN 3 WHEN EXISTS (SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangText
+                THEN 3 WHEN EXISTS (SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangItem
                     WHERE AreaId=@area AND TextCode=@code AND IsDeleted=0 AND Id<>@id) THEN 2 ELSE 0 END;
             SELECT Id FROM LinkWinBase.dbo.tb_Basc_Language WHERE IsDeleted=0 AND IsActived=1 AND LangCode<>'zh';
             """, ("@area", input.AreaId), ("@code", input.TextCode), ("@id", id), ("@business", business),
@@ -116,10 +116,10 @@ internal sealed class LanguageWriteSession(DbTransaction tx, ICurrentUser user, 
             if (!allowed.IsSupersetOf(input.Translations.Keys)) throw new BusinessException("语言配置已变化，请刷新后重试");
         }
         using var save = Command(id == 0 ? """
-            INSERT LinkWinBase.dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,Remark,IsDeleted,CreatorId,CreatorNic,CreateTime)
+            INSERT LinkWinBase.dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,Remark,IsDeleted,CreatorId,CreatorNic,CreateTime)
             OUTPUT inserted.Id VALUES(@area,@code,@name,@val,@sort,@remark,0,@uid,@nic,SYSUTCDATETIME())
             """ : """
-            UPDATE LinkWinBase.dbo.tb_Basc_LangText SET AreaId=@area,TextCode=@code,TextName=@name,DefaultVal=@val,
+            UPDATE LinkWinBase.dbo.tb_Basc_LangItem SET AreaId=@area,TextCode=@code,TextName=@name,DefaultVal=@val,
                 SortIndex=@sort,Remark=@remark,UpdaterId=@uid,UpdaterNic=@nic,UpdateTime=SYSUTCDATETIME()
             OUTPUT inserted.Id WHERE Id=@id AND IsDeleted=0
             """, ("@id", id), ("@area", input.AreaId), ("@code", input.TextCode), ("@name", input.TextName),
@@ -135,13 +135,13 @@ internal sealed class LanguageWriteSession(DbTransaction tx, ICurrentUser user, 
             var clear = string.IsNullOrWhiteSpace(value);
             if (clear && old == null || old?.LangTextVal == value) continue;
             using var item = Command(clear ? """
-                UPDATE LinkWinBase.dbo.tb_Basc_LangTextItem SET IsDeleted=1,DeleterId=@uid,DeleterNic=@nic,DeleteTime=SYSUTCDATETIME()
+                UPDATE LinkWinBase.dbo.tb_Basc_LangText SET IsDeleted=1,DeleterId=@uid,DeleterNic=@nic,DeleteTime=SYSUTCDATETIME()
                 OUTPUT inserted.Id WHERE Id=@item AND IsDeleted=0
                 """ : old == null ? """
-                INSERT LinkWinBase.dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+                INSERT LinkWinBase.dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
                 OUTPUT inserted.Id VALUES(@id,@lang,@val,0,@uid,@nic,SYSUTCDATETIME())
                 """ : """
-                UPDATE LinkWinBase.dbo.tb_Basc_LangTextItem SET LangTextVal=@val,UpdaterId=@uid,UpdaterNic=@nic,UpdateTime=SYSUTCDATETIME()
+                UPDATE LinkWinBase.dbo.tb_Basc_LangText SET LangTextVal=@val,UpdaterId=@uid,UpdaterNic=@nic,UpdateTime=SYSUTCDATETIME()
                 OUTPUT inserted.Id WHERE Id=@item AND IsDeleted=0
                 """, ("@item", old?.Id), ("@lang", language), ("@id", id), ("@val", value));
             var key = Convert.ToInt32(await item.ExecuteScalarAsync(ct));

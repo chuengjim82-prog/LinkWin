@@ -26,15 +26,15 @@ DECLARE @app int,@text int,@role int;
 WHILE EXISTS(SELECT 1 FROM @apps WHERE RoleId IS NULL)
 BEGIN
     SELECT @app=MIN(App) FROM @apps WHERE RoleId IS NULL;
-    INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     VALUES(@area,CONCAT('Pending.',NEWID()),'system.admin',N'系统管理员',10,0,0,@actor,@now);
     SET @text=SCOPE_IDENTITY();
     INSERT dbo.tb_Auth_CrudRole(AppsId,ParentId,NameLtId,RoleCode,SortIndex,IsSystem,IsActived,Remark,IsDeleted,CreatorId,CreatorNic,CreateTime)
     VALUES(@app,0,@text,'system.admin',10,1,1,N'',0,0,@actor,@now);
     SET @role=SCOPE_IDENTITY();
     UPDATE @apps SET RoleId=@role,Created=1 WHERE App=@app;
-    UPDATE dbo.tb_Basc_LangText SET TextCode=CONCAT('Name.',@role) WHERE Id=@text;
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    UPDATE dbo.tb_Basc_LangItem SET TextCode=CONCAT('Name.',@role) WHERE Id=@text;
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT @text,Id,IIF(LangCode='en',N'System administrator',N'مسؤول النظام'),0,0,@actor,@now
     FROM dbo.tb_Basc_Language WHERE LangCode IN ('en','ar') AND IsDeleted=0;
 END;

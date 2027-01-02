@@ -58,7 +58,7 @@ BEGIN TRY
     DECLARE @old TABLE(Id int PRIMARY KEY,TextId int UNIQUE);
     INSERT @old
     SELECT d.Id,t.Id FROM dbo.tb_Base_Serv5Status d WITH(UPDLOCK,HOLDLOCK)
-    JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=d.NameLtId AND t.AreaId=@area AND t.TextCode=d.Statuss
+    JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.Id=d.NameLtId AND t.AreaId=@area AND t.TextCode=d.Statuss
     WHERE d.StatusLevel IN (1,2) AND (d.ServKindId IS NULL OR d.ServKindId=@hy)
       AND d.Statuss IN ('Mgmt.PendingConfirmation','Mgmt.PendingApproval','Mgmt.Confirmed','Mgmt.Rejected','Mgmt.Completed','Mgmt.Cancelled','Sea.PreAlert','Sea.Review','Sea.Declare','Sea.Clearing','Sea.External','Sea.Split','Sea.Closed','Box.Inactive','Box.Pending','Box.Inspect','Box.Hold','Box.Release','Box.Instruct','Box.Booked','Box.Storage','Box.Deliver','Box.ReturnDue','Box.PortReturn','Box.Done','Mgmt.Draft');
     IF @@ROWCOUNT<>26 OR EXISTS(SELECT 1 FROM dbo.tb_Base_Serv5Status WHERE NameLtId IN (SELECT TextId FROM @old) AND Id NOT IN (SELECT Id FROM @old))
@@ -67,29 +67,29 @@ BEGIN TRY
         THROW 51006,'Unexpected service links',1;
     DELETE a FROM dbo.tb_Base_Serv4ItemStatus a JOIN @old x ON x.Id=a.ServStatusId;
     DELETE d FROM dbo.tb_Base_Serv5Status d JOIN @old x ON x.Id=d.Id;
-    DELETE i FROM LinkWinBase.dbo.tb_Basc_LangTextItem i JOIN @old x ON x.TextId=i.LangTextId;
-    DELETE t FROM LinkWinBase.dbo.tb_Basc_LangText t JOIN @old x ON x.TextId=t.Id;
+    DELETE i FROM LinkWinBase.dbo.tb_Basc_LangText i JOIN @old x ON x.TextId=i.LangItemId;
+    DELETE t FROM LinkWinBase.dbo.tb_Basc_LangItem t JOIN @old x ON x.TextId=t.Id;
   END;
-  INSERT LinkWinBase.dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+  INSERT LinkWinBase.dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
   SELECT @area,Code,Code,Zh,Idx,0,@creator,@nick,@now FROM @s s WHERE NOT EXISTS
-      (SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangText WHERE AreaId=@area AND TextCode=s.Code AND IsDeleted=0);
+      (SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangItem WHERE AreaId=@area AND TextCode=s.Code AND IsDeleted=0);
   DECLARE @texts int=@@ROWCOUNT;
-  INSERT LinkWinBase.dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+  INSERT LinkWinBase.dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
   SELECT t.Id,v.Lang,v.Val,0,@creator,@nick,@now FROM @s s
-  JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=s.Code AND t.IsDeleted=0
+  JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode=s.Code AND t.IsDeleted=0
   CROSS APPLY (VALUES(@en,s.En),(@ar,s.Ar)) v(Lang,Val)
-  WHERE NOT EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangTextItem WHERE LangTextId=t.Id AND LanguageId=v.Lang AND IsDeleted=0);
+  WHERE NOT EXISTS(SELECT 1 FROM LinkWinBase.dbo.tb_Basc_LangText WHERE LangItemId=t.Id AND LanguageId=v.Lang AND IsDeleted=0);
   DECLARE @translations int=@@ROWCOUNT;
 
   INSERT dbo.tb_Base_Serv5Status(ServKindId,ServTypeId,StatusLevel,ObjectType,Statusi,Statuss,NameLtId,DisColor,SortIndex,
       IsVisibled,IsFinished,IsActived,IsDeleted,CreatorId,CreatorNic,CreateTime)
   SELECT CASE WHEN L=2 THEN @hy END,CASE WHEN O=2 THEN @box END,L,O,N,Code,t.Id,Color,Idx,Visible,Finished,1,0,@creator,@nick,@now
-  FROM @s s JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=s.Code AND t.IsDeleted=0
+  FROM @s s JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode=s.Code AND t.IsDeleted=0
   WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Base_Serv5Status WITH(UPDLOCK,HOLDLOCK) WHERE Statuss=s.Code AND IsDeleted=0);
   DECLARE @defs int=@@ROWCOUNT;
   DECLARE @ids TABLE(Code varchar(50) PRIMARY KEY,Id int);
   INSERT @ids SELECT s.Code,d.Id FROM @s s JOIN dbo.tb_Base_Serv5Status d ON d.Statuss=s.Code AND d.IsDeleted=0
-  JOIN LinkWinBase.dbo.tb_Basc_LangText t ON t.Id=d.NameLtId AND t.TextCode=s.Code AND t.AreaId=@area AND t.IsDeleted=0
+  JOIN LinkWinBase.dbo.tb_Basc_LangItem t ON t.Id=d.NameLtId AND t.TextCode=s.Code AND t.AreaId=@area AND t.IsDeleted=0
   WHERE d.StatusLevel=s.L AND d.ObjectType=s.O AND d.Statusi=s.N
     AND ((s.L=1 AND d.ServKindId IS NULL) OR (s.L=2 AND d.ServKindId=@hy))
     AND ((s.O=1 AND d.ServTypeId IS NULL) OR (s.O=2 AND d.ServTypeId=@box));

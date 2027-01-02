@@ -59,7 +59,7 @@ public abstract class RepositoryBase<TEntity, TKey>
                 x.IsDeleted, x.DeleterId, x.DeleterNic, x.DeleteTime })
             .Where(x => !x.IsDeleted)
             .ExecuteAffrowsAsync();
-        if (count == 0) throw new BusinessException("记录不存在或已删除", ApiCodes.NotFound);
+        if (count == 0) throw new BusinessException(MessageKeys.RecordDeleted, ApiCodes.NotFound);
         AuditChanges.Record(before, entity);
         return count;
     }

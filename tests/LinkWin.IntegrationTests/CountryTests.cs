@@ -12,8 +12,8 @@ public class CountryTests(TestDatabase db)
     public async Task CountryNamesCodesAndSortOrderUseTheNewSchema()
     {
         var orm = db.Orm;
-        orm.CodeFirst.SyncStructure(typeof(Country), typeof(LangArea), typeof(LangText),
-            typeof(LangTextItem), typeof(Language));
+        orm.CodeFirst.SyncStructure(typeof(Country), typeof(LangArea), typeof(LangItem),
+            typeof(LangText), typeof(Language));
         var repo = new CountryRepository(orm, db.User);
         var first = new Country { Code2 = "AA", Code3 = "AAA", SortIndex = 2 };
         var second = new Country { Code2 = "BB", Code3 = "BBB", SortIndex = 1 };
@@ -27,7 +27,7 @@ public class CountryTests(TestDatabase db)
             foreach (var row in new[] { first, second })
             {
                 Assert.Equal(area, await repo.NameAreaAsync(tx, row));
-                row.NameLtId = (int)await orm.Insert(new LangText
+                row.NameLtId = (int)await orm.Insert(new LangItem
                 {
                     AreaId = area, TextCode = row.Code2, TextName = row.Code2,
                     DefaultVal = "测试国家" + row.Code2, CreateTime = DateTime.UtcNow
