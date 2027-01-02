@@ -1,0 +1,107 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Alert, Button, Select, Space } from 'antd'
+import DataList, { type ListColumn } from '@shared/components/DataList'
+import { useFunctionAccess } from '@shared/useFunctionAccess'
+import useLanguage from '@shared/i18n/useLanguage'
+import { settlement } from '@/api/Common/Settlement'
+import type { OrderRow, Page, Side } from '@/types/Common/Settlement'
+import { tr, statuses } from '@/i18n/settlement'
+import Editor from './Editor'
+import Settings from './Settings'
+
+type Props = {
+  side: Side
+  columns: ListColumn<OrderRow>[]
+  cardClassName: string
+  card: (row: OrderRow) => ReactNode
+}
+export default function Workspace({ side, columns, card, cardClassName }: Props) {
+  const { base } = useLanguage()
+  const can = useFunctionAccess()
+  const [query, setQuery] = useState({ page: 1, size: 20, status: 0, keyword: '' })
+  const [data, setData] = useState<Page>({ rows: [], total: 0, rights: [] })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [row, setRow] = useState<OrderRow>()
+  const [config, setConfig] = useState(false)
+  useEffect(() => {
+    const ac = new AbortController()
+    settlement<Page>(side, 'view', 'list', query, ac.signal)
+      .then((res) => {
+        if (ac.signal.aborted) return
+        if (!res.rows.length && query.page > 1) {
+          setQuery({ ...query, page: query.page - 1 })
+          return
+        }
+        setData(res)
+        setError('')
+      })
+      .catch((e) => {
+        if (!ac.signal.aborted) setError(e instanceof Error ? e.message : tr('操作失败'))
+      })
+      .finally(() => {
+        if (!ac.signal.aborted) setLoading(false)
+      })
+    return () => ac.abort()
+  }, [side, query, base])
+  function search(p: Partial<typeof query>) {
+    setLoading(true)
+    setQuery({ ...query, page: 1, ...p })
+  }
+  const rights = data.rights.filter((op) => can(op))
+  return (
+    <>
+      {error && <Alert type="error" title={error} />}
+      <DataList<OrderRow>
+        stickyHeader
+        columns={columns}
+        cardClassName={cardClassName}
+        cardContent={(item, actions) => (
+          <>
+            {card(item)}
+            {actions}
+          </>
+        )}
+        dataSource={data.rows}
+        loading={loading}
+        toolbar={
+          <Space wrap>
+            <Select
+              style={{ minWidth: 120 }}
+              value={query.status}
+              onChange={(status) => search({ status })}
+              options={statuses.map((s, value) => ({ value, label: tr(s) }))}
+            />
+            {rights.includes('configure') && (
+              <Button onClick={() => setConfig(true)}>{tr('计费设置')}</Button>
+            )}
+          </Space>
+        }
+        actions={(item) => (
+          <Button type="link" onClick={() => setRow(item)}>
+            {tr('查看')}
+          </Button>
+        )}
+        onSearch={(keyword) => search({ keyword })}
+        page={{
+          current: query.page,
+          size: query.size,
+          total: data.total,
+          onChange: (page, size) => search({ page, size })
+        }}
+      />
+      {row && (
+        <Editor
+          side={side}
+          row={row}
+          rights={rights}
+          close={(changed) => {
+            setRow(undefined)
+            if (changed) search({ page: query.page })
+          }}
+        />
+      )}
+      {config && <Settings side={side} close={() => setConfig(false)} />}
+    </>
+  )
+}

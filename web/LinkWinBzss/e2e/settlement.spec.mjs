@@ -1,0 +1,153 @@
+import { test, expect } from '@playwright/test'
+
+for (const [path, width] of [
+  ['finsxs/receivable', 1280],
+  ['finscg/payable', 390],
+  ['finsxs/receivable', 767],
+  ['finscg/payable', 768]
+]) {
+  test(path + ' ' + width + ' 金额调整后须先重算，审批退回保留原因', async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 })
+    await page.emulateMedia({ colorScheme: width === 390 ? 'dark' : 'light' })
+    await page.route('**/base/api/auth/**', (r) =>
+      r.fulfill({
+        json: {
+          code: 0,
+          data: r.request().url().includes('menus')
+            ? []
+            : { userName: 'test', nickName: '测试', token: 'mock', expiresIn: 3600 }
+        }
+      })
+    )
+    let status = 1
+    const calls = []
+    await page.route('**/bzss/api/' + path + '/**', (r) => {
+      const p = r.request().postDataJSON()
+      calls.push(p)
+      if (p.action === 'submit') status = 2
+      if (p.action === 'reject') status = 4
+      if (p.action === 'approve') status = 3
+      if (p.action === 'reopen') status = 1
+      if (p.action === 'config')
+        return r.fulfill({
+          json: {
+            code: 0,
+            data: {
+              rules: [],
+              suppliers: [],
+              quotes: [
+                {
+                  Id: 11,
+                  BjCode: 'BJ-123',
+                  BjName: '测试报价',
+                  Party: '客户 A',
+                  BegDate: '2027-01-01',
+                  EndDate: '2027-12-31',
+                  Currency: 'SAR',
+                  Items: [
+                    {
+                      Id: 1,
+                      FeeName: '清关服务费',
+                      Price: 100,
+                      Unit: '票',
+                      PriceMode: 2,
+                      WithTax: false,
+                      TaxRate: 0
+                    }
+                  ],
+                  VersionCode: 'Q1',
+                  Revision: 0,
+                  Active: false
+                }
+              ]
+            }
+          }
+        })
+      const input = p.input ?? { changes: {}, quotes: {}, routes: {}, extras: [] }
+      const amount = input.changes.c1?.amount ?? 100
+      const data =
+        p.action === 'list'
+          ? {
+              total: 1,
+              rights: ['view', 'edit', 'approve', 'configure'],
+              rows: [
+                {
+                  id: 10,
+                  number: 'HY-123',
+                  bill: 'BL-1',
+                  customer: '客户 A',
+                  product: '清关派送',
+                  status,
+                  bills: []
+                }
+              ]
+            }
+          : {
+              input,
+              version: 'version',
+              revision: 0,
+              status,
+              customerId: 1,
+              priceDate: '2027-01-02',
+              current: {
+                issues: [],
+                lines: [
+                  {
+                    key: 'c1',
+                    partyId: 1,
+                    subject: 'HY-123',
+                    currency: 'SAR',
+                    qty: 1,
+                    price: 100,
+                    amount,
+                    calculated: 100,
+                    paid: 0,
+                    fee: '清关费',
+                    basis: 'bill'
+                  }
+                ]
+              },
+              quotes: [],
+              suppliers: [{ Id: 1, DisplayName: '供应商 A' }],
+              fees: [],
+              profit: [],
+              history: []
+            }
+      return r.fulfill({ json: { code: 0, data } })
+    })
+    await page.goto('/' + path)
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    await button('查看').first().click()
+    await expect(page.getByText('清关费')).toBeVisible()
+    await page.getByRole('spinbutton').first().fill('120')
+    await page.getByPlaceholder('调整原因').fill('附加服务')
+    await expect(button('提交审批')).toBeDisabled()
+    await button('重新计算').click()
+    await expect(button('提交审批')).toBeEnabled()
+    await button('提交审批').click()
+    await page.locator('.ant-popconfirm .ant-btn-primary').click()
+    await expect(page.getByText(/待审批$/).first()).toBeVisible()
+    await button('查看').first().click()
+    if (width === 1280) {
+      await button('审批通过').click()
+      await page.locator('.ant-popconfirm .ant-btn-primary').click()
+      await expect(page.getByText(/已确认$/).first()).toBeVisible()
+      await button('查看').first().click()
+      await page.getByPlaceholder('反确认原因').fill('补录费用')
+      await button('反确认').click()
+      await page.locator('.ant-popconfirm .ant-btn-primary').click()
+      await expect.poll(() => calls.find((c) => c.action === 'reopen')?.reason).toBe('补录费用')
+      await button('计费设置').click()
+      await page.getByRole('tab', { name: '报价审核' }).click()
+      await expect(page.getByText(/清关服务费/)).toBeVisible()
+      await button('审核生效').click()
+      await page.locator('.ant-popconfirm .ant-btn-primary').click()
+      await expect.poll(() => calls.find((c) => c.action === 'activate')?.version).toBe('Q1')
+      return
+    }
+    await page.getByPlaceholder('退回原因').fill('请补凭证')
+    await page.getByRole('button', { name: /退\s*回/ }).click()
+    await expect.poll(() => calls.find((c) => c.action === 'reject')?.reason).toBe('请补凭证')
+    expect(calls.find((c) => c.action === 'submit').input.changes.c1.amount).toBe(120)
+  })
+}
