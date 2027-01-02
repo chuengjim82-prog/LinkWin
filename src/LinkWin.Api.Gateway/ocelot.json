@@ -19,6 +19,15 @@
       ]
     },
     {
+      "UpstreamPathTemplate": "/fmis/{everything}",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Options" ],
+      "DownstreamPathTemplate": "/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "localhost", "Port": 6605 }
+      ]
+    },
+    {
       "UpstreamPathTemplate": "/docs/{everything}",
       "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Options" ],
       "DownstreamPathTemplate": "/{everything}",
@@ -54,6 +63,16 @@
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         { "Host": "localhost", "Port": 6603 }
+      ]
+    },
+    {
+      "Priority": 1,
+      "UpstreamPathTemplate": "/fmis/swagger/{everything}",
+      "UpstreamHttpMethod": [ "Get" ],
+      "DownstreamPathTemplate": "/swagger/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "localhost", "Port": 6605 }
       ]
     },
     {

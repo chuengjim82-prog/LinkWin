@@ -33,6 +33,7 @@ export const apps = {
   'AppsMenu.redirect': ['重定向', 'Redirect', 'إعادة التوجيه'],
   'AppsMenu.openType': ['打开方式', 'Open mode', 'طريقة الفتح'],
   'AppsMenu.sortIndex': ['排序', 'Sort order', 'ترتيب العرض'],
+  'AppsMenu.isExpand': ['是否展开', 'Expand by default', 'توسيع افتراضي'],
   'AppsMenu.isHided': ['隐藏', 'Hidden', 'مخفي'],
   'AppsMenu.allowAny': ['匿名访问', 'Allow anonymous access', 'السماح بالوصول دون تسجيل الدخول'],
   'AppsMenu.remark': ['备注', 'Remarks', 'ملاحظات'],

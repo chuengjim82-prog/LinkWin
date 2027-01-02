@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\LinkWin.Dtos.Fmis\LinkWin.Dtos.Fmis.csproj" />
+    <ProjectReference Include="..\LinkWin.Ent.Fmis\LinkWin.Ent.Fmis.csproj" />
+    <ProjectReference Include="..\LinkWin.Repository\LinkWin.Repository.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FreeSql" />
+    <PackageReference Include="FreeSql.Provider.SqlServer" />
+    <PackageReference Include="FreeSql.Repository" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+</Project>

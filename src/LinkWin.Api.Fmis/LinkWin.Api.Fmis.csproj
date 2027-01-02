@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\LinkWin.Dtos.Fmis\LinkWin.Dtos.Fmis.csproj" />
+    <ProjectReference Include="..\LinkWin.Repo.Fmis\LinkWin.Repo.Fmis.csproj" />
+    <ProjectReference Include="..\LinkWin.Serv.Fmis\LinkWin.Serv.Fmis.csproj" />
+    <ProjectReference Include="..\LinkWin.Repository\LinkWin.Repository.csproj" />
+    <ProjectReference Include="..\LinkWin.Api.Shared\LinkWin.Api.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Mapster" />
+    <PackageReference Include="Mapster.DependencyInjection" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.Console" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+
+</Project>

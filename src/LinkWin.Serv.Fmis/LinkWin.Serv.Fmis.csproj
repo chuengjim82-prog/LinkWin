@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\LinkWin.Dtos.Fmis\LinkWin.Dtos.Fmis.csproj" />
+    <ProjectReference Include="..\LinkWin.Service\LinkWin.Service.csproj" />
+    <ProjectReference Include="..\LinkWin.Repo.Fmis\LinkWin.Repo.Fmis.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Mapster" />
+  </ItemGroup>
+
+</Project>

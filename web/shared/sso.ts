@@ -28,7 +28,7 @@ type Grant = {
   webUrl?: string | null
 }
 export type SystemLink = { key: string; name: string; href: string | null }
-type App = 'BASE' | 'BZSS'
+type App = 'BASE' | 'BZSS' | 'FMIS'
 type SessionChange = 'login' | 'logout'
 
 /** 登录已被另一标签页的会话变更取代，无需再显示失败提示。 */
@@ -190,7 +190,9 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     restoring = false,
     signal?: AbortSignal
   ): Promise<unknown> {
+    const inbox = path.startsWith('msg/message')
     const read =
+      (inbox && !body) ||
       path === 'me' ||
       path === 'apps' ||
       path === 'time-zones' ||
@@ -198,22 +200,26 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       path === 'language-resources'
     const upload = path === 'avatar' && body instanceof FormData
     const preference = path === 'time-zone' || path === 'language' || path === 'avatar'
-    const response = await fetch(upload ? avatarUrl : root + '/' + path, {
-      method: read ? 'GET' : preference && !upload ? 'PUT' : 'POST',
-      credentials: read || preference ? 'omit' : 'include',
-      cache: 'no-store',
-      signal:
-        signal ?? (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : null),
-      headers: {
-        'X-LinkWin-App': app,
-        ...(restoring ? { 'X-LinkWin-Restore': '1' } : {}),
-        ...((read || preference || path === 'logout' || path === 'change-password') && current
-          ? { Authorization: 'Bearer ' + current.token }
-          : {}),
-        ...(body && !upload ? { 'Content-Type': 'application/json' } : {})
-      },
-      body: upload ? body : body ? JSON.stringify(body) : null
-    })
+    const response = await fetch(
+      upload ? avatarUrl : inbox ? origin + '/base/api/' + path : root + '/' + path,
+      {
+        method: read ? 'GET' : preference && !upload ? 'PUT' : 'POST',
+        credentials: read || preference || inbox ? 'omit' : 'include',
+        cache: 'no-store',
+        signal:
+          signal ?? (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : null),
+        headers: {
+          'X-LinkWin-App': app,
+          ...(restoring ? { 'X-LinkWin-Restore': '1' } : {}),
+          ...((read || preference || inbox || path === 'logout' || path === 'change-password') &&
+          current
+            ? { Authorization: 'Bearer ' + current.token }
+            : {}),
+          ...(body && !upload ? { 'Content-Type': 'application/json' } : {})
+        },
+        body: upload ? body : body ? JSON.stringify(body) : null
+      }
+    )
     const result: unknown = await response.json().catch(() => null)
     const code = isObject(result) && 'code' in result ? result.code : undefined
     if (!response.ok || code !== 0) {
@@ -231,7 +237,7 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
   function restartSession() {
     // 业务系统使用 History 路由，静态站点可能无法直接响应业务路径。
     // 从入口重新启动，让应用恢复会话或跳转登录页。
-    if (app === 'BZSS') location.replace('/')
+    if (app !== 'BASE') location.replace('/')
     else location.reload()
   }
 
@@ -509,6 +515,13 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     },
     reset,
     read: () => current,
+    async inbox(path: string, write = false, signal?: AbortSignal) {
+      const revision = generation
+      if (!(await this.token()) || revision !== generation) throw new Error('会话已变化')
+      const data = await request('msg/message' + path, write ? {} : undefined, false, signal)
+      if (revision !== generation) throw new Error('会话已变化')
+      return data
+    },
     async confirmExpired(token: string) {
       const revision = generation
       if (!current || token !== current.token) return false
