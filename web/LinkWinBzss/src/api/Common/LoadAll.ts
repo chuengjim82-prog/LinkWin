@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import { api } from '@/api'
 import { optionsCache } from '@/api/Common/OptionCache'
 
@@ -19,12 +20,13 @@ async function fetchPages<T>(
       !Number.isSafeInteger(data.total) ||
       data.total < 0
     )
-      throw new Error('分页数据格式不正确')
+      throw new Error(getLanguage().ui('Message.PageInvalid'))
     total ??= data.total
-    if (total !== data.total) throw new Error('数据已变化，请重试')
+    if (total !== data.total) throw new Error(getLanguage().ui('Message.PageChanged'))
     rows.push(...data.items)
     if (rows.length === total) return rows
-    if (!data.items.length || rows.length > total) throw new Error('分页数据不完整，请重试')
+    if (!data.items.length || rows.length > total)
+      throw new Error(getLanguage().ui('Message.PageIncomplete'))
   }
 }
 

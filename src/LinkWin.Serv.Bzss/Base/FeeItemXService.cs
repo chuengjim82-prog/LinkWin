@@ -49,7 +49,7 @@ public class FeeItemXService(IFeeItemXRepository repo) : IFeeItemXService
     private static byte GetFeeSortIndex(FeeItem fee)
     {
         if (fee.SortIndex is < byte.MinValue or > byte.MaxValue)
-            throw new BusinessException($"收支项目 #{fee.Id} 的排序超出范围，请先调整为 0 至 255 的整数");
+            throw new BusinessException(MessageKeys.FeeSort(fee.Id));
         return (byte)fee.SortIndex;
     }
 

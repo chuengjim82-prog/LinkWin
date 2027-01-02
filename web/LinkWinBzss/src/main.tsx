@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import 'dayjs/locale/ar'
 import 'dayjs/locale/zh-cn'
 import { StrictMode } from 'react'
@@ -32,7 +33,9 @@ async function restore() {
 const appRoot = createRoot(root)
 void restore()
   .catch((error: unknown) => {
-    message.warning(error instanceof Error ? error.message : '恢复登录失败，请重新登录')
+    message.warning(
+      error instanceof Error ? error.message : getLanguage().ui('Message.RestoreFailed')
+    )
   })
   .finally(() =>
     appRoot.render(

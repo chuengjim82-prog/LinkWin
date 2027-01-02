@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -29,6 +30,7 @@ public class GlobalExceptionMiddleware
         try
         {
             await _next(ctx);
+            await WriteStatusAsync(ctx);
         }
         catch (Exception ex) when (ctx.RequestAborted.IsCancellationRequested
                                    && (ex is IOException || ex.GetBaseException() is OperationCanceledException))
@@ -70,8 +72,35 @@ public class GlobalExceptionMiddleware
             };
             await ctx.Response.WriteAsJsonAsync(new ApiResult
             {
-                Code = code, Message = message, TraceId = ctx.TraceIdentifier
+                Code = code, Message = message, MessageKey = resource?.Key, TraceId = ctx.TraceIdentifier
             }, JsonOptions);
         }
+    }
+
+    // 仅补充尚未写入正文的 API 拒绝响应，保留认证头和 HTTP 状态。
+    private static async Task WriteStatusAsync(HttpContext ctx)
+    {
+        var response = ctx.Response;
+        var resource = response.StatusCode switch
+        {
+            401 => MessageKeys.SignIn,
+            403 => MessageKeys.Forbidden,
+            429 => MessageKeys.TooManyRequests,
+            503 => MessageKeys.ServiceUnavailable,
+            _ => null
+        };
+        if (resource == null || response.HasStarted || response.ContentLength > 0 ||
+            !string.IsNullOrEmpty(response.ContentType) || HttpMethods.IsHead(ctx.Request.Method) ||
+            !ctx.Request.Path.StartsWithSegments("/api") || ctx.RequestAborted.IsCancellationRequested ||
+            ctx.RequestServices?.GetService<LanguageContext>() == null) return;
+
+        response.ContentLength = null;
+        await response.WriteAsJsonAsync(new ApiResult
+        {
+            Code = response.StatusCode,
+            MessageKey = resource.Key,
+            Message = await BackendMessages.ResolveAsync(ctx, resource),
+            TraceId = ctx.TraceIdentifier
+        }, JsonOptions);
     }
 }

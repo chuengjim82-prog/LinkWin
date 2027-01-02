@@ -1,20 +1,21 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import type { FormFileTarget, UploadedFormFile, UploadOptions } from '@/types/File/FormFile'
 import { ApiError, api, readEnvelope, resolveUrl } from '@/api'
 import { clearSession } from '@/session'
 import { sso } from '@/sso'
 
 const fallbackMessages = {
-  NoBucket: '没有可用的存储桶',
-  Expired: '登录已失效',
-  OpenFailed: '无法打开文件',
-  UploadFailed: '上传失败'
-}
+  NoBucket: 'Message.NoBucket',
+  Expired: 'Message.FileExpired',
+  OpenFailed: 'Message.FileOpen',
+  UploadFailed: 'Message.FileUpload'
+} as const
 export class FileRequestError extends ApiError {
   constructor(
     readonly reason: keyof typeof fallbackMessages,
     status: number
   ) {
-    super(fallbackMessages[reason], status)
+    super(getLanguage().ui(fallbackMessages[reason]), status)
   }
 }
 let bucketName: Promise<string> | undefined

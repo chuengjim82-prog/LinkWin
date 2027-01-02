@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using LinkWin.Api.Shared.Services;
 using LinkWin.Core.Dtos;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -17,7 +20,13 @@ public class ApiResultFilter : IAsyncResultFilter
 {
     public async Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
     {
-        var traceId = context.HttpContext.TraceIdentifier;
+        var http = context.HttpContext;
+        var traceId = http.TraceIdentifier;
+        var localized = http.RequestServices?.GetService<LanguageContext>() != null;
+        Task<string> SuccessAsync() => localized && http.User.Identity?.IsAuthenticated == true &&
+            !HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method)
+                ? BackendMessages.ResolveAsync(http, MessageKeys.Success)
+                : Task.FromResult("OK");
 
         switch (context.Result)
         {
@@ -28,6 +37,17 @@ public class ApiResultFilter : IAsyncResultFilter
 
             // 验证失败 / ProblemDetails：按其状态码作为业务 code，Message 取首条字段错误
             case ObjectResult { Value: ValidationProblemDetails vpd }:
+                if (localized && !context.ModelState.IsValid)
+                {
+                    var invalid = await BackendMessages.ResolveAsync(http, MessageKeys.InvalidValue);
+                    foreach (var (field, errors) in vpd.Errors)
+                    {
+                        for (var i = 0; i < errors.Length; i++)
+                            errors[i] = MessageKeys.FromOriginal(errors[i]) is { } key
+                                ? await BackendMessages.ResolveAsync(http, key) : invalid;
+                    }
+                    vpd.Title = await BackendMessages.ResolveAsync(http, MessageKeys.InvalidRequest);
+                }
                 context.Result = new ObjectResult(new ApiResult
                 {
                     Code = vpd.Status ?? ApiCodes.BadRequest,
@@ -52,7 +72,7 @@ public class ApiResultFilter : IAsyncResultFilter
                 context.Result = new ObjectResult(new ApiResult
                 {
                     Code = ApiCodes.Success,
-                    Message = "OK",
+                    Message = await SuccessAsync(),
                     Data = obj.Value,
                     TraceId = traceId
                 });
@@ -63,7 +83,7 @@ public class ApiResultFilter : IAsyncResultFilter
                 context.Result = new ObjectResult(new ApiResult
                 {
                     Code = ApiCodes.Success,
-                    Message = "OK",
+                    Message = await SuccessAsync(),
                     Data = null,
                     TraceId = traceId
                 });

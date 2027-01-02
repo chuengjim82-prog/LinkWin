@@ -60,7 +60,7 @@ const docsSessionChecks = new WeakMap<RequestSession, Promise<void>>()
 export class ApiProtocolError extends Error {}
 
 export function invalidApiResponse(): never {
-  const error = new ApiProtocolError('服务器返回的数据格式不正确，请重试或联系管理员')
+  const error = new ApiProtocolError(getLanguage().ui('Message.InvalidResponse'))
   message.error({ content: error.message, key: ERROR_MESSAGE_KEY })
   throw error
 }
@@ -170,9 +170,12 @@ async function handleApiResponse(response: AxiosResponse<unknown, unknown, objec
   if (data.code !== 0 && data.code !== 200) {
     const errorMessage = 'message' in data && typeof data.message === 'string' ? data.message : ''
     if (!(data.code === 401 && (await handleUnauthorized(response.config)))) {
-      message.error({ content: errorMessage || '请求失败', key: ERROR_MESSAGE_KEY })
+      message.error({
+        content: errorMessage || getLanguage().ui('Message.RequestError'),
+        key: ERROR_MESSAGE_KEY
+      })
     }
-    return Promise.reject(new Error(errorMessage || '请求失败'))
+    return Promise.reject(new Error(errorMessage || getLanguage().ui('Message.RequestError')))
   }
   if (!Object.hasOwn(data, 'data')) return invalidApiResponse()
   return response
@@ -197,11 +200,15 @@ async function handleApiError(error: unknown) {
     }
   } else {
     message.error({
-      content: errorMessage || '网络错误',
+      content: errorMessage || getLanguage().ui('Message.NetworkError'),
       key: ERROR_MESSAGE_KEY
     })
   }
-  return Promise.reject(error instanceof Error ? error : new Error('网络错误', { cause: error }))
+  return Promise.reject(
+    error instanceof Error
+      ? error
+      : new Error(getLanguage().ui('Message.NetworkError'), { cause: error })
+  )
 }
 
 // 响应、请求体和查询分别传入泛型，阻断 Axios 默认 any 进入自有接口。

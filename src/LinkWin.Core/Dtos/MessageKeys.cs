@@ -2,22 +2,30 @@ using System.Globalization;
 
 namespace LinkWin.Core.Dtos;
 
-public sealed record BackendMessage(string Area, string Key, string Chinese, int? Limit = null)
+public sealed record BackendMessage(string Area, string Key, string Chinese, int? Limit = null, string? Argument = null)
 {
     public string Format(string? translation = null)
     {
         var template = string.IsNullOrWhiteSpace(translation) ? Chinese : translation;
-        if (Limit is not int limit) return template;
-        // 只替换约定的数字参数，避免错误的译文模板在异常处理中再次抛错。
+        var value = Argument ?? Limit?.ToString(CultureInfo.InvariantCulture);
+        if (value == null) return template;
+        // 只替换约定的单个参数，避免错误的译文模板在异常处理中再次抛错。
         if (!template.Contains("{0}", StringComparison.Ordinal) ||
             template.Replace("{0}", "").IndexOfAny(['{', '}']) >= 0)
             template = Chinese;
-        return template.Replace("{0}", limit.ToString(CultureInfo.InvariantCulture));
+        return template.Replace("{0}", value);
     }
 }
 
-public static class MessageKeys
+public static partial class MessageKeys
 {
+    public static BackendMessage RequiredPayments(string names) =>
+        new("Common.Error", nameof(RequiredPayments), "请先在订单详情的费用页完成必缴费用：{0}", Argument: names);
+    public static BackendMessage FeeSort(int id) =>
+        new("Common.Error", nameof(FeeSort), "收支项目 #{0} 的排序超出范围，请先调整为 0 至 255 的整数", id);
+    public static BackendMessage DocumentNumber(string code) =>
+        new("Common.Error", nameof(DocumentNumber), "未能生成单据编号，请检查编码规则「{0}」是否存在、已启用且配置正确", Argument: code);
+
     public static readonly BackendMessage ServerError = new("Common.Error", nameof(ServerError), "服务器内部错误");
     public static readonly BackendMessage RecordNotFound = new("Common.Error", nameof(RecordNotFound), "记录不存在");
     public static readonly BackendMessage RecordDeleted = new("Common.Error", nameof(RecordDeleted), "记录不存在或已删除");

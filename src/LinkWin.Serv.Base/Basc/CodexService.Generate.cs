@@ -13,7 +13,7 @@ public partial class CodexService
 
         var number = await _repo.GenerateAsync(code, ct);
         if (string.IsNullOrWhiteSpace(number))
-            throw new BusinessException($"未能生成单据编号，请检查编码规则「{code}」是否存在、已启用且配置正确");
+            throw new BusinessException(MessageKeys.DocumentNumber(code));
         return number;
     }
 }

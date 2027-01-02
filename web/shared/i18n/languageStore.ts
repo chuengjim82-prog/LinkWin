@@ -60,6 +60,10 @@ let active = sso.read()
 let resources: LanguageResources = {}
 let languages: LanguageOption[] = []
 let state = snapshot(active, resources, languages)
+sso.setMessageResolver(
+  (key) => state.ui(key),
+  () => state.langCode
+)
 let sequence = 0
 function publish() {
   state = snapshot(active, resources, languages)

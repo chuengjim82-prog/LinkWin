@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import { Modal, message } from 'antd'
 import type { MessageType } from 'antd/es/message/interface'
 
@@ -15,7 +16,7 @@ function errorText(content: ErrorArg) {
   ) {
     return content.content.trim()
   }
-  return '请求失败'
+  return getLanguage().ui('Message.RequestError')
 }
 
 let closeTimer = 0
@@ -34,10 +35,10 @@ function showError(content: ErrorArg, onClose?: () => void) {
     onClose?.()
   }
   box.dialog = Modal.error({
-    title: '提示',
-    content: errorText(content) || '请求失败',
+    title: getLanguage().ui('Message.Notice'),
+    content: errorText(content) || getLanguage().ui('Message.RequestError'),
     centered: true,
-    okText: '知道了',
+    okText: getLanguage().ui('Message.GotIt'),
     onOk: finish
   })
   openDialog = box.dialog

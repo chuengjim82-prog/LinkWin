@@ -19,6 +19,24 @@ namespace LinkWin.IntegrationTests;
 
 public class BackendMessageTests
 {
+    [Fact]
+    public void FixedMessagesMatchSeedAndUnknownTextStaysUnchanged()
+    {
+        var sql = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sql", "BackendMessages.sql"));
+        var matches = System.Text.RegularExpressions.Regex.Matches(sql,
+            @"\('Common\.(Error|Validation|Permission)','(\w+)',N'([^']+)'");
+        Assert.Equal(470, matches.Count);
+        Assert.Equal(matches.Count, matches.Select(x => x.Groups[2].Value).Distinct().Count());
+        foreach (var row in matches.Skip(16).SkipLast(3))
+        {
+            var key = MessageKeys.FromOriginal(row.Groups[3].Value);
+            Assert.Equal("Common." + row.Groups[1].Value, key?.Area);
+            Assert.Equal(row.Groups[2].Value, key?.Key);
+        }
+        Assert.Null(new BusinessException("原密码错误：其他详情").Resource);
+        Assert.Equal("Rule X{1}", MessageKeys.DocumentNumber("X{1}").Format("Rule {0}"));
+    }
+
     [SqlFact]
     public async Task BackendSeedIsRepeatableAndKeepsEditedTranslations()
     {
@@ -43,9 +61,9 @@ public class BackendMessageTests
         await db.Sql(sql);
         await db.Sql("""
             IF (SELECT COUNT(*) FROM dbo.tb_Basc_LangArea WHERE AreaType=2 AND AppsId=0)<>3
-                OR (SELECT COUNT(*) FROM dbo.tb_Basc_LangItem)<>16
-                OR (SELECT COUNT(*) FROM dbo.tb_Basc_LangText)<>32
-                OR (SELECT COUNT(*) FROM dbo.tb_Basc_LangText WHERE LanguageId=2 AND LangTextVal=N'Edited')<>16
+                OR (SELECT COUNT(*) FROM dbo.tb_Basc_LangItem)<>470
+                OR (SELECT COUNT(*) FROM dbo.tb_Basc_LangText)<>940
+                OR (SELECT COUNT(*) FROM dbo.tb_Basc_LangText WHERE LanguageId=2 AND LangTextVal=N'Edited')<>470
                 OR NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE LanguageId=3 AND LangTextVal=N'السجل غير موجود')
                 THROW 51560,'Backend language seed mismatch',1;
             """);
@@ -58,7 +76,8 @@ public class BackendMessageTests
         var services = new ServiceCollection();
         services.AddMemoryCache();
         services.AddSingleton<ILanguageCache, LanguageCache>();
-        services.AddSingleton<ICurrentLanguage>(new LanguageContext
+        services.AddSingleton<ICurrentLanguage>(sp => sp.GetRequiredService<LanguageContext>());
+        services.AddSingleton(new LanguageContext
         {
             Current = new(language switch { "en" => 2, "ar" => 3, "zh" => 1, _ => 0 }, language, "", false, false)
         });
@@ -134,6 +153,36 @@ public class BackendMessageTests
     }
 
     [Fact]
+    public async Task KnownBusinessErrorsKeepMachineReadableKey()
+    {
+        using var services = Services("en");
+        var http = Context(services);
+        await new GlobalExceptionMiddleware(_ => throw new BusinessException("原密码错误"),
+            NullLogger<GlobalExceptionMiddleware>.Instance).InvokeAsync(http);
+        http.Response.Body.Position = 0;
+        using var data = await JsonDocument.ParseAsync(http.Response.Body);
+        Assert.Equal("WrongPassword", data.RootElement.GetProperty("messageKey").GetString());
+        Assert.Equal("Incorrect current password", data.RootElement.GetProperty("message").GetString());
+    }
+
+    [Theory]
+    [InlineData("GET", "OK")]
+    [InlineData("POST", "Success")]
+    public async Task WriteFeedbackPreservesQueryProtocol(string method, string expected)
+    {
+        using var services = Services("en");
+        var http = Context(services);
+        http.Request.Method = method;
+        var action = new ActionContext(http, new RouteData(), new ActionDescriptor());
+        var context = new ResultExecutingContext(action, [], new EmptyResult(), new object());
+        await new ApiResultFilter().OnResultExecutionAsync(context,
+            () => Task.FromResult(new ResultExecutedContext(action, [], context.Result, context.Controller)));
+        var result = Assert.IsType<LinkWin.Api.Shared.Dtos.ApiResult>(Assert.IsType<ObjectResult>(context.Result).Value);
+        Assert.Equal(expected, result.Message);
+        Assert.Equal(0, result.Code);
+    }
+
+    [Fact]
     public void InvalidTemplatesFallBackToChinese()
     {
         var key = MessageKeys.MaxLength(250);
@@ -152,6 +201,8 @@ public class BackendMessageTests
             Assert.Equal(LangAreaType.Backend, type);
             Assert.Equal(2, appsId);
             return Task.FromResult<List<TranslationRow>>([
+                new(6, 0, "Common.Permission", "WrongPassword", "原密码错误", "en", "Incorrect current password"),
+                new(7, 0, "Common.Error", "Success", "操作成功", "en", "Success"),
                 new(1, 0, "Common.Error", "RecordNotFound", "记录不存在", "en", "Record not found"),
                 new(1, 0, "Common.Error", "RecordNotFound", "记录不存在", "ar", "السجل غير موجود"),
                 new(2, 0, "Common.Validation", "Required", "此项不能为空", "en", "Required"),

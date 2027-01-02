@@ -36,7 +36,8 @@ public sealed class FluentValidationActionFilter : IAsyncActionFilter
                     var key = ValidationMessage(error);
                     if (key == null) continue;
                     var localized = await BackendMessages.ResolveAsync(context.HttpContext, key);
-                    error.ErrorMessage = error.CustomState is BackendMessage || string.IsNullOrEmpty(error.PropertyName)
+                    error.ErrorMessage = error.CustomState is BackendMessage || key.Chinese == error.ErrorMessage ||
+                        string.IsNullOrEmpty(error.PropertyName)
                         ? localized : $"{error.PropertyName}: {localized}";
                 }
             }
@@ -71,6 +72,7 @@ public sealed class FluentValidationActionFilter : IAsyncActionFilter
     private static BackendMessage? ValidationMessage(ValidationFailure error)
     {
         if (error.CustomState is BackendMessage message) return message;
+        if (MessageKeys.FromOriginal(error.ErrorMessage) is { } known) return known;
         var args = error.FormattedMessagePlaceholderValues;
         if (args == null || string.IsNullOrEmpty(error.ErrorCode)) return null;
         var key = error.ErrorCode switch
@@ -81,6 +83,8 @@ public sealed class FluentValidationActionFilter : IAsyncActionFilter
             "EmailValidator" => MessageKeys.Email,
             "RegularExpressionValidator" => MessageKeys.InvalidFormat,
             "EnumValidator" => MessageKeys.InvalidOption,
+            "GreaterThanValidator" or "GreaterThanOrEqualValidator" or "LessThanValidator" or
+                "LessThanOrEqualValidator" or "InclusiveBetweenValidator" or "ExclusiveBetweenValidator" => MessageKeys.InvalidValue,
             _ => null
         };
         if (key == null) return null;
