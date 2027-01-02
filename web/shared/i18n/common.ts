@@ -1,5 +1,229 @@
 // 资源尚未加载时使用内置文案。键名与 Common.* 前端模块的 TextCode 一致。
 export const common = {
+  'Message.DraftAuth': [
+    '单据服务认证失败，请联系管理员检查服务配置。订单草稿已保留。',
+    'Document authentication failed. Ask an administrator to check the service settings. Your order draft was kept.',
+    'فشلت مصادقة خدمة المستندات. اطلب من المسؤول مراجعة الإعدادات. تم الاحتفاظ بمسودة الطلب.'
+  ],
+  'Message.PageInvalid': [
+    '分页数据格式不正确',
+    'Invalid page data',
+    'تنسيق بيانات الصفحة غير صالح'
+  ],
+  'Message.PageChanged': [
+    '数据已变化，请重试',
+    'Data changed. Try again.',
+    'تغيّرت البيانات. أعد المحاولة.'
+  ],
+  'Message.PageIncomplete': [
+    '分页数据不完整，请重试',
+    'Incomplete page data. Try again.',
+    'بيانات الصفحة غير مكتملة. أعد المحاولة.'
+  ],
+  'Form.DepartmentState': [
+    '部门 #{id}（{state}）',
+    'Department #{id} ({state})',
+    'القسم رقم {id} ({state})'
+  ],
+  'Form.Safe': [
+    '{name}必须是安全范围内的整数',
+    '{name} must be a safe integer',
+    'يجب أن تكون قيمة {name} عددًا صحيحًا ضمن النطاق الآمن'
+  ],
+  'Form.Range': [
+    '{name}必须在 {min} 至 {max} 之间',
+    '{name} must be between {min} and {max}',
+    'يجب أن تكون قيمة {name} بين {min} و{max}'
+  ],
+  'Form.Role': ['角色', 'Role', 'الدور'],
+  'Form.User': ['用户', 'User', 'المستخدم'],
+  'Form.OwnerApp': ['所属应用', 'Application', 'التطبيق التابع له'],
+  'Form.OwnerFeature': ['所属功能', 'Parent function', 'الوظيفة التابعة لها'],
+  'Form.Sort': ['排序', 'Order', 'الترتيب'],
+  'Form.Head': ['负责人', 'Manager', 'المسؤول'],
+  'Form.StaffCount': ['员工数', 'Employee count', 'عدد الموظفين'],
+  'Form.InvalidRegistration': [
+    '注册日期无效',
+    'Invalid registration date',
+    'تاريخ التسجيل غير صالح'
+  ],
+  'Form.ExpiryRequired': ['请填写有效期至', 'Enter an expiry date', 'أدخل تاريخ انتهاء الصلاحية'],
+  'Form.TopLevel': ['顶级{name}', 'Top-level {name}', '{name} في المستوى الأعلى'],
+  'Form.FindUser': [
+    '请选择用户，可搜索用户名、昵称或编号',
+    'Search by username, nickname or ID',
+    'ابحث باسم المستخدم أو الاسم المستعار أو الرقم'
+  ],
+  'Form.FindDepartment': [
+    '请选择部门，可搜索名称',
+    'Search departments by name',
+    'ابحث عن قسم بالاسم'
+  ],
+  'Form.FindRelation': [
+    '请选择{name}，可搜索名称或编号',
+    'Select {name} by name or ID',
+    'اختر {name} بالاسم أو الرقم'
+  ],
+  'Form.EntityMissing': [
+    '{name}不存在或已删除',
+    '{name} is missing or deleted',
+    '{name} غير موجود أو محذوف'
+  ],
+  'Form.EntityFailed': ['{name}加载失败', 'Could not load {name}', 'تعذر تحميل {name}'],
+  'Form.EntityNoMatch': [
+    '未找到匹配的{name}',
+    'No matches for {name}',
+    'لا توجد نتائج مطابقة لـ {name}'
+  ],
+  'Form.EntityLoading': ['正在加载{name}…', 'Loading {name}…', 'جارٍ تحميل {name}…'],
+  'Form.EntityMore': ['加载更多{name}', 'Load more · {name}', 'تحميل المزيد من {name}'],
+  'Form.EntityAll': [
+    '已加载全部 {total} 个{name}',
+    '{name} · All {total} loaded',
+    '{name} · تم تحميل الكل ({total})'
+  ],
+  'Form.NoResults': ['无匹配结果', 'No matches', 'لا توجد نتائج مطابقة'],
+  'Form.NameKept': [
+    '当前{name}名称加载失败，已保留原值。',
+    'Could not load the current {name} name. The original value was kept.',
+    'تعذر تحميل اسم {name} الحالي. تم الاحتفاظ بالقيمة الأصلية.'
+  ],
+  'Form.LinkKept': [
+    '{name}加载失败，已保留原值。',
+    'Could not load {name}. The original value was kept.',
+    'تعذر تحميل {name}. تم الاحتفاظ بالقيمة الأصلية.'
+  ],
+  'Form.LinkMissing': [
+    '{name}不存在或已删除，已保留原值；可清空或重新选择。',
+    '{name} is missing or deleted. The original value was kept. Clear it or select another.',
+    '{name} غير موجود أو محذوف. تم الاحتفاظ بالقيمة الأصلية. يمكنك مسحها أو اختيار قيمة أخرى.'
+  ],
+  'Form.UnnamedEntity': ['未命名{name}', 'Unnamed {name}', '{name} بلا اسم'],
+  'Form.WithId': ['{name}（编号：{id}）', '{name} (ID: {id})', '{name} (الرقم: {id})'],
+  'Form.LinkLoading': [
+    '{name}正在加载（编号：{id}）',
+    'Loading {name} (ID: {id})',
+    'جارٍ تحميل {name} (الرقم: {id})'
+  ],
+  'Form.LinkFailed': [
+    '{name}加载失败（编号：{id}）',
+    'Could not load {name} (ID: {id})',
+    'تعذر تحميل {name} (الرقم: {id})'
+  ],
+  'Form.LinkGone': [
+    '{name}不存在（编号：{id}）',
+    '{name} not found (ID: {id})',
+    'لم يتم العثور على {name} (الرقم: {id})'
+  ],
+  'Message.Notice': ['提示', 'Notice', 'تنبيه'],
+  'Message.RequestError': ['请求失败', 'Request failed', 'فشل الطلب'],
+  'Message.NetworkError': ['网络错误', 'Network error', 'خطأ في الشبكة'],
+  'Message.InvalidResponse': [
+    '服务器返回的数据格式不正确，请重试或联系管理员',
+    'Invalid server response. Try again or contact your administrator.',
+    'استجابة الخادم غير صالحة. أعد المحاولة أو تواصل مع المسؤول.'
+  ],
+  'Message.GotIt': ['知道了', 'Got it', 'حسنًا'],
+  'Message.Restoring': [
+    '正在读取登录信息',
+    'Loading sign-in details',
+    'جارٍ تحميل معلومات تسجيل الدخول'
+  ],
+  'Message.RestoreFailed': [
+    '恢复登录失败，请重新登录',
+    'Could not restore your session. Sign in again.',
+    'تعذر استعادة الجلسة. سجّل الدخول مجددًا.'
+  ],
+  'Message.IconUnknown': [
+    '未识别图标：{name}',
+    'Unknown icon: {name}',
+    'أيقونة غير معروفة: {name}'
+  ],
+  'Message.IconFailed': ['图标加载失败', 'Could not load icon', 'تعذر تحميل الأيقونة'],
+  'Message.IconError': [
+    '图标加载失败：{name}',
+    'Could not load icon: {name}',
+    'تعذر تحميل الأيقونة: {name}'
+  ],
+  'Message.IconLoading': [
+    '正在加载图标：{name}',
+    'Loading icon: {name}',
+    'جارٍ تحميل الأيقونة: {name}'
+  ],
+  'Message.ThemeSaveFailed': [
+    '主题已切换，但浏览器未能保存，下次打开可能恢复默认。',
+    'Theme changed, but the browser could not save it. The default may return next time.',
+    'تم تغيير المظهر لكن المتصفح لم يحفظه. قد يعود المظهر الافتراضي في المرة المقبلة.'
+  ],
+  'Form.UserState': ['用户（{id}，{state}）', 'User ({id}, {state})', 'المستخدم ({id}، {state})'],
+  'Form.Manage': ['{name}管理', 'Manage {name}', 'إدارة {name}'],
+  'Form.Unnamed': ['未命名', 'Unnamed', 'بلا اسم'],
+  'Message.TreeInvalid': [
+    '树数据不完整或响应无效，请重新加载',
+    'Tree data is incomplete or invalid. Reload the list.',
+    'بيانات الشجرة غير مكتملة أو غير صالحة. أعد التحميل.'
+  ],
+  'Message.TreeDuplicate': [
+    '记录编号无效或重复，请重新加载',
+    'Invalid or duplicate record ID. Reload the list.',
+    'رقم السجل غير صالح أو مكرر. أعد التحميل.'
+  ],
+  'Message.AuthUnavailable': [
+    '认证服务暂时不可用',
+    'Authentication service temporarily unavailable',
+    'خدمة المصادقة غير متاحة مؤقتًا'
+  ],
+  'Message.SessionChanged': ['会话已变化', 'Session changed', 'تغيّرت الجلسة'],
+  'Message.LoginInvalid': [
+    '登录响应无效',
+    'Invalid sign-in response',
+    'استجابة تسجيل الدخول غير صالحة'
+  ],
+  'Message.AccountChanged': ['账号已切换', 'Account switched', 'تم تبديل الحساب'],
+  'Message.LoginFirst': ['请先登录', 'Sign in first', 'سجّل الدخول أولًا'],
+  'Message.AvatarResponse': [
+    '头像文件响应无效',
+    'Invalid profile picture response',
+    'استجابة ملف الصورة الشخصية غير صالحة'
+  ],
+  'Message.AvatarRead': [
+    '头像读取失败',
+    'Could not load profile picture',
+    'تعذر تحميل الصورة الشخصية'
+  ],
+  'Message.AvatarContentInvalid': [
+    '无效的头像',
+    'Invalid profile picture',
+    'الصورة الشخصية غير صالحة'
+  ],
+  'Message.ResourcesResponse': [
+    '语言资源响应无效',
+    'Invalid translation resource response',
+    'استجابة موارد الترجمة غير صالحة'
+  ],
+  'Message.TimeZoneResponse': [
+    '时区响应无效',
+    'Invalid time zone response',
+    'استجابة المنطقة الزمنية غير صالحة'
+  ],
+  'Message.LanguageResponse': [
+    '语言响应无效',
+    'Invalid language response',
+    'استجابة اللغة غير صالحة'
+  ],
+  'Message.AppResponse': [
+    '应用响应无效',
+    'Invalid application response',
+    'استجابة التطبيق غير صالحة'
+  ],
+  'Message.NoBucket': [
+    '没有可用的存储桶',
+    'No storage bucket available',
+    'لا توجد حاوية تخزين متاحة'
+  ],
+  'Message.FileExpired': ['登录已失效', 'Session expired', 'انتهت الجلسة'],
+  'Message.FileOpen': ['无法打开文件', 'Unable to open file', 'تعذر فتح الملف'],
+  'Message.FileUpload': ['上传失败', 'Upload failed', 'فشل الرفع'],
   'Menu.NotFound': ['未找到页面', 'Page not found', 'الصفحة غير موجودة'],
   'Menu.Available': [
     '可用功能 {count} 项',

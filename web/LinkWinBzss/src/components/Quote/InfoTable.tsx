@@ -30,7 +30,6 @@ export type InfoTableProps<T extends Row> = {
   products: Choices<Named & { servKindId: number; isActived: boolean; isBuy: boolean }>
   types: Choices<Named & { servKindId: number; isActived: boolean }>
   filters: ReactNode
-  toolbar: ReactNode
   viewport: Ref<HTMLDivElement>
   page: ListProps<T>['page']
   loading: boolean
@@ -47,7 +46,6 @@ export default function InfoTable<T extends Row>({
   rows,
   editor,
   filters,
-  toolbar,
   viewport,
   page,
   loading,
@@ -67,7 +65,6 @@ export default function InfoTable<T extends Row>({
         dataSource={rows}
         columns={columns}
         filters={filters}
-        toolbar={toolbar}
         tableViewportRef={viewport}
         page={page}
         stickyHeader

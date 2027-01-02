@@ -1,3 +1,4 @@
+import { useQueryButtonProps } from '@shared/components/QueryButton'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useEffect, useState, useRef } from 'react'
 import { usePageSize } from '@shared/hooks/useListPreferences'
@@ -72,6 +73,7 @@ export default function Organization({
   const can = useFunctionAccess()
   usePageTitle(departments ? text('Department.Title') : text('Employee.Title'))
 
+  const queryButton = useQueryButtonProps()
   const [data, setData] = useState(empty)
   const [busy, setBusy] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -169,6 +171,7 @@ export default function Organization({
             </Button>
           </div>
           <Input.Search
+            enterButton={<Button {...queryButton} />}
             placeholder={text('Department.Search')}
             value={query}
             allowClear

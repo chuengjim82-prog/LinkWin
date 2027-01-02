@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import type { referenceTexts } from '@shared/i18n/reference'
 import { dataInfoApi } from '@/api/Auth/DataInfo'
 import { crudInfoApi } from '@/api/Auth/CrudInfo'
@@ -7,11 +8,11 @@ import { buildTree, validateTreeResult } from './tree'
 
 export type CrudRelationKind = 'crudRole' | 'dataRole' | 'crudInfoId' | 'dataInfoId'
 export const crudRelationNames = {
-  dataInfoId: '数据资源',
-  crudRole: '功能角色',
-  dataRole: '数据角色',
-  crudInfoId: '功能'
-}
+  dataInfoId: 'DataInfo.Title',
+  crudRole: 'CrudRole.Title',
+  dataRole: 'DataRole.Title',
+  crudInfoId: 'CrudInfo.Title'
+} as const
 
 interface RelationNode {
   disabled?: boolean
@@ -44,6 +45,7 @@ export async function loadCrudRelationOptions(
     validateTreeResult(data)
     nodes = data.items.map((row) => ({ ...row, name: row.crudName }))
   }
+  const { ui, reference } = getLanguage()
   const model = buildTree(nodes, {
     nameField: 'name',
     searchFields: ['name', 'id'],
@@ -66,7 +68,12 @@ export async function loadCrudRelationOptions(
             name: row.name || text('CrudInfo.ResourceUnnamed'),
             id: row.id
           })
-        : `${row.name || `未命名${crudRelationNames[kind]}`}（编号：${row.id}）`,
+        : ui('Form.WithId', {
+            name:
+              row.name ||
+              ui('Form.UnnamedEntity', { name: reference.text(crudRelationNames[kind]) }),
+            id: row.id
+          }),
     searchText: `${row.name ?? ''} ${row.id}`
   }))
 }

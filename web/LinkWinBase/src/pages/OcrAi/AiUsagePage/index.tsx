@@ -1,6 +1,7 @@
+import PageTabs from '@shared/components/PageTabs'
 import { formatInstant } from '@shared/timeZone'
 import { useCallback } from 'react'
-import { Button, DatePicker, Tabs } from 'antd'
+import { Button, DatePicker } from 'antd'
 import dayjs from 'dayjs'
 import DataList from '@shared/components/DataList'
 import SearchBar from '@shared/components/SearchBar'
@@ -10,7 +11,6 @@ import { useAiList } from '@/components/OcrAi/useAiList'
 import { useAiText, amount } from '@/components/OcrAi/useAiText'
 import { useLookup } from '@/components/OcrAi/useLookup'
 import { list, summary } from '@/api/OcrAi/AiUsage'
-import crudStyles from '@/pages/Crud/Crud.module.css'
 import { useColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
 import styles from './index.module.css'
@@ -41,7 +41,7 @@ export default function AiUsagePage() {
     : [{ currency: '', amount: null, calls: 0, successes: 0, unpriced: 0, tokens: null }]
   return (
     <section className={styles.page} aria-label={title}>
-      <Tabs className={crudStyles.appTabs ?? ''} {...apps.tabs} />
+      <PageTabs {...apps.tabs} />
       {apps.failure}
       <DataList
         {...props}

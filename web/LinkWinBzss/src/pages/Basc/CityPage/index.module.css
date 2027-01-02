@@ -1,7 +1,3 @@
-.tabs {
-  composes: tabs from '../../../components/Resource/TwoTabs.module.css';
-}
-
 .card {
   composes: card from '../../../components/Service/ServicesPage.module.css';
   min-width: 0;

@@ -99,7 +99,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return true
   }
 
-  if (!session.ready) return <Spin fullscreen description="正在读取登录信息" />
+  if (!session.ready) return <Spin fullscreen description={getLanguage().ui('Message.Restoring')} />
 
   return (
     <AppContext.Provider

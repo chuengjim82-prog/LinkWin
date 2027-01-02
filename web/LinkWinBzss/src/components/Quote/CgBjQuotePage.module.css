@@ -91,22 +91,6 @@
   font-size: 11px;
 }
 
-/* 状态页签横跨表格。 */
-.list div:has(> .toolbar) {
-  width: 100%;
-  min-width: 0;
-}
-
-.toolbar :global(.ant-tabs-nav) {
-  margin: 0;
-}
-
-.toolbar :global(.ant-tabs-tab) {
-  padding: 5px 6px 10px;
-  font-size: 14px;
-  font-weight: 500;
-}
-
 @container (max-width: 940px) {
   .filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -143,7 +127,7 @@
   .actions :global(.ant-btn:not(.ant-btn-link)) {
     padding-inline: 4px;
   }
-  .actions :global(.ant-btn-icon),
+  .actions[data-compact='false'] button[data-action='create'] :global(.ant-btn-icon),
   .divider {
     display: none;
   }

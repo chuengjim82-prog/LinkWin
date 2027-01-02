@@ -287,6 +287,7 @@ test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({
   const inputFrame = filter.locator('.ant-input-affix-wrapper')
   const search = filter.getByRole('button', { name: '查询', exact: true })
   const reset = filter.getByRole('button', { name: '重置', exact: true })
+  await expect(reset).toHaveText(page.viewportSize().width < 768 ? '' : '重置')
   await expect(filter.getByText('关键字', { exact: true })).toBeHidden()
   await expect(keyword).toHaveAttribute('placeholder', '请输入关键字')
   for (const control of [inputFrame, reset, search])
@@ -333,6 +334,7 @@ test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({
     ['深色主题', 'dark']
   ]) {
     await selectTheme(page, label)
+    await expect(reset.locator('.anticon-reload')).toBeVisible()
     const contrast = await colorContrast(keyword)
     expect(contrast.text).toBeGreaterThanOrEqual(4.5)
     expect(contrast.placeholder).toBeGreaterThanOrEqual(4.5)
@@ -360,7 +362,9 @@ test('列表筛选、分页、滚动与主题切换保留编辑输入', async ({
     '未提交的输入'
   )
   await other.close()
-  await cancel(dialog)
+  await dialog.getByRole('button', { name: /取\s*消/ }).click()
+  await page.getByRole('button', { name: /^放\s*弃$/ }).click()
+  await expect(dialog).toBeHidden()
 })
 
 test('新增校验、保存保护、编辑和删除保留原有行为', async ({ page }) => {

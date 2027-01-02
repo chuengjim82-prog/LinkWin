@@ -231,14 +231,14 @@ export function ResourceList({
         names?.[langCode] ||
         names?.[defaultCode] ||
         names?.zh ||
-        (pageText ? '#' + row.id : '未命名' + resource.title)
+        (pageText ? '#' + row.id : ui('Form.UnnamedEntity', { name: resource.title }))
       )
     }
     return (
       nameFields
         .map((field) => displayValue(resource, field, row[field]))
         .filter(Boolean)
-        .join(' / ') || '未命名' + resource.title
+        .join(' / ') || ui('Form.UnnamedEntity', { name: resource.title })
     )
   }
   const cardContent = header
@@ -321,7 +321,7 @@ export function ResourceList({
     <section
       className={styles.page}
       data-page={resource.key}
-      aria-label={pageText?.manage ?? `${resource.title}管理`}
+      aria-label={pageText?.manage ?? ui('Form.Manage', { name: resource.title })}
     >
       <DataList<ResourceRow>
         loading={loading}

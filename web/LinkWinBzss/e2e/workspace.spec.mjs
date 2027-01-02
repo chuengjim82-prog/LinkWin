@@ -2171,22 +2171,16 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
   // 按可见区域检查，避免 aria-hidden 掩盖实际仍显示的面板。
   const mobile = page.viewportSize().width < 768
   const checkVisiblePanel = async () => {
-    const alignment = await page.getByRole('tab', { selected: true }).evaluate((label) => {
-      const line = label.ownerDocument.defaultView.getComputedStyle(label, '::after')
-      const box = label.getBoundingClientRect()
-      const range = label.ownerDocument.createRange()
-      range.selectNodeContents(label)
-      const text = range.getBoundingClientRect()
-      return {
-        offset:
-          box.x + parseFloat(line.left) + parseFloat(line.width) / 2 - (text.x + text.width / 2),
-        bottom: label.closest('[role=tablist]').getBoundingClientRect().bottom - box.bottom,
-        height: line.height
-      }
-    })
-    expect(Math.abs(alignment.offset)).toBeLessThan(1)
-    expect(Math.abs(alignment.bottom)).toBeLessThan(1)
-    expect(alignment.height).toBe('3px')
+    const selected = page.getByRole('tab', { selected: true })
+    const line = page.locator('.ant-tabs-ink-bar')
+    await expect(line).toHaveCSS('height', '3px')
+    await expect
+      .poll(async () => {
+        const label = await selected.boundingBox()
+        const ink = await line.boundingBox()
+        return Math.abs(label.x + label.width / 2 - ink.x - ink.width / 2)
+      })
+      .toBeLessThan(1)
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(panel.getByLabel('关键字').locator('xpath=ancestor::form/..')).toHaveCSS(
       'background-color',
@@ -2198,25 +2192,11 @@ test('费用单位页签独立维护，切换后可选新单位并按编号保�
   }
   await expect(tab('收支项目')).toHaveAttribute('aria-selected', 'true', { timeout: 20000 })
   const nav = page.getByRole('tablist')
-  const divider = await nav.locator('.ant-tabs-nav-list').evaluate((el) => {
-    const style = el.ownerDocument.defaultView.getComputedStyle(el, '::after')
-    return [
-      style.width,
-      style.height,
-      style.pointerEvents,
-      Number.parseFloat(style.left) / el.clientWidth
-    ]
-  })
-  expect(divider).toEqual(['1px', '18px', 'none', 0.5])
   const bounds = await nav.boundingBox()
-  const tabs = await nav.locator('.ant-tabs-tab').all()
-  expect(tabs).toHaveLength(2)
-  for (const [index, item] of tabs.entries()) {
-    const box = await item.boundingBox()
-    expect(box.height).toBe(mobile ? 44 : 46)
-    expect(Math.abs(box.width - bounds.width / 2)).toBeLessThan(1)
-    expect(Math.abs(box.x - bounds.x - (index * bounds.width) / 2)).toBeLessThan(1)
-  }
+  const [first, second] = await nav.locator('.ant-tabs-tab').all()
+  const start = await first.boundingBox()
+  expect(start.x - bounds.x).toBeCloseTo(12, 0)
+  expect((await second.boundingBox()).x - start.x - start.width).toBeCloseTo(24, 0)
   await panel.getByLabel('关键字').fill('运费')
   await tab('费用单位').click()
   await checkVisiblePanel()
@@ -2934,7 +2914,7 @@ test('业务附件定义按业务类型查询，全部与通用分开，切换�
   })
   await page.goto('/base/serv5-attn')
   await page.getByRole('button', { name: '加载失败，重试' }).click()
-  const tabs = page.getByRole('tablist', { name: '业务类型' })
+  const tabs = page.getByRole('group', { name: '业务类型' })
   const tab = (name) => tabs.getByRole('tab', { name, exact: true })
   await expect(tabs.getByRole('tab')).toHaveText(['全部', '海运', '空运', '陆运', '通用'])
   await expect(tab('全部')).toHaveAttribute('aria-selected', 'true')

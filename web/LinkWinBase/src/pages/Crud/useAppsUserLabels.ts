@@ -12,7 +12,7 @@ export function useAppsUserLabels<E>(
   getAppsId: ((row: E) => number | null) | undefined,
   getUserId: ((row: E) => number | null) | undefined
 ) {
-  const { reference, langCode } = useLanguage()
+  const { reference, langCode, ui } = useLanguage()
   const missing = reference.text('AppsMenu.Missing')
   const failed = reference.text('AppsMenu.NameFailed')
   const [result, setResult] = useState<{ rows: E[]; labels: Map<string, string> }>()
@@ -44,11 +44,11 @@ export function useAppsUserLabels<E>(
               : missing
           } else {
             const user = await userApi.detail(id)
-            label = user ? userLabel(user) : `用户（${id}，不存在或已删除）`
+            label = user ? userLabel(user) : ui('Form.UserState', { id, state: missing })
           }
         } catch {
           // 请求封装负责错误提示，名称失败不影响列表和原关联值。
-          label = field === 'appsId' ? failed : `用户（${id}，名称加载失败）`
+          label = field === 'appsId' ? failed : ui('Form.UserState', { id, state: failed })
         }
         if (cancelled) return
         labels.set(`${field}:${id}`, label)
@@ -60,7 +60,7 @@ export function useAppsUserLabels<E>(
     return () => {
       cancelled = true
     }
-  }, [rows, getAppsId, getUserId, langCode, missing, failed])
+  }, [rows, getAppsId, getUserId, langCode, missing, failed, ui])
 
   return (field: Relation, value: number | null | undefined) => {
     if (value == null) return ''
@@ -70,7 +70,7 @@ export function useAppsUserLabels<E>(
       label ??
       (field === 'appsId'
         ? reference.text('AppsMenu.Loading')
-        : `用户（${fieldText(value)}，正在加载）`)
+        : ui('Form.UserState', { id: fieldText(value), state: reference.text('AppsMenu.Loading') }))
     )
   }
 }

@@ -46,7 +46,12 @@ export default function HealthDrawer({ catalog, saved }: Props) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button icon={<FileSearchOutlined />} onClick={() => setOpen(true)}>
+      <Button
+        icon={<FileSearchOutlined aria-hidden />}
+        aria-label={text('LangItem.Health')}
+        title={text('LangItem.Health')}
+        onClick={() => setOpen(true)}
+      >
         {text('LangItem.Health')}
       </Button>
       <PageDrawer

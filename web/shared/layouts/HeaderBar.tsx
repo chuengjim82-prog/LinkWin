@@ -73,7 +73,12 @@ function ChangePasswordDialog({
         onClose()
       }
     } catch (error) {
-      if (error instanceof Error && error.message === '原密码错误') {
+      if (
+        error instanceof Error &&
+        ('messageKey' in error && error.messageKey
+          ? error.messageKey === 'WrongPassword'
+          : error.message === '原密码错误')
+      ) {
         form.setFields([{ name: 'oldPassword', errors: [ui('Form.WrongPassword')] }])
         form.focusField('oldPassword')
       } else {

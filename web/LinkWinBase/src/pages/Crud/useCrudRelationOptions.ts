@@ -3,12 +3,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { crudRelationNames, loadCrudRelationOptions, type CrudRelationKind } from './crudRelation'
 
 export function useCrudRelationOptions(kind: CrudRelationKind, active: boolean, version?: object) {
-  const { reference } = useLanguage()
+  const { reference, ui } = useLanguage()
   const text = kind === 'dataInfoId' ? reference.text : undefined
   const [retry, setRetry] = useState(0)
   const request = useMemo(
-    () => ({ kind, active, version, retry, text }),
-    [kind, active, version, retry, text]
+    () => ({ kind, active, version, retry, text, reference }),
+    [kind, active, version, retry, text, reference]
   )
   const [result, setResult] = useState<{
     request: object
@@ -36,7 +36,7 @@ export function useCrudRelationOptions(kind: CrudRelationKind, active: boolean, 
     () => new Map(current?.options.map((item) => [item.id, item])),
     [current]
   )
-  const name = crudRelationNames[kind]
+  const name = reference.text(crudRelationNames[kind])
   return {
     options,
     loading,
@@ -60,8 +60,10 @@ export function useCrudRelationOptions(kind: CrudRelationKind, active: boolean, 
               : 'CrudInfo.ResourceGone',
           { id }
         )
-      const state = loading ? '正在加载' : current?.failed ? '加载失败' : '不存在'
-      return `${name}${state}（编号：${id}）`
+      return ui(
+        loading ? 'Form.LinkLoading' : current?.failed ? 'Form.LinkFailed' : 'Form.LinkGone',
+        { name, id }
+      )
     }
   }
 }

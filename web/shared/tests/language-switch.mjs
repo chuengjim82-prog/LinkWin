@@ -61,7 +61,7 @@ export function languageSwitchTest(test, expect, path) {
         writes.push([request.method(), preference])
         data = options[(preference ?? 1) - 1]
       }
-      if (url.endsWith('/language'))
+      if (url.endsWith('/basc/language'))
         data = {
           apps: [{ id: 0, name: '公共模块' }],
           languages: [],

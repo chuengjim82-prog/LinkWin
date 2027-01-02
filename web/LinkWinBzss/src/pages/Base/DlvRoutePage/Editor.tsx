@@ -89,15 +89,21 @@ export default function Editor({ row, countries, defaultCountry, onClose, onSave
       else onClose()
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) void navigate('/login', { replace: true })
-      else if (e instanceof ApiError && e.message === '路线编码超过 50 字节或含不支持的字符')
+      else if (
+        e instanceof ApiError &&
+        e.matches('RouteLength', '路线编码超过 50 字节或含不支持的字符')
+      )
         setError(text('DlvRoute.InvalidCode'))
-      else if (e instanceof ApiError && e.message === '请选择有效的国家')
+      else if (e instanceof ApiError && e.matches('Country', '请选择有效的国家'))
         setError(text('DlvRoute.InvalidCountry'))
-      else if (e instanceof ApiError && e.message === '请选择该国家下已启用的卸货港口')
+      else if (
+        e instanceof ApiError &&
+        e.matches('DischargePort', '请选择该国家下已启用的卸货港口')
+      )
         setError(text('DlvRoute.InvalidPort'))
-      else if (e instanceof ApiError && e.message === '请选择该国家下的有效目的城市')
+      else if (e instanceof ApiError && e.matches('Destination', '请选择该国家下的有效目的城市'))
         setError(text('DlvRoute.InvalidCity'))
-      else if (e instanceof ApiError && e.message === '路线编码已存在，请使用其他编码')
+      else if (e instanceof ApiError && e.matches('RouteCode', '路线编码已存在，请使用其他编码'))
         setError(text('DlvRoute.DuplicateCode'))
       else setError(e instanceof ApiError ? e.message : ui('Message.SaveRetry'))
     } finally {

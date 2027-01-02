@@ -1,3 +1,4 @@
+import PageTabs from '@shared/components/PageTabs'
 import { useEditGuard } from '@shared/hooks/useEditGuard'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import dialog from '@shared/components/ResourceDialog.module.css'
@@ -8,7 +9,7 @@ import MultiLangText from '@shared/components/MultiLangText'
 import SearchBar from '@shared/components/SearchBar'
 import ContinueAdding from '@shared/components/ContinueAdding'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Button, Empty, Modal, Tabs, Tooltip, message } from 'antd'
+import { Button, Empty, Modal, Tooltip, message } from 'antd'
 import {
   InboxOutlined,
   KeyOutlined,
@@ -594,11 +595,10 @@ export default function ResourceCrudPage<E extends Entity, F extends object, C, 
   return (
     <section
       className={layout?.className ?? styles.page}
-      aria-label={pageText?.manage ?? `${resource.title}管理`}
+      aria-label={pageText?.manage ?? ui('Form.Manage', { name: resource.title })}
     >
       {resource.queryApps && (
-        <Tabs
-          className={styles.appTabs ?? ''}
+        <PageTabs
           aria-label={ui('Form.App')}
           activeKey={String(query.appsId ?? 'all')}
           items={[

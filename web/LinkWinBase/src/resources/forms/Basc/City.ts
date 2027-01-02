@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import type { CityDto, CityCreateDto, CityUpdateDto } from '@/types/Basc/City'
 import { type IntegerInputValue, requiredNumber } from '@/resources/formValues'
 export interface CityForm {
@@ -17,7 +18,11 @@ export function cityToForm(row?: CityDto): CityForm {
 function cityBody(values: CityForm) {
   return {
     names: values.names,
-    countryId: requiredNumber(values.countryId, '国家', 'int32'),
+    countryId: requiredNumber(
+      values.countryId,
+      getLanguage().reference.text('City.countryId'),
+      'int32'
+    ),
     remark: values.remark || null
   }
 }

@@ -104,6 +104,9 @@ for (const [index, langCode] of ['zh', 'en', 'ar'].entries()) {
       })
     ).toBeVisible()
     await page.keyboard.press('Escape')
+    await page
+      .getByRole('button', { name: [/^放\s*弃$/, 'Discard', 'تجاهل'][index], exact: true })
+      .click()
     await expect(dialog).toBeHidden()
     await page.goto('/?session=ua#/auth/app-access?app=7')
     await page.getByRole('button', { name: 'Custom access' }).click()

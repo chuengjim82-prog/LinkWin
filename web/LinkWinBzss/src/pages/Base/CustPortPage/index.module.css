@@ -6,25 +6,6 @@
   min-height: 0;
 }
 
-.tabs {
-  composes: catalogTabs from '../../../components/Service/ServicesPage.module.css';
-  overflow-x: auto;
-}
-
-.tabs :global(.ant-segmented-group) {
-  min-width: max-content;
-}
-
-.tabs :global(.ant-segmented-item) {
-  padding-inline: 10px;
-}
-
-@media (max-width: 480px) {
-  .tabs :global(.ant-segmented-item) {
-    padding-inline: 5px;
-  }
-}
-
 .card {
   display: grid;
   gap: 5px;

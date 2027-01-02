@@ -7,6 +7,8 @@ import EditorDrawer from '@shared/components/EditorDrawer'
 import FormSection from '@shared/components/FormSection'
 import DataList, { ListActions } from '@shared/components/DataList'
 import DataListLayout from '@shared/components/DataListLayout'
+import PageTabs from '@shared/components/PageTabs'
+import ResetButton from '@shared/components/ResetButton'
 import SearchBar from '@shared/components/SearchBar'
 import MultiLangInput from '@shared/components/MultiLangInput'
 import MultiLangText from '@shared/components/MultiLangText'
@@ -149,6 +151,28 @@ export default function Preview({ name }: { name: string }) {
             </EditorDrawer>
           )}
         </>
+      )
+    case 'PageTabs':
+      return (
+        <PageTabs
+          aria-label="示例状态"
+          defaultActiveKey="all"
+          items={[
+            { key: 'all', label: '全部', children: <p>示例订单共 3 笔</p> },
+            { key: 'open', label: '待确认', children: <p>待确认订单共 1 笔</p> }
+          ]}
+        />
+      )
+    case 'ResetButton':
+      return (
+        <Space wrap>
+          <Input
+            aria-label="示例关键字"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+          <ResetButton disabled={!text} onClick={() => setText('')} />
+        </Space>
       )
     case 'SearchBar':
       return (

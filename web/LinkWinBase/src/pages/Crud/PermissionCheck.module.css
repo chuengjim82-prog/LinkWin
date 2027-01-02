@@ -31,3 +31,12 @@
   font-size: 13px;
   line-height: 22px;
 }
+
+@media (max-width: 520px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .item {
+    flex-wrap: wrap;
+  }
+}

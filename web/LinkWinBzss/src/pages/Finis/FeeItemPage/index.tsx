@@ -1,10 +1,9 @@
+import PageTabs from '@shared/components/PageTabs'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
-import { Tabs } from 'antd'
 import { findResource } from '@/resources'
 import FeeItemsPage from './FeeItemsPage'
 import FeeUnitsPage from './FeeUnitsPage'
-import styles from './index.module.css'
 
 export default function FeeItemPage() {
   const {
@@ -14,10 +13,8 @@ export default function FeeItemPage() {
   const resource = findResource('fee-items')
   if (!resource) return null
   return (
-    <Tabs
-      className={styles.tabs}
+    <PageTabs
       defaultActiveKey="items"
-      tabBarGutter={0}
       items={[
         {
           key: 'items',

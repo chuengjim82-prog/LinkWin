@@ -70,7 +70,7 @@
     min-width: 40px;
   }
   /* 保留图标按钮的可访问名称。 */
-  .actions > button > :global(.ant-btn-icon) + span {
+  .actions > button:not([data-action="query"]) > :global(.ant-btn-icon) + span {
     position: absolute;
     width: 1px;
     height: 1px;

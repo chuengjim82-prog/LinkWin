@@ -142,64 +142,124 @@
   display: flex;
 }
 .treeSearch,
-.heading {
+.filters,
+.moduleTools,
+.textSearch,
+.emptyTools {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+.treeSearch,
+.layout .controls,
+.emptyTools {
+  background: color-mix(in srgb, var(--app-sidebar) 55%, var(--app-elevated));
+}
+.treeSearch,
+.emptyTools {
   flex: none;
-  background: var(--app-surface);
-  padding: 10px 12px;
+  padding: 12px;
   border-bottom: 1px solid var(--app-divider);
 }
-.treeSearch > :global(.ant-input-affix-wrapper) {
+.treeSearch > :global(.ant-input-affix-wrapper),
+.textSearch,
+.textSearch > :global(.ant-input-affix-wrapper) {
   flex: 1;
   min-width: 0;
 }
-.heading {
+.filters {
+  container-type: inline-size;
   flex-wrap: wrap;
-  overflow-wrap: anywhere;
 }
-.heading strong {
-  font-size: 16px;
+.filters > :global(.ant-select) {
+  width: clamp(144px, 21%, 190px);
+  min-width: 0;
 }
-.heading :global(.ant-tag) {
+.moduleTools {
+  max-width: 20%;
+  gap: 4px;
+}
+.moduleTools .moduleName {
+  min-width: 0;
+  padding-inline: 4px;
+  gap: 6px;
+}
+.moduleName strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+}
+.moduleName :global(.anticon) {
+  font-size: 12px;
+  color: var(--app-text-secondary);
+}
+.moduleInfo {
+  display: grid;
+  max-width: min(260px, 75vw);
+  gap: 6px;
+  color: var(--app-text-secondary);
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.filters {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.filters > :global(.ant-input-affix-wrapper) {
-  flex: 1;
-  min-width: 0;
-}
-.filters > :global(.ant-select) {
-  order: -1;
-  min-width: 165px;
+.moduleInfo strong {
+  color: var(--app-text);
 }
 .empty {
   flex: 1;
   background: var(--app-surface);
-  padding: 48px 12px;
+  padding-bottom: 12px;
+}
+.emptyTools {
+  justify-content: space-between;
+  margin-bottom: 36px;
+}
+@container (max-width: 840px) {
+  .filters > button,
+  .textSearch > button {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .moduleTools {
+    max-width: 16%;
+  }
+}
+@container (max-width: 640px) {
+  .moduleTools {
+    flex: 1;
+    max-width: none;
+  }
+  .filters > :global(.ant-select) {
+    width: clamp(108px, 100% - 202px, 190px);
+  }
+  .textSearch {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+@container (max-width: 455px) {
+  .moduleTools .moduleName {
+    padding-inline: 0;
+    gap: 4px;
+  }
+  .moduleName strong {
+    font-size: 14px;
+  }
+  .filters > button > :global(.ant-btn-icon) + span,
+  .textSearch > button > :global(.ant-btn-icon) + span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .filters > button,
+  .textSearch > button {
+    min-width: 44px;
+  }
 }
 @media (max-width: 767px) {
   .tree {
-    width: 100%;
-  }
-  .filters {
-    gap: 4px;
-  }
-  .filters > :global(.ant-tag) {
-    flex-basis: 100%;
-  }
-  .filters button {
-    padding-inline: 5px;
-    gap: 3px;
-  }
-  .filters > :global(.ant-select) {
     width: 100%;
   }
 }

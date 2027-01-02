@@ -41,7 +41,7 @@ export default function PodPortPage() {
       if (e instanceof ApiError && e.status === 401) void navigate('/login', { replace: true })
       else if (
         e instanceof ApiError &&
-        e.message === '该卸货港口已被派送路线引用，不能删除、停用或更换国家'
+        e.matches('DischargeInUse', '该卸货港口已被派送路线引用，不能删除、停用或更换国家')
       )
         message.error(text('DlvRoute.PortInUse'))
       else message.error(e instanceof ApiError ? e.message : ui('Message.DeleteRetry'))

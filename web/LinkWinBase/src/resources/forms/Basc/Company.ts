@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import type { CompanyDto, CompanyCreateDto, CompanyUpdateDto } from '@/types/Basc/Company'
 import { type IntegerInputValue, FormValueError, requiredNumber } from '@/resources/formValues'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -30,15 +31,20 @@ export function companyToForm(row?: CompanyDto): CompanyForm {
 }
 
 export function companyToCreate(values: CompanyForm): CompanyCreateDto {
-  if (values.regDate && !values.regDate.isValid()) throw new FormValueError('注册日期无效')
-  if (!values.expDate?.isValid()) throw new FormValueError('请填写有效期至')
+  if (values.regDate && !values.regDate.isValid())
+    throw new FormValueError(getLanguage().ui('Form.InvalidRegistration'))
+  if (!values.expDate?.isValid()) throw new FormValueError(getLanguage().ui('Form.ExpiryRequired'))
   return {
     code: values.code,
     nameLc: values.nameLc,
     nameEn: values.nameEn,
     crNumber: values.crNumber,
     legalName: values.legalName,
-    countryId: requiredNumber(values.countryId, '注册国家', 'int32'),
+    countryId: requiredNumber(
+      values.countryId,
+      getLanguage().reference.text('Company.countryId'),
+      'int32'
+    ),
     regDate: values.regDate?.format('YYYY-MM-DD') ?? null,
     expDate: values.expDate.format('YYYY-MM-DD'),
     isActived: values.isActived,

@@ -82,11 +82,14 @@ export default function Editor({ row, countries, options, defaultType, onClose, 
       else onClose()
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) void navigate('/login', { replace: true })
-      else if (e instanceof ApiError && e.message === '请选择有效的国家')
+      else if (e instanceof ApiError && e.matches('Country', '请选择有效的国家'))
         setError(text('CustPort.InvalidCountry'))
-      else if (e instanceof ApiError && e.message === '请选择有效的口岸类型')
+      else if (e instanceof ApiError && e.matches('PortType', '请选择有效的口岸类型'))
         setError(text('CustPort.InvalidType'))
-      else if (e instanceof ApiError && e.message === '口岸编码已存在，请刷新后选择已有口岸')
+      else if (
+        e instanceof ApiError &&
+        e.matches('PortCode', '口岸编码已存在，请刷新后选择已有口岸')
+      )
         setError(text('CustPort.DuplicateCode'))
       else setError(e instanceof ApiError ? e.message : ui('Message.SaveRetry'))
     } finally {

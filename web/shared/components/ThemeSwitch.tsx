@@ -18,7 +18,7 @@ export default function ThemeSwitch({
   compactOnNarrow?: boolean
   iconOnly?: boolean
 }) {
-  const { label, rtl, base } = useLanguage()
+  const { label, rtl, base, ui } = useLanguage()
   const options = themes.map((theme) => ({ ...theme, label: label(theme.key) }))
   const buttonRef = useRef<GetRef<typeof Button>>(null)
   const focusFrameRef = useRef<number | null>(null)
@@ -68,7 +68,7 @@ export default function ThemeSwitch({
         onClick: ({ key, domEvent }) => {
           setOpen(false)
           if (isThemeMode(key) && !setThemeMode(key)) {
-            message.warning('主题已切换，但浏览器未能保存，下次打开可能恢复默认。')
+            message.warning(ui('Message.ThemeSaveFailed'))
           }
           if (domEvent.type === 'keydown') restoreButtonFocus()
         }

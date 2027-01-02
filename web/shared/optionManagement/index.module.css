@@ -215,7 +215,4 @@
   .panel :global(.ant-table-tbody button.ant-btn) {
     background: transparent;
   }
-  .panel form button[data-action='query'] {
-    width: 40px;
-  }
 }

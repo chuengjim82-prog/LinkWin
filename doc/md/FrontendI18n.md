@@ -6,12 +6,12 @@
 
 | 范围 | 文件 | 注册页 | 直接文案涉及注册页 | 直接文案 | 配置待核 | 逻辑待核 | 合计 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 管理端 | 357 | 38 | 0 | 105 | 154 | 103 | 362 |
-| 业务端 | 345 | 27 | 0 | 4 | 252 | 31 | 287 |
-| 共享代码 | 105 | 0 | 0 | 2 | 0 | 38 | 40 |
-| 总计 | 807 | 65 | 0 | 111 | 406 | 172 | 689 |
+| 管理端 | 357 | 38 | 0 | 0 | 151 | 41 | 192 |
+| 业务端 | 348 | 27 | 0 | 0 | 251 | 18 | 269 |
+| 共享代码 | 106 | 0 | 0 | 0 | 0 | 35 | 35 |
+| 总计 | 811 | 65 | 0 | 0 | 402 | 94 | 496 |
 
-每个命中的字符串、模板或 JSX 文本节点计一次。同一文案出现多次会重复计数，拼接的片段也可能属于同一条消息。共有 **62** 种不同的直接文案片段。数量不能直接换算为要新增的翻译键。
+每个命中的字符串、模板或 JSX 文本节点计一次。同一文案出现多次会重复计数，拼接的片段也可能属于同一条消息。共有 **0** 种不同的直接文案片段。数量不能直接换算为要新增的翻译键。
 
 - **直接文案**包括按钮、正文、标签、提示、校验参数等优先复核项。实际可见性与权限、数据和触发条件有关。
 - **配置待核**包括资源定义、表单与列配置等。通用组件可能根据路由和字段键覆盖中文默认值，先核对映射再决定是否修改。
@@ -26,16 +26,6 @@
 
 | 应用 | 文件 | 直接文案 | 主要类别 |
 | --- | --- | ---: | --- |
-| 管理端 | [resources/forms/auth.ts](../../web/LinkWinBase/src/resources/forms/auth.ts#L55) | 47 | 校验提示 |
-| 管理端 | [pages/Crud/PermissionCheck.tsx](../../web/LinkWinBase/src/pages/Crud/PermissionCheck.tsx#L37) | 14 | 标题与标签 |
-| 管理端 | [resources/forms/unit.ts](../../web/LinkWinBase/src/resources/forms/unit.ts#L29) | 8 | 校验提示 |
-| 管理端 | [components/RemoteEntitySelect.tsx](../../web/LinkWinBase/src/components/RemoteEntitySelect.tsx#L291) | 7 | 页面正文 |
-| 管理端 | [resources/formValues.ts](../../web/LinkWinBase/src/resources/formValues.ts#L14) | 6 | 校验提示 |
-| 管理端 | [feedback/errorNotice.ts](../../web/LinkWinBase/src/feedback/errorNotice.ts#L37) | 3 | 消息与确认 |
-| 管理端 | [pages/Crud/CrudRelationSelect.tsx](../../web/LinkWinBase/src/pages/Crud/CrudRelationSelect.tsx#L58) | 3 | 页面正文 |
-| 管理端 | [resources/forms/Basc/Codex.ts](../../web/LinkWinBase/src/resources/forms/Basc/Codex.ts#L56) | 3 | 校验提示 |
-| 管理端 | [resources/forms/Basc/Company.ts](../../web/LinkWinBase/src/resources/forms/Basc/Company.ts#L33) | 3 | 校验提示 |
-| 业务端 | [errorNotice.ts](../../web/LinkWinBzss/src/errorNotice.ts#L37) | 3 | 消息与确认 |
 
 ## 注册页按模块汇总
 
@@ -101,13 +91,10 @@
 | AI 费用统计 | /ocrai/ai-usage | 0 | 0 | 0 | 0 |
 | 识别方案管理 | /ocrai/profile | 0 | 0 | 0 | 0 |
 | AI识别记录 | /ocrai/recognition | 0 | 0 | 0 | 0 |
-| resources | — | 69 | 128 | 2 | 199 |
-| pages/Crud | — | 21 | 3 | 56 | 80 |
-| components | — | 9 | 0 | 9 | 18 |
-| feedback | — | 3 | 0 | 1 | 4 |
-| api | — | 2 | 0 | 8 | 10 |
-| store | — | 1 | 0 | 0 | 1 |
+| resources | — | 0 | 128 | 0 | 128 |
+| pages/Crud | — | 0 | 0 | 9 | 9 |
 | auth | — | 0 | 0 | 7 | 7 |
+| api | — | 0 | 0 | 5 | 5 |
 | pages/Home | — | 0 | 0 | 3 | 3 |
 | 应用入口 | — | 0 | 1 | 2 | 3 |
 | router | — | 0 | 0 | 2 | 2 |
@@ -144,19 +131,17 @@
 | 采购应付确认 | /finscg/payable | 0 | 0 | 0 | 0 |
 | 销售报价模板 | /finsxs/bj-tpl-info | 0 | 0 | 0 | 0 |
 | 销售应收确认 | /finsxs/receivable | 0 | 0 | 0 | 0 |
-| 应用入口 | — | 4 | 1 | 6 | 11 |
 | resources.ts | — | 0 | 161 | 2 | 163 |
-| api | — | 0 | 0 | 7 | 7 |
-| components/Resource | — | 0 | 1 | 3 | 4 |
+| 应用入口 | — | 0 | 1 | 2 | 3 |
+| components/Resource | — | 0 | 0 | 1 | 1 |
 
 ### 共享代码 · shared
 
 | 页面或目录 | 路由 | 直接文案 | 配置待核 | 逻辑待核 | 合计 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| components/icons | — | 1 | 0 | 4 | 5 |
-| components | — | 1 | 0 | 0 | 1 |
 | 应用入口 | — | 0 | 0 | 32 | 32 |
 | hooks | — | 0 | 0 | 2 | 2 |
+| components/icons | — | 0 | 0 | 1 | 1 |
 
 ## 统计边界
 

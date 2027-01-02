@@ -1,4 +1,110 @@
 export const permissions = {
+  'CrudInfo.Check': ['权限检查', 'Permission check', 'فحص الصلاحيات'],
+  'CrudInfo.CheckAgain': ['重新检查', 'Check again', 'إعادة الفحص'],
+  'CrudInfo.Checking': ['正在核对权限配置', 'Checking permissions', 'جارٍ فحص إعدادات الصلاحيات'],
+  'CrudInfo.CheckFailed': [
+    '检查失败，请确认服务已更新且具备功能列表查询权限。',
+    'Check failed. Verify the service version and permission to view the function list.',
+    'فشل الفحص. تحقق من تحديث الخدمة وصلاحية عرض قائمة الوظائف.'
+  ],
+  'CrudInfo.CheckFilter': ['筛选应用', 'Filter apps', 'تصفية التطبيقات'],
+  'CrudInfo.CheckType': ['检查类型', 'Check type', 'نوع الفحص'],
+  'CrudInfo.CheckTypes': ['全部类型', 'All types', 'كل الأنواع'],
+  'CrudInfo.CheckSearch': [
+    '搜索路径、功能、角色或菜单编码',
+    'Search paths, functions, roles or menu codes',
+    'ابحث عن مسار أو وظيفة أو دور أو رمز قائمة'
+  ],
+  'CrudInfo.CheckNote': [
+    '仅检查配置，不修改授权。公开菜单和登录后的选项查询免绑定，报价和海运订单接口暂不检查。未映射不代表允许访问。',
+    'This check does not change permissions. Public menus and option queries after sign-in need no binding. Quote and sea order APIs are excluded. Missing mappings do not imply access.',
+    'يفحص الإعدادات دون تغيير الصلاحيات. لا تحتاج القوائم العامة واستعلامات الخيارات بعد الدخول إلى ربط. لا يشمل الفحص واجهات عروض الأسعار وطلبات الشحن البحري. غياب الربط لا يعني السماح بالوصول.'
+  ],
+  'CrudInfo.CheckIncomplete': ['接口检查未完成', 'API check incomplete', 'لم يكتمل فحص الواجهات'],
+  'CrudInfo.CheckEmpty': ['没有匹配的检查项', 'No matching checks', 'لا توجد فحوص مطابقة'],
+  'CrudInfo.CheckClean': [
+    '当前检查范围内未发现问题',
+    'No issues found in this scope',
+    'لم يتم العثور على مشاكل في هذا النطاق'
+  ],
+  'CrudInfo.CheckBase': ['管理后台', 'Administration', 'لوحة الإدارة'],
+  'CrudInfo.CheckBzss': ['业务系统', 'Business System', 'نظام الأعمال'],
+  'CrudInfo.CheckFinance': ['财务系统', 'Finance System', 'النظام المالي'],
+  'CrudInfo.CheckUnknown': ['所属应用未知', 'Unknown application', 'تطبيق غير معروف'],
+  'CrudInfo.Check_unavailable': [
+    '清单未接入',
+    'API inventory unavailable',
+    'قائمة الواجهات غير متاحة'
+  ],
+  'CrudInfo.Help_unavailable': [
+    '未完成接口比对。请检查对应服务和接口清单配置。',
+    'Comparison incomplete. Check the service and its API inventory settings.',
+    'لم تكتمل المقارنة. تحقق من الخدمة وإعدادات قائمة الواجهات.'
+  ],
+  'CrudInfo.Check_duplicate': ['重复映射', 'Duplicate mapping', 'ربط مكرر'],
+  'CrudInfo.Help_duplicate': [
+    '核对同一应用内的关联功能。当前需同时拥有这些权限。',
+    'Review the linked functions in this app. All these permissions are currently required.',
+    'راجع الوظائف المرتبطة في التطبيق. جميع هذه الصلاحيات مطلوبة حاليًا.'
+  ],
+  'CrudInfo.Check_orphan': ['接口缺少所属功能', 'API has no parent function', 'واجهة بلا وظيفة'],
+  'CrudInfo.Help_orphan': [
+    '核对接口记录和所属应用，重新关联有效功能。',
+    'Check the endpoint and its app, then link it to a valid function.',
+    'تحقق من الواجهة وتطبيقها ثم اربطها بوظيفة صالحة.'
+  ],
+  'CrudInfo.Check_stale': ['接口未找到', 'Endpoint not found', 'تعذر العثور على الواجهة'],
+  'CrudInfo.Help_stale': [
+    '核对服务版本、请求方法和路径，确认是否需要更新映射。',
+    'Check the service version, HTTP method and path before updating the mapping.',
+    'تحقق من إصدار الخدمة وطريقة الطلب والمسار قبل تحديث الربط.'
+  ],
+  'CrudInfo.Check_missing': ['接口未映射', 'Unmapped endpoint', 'واجهة غير مرتبطة'],
+  'CrudInfo.Help_missing': [
+    '确认是否需要功能授权。公共接口或独立策略保护的接口可单独评估。',
+    'Check whether a function permission is required. Assess public endpoints and those protected by separate policies individually.',
+    'تحقق من الحاجة إلى صلاحية وظيفة. راجع الواجهات العامة والمحميّة بسياسات مستقلة كلًا على حدة.'
+  ],
+  'CrudInfo.Check_brokenMenu': ['菜单绑定失效', 'Invalid menu binding', 'ربط القائمة غير صالح'],
+  'CrudInfo.Help_brokenMenu': [
+    '在菜单管理中重新选择本应用的有效功能。',
+    'Select a valid function in this app in Menu management.',
+    'اختر وظيفة صالحة لهذا التطبيق في إدارة القوائم.'
+  ],
+  'CrudInfo.Check_menu': ['菜单未绑定', 'Unbound menu', 'قائمة غير مرتبطة'],
+  'CrudInfo.Help_menu': [
+    '在菜单管理中绑定页面查询功能，或确认是否为公开菜单。',
+    'Link the page query function in Menu management or verify the menu is public.',
+    'اربط وظيفة الاستعلام عن الصفحة في إدارة القوائم أو تحقق من أن القائمة عامة.'
+  ],
+  'CrudInfo.Check_brokenData': ['数据资源失效', 'Invalid data resource', 'مورد بيانات غير صالح'],
+  'CrudInfo.Help_brokenData': [
+    '在功能列表中重新选择同一应用的有效数据资源。',
+    'Select a valid resource from the same app in the function list.',
+    'اختر موردًا صالحًا من التطبيق نفسه في قائمة الوظائف.'
+  ],
+  'CrudInfo.Check_scope': ['数据范围未启用', 'Data scope disabled', 'نطاق البيانات غير مفعّل'],
+  'CrudInfo.Help_scope': [
+    '当前未配置数据范围限制。如需隔离，先配置数据角色和规则，再绑定资源。',
+    'No data scope restrictions are configured. To restrict access, set up data roles and rules before linking resources.',
+    'لا توجد قيود لنطاق البيانات. لتقييد الوصول أعدّ أدوار البيانات وقواعدها قبل ربط الموارد.'
+  ],
+  'CrudInfo.Check_brokenRole': ['角色关联失效', 'Invalid role binding', 'ربط الدور غير صالح'],
+  'CrudInfo.Help_brokenRole': [
+    '核对角色功能关联中的失效功能或跨应用绑定。',
+    'Check role assignments for invalid functions and cross-app links.',
+    'تحقق من وجود وظائف غير صالحة أو روابط بين التطبيقات في تعيينات الدور.'
+  ],
+  'CrudInfo.Check_emptyRole': [
+    '角色没有有效功能',
+    'Role has no active functions',
+    'دور بلا وظائف فعالة'
+  ],
+  'CrudInfo.Help_emptyRole': [
+    '检查该角色是否仍需启用，并按岗位需要分配功能。',
+    'Check whether the role is still needed and assign functions based on job responsibilities.',
+    'تحقق من الحاجة إلى إبقاء الدور مفعّلًا وعيّن الوظائف حسب مسؤوليات العمل.'
+  ],
   'CrudInfo.Title': ['功能', 'Feature', 'وظيفة'],
   'CrudInfo.Manage': ['功能管理', 'Manage features', 'إدارة الوظائف'],
   'CrudInfo.dataInfoId': ['数据资源', 'Data resource', 'مورد البيانات'],

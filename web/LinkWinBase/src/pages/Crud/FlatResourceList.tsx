@@ -140,7 +140,10 @@ export default function FlatResourceList<E extends Entity, F extends object, C, 
   }
   const saving = busy === 'save'
   return (
-    <section className={listStyles.page} aria-label={pageText?.manage ?? resource.title + '管理'}>
+    <section
+      className={listStyles.page}
+      aria-label={pageText?.manage ?? ui('Form.Manage', { name: resource.title })}
+    >
       <DataList<E>
         resourceKey={resource.path}
         stickyHeader

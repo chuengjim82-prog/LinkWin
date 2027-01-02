@@ -1,3 +1,4 @@
+import type { CommonKey } from './i18n/common'
 export type TimeZoneOption = { code: string; name: string }
 export type SessionLanguage = {
   language: number
@@ -121,6 +122,9 @@ function applicationUrl(value: string | null | undefined) {
 }
 
 export function createSso(app: App, gateway: string, onReset?: () => void) {
+  let guestLanguage: (() => string) | undefined
+  let translate: ((key: CommonKey) => string) | undefined
+  const notice = (key: CommonKey, fallback: string) => translate?.(key) ?? fallback
   if (typeof location !== 'undefined' && ['localhost', '127.0.0.1'].includes(location.hostname)) {
     gateway = gateway.replace(
       /^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:/]|$)/,
@@ -210,6 +214,7 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
           signal ?? (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : null),
         headers: {
           'X-LinkWin-App': app,
+          ...(path === 'login' && guestLanguage ? { 'X-LinkWin-Language': guestLanguage() } : {}),
           ...(restoring ? { 'X-LinkWin-Restore': '1' } : {}),
           ...((read || preference || inbox || path === 'logout' || path === 'change-password') &&
           current
@@ -227,9 +232,16 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
         isObject(result) && 'message' in result && typeof result.message === 'string'
           ? result.message
           : ''
-      throw Object.assign(new Error(detail || '认证服务暂时不可用'), {
-        status: response.ok ? code : response.status
-      })
+      throw Object.assign(
+        new Error(detail || notice('Message.AuthUnavailable', '认证服务暂时不可用')),
+        {
+          messageKey:
+            isObject(result) && 'messageKey' in result && typeof result.messageKey === 'string'
+              ? result.messageKey
+              : undefined,
+          status: response.ok ? code : response.status
+        }
+      )
     }
     return isObject(result) && 'data' in result ? result.data : undefined
   }
@@ -242,7 +254,7 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
   }
 
   function accept(data: unknown, revision: number): Login {
-    if (revision !== generation) throw new Error('会话已变化')
+    if (revision !== generation) throw new Error(notice('Message.SessionChanged', '会话已变化'))
     if (
       !isObject(data) ||
       !('token' in data) ||
@@ -255,10 +267,10 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       typeof data.expiresIn !== 'number' ||
       !(data.expiresIn > 0)
     )
-      throw new Error('登录响应无效')
+      throw new Error(notice('Message.LoginInvalid', '登录响应无效'))
     if (current && current.userName !== data.userName) {
       restartSession()
-      throw new Error('账号已切换')
+      throw new Error(notice('Message.AccountChanged', '账号已切换'))
     }
     renewAt = Date.now() + (data.expiresIn - 90) * 1000
     const session = {
@@ -401,6 +413,10 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
 
   return {
     watchLogin,
+    setMessageResolver(resolve: (key: CommonKey) => string, language?: () => string) {
+      guestLanguage = language
+      translate = resolve
+    },
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => {
@@ -459,15 +475,18 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     },
     async uploadAvatar(file: File) {
       const revision = generation
-      if (!(await this.token()) || !current || revision !== generation) throw new Error('请先登录')
+      if (!(await this.token()) || !current || revision !== generation)
+        throw new Error(notice('Message.LoginFirst', '请先登录'))
       const body = new FormData()
       body.append('file', file)
       const avatarId = await request('avatar', body)
-      if (revision !== generation || !current) throw new Error('会话已变化')
+      if (revision !== generation || !current)
+        throw new Error(notice('Message.SessionChanged', '会话已变化'))
       if (typeof avatarId !== 'number' || !Number.isSafeInteger(avatarId) || avatarId <= 0)
-        throw new Error('头像文件响应无效')
+        throw new Error(notice('Message.AvatarResponse', '头像文件响应无效'))
       await request('avatar', { avatarId })
-      if (revision !== generation || !current) throw new Error('会话已变化')
+      if (revision !== generation || !current)
+        throw new Error(notice('Message.SessionChanged', '会话已变化'))
       publish({ ...current, avatarId })
       channel?.postMessage('change')
     },
@@ -475,23 +494,24 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
       const revision = generation
       const token = await this.token()
       if (!token || current?.avatarId !== id || revision !== generation)
-        throw new Error('会话已变化')
+        throw new Error(notice('Message.SessionChanged', '会话已变化'))
       const response = await fetch(avatarUrl + '/' + id, {
         signal,
         credentials: 'omit',
         cache: 'no-store',
         headers: { Authorization: 'Bearer ' + token, 'X-LinkWin-App': app }
       })
-      if (!response.ok || revision !== generation) throw new Error('头像读取失败')
+      if (!response.ok || revision !== generation)
+        throw new Error(notice('Message.AvatarRead', '头像读取失败'))
       const image = await response.blob()
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type))
-        throw new Error('无效的头像')
+        throw new Error(notice('Message.AvatarContentInvalid', '无效的头像'))
       return image
     },
     async changePassword({ oldPassword, newPassword }: PasswordChange) {
       const revision = generation
       if (!(await this.token()) || !current || revision !== generation)
-        throw new Error('会话已变化')
+        throw new Error(notice('Message.SessionChanged', '会话已变化'))
       const userName = current.userName
       try {
         await request('change-password', { oldPassword, newPassword })
@@ -507,7 +527,7 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
         }
         throw error
       }
-      if (revision !== generation) throw new Error('会话已变化')
+      if (revision !== generation) throw new Error(notice('Message.SessionChanged', '会话已变化'))
       // 改密接口已撤销会话并清除刷新 Cookie，无需再次请求退出。
       reset()
       announce('logout')
@@ -517,9 +537,10 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     read: () => current,
     async inbox(path: string, write = false, signal?: AbortSignal) {
       const revision = generation
-      if (!(await this.token()) || revision !== generation) throw new Error('会话已变化')
+      if (!(await this.token()) || revision !== generation)
+        throw new Error(notice('Message.SessionChanged', '会话已变化'))
       const data = await request('msg/message' + path, write ? {} : undefined, false, signal)
-      if (revision !== generation) throw new Error('会话已变化')
+      if (revision !== generation) throw new Error(notice('Message.SessionChanged', '会话已变化'))
       return data
     },
     async confirmExpired(token: string) {
@@ -556,17 +577,21 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     },
     async resources() {
       const revision = generation
-      if (!(await this.token()) || revision !== generation) throw new Error('会话已变化')
+      if (!(await this.token()) || revision !== generation)
+        throw new Error(notice('Message.SessionChanged', '会话已变化'))
       const result = await request('language-resources')
-      if (revision !== generation) throw new Error('会话已变化')
-      if (!isResources(result)) throw new Error('语言资源响应无效')
+      if (revision !== generation) throw new Error(notice('Message.SessionChanged', '会话已变化'))
+      if (!isResources(result))
+        throw new Error(notice('Message.ResourcesResponse', '语言资源响应无效'))
       return result
     },
     async timeZones() {
       const revision = generation
-      if (!(await this.token()) || revision !== generation) throw new Error('请先登录')
+      if (!(await this.token()) || revision !== generation)
+        throw new Error(notice('Message.LoginFirst', '请先登录'))
       const result = await request('time-zones')
-      if (!Array.isArray(result) || revision !== generation) throw new Error('时区响应无效')
+      if (!Array.isArray(result) || revision !== generation)
+        throw new Error(notice('Message.TimeZoneResponse', '时区响应无效'))
       return result.filter(
         (item: unknown): item is TimeZoneOption =>
           isObject(item) &&
@@ -578,16 +603,19 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     },
     async setTimeZone(timeZone: string | null) {
       const revision = generation
-      if (!(await this.token()) || revision !== generation) throw new Error('请先登录')
+      if (!(await this.token()) || revision !== generation)
+        throw new Error(notice('Message.LoginFirst', '请先登录'))
       await request('time-zone', { timeZone })
-      if (revision !== generation || !current) throw new Error('会话已变化')
+      if (revision !== generation || !current)
+        throw new Error(notice('Message.SessionChanged', '会话已变化'))
       publish({ ...current, timeZone })
       channel?.postMessage('change')
     },
     async languages() {
-      if (!(await this.token())) throw new Error('请先登录')
+      if (!(await this.token())) throw new Error(notice('Message.LoginFirst', '请先登录'))
       const result = await request('languages')
-      if (!Array.isArray(result)) throw new Error('语言响应无效')
+      if (!Array.isArray(result))
+        throw new Error(notice('Message.LanguageResponse', '语言响应无效'))
       return result.filter(isLanguage).map((item): LanguageOption => ({
         ...item,
         isDefault: 'isDefault' in item && item.isDefault === true
@@ -595,10 +623,12 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     },
     async setLanguage(language: number | null) {
       const revision = generation
-      if (!(await this.token()) || !current || revision !== generation) throw new Error('请先登录')
+      if (!(await this.token()) || !current || revision !== generation)
+        throw new Error(notice('Message.LoginFirst', '请先登录'))
       const result = await request('language', { language })
-      if (revision !== generation || !current) throw new Error('会话已变化')
-      if (!isLanguage(result)) throw new Error('语言响应无效')
+      if (revision !== generation || !current)
+        throw new Error(notice('Message.SessionChanged', '会话已变化'))
+      if (!isLanguage(result)) throw new Error(notice('Message.LanguageResponse', '语言响应无效'))
       publish({
         ...current,
         ...sessionLanguage(result),
@@ -609,16 +639,17 @@ export function createSso(app: App, gateway: string, onReset?: () => void) {
     },
     async listApps(): Promise<SystemLink[]> {
       const revision = generation
-      if (!(await this.token())) throw new Error('请先登录')
+      if (!(await this.token())) throw new Error(notice('Message.LoginFirst', '请先登录'))
       const grants = await request('apps')
-      if (revision !== generation) throw new Error('会话已变化')
-      if (!Array.isArray(grants)) throw new Error('应用响应无效')
+      if (revision !== generation) throw new Error(notice('Message.SessionChanged', '会话已变化'))
+      if (!Array.isArray(grants)) throw new Error(notice('Message.AppResponse', '应用响应无效'))
       return grants
         .filter(isGrant)
         .filter((item) => item.appsCode?.trim().toUpperCase() !== app)
         .map((item) => ({
           key: String(item.id),
-          name: item.appsName?.trim() || item.appsCode || `应用 ${item.id}`,
+          name:
+            item.appsName?.trim() || item.appsCode || notice('Form.App', '应用') + ' ' + item.id,
           href: applicationUrl(item.webUrl)
         }))
     }

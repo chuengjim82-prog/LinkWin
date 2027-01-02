@@ -1,4 +1,4 @@
-/** 两个前端共用的主题，浅色使用蓝色，深色使用墨绿底和浅绿色操作色。 */
+/** 各前端共用的主题，浅色使用蓝色，深色使用墨绿底和浅绿色操作色。 */
 export const palettes = {
   light: {
     radius: 10,
@@ -7,6 +7,8 @@ export const palettes = {
     buttonHover: '#3b64d4',
     onButton: '#ffffff',
     selected: '#eef2ff',
+    settings: '#7254d6',
+    settingsBg: '#f3efff',
     menuSelected: '#dfe8ff',
     menuIndicator: 'transparent',
     focus: 'rgb(70 115 232 / 16%)',
@@ -45,6 +47,8 @@ export const palettes = {
     buttonHover: '#c9ddc4',
     onButton: '#1b3528',
     selected: '#304735',
+    settings: '#d5c1ff',
+    settingsBg: '#392e50',
     menuSelected: '#304735',
     menuIndicator: '#ea942f',
     focus: 'rgb(182 205 177 / 20%)',
@@ -97,6 +101,8 @@ export function paletteVariables(palette: AppPalette) {
     '--app-primary': palette.accent,
     '--app-accent': palette.accent,
     '--app-accent-bg': palette.selected,
+    '--app-settings': palette.settings,
+    '--app-settings-bg': palette.settingsBg,
     '--app-nav-hover': palette.hover,
     '--app-nav-selected': palette.menuSelected,
     '--app-menu-indicator': palette.menuIndicator,

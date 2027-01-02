@@ -149,13 +149,40 @@ return (
 </Form>`
   ),
   component(
+    'PageTabs',
+    '一级页签',
+    '数据展示',
+    '基础、业务、财务系统共用。单层列表导航放在查询栏上方。切换筛选条件由页面更新列表，独立列表可放入各项 children。',
+    {
+      items: '页签数组，提供稳定的 key 和本地化 label，可含 icon、children',
+      activeKey: '当前选中项，与 onChange 配合使用',
+      defaultActiveKey: '非受控模式的初始页签',
+      onChange: '切换页签后更新查询条件',
+      onTabClick: '需要重复点击同一页签时使用',
+      tabBarExtraContent: '页签栏末端的操作，权限由调用页面判断'
+    },
+    `<PageTabs items={items} activeKey={tab} onChange={setTab}
+  tabBarExtraContent={settings} />`
+  ),
+  component(
+    'ResetButton',
+    '重置按钮',
+    '表单与操作',
+    '自定义查询栏使用描边重置按钮。电脑端显示图标和文字，手机端仅显示图标。点击不会提交表单。',
+    {
+      onClick: '() => void · 清空筛选条件并查询第一页',
+      disabled: 'boolean · 禁用重置操作'
+    },
+    `<ResetButton onClick={resetFilters} />`
+  ),
+  component(
     'SearchBar',
     '查询栏',
     '数据展示',
     '停止输入 300 毫秒后自动查询，也可按回车或点击查询，重置恢复全部示例。仅筛选本地数据。',
     {
       onSearch: '(keyword: string) => void · 页面处理查询并回到第一页',
-      onReset: '() => void · 显示重置按钮，清空关键字后由页面重置其他条件',
+      onReset: '() => void · 显示带图标的重置按钮，清空关键字后由页面重置其他条件',
       value: 'string · 受控关键字，和 onChange 配对使用',
       onChange: '(value: string) => void · 更新输入草稿',
       children: 'ReactNode · 关键字之前的附加条件，例如应用选择器',

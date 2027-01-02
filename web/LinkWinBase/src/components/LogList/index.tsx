@@ -1,3 +1,5 @@
+import QueryButton from '@shared/components/QueryButton'
+import ResetButton from '@shared/components/ResetButton'
 import SelectableTable from '@shared/components/DataList/SelectableTable'
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
 import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
@@ -505,12 +507,8 @@ function List({
             auto.schedule(e.target.value)
           }}
         />
-        <Button type="primary" data-action="query" htmlType="submit">
-          {ui('Button.Search')}
-        </Button>
-        <Button onClick={() => apply(new URLSearchParams({ r: Date.now().toString() }))}>
-          {ui('Button.Reset')}
-        </Button>
+        <QueryButton />
+        <ResetButton onClick={() => apply(new URLSearchParams({ r: Date.now().toString() }))} />
       </div>
     </form>
   )

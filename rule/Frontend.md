@@ -34,9 +34,11 @@ LinkWinBase 和 LinkWinBzss 的独立业务列表统一按后端控制器的模�
 
 ## 共享组件
 
+- 三个前端的单层列表页签统一从 `@shared/components/PageTabs` 导入，遵循[一级页签规范](UI.md#一级页签)。共用列表用 `activeKey` 和 `onChange` 切换筛选，独立列表使用 `items[].children`。页面负责权限、翻译、请求和分页，使用稳定业务编码作为 key。详见 [PageTabs 手册](../web/shared/components/PageTabs.md)。
+
 - 新增或修改可复用组件时同步维护管理工作台的组件目录、交互预览、手册、源码映射与测试。演示用本地数据，不写入真实业务系统。
 
-列表、表单、主题和窄屏适配见 [UI 规范](UI.md)。固定文案和业务名称见[多语言接入](Language.md)，日期输入与显示见[日期与时区](DateTime.md)。修改共用代码后按[前端验证](Testing.md#前端验证)检查两个应用。
+列表、表单、主题和窄屏适配见 [UI 规范](UI.md)。固定文案和业务名称见[多语言接入](Language.md)，日期输入与显示见[日期与时区](DateTime.md)。修改共用代码后按[前端验证](Testing.md#前端验证)检查所有受影响的应用。
 
 ## LinkWinBase 管理端
 

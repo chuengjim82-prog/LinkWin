@@ -45,7 +45,12 @@ body {
   background: Highlight;
 }
 
-/* 同一行有新增操作时，让查询使用次级按钮。 */
+/* 查询和重置保持相同间距，重置沿用默认描边。 */
+.ant-btn.ant-btn-primary[data-action='query'],
+.ant-btn.ant-btn-default[data-action='reset'] {
+  padding-inline: 8px;
+  gap: 4px;
+}
 .ant-btn.ant-btn-primary[data-action='query']:not(:disabled) {
   color: var(--app-accent);
   background: var(--app-accent-bg);
@@ -54,6 +59,16 @@ body {
 .ant-btn.ant-btn-primary[data-action='query']:not(:disabled):is(:hover, :focus-visible) {
   color: var(--app-on-button);
   background: var(--app-button);
+}
+
+.ant-btn[data-action='configure']:not(:disabled) {
+  color: var(--app-settings);
+  background: var(--app-settings-bg);
+  border-color: transparent;
+}
+.ant-btn[data-action='configure']:not(:disabled):is(:hover, :focus-visible, :active) {
+  color: var(--app-settings-bg);
+  background: var(--app-settings);
 }
 
 /* 保留禁用态和实心按钮原有的图标对比度。 */

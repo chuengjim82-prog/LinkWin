@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import type { IntegerInputValue } from '../formValues'
 import { AppsMenuType, isAppsMenuType } from '@/types/Auth/AppsMenu'
 import { FormValueError } from '../formValues'
@@ -52,7 +53,7 @@ export function userToCreate(values: UserForm): UserCreateDto {
     ...(values.employeeId !== undefined ? { employeeId: values.employeeId } : {}),
     ...(values.grants !== undefined ? { grants: values.grants } : {}),
     ...(values.appIds !== undefined ? { appIds: values.appIds } : {}),
-    language: nullableNumber(values.language, '默认语言'),
+    language: nullableNumber(values.language, getLanguage().reference.text('User.language')),
     userName: values.userName,
     nickName: values.nickName,
     password: values.password,
@@ -69,7 +70,7 @@ export function userToUpdate(values: UserForm): UserUpdateDto {
     ...(values.employeeId !== undefined ? { employeeId: values.employeeId } : {}),
     ...(values.grants !== undefined ? { grants: values.grants } : {}),
     ...(values.appIds !== undefined ? { appIds: values.appIds } : {}),
-    language: nullableNumber(values.language, '默认语言'),
+    language: nullableNumber(values.language, getLanguage().reference.text('User.language')),
     userName: values.userName,
     nickName: values.nickName,
     ...(values.password ? { password: values.password } : {}),
@@ -110,7 +111,7 @@ export function appsInfoToCreate(values: AppsInfoForm): AppsInfoCreateDto {
     appKey: values.appKey,
     appSecret: values.appSecret,
     webUrl: values.webUrl.trim() || null,
-    sortIndex: nullableNumber(values.sortIndex, '排序', 'int32'),
+    sortIndex: nullableNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     remark: values.remark
   }
 }
@@ -122,7 +123,7 @@ export function appsInfoToUpdate(values: AppsInfoForm): AppsInfoUpdateDto {
     appKey: values.appKey,
     appSecret: values.appSecret,
     webUrl: values.webUrl.trim() || null,
-    sortIndex: nullableNumber(values.sortIndex, '排序', 'int32'),
+    sortIndex: nullableNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     remark: values.remark
   }
 }
@@ -151,12 +152,16 @@ export function dataInfoToForm(row?: DataInfoDto): DataInfoForm {
 
 export function dataInfoToCreate(values: DataInfoForm): DataInfoCreateDto {
   return {
-    appsId: requiredNumber(values.appsId, '所属应用'),
-    parentId: requiredNumber(values.parentId, '上级'),
+    appsId: requiredNumber(values.appsId, getLanguage().ui('Form.OwnerApp')),
+    parentId: requiredNumber(values.parentId, getLanguage().reference.text('AppsMenu.parentId')),
     names: values.names,
     dataCode: values.dataCode,
-    dataType: requiredNumber(values.dataType, '资源类型', 'int32'),
-    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    dataType: requiredNumber(
+      values.dataType,
+      getLanguage().reference.text('DataInfo.dataType'),
+      'int32'
+    ),
+    sortIndex: requiredNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     remark: values.remark
   }
 }
@@ -191,26 +196,42 @@ export function crudInfoToForm(row?: CrudInfoDto): CrudInfoForm {
 
 export function crudInfoToCreate(values: CrudInfoForm): CrudInfoCreateDto {
   return {
-    appsId: requiredNumber(values.appsId, '所属应用'),
-    parentId: requiredNumber(values.parentId, '上级'),
+    appsId: requiredNumber(values.appsId, getLanguage().ui('Form.OwnerApp')),
+    parentId: requiredNumber(values.parentId, getLanguage().reference.text('AppsMenu.parentId')),
     names: values.names,
     crudCode: values.crudCode,
-    dataInfoId: nullableNumber(values.dataInfoId, '数据资源', 'int32'),
-    crudType: requiredNumber(values.crudType, '功能类型', 'int32'),
-    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    dataInfoId: nullableNumber(
+      values.dataInfoId,
+      getLanguage().reference.text('CrudInfo.dataInfoId'),
+      'int32'
+    ),
+    crudType: requiredNumber(
+      values.crudType,
+      getLanguage().reference.text('CrudInfo.crudType'),
+      'int32'
+    ),
+    sortIndex: requiredNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     remark: values.remark
   }
 }
 
 export function crudInfoToUpdate(values: CrudInfoForm): CrudInfoUpdateDto {
   return {
-    appsId: requiredNumber(values.appsId, '所属应用'),
-    parentId: requiredNumber(values.parentId, '上级'),
+    appsId: requiredNumber(values.appsId, getLanguage().ui('Form.OwnerApp')),
+    parentId: requiredNumber(values.parentId, getLanguage().reference.text('AppsMenu.parentId')),
     names: values.names,
     crudCode: values.crudCode,
-    dataInfoId: nullableNumber(values.dataInfoId, '数据资源', 'int32'),
-    crudType: requiredNumber(values.crudType, '功能类型', 'int32'),
-    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    dataInfoId: nullableNumber(
+      values.dataInfoId,
+      getLanguage().reference.text('CrudInfo.dataInfoId'),
+      'int32'
+    ),
+    crudType: requiredNumber(
+      values.crudType,
+      getLanguage().reference.text('CrudInfo.crudType'),
+      'int32'
+    ),
+    sortIndex: requiredNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     remark: values.remark
   }
 }
@@ -237,8 +258,8 @@ export function crudItemToForm(row?: CrudItemDto): CrudItemForm {
 
 export function crudItemToCreate(values: CrudItemForm): CrudItemCreateDto {
   return {
-    parentId: requiredNumber(values.parentId, '上级'),
-    crudInfoId: requiredNumber(values.crudInfoId, '所属功能'),
+    parentId: requiredNumber(values.parentId, getLanguage().reference.text('AppsMenu.parentId')),
+    crudInfoId: requiredNumber(values.crudInfoId, getLanguage().ui('Form.OwnerFeature')),
     action: values.action.trim(),
     method: values.method,
     apiPath: values.apiPath,
@@ -248,8 +269,8 @@ export function crudItemToCreate(values: CrudItemForm): CrudItemCreateDto {
 
 export function crudItemToUpdate(values: CrudItemForm): CrudItemUpdateDto {
   return {
-    parentId: requiredNumber(values.parentId, '上级'),
-    crudInfoId: requiredNumber(values.crudInfoId, '所属功能'),
+    parentId: requiredNumber(values.parentId, getLanguage().reference.text('AppsMenu.parentId')),
+    crudInfoId: requiredNumber(values.crudInfoId, getLanguage().ui('Form.OwnerFeature')),
     action: values.action.trim(),
     method: values.method,
     apiPath: values.apiPath,
@@ -305,15 +326,16 @@ export function appsMenuDefaultForParent(parentId: number): AppsMenuType {
 }
 
 function requiredAppsMenuType(value: unknown): AppsMenuType {
-  if (!isAppsMenuType(value)) throw new FormValueError('请选择菜单类型')
+  if (!isAppsMenuType(value))
+    throw new FormValueError(getLanguage().reference.text('AppsMenu.SelectType'))
   return value
 }
 
 export function appsMenuToCreate(values: AppsMenuForm): AppsMenuCreateDto {
   return {
-    appsId: nullableNumber(values.appsId, '应用'),
-    crudInfoId: nullableNumber(values.crudInfoId, '所属功能'),
-    parentId: requiredNumber(values.parentId, '上级'),
+    appsId: nullableNumber(values.appsId, getLanguage().ui('Form.App')),
+    crudInfoId: nullableNumber(values.crudInfoId, getLanguage().ui('Form.OwnerFeature')),
+    parentId: requiredNumber(values.parentId, getLanguage().reference.text('AppsMenu.parentId')),
     menuCode: values.menuCode,
     names: values.names,
     menuType: requiredAppsMenuType(values.menuType),
@@ -321,7 +343,7 @@ export function appsMenuToCreate(values: AppsMenuForm): AppsMenuCreateDto {
     routePath: values.routePath,
     redirect: values.redirect,
     openType: values.openType,
-    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    sortIndex: requiredNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     isExpand: values.isExpand,
     isHided: values.isHided,
     allowAny: values.allowAny,
@@ -331,9 +353,9 @@ export function appsMenuToCreate(values: AppsMenuForm): AppsMenuCreateDto {
 
 export function appsMenuToUpdate(values: AppsMenuForm): AppsMenuUpdateDto {
   return {
-    appsId: nullableNumber(values.appsId, '应用'),
-    crudInfoId: nullableNumber(values.crudInfoId, '所属功能'),
-    parentId: requiredNumber(values.parentId, '上级'),
+    appsId: nullableNumber(values.appsId, getLanguage().ui('Form.App')),
+    crudInfoId: nullableNumber(values.crudInfoId, getLanguage().ui('Form.OwnerFeature')),
+    parentId: requiredNumber(values.parentId, getLanguage().reference.text('AppsMenu.parentId')),
     menuCode: values.menuCode,
     names: values.names,
     menuType: requiredAppsMenuType(values.menuType),
@@ -341,7 +363,7 @@ export function appsMenuToUpdate(values: AppsMenuForm): AppsMenuUpdateDto {
     routePath: values.routePath,
     redirect: values.redirect,
     openType: values.openType,
-    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    sortIndex: requiredNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     isExpand: values.isExpand,
     isHided: values.isHided,
     allowAny: values.allowAny,
@@ -375,12 +397,12 @@ export function crudRoleToForm(row?: CrudRoleDto): CrudRoleForm {
 
 export function crudRoleToCreate(values: CrudRoleForm): CrudRoleCreateDto {
   return {
-    appsId: requiredNumber(values.appsId, '所属应用'),
-    parentId: requiredNumber(values.parentId, '上级'),
+    appsId: requiredNumber(values.appsId, getLanguage().ui('Form.OwnerApp')),
+    parentId: requiredNumber(values.parentId, getLanguage().reference.text('AppsMenu.parentId')),
     roleCode: values.roleCode,
     names: { ...values.names },
     isActived: values.isActived,
-    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    sortIndex: requiredNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     isSystem: values.isSystem,
     remark: values.remark
   }
@@ -388,12 +410,12 @@ export function crudRoleToCreate(values: CrudRoleForm): CrudRoleCreateDto {
 
 export function crudRoleToUpdate(values: CrudRoleForm): CrudRoleUpdateDto {
   return {
-    appsId: requiredNumber(values.appsId, '所属应用'),
-    parentId: requiredNumber(values.parentId, '上级'),
+    appsId: requiredNumber(values.appsId, getLanguage().ui('Form.OwnerApp')),
+    parentId: requiredNumber(values.parentId, getLanguage().reference.text('AppsMenu.parentId')),
     roleCode: values.roleCode,
     names: { ...values.names },
     isActived: values.isActived,
-    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    sortIndex: requiredNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     isSystem: values.isSystem,
     remark: values.remark
   }
@@ -425,12 +447,12 @@ export function dataRoleToForm(row?: DataRoleDto): DataRoleForm {
 
 export function dataRoleToCreate(values: DataRoleForm): DataRoleCreateDto {
   return {
-    appsId: requiredNumber(values.appsId, '所属应用'),
-    parentId: requiredNumber(values.parentId, '上级'),
+    appsId: requiredNumber(values.appsId, getLanguage().ui('Form.OwnerApp')),
+    parentId: requiredNumber(values.parentId, getLanguage().reference.text('AppsMenu.parentId')),
     roleCode: values.roleCode,
     names: { ...values.names },
     isActived: values.isActived,
-    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    sortIndex: requiredNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     isSystem: values.isSystem,
     remark: values.remark
   }
@@ -438,12 +460,12 @@ export function dataRoleToCreate(values: DataRoleForm): DataRoleCreateDto {
 
 export function dataRoleToUpdate(values: DataRoleForm): DataRoleUpdateDto {
   return {
-    appsId: requiredNumber(values.appsId, '所属应用'),
-    parentId: requiredNumber(values.parentId, '上级'),
+    appsId: requiredNumber(values.appsId, getLanguage().ui('Form.OwnerApp')),
+    parentId: requiredNumber(values.parentId, getLanguage().reference.text('AppsMenu.parentId')),
     roleCode: values.roleCode,
     names: { ...values.names },
     isActived: values.isActived,
-    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    sortIndex: requiredNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     isSystem: values.isSystem,
     remark: values.remark
   }
@@ -464,14 +486,14 @@ export function dataRoleUserToForm(row?: DataRoleUserDto): DataRoleUserForm {
 
 export function dataRoleUserToCreate(values: DataRoleUserForm): DataRoleUserCreateDto {
   return {
-    roleId: requiredNumber(values.roleId, '角色'),
-    userId: requiredNumber(values.userId, '用户')
+    roleId: requiredNumber(values.roleId, getLanguage().ui('Form.Role')),
+    userId: requiredNumber(values.userId, getLanguage().ui('Form.User'))
   }
 }
 
 export function dataRoleUserToUpdate(values: DataRoleUserForm): DataRoleUserUpdateDto {
   return {
-    roleId: requiredNumber(values.roleId, '角色'),
-    userId: requiredNumber(values.userId, '用户')
+    roleId: requiredNumber(values.roleId, getLanguage().ui('Form.Role')),
+    userId: requiredNumber(values.userId, getLanguage().ui('Form.User'))
   }
 }

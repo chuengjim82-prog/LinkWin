@@ -67,18 +67,18 @@ function ResolvedIconGlyph({
 
   const failed = Boolean(canonical && !Component && result.failed)
   const label = !canonical
-    ? `未识别图标：${name}`
+    ? ui('Message.IconUnknown', { name })
     : failed
-      ? `图标加载失败：${name}`
+      ? ui('Message.IconError', { name })
       : Component
         ? name
-        : `正在加载图标：${name}`
+        : ui('Message.IconLoading', { name })
   return (
     <Tooltip
       title={
         failed ? (
           <span>
-            图标加载失败
+            {ui('Message.IconFailed')}
             <Button
               size="small"
               type="link"

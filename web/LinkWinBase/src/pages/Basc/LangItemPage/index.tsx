@@ -1,3 +1,5 @@
+import QueryButton from '@shared/components/QueryButton'
+import ResetButton from '@shared/components/ResetButton'
 import { langItemApi } from '@/api/Basc/LangItem'
 import type { LangItem } from '@/types/Basc/LangItem'
 import CatalogView from '@/components/Language/CatalogView'
@@ -6,9 +8,9 @@ import { cardTitle } from './MobileCards'
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
 import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
 import PageDrawer from '@shared/components/PageDrawer'
-import { useEffect, useState } from 'react'
-import { Button, Flex, Input, Select, Tabs, Tag, Empty } from 'antd'
-import { PlusOutlined, ApartmentOutlined } from '@ant-design/icons'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Button, Dropdown, Input, Select, Tabs, Tag, Empty } from 'antd'
+import { PlusOutlined, ApartmentOutlined, DownOutlined } from '@ant-design/icons'
 import useLanguageAdmin from '@/components/Language/useLanguageAdmin'
 import DataList from '@shared/components/DataList'
 import useMediaQuery from '@shared/components/useMediaQuery'
@@ -37,6 +39,64 @@ function Maintenance({ catalog, reload }: { catalog: LanguageCatalog; reload: ()
     (a) => (app === undefined || a.appsId === app) && (!filter || a.areaType === filter)
   )
   const area = areas.find((a) => a.id === selected) ?? areas[0]
+  const moduleTools = (
+    <div className={styles.moduleTools}>
+      {mobile && (
+        <Button
+          icon={<ApartmentOutlined aria-hidden />}
+          aria-label={ui('Form.Module')}
+          title={ui('Form.Module')}
+          onClick={() => setOpen(true)}
+        />
+      )}
+      {area && (
+        <Dropdown
+          trigger={['click']}
+          menu={{
+            items: [
+              {
+                type: 'group',
+                label: (
+                  <div className={styles.moduleInfo}>
+                    <strong>{area.areaName}</strong>
+                    <div>
+                      <Tag color="blue">
+                        {areaTypes.find((t) => t.value === area.areaType)?.label}
+                      </Tag>
+                      <bdi>{area.areaCode}</bdi>
+                    </div>
+                    {area.areaType === 3 && <span>{text('LangItem.DataHint')}</span>}
+                  </div>
+                ),
+                children: [
+                  {
+                    key: 'sibling',
+                    icon: <PlusOutlined aria-hidden />,
+                    label: text('LangArea.AddSibling'),
+                    onClick: () =>
+                      setEditing({
+                        ...area,
+                        id: 0,
+                        areaCode: '',
+                        areaName: '',
+                        remark: null,
+                        sortIndex: 0
+                      })
+                  }
+                ]
+              }
+            ]
+          }}
+        >
+          <Button type="text" className={styles.moduleName ?? ''} title={area.areaName}>
+            <strong>{area.areaName}</strong>
+            <DownOutlined aria-hidden />
+          </Button>
+        </Dropdown>
+      )}
+    </div>
+  )
+  const health = <HealthDrawer catalog={catalog} saved={() => setRevision((n) => n + 1)} />
   const tree = (
     <AreaTree
       filter={filter}
@@ -93,39 +153,11 @@ function Maintenance({ catalog, reload }: { catalog: LanguageCatalog; reload: ()
         tree
       )}
       <section className={crud.page} aria-label={text('LangItem.Title')}>
-        <div className={styles.heading}>
-          {mobile && (
-            <Button icon={<ApartmentOutlined aria-hidden />} onClick={() => setOpen(true)}>
-              {ui('Form.Module')}
-            </Button>
-          )}
-          <strong>{area?.areaName ?? text('LangItem.Title')}</strong>
-          {area && (
-            <Tag color="blue">{areaTypes.find((t) => t.value === area.areaType)?.label}</Tag>
-          )}
-          {area && <Tag>{area.areaCode}</Tag>}
-          {area && (
-            <Button
-              type="link"
-              onClick={() =>
-                setEditing({
-                  ...area,
-                  id: 0,
-                  areaCode: '',
-                  areaName: '',
-                  remark: null,
-                  sortIndex: 0
-                })
-              }
-            >
-              {text('LangArea.AddSibling')}
-            </Button>
-          )}
-          <HealthDrawer catalog={catalog} saved={() => setRevision((n) => n + 1)} />
-        </div>
         {area ? (
           <TextList
             key={area.id}
+            moduleTools={moduleTools}
+            health={health}
             revision={revision}
             area={area}
             catalog={catalog}
@@ -133,6 +165,10 @@ function Maintenance({ catalog, reload }: { catalog: LanguageCatalog; reload: ()
           />
         ) : (
           <div className={styles.empty}>
+            <div className={styles.emptyTools}>
+              {moduleTools}
+              {health}
+            </div>
             <Empty description={text('LangArea.Empty')}>
               <Button
                 type="primary"
@@ -182,11 +218,15 @@ function Maintenance({ catalog, reload }: { catalog: LanguageCatalog; reload: ()
 }
 
 function TextList({
+  moduleTools,
+  health,
   revision,
   area,
   catalog,
   reload
 }: {
+  moduleTools: ReactNode
+  health: ReactNode
   revision: number
   area: LangArea
   catalog: LanguageCatalog
@@ -240,30 +280,14 @@ function TextList({
     <>
       <DataList<LangItem>
         actionWidth={dataArea ? 165 : 112}
+        controlsClassName={styles.controls}
         stickyHeader
         loading={loading}
         error={!loading && failed ? text('LangItem.LoadFailed') : null}
         retry={refresh}
         filters={
-          <form
-            className={styles.filters}
-            onSubmit={(e) => {
-              e.preventDefault()
-              auto.cancel()
-              search()
-            }}
-          >
-            <Input
-              allowClear
-              aria-label={text('LangItem.Search')}
-              placeholder={ui('Form.TextSearch')}
-              value={keyword}
-              {...auto.composition}
-              onChange={(e) => {
-                setKeyword(e.target.value)
-                auto.schedule(e.target.value)
-              }}
-            />
+          <div className={styles.filters}>
+            {moduleTools}
             <Select
               allowClear
               aria-label={text('LangItem.MissingLanguage')}
@@ -279,24 +303,41 @@ function TextList({
                 setQuery({ ...query, page: 1, keyword: keyword.trim(), missing: value ?? 0 })
               }}
             />
-            <Flex gap={4} align="center">
-              <Button type="primary" htmlType="submit">
-                {ui('Button.Search')}
-              </Button>
-              <Button
+            <form
+              className={styles.textSearch}
+              onSubmit={(e) => {
+                e.preventDefault()
+                auto.cancel()
+                search()
+              }}
+            >
+              <Input
+                allowClear
+                aria-label={text('LangItem.Search')}
+                aria-keyshortcuts="/"
+                placeholder={ui('Form.TextSearch')}
+                value={keyword}
+                {...auto.composition}
+                onChange={(e) => {
+                  setKeyword(e.target.value)
+                  auto.schedule(e.target.value)
+                }}
+              />
+              <QueryButton />
+              <ResetButton
                 onClick={() => {
                   auto.cancel()
                   setKeyword('')
                   setMissing(undefined)
                   setQuery({ ...query, page: 1, keyword: '', missing: 0 })
                 }}
-              >
-                {ui('Button.Reset')}
-              </Button>
+              />
               {!dataArea && (
                 <Button
                   type="primary"
-                  icon={<PlusOutlined />}
+                  icon={<PlusOutlined aria-hidden />}
+                  title={text('LangItem.Create')}
+                  aria-label={text('LangItem.Create')}
                   onClick={() =>
                     setEditing({
                       id: 0,
@@ -312,9 +353,9 @@ function TextList({
                   {text('LangItem.Create')}
                 </Button>
               )}
-            </Flex>
-            {dataArea && <Tag>{text('LangItem.DataHint')}</Tag>}
-          </form>
+            </form>
+            {health}
+          </div>
         }
         cardTitle={cardTitle}
         columns={columns}

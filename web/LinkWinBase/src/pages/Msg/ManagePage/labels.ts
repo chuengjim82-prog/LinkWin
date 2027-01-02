@@ -22,7 +22,6 @@ const labels: Record<string, string[]> = {
   start: ['开始日期', 'Start date', 'من'],
   end: ['结束日期', 'End date', 'إلى'],
   search: ['查询', 'Search', 'بحث'],
-  reset: ['重置', 'Reset', 'إعادة ضبط'],
   keyword: [
     '标题、正文、编码或单号',
     'Title, text, code or reference',

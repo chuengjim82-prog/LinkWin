@@ -1,3 +1,6 @@
+import PageTabs from '@shared/components/PageTabs'
+import QueryButton from '@shared/components/QueryButton'
+import ResetButton from '@shared/components/ResetButton'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
 import { readPageSize, writePageSize } from '@shared/hooks/useListPreferences'
@@ -19,17 +22,10 @@ import {
 } from '@/api/Common/Quote'
 import { type ComponentType, useCallback, useEffectEvent, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Button, DatePicker, Form, Input, Select, Tabs, Tooltip, message } from 'antd'
+import { Button, DatePicker, Form, Input, Select, Tooltip, message } from 'antd'
 import type { RangePickerProps } from 'antd/es/date-picker'
 import 'dayjs/locale/zh-cn'
-import {
-  SearchOutlined,
-  QuestionCircleOutlined,
-  ReloadOutlined,
-  DownOutlined,
-  PlusOutlined,
-  UpOutlined
-} from '@ant-design/icons'
+import { QuestionCircleOutlined, DownOutlined, PlusOutlined, UpOutlined } from '@ant-design/icons'
 import { ApiError } from '@/api'
 import BjResults, { type ListRecord, type QuoteLayout } from './BjResults'
 import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
@@ -572,20 +568,8 @@ function QuoteList<Row extends ListRecord>({
           />
         </Form.Item>
         <div className={search.actions} data-compact={iconActions}>
-          <Button
-            type="primary"
-            data-action="query"
-            htmlType="submit"
-            aria-label={ui('Button.Search')}
-            title={ui('Button.Search')}
-            icon={iconActions ? <SearchOutlined aria-hidden /> : undefined}
-          >
-            {!iconActions && ui('Button.Search')}
-          </Button>
-          <Button
-            aria-label={ui('Button.Reset')}
-            title={ui('Button.Reset')}
-            icon={iconActions ? <ReloadOutlined aria-hidden /> : undefined}
+          <QueryButton />
+          <ResetButton
             onClick={() => {
               auto.cancel()
               editor.run(() => {
@@ -593,16 +577,13 @@ function QuoteList<Row extends ListRecord>({
                 setQuery({ page: 1, size: query.size })
               })
             }}
-          >
-            {!iconActions && ui('Button.Reset')}
-          </Button>
+          />
           {can('create') && (
             <>
               <span aria-hidden="true" className={search.divider} />
               <Button
                 type="primary"
                 data-action="create"
-
                 htmlType="button"
                 aria-label={ui('Button.Create')}
                 title={ui('Button.Create')}
@@ -650,49 +631,47 @@ function QuoteList<Row extends ListRecord>({
   const canEdit = can('edit') && can('update')
   const openDetail = (id: number) => void navigate(path + '/' + id)
   const toolbar = (
-    <div className={search.toolbar}>
-      <Tabs
-        aria-label={text(template ? 'TemplateStatus' : 'QuoteStatus')}
-        tabBarExtraContent={
-          inline &&
-          canEdit &&
-          desktop && (
-            <Tooltip
-              trigger={['hover', 'focus', 'click']}
-              title={
-                <div className={search.shortcuts}>
-                  <span>{ui('Table.InlineEdit')}</span>
-                  <span>
-                    <kbd>Tab</kbd>
-                    {ui('Table.MoveCell')}
-                  </span>
-                  <span>
-                    <kbd>Esc</kbd>
-                    {ui('Table.CancelEdit')}
-                  </span>
-                </div>
-              }
+    <PageTabs
+      aria-label={text(template ? 'TemplateStatus' : 'QuoteStatus')}
+      tabBarExtraContent={
+        inline &&
+        canEdit &&
+        desktop && (
+          <Tooltip
+            trigger={['hover', 'focus', 'click']}
+            title={
+              <div className={search.shortcuts}>
+                <span>{ui('Table.InlineEdit')}</span>
+                <span>
+                  <kbd>Tab</kbd>
+                  {ui('Table.MoveCell')}
+                </span>
+                <span>
+                  <kbd>Esc</kbd>
+                  {ui('Table.CancelEdit')}
+                </span>
+              </div>
+            }
+          >
+            <Button
+              size="small"
+              type="text"
+              icon={<QuestionCircleOutlined aria-hidden />}
+              aria-label={ui('Table.InlineEdit')}
             >
-              <Button
-                size="small"
-                type="text"
-                icon={<QuestionCircleOutlined aria-hidden />}
-                aria-label={ui('Table.InlineEdit')}
-              >
-                <span className={search.hint}>{ui('Table.InlineEdit')}</span>
-              </Button>
-            </Tooltip>
-          )
-        }
-        activeKey={String(status ?? 'all')}
-        items={[
-          { key: 'all', label: text('All') },
-          { key: '1', label: text(template ? 'Enabled' : 'Draft') },
-          { key: template ? '0' : '2', label: text(template ? 'Disabled' : 'Pending') }
-        ]}
-        onTabClick={(key) => submit(key === 'all' ? undefined : Number(key))}
-      />
-    </div>
+              <span className={search.hint}>{ui('Table.InlineEdit')}</span>
+            </Button>
+          </Tooltip>
+        )
+      }
+      activeKey={String(status ?? 'all')}
+      items={[
+        { key: 'all', label: text('All') },
+        { key: '1', label: text(template ? 'Enabled' : 'Draft') },
+        { key: template ? '0' : '2', label: text(template ? 'Disabled' : 'Pending') }
+      ]}
+      onTabClick={(key) => submit(key === 'all' ? undefined : Number(key))}
+    />
   )
   return (
     <section
@@ -700,6 +679,7 @@ function QuoteList<Row extends ListRecord>({
       className={search.list}
       aria-label={pageTitle}
     >
+      {toolbar}
       {inline && pathname === path && <SaveGuard editor={editor} />}
       {InlineTable && desktop && canEdit ? (
         <InlineTable
@@ -712,7 +692,6 @@ function QuoteList<Row extends ListRecord>({
           types={types}
           products={products}
           filters={filters}
-          toolbar={toolbar}
           viewport={viewport}
           page={{
             current: query.page,
@@ -740,7 +719,6 @@ function QuoteList<Row extends ListRecord>({
           partnerName={partnerName}
           dataSource={rows}
           filters={filters}
-          toolbar={toolbar}
           loading={loading}
           interactionBlocked={loading || !!error || editor.deletingId != null}
           tableViewportRef={viewport}

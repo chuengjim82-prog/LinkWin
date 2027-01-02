@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import type { Entity, TreeConfig } from '@/resources/types'
 import type { PagedResult } from '@/types/Common/Api'
 import { fieldText } from './fieldText'
@@ -26,13 +27,13 @@ export function validateTreeResult<E extends Entity>(result: PagedResult<E>) {
     !Array.isArray(result.items) ||
     result.items.length !== result.total
   ) {
-    throw new Error('树数据不完整或响应无效，请重新加载')
+    throw new Error(getLanguage().ui('Message.TreeInvalid'))
   }
   const ids = new Set<number>()
   for (const row of result.items) {
     const id = Number(row?.id)
     if (!Number.isSafeInteger(id) || id <= 0 || ids.has(id)) {
-      throw new Error('记录编号无效或重复，请重新加载')
+      throw new Error(getLanguage().ui('Message.TreeDuplicate'))
     }
     ids.add(id)
   }
@@ -43,7 +44,7 @@ export function treeLabel<E>(row: E, config: TreeConfig<E>) {
     (config.labelFields ?? [config.nameField])
       .map((field) => fieldText(row[field] ?? ''))
       .filter((part) => part.trim())
-      .join(' ') || '未命名'
+      .join(' ') || getLanguage().ui('Form.Unnamed')
   )
 }
 

@@ -53,9 +53,9 @@ export function toInput(v: CodexForm): CodexInput {
     prefix: v.prefix.trim(),
     datePart: v.datePart || null,
     numBreak: v.numBreak ?? '',
-    numLength: requiredNumber(v.numLength, '值长度', 'byte'),
-    numStart: requiredNumber(v.numStart, '开始值', 'int32'),
-    numLast: nullableNumber(v.numLast, '最后值', 'int32'),
+    numLength: requiredNumber(v.numLength, getLanguage().reference.text('Codex.numLength'), 'byte'),
+    numStart: requiredNumber(v.numStart, getLanguage().reference.text('Codex.numStart'), 'int32'),
+    numLast: nullableNumber(v.numLast, getLanguage().reference.text('Codex.numLast'), 'int32'),
     dateLast: v.dateLast.trim() || null,
     isActived: v.isActived,
     remark: v.remark.trim() || null

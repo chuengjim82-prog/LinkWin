@@ -188,3 +188,51 @@ test('功能和接口共用功能列表的操作限制', async ({ context, page 
   await expect(page.getByRole('button', { name: /新增接口|编辑接口|删除接口/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '新增顶级' })).toHaveCount(0)
 })
+
+for (const langCode of ['en', 'ar']) {
+  test('权限检查翻译、长路径和布局 ' + langCode, async ({ context, page }) => {
+    const ar = langCode === 'ar'
+    await installWorkspace(context, {
+      language: ar ? 3 : 2,
+      langCode,
+      langName: ar ? 'العربية' : 'English',
+      isFromRtl: ar
+    })
+    const path = 'GET /api/' + 'long-endpoint-'.repeat(18)
+    await page.route('**/auth/crud-info/check*', (route) =>
+      route.fulfill({
+        json: success({
+          apps: ['FMIS', 'BASE'],
+          issues: [
+            { app: 'FMIS', kind: 'duplicate', target: path },
+            { app: 'BASE', kind: 'unavailable', target: 'Base' }
+          ]
+        })
+      })
+    )
+    await loginWorkspace(page)
+    await page.goto('/#/auth/crud-info')
+    await page.getByRole('button', { name: ar ? 'فحص الصلاحيات' : 'Permission check' }).click()
+    const panel = page.getByRole('dialog')
+    await expect(panel).toHaveCSS('direction', ar ? 'rtl' : 'ltr')
+    await expect(panel.getByText(path)).toBeVisible()
+    await expect(panel).toContainText(ar ? 'النظام المالي' : 'Finance System')
+    await panel
+      .getByPlaceholder(ar ? /ابحث عن مسار/ : /Search paths/)
+      .fill(ar ? 'ربط مكرر' : 'Duplicate mapping')
+    await expect(panel.getByText(path)).toBeVisible()
+    await expect(panel.getByText('Base', { exact: true })).toBeHidden()
+    await expect
+      .poll(() =>
+        panel.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth + 1 &&
+            [...el.querySelectorAll('.ant-drawer-body,section,code')].every(
+              (x) => x.scrollWidth <= x.clientWidth + 1
+            )
+        )
+      )
+      .toBe(true)
+    await noPageOverflow(page)
+  })
+}

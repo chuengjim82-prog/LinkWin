@@ -1,9 +1,8 @@
+import PageTabs from '@shared/components/PageTabs'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
-import { Tabs } from 'antd'
 import CitiesPage from './CitiesPage'
 import CityStationsPage from './CityStationsPage'
-import styles from './index.module.css'
 
 export default function CityPage() {
   const {
@@ -11,10 +10,8 @@ export default function CityPage() {
   } = useLanguage()
   const [revision, setRevision] = useState(0)
   return (
-    <Tabs
-      className={styles.tabs}
+    <PageTabs
       defaultActiveKey="cities"
-      tabBarGutter={0}
       items={[
         {
           key: 'cities',

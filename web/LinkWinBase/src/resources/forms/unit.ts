@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import type { IntegerInputValue } from '../formValues'
 import { nullableNumber } from '../formValues'
 import type {
@@ -26,8 +27,8 @@ export function departmentToForm(row?: DepartmentDto): DepartmentForm {
 export function departmentToCreate(values: DepartmentForm): DepartmentCreateDto {
   return {
     deptName: values.deptName,
-    empCount: nullableNumber(values.empCount, '员工数', 'int32'),
-    directorId: nullableNumber(values.directorId, '负责人'),
+    empCount: nullableNumber(values.empCount, getLanguage().ui('Form.StaffCount'), 'int32'),
+    directorId: nullableNumber(values.directorId, getLanguage().ui('Form.Head')),
     remark: values.remark
   }
 }
@@ -35,8 +36,8 @@ export function departmentToCreate(values: DepartmentForm): DepartmentCreateDto 
 export function departmentToUpdate(values: DepartmentForm): DepartmentUpdateDto {
   return {
     deptName: values.deptName,
-    empCount: nullableNumber(values.empCount, '员工数', 'int32'),
-    directorId: nullableNumber(values.directorId, '负责人'),
+    empCount: nullableNumber(values.empCount, getLanguage().ui('Form.StaffCount'), 'int32'),
+    directorId: nullableNumber(values.directorId, getLanguage().ui('Form.Head')),
     remark: values.remark
   }
 }
@@ -57,16 +58,22 @@ export function employeeToForm(row?: EmployeeDto): EmployeeForm {
 
 export function employeeToCreate(values: EmployeeForm): EmployeeCreateDto {
   return {
-    departmentId: nullableNumber(values.departmentId, '部门'),
-    userId: nullableNumber(values.userId, '用户'),
+    departmentId: nullableNumber(
+      values.departmentId,
+      getLanguage().reference.text('Department.Unit')
+    ),
+    userId: nullableNumber(values.userId, getLanguage().ui('Form.User')),
     remark: values.remark
   }
 }
 
 export function employeeToUpdate(values: EmployeeForm): EmployeeUpdateDto {
   return {
-    departmentId: nullableNumber(values.departmentId, '部门'),
-    userId: nullableNumber(values.userId, '用户'),
+    departmentId: nullableNumber(
+      values.departmentId,
+      getLanguage().reference.text('Department.Unit')
+    ),
+    userId: nullableNumber(values.userId, getLanguage().ui('Form.User')),
     remark: values.remark
   }
 }

@@ -1,3 +1,4 @@
+import QueryButton from '@shared/components/QueryButton'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import { useAutoSearch } from '@shared/hooks/useAutoSearch'
 import { useServiceText, type ServiceText } from '@/i18n/serviceLanguage'
@@ -11,8 +12,7 @@ import {
   ToolOutlined,
   BranchesOutlined,
   QuestionCircleFilled,
-  PlusOutlined,
-  SearchOutlined
+  PlusOutlined
 } from '@ant-design/icons'
 import { serv2Types, serv3Names, serv4Items } from '@/resources'
 import guide from '@/components/Service/ServicesPage.module.css'
@@ -84,13 +84,7 @@ export function Controls({
           aria-label={ui('Form.KeywordNamed', { name: title })}
           disabled={disabled}
         />
-        <Button
-          htmlType="submit"
-          disabled={disabled}
-          aria-label={actionName(ui('Button.Search'), title)}
-          title={ui('Button.Search')}
-          icon={<SearchOutlined />}
-        />
+        <QueryButton disabled={disabled} label={actionName(ui('Button.Search'), title)} />
         {!onBack && addButton}
       </form>
     </>

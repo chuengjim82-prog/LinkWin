@@ -1,3 +1,5 @@
+import QueryButton from '@shared/components/QueryButton'
+import ResetButton from '@shared/components/ResetButton'
 import { useEffect, useState } from 'react'
 import { Button, DatePicker, Form, Input, Select, Space } from 'antd'
 import type { Dayjs } from 'dayjs'
@@ -86,17 +88,13 @@ export default function ManagePage() {
       <Form.Item name="keyword" noStyle>
         <Input allowClear maxLength={200} placeholder={t('keyword')} />
       </Form.Item>
-      <Button htmlType="submit" type="primary">
-        {t('search')}
-      </Button>
-      <Button
+      <QueryButton />
+      <ResetButton
         onClick={() => {
           form.resetFields()
           search({})
         }}
-      >
-        {t('reset')}
-      </Button>
+      />
     </Form>
   )
   const open = (row: Sent, tab = 'content') => show({ row, tab })

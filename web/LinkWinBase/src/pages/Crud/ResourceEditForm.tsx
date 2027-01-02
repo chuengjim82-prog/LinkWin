@@ -70,9 +70,9 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
     resource.path
   )
   const localizedTree = menu || permission
-  const parentHint = localizedTree ? reference.text('AppsMenu.SelectParent') : '请选择上级或顶级'
-  const rootTitle =
-    reference.page(resource.path)?.field('Root', `顶级${resource.title}`) ?? `顶级${resource.title}`
+  const parentHint = reference.text('AppsMenu.SelectParent')
+  const topLevel = ui('Form.TopLevel', { name: resource.title })
+  const rootTitle = reference.page(resource.path)?.field('Root', topLevel) ?? topLevel
   const options = [
     { id: 0, pId: -1, value: 0, title: rootTitle, searchText: rootTitle },
     ...candidates
@@ -211,9 +211,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
               {...(isParent ? { required: true } : {})}
               extra={
                 lockedApp
-                  ? localizedTree
-                    ? reference.text('AppsMenu.AppLocked')
-                    : '存在下级节点，请先调整下级节点后再修改所属应用'
+                  ? reference.text('AppsMenu.AppLocked')
                   : editingId !== null &&
                       field.formControl === 'menuType' &&
                       field.initialValue(initialValues) === undefined
@@ -225,13 +223,10 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                   ? [
                       {
                         max: field.maxLength,
-                        message:
-                          app || permission || company
-                            ? reference.text('AppsInfo.MaxLength', {
-                                name: field.label,
-                                max: field.maxLength
-                              })
-                            : `${field.label}不能超过${field.maxLength}个字符`
+                        message: reference.text('AppsInfo.MaxLength', {
+                          name: field.label,
+                          max: field.maxLength
+                        })
                       }
                     ]
                   : []),
@@ -244,13 +239,7 @@ export default function ResourceEditForm<E extends Entity, F extends object, C, 
                           (field.nullable && value === null) ||
                           candidates.some((option) => option.value === value)
                             ? Promise.resolve()
-                            : Promise.reject(
-                                new Error(
-                                  localizedTree
-                                    ? reference.text('AppsMenu.InvalidParent')
-                                    : '上级不合法，请重新选择'
-                                )
-                              )
+                            : Promise.reject(new Error(reference.text('AppsMenu.InvalidParent')))
                       }
                     ]
                   : required

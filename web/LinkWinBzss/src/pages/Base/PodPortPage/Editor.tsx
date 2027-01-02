@@ -83,20 +83,29 @@ export default function Editor({ row, countries, defaultCountry, onClose, onSave
       if (e instanceof ApiError && e.status === 401) void navigate('/login', { replace: true })
       else if (e instanceof ApiError && e.message === '港口中文名称超过 250 字节或含不支持的字符')
         setError(text('PodPort.InvalidName'))
-      else if (e instanceof ApiError && e.message === '港口编码超过 50 字节或含不支持的字符')
+      else if (
+        e instanceof ApiError &&
+        e.matches('PortLength', '港口编码超过 50 字节或含不支持的字符')
+      )
         setError(text('PodPort.InvalidCode'))
-      else if (e instanceof ApiError && e.message === '联系电话超过 50 字节或含不支持的字符')
+      else if (
+        e instanceof ApiError &&
+        e.matches('PhoneLength', '联系电话超过 50 字节或含不支持的字符')
+      )
         setError(text('PodPort.InvalidPhone'))
       else if (
         e instanceof ApiError &&
-        e.message === '该卸货港口已被派送路线引用，不能删除、停用或更换国家'
+        e.matches('DischargeInUse', '该卸货港口已被派送路线引用，不能删除、停用或更换国家')
       )
         setError(text('DlvRoute.PortInUse'))
-      else if (e instanceof ApiError && e.message === '请选择有效的国家')
+      else if (e instanceof ApiError && e.matches('Country', '请选择有效的国家'))
         setError(text('PodPort.InvalidCountry'))
-      else if (e instanceof ApiError && e.message === '请选择该国家下的有效城市')
+      else if (e instanceof ApiError && e.matches('CountryCity', '请选择该国家下的有效城市'))
         setError(text('PodPort.InvalidCity'))
-      else if (e instanceof ApiError && e.message === '港口编码已存在，请刷新后选择已有港口')
+      else if (
+        e instanceof ApiError &&
+        e.matches('DischargeCode', '港口编码已存在，请刷新后选择已有港口')
+      )
         setError(text('PodPort.DuplicateCode'))
       else setError(e instanceof ApiError ? e.message : ui('Message.SaveRetry'))
     } finally {

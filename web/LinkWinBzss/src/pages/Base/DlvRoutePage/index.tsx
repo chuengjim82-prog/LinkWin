@@ -1,5 +1,5 @@
+import PageTabs from '@shared/components/PageTabs'
 import { useState } from 'react'
-import { Tabs } from 'antd'
 import useLanguage from '@shared/i18n/useLanguage'
 import { useListState } from '@shared/hooks/ListHistory'
 import { dlvRoutePath, deleteDlvRoute } from '@/api/Base/DlvRoute'
@@ -11,7 +11,6 @@ import DeliveryList from './DeliveryList'
 import Editor from './Editor'
 import StationEditor from './StationEditor'
 import { useDeliveryOptions } from './useDeliveryOptions'
-import styles from './index.module.css'
 
 function Routes({ onChanged }: { onChanged: () => void }) {
   const {
@@ -70,11 +69,9 @@ export default function DlvRoutePage() {
   const [revision, setRevision] = useState(0)
   const [tab, setTab] = useListState('dlv-route:tab', 'routes')
   return (
-    <Tabs
-      className={styles.tabs}
+    <PageTabs
       activeKey={tab}
       onChange={setTab}
-      tabBarGutter={0}
       items={[
         {
           key: 'routes',

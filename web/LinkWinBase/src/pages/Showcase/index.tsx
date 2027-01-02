@@ -2,14 +2,9 @@ import { usePageTitle } from '@/branding'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLayoutEffect, useRef, useState } from 'react'
 import useMediaQuery from '@shared/components/useMediaQuery'
+import ResetButton from '@shared/components/ResetButton'
 import { Button, Empty, Input, Select, Tabs, Tag, message } from 'antd'
-import {
-  AppstoreOutlined,
-  BookOutlined,
-  CopyOutlined,
-  ReloadOutlined,
-  SearchOutlined
-} from '@ant-design/icons'
+import { AppstoreOutlined, BookOutlined, CopyOutlined, SearchOutlined } from '@ant-design/icons'
 import { catalog, type LayoutRegion } from './catalog'
 import Preview from './Preview'
 import styles from './index.module.css'
@@ -243,13 +238,7 @@ export default function Showcase({ guide }: { guide: boolean }) {
               <section className={styles.demo} aria-label="效果预览">
                 <div className={styles.row}>
                   <strong>效果预览</strong>
-                  <Button
-                    type="text"
-                    icon={<ReloadOutlined />}
-                    onClick={() => setVersion((v) => v + 1)}
-                  >
-                    重置
-                  </Button>
+                  <ResetButton onClick={() => setVersion((v) => v + 1)} />
                 </div>
                 <div className={styles.stage}>
                   <div>

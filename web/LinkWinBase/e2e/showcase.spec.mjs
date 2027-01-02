@@ -103,6 +103,13 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
   }
   await main.getByRole('button', { name: /更多设置/ }).click()
   await main.getByPlaceholder('请输入备注').fill('test')
+  await search.fill('PageTabs')
+  const tabs = main.getByRole('group', { name: '示例状态' })
+  await tabs.getByRole('tab', { name: '待确认' }).click()
+  await expect(tabs.getByRole('tabpanel')).toContainText('待确认订单共 1 笔')
+  await expect(tabs.getByRole('tablist')).toHaveCSS('padding-inline-start', '12px')
+  await expect(tabs.getByRole('tablist')).toHaveCSS('margin-bottom', '0px')
+  await noPageOverflow(page)
   await search.fill('SearchBar')
   const query = main.getByRole('textbox', { name: '关键字' })
   await query.fill('清关')
@@ -113,12 +120,18 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
   await query.fill('清关')
   await main.getByRole('button', { name: '查询', exact: true }).click()
   await expect(main.getByRole('status')).toHaveText('清关')
-  await main
-    .locator('form')
-    .getByRole('button', { name: /重\s*置/ })
-    .click()
+  const reset = main.locator('form').getByRole('button', { name: '重置', exact: true })
+  await expect(reset.locator('.anticon-reload')).toBeVisible()
+  await expect(reset).toHaveAttribute('type', 'button')
+  await reset.click()
   await expect(query).toHaveValue('')
   await expect(main.getByRole('status')).toHaveText('清关、派送')
+  await noPageOverflow(page)
+  await search.fill('ResetButton')
+  const example = main.getByRole('textbox', { name: '示例关键字' })
+  await example.fill('清关')
+  await main.locator('[data-action="reset"]').last().click()
+  await expect(example).toHaveValue('')
   await noPageOverflow(page)
   await search.fill('continueadding')
   const check = main.getByRole('checkbox')
@@ -205,6 +218,7 @@ test('组件展示可搜索、交互、查看参数和源码', async ({ context,
     'MultiLangInput',
     'MultiLangText',
     'DataList',
+    'ResetButton',
     'SearchBar',
     'DataListLayout',
     'ListActions',

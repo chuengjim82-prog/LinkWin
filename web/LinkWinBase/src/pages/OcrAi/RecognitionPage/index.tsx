@@ -1,5 +1,6 @@
+import PageTabs from '@shared/components/PageTabs'
 import { useCallback, useState } from 'react'
-import { Button, Select, Spin, Tabs } from 'antd'
+import { Button, Select, Spin } from 'antd'
 import EditorDrawer from '@shared/components/EditorDrawer'
 import DataList from '@shared/components/DataList'
 import SearchBar from '@shared/components/SearchBar'
@@ -9,7 +10,6 @@ import { useAiList } from '@/components/OcrAi/useAiList'
 import { useAiText } from '@/components/OcrAi/useAiText'
 import { useLookup } from '@/components/OcrAi/useLookup'
 import { list, detail } from '@/api/OcrAi/Recognition'
-import crudStyles from '@/pages/Crud/Crud.module.css'
 import { useColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
 import styles from './index.module.css'
@@ -75,7 +75,7 @@ export default function RecognitionPage() {
   const [id, show] = useState<number>()
   return (
     <section className={styles.page} aria-label={title}>
-      <Tabs className={crudStyles.appTabs ?? ''} {...apps.tabs} />
+      <PageTabs {...apps.tabs} />
       {apps.failure}
       <DataList
         {...props}

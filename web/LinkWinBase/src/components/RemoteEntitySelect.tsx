@@ -216,7 +216,7 @@ export default function RemoteEntitySelect<T extends { id: number }>({
   const detail = selection?.request === detailRequest ? selection : undefined
   const selectedItem = items.find((item) => item.id === value) ?? cachedItem ?? detail?.item
   const selectionStatus = selectedItem ? 'ready' : (detail?.status ?? 'loading')
-  const fallbackLabel = `${entityName} #${value}（${selectionStatus === 'missing' ? (application ? reference.text('AppsMenu.Missing') : `${entityName}不存在或已删除`) : selectionStatus === 'error' ? (application ? reference.text('AppsMenu.NameFailed') : '名称加载失败') : ui('Message.LoadingShort')}）`
+  const fallbackLabel = `${entityName} #${value}（${selectionStatus === 'missing' ? (application ? reference.text('AppsMenu.Missing') : ui('Form.EntityMissing', { name: entityName })) : selectionStatus === 'error' ? reference.text('AppsMenu.NameFailed') : ui('Message.LoadingShort')}）`
   const options = items.map((item) => ({ value: item.id, label: getLabel(item) }))
 
   return (
@@ -251,12 +251,12 @@ export default function RemoteEntitySelect<T extends { id: number }>({
             application ? (
               reference.text('AppsMenu.AppFailed')
             ) : (
-              `${entityName}加载失败`
+              ui('Form.EntityFailed', { name: entityName })
             )
           ) : application ? (
             reference.text('AppsMenu.AppEmpty')
           ) : (
-            `未找到匹配的${entityName}`
+            ui('Form.EntityNoMatch', { name: entityName })
           )
         }
         onOpenChange={(nextOpen) => {
@@ -288,7 +288,7 @@ export default function RemoteEntitySelect<T extends { id: number }>({
                 application ? (
                   reference.text('AppsMenu.AppLoading')
                 ) : (
-                  `正在加载${entityName}…`
+                  ui('Form.EntityLoading', { name: entityName })
                 )
               ) : failed ? (
                 <>
@@ -311,18 +311,20 @@ export default function RemoteEntitySelect<T extends { id: number }>({
                 </>
               ) : loadedPage * PAGE_SIZE < total ? (
                 <Button type="link" size="small" disabled={!active || disabled} onClick={loadMore}>
-                  {application ? reference.text('AppsMenu.AppMore') : `加载更多${entityName}`}
+                  {application
+                    ? reference.text('AppsMenu.AppMore')
+                    : ui('Form.EntityMore', { name: entityName })}
                 </Button>
               ) : items.length ? (
                 application ? (
                   reference.text('AppsMenu.AppCount', { count: total })
                 ) : (
-                  `已加载全部 ${total} 个${entityName}`
+                  ui('Form.EntityAll', { name: entityName, total })
                 )
               ) : application ? (
                 reference.text('AppsMenu.AppEmpty')
               ) : (
-                '无匹配结果'
+                ui('Form.NoResults')
               )}
             </div>
           </>
@@ -332,7 +334,7 @@ export default function RemoteEntitySelect<T extends { id: number }>({
         <div className={styles.feedback} role="alert">
           {application
             ? reference.text('AppsMenu.AppRetained')
-            : `当前${entityName}名称加载失败，已保留原值。`}
+            : ui('Form.NameKept', { name: entityName })}
           <Button
             type="link"
             size="small"
@@ -341,14 +343,14 @@ export default function RemoteEntitySelect<T extends { id: number }>({
               if (enabled.current) setDetailRetry((current) => current + 1)
             }}
           >
-            {application ? reference.text('AppsMenu.RetryName') : `重试名称加载`}
+            {reference.text('AppsMenu.RetryName')}
           </Button>
         </div>
       ) : value != null && selectionStatus === 'missing' ? (
         <div className={styles.feedback} role="status">
           {application
             ? reference.text('AppsMenu.AppMissing')
-            : `${entityName}不存在或已删除，已保留原值；可清空或重新选择。`}
+            : ui('Form.LinkMissing', { name: entityName })}
         </div>
       ) : null}
     </div>

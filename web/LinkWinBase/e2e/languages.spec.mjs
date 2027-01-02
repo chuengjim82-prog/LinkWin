@@ -207,9 +207,21 @@ test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }, 
   await page.screenshot({ path: testInfo.outputPath('language-filter-tabs.png') })
   await selectTheme(page, '深色主题')
   await noPageOverflow(page)
+  const controls = page
+    .getByRole('region', { name: '语言维护' })
+    .locator('[class*="controlsPanel"]')
+  await expect(controls).toHaveCSS('background-image', 'none')
+  const filterColor = await controls.evaluate(
+    (el) => globalThis.getComputedStyle(el).backgroundColor
+  )
+  await page.screenshot({ path: testInfo.outputPath('language-filters-dark.png') })
   await frontend.click()
   await page.getByRole('tab', { name: '测试应用', exact: true }).click()
   await expect(page.getByText('新增顶级模块', { exact: true })).toBeVisible()
+  await expect(page.locator('[class*="emptyTools"]')).toHaveCSS('background-color', filterColor)
+  await expect(page.getByRole('button', { name: '数据检查', exact: true })).toBeVisible()
+  if (page.viewportSize().width < 768)
+    await expect(page.getByRole('button', { name: '模块', exact: true })).toBeVisible()
   await shared.click()
   await expect(shared).toHaveAttribute('aria-selected', 'true')
   await expect(frontend).toHaveAttribute('aria-selected', 'true')
@@ -223,6 +235,10 @@ test('语言配置、模块树、翻译编辑及窗口切换', async ({ page }, 
       .click()
   await expect(page.getByRole('combobox', { name: '筛选应用' })).toHaveCount(0)
   await expect(page.getByRole('combobox', { name: '筛选模块类型' })).toHaveCount(0)
+  const treeFilters = page.locator('aside > div').filter({
+    has: page.getByRole('textbox', { name: '搜索模块' })
+  })
+  await expect(treeFilters).toHaveCSS('background-color', filterColor)
   await page.getByRole('button', { name: '全部展开', exact: true }).click()
   await page.getByRole('button', { name: '在通用操作下新增模块' }).click()
   await expect(page.getByLabel('模块编码')).toBeVisible()

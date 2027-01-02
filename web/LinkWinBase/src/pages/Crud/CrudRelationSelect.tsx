@@ -30,7 +30,7 @@ export default function CrudRelationSelect({
   } = useLanguage()
   const data = kind === 'dataInfoId'
   const { options, loading, failed, retry, label } = useCrudRelationOptions(kind, active)
-  const name = crudRelationNames[kind]
+  const name = text(crudRelationNames[kind])
   const missing = value != null && !options.some((option) => option.value === value)
   // 失效关联只供编辑回显，不作为新候选；保留包括 0 在内的历史值。
   const treeData = missing
@@ -55,16 +55,16 @@ export default function CrudRelationSelect({
         treeDefaultExpandAll
         treeDataSimpleMode={{ id: 'id', pId: 'pId', rootPId: 0 }}
         treeData={treeData}
-        placeholder={data ? text('CrudInfo.SelectResource') : `请选择${name}，可搜索名称或编号`}
+        placeholder={data ? text('CrudInfo.SelectResource') : ui('Form.FindRelation', { name })}
         notFoundContent={
           loading ? (
             <Spin size="small" />
           ) : data ? (
             text(failed ? 'CrudInfo.ResourceFailed' : 'CrudInfo.ResourceEmpty')
           ) : failed ? (
-            `${name}加载失败`
+            ui('Form.EntityFailed', { name })
           ) : (
-            `未找到匹配的${name}`
+            ui('Form.EntityNoMatch', { name })
           )
         }
         onInputKeyDown={(event) => {
@@ -73,16 +73,14 @@ export default function CrudRelationSelect({
       />
       {failed ? (
         <div role="alert">
-          {data ? text('CrudInfo.ResourceKept') : `${name}加载失败，已保留原值。`}
+          {data ? text('CrudInfo.ResourceKept') : ui('Form.LinkKept', { name })}
           <Button type="link" size="small" disabled={!active || disabled} onClick={retry}>
             {ui('Button.TryAgain')}
           </Button>
         </div>
       ) : missing && !loading ? (
         <div role="status">
-          {data
-            ? text('CrudInfo.ResourceMissing')
-            : `${name}不存在或已删除，已保留原值；可清空或重新选择。`}
+          {data ? text('CrudInfo.ResourceMissing') : ui('Form.LinkMissing', { name })}
         </div>
       ) : null}
     </>

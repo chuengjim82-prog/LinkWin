@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import type { CountryDto, CountryCreateDto, CountryUpdateDto } from '@/types/Basc/Country'
 import { type IntegerInputValue, requiredNumber } from '@/resources/formValues'
 export interface CountryForm {
@@ -23,7 +24,7 @@ export function countryToCreate(values: CountryForm): CountryCreateDto {
     code2: values.code2.trim(),
     code3: values.code3.trim(),
     names: values.names,
-    sortIndex: requiredNumber(values.sortIndex, '排序', 'int32'),
+    sortIndex: requiredNumber(values.sortIndex, getLanguage().ui('Form.Sort'), 'int32'),
     remark: values.remark || null
   }
 }

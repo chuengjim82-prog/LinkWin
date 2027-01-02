@@ -1,10 +1,10 @@
+import PageTabs from '@shared/components/PageTabs'
 import { Button, Spin } from 'antd'
 import { useListState } from '@shared/hooks/ListHistory'
 import useLanguage from '@shared/i18n/useLanguage'
 import { attachmentApiRoot } from '@/api/Base/Serv5Attn'
 import { resourcePath } from '@/api/Common/Resource'
 import { ResourceList, type ResourceRow } from '@/components/Resource/ResourcePage'
-import { ServiceTabs } from '@/components/Service/ServiceTabs'
 import guide from '@/components/Service/ServicesPage.module.css'
 import { useAttachmentOptions } from '@/components/Service/useAttachmentOptions'
 import { usePagedList } from '@/components/usePagedList'
@@ -77,7 +77,7 @@ export default function Serv5AttnPage() {
   )
   return (
     <section className={guide.catalog} aria-label={resource.title}>
-      <div className={styles.tabs}>
+      <div>
         {failed ? (
           <Button type="link" onClick={retry}>
             {text('Serv1Kind.Retry')}
@@ -85,16 +85,23 @@ export default function Serv5AttnPage() {
         ) : !kinds ? (
           <Spin size="small" />
         ) : (
-          <ServiceTabs
-            label={text('Serv5Attn.servKindId')}
-            panel="attachment-list"
-            kinds={[
+          <PageTabs
+            aria-label={text('Serv5Attn.servKindId')}
+            items={[
               { id: -1, displayName: ui('Form.All'), code: '' },
               ...kinds,
               { id: 0, displayName: text('Serv4ItemAttn.General'), code: '' }
-            ]}
-            selectedId={kindId}
-            select={(id) => {
+            ].map(({ id, displayName, code }) => ({
+              key: String(id),
+              label: (
+                <span title={code ? displayName + '（' + code + '）' : displayName}>
+                  {displayName}
+                </span>
+              )
+            }))}
+            activeKey={String(kindId)}
+            onChange={(key) => {
+              const id = Number(key)
               if (id === kindId) return
               setSelectedId(id)
               list.setPage(1)
@@ -105,8 +112,8 @@ export default function Serv5AttnPage() {
       <div
         className={styles.panel}
         id="attachment-list"
-        role={kinds && !failed ? 'tabpanel' : undefined}
-        aria-labelledby={kinds && !failed ? 'attachment-list-tab-' + kindId : undefined}
+        role="region"
+        aria-label={text('Serv5Attn.servKindId')}
       >
         <ResourceList
           list={list}

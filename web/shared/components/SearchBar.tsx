@@ -1,8 +1,10 @@
+import QueryButton from './QueryButton'
+import ResetButton from './ResetButton'
 import { useFunctionAccess } from '../useFunctionAccess'
 import { useAutoSearch } from '../hooks/useAutoSearch'
 import { useState, type ReactNode, type Ref } from 'react'
 import { Button, Input } from 'antd'
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { PlusOutlined } from '@ant-design/icons'
 import useLanguage from '../i18n/useLanguage'
 import styles from './SearchBar.module.css'
 
@@ -86,28 +88,15 @@ export default function SearchBar({
         }}
       />
       <div className={styles.actions}>
-        <Button
-          ref={queryRef}
-          disabled={loading}
-          type={compact ? 'default' : 'primary'}
-          data-action="query"
-          htmlType="submit"
-          aria-label={queryLabel}
-          title={queryLabel}
-          icon={compact ? <SearchOutlined /> : undefined}
-        >
-          {compact ? null : text('Search')}
-        </Button>
+        <QueryButton queryRef={queryRef} disabled={loading} label={queryLabel} />
         {onReset && (
-          <Button
+          <ResetButton
             onClick={() => {
               auto.cancel()
               change('')
               onReset()
             }}
-          >
-            {text('Reset')}
-          </Button>
+          />
         )}
         {can('create') && onCreate && (
           <Button

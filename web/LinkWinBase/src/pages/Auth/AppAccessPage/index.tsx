@@ -1,9 +1,10 @@
+import PageTabs from '@shared/components/PageTabs'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import dayjs from 'dayjs'
 import { useLayoutEffect, useState, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, Checkbox, Dropdown, Empty, Modal, Input, Tabs, Tooltip, message } from 'antd'
+import { Button, Checkbox, Dropdown, Empty, Modal, Input, Tooltip, message } from 'antd'
 import GrantDrawer from './GrantDrawer'
 import { PlusOutlined, DeleteOutlined, EditOutlined, QuestionOutlined } from '@ant-design/icons'
 import useMediaQuery from '@shared/components/useMediaQuery'
@@ -16,7 +17,6 @@ import type { Member, ManagedApp, GrantInput } from '@/types/Auth/Access'
 import useAppMembers, { type AppMember } from './useAppMembers'
 import { columns } from './DesktopTable'
 import { card } from './MobileCards'
-import crudStyles from '@/pages/Crud/Crud.module.css'
 import styles from './index.module.css'
 
 type GrantDraft = GrantInput & { member?: Member; app: ManagedApp }
@@ -181,8 +181,7 @@ export default function AppAccessPage() {
   return (
     <section className={styles.page} aria-label={text('AppsUser.Manage')}>
       {apps.length > 0 && (
-        <Tabs
-          className={crudStyles.appTabs ?? ''}
+        <PageTabs
           aria-label={text('AppsUser.Application')}
           activeKey={String(active?.id ?? 0)}
           tabBarExtraContent={

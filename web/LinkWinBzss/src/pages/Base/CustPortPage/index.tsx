@@ -1,6 +1,8 @@
+import PageTabs from '@shared/components/PageTabs'
+import useMediaQuery from '@shared/components/useMediaQuery'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Segmented, message } from 'antd'
+import { message } from 'antd'
 import {
   AppstoreOutlined,
   GlobalOutlined,
@@ -38,6 +40,7 @@ export default function CustPortPage() {
     ui,
     reference: { text }
   } = useLanguage()
+  const narrow = useMediaQuery('(max-width: 420px)')
   const [portType, setPortType] = useListState('cust-port:type', '')
   const list = usePagedList<CustPort>(
     custPortPath,
@@ -87,7 +90,10 @@ export default function CustPortPage() {
       list.syncPage()
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) void navigate('/login', { replace: true })
-      else if (e instanceof ApiError && e.message === '该清关口岸已被授权码或提单引用，无法删除')
+      else if (
+        e instanceof ApiError &&
+        e.matches('PortInUse', '该清关口岸已被授权码或提单引用，无法删除')
+      )
         message.error(text('CustPort.InUse'))
       else message.error(e instanceof ApiError ? e.message : ui('Message.DeleteRetry'))
     }
@@ -95,20 +101,23 @@ export default function CustPortPage() {
 
   return (
     <section className={styles.page} aria-label={text('CustPort.Title')}>
-      <Segmented<string>
-        block
-        className={styles.tabs}
+      <PageTabs
         aria-label={text('CustPort.portType')}
-        value={portType}
-        options={[
-          { value: '', label: text('CustPort.AllTypes'), icon: <AppstoreOutlined aria-hidden /> },
+        activeKey={portType || 'all'}
+        items={[
+          {
+            key: 'all',
+            label: text('CustPort.AllTypes'),
+            icon: narrow ? null : <AppstoreOutlined aria-hidden />
+          },
           ...options.map((option) => ({
-            ...option,
-            icon: typeIcons[option.value] ?? <EnvironmentOutlined aria-hidden />
+            key: option.value,
+            label: option.label,
+            icon: narrow ? null : (typeIcons[option.value] ?? <EnvironmentOutlined aria-hidden />)
           }))
         ]}
         onChange={(value) => {
-          setPortType(value)
+          setPortType(value === 'all' ? '' : value)
           search(draft)
         }}
       />

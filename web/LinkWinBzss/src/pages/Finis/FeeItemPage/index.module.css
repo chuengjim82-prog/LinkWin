@@ -1,3 +1,7 @@
-.tabs {
-  composes: tabs from '../../../components/Resource/TwoTabs.module.css';
+.items {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }

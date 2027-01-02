@@ -59,7 +59,9 @@ export const userResource = {
   api: userApi,
   relations: { languageName: (row) => row.languageName },
   readOnlyReason: (row) =>
-    row.userName.trim().toLowerCase() === 'admin' ? 'admin 用户不可编辑或删除' : undefined,
+    row.userName.trim().toLowerCase() === 'admin'
+      ? getLanguage().reference.text('User.ReadOnly')
+      : undefined,
   load: (page, size, keyword) => userApi.page({ page, size, ...(keyword ? { keyword } : {}) }),
   toForm: authForms.userToForm,
   toCreate: authForms.userToCreate,
@@ -160,7 +162,8 @@ export const dataInfoResource = {
   path: '/auth/data-info',
   title: '数据资源',
   api: dataInfoApi,
-  readOnlyReason: (row) => (row.isSystem ? '系统预设资源只读' : undefined),
+  readOnlyReason: (row) =>
+    row.isSystem ? getLanguage().reference.text('DataInfo.ReadOnly') : undefined,
   relations: { appsId: (row) => row.appsId },
   load: () => dataInfoApi.all(),
   toForm: authForms.dataInfoToForm,
