@@ -28,11 +28,11 @@ export default function usePricingOptions() {
       label: row.names?.[base] || row.names?.zh || row.displayName || row.itemCode
     }))
   const methods = choices(data?.[0]).filter((x) => [1, 2].includes(x.value))
-  const modes = choices(data?.[1]).filter((x) => [1, 2, 3].includes(x.value))
+  const modes = choices(data?.[1]).filter((x) => [1, 2, 3, 4].includes(x.value))
   return {
     methods,
     modes,
-    failed: error || (!!data && (methods.length !== 2 || modes.length !== 3)),
+    failed: error || (!!data && (methods.length !== 2 || modes.length !== 4)),
     loading: !data && !error,
     retry: () => {
       setError(false)

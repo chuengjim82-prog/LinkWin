@@ -50,7 +50,7 @@ public partial class Serv4ItemCostService : IServ4ItemCostService
 
     public async Task UpdateAsync(int id, Serv4ItemCostUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         // 即便未启用审计，也要保留原范围，区分改选费用和仅更新备注、排序。
         var before = e.Adapt<Serv4ItemCost>();
         dto.Adapt(e);

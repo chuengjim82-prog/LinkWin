@@ -79,6 +79,29 @@ public class QuoteFeeBatchTests(TestDatabase db)
         var priced = (await service.GetAsync(lineId))!;
         Assert.Equal(0, priced.Price);
         Assert.Equal(8.125m, priced.Tiers[1].Price);
+        await db.Sql("""
+            CREATE TABLE dbo.tb_Base_DlvRoute (Id int, IsDeleted bit, IsActived bit);
+            CREATE TABLE dbo.tb_Base_CityStation (Id int, IsDeleted bit, IsActived bit);
+            CREATE TABLE dbo.tb_Base_DlvStation (DlvRouteId int, CityStationId int, IsDeleted bit, IsActived bit);
+            INSERT dbo.tb_Base_DlvRoute VALUES (11,0,1);
+            INSERT dbo.tb_Base_CityStation VALUES (21,0,1),(22,0,1);
+            INSERT dbo.tb_Base_DlvStation VALUES (11,21,0,1),(11,22,0,0);
+            """);
+        var route = Update(31, "票");
+        route.PriceMode = 4;
+        await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(lineId, route));
+        route.Routes = [new() { DlvRouteId = 11, Price = 30 }, new() { DlvRouteId = 11, Price = 20.125m }];
+        await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(lineId, route));
+        route.Routes[1].CityStationId = 22;
+        await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync(lineId, route));
+        Assert.Equal(2, (await service.GetAsync(lineId))!.Tiers.Count);
+        route.Routes[1].CityStationId = 21;
+        await service.UpdateAsync(lineId, route);
+        var routed = (await service.GetAsync(lineId))!;
+        Assert.Empty(routed.Tiers);
+        Assert.Equal(0, routed.Price);
+        Assert.Equal(20.125m, routed.Routes.Single(x => x.CityStationId == 21).Price);
+        Assert.Equal(30m, routed.Routes.Single(x => x.CityStationId == 0).Price);
         var actual = Update(31, "票");
         actual.RecMethod = 1;
         await service.UpdateAsync(lineId, actual);
@@ -86,13 +109,21 @@ public class QuoteFeeBatchTests(TestDatabase db)
         Assert.Equal(1, read.PriceMode);
         Assert.Equal(0, read.Price);
         Assert.Empty(read.Tiers);
+        Assert.False(await db.Orm.Select<LinkWin.Ent.Bzss.FinsCg.BjTplItem4Dlv>().AnyAsync(x => !x.IsDeleted));
+        var delivery = Line(31);
+        delivery.PriceMode = 4;
+        delivery.Routes = route.Routes;
+        var deliveryId = await service.CreateAsync(delivery);
+        Assert.Equal(2, (await items.PageAsync(1, 20, null, id)).items.Single(x => x.Id == deliveryId).Routes.Count);
+        await service.DeleteAsync(deliveryId);
+        Assert.False(await db.Orm.Select<LinkWin.Ent.Bzss.FinsCg.BjTplItem4Dlv>().AnyAsync(x => !x.IsDeleted));
         var tiered = Line(31);
         tiered.PriceMode = 3;
         tiered.Tiers = step.Tiers;
         var created = await service.CreateAsync(tiered);
         Assert.Equal(2, (await items.PageAsync(1, 20, null, id)).items.Single(x => x.Id == created).Tiers.Count);
         await service.DeleteAsync(created);
-        Assert.False(await db.Orm.Select<LinkWin.Ent.Bzss.FinsCg.BjTplItemDet>().AnyAsync(x => !x.IsDeleted));
+        Assert.False(await db.Orm.Select<LinkWin.Ent.Bzss.FinsCg.BjTplItem3Qty>().AnyAsync(x => !x.IsDeleted));
         Assert.Equal(2, (await items.PageAsync(1, 20, null, id)).total);
     }
 }

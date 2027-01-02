@@ -6,7 +6,7 @@ import { Alert, Button, Tabs } from 'antd'
 import { uniqueQuoteFees } from '@/api/Finis/FeeItemX'
 import useFeeName from '@/components/useFeeName'
 import FeePicker from '@/components/Service/FeePicker'
-import useQuoteFees, { type FeeChoice, type FeeScope } from './useQuoteFees'
+import type { FeeChoice, FeeScope } from './useQuoteFees'
 
 type Props = {
   editInfo: () => void
@@ -24,7 +24,7 @@ export default function BjFeePicker({
   onCancel,
   optionsNotice
 }: Props) {
-  const { rows, options, error, retry } = useQuoteFees(scope)
+  const { rows, options, error, retry } = scope
   const [ids, setIds] = useState<number[]>([])
   const [service, setService] = useState('all')
   const can = useFunctionAccess()

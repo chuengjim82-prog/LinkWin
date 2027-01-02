@@ -47,7 +47,7 @@ public partial class Serv4ItemAttnRepository : RepositoryBase<Serv4ItemAttn, int
 
     public async Task<Serv4ItemAttn> LockAsync(int id, DbTransaction tx) =>
         await Fsql.Select<Serv4ItemAttn>().WithTransaction(tx).Where(x => x.Id == id && !x.IsDeleted).ForUpdate().FirstAsync()
-            ?? throw new BusinessException("记录不存在或已删除", ApiCodes.NotFound);
+            ?? throw new BusinessException(MessageKeys.RecordDeleted, ApiCodes.NotFound);
 
     public Task<List<Serv5Attn>> GetDefinitionsAsync(int[] ids, CancellationToken ct) =>
         Fsql.Select<Serv5Attn>().Where(x => ids.Contains(x.Id)).ToListAsync(ct);

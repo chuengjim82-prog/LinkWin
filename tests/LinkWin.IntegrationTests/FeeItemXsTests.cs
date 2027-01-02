@@ -31,8 +31,8 @@ public class FeeItemXsTests
                 ServItemId bigint, FeeItemId int, SortIndex tinyint, Remark nvarchar(255), IsDeleted bit,
                 CreatorId int, CreatorNic nvarchar(50), CreateTime datetime, UpdaterId int, UpdaterNic nvarchar(50),
                 UpdateTime datetime, DeleterId int, DeleterNic nvarchar(50), DeleteTime datetime);
-            CREATE TABLE dbo.vw_Finis_FeeItem(Id int PRIMARY KEY, NameLtId int, NameLtCn nvarchar(250), SortIndex int,
-                FeeUnitId int, FeeUnitNameLtId int, FeeUnitNameLtCn nvarchar(250), FeeUnitIndex int,
+            CREATE TABLE dbo.vw_Finis_FeeItem(Id int PRIMARY KEY, NameLtId int, NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS, SortIndex int,
+                FeeUnitId int, FeeUnitNameLtId int, FeeUnitNameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS, FeeUnitIndex int,
                 SuppType varchar(50), IsReimb bit, IsSale bit, IsBuy bit, IsActived bit);
             INSERT dbo.tb_Finis_FeeItemX(ServKindId,ServTypeId,ServItemId,FeeItemId,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
             VALUES ({kind},0,0,{fees[0]},0,0,1,'test',GETUTCDATE()),({kind},{first},0,{fees[1]},0,0,1,'test',GETUTCDATE()),

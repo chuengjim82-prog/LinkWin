@@ -176,7 +176,7 @@ test.describe('采购报价模板异常处理', () => {
     await confirmDelete(page, row, '删除明细')
     await expect.poll(() => calls.deletes.length).toBe(1)
     await expect(button(row, '编辑单价')).toBeDisabled()
-    await expect(button(row, '编辑明细')).toBeDisabled()
+    await expect(button(row, '编辑备注')).toBeDisabled()
     wait.resolve()
     await expect(page.getByText('模拟删除失败')).toBeVisible()
     await page.getByText('知道了').click()

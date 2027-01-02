@@ -77,6 +77,8 @@ export default function useInlineEdit<T extends Row>(
   const [draft, setDraft] = useState<Draft<T>>()
   // 失焦、点击、路由拦截可能发生在同一次渲染前，三者必须等待同一次提交。
   const active = useRef<Draft<T> | undefined>(undefined)
+  const [batchTask, setBatchTask] = useState<Promise<boolean>>()
+  const lastSaved = useRef<T | undefined>(undefined)
   const pending = useRef<Promise<boolean> | null>(null)
   const deleting = useRef<{ id: number; cancelled: boolean } | undefined>(undefined)
   const [deletingId, setDeletingId] = useState<number>()
@@ -171,6 +173,7 @@ export default function useInlineEdit<T extends Row>(
         : save(updated, original)
     const result = request.then(
       (saved) => {
+        lastSaved.current = saved.updated
         pending.current = null
         const removal = deleting.current
         if (removal && saved.refreshed && !saved.refreshed.some((r) => r.id === removal.id))
@@ -243,6 +246,27 @@ export default function useInlineEdit<T extends Row>(
     if (edit) void commit({ row: edit.row, field: edit.field }, retry)
   }
 
+  function saveBatch(changes: { row: T; original: T }[], done?: (id: number) => void) {
+    if (pending.current || active.current) return Promise.resolve(false)
+    const task = (async () => {
+      for (const { row, original } of changes) {
+        try {
+          await save(row, original)
+          done?.(row.id)
+        } catch {
+          return false
+        }
+      }
+      return true
+    })().finally(() => {
+      pending.current = null
+      setBatchTask(undefined)
+    })
+    pending.current = task
+    setBatchTask(task)
+    return task
+  }
+
   function leave() {
     return commit()
   }
@@ -260,6 +284,15 @@ export default function useInlineEdit<T extends Row>(
       deleting.current = undefined
       setDeletingId(undefined)
     }
+  }
+
+  // 等待上一格失焦保存，用刚保存的行构造后续请求，避免覆盖上一格的新值。
+  function runRow(row: T, action: (current: T) => void) {
+    const before = lastSaved.current
+    run(() => {
+      const saved = lastSaved.current
+      action(saved && saved !== before && saved.id === row.id ? saved : row)
+    })
   }
 
   function run(action: () => void) {
@@ -285,9 +318,12 @@ export default function useInlineEdit<T extends Row>(
     change,
     dropdown,
     choose,
+    batchTask,
+    saveBatch,
     saveHere,
     leave,
     run,
+    runRow,
     discard,
     hasChanges: () => changed(active.current)
   }

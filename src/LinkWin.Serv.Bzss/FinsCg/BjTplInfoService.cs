@@ -54,7 +54,7 @@ public partial class BjTplInfoService : IBjTplInfoService
 
     public async Task UpdateAsync(int id, BjTplInfoUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         if (dto.ServKindId != e.ServKindId && await _items.HasItemsAsync(id))
             throw new BusinessException("模板已有报价明细，不能更换业务类型");
         await BjServiceType.ValidateProductAsync(_products, dto.ServKindId, dto.ServNameId, true);

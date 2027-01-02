@@ -3,7 +3,7 @@ using FreeSql.DataAnnotations;
 namespace LinkWin.Ent.Bzss.FinsCg;
 
 [Table(Name = "tb_FinsCg_BjTplItem")]
-public class BjTplItem : BjPricedItem<BjTplItemDet>
+public class BjTplItem : BjPricedItem<BjTplItem3Qty, BjTplItem4Dlv>
 {
     public int CgBjTplId { get; set; }
 

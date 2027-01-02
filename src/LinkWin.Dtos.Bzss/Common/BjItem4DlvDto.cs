@@ -1,9 +1,9 @@
 namespace LinkWin.Dtos.Bzss;
 
-public class BjPriceTierDto
+public class BjItem4DlvDto
 {
-    public int BegQty { get; set; }
-    public int EndQty { get; set; }
+    public int DlvRouteId { get; set; }
+    public int CityStationId { get; set; }
     public decimal Price { get; set; }
     public string? Remark { get; set; }
 }

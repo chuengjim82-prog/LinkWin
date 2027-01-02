@@ -1,9 +1,11 @@
+import RouteTable from './RouteTable'
 import { Alert, Button, Form, Input, InputNumber, Select } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import useLanguage from '@shared/i18n/useLanguage'
 import useQuoteText from '@/i18n/useQuoteText'
-import type { ItemValues, PriceTier } from '@/types/Common/BjItem'
+import type { ItemValues, BjItem3Qty } from '@/types/Common/BjItem'
 import usePricingOptions from './usePricingOptions'
+import { invalidRange } from './tierRange'
 import styles from './PricingFields.module.css'
 
 export default function PricingFields() {
@@ -37,7 +39,9 @@ export default function PricingFields() {
           options={modes.filter((o) => (method === 1 ? o.value === 1 : o.value !== 1))}
         />
       </Form.Item>
-      {mode === 3 ? (
+      {mode === 4 ? (
+        <RouteTable compact />
+      ) : mode === 3 ? (
         <TierList />
       ) : mode === 1 ? (
         <Form.Item label={text('UnitPrice')}>
@@ -59,19 +63,8 @@ export default function PricingFields() {
 function TierList() {
   const text = useQuoteText()
   const form = Form.useFormInstance<ItemValues>()
-  const validate = (_: unknown, tiers: PriceTier[]) => {
-    if (
-      !tiers?.length ||
-      tiers.some(
-        (t, i) =>
-          !t ||
-          !Number.isInteger(t.begQty) ||
-          !Number.isInteger(t.endQty) ||
-          t.begQty < 0 ||
-          t.endQty < t.begQty ||
-          (i > 0 && t.begQty !== tiers[i - 1].endQty + 1)
-      )
-    )
+  const validate = (_: unknown, tiers: BjItem3Qty[]) => {
+    if (!tiers?.length || tiers.some(invalidRange))
       return Promise.reject(new Error(text('InvalidTier')))
     return Promise.resolve()
   }

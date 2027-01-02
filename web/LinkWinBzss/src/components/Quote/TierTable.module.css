@@ -1,0 +1,140 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.name {
+  font-size: 16px;
+  font-weight: 600;
+}
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: min(200px, 40dvh);
+  flex: 1;
+  margin-block-start: 12px;
+}
+.wrapper small {
+  color: var(--app-text-secondary);
+}
+.scroll {
+  min-height: 0;
+  overflow: auto;
+  margin-block: 10px;
+  scroll-padding-block: 44px 6px;
+}
+.scroll table {
+  border-spacing: 0;
+  table-layout: fixed;
+  width: 100%;
+}
+.scroll th,
+.scroll td {
+  padding: 6px 4px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--app-table-header);
+  color: var(--app-table-heading);
+  font-weight: 500;
+  padding-block: 9px;
+}
+.scroll tr:first-child > :first-child {
+  width: 52px;
+  text-align: center;
+}
+.scroll tr:first-child > :last-child {
+  width: 100px;
+  text-align: center;
+}
+.scroll tr:first-child > td:last-child {
+  white-space: nowrap;
+}
+.scroll tr:first-child > :nth-child(5) {
+  width: 26%;
+}
+.scroll td {
+  border-bottom: 1px solid var(--app-divider);
+}
+.scroll :global(.ant-input-number) {
+  width: 100%;
+}
+.scroll :global(.ant-input-number-input) {
+  text-align: end;
+}
+.active {
+  background: var(--app-accent-bg);
+}
+.panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 8px;
+}
+.panel label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.panel label:last-of-type,
+.panel footer {
+  grid-column: 1/-1;
+}
+.panel footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.error {
+  color: var(--ant-color-error);
+}
+@media (max-width: 767px) {
+  .scroll tr:first-child > :first-child {
+    width: 30px;
+  }
+  .scroll :global(.ant-btn-icon-only) {
+    width: 44px;
+    height: 44px;
+  }
+  .panel {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .scroll tbody {
+    background: var(--app-surface);
+  }
+  .scroll table {
+    border-spacing: 0 8px;
+    background: var(--app-bg);
+  }
+  .scroll .active {
+    background: var(--app-accent-bg);
+  }
+  .scroll tr:first-child td {
+    padding-block: 10px;
+  }
+}
+
+.routes :global(.ant-select) {
+  width: 100%;
+  min-width: 0;
+}
+.scroll .routes th:nth-child(5) {
+  width: 16%;
+}
+.scroll .routes th:nth-child(4) {
+  width: 16%;
+}
+.panel[data-compact='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.compact .scroll tr:first-child > :first-child {
+  width: 30px;
+}
+.compact .scroll {
+  max-height: 60dvh;
+}

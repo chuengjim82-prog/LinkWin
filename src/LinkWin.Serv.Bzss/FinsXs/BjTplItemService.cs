@@ -58,7 +58,7 @@ public partial class BjTplItemService(IBjTplItemRepository repo, IBjTplInfoRepos
 
     public async Task UpdateAsync(int id, BjTplItemUpdateDto dto)
     {
-        var e = await _repo.GetAsync(id) ?? throw new BusinessException("记录不存在", ApiCodes.NotFound);
+        var e = await _repo.GetAsync(id) ?? throw new BusinessException(MessageKeys.RecordNotFound, ApiCodes.NotFound);
         if (dto.XsBjTplId != e.XsBjTplId) throw new BusinessException("不能更换明细所属的报价模板");
         if (dto.FeeItemId != e.FeeItemId || dto.Unit != e.Unit)
             throw new BusinessException("报价明细的收支项目和单位不允许修改");

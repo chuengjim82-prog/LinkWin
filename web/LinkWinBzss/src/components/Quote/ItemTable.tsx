@@ -1,13 +1,16 @@
-import usePricingOptions from './usePricingOptions'
+import { useState } from 'react'
+import useBatchPricing, { applyPricing } from './useBatchPricing'
+import ItemDialog from './ItemDialog'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
-import { Button, Popconfirm, Select } from 'antd'
+import { Button, Popconfirm, Select, message } from 'antd'
 import { DeleteOutlined, DownOutlined, EditOutlined } from '@ant-design/icons'
+import useEditorDrawer from '@shared/components/useEditorDrawer'
 import DataList from '@shared/components/DataList'
 import useFeeName from '@/components/useFeeName'
 import type { FeeScope } from './useQuoteFees'
-import type { ItemValues, Pricing } from '@/types/Common/BjItem'
+import type { ItemValues } from '@/types/Common/BjItem'
 import type { Field } from './fields'
 import { inlineColumns, InlineActions } from './InlineCells'
 import type { InlineEdit } from './useInlineEdit'
@@ -19,7 +22,6 @@ type Props<T extends Item> = {
   rows: T[]
   scope: FeeScope
   editor: InlineEdit<T>
-  edit: (row: T, pricing?: Pricing) => void
   remove: (row: T) => Promise<void>
 }
 
@@ -33,17 +35,34 @@ export default function ItemTable<T extends Item>({
   rows,
   scope,
   editor,
-  edit,
   remove
 }: Props<T>) {
+  const desktop = useEditorDrawer()
   const text = useQuoteText()
   const can = useFunctionAccess()
   const { base } = useLanguage()
-  const { methods, modes, loading } = usePricingOptions()
   const switchWidth = base === 'zh' ? 64 : 130
   const { feeName } = useFeeName()
   const names = new Map(scope.fees.map((f) => [f.id, feeName(f)]))
-  const actionsDisabled = blocked || editor.deletingId != null
+  const [dialog, setDialog] = useState<{ id: number; field: 'tiers' | 'routes' | 'remark' }>()
+  const current = dialog && rows.find((row) => row.id === dialog.id)
+  const actionsDisabled = blocked || editor.deletingId != null || !!editor.batchTask
+  function open(row: T, field: 'tiers' | 'routes' | 'remark') {
+    editor.run(() => setDialog({ id: row.id, field }))
+  }
+  function change(row: T, target: 'RecMethod' | 'PriceMode', value: number) {
+    if (target === 'PriceMode' && value === 4) return open(row, 'routes')
+    if (target === 'PriceMode' && value === 3) return open(row, 'tiers')
+    editor.runRow(row, (original) => {
+      const updated = applyPricing(original, target, { value })
+      if (updated === original) return
+      void editor.saveBatch([{ row: updated, original }]).then((ok) => {
+        if (!ok) message.error(text('SaveItemFailed'))
+      })
+    })
+  }
+  const batch = useBatchPricing(rows, editor, actionsDisabled)
+  const { methods, modes, loading } = batch.options
   const currencyField: Field<T> = {
     key: 'currency',
     title: text('Money'),
@@ -80,6 +99,7 @@ export default function ItemTable<T extends Item>({
     {
       key: 'recMethod',
       title: text('RecMethod'),
+      header: batch.header('RecMethod'),
       width: base === 'zh' ? 116 : 170,
       render: (row) => (
         <Select
@@ -89,13 +109,14 @@ export default function ItemTable<T extends Item>({
           loading={loading}
           disabled={actionsDisabled}
           options={methods}
-          onChange={(recMethod) => edit(row, { recMethod, priceMode: recMethod === 1 ? 1 : 2 })}
+          onChange={(value: number) => change(row, 'RecMethod', value)}
         />
       )
     },
     {
       key: 'priceMode',
       title: text('PriceMode'),
+      header: batch.header('PriceMode'),
       width: base === 'zh' ? 116 : 170,
       render: (row) => (
         <Select
@@ -105,7 +126,7 @@ export default function ItemTable<T extends Item>({
           loading={loading}
           disabled={actionsDisabled || row.recMethod === 1}
           options={modes.filter((o) => (row.recMethod === 1 ? o.value === 1 : o.value !== 1))}
-          onChange={(priceMode) => edit(row, { recMethod: row.recMethod, priceMode })}
+          onChange={(value: number) => change(row, 'PriceMode', value)}
         />
       )
     }
@@ -122,8 +143,12 @@ export default function ItemTable<T extends Item>({
           width: 208,
           render: (row: T) => (
             <div className={styles.pricing}>
-              {row.priceMode === 3 ? (
-                <Button type="link" disabled={actionsDisabled} onClick={() => edit(row)}>
+              {row.priceMode === 4 ? (
+                <Button type="link" disabled={actionsDisabled} onClick={() => open(row, 'routes')}>
+                  {text('Routes', { count: row.routes.length })}
+                </Button>
+              ) : row.priceMode === 3 ? (
+                <Button type="link" disabled={actionsDisabled} onClick={() => open(row, 'tiers')}>
                   {text('Tiers', { count: row.tiers.length })}
                 </Button>
               ) : row.priceMode === 1 ? (
@@ -167,45 +192,60 @@ export default function ItemTable<T extends Item>({
       return cell
     })
   return (
-    <div className={styles.itemGrid}>
-      <DataList<T>
-        dataSource={rows}
-        // 送审等待明细失焦保存时，由编辑器锁定输入。此时整表 inert 会阻止失败后恢复焦点。
-        interactionBlocked={blocked && !editor.draft}
-        columns={columns}
-        stickyHeader
-        scrollListOnly
-        selectedId={editor.draft?.row.id}
-        actionWidth={110}
-        fixedActionWidth
-        actions={(row) => (
-          <InlineActions editor={editor} id={row.id}>
-            <Button
-              type="text"
-              size="small"
-              aria-label={text('EditLine')}
-              title={text('EditLine')}
-              disabled={actionsDisabled}
-              icon={<EditOutlined />}
-              onClick={() => edit(row)}
-            />
-            {can('delete') && (
-              <Popconfirm title={text('ConfirmRemoval')} onConfirm={() => void remove(row)}>
+    <>
+      {desktop && (
+        <div className={styles.itemGrid}>
+          <DataList<T>
+            selectionColumn={batch.selectionColumn}
+            dataSource={rows}
+            // 送审等待明细失焦保存时，由编辑器锁定输入。此时整表 inert 会阻止失败后恢复焦点。
+            interactionBlocked={!!editor.batchTask || (blocked && !editor.draft)}
+            columns={columns}
+            stickyHeader
+            scrollListOnly
+            selectedId={editor.draft?.row.id}
+            actionWidth={110}
+            fixedActionWidth
+            actions={(row) => (
+              <InlineActions editor={editor} id={row.id}>
                 <Button
                   type="text"
                   size="small"
-                  danger
-                  icon={<DeleteOutlined />}
-                  aria-label={text('DeleteLine')}
-                  title={text('DeleteLine')}
+                  aria-label={text('EditNote')}
+                  title={text('EditNote')}
                   disabled={actionsDisabled}
-                  loading={editor.deletingId === row.id}
+                  icon={<EditOutlined />}
+                  onClick={() => open(row, 'remark')}
                 />
-              </Popconfirm>
+                {can('delete') && (
+                  <Popconfirm title={text('ConfirmRemoval')} onConfirm={() => void remove(row)}>
+                    <Button
+                      type="text"
+                      size="small"
+                      danger
+                      icon={<DeleteOutlined />}
+                      aria-label={text('DeleteLine')}
+                      title={text('DeleteLine')}
+                      disabled={actionsDisabled}
+                      loading={editor.deletingId === row.id}
+                    />
+                  </Popconfirm>
+                )}
+              </InlineActions>
             )}
-          </InlineActions>
-        )}
-      />
-    </div>
+          />
+        </div>
+      )}
+      {batch.modal}
+      {dialog && current && (
+        <ItemDialog
+          row={current}
+          field={dialog.field}
+          name={names.get(current.feeItemId) || '#' + current.feeItemId}
+          editor={editor}
+          close={() => setDialog(undefined)}
+        />
+      )}
+    </>
   )
 }

@@ -369,3 +369,9 @@
     display: none;
   }
 }
+
+.price .tierLink {
+  padding-inline: 4px;
+  min-height: 44px;
+  font-weight: 600;
+}

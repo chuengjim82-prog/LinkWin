@@ -126,6 +126,11 @@ async function mockTemplates(page, count = 2) {
       const start = (query.page - 1) * query.size
       return ok({ items: result.slice(start, start + query.size), total: result.length })
     }
+    if (target === itemApi + '/route-options')
+      return ok([
+        { route: { id: 11, displayName: '北线' }, stations: [{ id: 21, displayName: '北站' }] },
+        { route: { id: 12, displayName: '南线' }, stations: [] }
+      ])
     if (target === itemApi) {
       calls.reads.push(url.searchParams)
       return list(

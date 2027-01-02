@@ -8,7 +8,7 @@ using LinkWin.Repository;
 
 namespace LinkWin.Repo.Bzss.FinsCg;
 
-public partial class BjItemRepository : BjPricedRepository<BjItem, BjItemDet>, IBjItemRepository
+public partial class BjItemRepository : BjPricedRepository<BjItem, BjItem3Qty, BjItem4Dlv>, IBjItemRepository
 {
     public BjItemRepository(
         [FromKeyedServices(DbKeys.Bzss)] IFreeSql fsql,
@@ -44,7 +44,7 @@ public partial class BjItemRepository : BjPricedRepository<BjItem, BjItemDet>, I
         }
         var total = await select.CountAsync(ct);
         var items = await select.OrderByDescending(x => x.CreateTime).OrderByDescending(x => x.Id).Page(page, size).ToListAsync(ct);
-        await LoadTiersAsync(items, ct);
+        await LoadPricesAsync(items, ct);
         return (total, items);
     }
 }

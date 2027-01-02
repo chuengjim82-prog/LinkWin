@@ -13,7 +13,7 @@ import type { TemplateItem, InfoValues } from '@/types/FinsXs/BjTplInfo'
 import { columnKeys } from './DesktopTable'
 import { primaryKeys } from './MobileCards'
 import layoutStyles from './index.module.css'
-import { quoteFeeScope } from '@/components/Quote/useQuoteFees'
+import { useQuoteDetails } from '@/components/Quote/useQuoteFees'
 import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
 import useLanguage from '@shared/i18n/useLanguage'
 import BackButton from '@shared/components/BackButton'
@@ -217,6 +217,7 @@ function TemplateEditor({
   }
 
   const blocked = loading || parentFailed || !savedKindId
+  const { scope, ordered } = useQuoteDetails(items, saved, false, fees)
   if (id && (itemEditor.active || editingInfo)) {
     if (parentFailed || optionsFailed)
       return (
@@ -326,9 +327,10 @@ function TemplateEditor({
       </BjCreatePage>
     )
 
-  const scope = quoteFeeScope(saved, false, fees)
   return (
     <BjEditor
+      itemApi={itemApi}
+      inline={inline}
       title={text('SalesTemplate')}
       purchase={false}
       template={true}
@@ -340,14 +342,13 @@ function TemplateEditor({
         <ItemTable
           key={[saved?.servTypeId, saved?.servNameId].join('-')}
           blocked={blocked || saving}
-          rows={items}
+          rows={ordered}
           scope={scope}
           editor={inline}
-          edit={itemEditor.edit}
           remove={removeItem}
         />
       }
-      items={items}
+      items={ordered}
       products={products}
       types={types}
       fees={fees}

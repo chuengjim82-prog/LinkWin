@@ -6,7 +6,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public partial class Serv4ItemCostViewService(IServ4ItemCostViewRepository repo, ILangTextService texts) : IServ4ItemCostViewService
+public partial class Serv4ItemCostViewService(IServ4ItemCostViewRepository repo, ILanguageResourceService texts) : IServ4ItemCostViewService
 {
     private async Task<List<Serv4ItemCostViewDto>> ResolveAsync(List<LinkWin.Ent.Bzss.Base.Serv4ItemCostView> rows, CancellationToken ct)
     {

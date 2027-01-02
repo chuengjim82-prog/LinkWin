@@ -16,6 +16,11 @@ internal sealed class LogDelivery(JobRepository db, ILogger<LogDelivery> logger)
                     logger.LogError("Log delivery pending retry ({Error})", ex.GetType().Name);
                 }
             }
+            try { await db.DeliverMessages(ct); }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                logger.LogError("Message delivery pending retry ({Error})", ex.GetType().Name);
+            }
             await Task.Delay(10000, ct);
         }
     }

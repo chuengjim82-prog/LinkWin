@@ -11,11 +11,11 @@ namespace LinkWin.Serv.Bzss.Base;
 public partial class Serv4ItemService : IServ4ItemService
 {
     private readonly IServ4ItemRepository _repo;
-    private readonly ILangTextService _texts;
+    private readonly ILanguageResourceService _texts;
 
     private readonly IServ1KindRepository _kinds;
 
-    public Serv4ItemService(ILangTextService texts, IServ4ItemRepository repo, IServ1KindRepository kinds)
+    public Serv4ItemService(ILanguageResourceService texts, IServ4ItemRepository repo, IServ1KindRepository kinds)
     {
         _repo = repo;
         _texts = texts;

@@ -15,7 +15,7 @@ import {
 import { columnKeys } from './DesktopTable'
 import { primaryKeys } from './MobileCards'
 import layoutStyles from './index.module.css'
-import { quoteFeeScope } from '@/components/Quote/useQuoteFees'
+import { useQuoteDetails } from '@/components/Quote/useQuoteFees'
 import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
 import useLanguage from '@shared/i18n/useLanguage'
 import BackButton from '@shared/components/BackButton'
@@ -299,6 +299,7 @@ function TemplateEditor({
       </Form.Item>
     </>
   )
+  const { scope, ordered } = useQuoteDetails(items, saved, true, fees)
   if (id && (itemEditor.active || editingInfo)) {
     if (loadFailed)
       return (
@@ -338,9 +339,10 @@ function TemplateEditor({
       </>
     )
 
-  const scope = quoteFeeScope(saved, true, fees)
   return (
     <BjEditor
+      itemApi={itemApi}
+      inline={inline}
       title={text('PurchaseTemplate')}
       purchase={true}
       template={true}
@@ -351,14 +353,13 @@ function TemplateEditor({
       itemTable={
         <ItemTable
           key={[saved?.servTypeId, saved?.servNameId].join('-')}
-          rows={items}
+          rows={ordered}
           scope={scope}
           editor={inline}
-          edit={itemEditor.edit}
           remove={removeItem}
         />
       }
-      items={items}
+      items={ordered}
       products={products}
       types={types}
       fees={fees}

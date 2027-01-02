@@ -80,7 +80,7 @@ public class Serv4ItemAttnTests
             .Replace("DB_NAME() <> 'LinkWinBzss'", "DB_NAME() NOT LIKE 'LinkWinTests[_]%'");
         await db.Sql(split);
         await db.Sql(split);
-        await db.Sql("ALTER TABLE dbo.tb_Base_Serv5Attn ADD NameLtCn nvarchar(250) NULL;");
+        await db.Sql("ALTER TABLE dbo.tb_Base_Serv5Attn ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS NULL;");
         await db.Sql("""
             IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id=OBJECT_ID('dbo.tb_Base_Serv4ItemAttn'))
                 THROW 51658, 'Attachment rules must use logical references', 1;

@@ -11,7 +11,7 @@
 }
 .grid :global(.ant-table-content),
 .grid :global(.ant-table-body) {
-  scroll-padding-inline: 66px 160px;
+  scroll-padding-inline: 112px 160px;
 }
 .grid
   :global(.ant-table-tbody > tr > td.ant-table-cell):has(
@@ -181,4 +181,24 @@
 }
 .status[data-pending='true'] {
   color: var(--app-warning);
+}
+
+.batchHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--app-accent);
+  cursor: pointer;
+}
+.batchHeader:disabled {
+  color: inherit;
+  cursor: default;
+}
+.batchHeader:hover:not(:disabled) {
+  text-decoration: underline;
 }

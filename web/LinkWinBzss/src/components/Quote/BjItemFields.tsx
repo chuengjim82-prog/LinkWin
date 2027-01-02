@@ -20,6 +20,7 @@ const emptyItem = {
   recMethod: 2,
   priceMode: 2,
   tiers: [],
+  routes: [],
   price: 0,
   currency: '',
   withTax: false,
@@ -155,6 +156,7 @@ export function BjItemSheet({
               {
                 ...values,
                 price: values.priceMode === 2 ? values.price : 0,
+                routes: values.priceMode === 4 ? values.routes : [],
                 tiers: values.priceMode === 3 ? values.tiers : [],
                 feeItemId: row.feeItemId,
                 unit: row.unit,

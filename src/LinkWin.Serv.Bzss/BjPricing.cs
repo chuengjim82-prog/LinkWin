@@ -1,23 +1,44 @@
 using LinkWin.Core.Dtos;
+using LinkWin.Dtos.Bzss;
 using LinkWin.Ent.Bzss;
 
 namespace LinkWin.Serv.Bzss;
 
 internal static class BjPricing
 {
-    internal static void Validate<T>(BjPricedItem<T> item) where T : BjPriceTier
+    internal static void Validate<T, TRoute>(BjPricedItem<T, TRoute> item)
+        where T : BjItem3QtyBase where TRoute : BjItem4DlvBase
     {
-        if (item.RecMethod is not (1 or 2) || item.PriceMode is not (1 or 2 or 3))
+        if (item.RecMethod is not (1 or 2) || item.PriceMode is not (1 or 2 or 3 or 4))
             throw new BusinessException("收费方式或计价方式无效");
         item.Tiers ??= [];
+        item.Routes ??= [];
         if (item.RecMethod == 1)
         {
             item.PriceMode = 1;
             item.Price = 0;
         }
         else if (item.PriceMode == 1)
-            throw new BusinessException("计价收费请选择固定价或阶梯价");
+            throw new BusinessException(BjPricingMessages.Mode);
 
+        if (item.PriceMode == 4)
+        {
+            item.Price = 0;
+            if (item.Tiers.Count != 0) throw new BusinessException("仅阶梯价允许设置数量区间");
+            if (item.Routes.Count == 0) throw new BusinessException(BjPricingMessages.Required);
+            var seen = new HashSet<(int, int)>();
+            foreach (var route in item.Routes)
+            {
+                if (route == null || route.DlvRouteId <= 0 || route.CityStationId < 0)
+                    throw new BusinessException(BjPricingMessages.Invalid);
+                if (!seen.Add((route.DlvRouteId, route.CityStationId)))
+                    throw new BusinessException(BjPricingMessages.Duplicate);
+                if (route.Remark?.Length > 255) throw new BusinessException(BjPricingMessages.Remark);
+                ValidatePrice(route.Price);
+            }
+            return;
+        }
+        if (item.Routes.Count != 0) throw new BusinessException(BjPricingMessages.Unexpected);
         if (item.PriceMode != 3)
         {
             if (item.Tiers.Count != 0) throw new BusinessException("仅阶梯价允许设置数量区间");
@@ -43,6 +64,6 @@ internal static class BjPricing
     private static void ValidatePrice(decimal price)
     {
         if (price is <= -1000000000000000m or >= 1000000000000000m || decimal.Round(price, 3) != price)
-            throw new BusinessException("价格超出范围或超过三位小数");
+            throw new BusinessException(BjPricingMessages.Price);
     }
 }

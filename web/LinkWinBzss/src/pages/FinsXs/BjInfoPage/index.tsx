@@ -12,9 +12,9 @@ import BjCreatePage from '@/components/Quote/BjCreatePage'
 import BjList from '@/components/Quote/BjList'
 import { Button, Empty, Form, Input, Select, Space, Spin } from 'antd'
 import type { InfoValues } from '@/types/FinsXs/BjInfo'
-import { infoApi } from '@/api/FinsXs/BjInfo'
+import { infoApi, itemApi } from '@/api/FinsXs/BjInfo'
 import { useQuoteEditor } from './useQuoteEditor'
-import { quoteFeeScope } from '@/components/Quote/useQuoteFees'
+import { useQuoteDetails } from '@/components/Quote/useQuoteFees'
 
 export default function BjInfoPage() {
   const path = '/finsxs/bj-info'
@@ -111,6 +111,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
     removeItem,
     blocked
   } = state
+  const { scope, ordered } = useQuoteDetails(items, saved, false, fees)
   if (id && (itemEditor.active || editingInfo)) {
     if (parentFailed || optionsFailed)
       return (
@@ -299,9 +300,10 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
       </BjCreatePage>
     )
 
-  const scope = quoteFeeScope(saved, false, fees)
   return (
     <BjEditor
+      itemApi={itemApi}
+      inline={inline}
       title={text('SalesQuote')}
       purchase={false}
       template={false}
@@ -316,14 +318,13 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
         <ItemTable
           key={[saved?.servTypeId, saved?.servNameId].join('-')}
           blocked={blocked || saving || !!reviewTask}
-          rows={items}
+          rows={ordered}
           scope={scope}
           editor={inline}
-          edit={itemEditor.edit}
           remove={removeItem}
         />
       }
-      items={items}
+      items={ordered}
       products={products}
       types={types}
       fees={fees}

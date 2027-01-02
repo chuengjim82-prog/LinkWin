@@ -93,8 +93,9 @@ export function checkItem(parentId: number, ownerId: number, row: ItemValues & {
     !hasText(row.unit) ||
     row.unit.length > 50 ||
     ![1, 2].includes(row.recMethod) ||
-    ![1, 2, 3].includes(row.priceMode) ||
+    ![1, 2, 3, 4].includes(row.priceMode) ||
     !Array.isArray(row.tiers) ||
+    (row.priceMode === 4 && !row.routes?.length) ||
     typeof row.currency !== 'string' ||
     ![row.price, row.taxRate].every(Number.isFinite) ||
     typeof row.withTax !== 'boolean' ||
@@ -116,6 +117,7 @@ export function itemInput(line: ItemValues, previous?: ItemValues) {
     recMethod: line.recMethod,
     priceMode: line.priceMode,
     tiers: line.tiers,
+    routes: line.routes ?? [],
     price: line.price,
     currency: line.currency,
     withTax: line.withTax,

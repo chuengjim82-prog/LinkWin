@@ -1,10 +1,10 @@
 import { getQuoteText } from '@/i18n/useQuoteText'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { loadQuoteFees, uniqueQuoteFees } from '@/api/Finis/FeeItemX'
 import type { FeeItemX } from '@/types/Finis/FeeItemX'
 import type { FeeItem } from '@/types/Finis/FeeItem'
 import useFeeName from '@/components/useFeeName'
-export type FeeScope = {
+type FeeFilter = {
   productId: number
   kindId: number
   typeId: number
@@ -12,18 +12,32 @@ export type FeeScope = {
   fees: FeeItem[]
 }
 
-export function quoteFeeScope(
+export type FeeScope = FeeFilter & ReturnType<typeof useQuoteFees>
+
+export function useQuoteDetails<T extends { feeItemId: number }>(
+  items: T[],
   saved: { servNameId?: number | null; servKindId?: number; servTypeId?: number } | undefined,
   purchase: boolean,
   fees: FeeItem[]
-): FeeScope {
-  return {
+) {
+  const filter = {
     productId: saved?.servNameId ?? 0,
     kindId: saved?.servKindId ?? 0,
     typeId: saved?.servTypeId ?? 0,
     purchase,
     fees
   }
+  const lookup = useQuoteFees(filter)
+  const ordered = useMemo(() => {
+    if (!lookup.ranked.length) return items
+    // 四个页面都已取齐明细。按费用映射排序，保留重复明细和失配历史项的相对顺序。
+    const rank = new Map(lookup.ranked.map((fee, i) => [fee.feeItemId, i]))
+    const last = rank.size
+    return [...items].sort(
+      (a, b) => (rank.get(a.feeItemId) ?? last) - (rank.get(b.feeItemId) ?? last)
+    )
+  }, [items, lookup.ranked])
+  return { scope: { ...filter, ...lookup }, ordered }
 }
 export type FeeChoice = {
   value: number
@@ -31,7 +45,7 @@ export type FeeChoice = {
   searchText: string
   unit: string
 }
-export default function useQuoteFees({ productId, kindId, typeId, purchase }: FeeScope) {
+function useQuoteFees({ productId, kindId, typeId, purchase }: FeeFilter) {
   const key = [kindId, typeId, productId, purchase].join(':')
   const [result, setResult] = useState<{ key: string; rows?: FeeItemX[]; error?: string }>()
   const { rows, error = '' } = result?.key === key ? result : {}
@@ -52,7 +66,8 @@ export default function useQuoteFees({ productId, kindId, typeId, purchase }: Fe
       })
     return () => ctrl.abort()
   }, [key, kindId, typeId, productId, purchase, attempt])
-  const options = uniqueQuoteFees(rows ?? [], typeId).map((r) => {
+  const ranked = useMemo(() => uniqueQuoteFees(rows ?? [], typeId), [rows, typeId])
+  const options = ranked.map((r) => {
     const fee = feeOption({
       id: r.feeItemId,
       displayName: r.feeItemDisplayName,
@@ -72,6 +87,7 @@ export default function useQuoteFees({ productId, kindId, typeId, purchase }: Fe
 
   return {
     rows,
+    ranked,
     options,
     loading: !rows && !error,
     error,

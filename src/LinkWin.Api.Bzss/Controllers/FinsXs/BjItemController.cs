@@ -14,6 +14,11 @@ public partial class BjItemController : ControllerBase
     private readonly IBjItemService _svc;
     public BjItemController(IBjItemService svc) => _svc = svc;
 
+    [HttpGet("route-options")]
+    public Task<List<LinkWin.Dtos.Bzss.Base.DlvPriceOptionDto>> RouteOptions(
+        [FromServices] LinkWin.Serv.Bzss.Base.IDlvStationService stations) =>
+        stations.PricingOptionsAsync(HttpContext.RequestAborted);
+
     [HttpGet]
     public Task<PagedResult<BjItemDto>> Page([FromQuery] BjItemQueryDto q) => _svc.PageAsync(q, HttpContext.RequestAborted);
 

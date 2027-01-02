@@ -45,10 +45,10 @@ public class Serv4ItemCostTests
             IF COL_LENGTH('dbo.tb_Base_Serv4ItemCost','IsNecessary') IS NOT NULL
                 OR COL_LENGTH('dbo.vw_Base_Serv4ItemCost','IsNecessary') IS NOT NULL
                 THROW 51506, 'Legacy cost field still present', 1;
-            ALTER TABLE dbo.tb_Base_Serv4Item ADD NameLtCn nvarchar(250);
-            ALTER TABLE dbo.tb_Base_Serv6Status ADD NameLtCn nvarchar(250);
-            ALTER TABLE dbo.tb_Finis_FeeItem ADD NameLtCn nvarchar(250);
-            ALTER TABLE dbo.tb_Finis_FeeUnit ADD NameLtCn nvarchar(250);
+            ALTER TABLE dbo.tb_Base_Serv4Item ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS;
+            ALTER TABLE dbo.tb_Base_Serv6Status ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS;
+            ALTER TABLE dbo.tb_Finis_FeeItem ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS;
+            ALTER TABLE dbo.tb_Finis_FeeUnit ADD NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS;
             """);
         await db.Sql("""
             UPDATE dbo.tb_Base_Serv6Status SET NameLtCn=N'测试状态' WHERE NameLtId=13;

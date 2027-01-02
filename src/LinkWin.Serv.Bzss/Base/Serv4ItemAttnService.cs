@@ -9,7 +9,7 @@ using Mapster;
 
 namespace LinkWin.Serv.Bzss.Base;
 
-public partial class Serv4ItemAttnService(IServ4ItemAttnRepository repo, ILangTextService texts) : IServ4ItemAttnService
+public partial class Serv4ItemAttnService(IServ4ItemAttnRepository repo, ILanguageResourceService texts) : IServ4ItemAttnService
 {
     private async Task<List<Serv4ItemAttnDto>> ResolveAsync(List<Serv4ItemAttn> rows, CancellationToken ct)
     {

@@ -328,15 +328,15 @@ test.describe('采购报价模板行内编辑', () => {
     await reload
     await expect(quantity).toHaveValue('27')
     await quantity.press('Escape')
-    await button(row, '编辑明细').click()
-    const drawer = page.getByRole('dialog', { name: '编辑报价明细' })
+    await button(row, '编辑备注').click()
+    const drawer = page.getByRole('dialog', { name: '编辑备注' })
     const remark = drawer.getByLabel('备注')
     await expect(remark).toHaveValue('按实际计费')
     await remark.fill('首行\n次行')
     await drawer.getByRole('button', { name: /^保\s*存$/ }).click()
     await expect(drawer).toBeHidden()
     await expect.poll(() => calls.writes.at(-1)?.body.remark).toBe('首行\n次行')
-    await button(row, '编辑明细').click()
+    await button(row, '编辑备注').click()
     await expect(remark).toHaveValue('首行\n次行')
     await remark.fill('')
     await drawer.getByRole('button', { name: /^保\s*存$/ }).click()
@@ -429,27 +429,26 @@ test.describe('采购报价模板行内编辑', () => {
     await expect(row.getByText('—')).toBeVisible()
     expect(calls.writes).toHaveLength(2)
   })
-  test('改值立即打开编辑抽屉再保存后，行内能读取抽屉新值', async ({ page }) => {
+  test('改价立即打开备注弹窗，后续行内保存保留价格和备注', async ({ page }) => {
     const calls = await mockTemplates(page)
     await page.goto(path + '/1')
     const row = rowAt(page)
     await button(row, '编辑单价').click()
     const price = field(row, '单价')
     await price.fill('121')
-    await button(row, '编辑明细').click()
-    const drawer = page.getByRole('dialog', { name: '编辑报价明细' })
-    await expect(drawer.getByLabel('单价')).toHaveValue('121.000')
-    await drawer.getByLabel('单价').fill('162.345')
+    await button(row, '编辑备注').click()
+    const drawer = page.getByRole('dialog', { name: '编辑备注' })
+    await drawer.getByLabel('备注').fill('新备注')
     await drawer.getByRole('button', { name: /保\s*存/ }).click()
     await expect(drawer).toBeHidden()
-    await expect(row.getByText('162.345')).toBeVisible()
+    await expect(row.getByText('121.00')).toBeVisible()
     await button(row, '编辑单价').click()
-    await expect(price).toHaveValue('162.345')
+    await expect(price).toHaveValue('121')
     await field(row, '税率').click()
     await field(row, '税率').fill('26')
     await field(row, '税率').press('Enter')
     await expect.poll(() => calls.writes.length).toBe(3)
-    expect(calls.writes.at(-1).body).toMatchObject({ taxRate: 26, price: 162.345 })
+    expect(calls.writes.at(-1).body).toMatchObject({ taxRate: 26, price: 121, remark: '新备注' })
   })
   test('明细检查失败时保护业务类型，重试后可修改，空备注不重复写入', async ({ page }) => {
     const calls = await mockTemplates(page)
@@ -529,4 +528,272 @@ test('缺少产品服务时新增明细先打开费用抽屉，补选后返回�
   await expect(picker.getByText('报关费', { exact: true })).toBeVisible()
   await picker.getByRole('button', { name: /^取\s*消$/ }).click()
   await expect(page).toHaveURL(/bj-tpl-info\/1$/)
+})
+
+test('表头批量修改收费与计价方式，仅保存选中行并支持阶梯', async ({ page }) => {
+  const calls = await mockTemplates(page)
+  await page.goto(path + '/1')
+  const all = page.getByRole('checkbox', { name: '全选报价明细' })
+  await page.getByRole('checkbox', { name: '选择明细 51' }).check()
+  await expect(all).toHaveJSProperty('indeterminate', true)
+  const open = async (name, value) => {
+    await button(page, '批量修改' + name).click()
+    const dialog = page.getByRole('dialog', { name: '批量修改' + name })
+    await dialog.getByRole('combobox').click()
+    await choice(page, value).click()
+    return dialog
+  }
+  const save = async (dialog) => {
+    await dialog.getByRole('button', { name: /^保\s*存$/ }).click()
+    await expect(dialog).toBeHidden()
+  }
+  const cancel = await open('收费方式', '实报')
+  await cancel.getByRole('button', { name: /^取\s*消$/ }).click()
+  await expect(cancel).toBeHidden()
+  expect(calls.writes).toHaveLength(0)
+  await save(await open('收费方式', '实报'))
+  expect(calls.writes).toMatchObject([
+    { target: itemApi + '/51', body: { recMethod: 1, priceMode: 1, price: 0, tiers: [] } }
+  ])
+  await all.check()
+  const dialog = await open('计价方式', '阶梯价')
+  await expect(dialog.locator('.ant-drawer-body')).toBeVisible()
+  await dialog.getByRole('button', { name: '添加阶梯' }).click()
+  await dialog.getByLabel('数量至').first().fill('5')
+  await dialog.getByLabel('单价').first().fill('11.125')
+  await save(dialog)
+  expect(calls.writes).toHaveLength(3)
+  for (const line of calls.lines)
+    expect(line).toMatchObject({
+      recMethod: 2,
+      priceMode: 3,
+      tiers: [{ begQty: 1, endQty: 5, price: 11.125 }]
+    })
+  await save(await open('计价方式', '固定价'))
+  for (const line of calls.lines)
+    expect(line).toMatchObject({ recMethod: 2, priceMode: 2, tiers: [] })
+})
+
+test('表头批量保存中断时仅重试未成功的行', async ({ page }) => {
+  const calls = await mockTemplates(page)
+  await page.goto(path + '/1')
+  await page.getByRole('checkbox', { name: '全选报价明细' }).check()
+  await button(page, '批量修改收费方式').click()
+  const dialog = page.getByRole('dialog', { name: '批量修改收费方式' })
+  await dialog.getByRole('combobox').click()
+  await choice(page, '实报').click()
+  const save = dialog.getByRole('button', { name: /^保\s*存$/ })
+  let attempts = 0
+  await page.route('**/bj-tpl-item/*', (route) => {
+    if (route.request().method() === 'PUT') calls.fail = ++attempts === 2
+    return route.fallback()
+  })
+  await save.click()
+  await expect(dialog.getByText(/已保留未保存的选择/)).toBeVisible()
+  await expect(dialog.getByText('已选 1 项')).toBeVisible()
+  await save.click()
+  await expect(dialog).toBeHidden()
+  expect(calls.writes).toHaveLength(3)
+  expect(calls.writes[1].target).toBe(calls.writes[2].target)
+  expect(calls.writes[0].target).not.toBe(calls.writes[2].target)
+})
+
+test('行内计价直接保存，阶梯抽屉和备注弹窗不跳转', async ({ page }) => {
+  const calls = await mockTemplates(page)
+  await page.goto(path + '/1')
+  const row = rowAt(page)
+  const choose = async (name, value) => {
+    await row.getByRole('combobox', { name }).click()
+    await choice(page, value).click()
+  }
+  await choose('收费方式', '实报')
+  await expect.poll(() => calls.lines[0].recMethod).toBe(1)
+  expect(calls.lines[0]).toMatchObject({ price: 0, priceMode: 1, tiers: [] })
+  await choose('收费方式', '计价')
+  await expect.poll(() => calls.lines[0].priceMode).toBe(2)
+  await choose('计价方式', '阶梯价')
+  const modal = page.getByRole('dialog', { name: '编辑阶梯价' })
+  await modal.getByLabel('数量至').first().fill('5')
+  await modal.getByLabel('单价').first().fill('7.25')
+  await modal.getByRole('button', { name: /^保\s*存$/ }).click()
+  await expect(modal).toBeHidden()
+  expect(calls.lines[0].tiers).toMatchObject([{ begQty: 1, endQty: 5, price: 7.25 }])
+  await row.getByText('1 档').click()
+  await expect(modal.getByLabel('数量至').first()).toHaveValue('5')
+  await modal.getByRole('button', { name: /^取\s*消$/ }).click()
+  await button(row, '编辑备注').click()
+  const note = page.getByRole('dialog', { name: '编辑备注' })
+  await note.getByLabel('备注').fill('备注内容')
+  await note.getByRole('button', { name: /^保\s*存$/ }).click()
+  await expect(note).toBeHidden()
+  expect(calls.lines[0].tiers).toHaveLength(1)
+  await choose('计价方式', '固定价')
+  await expect.poll(() => calls.lines[0].priceMode).toBe(2)
+  expect(calls.lines[0]).toMatchObject({ tiers: [], remark: '备注内容' })
+  expect(calls.writes).toHaveLength(5)
+  await expect(page).toHaveURL(path + '/1')
+})
+
+test('报价明细按收支项目排序，同序按关联ID，未关联的历史行保留在末尾', async ({ page }) => {
+  const calls = await mockTemplates(page)
+  calls.lines.push({ ...calls.lines[0], id: 53, feeItemId: 33 })
+  const fee = (id, feeItemId, sortIndex) => ({
+    id,
+    feeItemId,
+    sortIndex,
+    servItemId: 51,
+    servKindId: 1,
+    isCommon: true,
+    servTypeIds: [],
+    isBuy: true,
+    feeItemIsActived: true
+  })
+  let fees = [fee(6, 31, 4), fee(3, 32, 4), fee(9, 32, 7)]
+  await page.route('**/fee-item-x-view?*', (route) =>
+    route.fulfill({ json: { code: 0, data: { items: fees, total: fees.length } } })
+  )
+  await page.goto(path + '/1')
+  const ids = () =>
+    page.locator('tr[data-row-key]').evaluateAll((rows) => rows.map((row) => row.dataset.rowKey))
+  await expect(rowAt(page)).toBeVisible({ timeout: 60000 })
+  await expect.poll(ids).toEqual(['52', '51', '53'])
+  fees = [fee(6, 31, 2), fee(3, 32, 4), fee(9, 32, 7), fee(10, 33, 0)]
+  await page.reload()
+  await expect(rowAt(page)).toBeVisible({ timeout: 60000 })
+  await expect.poll(ids).toEqual(['53', '51', '52'])
+})
+
+test('阶梯表格行内与展开编辑共用草稿，校验连续区间并适配窄屏', async ({ page }) => {
+  const calls = await mockTemplates(page)
+  await page.goto(path + '/1')
+  await rowAt(page).getByRole('combobox', { name: '计价方式' }).click()
+  await choice(page, '阶梯价').click()
+  const modal = page.getByRole('dialog', { name: '编辑阶梯价' })
+  const save = modal.getByRole('button', { name: /^保\s*存$/ })
+  await expect(modal.locator('.ant-drawer-body')).toBeVisible()
+  await modal.getByLabel('数量至').fill('5')
+  await modal.getByLabel('数量至').press('Enter')
+  await expect(modal.getByLabel('单价')).toBeFocused()
+  await modal.getByLabel('单价').fill('12')
+  const checkActions = async () => {
+    const cell = modal.locator('tbody tr:first-child td:last-child').first()
+    const [edit, remove] = await cell
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((button) => button.offsetTop))
+    expect(edit).toBeDefined()
+    expect(remove).toBe(edit)
+    expect(await cell.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
+  }
+  await checkActions()
+  await modal.getByLabel('编辑阶梯', { exact: true }).click()
+  const panel = modal.locator('section')
+  await panel.getByLabel('单价').fill('9')
+  await panel.getByRole('button', { name: /取\s*消/ }).click()
+  await expect(modal.getByLabel('单价')).toHaveValue('12.000')
+  await modal.getByRole('button', { name: '添加阶梯' }).click()
+  await expect(modal.getByLabel('数量从').last()).toHaveValue('6')
+  await modal.getByLabel('数量从').last().fill('7')
+  await modal.getByLabel('数量至').last().fill('10')
+  await modal.getByLabel('单价').last().fill('8')
+  await save.click()
+  await expect(modal.getByText('请填写连续且不重叠的数量区间').first()).toBeVisible()
+  expect(calls.writes).toHaveLength(0)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await modal.getByLabel('编辑阶梯', { exact: true }).last().click()
+  await panel.getByLabel('数量从').fill('6')
+  await panel.getByLabel('备注').fill('第二档')
+  await checkActions()
+  expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
+  await panel.getByRole('button', { name: /确\s*定/ }).click()
+  await expect(panel).toHaveCount(0)
+  expect(calls.writes).toHaveLength(0)
+  await save.click()
+  await expect(modal).toBeHidden()
+  expect(calls.writes).toHaveLength(1)
+  await page.getByRole('button', { name: '2 档' }).click()
+  await expect(modal.locator('.ant-drawer-body')).toBeVisible()
+  await expect(modal.getByText('第二档')).toBeVisible()
+  await modal.getByRole('button', { name: /^取\s*消$/ }).click()
+  await expect(modal).toBeHidden()
+  expect(calls.writes).toHaveLength(1)
+  expect(calls.lines[0].tiers).toMatchObject([
+    { begQty: 1, endQty: 5, price: 12 },
+    { begQty: 6, endQty: 10, price: 8, remark: '第二档' }
+  ])
+})
+
+test('路线价整线和关联站点保存，切换路线清空站点，重复组合不可保存', async ({ page }) => {
+  const calls = await mockTemplates(page)
+  await page.goto(path + '/1')
+  const row = rowAt(page)
+  await row.getByRole('combobox', { name: '计价方式' }).click()
+  await choice(page, '路线价').click()
+  const drawer = page.getByRole('dialog', { name: '编辑路线价' })
+  async function select(label, name) {
+    await drawer.getByRole('combobox', { name: label }).last().click()
+    await choice(page, name).click()
+  }
+  await select('派送路线', '北线')
+  await drawer.getByLabel('单价').fill('120')
+  await drawer.getByRole('button', { name: '添加路线价' }).click()
+  await select('派送路线', '北线')
+  await drawer.getByLabel('单价').last().fill('95.125')
+  const save = drawer.getByRole('button', { name: /^保\s*存$/ })
+  await save.click()
+  await expect(drawer.getByText('同一路线和站点不能重复计价')).toBeVisible()
+  expect(calls.writes).toHaveLength(0)
+  await select('派送站点', '北站')
+  await select('派送路线', '南线')
+  await expect(drawer.getByText('整条路线', { exact: true })).toHaveCount(2)
+  await select('派送路线', '北线')
+  await select('派送站点', '北站')
+  await save.click()
+  await expect(drawer).toBeHidden()
+  expect(calls.lines[0]).toMatchObject({
+    priceMode: 4,
+    price: 0,
+    tiers: [],
+    routes: [
+      { dlvRouteId: 11, cityStationId: 0, price: 120 },
+      { dlvRouteId: 11, cityStationId: 21, price: 95.125 }
+    ]
+  })
+  await row.getByText('2 条').click()
+  await expect(drawer.getByText('北站', { exact: true })).toBeVisible()
+  await drawer.getByRole('button', { name: /^取\s*消$/ }).click()
+  await row.getByRole('combobox', { name: '计价方式' }).click()
+  await choice(page, '固定价').click()
+  await expect.poll(() => calls.lines[0].routes).toEqual([])
+})
+
+test('批量路线价写入整线价格，手机卡片展开修改单价', async ({ page }) => {
+  const calls = await mockTemplates(page)
+  await page.goto(path + '/1')
+  await page.getByRole('checkbox', { name: '全选报价明细' }).check()
+  await button(page, '批量修改计价方式').click()
+  const batch = page.getByRole('dialog', { name: '批量修改计价方式' })
+  await batch.getByRole('combobox').click()
+  await choice(page, '路线价').click()
+  await batch.getByRole('button', { name: '添加路线价' }).click()
+  await batch.getByRole('combobox', { name: '派送路线' }).click()
+  await choice(page, '南线').click()
+  await batch.getByLabel('单价').fill('88')
+  const save = /^保\s*存$/
+  await batch.getByRole('button', { name: save }).click()
+  await expect(batch).toBeHidden()
+  expect(calls.writes).toHaveLength(2)
+  for (const line of calls.lines)
+    expect(line.routes).toEqual([{ dlvRouteId: 12, cityStationId: 0, price: 88 }])
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page
+    .getByRole('list', { name: '报价明细' })
+    .getByRole('button', { name: '1 条' })
+    .first()
+    .click()
+  const drawer = page.getByRole('dialog', { name: '编辑路线价' })
+  await drawer.getByLabel('单价').fill('89')
+  await drawer.getByRole('button', { name: /^确\s*定$/ }).click()
+  await drawer.getByRole('button', { name: save }).click()
+  await expect(drawer).toBeHidden()
+  expect(calls.writes[2].body.routes).toEqual([{ dlvRouteId: 12, cityStationId: 0, price: 89 }])
 })

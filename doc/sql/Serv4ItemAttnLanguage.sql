@@ -42,25 +42,25 @@ BEGIN TRY
         FROM LinkWinBzss.dbo.tb_Base_Serv4ItemAttn WITH(UPDLOCK,HOLDLOCK) WHERE IsDeleted=0;
     IF EXISTS(SELECT 1 FROM @rows WHERE Lt IS NULL AND NULLIF(LTRIM(RTRIM(Zh)),N'') IS NULL)
         THROW 51004,'Missing Chinese attachment name',1;
-    IF EXISTS(SELECT 1 FROM @rows r LEFT JOIN dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=r.TextCode AND t.IsDeleted=0
+    IF EXISTS(SELECT 1 FROM @rows r LEFT JOIN dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode=r.TextCode AND t.IsDeleted=0
         WHERE (r.Lt IS NOT NULL AND (t.Id IS NULL OR t.Id<>r.Lt)) OR (r.Lt IS NULL AND t.Id IS NOT NULL AND t.DefaultVal<>r.Zh))
         THROW 51005,'Conflicting attachment text',1;
     DECLARE @added int,@linked int,@translated int;
-    INSERT dbo.tb_Basc_LangText(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT @area,r.TextCode,r.Code,r.Zh,r.Idx,0,@creator,@nick,@now FROM @rows r
-    WHERE r.Lt IS NULL AND NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE AreaId=@area AND TextCode=r.TextCode AND IsDeleted=0);
+    WHERE r.Lt IS NULL AND NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem WHERE AreaId=@area AND TextCode=r.TextCode AND IsDeleted=0);
     SET @added=@@ROWCOUNT;
     UPDATE a SET NameLtId=t.Id FROM LinkWinBzss.dbo.tb_Base_Serv4ItemAttn a JOIN @rows r ON r.Id=a.Id
-    JOIN dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=r.TextCode AND t.IsDeleted=0 WHERE a.NameLtId IS NULL;
+    JOIN dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode=r.TextCode AND t.IsDeleted=0 WHERE a.NameLtId IS NULL;
     SET @linked=@@ROWCOUNT;
-    IF EXISTS(SELECT r.Id FROM @rows r LEFT JOIN dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=r.TextCode AND t.IsDeleted=0
+    IF EXISTS(SELECT r.Id FROM @rows r LEFT JOIN dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode=r.TextCode AND t.IsDeleted=0
         GROUP BY r.Id HAVING COUNT(t.Id)<>1) OR @linked<>(SELECT COUNT(*) FROM @rows WHERE Lt IS NULL)
         THROW 51006,'Attachment text link check failed',1;
-    INSERT dbo.tb_Basc_LangTextItem(LangTextId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
     SELECT t.Id,v.Lang,v.Val,0,@creator,@nick,@now FROM @rows r JOIN @dict d ON d.Code=r.Code
-    JOIN dbo.tb_Basc_LangText t ON t.AreaId=@area AND t.TextCode=r.TextCode AND t.IsDeleted=0 AND t.DefaultVal=d.Zh
+    JOIN dbo.tb_Basc_LangItem t ON t.AreaId=@area AND t.TextCode=r.TextCode AND t.IsDeleted=0 AND t.DefaultVal=d.Zh
     CROSS APPLY(VALUES(@en,d.En),(@ar,d.Ar))v(Lang,Val)
-    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangTextItem WHERE LangTextId=t.Id AND LanguageId=v.Lang AND IsDeleted=0);
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText WHERE LangItemId=t.Id AND LanguageId=v.Lang AND IsDeleted=0);
     SET @translated=@@ROWCOUNT;
     COMMIT;
     SELECT @area AreaId,@added NewNames,@linked Linked,@translated NewTranslations;

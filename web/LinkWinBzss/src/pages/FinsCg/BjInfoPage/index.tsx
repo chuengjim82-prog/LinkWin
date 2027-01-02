@@ -4,7 +4,7 @@ import layoutStyles from './index.module.css'
 import BackButton from '@shared/components/BackButton'
 import BjServiceFields from '@/components/Quote/BjServiceFields'
 import BjInfoDrawer from '@/components/Quote/BjInfoDrawer'
-import { canUseTemplate, infoApi, saveQuoteRow } from '@/api/FinsCg/BjInfo'
+import { canUseTemplate, infoApi, itemApi, saveQuoteRow } from '@/api/FinsCg/BjInfo'
 import type { PurchaseQuote as Quote, QuoteInfoValues as InfoValues } from '@/types/FinsCg/BjInfo'
 import { currencyOption } from '@/components/Quote/quoteOptions'
 import QuoteTable from '@/components/Quote/QuoteTable'
@@ -17,7 +17,7 @@ import BjCreatePage from '@/components/Quote/BjCreatePage'
 import BjList from '@/components/Quote/BjList'
 import { Button, Empty, Form, Input, Select, Space, Spin } from 'antd'
 import { dateText, useQuoteEditor } from './useQuoteEditor'
-import { quoteFeeScope } from '@/components/Quote/useQuoteFees'
+import { useQuoteDetails } from '@/components/Quote/useQuoteFees'
 
 export default function BjInfoPage() {
   const path = '/finscg/bj-info'
@@ -116,6 +116,7 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
     removeItem,
     blocked
   } = state
+  const { scope, ordered } = useQuoteDetails(items, saved, true, fees)
   if (id && (itemEditor.active || editingInfo)) {
     if (parentFailed)
       return (
@@ -307,9 +308,10 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
       </>
     )
 
-  const scope = quoteFeeScope(saved, true, fees)
   return (
     <BjEditor
+      itemApi={itemApi}
+      inline={inline}
       title={text('PurchaseQuote')}
       purchase={true}
       template={false}
@@ -324,14 +326,13 @@ function QuoteEditor(props: Parameters<typeof useQuoteEditor>[0]) {
         <ItemTable
           key={[saved?.servTypeId, saved?.servNameId].join('-')}
           blocked={blocked || saving || !!reviewTask}
-          rows={items}
+          rows={ordered}
           scope={scope}
           editor={inline}
-          edit={itemEditor.edit}
           remove={removeItem}
         />
       }
-      items={items}
+      items={ordered}
       products={products}
       types={types}
       fees={fees}

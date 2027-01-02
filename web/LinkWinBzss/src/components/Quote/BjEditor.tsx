@@ -1,3 +1,4 @@
+import { QuoteItemApi } from './QuoteItemApi'
 import usePricingOptions from './usePricingOptions'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useQuoteText from '@/i18n/useQuoteText'
@@ -10,6 +11,8 @@ import { useCallback, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Button, Empty, Space, Popconfirm, Spin } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined, FileTextOutlined } from '@ant-design/icons'
 import type { ItemValues } from './BjItemFields'
+import ItemDialog from './ItemDialog'
+import type { InlineEdit } from './useInlineEdit'
 import view from './CgBjTemplatePage.module.css'
 
 type Option = { id: number; displayName: string }
@@ -22,13 +25,15 @@ type Summary = {
   isActived?: boolean
   statuss?: string
 }
-type Props<T> = {
+type Props<T extends ItemRow> = {
+  inline: InlineEdit<T>
   title: string
   purchase: boolean
   template: boolean
   saved?: Summary
   kindName?: string | number
   extra?: ReactNode
+  itemApi: string
   itemTable: ReactNode
   switchView: (action: () => void) => void
   guard?: ReactNode
@@ -67,9 +72,11 @@ export default function BjEditor<T extends ItemRow>({ guard, children, ...props 
   // 切换屏宽仅挂载或卸载背景详情，保留表单实例和正在等待的路由拦截。
   return (
     <>
-      {guard}
-      {(desktop || !children) && <BjDetail {...props} desktop={desktop} listRef={listRef} />}
-      {children}
+      <QuoteItemApi.Provider value={props.itemApi}>
+        {guard}
+        {(desktop || !children) && <BjDetail {...props} desktop={desktop} listRef={listRef} />}
+        {children}
+      </QuoteItemApi.Provider>
     </>
   )
 }
@@ -84,6 +91,7 @@ function BjDetail<T extends ItemRow>({
   kindName,
   extra,
   itemTable,
+  inline,
   switchView,
   review,
   items,
@@ -121,6 +129,8 @@ function BjDetail<T extends ItemRow>({
       return false
     }
   })
+  const [priceId, setPriceId] = useState<number>()
+  const priceRow = priceId == null ? undefined : items.find((item) => item.id === priceId)
   const showTable = desktop && canEdit && tableMode
   function toggleView() {
     switchView(() => {
@@ -233,76 +243,107 @@ function BjDetail<T extends ItemRow>({
             </>
           )}
         </div>
-      ) : showTable ? (
-        itemTable
       ) : (
-        <ol ref={listRef} className={view.list} aria-label={text('Lines')}>
-          {items.map((row, index) => (
-            <li key={row.id} className={view.card}>
-              <span className={view.index}>{String(index + 1).padStart(2, '0')}</span>
-              <div className={view.service}>
-                <strong>
-                  {feeName(fees.find((f) => f.id === row.feeItemId)) || row.feeItemId}
-                </strong>
-              </div>
-              <div className={view.qty}>
-                <span>
-                  {methods.find((x) => x.value === row.recMethod)?.label}{' '}
-                  {row.recMethod === 2 && (
-                    <>· {modes.find((x) => x.value === row.priceMode)?.label}</>
-                  )}
-                </span>
-                <small>
-                  {row.withTax ? text('WithTax') : text('WithoutTax')} · {text('TaxRate')}{' '}
-                  {row.taxRate}%
-                </small>
-              </div>
-              <div className={view.price}>
-                <strong>
-                  {row.priceMode === 3
-                    ? text('Tiers', { count: row.tiers.length })
-                    : row.price?.toLocaleString('zh-CN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 3
-                      })}
-                </strong>
-                {row.tiers?.map((t) => (
-                  <small key={t.begQty} dir="ltr">
-                    {t.begQty} – {t.endQty} · {t.price}
-                  </small>
-                ))}
-                <small>
-                  {text('Money')} {row.currency || '—'} / {row.unit}
-                </small>
-              </div>
-              <Space size={2} className={view.actions}>
-                {canEdit && (
-                  <Button
-                    type="text"
-                    aria-label={text('EditLine')}
-                    disabled={!!itemTable && saving}
-                    title={text('EditLine')}
-                    icon={<EditOutlined />}
-                    onClick={() => setItemEditing(row)}
-                  />
-                )}
-                {can('delete') && (
-                  <Popconfirm title={text('ConfirmRemoval')} onConfirm={() => void removeItem(row)}>
-                    <Button
-                      type="text"
-                      danger
-                      disabled={!!itemTable && saving}
-                      icon={<DeleteOutlined />}
-                      aria-label={text('DeleteLine')}
-                      title={text('DeleteLine')}
-                    />
-                  </Popconfirm>
-                )}
-              </Space>
-              {row.remark && <p className={view.remark}>{row.remark}</p>}
-            </li>
-          ))}
-        </ol>
+        <>
+          {/* 缩窄窗口时保留表格编辑草稿，移动端仍展示卡片。 */}
+          {canEdit && tableMode && itemTable}
+          {!showTable && (
+            <ol ref={listRef} className={view.list} aria-label={text('Lines')}>
+              {items.map((row, index) => (
+                <li key={row.id} className={view.card}>
+                  <span className={view.index}>{String(index + 1).padStart(2, '0')}</span>
+                  <div className={view.service}>
+                    <strong>
+                      {feeName(fees.find((f) => f.id === row.feeItemId)) || row.feeItemId}
+                    </strong>
+                  </div>
+                  <div className={view.qty}>
+                    <span>
+                      {methods.find((x) => x.value === row.recMethod)?.label}{' '}
+                      {row.recMethod === 2 && (
+                        <>· {modes.find((x) => x.value === row.priceMode)?.label}</>
+                      )}
+                    </span>
+                    <small>
+                      {row.withTax ? text('WithTax') : text('WithoutTax')} · {text('TaxRate')}{' '}
+                      {row.taxRate}%
+                    </small>
+                  </div>
+                  <div className={view.price}>
+                    {(row.priceMode === 3 || row.priceMode === 4) && canEdit ? (
+                      <Button
+                        type="link"
+                        className={view.tierLink}
+                        disabled={blocked || saving}
+                        onClick={() => inline.run(() => setPriceId(row.id))}
+                      >
+                        {row.priceMode === 4
+                          ? text('Routes', { count: row.routes.length })
+                          : text('Tiers', { count: row.tiers.length })}
+                      </Button>
+                    ) : (
+                      <strong>
+                        {row.priceMode === 3 || row.priceMode === 4
+                          ? row.priceMode === 4
+                            ? text('Routes', { count: row.routes.length })
+                            : text('Tiers', { count: row.tiers.length })
+                          : row.price?.toLocaleString('zh-CN', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 3
+                            })}
+                      </strong>
+                    )}
+                    {row.tiers?.map((t) => (
+                      <small key={t.begQty} dir="ltr">
+                        {t.begQty} – {t.endQty} · {t.price}
+                      </small>
+                    ))}
+                    <small>
+                      {text('Money')} {row.currency || '—'} / {row.unit}
+                    </small>
+                  </div>
+                  <Space size={2} className={view.actions}>
+                    {canEdit && (
+                      <Button
+                        type="text"
+                        aria-label={text('EditLine')}
+                        disabled={!!itemTable && saving}
+                        title={text('EditLine')}
+                        icon={<EditOutlined />}
+                        onClick={() => setItemEditing(row)}
+                      />
+                    )}
+                    {can('delete') && (
+                      <Popconfirm
+                        title={text('ConfirmRemoval')}
+                        onConfirm={() => void removeItem(row)}
+                      >
+                        <Button
+                          type="text"
+                          danger
+                          disabled={!!itemTable && saving}
+                          icon={<DeleteOutlined />}
+                          aria-label={text('DeleteLine')}
+                          title={text('DeleteLine')}
+                        />
+                      </Popconfirm>
+                    )}
+                  </Space>
+                  {row.remark && <p className={view.remark}>{row.remark}</p>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
+      )}
+      {priceRow && canEdit && (
+        <ItemDialog
+          row={priceRow}
+          field={priceRow.priceMode === 4 ? 'routes' : 'tiers'}
+          editor={inline}
+          name={feeName(fees.find((f) => f.id === priceRow.feeItemId)) || '#' + priceRow.feeItemId}
+          close={() => setPriceId(undefined)}
+        />
       )}
     </section>
   )

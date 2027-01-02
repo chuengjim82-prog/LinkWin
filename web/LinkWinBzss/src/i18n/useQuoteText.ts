@@ -199,6 +199,36 @@ const texts = {
   Lines: ['报价明细', 'Line items', 'بنود العرض'],
   LineCount: ['{count} 项', '{count} items', '{count} بند'],
   AddLine: ['新增报价明细', 'Add line item', 'إضافة بند'],
+  EditNote: ['编辑备注', 'Edit remarks', 'تعديل الملاحظات'],
+  EditRoutes: ['编辑路线价', 'Edit route prices', 'تعديل أسعار المسارات'],
+  Routes: ['{count} 条', '{count} rates', '{count} أسعار'],
+  Route: ['派送路线', 'Delivery route', 'مسار التوصيل'],
+  Station: ['派送站点', 'Delivery stop', 'محطة التوصيل'],
+  WholeRoute: ['整条路线', 'Entire route', 'المسار بالكامل'],
+  RouteHint: [
+    '不选站点时，价格适用于整条路线。',
+    'Leave the stop blank to price the entire route.',
+    'اترك المحطة فارغة لتسعير المسار بالكامل.'
+  ],
+  AddRoute: ['添加路线价', 'Add route price', 'إضافة سعر مسار'],
+  EditRoute: ['编辑路线', 'Edit route price', 'تعديل سعر المسار'],
+  RemoveRoute: ['删除路线价', 'Remove route price', 'حذف سعر المسار'],
+  InvalidRoute: [
+    '请选择有效的派送路线和关联站点，并填写单价',
+    'Select a valid route and optional linked stop, then enter a price.',
+    'اختر مسارًا صالحًا ومحطة مرتبطة اختياريًا وأدخل السعر.'
+  ],
+  DuplicateRoute: [
+    '同一路线和站点不能重复计价',
+    'Each route and stop combination must be unique.',
+    'لا يمكن تكرار السعر لنفس المسار والمحطة.'
+  ],
+  BatchRoute: [
+    '收费方式将改为计价。以下路线价将替换所选明细的原价格。',
+    'These route prices replace all pricing on the selected items.',
+    'ستحل أسعار المسارات هذه محل أسعار البنود المحددة.'
+  ],
+  EditTiers: ['编辑阶梯价', 'Edit tiered prices', 'تعديل أسعار الشرائح'],
   EditLine: ['编辑明细', 'Edit line', 'تعديل البند'],
   DeleteLine: ['删除明细', 'Delete line', 'حذف البند'],
   EditDetails: ['编辑报价明细', 'Edit line item', 'تعديل بند العرض'],
@@ -215,8 +245,40 @@ const texts = {
   Unit: ['单位', 'Unit', 'الوحدة'],
   UnitHint: ['例如：票、车、箱', 'Shipment, vehicle or container', 'مثال شحنة أو مركبة أو حاوية'],
   Fee: ['收支项目', 'Income and expense item', 'بند الإيرادات والمصروفات'],
+  SelectLines: ['全选报价明细', 'Select all items', 'تحديد جميع البنود'],
+  SelectLine: ['选择明细 {id}', 'Select item {id}', 'تحديد البند {id}'],
+  PickLines: ['请先勾选报价明细', 'Select items first', 'حدد البنود أولاً'],
+  BatchTitle: ['批量修改{field}', 'Bulk edit · {field}', 'تعديل جماعي · {field}'],
+  BatchCount: ['已选 {count} 项', '{count} selected', 'تم اختيار {count}'],
+  BatchActual: [
+    '实报会将计价方式改为实报，单价归零并清除阶梯价和路线价。',
+    'Actual cost resets the price to zero and clears all tiers and route prices.',
+    'التكلفة الفعلية تصفّر السعر وتحذف الشرائح وأسعار المسارات.'
+  ],
+  BatchCharge: [
+    '实报项将改为固定价，其他项保留原计价方式和价格。',
+    'Actual-cost items switch to fixed price. Other prices stay unchanged.',
+    'تتحول بنود التكلفة الفعلية إلى سعر ثابت وتبقى الأسعار الأخرى كما هي.'
+  ],
+  BatchFixed: [
+    '收费方式将改为计价。保留原固定价，其他项单价归零并清除阶梯价和路线价。',
+    'Switches to priced billing. Existing fixed prices stay, other prices reset to zero and tiers and route prices are cleared.',
+    'يتحول الاحتساب إلى التسعير. تبقى الأسعار الثابتة وتصفّر الأسعار الأخرى وتحذف الشرائح وأسعار المسارات.'
+  ],
+  BatchTier: [
+    '收费方式将改为计价。以下阶梯将替换所选项的原价格（含路线价）。',
+    'Switches to priced billing. These tiers replace existing prices, tiers and route prices on all selected items.',
+    'يتحول الاحتساب إلى التسعير وتحل هذه الشرائح محل الأسعار والشرائح وأسعار المسارات لجميع البنود المحددة.'
+  ],
+  BatchError: [
+    '明细 {id} 保存失败，已保留未保存的选择，请重试。',
+    'Item {id} failed. Unsaved items remain selected for retry.',
+    'تعذر حفظ البند {id}. لا تزال البنود غير المحفوظة محددة لإعادة المحاولة.'
+  ],
   RecMethod: ['收费方式', 'Charging method', 'طريقة احتساب الرسوم'],
   PriceMode: ['计价方式', 'Pricing method', 'طريقة التسعير'],
+  TierIndex: ['序号', 'No.', 'الرقم'],
+  EditTier: ['编辑阶梯', 'Edit tier', 'تعديل الشريحة'],
   AddTier: ['添加阶梯', 'Add tier', 'إضافة شريحة'],
   RemoveTier: ['删除阶梯', 'Remove tier', 'حذف الشريحة'],
   TierHint: [

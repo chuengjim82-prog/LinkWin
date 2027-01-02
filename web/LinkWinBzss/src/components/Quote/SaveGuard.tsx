@@ -30,23 +30,24 @@ export default function SaveGuard<T extends Row>({
     editor.draft?.input.subscribe ?? noSubscription,
     editor.hasChanges
   )
-  const dirty = changed || !!pending || !!form
+  const waitingTask = editor.batchTask ?? pending
+  const dirty = changed || !!waitingTask || !!form
   const waiting = useRef<Promise<boolean> | undefined>(undefined)
   const blocker = useBlocker(({ nextLocation }) => {
     if (nextLocation.pathname === '/login' && !readSession()) return false
-    waiting.current = form?.waitForLeave() ?? pending
+    waiting.current = form?.waitForLeave() ?? waitingTask
     return !!waiting.current || editor.hasChanges()
   })
   const beforeLogoutRef = useContext(BeforeLogoutContext)
   const { leave } = editor
   useLayoutEffect(() => {
     if (!beforeLogoutRef || !dirty) return
-    const beforeLogout = () => form?.waitForLeave() ?? pending ?? leave()
+    const beforeLogout = () => form?.waitForLeave() ?? waitingTask ?? leave()
     beforeLogoutRef.current = beforeLogout
     return () => {
       if (beforeLogoutRef.current === beforeLogout) beforeLogoutRef.current = null
     }
-  }, [beforeLogoutRef, dirty, leave, pending, form])
+  }, [beforeLogoutRef, dirty, leave, waitingTask, form])
   const finish = useEffectEvent(() => waiting.current ?? leave())
   const closeIdleCell = useEffectEvent(() => {
     if (editor.draft && !editor.hasChanges()) editor.discard()

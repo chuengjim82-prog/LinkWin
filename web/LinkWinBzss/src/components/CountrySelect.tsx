@@ -3,25 +3,22 @@ import { useMemo } from 'react'
 import { Button, Select } from 'antd'
 import { useLocationList } from './useLocationList'
 
-export function useCountries(enabled: boolean) {
+export function useCountries(enabled: boolean, { showCode3 = true } = {}) {
   const { rows, error, retry } = useLocationList('country', enabled)
   const { langCode, defaultCode } = useLanguage()
   const options = useMemo(
     () =>
       rows?.map(({ id, displayName, code2, code3, names }) => {
         const title = names?.[langCode] || names?.[defaultCode] || names?.zh || displayName
-        const label =
-          [...new Set([title, title === names?.en ? names?.zh : names?.en])]
-            .filter(Boolean)
-            .join(' ') +
-          '（' +
-          code2 +
-          ' / ' +
-          code3 +
-          '）'
-        return { value: id, label, search: [label, ...Object.values(names ?? {})].join(' ') }
+        const name = [...new Set([title, title === names?.en ? names?.zh : names?.en])]
+          .filter(Boolean)
+          .join(' ')
+        const label = name + '（' + (showCode3 ? code2 + ' / ' + code3 : code2) + '）'
+        const search = [label, ...Object.values(names ?? {})]
+        if (!showCode3) search.push(code3)
+        return { value: id, label, search: search.join(' ') }
       }),
-    [rows, langCode, defaultCode]
+    [rows, langCode, defaultCode, showCode3]
   )
 
   return { options, error, retry }
