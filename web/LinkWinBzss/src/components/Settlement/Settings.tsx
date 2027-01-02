@@ -1,3 +1,4 @@
+import { useQueryButtonProps } from '@shared/components/QueryButton'
 import { useEffect, useState } from 'react'
 import {
   Alert,
@@ -17,6 +18,7 @@ import type { Config, Rule, Side } from '@/types/Common/Settlement'
 import { bases, tr } from '@/i18n/settlement'
 
 export default function Settings({ side, close }: { side: Side; close: () => void }) {
+  const queryButton = useQueryButtonProps()
   const [data, setData] = useState<Config>()
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState('')
@@ -163,7 +165,12 @@ export default function Settings({ side, close }: { side: Side; close: () => voi
         />
       ) : (
         <Spin spinning={busy || !data}>
-          <Input.Search allowClear placeholder={tr('搜索')} onSearch={setKeyword} />
+          <Input.Search
+            enterButton={<Button {...queryButton} />}
+            allowClear
+            placeholder={tr('搜索')}
+            onSearch={setKeyword}
+          />
           <Tabs
             items={[
               {

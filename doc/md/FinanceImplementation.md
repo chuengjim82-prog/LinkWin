@@ -16,7 +16,7 @@
 | 6 核销 | 两个入口共用 tb_Fins_WriteOff 和 tb_Fins_WriteOffItem。支持指定行、部分核销、关联互抵、按两端金额跨币种核销及撤销 | 直接付款审批要求账户与付款单同币种。未实现跨币种直接付款与本位币汇差归集 |
 | 7 对账 | 客户及供应商对账、按行回复、部分争议、按供应商控制付款 | 对账单导出、争议跟进历史、不同结算周期自动出单待补 |
 | 8 银行 | CSV 导入、流水复核、勾对、撤销勾对、未达金额与余额调节 | 暂无各银行专用模板和自动匹配，需用实际银行样本验收 |
-| 9 查询 | 订单接入与异常、余额、账龄、资金收支、日报、毛利、代缴占用和往来账 | 待办汇总、独立预收预付余额表、分析及报表导出待补。各币种独立核对 |
+| 9 查询 | 异常跟进（待跟进、跟进记录）、余额、账龄、资金收支、日报、毛利、代缴占用和往来账 | 待办汇总、独立预收预付余额表、分析及报表导出待补。各币种独立核对 |
 
 ## 升级现有开发环境
 
@@ -24,7 +24,7 @@
 
 1. 现有旧账户库先按 FmisAccountFundBase.sql 的前置检查停止旧版账户写入并升级。已是 tb_Base_AccountFund 的库只需核对结构。不得同时保留两份账户数据。
 2. 连接 LinkWinFmis，执行 Finance01.sql、FinanceDataNames.sql，再依次执行 Finance02.sql 至 Finance08.sql。已有旧式收支项目名称且有数据时必须先迁移名称，脚本会中止。
-3. 执行 FinanceCommands.sql、FinanceOrderBridge.sql。第九阶段查询由后端仓储提供。
+3. 执行 FinanceCommands.sql、FinanceOrderBridge.sql 和 FinanceFollowUp.sql。第九阶段查询由后端仓储提供。
 4. 在 LinkWinBase 执行 Finance01Menu.sql、Finance02Menu.sql、FinanceDeskMenu.sql、FinanceMessages.sql，再执行 HomeMenu.sql 补齐首页（依赖 MenuSeed.sql），最后执行 FinanceMenuIcons.sql 更新默认图标。脚本登记菜单、功能和中英阿资源，不替普通角色授权。部署匹配版本的两端服务和页面后刷新缓存及登录会话。
 5. 在往来方管理同步资料，检查公司开账日期、本位币、账户状态、经办人员、往来方收付款账户、预付和对账设置。分别验证制单、审批、出纳、对账和普通无权用户。
 6. Bzss 的 `Finance:Enabled` 默认关闭。只有开启并且订单存在明确的 tb_Fins_OrderCompany 归属时才接管。不得根据当前用户、客户或第一家公司猜测。接管后不得直接关闭开关绕过未完成的财务单据，回退前须暂停写入并核对未结金额和冻结。

@@ -117,7 +117,19 @@ for (const [path, width] of [
     })
     await page.goto('/' + path)
     const button = (name) => page.getByRole('button', { name, exact: true })
-    await button('查看').first().click()
+    const queryButton = button('查询')
+    await expect(queryButton.locator('svg')).toBeVisible({ timeout: 15000 })
+    await expect(queryButton).toHaveText(width < 768 ? '' : '查询')
+    const settingsButton = button('计费设置')
+    await expect(settingsButton).toBeVisible()
+    await expect(settingsButton).toHaveText(width < 768 ? '' : '设置')
+    await expect(settingsButton).toHaveAttribute('title', '计费设置')
+    await checkAlignment(queryButton, settingsButton)
+    const queryBg = await queryButton.evaluate(
+      (el) => globalThis.getComputedStyle(el).backgroundColor
+    )
+    await expect(settingsButton).not.toHaveCSS('background-color', queryBg)
+    await button('编辑').first().click()
     await expect(page.getByText('清关费')).toBeVisible()
     await page.getByRole('spinbutton').first().fill('120')
     await page.getByPlaceholder('调整原因').fill('附加服务')
@@ -128,7 +140,7 @@ for (const [path, width] of [
     await page.locator('.ant-popconfirm .ant-btn-primary').click()
     const list = page.locator('[aria-busy]').filter({ hasText: 'HY-123' }).last()
     await expect(list.getByText(/待审批$/).first()).toBeVisible()
-    await button('查看').first().click()
+    await button('审批').first().click()
     if (width === 1280) {
       await button('审批通过').click()
       await page.locator('.ant-popconfirm .ant-btn-primary').click()
@@ -149,7 +161,75 @@ for (const [path, width] of [
     await page.getByPlaceholder('退回原因').fill('请补凭证')
     await page.getByRole('button', { name: /退\s*回/ }).click()
     await expect.poll(() => calls.find((c) => c.action === 'reject')?.reason).toBe('请补凭证')
+    await expect(button('编辑')).toBeVisible()
     expect(calls.find((c) => c.action === 'submit').input.changes.c1.amount).toBe(120)
+  })
+}
+
+async function checkAlignment(query, settings) {
+  await expect
+    .poll(async () => {
+      const a = await query.boundingBox()
+      const b = await settings.boundingBox()
+      return a && b && [a.x - b.x, a.width - b.width, a.height - b.height]
+    })
+    .toEqual([0, 0, 0])
+}
+
+for (const [langCode, short, full] of [
+  ['en', 'Settings', 'Pricing settings'],
+  ['ar', 'الإعدادات', 'إعدادات التسعير']
+]) {
+  test('计费设置多语言及对齐 ' + langCode, async ({ page }) => {
+    const languages = ['zh', 'en', 'ar'].map((code, i) => ({
+      langCode: code,
+      language: i + 1,
+      langName: ['中文', 'English', 'العربية'][i],
+      isFromRtl: i === 2,
+      isDefault: i === 0
+    }))
+    await page.route('**/base/api/auth/**', (r) => {
+      const key = new URL(r.request().url()).pathname.split('/').at(-1)
+      const data = { menus: [], languages, 'language-resources': {} }[key] ?? {
+        userName: 'test',
+        nickName: 'test',
+        token: 'mock',
+        expiresIn: 3600,
+        ...languages.find((l) => l.langCode === langCode)
+      }
+      return r.fulfill({ json: { code: 0, data } })
+    })
+    const rows = [1, 2, 3, 4].map((status) => ({
+      id: status,
+      number: 'TEST-' + status,
+      status,
+      bills: []
+    }))
+    let rights = ['view', 'configure']
+    await page.route('**/bzss/api/**/view', (r) =>
+      r.fulfill({ json: { code: 0, data: { total: rows.length, rights, rows } } })
+    )
+    for (const path of ['finsxs/receivable', 'finscg/payable']) {
+      rights = ['view', 'configure', 'edit', 'approve']
+      await page.goto('/' + path)
+      const settings = page.getByRole('button', { name: full, exact: true })
+      await expect(settings).toHaveText(short, { timeout: 15000 })
+      await expect(settings).toHaveAttribute('title', full)
+      await checkAlignment(page.locator('button[data-action="query"]'), settings)
+      const action = (en, ar) =>
+        page.getByRole('button', { name: langCode === 'ar' ? ar : en, exact: true })
+      const edit = action('Edit', 'تعديل')
+      const review = action('Review', 'مراجعة')
+      const view = action('View', 'عرض')
+      await expect(edit).toHaveCount(2)
+      await expect(review).toHaveCount(1)
+      await expect(view).toHaveCount(1)
+      rights = ['view']
+      await page.locator('button[data-action="query"]').click()
+      await expect(view).toHaveCount(4)
+      await expect(edit).toHaveCount(0)
+      await expect(review).toHaveCount(0)
+    }
   })
 }
 
@@ -179,7 +259,7 @@ test('销售应收确认切换状态页签保留关键词并回到首页', async
   })
   await page.goto('/finsxs/receivable')
   const tab = (name) => page.getByRole('tab', { name, exact: true })
-  await expect(tab('全部')).toHaveAttribute('aria-selected', 'true')
+  await expect(tab('全部')).toHaveAttribute('aria-selected', 'true', { timeout: 15000 })
   await page.getByPlaceholder('关键字').fill('TEST')
   await page.getByPlaceholder('关键字').press('Enter')
   await expect.poll(() => calls.at(-1)?.keyword).toBe('TEST')

@@ -1,6 +1,7 @@
+import PageTabs from '@shared/components/PageTabs'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tabs, message } from 'antd'
+import { message } from 'antd'
 import DataList from '@shared/components/DataList'
 import SearchBar from '@shared/components/SearchBar'
 import { useListState } from '@shared/hooks/ListHistory'
@@ -68,8 +69,7 @@ export default function AccountFundPage() {
 
   return (
     <section className={styles.page} aria-label={text('Title')}>
-      <Tabs
-        className={styles.types}
+      <PageTabs
         aria-label={text('accountType')}
         activeKey={accountType?.toString() ?? 'all'}
         items={[

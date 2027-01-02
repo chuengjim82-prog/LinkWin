@@ -181,7 +181,30 @@ const labels: Record<string, string[]> = {
   Daily: ['资金日报表', 'Daily cash', 'يومية الأموال'],
   Margin: ['订单毛利表', 'Order margin', 'هامش الطلب'],
   Outlay: ['代缴资金占用表', 'Unrecovered outlays', 'المدفوعات بالنيابة'],
-  Desk: ['订单接入与异常', 'Order intake', 'ربط الطلبات'],
+  Desk: ['异常跟进', 'Exception follow-up', 'متابعة الاستثناءات'],
+  openIssues: ['待跟进', 'Open issues', 'بانتظار المتابعة'],
+  issueHistory: ['跟进记录', 'Follow-up history', 'سجل المتابعة'],
+  issueReason: ['异常原因', 'Reason', 'سبب الاستثناء'],
+  followUp: ['跟进', 'Follow up', 'متابعة'],
+  issueNote: ['跟进内容', 'Follow-up note', 'ملاحظات المتابعة'],
+  lastNote: ['最近跟进', 'Latest note', 'آخر متابعة'],
+  handledBy: ['跟进人', 'Handled by', 'المتابع'],
+  handledAt: ['跟进时间', 'Recorded at', 'وقت المتابعة'],
+  issueUnbound: [
+    '订单未绑定结算公司',
+    'No settlement company assigned',
+    'لم يتم ربط الطلب بشركة تسوية'
+  ],
+  issueReview: [
+    '业务已付金额大于财务已核销金额',
+    'Business payment exceeds allocated amount',
+    'المدفوع أكبر من المبلغ المسوّى'
+  ],
+  followHint: [
+    '记录跟进不会修改账款。原始数据修正后，异常自动移出待跟进列表。',
+    'Notes do not change balances. Correct the source data to clear the issue.',
+    'لا تؤثر الملاحظات على الأرصدة. يختفي الاستثناء بعد تصحيح البيانات.'
+  ],
   pendingCount: ['付款中费用数', 'Pending fees', 'رسوم معلقة']
 }
 export function useFinanceText() {

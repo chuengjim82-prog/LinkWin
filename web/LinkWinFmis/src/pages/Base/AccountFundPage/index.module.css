@@ -6,21 +6,6 @@
   min-height: 0;
 }
 
-.types {
-  flex: none;
-  min-width: 0;
-  background: var(--app-surface);
-}
-
-.types > :global(.ant-tabs-nav) {
-  margin: 0;
-  padding-inline: 12px;
-}
-
-.types :global(.ant-tabs-tab) {
-  min-height: 44px;
-}
-
 .card {
   display: grid;
   gap: 5px;

@@ -113,10 +113,21 @@ public sealed partial class FinanceDeskRepository
             OUTER APPLY(SELECT SUM(x.Applied) used FROM dbo.tb_Fins_Bill b JOIN dbo.tb_Fins_BillItem x ON x.BillId=b.Id WHERE x.ServiceCostId=i.ServiceCostId AND b.Side='AR' AND b.Statusi=1 AND b.Currency=p.Currency AND b.CompanyId=p.CompanyId) r WHERE i.PaidAmount>0
             """, "c.NameLc company,r.[orderNo] AS [orderNo],r.[party] AS [party],r.[businessDate] AS [businessDate],r.[currency] AS [currency],CONVERT(varchar(50),r.[amount]) [amount],CONVERT(varchar(50),r.[recovered]) [recovered],CONVERT(varchar(50),r.[balance]) [balance]"),
         "Desk" => ("""
-            SELECT o.Id,m.CompanyId,o.OrderNo,(SELECT COUNT(*) FROM LinkWinBzss.dbo.tb_Order_ServiceCost c WHERE c.OrderId=o.Id AND c.CostStatusi=2 AND c.IsDeleted=0) pending,
-            CASE WHEN m.Id IS NULL THEN 'Unbound' WHEN EXISTS(SELECT 1 FROM dbo.tb_Fins_Bill b JOIN dbo.tb_Fins_BillItem i ON i.BillId=b.Id WHERE b.OrderId=o.Id AND b.Statusi=1 AND i.BusinessPaid>i.Applied) THEN 'Review' ELSE 'Active' END status
-            FROM LinkWinBzss.dbo.tb_Order_BaseInfo o LEFT JOIN dbo.tb_Fins_OrderCompany m ON m.OrderId=o.Id WHERE o.IsDeleted=0
-            """, "r.[orderNo] AS [orderNo],c.NameLc company,r.[pending] AS [pending],r.[status] AS [status]"),
+            SELECT e.Id,e.CompanyId,e.OrderNo,e.Status,n.Note,n.CreatorNic,n.CreateTime
+            FROM dbo.vw_Fins_Exception e OUTER APPLY (
+                SELECT TOP (1) f.Note,f.CreatorNic,f.CreateTime FROM dbo.tb_Fins_FollowUp f
+                WHERE f.OrderId=e.Id AND (f.CompanyId=e.CompanyId OR (e.CompanyId IS NULL AND f.CompanyId IS NULL))
+                AND f.Reason=e.Status ORDER BY f.Id DESC
+            ) n
+            """, FollowUpColumns),
+        "DeskHistory" => ("""
+            SELECT Id,CompanyId,OrderNo,Reason AS Status,Note,CreatorNic,CreateTime FROM dbo.tb_Fins_FollowUp
+            """, FollowUpColumns),
         _ => throw new ArgumentOutOfRangeException(nameof(page))
     };
+
+    private const string FollowUpColumns = """
+        r.OrderNo AS orderNo,c.NameLc AS company,r.Status AS [status],r.Note AS note,
+        r.CreatorNic AS handledBy,CONVERT(varchar(23),r.CreateTime,126)+'Z' AS handledAt
+        """;
 }

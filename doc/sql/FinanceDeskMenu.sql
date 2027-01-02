@@ -94,13 +94,14 @@ INSERT @seed(Seq,Area,Code,SortIndex,Zh,En,Ar,ParentSeq,Route) VALUES
 (70,'Auth.CrudInfo','report-outlay.view',8,N'查询代缴资金占用表',N'View Unrecovered outlays',N'عرض المدفوعات بالنيابة',NULL,NULL),
 (71,'Auth.AppsMenu','fmis.report-outlay',8,N'代缴资金占用表',N'Unrecovered outlays',N'المدفوعات بالنيابة',55,'/report/outlay'),
 (72,'Auth.AppsMenu','fmis.fins',5,N'工作台',N'Workspace',N'لوحة العمل',NULL,NULL),
-(73,'Auth.CrudInfo','fins-desk.view',1,N'查询订单接入与异常',N'View Order intake',N'عرض ربط الطلبات',NULL,NULL),
-(74,'Auth.AppsMenu','fmis.fins-desk',1,N'订单接入与异常',N'Order intake',N'ربط الطلبات',72,'/fins/desk'),
+(73,'Auth.CrudInfo','fins-desk.view',1,N'查询异常跟进',N'View exception follow-up',N'عرض متابعة الاستثناءات',NULL,NULL),
+(74,'Auth.AppsMenu','fmis.fins-desk',1,N'异常跟进',N'Exception follow-up',N'متابعة الاستثناءات',72,'/fins/desk'),
 (75,'Auth.CrudInfo','recs-receipt.customerrefund',3,N'申请客户退款',N'Request customer refund',N'طلب رد مبلغ للعميل',33,NULL),
-(76,'Auth.CrudInfo','recs-receipt.supplierrefund',4,N'登记供应商退款',N'Record supplier refund',N'تسجيل استرداد من المورد',33,NULL);
+(76,'Auth.CrudInfo','recs-receipt.supplierrefund',4,N'登记供应商退款',N'Record supplier refund',N'تسجيل استرداد من المورد',33,NULL),
+(77,'Auth.CrudInfo','fins-desk.followup',1,N'记录异常跟进',N'Record follow-up',N'تسجيل المتابعة',73,NULL);
 DECLARE @seq int=1,@area int,@code varchar(50),@sort int,@zh nvarchar(100),@id int,@text int,
     @view int,@route varchar(100),@crud bit;
-WHILE @seq<=76
+WHILE @seq<=77
 BEGIN
     SELECT @area=NULL,@id=NULL,@text=NULL,@view=NULL;
     SELECT @code=s.Code,@sort=s.SortIndex,@zh=s.Zh,@area=a.Id,@parent=ISNULL(p.RowId,0),@route=s.Route,
@@ -200,7 +201,8 @@ INSERT @api VALUES
 (66,'GET','query','/api/report/daily'),
 (68,'GET','query','/api/report/margin'),
 (70,'GET','query','/api/report/outlay'),
-(73,'GET','query','/api/fins/desk');
+(73,'GET','query','/api/fins/desk'),
+(77,'POST','followup','/api/fins/desk/follow-up');
 DECLARE @page int=(SELECT Id FROM dbo.tb_Basc_LangArea WHERE AppsId=@app AND AreaType=1 AND AreaCode='Page.FinanceData' AND IsDeleted=0);
 IF EXISTS(SELECT 1 FROM @api r JOIN @seed s ON s.Seq=r.Seq
     JOIN dbo.tb_Auth_CrudItem i ON i.Method=r.Verb AND i.ApiPath=r.ApiPath AND i.IsDeleted=0
@@ -323,7 +325,18 @@ INSERT @labels VALUES
 ('Daily',N'资金日报表',N'Daily cash',N'يومية الأموال'),
 ('Margin',N'订单毛利表',N'Order margin',N'هامش الطلب'),
 ('Outlay',N'代缴资金占用表',N'Unrecovered outlays',N'المدفوعات بالنيابة'),
-('Desk',N'订单接入与异常',N'Order intake',N'ربط الطلبات');
+('Desk',N'异常跟进',N'Exception follow-up',N'متابعة الاستثناءات'),
+('openIssues',N'待跟进',N'Open issues',N'بانتظار المتابعة'),
+('issueHistory',N'跟进记录',N'Follow-up history',N'سجل المتابعة'),
+('issueReason',N'异常原因',N'Reason',N'سبب الاستثناء'),
+('followUp',N'跟进',N'Follow up',N'متابعة'),
+('issueNote',N'跟进内容',N'Follow-up note',N'ملاحظات المتابعة'),
+('lastNote',N'最近跟进',N'Latest note',N'آخر متابعة'),
+('handledBy',N'跟进人',N'Handled by',N'المتابع'),
+('handledAt',N'跟进时间',N'Recorded at',N'وقت المتابعة'),
+('issueUnbound',N'订单未绑定结算公司',N'No settlement company assigned',N'لم يتم ربط الطلب بشركة تسوية'),
+('issueReview',N'业务已付金额大于财务已核销金额',N'Business payment exceeds allocated amount',N'المدفوع أكبر من المبلغ المسوّى'),
+('followHint',N'记录跟进不会修改账款。原始数据修正后，异常自动移出待跟进列表。',N'Notes do not change balances. Correct the source data to clear the issue.',N'لا تؤثر الملاحظات على الأرصدة. يختفي الاستثناء بعد تصحيح البيانات.');
 INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
 SELECT @page,l.Code,l.Code,l.Zh,0,0,@uid,@nic,@now FROM @labels l
 WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem t WHERE t.AreaId=@page AND t.TextCode=l.Code AND t.IsDeleted=0);
@@ -333,6 +346,7 @@ DECLARE @backend int=(SELECT Id FROM dbo.tb_Basc_LangArea WHERE AppsId=@app AND 
 IF @backend IS NULL THROW 51509,'Missing backend language area',1;
 DECLARE @errors TABLE(Code varchar(50) PRIMARY KEY,Zh nvarchar(250),En nvarchar(250),Ar nvarchar(250));
 INSERT @errors VALUES
+('IssueChanged',N'异常状态或权限已变化，请刷新列表',N'Issue or access changed. Refresh the list.',N'تغيرت الحالة أو الصلاحية. حدّث القائمة.'),
 ('OperationFailed',N'操作未入账，请核对来源、金额、权限或重复记录（{0}）',N'Not posted. Check source, amount, permissions and duplicates ({0})',N'تعذر الترحيل، راجع المرجع والمبلغ والصلاحيات ({0})');
 INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
 SELECT @backend,l.Code,l.Code,l.Zh,0,0,@uid,@nic,@now FROM @errors l
@@ -351,6 +365,20 @@ INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorI
 SELECT n.TextId,v.Lang,v.Val,0,@uid,@nic,@now FROM names n CROSS APPLY (VALUES(@en,n.En),(@ar,n.Ar)) v(Lang,Val)
 WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText i WHERE i.LangItemId=n.TextId AND i.LanguageId=v.Lang AND i.IsDeleted=0);
 -- 只替换工作台原始名称，保留人工维护的译文。
+DECLARE @renamed TABLE(Id int PRIMARY KEY,Zh nvarchar(150),En nvarchar(200),Ar nvarchar(200));
+INSERT @renamed SELECT TextId,Zh,En,Ar FROM @seed WHERE Seq IN(73,74)
+UNION ALL SELECT t.Id,l.Zh,l.En,l.Ar FROM @labels l JOIN dbo.tb_Basc_LangItem t
+    ON t.AreaId=@page AND t.TextCode=l.Code AND t.IsDeleted=0 WHERE l.Code='Desk';
+UPDATE t SET DefaultVal=r.Zh FROM dbo.tb_Basc_LangItem t JOIN @renamed r ON r.Id=t.Id
+WHERE t.DefaultVal IN(N'查询订单接入与异常',N'订单接入与异常');
+UPDATE t SET LangTextVal=IIF(t.LanguageId=@en,r.En,r.Ar)
+FROM dbo.tb_Basc_LangText t JOIN @renamed r ON r.Id=t.LangItemId WHERE t.IsDeleted=0 AND
+((t.LanguageId=@en AND t.LangTextVal IN(N'View Order intake',N'Order intake')) OR
+ (t.LanguageId=@ar AND t.LangTextVal IN(N'عرض ربط الطلبات',N'ربط الطلبات')));
+UPDATE m SET NameLtCn=t.DefaultVal FROM dbo.tb_Auth_AppsMenu m JOIN dbo.tb_Basc_LangItem t ON t.Id=m.NameLtId
+WHERE m.AppsId=@app AND m.MenuCode='fmis.fins-desk' AND m.IsDeleted=0 AND m.NameLtCn<>t.DefaultVal;
+UPDATE m SET NameLtCn=t.DefaultVal FROM dbo.tb_Auth_CrudInfo m JOIN dbo.tb_Basc_LangItem t ON t.Id=m.NameLtId
+WHERE m.AppsId=@app AND m.CrudCode='fins-desk.view' AND m.IsDeleted=0 AND m.NameLtCn<>t.DefaultVal;
 DECLARE @deskName int=(SELECT NameLtId FROM dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK)
     WHERE AppsId=@app AND MenuCode='fmis.fins' AND IsDeleted=0);
 UPDATE dbo.tb_Basc_LangItem SET DefaultVal=N'工作台'

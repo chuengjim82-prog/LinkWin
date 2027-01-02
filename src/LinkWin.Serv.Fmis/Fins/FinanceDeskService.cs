@@ -6,6 +6,17 @@ namespace LinkWin.Serv.Fmis.Fins;
 
 public sealed class FinanceDeskService(IFinanceDeskRepository repo) : IFinanceDeskService
 {
+    public async Task<int> FollowUpAsync(FollowUpCommand command)
+    {
+        command.Note = command.Note.Trim();
+        if (command.RequestId == Guid.Empty || command.Note.Length == 0)
+            throw new BusinessException(new BackendMessage("Base.FinanceData", "Invalid", "请核对填写内容"));
+        var id = await repo.FollowUpAsync(command);
+        if (id <= 0)
+            throw new BusinessException(new BackendMessage("Base.FinanceData", "IssueChanged", "异常状态或权限已变化，请刷新列表"), ApiCodes.Conflict);
+        return id;
+    }
+
     public Task<object> PageAsync(string page, DeskQuery query, CancellationToken ct) =>
         repo.PageAsync(page,query,ct);
 

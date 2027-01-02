@@ -39,5 +39,5 @@
   { "name": "Report/DailyPage", "path": "/report/daily", "title": "资金日报表" },
   { "name": "Report/MarginPage", "path": "/report/margin", "title": "订单毛利表" },
   { "name": "Report/OutlayPage", "path": "/report/outlay", "title": "代缴资金占用表" },
-  { "name": "Fins/DeskPage", "path": "/fins/desk", "title": "订单接入与异常" }
+  { "name": "Fins/DeskPage", "path": "/fins/desk", "title": "异常跟进" }
 ]

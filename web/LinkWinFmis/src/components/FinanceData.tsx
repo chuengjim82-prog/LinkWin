@@ -1,5 +1,6 @@
+import PageTabs from '@shared/components/PageTabs'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Button, Form, Input, InputNumber, Select, Switch, Tabs, message } from 'antd'
+import { Button, Form, Input, InputNumber, Select, Switch, message } from 'antd'
 import { SyncOutlined } from '@ant-design/icons'
 import useMediaQuery from './useMediaQuery'
 import EditorDrawer from '@shared/components/EditorDrawer'
@@ -63,12 +64,11 @@ export default function FinanceData({ kind, ...layout }: Layout) {
   return (
     <section className={styles.page}>
       {kind === 'PartyInfo' && (
-        <Tabs
+        <PageTabs
           activeKey={tab}
           tabBarExtraContent={
             can('edit') && (
               <Button
-                className={styles.sync}
                 icon={<SyncOutlined />}
                 aria-label={t('sync')}
                 title={t('sync')}

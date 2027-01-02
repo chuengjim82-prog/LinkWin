@@ -20,9 +20,35 @@ public sealed partial class FinanceDeskRepository([FromKeyedServices(DbKeys.Fmis
             AND e.EmpStatus=1 AND e.AuthUserId=@uid));
         """;
 
+    public async Task<int> FollowUpAsync(FollowUpCommand command)
+    {
+        var result = await db.Ado.ExecuteScalarAsync($"""
+            SET XACT_ABORT ON;
+            BEGIN TRAN;
+            {Scope}
+            DECLARE @result int;
+            SELECT @result=Id FROM dbo.tb_Fins_FollowUp WITH(UPDLOCK,HOLDLOCK)
+                WHERE RequestId=@request AND CreatorId=@uid AND OrderId=@orderId AND Reason=@reason AND Note=@note
+                AND ((CompanyId IS NULL AND @admin=1) OR CompanyId IN (SELECT Id FROM @companies));
+            IF @result IS NULL AND NOT EXISTS(SELECT 1 FROM dbo.tb_Fins_FollowUp WHERE RequestId=@request)
+            BEGIN
+                INSERT dbo.tb_Fins_FollowUp(OrderId,OrderNo,CompanyId,Reason,Note,RequestId,CreatorId,CreatorNic)
+                SELECT e.Id,e.OrderNo,e.CompanyId,e.Status,@note,@request,@uid,u.NickName
+                FROM dbo.vw_Fins_Exception e WITH(HOLDLOCK)
+                JOIN LinkWinBase.dbo.tb_Auth_User u ON u.Id=@uid AND u.IsActived=1 AND u.IsDeleted=0
+                WHERE e.Id=@orderId AND e.Status=@reason AND
+                    ((e.CompanyId IS NULL AND @admin=1) OR e.CompanyId IN (SELECT Id FROM @companies));
+                IF @@ROWCOUNT=1 SET @result=SCOPE_IDENTITY();
+            END;
+            COMMIT;
+            SELECT ISNULL(@result,0);
+            """, new { uid=user.UserId, request=command.RequestId, command.OrderId, command.Reason, command.Note });
+        return Convert.ToInt32(result);
+    }
+
     public async Task<object> PageAsync(string page, DeskQuery query, CancellationToken ct)
     {
-        var (sql,columns)=Report(page);
+        var (sql,columns)=Report(page == "Desk" && query.History ? "DeskHistory" : page);
         var join=page=="Desk" ? "LEFT JOIN" : "JOIN";
         var data=await db.Ado.ExecuteScalarAsync($"""
             {Scope}

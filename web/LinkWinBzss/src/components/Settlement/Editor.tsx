@@ -17,6 +17,7 @@ import { Link } from 'react-router-dom'
 import { settlement } from '@/api/Common/Settlement'
 import type { Detail, Extra, InputData, Line, OrderRow, Side } from '@/types/Common/Settlement'
 import { bases, operations, statuses, tr } from '@/i18n/settlement'
+import { settlementMode } from './access'
 
 type Props = { side: Side; row: OrderRow; rights: string[]; close: (changed: boolean) => void }
 function total(lines: Line[], field: 'amount' | 'paid') {
@@ -75,8 +76,9 @@ export default function Editor({ side, row, rights, close }: Props) {
       setBusy(false)
     }
   }
-  const edit = data && [1, 4].includes(data.status) && rights.includes('edit')
-  const review = data?.status === 2 && rights.includes('approve')
+  const mode = settlementMode(data?.status, rights)
+  const edit = data && mode === 'edit'
+  const review = mode === 'review'
   const party = (id: number) =>
     side === 'AR'
       ? row.customer

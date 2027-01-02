@@ -1,6 +1,10 @@
+import PageTabs from '@shared/components/PageTabs'
+import { getLanguage } from '@shared/i18n/languageStore'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Button, Select, Space, Tabs } from 'antd'
+import { Button, Select, Space, Tooltip } from 'antd'
+import { AuditOutlined, EditOutlined, EyeOutlined, SettingOutlined } from '@ant-design/icons'
 import DataList, { type ListColumn } from '@shared/components/DataList'
+import useMediaQuery from '@shared/components/useMediaQuery'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import { ApiError } from '@/api'
@@ -8,7 +12,9 @@ import { settlementList } from '@/api/Common/Settlement'
 import type { OrderRow, Page, Side } from '@/types/Common/Settlement'
 import { tr, statuses } from '@/i18n/settlement'
 import Editor from './Editor'
+import { settlementMode } from './access'
 import Settings from './Settings'
+import styles from './Workspace.module.css'
 
 type Props = {
   side: Side
@@ -17,7 +23,8 @@ type Props = {
   card: (row: OrderRow) => ReactNode
 }
 export default function Workspace({ side, columns, card, cardClassName }: Props) {
-  const { base } = useLanguage()
+  const { base, ui } = useLanguage()
+  const mobile = useMediaQuery('(max-width: 767px)')
   const can = useFunctionAccess()
   const [query, setQuery] = useState({ page: 1, size: 20, status: 0, keyword: '' })
   const [data, setData] = useState<Page>({ rows: [], total: 0, rights: [] })
@@ -41,7 +48,8 @@ export default function Workspace({ side, columns, card, cardClassName }: Props)
         if (ac.signal.aborted) return
         const fallback = tr('列表加载失败，请重新加载')
         if (e instanceof ApiError) {
-          const message = e.message === '请求失败' ? fallback : e.message
+          const message =
+            e.message === getLanguage().ui('Message.RequestError') ? fallback : e.message
           setError(e.status >= 400 ? message + ' (HTTP ' + e.status + ')' : message)
         } else setError(fallback)
       })
@@ -55,22 +63,37 @@ export default function Workspace({ side, columns, card, cardClassName }: Props)
     setQuery({ ...query, page: 1, ...p })
   }
   const rights = data.rights.filter((op) => can(op))
+  const actions = {
+    edit: { label: ui('Button.Edit'), icon: <EditOutlined /> },
+    review: { label: tr('审批'), icon: <AuditOutlined /> },
+    view: { label: tr('查看'), icon: <EyeOutlined /> }
+  }
   const settings = rights.includes('configure') && (
-    <Button onClick={() => setConfig(true)}>{tr('计费设置')}</Button>
+    <Button
+      className={styles.settings}
+      title={tr('计费设置')}
+      aria-label={tr('计费设置')}
+      data-action="configure"
+      variant="filled"
+      icon={<SettingOutlined aria-hidden />}
+      onClick={() => setConfig(true)}
+    >
+      {mobile ? null : tr('设置')}
+    </Button>
   )
   return (
     <>
       {side === 'AR' && (
-        <Tabs
+        <PageTabs
           aria-label={tr('确认状态')}
           activeKey={String(query.status)}
           onChange={(key) => search({ status: Number(key) })}
           items={statuses.map((s, value) => ({ key: String(value), label: tr(s) }))}
           tabBarExtraContent={settings}
-          tabBarStyle={{ margin: 0 }}
         />
       )}
       <DataList<OrderRow>
+        controlsClassName={styles.controls}
         error={error}
         retry={() => search({ page: query.page })}
         stickyHeader
@@ -97,11 +120,22 @@ export default function Workspace({ side, columns, card, cardClassName }: Props)
             </Space>
           ) : undefined
         }
-        actions={(item) => (
-          <Button type="link" onClick={() => setRow(item)}>
-            {tr('查看')}
-          </Button>
-        )}
+        actions={(item) => {
+          const { label, icon } = actions[settlementMode(item.status, rights)]
+          return (
+            <Tooltip title={mobile ? null : label}>
+              <Button
+                type="text"
+                size={mobile ? 'middle' : 'small'}
+                aria-label={label}
+                icon={icon}
+                onClick={() => setRow(item)}
+              >
+                {mobile && label}
+              </Button>
+            </Tooltip>
+          )
+        }}
         onSearch={(keyword) => search({ keyword })}
         page={{
           current: query.page,

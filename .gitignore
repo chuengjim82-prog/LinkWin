@@ -38,6 +38,7 @@ Thumbs.db
 
 # Secrets
 **/appsettings.*.Local.json
+/src/LinkWin.Api.Fmis/appsettings.Production.json
 **/secrets.json
 .env
 .env.local

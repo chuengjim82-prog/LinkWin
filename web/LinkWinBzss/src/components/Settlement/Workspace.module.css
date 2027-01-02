@@ -1,0 +1,21 @@
+.controls button[data-action='query'],
+button.settings[data-action='configure'] {
+  width: 100px;
+  padding-inline: 8px;
+  gap: 4px;
+}
+
+@media (min-width: 768px) {
+  .controls:lang(zh) button[data-action='query'],
+  button.settings:lang(zh) {
+    width: 64px;
+  }
+}
+
+@media (max-width: 767px) {
+  .controls button[data-action='query'],
+  button.settings[data-action='configure'] {
+    width: 44px;
+    height: 44px;
+  }
+}
