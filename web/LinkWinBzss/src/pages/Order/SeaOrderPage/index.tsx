@@ -43,6 +43,30 @@ function readOrderRoute(state: unknown, search: string, creating: boolean) {
 function matchingPage(current: Detail | undefined, mode: ReturnType<typeof orderPageMode>) {
   return mode && current && orderPageMode(current.header) === mode ? current : undefined
 }
+function useViewOrder(
+  search: string,
+  blocked: boolean,
+  detailRequestRef: React.RefObject<AbortController | null>,
+  setDrawer: (data: Detail) => void
+) {
+  // 从费用确认单直接查看订单，保留原页面中尚未提交的计费调整。
+  const viewId = Number(new URLSearchParams(search).get('view'))
+  useEffect(() => {
+    if (blocked || !Number.isInteger(viewId) || viewId <= 0 || viewId > 2147483647) return
+    const controller = new AbortController()
+    detailRequestRef.current?.abort()
+    detailRequestRef.current = controller
+    loadSeaOrder(viewId, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setDrawer(data)
+      })
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted) message.error(e instanceof Error ? e.message : String(e))
+      })
+    return () => controller.abort()
+  }, [blocked, viewId, detailRequestRef, setDrawer])
+}
+
 export default function SeaOrderPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -71,16 +95,17 @@ export default function SeaOrderPage() {
   const d = standalone ? pageDetail : drawer
   const [sync, setSync] = useState<{ source: Detail; state: 'loading' | 'failed' }>()
   const [edit, setEdit] = useState<Edit>()
+  const [processing, setProcessing] = useState(false)
   const [focus, setFocus] = useState<number>()
   // 关闭、换单或切换列表时取消旧详情，避免慢响应重新打开抽屉。
-  const detailRequest = useRef<AbortController | null>(null)
-  useEffect(() => () => detailRequest.current?.abort(), [])
+  const detailRequestRef = useRef<AbortController | null>(null)
+  useEffect(() => () => detailRequestRef.current?.abort(), [])
 
   const back = () => void navigate('/order/sea-order', { replace: true })
   const [loadError, setLoadError] = useState('')
   const [attempt, setAttempt] = useState(0)
   function openPage(id: number, mode: 'review' | 'declare', data?: Detail) {
-    detailRequest.current?.abort()
+    detailRequestRef.current?.abort()
     setLoadError('')
     setDrawer(undefined)
     setFocus(undefined)
@@ -88,10 +113,10 @@ export default function SeaOrderPage() {
     void navigate('/order/sea-order?' + mode + '=' + id, { replace: editing })
   }
 
-  async function detail(id: number, cid?: number, shortcut?: 'masar') {
-    detailRequest.current?.abort()
+  async function detail(id: number, cid?: number, shortcut?: 'masar' | 'declare' | 'boxes') {
+    detailRequestRef.current?.abort()
     const controller = new AbortController()
-    detailRequest.current = controller
+    detailRequestRef.current = controller
     const previous = d?.header.Id === id ? d : undefined
     if (previous) setSync({ source: previous, state: 'loading' })
     try {
@@ -111,10 +136,15 @@ export default function SeaOrderPage() {
       }
       if (mode) {
         openPage(id, mode, data)
-        if (shortcut && orderActions(data, o.canApprove, o).includes(shortcut))
+        if (
+          shortcut &&
+          shortcut !== 'boxes' &&
+          orderActions(data, o.canApprove, o).includes(shortcut)
+        )
           setEdit({ action: shortcut })
         return
       }
+      if (!previous) setProcessing(shortcut === 'boxes')
       setFocus(cid)
       setDrawer(data)
     } catch (e) {
@@ -125,23 +155,7 @@ export default function SeaOrderPage() {
     }
   }
 
-  // 从费用确认单直接查看订单，保留原页面中尚未提交的计费调整。
-  const viewId = Number(new URLSearchParams(location.search).get('view'))
-  useEffect(() => {
-    if (creating || pageId || !Number.isInteger(viewId) || viewId <= 0 || viewId > 2147483647)
-      return
-    const controller = new AbortController()
-    detailRequest.current?.abort()
-    detailRequest.current = controller
-    loadSeaOrder(viewId, controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setDrawer(data)
-      })
-      .catch((e: unknown) => {
-        if (!controller.signal.aborted) message.error(e instanceof Error ? e.message : String(e))
-      })
-    return () => controller.abort()
-  }, [creating, pageId, viewId])
+  useViewOrder(location.search, creating || !!pageId, detailRequestRef, setDrawer)
 
   // 列表打开审核或申报时复用已读详情。直接访问或提交审核后按地址读取最新版本。
   const hasDetail = !!current
@@ -167,7 +181,7 @@ export default function SeaOrderPage() {
       setPageData(undefined)
       setLoadError('')
       if (standalone) {
-        detailRequest.current?.abort()
+        detailRequestRef.current?.abort()
         setEdit(undefined)
         setSync(undefined)
       }
@@ -175,7 +189,7 @@ export default function SeaOrderPage() {
   }, [pageId, standalone])
   function openEditor(id: number, tab: Tab = 'create', line?: number) {
     setLoadError('')
-    detailRequest.current?.abort()
+    detailRequestRef.current?.abort()
     void navigate('/order/sea-order?edit=' + id, {
       replace: creating,
       state: { tab, line, fromDetail: !creating && !!d }
@@ -316,15 +330,14 @@ export default function SeaOrderPage() {
             options={o}
             optionsReady={!retrying && optionsIssue !== 'request'}
             revision={revision}
-            onDetail={(id, cid) => void detail(id, cid)}
-            onMasar={(id) => void detail(id, undefined, 'masar')}
+            onDetail={(id, cid, shortcut) => void detail(id, cid, shortcut)}
             onReview={(id) => openPage(id, 'review')}
             onEdit={openEditor}
             onQueryChange={() => {
-              if (!d) detailRequest.current?.abort()
+              if (!d) detailRequestRef.current?.abort()
             }}
             onCreate={() => {
-              detailRequest.current?.abort()
+              detailRequestRef.current?.abort()
               setDrawer(undefined)
               setFocus(undefined)
               void navigate('/order/sea-order/new')
@@ -373,11 +386,13 @@ export default function SeaOrderPage() {
               )
             } else setEdit(e)
           }}
+          processing={processing && !standalone}
           focus={focus}
           close={() => {
-            detailRequest.current?.abort()
+            detailRequestRef.current?.abort()
             setSync(undefined)
             setDrawer(undefined)
+            setProcessing(false)
             setFocus(undefined)
             if (standalone) back()
           }}

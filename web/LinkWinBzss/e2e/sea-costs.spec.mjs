@@ -112,18 +112,31 @@ for (const editing of [false, true])
       await tab.evaluate((el) => el.click())
       await expect(page.getByText('待申请', { exact: true })).toBeVisible()
       await expect(page.getByText('BOX02', { exact: true }).first()).toBeVisible()
+      if (editing) {
+        const edges = await page.getByRole('columnheader', { name: '操作' }).evaluate((cell) => {
+          const bounds = cell.closest('section').getBoundingClientRect()
+          const table = cell.closest('.ant-table-wrapper').getBoundingClientRect()
+          return [
+            table.left - bounds.left,
+            bounds.right - table.right,
+            bounds.right - cell.getBoundingClientRect().right
+          ]
+        })
+        for (const gap of edges) expect(Math.abs(gap)).toBeLessThanOrEqual(1)
+      }
       await page.screenshot({ path: testInfo.outputPath('order-costs.png') })
       const apply = page.getByRole('button', { name: '申请付款', exact: true }).last()
+      await expect(apply).toHaveClass(/ant-btn-default/)
       await expect(apply.locator('svg')).toBeVisible()
       if (await page.evaluate(() => globalThis.matchMedia('(hover: hover)').matches)) {
         await apply.hover()
         await expect(page.getByRole('tooltip')).toHaveText('申请付款')
       }
       await apply.click()
-      await page
-        .getByRole('dialog', { name: /申请付款/ })
-        .getByRole('button', { name: /关\s*闭/ })
-        .click()
+      const drawer = page.getByRole('dialog', { name: /申请付款/ })
+      await expect(drawer.locator('.ant-drawer-footer')).toBeVisible()
+      await drawer.getByRole('button', { name: /取\s*消/ }).click()
+      await expect(drawer).not.toBeVisible()
       expect(commands).toHaveLength(0)
       const click = (name) => page.getByRole('button', { name, exact: true }).click()
       await click('确认客缴')

@@ -99,7 +99,6 @@ CREATE TABLE dbo.tb_Order_Waybill (
     [GrossWeight] decimal(19,4) NULL,
     [Volume] decimal(19,4) NULL,
     [ClearanceMode] int NULL,
-    [BrokerId] int NULL,
     [MasarSeenAt] datetime2(3) NULL,
     [DeadlineAt] datetime2(3) NULL,
     [DeclarationNo] nvarchar(64) NULL,

@@ -1,10 +1,17 @@
 import { seaText } from '@/i18n/seaText'
 import { useRef, useState } from 'react'
 import { Button, Tooltip } from 'antd'
-import { AuditOutlined, EditOutlined, EyeOutlined, GlobalOutlined } from '@ant-design/icons'
+import {
+  AuditOutlined,
+  EditOutlined,
+  EyeOutlined,
+  GlobalOutlined,
+  FileDoneOutlined,
+  ContainerOutlined
+} from '@ant-design/icons'
 import DataList from '@shared/components/DataList'
 import type { Options, SeaFilters as Filters, SeaSearch } from '@/types/Order/SeaOrder'
-import { canEditOrder, isOrderReview, orderDetails } from './model'
+import { canEditOrder, isOrderReview, orderDetails, statusDef } from './model'
 import { useSeaColumns, type SeaRow } from './listColumns'
 import { useSeaTable } from './DesktopTable'
 import MobileCards from './MobileCards'
@@ -18,8 +25,7 @@ type Props = {
   options: Options
   optionsReady: boolean
   revision: number
-  onDetail: (id: number, cid?: number) => void
-  onMasar: (id: number) => void
+  onDetail: (id: number, cid?: number, shortcut?: 'masar' | 'declare' | 'boxes') => void
   onReview: (id: number) => void
   onEdit: (id: number) => void
   onCreate: () => void
@@ -32,7 +38,6 @@ export default function SeaOrderList({
   revision,
   onDetail,
   onReview,
-  onMasar,
   onEdit,
   onCreate,
   onQueryChange
@@ -67,63 +72,65 @@ export default function SeaOrderList({
       !byBox &&
       options.canApprove &&
       isOrderReview({ Status1i: row.OrderStatus, Status2i: row.OrderStage })
+    const stage = byBox ? row.ContainerStatus : row.OrderStage
+    const def = statusDef(
+      options,
+      byBox ? 'ContainerStatus' : 'OrderStage',
+      Number(stage),
+      row.ServTypeId,
+      byBox ? row.ContainerStatusId : row.Status2Id
+    )
+    const enabled = !def || (def.IsActived && !def.IsFinished)
+    const registration = !byBox && enabled && row.OrderStatus === 3
     const process =
-      byBox && row.OrderStatus === 30 && row.ContainerStatus !== 95 && row.ContainerStatus !== 100
-    const details = process
-      ? tr('ProcessContainer', '处理此柜', 'Process', 'معالجة الحاوية')
-      : ui('Button.Details')
-    return (
-      <>
-        {editable && (
-          <Tooltip title={mobile ? null : ui('Button.Edit')}>
-            <Button
-              type="text"
-              size="small"
-              aria-label={ui('Button.Edit')}
-              icon={<EditOutlined />}
-              onClick={() => onEdit(row.OrderId)}
-            >
-              {mobile && ui('Button.Edit')}
-            </Button>
-          </Tooltip>
-        )}
-        {reviewable && (
-          <Tooltip title={mobile ? null : reviewLabel}>
-            <Button
-              type="text"
-              size="small"
-              aria-label={reviewLabel}
-              icon={<AuditOutlined />}
-              onClick={() => onReview(row.OrderId)}
-            >
-              {mobile && reviewLabel}
-            </Button>
-          </Tooltip>
-        )}
-        {!byBox && row.OrderStatus === 3 && row.OrderStage === 30 && (
-          <Tooltip title={mobile ? null : masarLabel}>
-            <Button
-              type="text"
-              size="small"
-              aria-label={masarLabel}
-              icon={<GlobalOutlined />}
-              onClick={() => onMasar(row.OrderId)}
-            >
-              {mobile && masarLabel}
-            </Button>
-          </Tooltip>
-        )}
-        <Tooltip title={mobile || process ? null : details}>
-          <Button
-            type={process ? 'link' : 'text'}
-            size="small"
-            aria-label={details}
-            icon={process ? undefined : <EyeOutlined />}
-            onClick={() => onDetail(row.OrderId, row.ContainerId)}
-          >
-            {(mobile || process) && details}
+      orderDetails(options, row.ServTypeId).box &&
+      (byBox || row.ContainerCount !== 0) &&
+      ((row.OrderStatus === 4 &&
+        def?.ObjectType === 2 &&
+        enabled &&
+        (def.NxStatusiY || def.NxStatusiN)) ||
+        (row.OrderStatus === 30 &&
+          [30, 40, 50].includes(Number(row.OrderStage)) &&
+          (!byBox || ![95, 100].includes(Number(stage)))))
+    function action(label: string, icon: React.ReactNode, click: () => void) {
+      return (
+        <Tooltip title={mobile ? null : label}>
+          <Button type="text" size="small" aria-label={label} icon={icon} onClick={click}>
+            {mobile && label}
           </Button>
         </Tooltip>
+      )
+    }
+    const processLabel = byBox
+      ? tr('ProcessContainer', '处理此柜', 'Process', 'معالجة الحاوية')
+      : tr('ProcessBoxes', '货柜操作', 'Process containers', 'معالجة الحاويات')
+    return (
+      <>
+        {editable &&
+          enabled &&
+          action(ui('Button.Edit'), <EditOutlined />, () => onEdit(row.OrderId))}
+        {reviewable &&
+          enabled &&
+          action(reviewLabel, <AuditOutlined />, () => onReview(row.OrderId))}
+        {registration &&
+          stage === 30 &&
+          action(masarLabel, <GlobalOutlined />, () => onDetail(row.OrderId, undefined, 'masar'))}
+        {registration &&
+          stage === 31 &&
+          action(
+            tr('RecordDeclaration', '申报', 'Declare', 'تقديم البيان'),
+            <FileDoneOutlined />,
+            () => onDetail(row.OrderId, undefined, 'declare')
+          )}
+        {!!process &&
+          action(
+            def?.DisplayName ? def.DisplayName + ' · ' + processLabel : processLabel,
+            <ContainerOutlined />,
+            () => onDetail(row.OrderId, row.ContainerId, 'boxes')
+          )}
+        {action(ui('Button.Details'), <EyeOutlined />, () =>
+          onDetail(row.OrderId, row.ContainerId)
+        )}
       </>
     )
   }

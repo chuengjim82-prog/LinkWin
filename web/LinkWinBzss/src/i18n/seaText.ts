@@ -1,6 +1,11 @@
 import { getLanguage } from '@shared/i18n/useLanguage'
 import { formatText, type Parameters } from '@shared/i18n/common'
 const texts = {
+  ReturnedDocuments: [
+    '有文件审核未通过，请退回资料上传',
+    'Some files failed review. Return the order for document upload.',
+    'لم تجتز بعض الملفات المراجعة. يرجى إعادة الطلب لرفع المستندات.'
+  ],
   DetailConflict: [
     '已有明细与所选业务子类不符，请先处理明细并保存。',
     'Existing details are incompatible with this subtype. Review and save the details first.',

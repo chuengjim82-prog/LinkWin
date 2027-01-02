@@ -53,7 +53,7 @@ erDiagram
 | ServTypeId | int | 否 | — | — |
 | ServNameId | int | 否 | — | — |
 | CustomerId | int | 否 | — | — |
-| CustAgentId | int | 否 | — | — |
+| CustAgentId | int | 是 | — | 清关代理，创建与审核共用，关联 vw_Base_SuppCustAgent.Id |
 | DeclarationNo | varchar(50) | 是 | — | — |
 | ClearanceTime | datetime | 是 | — | — |
 | DeclareDocNo | varchar(50) | 是 | — | — |
@@ -107,7 +107,6 @@ erDiagram
 | GrossWeight | decimal(19,4) | 是 | — | — |
 | Volume | decimal(19,4) | 是 | — | — |
 | ClearanceMode | int | 是 | — | — |
-| BrokerId | int | 是 | — | — |
 | MasarSeenAt | datetime2(3) | 是 | — | — |
 | DeadlineAt | datetime2(3) | 是 | — | — |
 | DeclarationNo | nvarchar(64) | 是 | — | — |

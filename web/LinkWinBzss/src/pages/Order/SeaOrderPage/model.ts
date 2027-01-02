@@ -29,6 +29,16 @@ export function needsAudit(row: Row) {
   return row.NeAudit === true || row.NeAudit === 1
 }
 
+export function reviewableFile(r: Row) {
+  return (
+    r.IsUpload && Number(r.FormFileId) > 0 && needsAudit(r) && !isBoxProof(r) && !r.StageReadOnly
+  )
+}
+
+export function hasReturnedFiles(files: Row[]) {
+  return files.some((r) => reviewableFile(r) && r.IsAudit && r.AuditResult === 2)
+}
+
 export function isNeedful(row: Row) {
   return row.IsNeedful === true || row.IsNeedful === 1
 }
@@ -276,7 +286,7 @@ export const fields: Record<string, string> = {
   rollback: 'Reason*',
   returnDocs: 'Reason*',
   bulkClose: 'Reason*',
-  passDocs: 'ClearanceMode* BrokerId',
+  passDocs: 'ClearanceMode* CustAgentId*',
   masar: 'MasarSeenAt*',
   declare: 'DeclarationNo* SubmittedAt* ExternalRefNo',
   inspect: 'InspectionNo* InspectionTime* InspectionRemark',
@@ -302,6 +312,13 @@ export function isDelivery(d?: Detail) {
     ? d.header.NeedDelivery
     : !!d?.parts.some((x) => x.Code === 'HYPS')
 }
+export function branchName(o: Options, typeId: Value, action: string, value: Value, id: Value) {
+  const current = statusDef(o, 'OrderStage', Number(value), typeId, id)
+  const yes = action === 'advanceY'
+  const target = yes ? current?.NxStatusiY : current?.NxStatusiN
+  return (yes ? 'Y' : 'N') + ' → ' + statusName(o, 'OrderStage', Number(target), typeId)
+}
+
 export function boxActions(d: Detail, b: Row, o?: Options) {
   if (o && d.header.Status1i === 4) {
     const s = statusDef(o, 'ContainerStatus', Number(b.Status2i), d.header.ServTypeId, b.Status2Id)
@@ -418,7 +435,7 @@ export const choices: Record<string, [Value, Parameters<typeof seaText>[0]][]> =
   ]
 }
 export function source(key: string, o: Options, d?: Detail) {
-  if (key === 'BrokerId' || key === 'CustAgentId') return o.custAgents ?? []
+  if (key === 'CustAgentId') return o.custAgents ?? []
   if (key.endsWith('SupplierId') || ['YardId', 'ReturnYardId'].includes(key)) return o.suppliers
   const sources: Record<string, Row[] | undefined> = {
     CustomerId: o.customers,

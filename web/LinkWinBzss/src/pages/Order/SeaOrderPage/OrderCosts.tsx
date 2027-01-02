@@ -1,7 +1,7 @@
 import AttachmentLink from './AttachmentLink'
 import SelectableTable from '@shared/components/DataList/SelectableTable'
 import { useEffect, useState, type ReactNode } from 'react'
-import { PayCircleOutlined } from '@ant-design/icons'
+import { FormOutlined } from '@ant-design/icons'
 import { Alert, Button, Empty, Space, Tag, Tooltip } from 'antd'
 import { loadOrderCostOptions } from '@/api/Basc/Option'
 import type { OptionItem } from '@/types/Basc/Option'
@@ -76,6 +76,7 @@ export default function OrderCosts({
   edit,
   dictionary,
   reviewing,
+  hint,
   add
 }: {
   d: Detail
@@ -83,6 +84,7 @@ export default function OrderCosts({
   edit: (value: Edit) => void
   dictionary: ReturnType<typeof useCostOptions>
   reviewing: boolean
+  hint?: string
   add: ReactNode
 }) {
   const { tr, actionLabel, label, ui } = useSeaText()
@@ -97,6 +99,10 @@ export default function OrderCosts({
   }
   const rows = d.costs.map((row) => {
     const box = row.ObjType === 2 ? d.boxes.find((b) => b.Id === row.ObjectId) : undefined
+    const available =
+      canHandle && (row.ObjType === 1 || box)
+        ? actions(row, o.canApprove, !!d.header.FinanceEnabled)
+        : []
     const name = row.FeeName || format(row, 'FeeItemId', o, d)
     const object = objects.find((x) => x.value === row.ObjType)?.label ?? row.ObjType
     const status = statuses.find((x) => x.value === row.CostStatusi)?.label ?? row.CostStatusi
@@ -110,6 +116,7 @@ export default function OrderCosts({
         : d.bill?.WaybillNo || d.header.OrderNo
     return {
       id: String(row.Id),
+      controlWidth: available.length > 1 ? 165 : available.some((a) => a !== 'feeApply') ? 130 : 80,
       details: (
         <div className={styles.details}>
           <Space wrap size={6}>
@@ -166,25 +173,25 @@ export default function OrderCosts({
       ),
       controls: (
         <Space wrap className={styles.actions}>
-          {canHandle &&
-            (row.ObjType === 1 || box) &&
-            actions(row, o.canApprove, !!d.header.FinanceEnabled).map((action) => {
-              const title = actionLabel(action)
-              const apply = action === 'feeApply'
-              return (
-                <Tooltip key={action} title={apply ? title : null}>
-                  <Button
-                    aria-label={title}
-                    icon={apply ? <PayCircleOutlined aria-hidden /> : undefined}
-                    danger={action === 'feeReturn'}
-                    type={action === 'feeReturn' ? 'default' : 'primary'}
-                    onClick={() => edit({ action, box, row, payTypes })}
-                  >
-                    {apply ? null : title}
-                  </Button>
-                </Tooltip>
-              )
-            })}
+          {available.map((action) => {
+            const title = actionLabel(action)
+            const apply = action === 'feeApply'
+            return (
+              <Tooltip key={action} title={apply ? title : null}>
+                <Button
+                  aria-label={title}
+                  aria-haspopup={apply ? 'dialog' : undefined}
+                  className={apply ? styles.applyIcon : undefined}
+                  icon={apply ? <FormOutlined aria-hidden /> : undefined}
+                  danger={action === 'feeReturn'}
+                  type={apply || action === 'feeReturn' ? 'default' : 'primary'}
+                  onClick={() => edit({ action, box, row, payTypes })}
+                >
+                  {apply ? null : title}
+                </Button>
+              </Tooltip>
+            )
+          })}
         </Space>
       )
     }
@@ -205,18 +212,24 @@ export default function OrderCosts({
         />
       )}
       <div className={styles.summary}>
-        <Space wrap>
-          {[...totals].map(([key, value]) => (
-            <Tag key={key}>
-              {key} {(value / 100).toFixed(2)}
-            </Tag>
-          ))}
-        </Space>
+        <div className={styles.overview}>
+          {hint && <span>{hint}</span>}
+          {totals.size > 0 && (
+            <Space wrap>
+              {[...totals].map(([key, value]) => (
+                <Tag key={key}>
+                  {key} {(value / 100).toFixed(2)}
+                </Tag>
+              ))}
+            </Space>
+          )}
+        </div>
         {canHandle && add}
       </div>
       {!d.costs.length && <Empty description={seaText('EmptyRecord')} />}
       {reviewing && rows.length > 0 ? (
         <SelectableTable<(typeof rows)[number], string>
+          className={styles.costTable}
           rowKey={(row) => row.id}
           size="small"
           pagination={false}
@@ -225,7 +238,13 @@ export default function OrderCosts({
           columns={[
             { title: seaText('Costs'), dataIndex: 'details' },
             { title: label('Amount'), dataIndex: 'amount', width: 132 },
-            { title: ui('Button.Actions'), dataIndex: 'controls', width: 165, fixed: 'end' }
+            {
+              title: ui('Button.Actions'),
+              dataIndex: 'controls',
+              width: rows.reduce((width, row) => Math.max(width, row.controlWidth), 80),
+              align: 'center',
+              fixed: 'end'
+            }
           ]}
         />
       ) : (

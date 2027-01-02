@@ -51,7 +51,7 @@ public sealed partial class SeaRepository
         Id,OrderId,WaybillNo,CarrierId,Vessel,VoyageNo,OriginPortName,DestPortName,CustomsPortId,CustomsId,
         ETA,ArrivedAt,DischargedAt,SplitAt,ShipperName,
         ConsigneeId,BrokerAuthCode,ConsigneeName,Packages,GrossWeight,Volume,ClearanceMode,
-        BrokerId,MasarSeenAt,DeadlineAt,MasarCheckAt,MasarNextAt,MasarCheckMsg,MasarCandidateAt,MasarSource,MasarCheckCount,MasarFailCount,DeclarationNo,ExternalRefNo,SubmittedAt,AcceptedAt,FailureReason,Remark
+        MasarSeenAt,DeadlineAt,MasarCheckAt,MasarNextAt,MasarCheckMsg,MasarCandidateAt,MasarSource,MasarCheckCount,MasarFailCount,DeclarationNo,ExternalRefNo,SubmittedAt,AcceptedAt,FailureReason,Remark
         """;
     const string InvoiceColumns = """
         Id,OrderId,InvoiceNo,InvoiceDate,ExporterName,Currency,TtlAmount,

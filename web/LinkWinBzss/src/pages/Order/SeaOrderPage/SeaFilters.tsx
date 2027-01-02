@@ -1,13 +1,9 @@
+import QueryButton from '@shared/components/QueryButton'
+import ResetButton from '@shared/components/ResetButton'
 import { seaText } from '@/i18n/seaText'
 import { useId, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Button, DatePicker, Input, Select } from 'antd'
-import {
-  DownOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-  UpOutlined
-} from '@ant-design/icons'
+import { DownOutlined, PlusOutlined, UpOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useMediaQuery from '@shared/components/useMediaQuery'
@@ -286,21 +282,8 @@ export default function SeaFilters({
             <OrderDates mobile={mobile} value={draft} onChange={apply} />
           </div>
           <div className={styles.buttons}>
-            <Button
-              ref={queryRef}
-              data-action="query"
-              htmlType="submit"
-              type="primary"
-              aria-label={ui('Button.Search')}
-              title={ui('Button.Search')}
-              icon={<SearchOutlined />}
-            >
-              <span className={styles.caption}>{ui('Button.Search')}</span>
-            </Button>
-            <Button aria-label={ui('Button.Reset')} title={ui('Button.Reset')} onClick={reset}>
-              <ReloadOutlined className={styles.resetIcon} />
-              <span className={styles.caption}>{ui('Button.Reset')}</span>
-            </Button>
+            <QueryButton queryRef={queryRef} />
+            <ResetButton onClick={reset} />
             {can('create') && (
               <>
                 <span className={styles.divider} aria-hidden />

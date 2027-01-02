@@ -38,7 +38,7 @@ SQL Server 普通订单主键 Id 为 bigint IDENTITY。关联字段类型跟随�
 
 1. 每单固定一个产品，无需建立 tb_Order_Service。新单可用 ServicesService.ExpandAsync(servKindId, servNameId, servTypeId) 校验并读取组成。通过 tb_Base_Services 或 vw_Base_Services 查 ServItemId、SortIndex，用于判断应执行的环节。执行顺序不代表整单串行。
 2. 建议首次正式下单后锁定订单的产品及该产品组成，包括基础服务、顺序与组成行启停。组合变化时新建产品。旧产品可停止销售，历史查询仍须读到原组成，不调用仅接受在售产品的下单校验。此约束需在实施时覆盖配置修改、删除和批量操作。
-3. 子类型、产品分别校验与订单的 ServKindId 一致。清关按提单的 ClearanceMode、BrokerId 执行，派送按 货柜上的 DeliverySupplierId 执行。服务进度从实际作业汇总。清派一票三柜，A 柜可派送、B 柜可查验、C 柜可待还柜。头程如需单独追踪，用实际头程作业或完成事件判断。
+3. 子类型、产品分别校验与订单的 ServKindId 一致。清关按提单的 ClearanceMode 和订单的 CustAgentId 执行，审核改选代理时更新订单，派送按 货柜上的 DeliverySupplierId 执行。服务进度从实际作业汇总。清派一票三柜，A 柜可派送、B 柜可查验、C 柜可待还柜。头程如需单独追踪，用实际头程作业或完成事件判断。
 4. 附件要求按产品组成读取 tb_Base_Serv4ItemAttn，费用规则来自 tb_Base_Serv4ItemCost。建单时保存费用规则，按提单生成整票费用，录入货柜时按柜生成对应费用。查验等条件性费用在实际发生时录入。模板不决定采购价格。
 
 ### 销售和采购均按产品报价
@@ -57,7 +57,7 @@ Id 为 bigint 自增主键，OrderId 关联订单，过滤唯一索引限制每�
 | 时间 | ETA, ArrivedAt, DischargedAt, SplitAt |
 | 收发货 | ShipperName, ConsigneeId, ConsigneeName |
 | 提单申报总量 | Packages, GrossWeight, Volume |
-| 清关 | ClearanceMode, BrokerId, MasarSeenAt, DeadlineAt, DeclarationNo, ExternalRefNo, SubmittedAt, AcceptedAt, FailureReason, Remark |
+| 清关 | ClearanceMode, MasarSeenAt, DeadlineAt, DeclarationNo, ExternalRefNo, SubmittedAt, AcceptedAt, FailureReason, Remark |
 
 CarrierId 为可空 int，船公司从 vw_Base_SuppShipping 选择，保存时校验所选 Id 仍在视图中，清空时存 NULL。ConsigneeId 引用 tb_Base_Consignee。到港提醒按 DeadlineAt 调度，起算事件待业务确认。申报总量按原始提单保存，可与柜合计及商品合计核对。
 

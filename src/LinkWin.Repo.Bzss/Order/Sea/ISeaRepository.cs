@@ -54,6 +54,7 @@ public partial interface ISeaRepository : IRepository, IAsyncDisposable
     Task SyncAttachmentsAsync(int id, int product, int type);
     Task<Row> ReadAttachmentAsync(int id, int attachmentId);
     Task<List<Row>> MissingRequiredDocumentsAsync(int id, int statusId = 0, int boxId = 0, bool includeReview = true, bool reviewing = false);
+    Task<bool> HasReturnedDocumentsAsync(int id);
     Task ReviewDocumentsAsync(int id, int result, string reason);
     Task LinkInvoiceAsync(int id, int invoice);
     Task<bool> HasProofAsync(int id, int box, string doc);

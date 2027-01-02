@@ -210,13 +210,23 @@ public sealed partial class SeaRepository
             .Select(group => group.First()).ToList();
     }
 
+    const string ReviewScope = """
+        a.OrderId=@id and isnull(a.IsDeleted,0)=0 and a.IsApplicable=1 and a.NeAudit=1
+        and (a.ServStatusId is null or (st.Statusi in (10,20) and st.ObjectType=1))
+        and a.IsUpload=1 and a.FormFileId>0 and scope.ContainerId is null
+        """;
+
+    public async Task<bool> HasReturnedDocumentsAsync(int id) =>
+        (await Query($"""
+            select top (1) a.Id from {AttachmentWithTemplate}
+            where {ReviewScope} and a.IsAudit=1 and a.AuditResult=2
+            """, new { id })).Count > 0;
+
     public Task ReviewDocumentsAsync(int id, int result, string reason) =>
         Query($"""
             update a set IsAudit=1,AuditResult=@result,AuditerId=@uid,AuditTime=sysutcdatetime(),AuditMemo=@reason
             from {AttachmentWithTemplate}
-            where a.OrderId=@id and isnull(a.IsDeleted,0)=0 and a.IsApplicable=1 and a.NeAudit=1 and a.IsAudit=0
-                and (a.ServStatusId is null or (st.Statusi in (10,20) and st.ObjectType=1))
-                and a.IsUpload=1 and a.FormFileId>0 and scope.ContainerId is null
+            where {ReviewScope} and a.IsAudit=0
             """, new { id, result, reason, uid = user.UserId });
 
     public Task LinkInvoiceAsync(int id, int invoice) =>

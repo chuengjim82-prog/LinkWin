@@ -29,7 +29,7 @@ public sealed partial class SeaOrderService
         if (missing.Count == 0) return;
         await ResolveCatalogAsync(missing, default, ("NameLtId", "FeeName"));
         var names = missing.Select(x => x.Text("FeeName") is { Length: > 0 } name ? name : "#" + x.Number("FeeItemId"));
-        throw new BusinessException("请先在订单详情的费用页完成必缴费用：" + string.Join("、", names));
+        throw new BusinessException(MessageKeys.RequiredPayments(string.Join("、", names)));
     }
 
     async Task<Row> CostDetails(SeaCommand cmd, string category)

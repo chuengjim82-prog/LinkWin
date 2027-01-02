@@ -90,9 +90,6 @@
   height: 18px;
   border-inline-start: 1px solid var(--app-divider);
 }
-.buttons .resetIcon {
-  display: none;
-}
 .issue {
   grid-column: 1 / -1;
   color: var(--app-warning);
@@ -114,11 +111,8 @@
   .filters[data-expanded='true'] {
     --action-width: 226px;
   }
-  .buttons .caption {
+  .buttons [data-action='reset'] > :global(.ant-btn-icon) + span {
     display: none;
-  }
-  .buttons .resetIcon {
-    display: inline-flex;
   }
   .buttons button:not(.more) {
     padding-inline: 7px;

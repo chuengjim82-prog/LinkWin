@@ -371,7 +371,9 @@ test('组合条件与两级状态同时生效，切换屏宽不丢条件、页�
   await expand.click()
   await expect(containers).toHaveValue(filters.containerNumbers)
   await panel.getByRole('button', { name: '收起筛选' }).click()
-  await panel.getByRole('button', { name: '重置' }).click()
+  const reset = panel.getByRole('button', { name: '重置' })
+  await expect(reset.locator('.anticon-reload')).toBeVisible()
+  await reset.click()
   await expect.poll(() => requests.at(-1)).toEqual({ status: 30, page: 1, size: 20, scope: 'all' })
   await expect(numbers).toHaveValue('')
   await expect(expand).toHaveText('展开')
@@ -844,7 +846,10 @@ async function openReviewList(page, canRollback = false) {
     canApprove: true,
     canRollback,
     suppliers: [{ Id: 71, Code: 'DEL', DisplayName: '派送公司' }],
-    custAgents: [{ Id: 72, Code: 'CG', DisplayName: '清关公司' }],
+    custAgents: [
+      { Id: 73, Code: 'AG', DisplayName: '原代理' },
+      { Id: 72, Code: 'CG', DisplayName: '清关公司' }
+    ],
     statuses: [
       { ...stage, Id: 101, StatusLevel: 1, Statusi: 1, Code: 'Pending', DisplayName: '待确认' },
       { ...stage, Id: 102, StatusLevel: 1, Statusi: 2, DisColor: 'orange' },
@@ -901,15 +906,17 @@ async function openReviewList(page, canRollback = false) {
   return { order, requests }
 }
 
-test('管理员退回上一步与原资料退回并列', async ({ page }) => {
+test('管理员在待审核只显示资料退回，待上网仍可退回上一步', async ({ page }) => {
   const { order } = await openReviewList(page, true)
   await page.route('**/bzss/api/order/sea-order/88', (route) =>
     route.fulfill({ json: { code: 0, data: order } })
   )
   await page.getByRole('button', { name: '审核', exact: true }).click()
   const buttons = page.locator('footer').getByRole('button')
-  await expect(buttons).toHaveText(['退回上一步', '取消委托', '退回资料上传', '资料审核通过'])
-  await buttons.first().click()
+  await expect(buttons).toHaveText(['取消委托', '退回资料上传', '资料审核通过'])
+  Object.assign(order.header, { Status1i: 3, Status1Id: 103, Status2i: 30, Status2Id: 130 })
+  await page.goto('/order/sea-order?declare=88')
+  await page.locator('footer').getByRole('button', { name: '退回上一步' }).click()
   const dialog = page.getByRole('dialog', { name: '退回上一步' })
   await dialog.getByRole('button', { name: '确认退回' }).click()
   await expect(dialog.getByText('请填写退回原因')).toBeVisible()
@@ -917,6 +924,7 @@ test('管理员退回上一步与原资料退回并列', async ({ page }) => {
 
 test('退回资料上传需填写原因，退回后回到列表可编辑', async ({ page }) => {
   const { order } = await openReviewList(page)
+  Object.assign(order.files[0], { AuditResult: 2, IsNeedful: false })
   const commands = []
   await page.route('**/bzss/api/order/sea-order/88', (route) =>
     route.fulfill({ json: { code: 0, data: order } })
@@ -938,6 +946,10 @@ test('退回资料上传需填写原因，退回后回到列表可编辑', async
   const sendBack = footer.getByRole('button', { name: '退回资料上传' })
   await expect(sendBack).toBeInViewport({ ratio: 0.99 })
   await expect(footer.getByRole('button')).toHaveText(['取消委托', '退回资料上传', '资料审核通过'])
+  await footer.getByRole('button', { name: '资料审核通过' }).click()
+  await expect(page.getByText('有文件审核未通过，请退回资料上传')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(commands).toHaveLength(0)
   await sendBack.click()
   const dialog = page.getByRole('dialog', { name: '退回资料上传' })
   await expect(dialog).toContainText('待确认')
@@ -965,6 +977,7 @@ test('退回资料上传需填写原因，退回后回到列表可编辑', async
 test('待审核订单在主页面审核，返回保留筛选且刷新可重试', async ({ page }, testInfo) => {
   if (testInfo.project.name === 'narrow') await page.emulateMedia({ colorScheme: 'dark' })
   const { order, requests } = await openReviewList(page)
+  order.header.CustAgentId = 73
   let reads = 0
   let fail = false
   await page.route('**/bzss/api/order/sea-order/88', (route) => {
@@ -977,7 +990,7 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
     expect(route.request().postDataJSON()).toMatchObject({
       orderId: 88,
       action: 'passDocs',
-      values: { ClearanceMode: 2, BrokerId: 72 },
+      values: { ClearanceMode: 2, CustAgentId: 72 },
       rowVer: 'v2'
     })
     Object.assign(order.header, {
@@ -1061,9 +1074,10 @@ test('待审核订单在主页面审核，返回保留筛选且刷新可重试',
   await dialog.getByRole('combobox', { name: '清关方式' }).click()
   const options = page.locator('.ant-select-dropdown:visible .ant-select-item-option-content')
   await options.filter({ hasText: '仅外包清关' }).click()
-  await dialog.getByRole('combobox', { name: '清关供应商' }).click()
-  await expect(options).toHaveText(['CG · 清关公司'])
-  await options.click()
+  await expect(dialog).toContainText('AG · 原代理')
+  await dialog.getByRole('combobox', { name: '清关代理' }).click()
+  await expect(options).toHaveText(['AG · 原代理', 'CG · 清关公司'])
+  await options.filter({ hasText: 'CG · 清关公司' }).click()
   await page.locator('.ant-modal .ant-btn-primary').click()
   await expect(page).toHaveURL(/\/order\/sea-order$/)
   await expect(link).toBeVisible()
@@ -1296,6 +1310,52 @@ test('从链接进入编辑页加载失败可就地重试，重试不加载列�
   expect(requests).toHaveLength(count)
 })
 
+test('执行中订单可处理不同阶段货柜，已结束的柜只在详情展示', async ({ page }) => {
+  const order = detailFor(88, 4)
+  Object.assign(order.header, { Status2i: 40, Status2Id: 140 })
+  order.boxes = [40, 41, 80].map((code) => ({
+    Id: code,
+    ContainerNo: 'BOX-' + code,
+    Status2i: code,
+    Status2Id: 100 + code
+  }))
+  const common = { IsActived: true, IsVisibled: true }
+  await openList(page, () => reviewListResult(order.header), {
+    statuses: [
+      { ...common, StatusLevel: 1, Statusi: 4, ObjectType: 1, DisplayName: '执行中' },
+      ...[
+        [40, '清关中', 41],
+        [41, '查验中', 80],
+        [80, '已还柜', 0]
+      ].map(([code, name, next]) => ({
+        ...common,
+        Id: 100 + code,
+        StatusLevel: 2,
+        Statusi: code,
+        ObjectType: 2,
+        DisplayName: name,
+        ParentStatus: 4,
+        NxStatusiY: next,
+        IsFinished: !next
+      }))
+    ]
+  })
+  await page.route('**/bzss/api/order/sea-order/88', (r) =>
+    r.fulfill({ json: { code: 0, data: order } })
+  )
+  await expect(page.getByRole('button', { name: '详情', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '清关中 · 货柜操作' }).click()
+  const drawer = page.getByRole('dialog')
+  await expect(drawer).toContainText('BOX-40')
+  await expect(drawer).toContainText('BOX-41')
+  await expect(drawer).not.toContainText('BOX-80')
+  await expect(drawer.getByRole('button', { name: 'Y → 查验中' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+  await page.getByRole('button', { name: '详情', exact: true }).click()
+  await expect(drawer).toContainText('BOX-80')
+})
+
 test('待申报订单在主页面登记，刷新和返回列表保留正确入口', async ({ page }) => {
   const { order } = await openReviewList(page)
   Object.assign(order.header, { Status1i: 3, Status1Id: 103, Status2i: 30, Status2Id: 130 })
@@ -1341,6 +1401,10 @@ test('待申报订单在主页面登记，刷新和返回列表保留正确入�
   await expect(page).toHaveURL(/sea-order$/)
   await expect(page.getByRole('button', { name: '详情', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '上网', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: '申报', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('登记 Fasha 申报')
+  await page.keyboard.press('Escape')
+  await region.getByRole('button', { name: '返回列表' }).click()
   await page.getByRole('button', { name: 'HY-88', exact: true }).click()
   await expect(page).toHaveURL(/declare=88$/)
   await expect(bill).toBeVisible()

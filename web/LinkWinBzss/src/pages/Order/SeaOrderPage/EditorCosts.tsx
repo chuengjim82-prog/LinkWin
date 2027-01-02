@@ -6,6 +6,7 @@ import OrderCosts, { useCostOptions } from './OrderCosts'
 import type { Detail, Options } from './model'
 import useSeaText from './useSeaText'
 import css from './Editor.module.css'
+import styles from './OrderCosts.module.css'
 
 type Props = {
   d: Detail
@@ -33,16 +34,14 @@ export default function EditorCosts({ d, o, busy, productChanged, onSaved }: Pro
       />
     )
   return (
-    <section className={css.group}>
-      <p>
-        {tr(
+    <section className={`${css.list} ${styles.editorCosts}`}>
+      <OrderCosts
+        hint={tr(
           'CostSaveHint',
           '费用操作即时保存。新增货柜请先保存订单，再为该柜录费。',
           'Fee changes are saved immediately. Save new containers before adding their fees.',
           'تُحفظ تغييرات الرسوم فورًا. احفظ الحاويات الجديدة قبل إضافة رسومها.'
         )}
-      </p>
-      <OrderCosts
         d={d}
         o={o}
         dictionary={dictionary}
@@ -50,7 +49,7 @@ export default function EditorCosts({ d, o, busy, productChanged, onSaved }: Pro
         edit={setEdit}
         add={
           <Button
-            type="primary"
+            type="default"
             icon={<PlusOutlined aria-hidden />}
             disabled={busy || !dictionary.payTypes.length}
             onClick={() => setEdit({ action: 'fee', payTypes: dictionary.payTypes })}

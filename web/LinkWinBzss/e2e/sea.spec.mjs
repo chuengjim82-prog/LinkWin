@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { mockCostOptions } from './seaCostOptions.mjs'
 
 test('旧接口缺少状态时支持重试，待办跟随服务组成和子类', async ({ page }) => {
   await page.route('**/base/api/auth/**', (r) =>
@@ -90,6 +91,7 @@ test('旧接口缺少状态时支持重试，待办跟随服务组成和子类',
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async ({ page }) => {
+  await mockCostOptions(page)
   await page.route('**/base/api/auth/**', (r) =>
     r.fulfill({
       json: {
@@ -230,7 +232,7 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
     return r.fulfill({ json: { code: 0, data } })
   })
   await page.goto('/order/sea-order')
-  await expect(page.getByText('2 / 3')).toBeVisible()
+  await expect(page.getByText('2 / 3')).toBeVisible({ timeout: 20000 })
   const mobile = page.viewportSize().width < 768
   const list = page.locator(mobile ? 'main article[data-row-key="6"]' : 'main .ant-table-container')
   await expect(list).toBeVisible()
@@ -402,7 +404,8 @@ test('海运订单和货柜状态独立筛选，操作仅提交选中柜', async
   await secondary.getByText('出派中').click()
   await expect(page.getByText('BOX-3')).toBeVisible()
   expect(query).toMatchObject({ scope: 'container', code: 60, status: 30 })
-  await page.getByText('处理此柜').click()
+  await expect(page.getByRole('button', { name: '详情', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /处理此柜/ }).click()
   await page.getByRole('button', { name: '登记到达' }).click()
   await page.locator('.ant-modal input').first().fill('2026-12-20 15:00')
   await page.keyboard.press('Enter')

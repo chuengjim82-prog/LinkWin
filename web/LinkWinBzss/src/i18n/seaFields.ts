@@ -45,7 +45,6 @@ const labels: Record<string, Translation> = {
   GrossWeight: ['毛重', 'Gross weight', 'الوزن الإجمالي'],
   Volume: ['体积', 'Volume', 'الحجم'],
   ClearanceMode: ['清关方式', 'Clearance method', 'طريقة التخليص'],
-  BrokerId: ['清关供应商', 'Customs broker', 'المخلص الجمركي'],
   MasarSeenAt: ['MASAR 获取时间', 'MASAR received', 'وقت استلام MASAR'],
   DeadlineAt: ['申报截止', 'Filing deadline', 'مهلة التقديم'],
   DeclarationNo: ['申报号', 'Declaration no.', 'رقم البيان'],

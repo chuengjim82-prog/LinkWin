@@ -233,13 +233,25 @@ public class SeaOrderTests(TestDatabase db)
             await SetBillRequired(id, false);
             await service.Execute(await Command("confirm"));
             await SetBillRequired(id, true);
-            var review = (await Command("passDocs")) with { Values = Values(new { ClearanceMode = 1 }) };
+            var review = (await Command("passDocs")) with { Values = Values(new { ClearanceMode = 1, CustAgentId = 9 }) };
             var missing = await Assert.ThrowsAsync<BusinessException>(() => service.Execute(review));
             Assert.Contains("Bill", missing.Message);
             await Check(2,20);
-            await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET IsNeedful=0 WHERE OrderId={id}");
-            await service.Execute(review);
+            await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET IsNeedful=0,IsUpload=1,FormFileId=101,IsAudit=1,AuditResult=2 WHERE OrderId={id}");
+            var rejected = await Assert.ThrowsAsync<BusinessException>(() => service.Execute(review));
+            Assert.Equal("有文件审核未通过，请退回资料上传", rejected.Message);
+            await Check(2,20);
+            await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET AuditResult=1 WHERE OrderId={id}");
+            await Assert.ThrowsAsync<BusinessException>(() => service.Execute(review with
+                { Values = Values(new { ClearanceMode = 1, CustAgentId = 888 }) }));
+            await Check(2,20);
+            await db.Sql("INSERT dbo.vw_Base_SuppCustAgent VALUES (77,'AG2',9)");
+            await service.Execute(review with { Values = Values(new { ClearanceMode = 2, CustAgentId = 77 }) });
+            Assert.Equal(77, (await Read()).GetProperty("header").GetProperty("CustAgentId").GetInt32());
+            Assert.Equal(2, (await Read()).GetProperty("bill").GetProperty("ClearanceMode").GetInt32());
             await Check(3,30);
+            // 后续阶段使用原始的未上传快照，避免把模拟文件 101 带进跨库归属校验。
+            await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET IsUpload=0,FormFileId=0,IsAudit=0,AuditResult=NULL WHERE OrderId={id} AND FormFileId=101");
             var undo = await Command("rollback");
             await Assert.ThrowsAsync<BusinessException>(() => service.Execute(undo));
             await db.Sql("INSERT dbo.tb_Auth_AppsUser VALUES(1,1,1,0,null,null)");
@@ -252,7 +264,7 @@ public class SeaOrderTests(TestDatabase db)
             await SetBillRequired(id, false);
             await service.Execute(await Command("confirm"));
             await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET IsNeedful=0 WHERE OrderId={id}");
-            await service.Execute((await Command("passDocs")) with { Values = Values(new { ClearanceMode = 1 }) });
+            await service.Execute((await Command("passDocs")) with { Values = Values(new { ClearanceMode = 1, CustAgentId = 9 }) });
             await JobsTests.Poll(db, id, (await Command("masar")).RowVer!);
             await Check(3,31);
             Assert.All((await Read()).GetProperty("boxes").EnumerateArray(), b => Assert.Equal(0, b.GetProperty("Status2i").GetInt32()));
@@ -1259,7 +1271,7 @@ public class SeaOrderTests(TestDatabase db)
         await service.Execute(Command("approve", await Header()));
         Assert.Equal(30, (await Header()).GetProperty("Status1i").GetInt32());
         await service.Execute(Command("sendDocs", await Header()));
-        var pass = Command("passDocs", await Header()) with { Values = Values(new { ClearanceMode = 1 }) };
+        var pass = Command("passDocs", await Header()) with { Values = Values(new { ClearanceMode = 1, CustAgentId = 9 }) };
         var missing = await Assert.ThrowsAsync<BusinessException>(() => service.Execute(pass));
         Assert.Contains("Bill", missing.Message);
         Assert.Equal(10, (await Header()).GetProperty("Status2i").GetInt32());

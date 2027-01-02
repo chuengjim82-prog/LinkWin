@@ -16,6 +16,7 @@ function initialValues({ action: a, row, box }: Edit, d?: Detail) {
     ...box,
     ...row
   }
+  if (a === 'passDocs') defaults.CustAgentId = d?.header.CustAgentId ?? undefined
   if (a === 'masar') defaults.MasarSeenAt = d?.bill?.MasarSeenAt ?? d?.bill?.MasarCandidateAt
   if (a === 'declare') {
     for (const key of ['DeclarationNo', 'SubmittedAt', 'ExternalRefNo'])

@@ -12,7 +12,7 @@ import { Empty } from 'antd'
 import { fieldLabel } from '@/i18n/seaFields'
 import { seaText } from '@/i18n/seaText'
 import { groups } from './documentGroups'
-import { format, needsAudit, isBoxProof, type Detail, type Row, type Options } from './model'
+import { format, reviewableFile, type Detail, type Row, type Options } from './model'
 import editor from './Editor.module.css'
 import styles from './index.module.css'
 
@@ -26,6 +26,12 @@ const reviewTabs = [
   ['costs', 'OrderCosts', WalletOutlined],
   ['events', 'History', HistoryOutlined]
 ] as const
+
+export function initialSection(mode: 'review' | 'declare' | undefined, showBoxes: boolean) {
+  if (mode === 'review') return 'files'
+  if (mode === 'declare') return 'bill'
+  return showBoxes ? 'boxes' : 'header'
+}
 
 export function reviewItems<T extends { key: string }>(
   sections: T[],
@@ -58,10 +64,7 @@ export function reviewItems<T extends { key: string }>(
 }
 
 export function ReviewProgress({ files, uploaded }: { files: Row[]; uploaded: number }) {
-  const rows = files.filter(
-    (r) =>
-      r.IsUpload && Number(r.FormFileId) > 0 && needsAudit(r) && !isBoxProof(r) && !r.StageReadOnly
-  )
+  const rows = files.filter(reviewableFile)
   const pending = rows.filter((r) => !r.IsAudit).length
   const passed = rows.filter((r) => r.IsAudit && r.AuditResult === 1).length
   const returned = rows.length - passed - pending
@@ -98,7 +101,7 @@ export function ReviewDocument({
   if (kind === 'create') sections[0] = ['Booking', 'CustomerName OrderDate SaleManId OperatorId']
   if (kind === 'bill') {
     const extra =
-      'ClearanceMode BrokerId MasarSeenAt DeadlineAt DeclarationNo SubmittedAt ExternalRefNo SplitAt'
+      'ClearanceMode MasarSeenAt DeadlineAt DeclarationNo SubmittedAt ExternalRefNo SplitAt'
         .split(' ')
         .filter((k) => row[k] != null && row[k] !== '')
     if (extra.length) sections.push(['BillTab', extra.join(' ')])

@@ -1,5 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons'
-import { ReviewDocument, ReviewProgress, reviewItems } from './ReviewSections'
+import { ReviewDocument, ReviewProgress, initialSection, reviewItems } from './ReviewSections'
 import SelectableTable from '@shared/components/DataList/SelectableTable'
 import { fieldLabel } from '@/i18n/seaFields'
 import { seaText } from '@/i18n/seaText'
@@ -14,11 +14,13 @@ import OrderAttachments from './OrderAttachments'
 import OrderCosts, { useCostOptions, canHandleCosts } from './OrderCosts'
 import {
   attachmentName,
+  hasReturnedFiles,
   canEditOrder,
   isOrderReview,
   attachmentRows,
   requiredAttachments,
   boxActions,
+  branchName,
   format,
   fields,
   isDelivery,
@@ -77,15 +79,11 @@ type DetailProps = {
   syncState?: 'loading' | 'failed'
   onRetry: () => void
   onRefresh: () => Promise<void>
+  processing?: boolean
   focus?: number
 }
-function initialSection(mode: DetailProps['standalone'], showBoxes: boolean) {
-  if (mode === 'review') return 'files'
-  if (mode === 'declare') return 'bill'
-  return showBoxes ? 'boxes' : 'header'
-}
 
-function useDetailSections({ d, o, edit, standalone, onRefresh, focus }: DetailProps) {
+function useDetailSections({ d, o, edit, standalone, onRefresh, focus, processing }: DetailProps) {
   const { ui, tr, actionLabel } = useSeaText()
   const [savingFile, setSavingFile] = useState(false)
   const { pick, inputProps } = useFilePicker<Edit>((file, command) => edit({ ...command, file }))
@@ -98,15 +96,7 @@ function useDetailSections({ d, o, edit, standalone, onRefresh, focus }: DetailP
   const [tab, setTab] = useState<string>(() =>
     initialSection(standalone, !!(focus || active) && details.box)
   )
-  function branchLabel(action: string, value: Row[string], id: Row[string]) {
-    const current = statusDef(o, 'OrderStage', Number(value), h.ServTypeId, id)
-    const target = action === 'advanceY' ? current?.NxStatusiY : current?.NxStatusiN
-    return (
-      (action === 'advanceY' ? 'Y' : 'N') +
-      ' → ' +
-      statusName(o, 'OrderStage', Number(target), h.ServTypeId)
-    )
-  }
+  const branchLabel = branchName.bind(null, o, h.ServTypeId)
   function button(
     action: string,
     row?: Row,
@@ -133,6 +123,10 @@ function useDetailSections({ d, o, edit, standalone, onRefresh, focus }: DetailP
           'portReturn'
         ].includes(action)}
         onClick={() => {
+          if (action === 'passDocs' && hasReturnedFiles(files)) {
+            message.warning(seaText('ReturnedDocuments'))
+            return
+          }
           const command = { action, row, box, doc }
           if (action === 'file') pick(command)
           else edit(command)
@@ -171,12 +165,12 @@ function useDetailSections({ d, o, edit, standalone, onRefresh, focus }: DetailP
         pagination={false}
         scroll={{ x: 'max-content' }}
         dataSource={rows}
-        initialId={rows === d.boxes && focus != null ? String(focus) : undefined}
+        initialId={rows === boxRows && focus != null ? String(focus) : undefined}
         expandable={
           expand
             ? {
                 expandedRowRender: expand,
-                defaultExpandedRowKeys: focus && rows === d.boxes ? [focus] : []
+                defaultExpandedRowKeys: focus && rows === boxRows ? [String(focus)] : []
               }
             : undefined
         }
@@ -214,7 +208,13 @@ function useDetailSections({ d, o, edit, standalone, onRefresh, focus }: DetailP
       {tr('NewPayment', '新增付款申请', 'New payment request', 'طلب دفع جديد')}
     </Button>
   )
-  const boxRows = d.boxes
+  const handling = processing && active
+  const boxTitle = handling
+    ? tr('ProcessBoxes', '货柜操作', 'Process containers', 'معالجة الحاويات')
+    : seaText('Container')
+  const boxRows = handling
+    ? d.boxes.filter((b) => (focus == null || b.Id === focus) && boxActions(d, b, o).length > 0)
+    : d.boxes
   const uploaded = (r: Row) => !!r.IsUpload && Number(r.FormFileId) > 0
   const files = attachmentRows(d)
   const uploadedCount = files.filter(uploaded).length
@@ -292,7 +292,7 @@ function useDetailSections({ d, o, edit, standalone, onRefresh, focus }: DetailP
     },
     {
       key: 'boxes',
-      label: seaText('Container') + ' ' + boxRows.length,
+      label: boxTitle + ' ' + boxRows.length,
       children: (
         <>
           {(open || (status === 30 && active && stage !== 50)) &&
@@ -300,7 +300,9 @@ function useDetailSections({ d, o, edit, standalone, onRefresh, focus }: DetailP
           {status === 30 && active && stage !== 50 && <p>{seaText('LockNotice')}</p>}
           {table(
             boxRows,
-            'ContainerNo ContainerStatus SizeType SealNo ReleasedAt SignedTime LastReturnDay ReturnedTime CloseReason',
+            handling
+              ? 'ContainerNo ContainerStatus SizeType'
+              : 'ContainerNo ContainerStatus SizeType SealNo ReleasedAt SignedTime LastReturnDay ReturnedTime CloseReason',
             (b) => {
               const ops = boxActions(d, b, o)
               return (
@@ -476,7 +478,7 @@ export default function DetailDrawer(props: DetailProps) {
   )
   const rollback =
     o.canRollback &&
-    [2, 3, 4].includes(status) &&
+    [3, 4].includes(status) &&
     button(
       'rollback',
       undefined,

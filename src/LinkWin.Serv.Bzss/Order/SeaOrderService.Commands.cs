@@ -40,6 +40,7 @@ public sealed partial class SeaOrderService
                 Require(!field.EndsWith('*'), key switch
                 {
                     "BrokerAuthCode" when data.Number("CustomsPortId") <= 0 => "请选择清关口岸",
+                    "CustAgentId" => "请选择清关代理",
                     "BrokerAuthCode" => "请选择清关授权码",
                     "WaybillNo" => "请填写提单号",
                     "InvoiceNo" => "请填写发票号",
@@ -461,12 +462,16 @@ public sealed partial class SeaOrderService
                     var pass = action == "passDocs";
                     if (pass)
                     {
+                        Require(!await db.HasReturnedDocumentsAsync(id), "有文件审核未通过，请退回资料上传");
                         var missing = await MissingRequiredNamesAsync(id, order.Number("Status2Id"), reviewing: true);
                         Require(missing.Length == 0, "请补齐必需资料：" + string.Join("、", missing));
-                        var data = Fields(cmd, "ClearanceMode* BrokerId");
+                        var data = Fields(cmd, "ClearanceMode* CustAgentId*");
                         var mode = data.Number("ClearanceMode");
-                        Require(mode == 1 || (mode == 2 || mode == 3 && delivery) && data.Number("BrokerId") > 0, "外包需选择供应商，整段外包仅限清派");
-                        await WriteBill(data);
+                        Require(mode is 1 or 2 || mode == 3 && delivery, "清关方式无效，整段外包仅限清派");
+                        var agentId = data.Number("CustAgentId");
+                        Require(await db.IsCustAgentAsync(agentId), "请选择有效的清关代理");
+                        if (agentId != order.Number("CustAgentId")) changes["CustAgentId"] = agentId;
+                        await WriteBill(new Row { ["ClearanceMode"] = mode });
                         if (configured) await Advance(cmd, order, boxes, box, changes, true);
                         else changes["Status2i"] = mode == 1 ? 20 : 40;
                     }

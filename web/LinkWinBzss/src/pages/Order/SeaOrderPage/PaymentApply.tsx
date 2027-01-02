@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Button, Form, Input, InputNumber, Modal, Select, Space, message } from 'antd'
+import { Button, Form, Input, InputNumber, Select, Space, message } from 'antd'
 import { UploadOutlined } from '@ant-design/icons'
+import EditorDrawer from '@shared/components/EditorDrawer'
 import useFilePicker from '@shared/useFilePicker'
 import CurrencyInput from '@/components/Quote/CurrencyInput'
 import { uploadFormFile } from '@/api/File/FormFile'
@@ -102,30 +103,15 @@ export default function PaymentApply({
     }
   }
   return (
-    <Modal
-      open
-      centered
-      width={1080}
-      footer={null}
-      closable={false}
-      mask={{ closable: false }}
-      onCancel={() => {
-        if (!busy) close()
-      }}
-      title={
-        <div className={css.heading}>
-          <strong>
-            {actionLabel(action)} · <bdi>{d.bill?.WaybillNo || d.header.OrderNo}</bdi>
-          </strong>
-          <Space>
-            <Button type="primary" loading={busy} onClick={() => form.submit()}>
-              {customer ? actionLabel(action) : tr('PaymentSubmit', '提交', 'Submit', 'إرسال')}
-            </Button>
-            <Button disabled={busy} onClick={close}>
-              {tr('PaymentClose', '关闭', 'Close', 'إغلاق')}
-            </Button>
-          </Space>
-        </div>
+    <EditorDrawer
+      mobileDrawer
+      title={[actionLabel(action), d.bill?.WaybillNo || d.header.OrderNo].join(' · ')}
+      saving={busy}
+      onCancel={close}
+      submit={
+        <Button type="primary" loading={busy} onClick={() => form.submit()}>
+          {customer ? actionLabel(action) : tr('PaymentSubmit', '提交', 'Submit', 'إرسال')}
+        </Button>
       }
     >
       <Form
@@ -253,10 +239,10 @@ export default function PaymentApply({
             placeholder={tr('PaymentBill', '按提单', 'Bill of lading', 'بوليصة الشحن')}
           />
         </Form.Item>
-        <Form.Item name="Remark" label={label('Remark')} className={css.full}>
+        <Form.Item name="Remark" label={label('Remark')}>
           <Input.TextArea rows={2} maxLength={255} />
         </Form.Item>
       </Form>
-    </Modal>
+    </EditorDrawer>
   )
 }

@@ -285,6 +285,7 @@
   .top,
   .footer,
   .group,
+  .list,
   .strip {
     --pad: 10px;
   }
