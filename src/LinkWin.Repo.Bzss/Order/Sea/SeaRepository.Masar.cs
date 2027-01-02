@@ -1,3 +1,5 @@
+using Microsoft.Data.SqlClient;
+
 namespace LinkWin.Repo.Bzss.Order;
 
 public sealed partial class SeaRepository
@@ -70,25 +72,32 @@ public sealed partial class SeaRepository
         await Query($"insert dbo.tb_Order_MasarOutbox({names}) values (@{names.Replace(",", ",@")})", log);
     }
 
-    public async Task NoticeMasar(int order, int bill, string code, DateTime? seen) =>
-        await Query("""
-            insert dbo.tb_Order_MasarNotice(OrderId,WaybillId,WaybillNo,UserId,ResultCode,SeenAt)
-            select b.Id,w.Id,w.WaybillNo,coalesce(nullif(b.OperatorId,0),b.CreatorId,0),@code,@seen
-            from dbo.tb_Order_BaseInfo b join dbo.tb_Order_Waybill w on w.OrderId=b.Id
-            where b.Id=@order and w.Id=@bill and not exists(
-                select 1 from dbo.tb_Order_MasarNotice with(updlock,holdlock) where OrderId=@order and WaybillId=@bill
-                and isnull(WaybillNo,'')=isnull(w.WaybillNo,'') and ResultCode=@code and (SeenAt=@seen or SeenAt is null and @seen is null))
-            """, new { order, bill, code, seen });
+    bool deliveryPending;
 
-    public Task<List<Row>> MasarInbox(int? read) => Query("""
-        if @read is not null update dbo.tb_Order_MasarNotice set ReadAt=sysutcdatetime() where Id=@read and UserId=@uid;
-        select top (20) n.Id,n.OrderId,b.OrderNo,n.WaybillNo,n.ResultCode,n.SeenAt,dateadd(hour,24,n.SeenAt) DeadlineAt
-        from dbo.tb_Order_MasarNotice n join dbo.tb_Order_BaseInfo b on b.Id=n.OrderId and isnull(b.IsDeleted,0)=0
-        join dbo.tb_Order_Waybill w on w.Id=n.WaybillId and w.OrderId=b.Id and w.IsDeleted=0
-        where n.UserId=@uid and @uid>0 and coalesce(nullif(b.OperatorId,0),b.CreatorId)=@uid and n.ReadAt is null
-          and isnull(w.WaybillNo,'')=isnull(n.WaybillNo,'') and (n.ResultCode='Registered' or b.Status1i=3 and b.Status2i=30)
-        order by n.Id desc
-        """, new { read, uid = user.UserId });
+    public async Task NoticeMasar(int order, int bill, string code, DateTime? seen)
+    {
+        await Query("""
+            insert dbo.tb_Order_MasarMsgOutbox(OrderId,WaybillId,WaybillNo,UserId,ResultCode,SeenAt)
+            select b.Id,w.Id,w.WaybillNo,coalesce(nullif(b.OperatorId,0),b.CreatorId),@code,@seen
+            from dbo.tb_Order_BaseInfo b join dbo.tb_Order_Waybill w on w.OrderId=b.Id
+            where b.Id=@order and w.Id=@bill and coalesce(nullif(b.OperatorId,0),b.CreatorId)>0
+            """, new { order, bill, code, seen });
+        deliveryPending = true;
+    }
+
+    async Task DeliverAfterCommit()
+    {
+        try
+        {
+            await using var cmd = new SqlCommand("exec dbo.usp_Order_DeliverMasar", connection) { CommandTimeout = 3 };
+            await cmd.ExecuteNonQueryAsync();
+        }
+        catch (Exception ex) when (ex is SqlException or InvalidOperationException or TimeoutException)
+        {
+            // The order has committed. The job host retries the durable event independently.
+            System.Diagnostics.Trace.TraceWarning("MASAR message delivery pending: {0}", ex.GetType().Name);
+        }
+    }
 
     public void MasarSavepoint(bool rollback)
     {

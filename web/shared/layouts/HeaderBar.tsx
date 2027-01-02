@@ -1,3 +1,4 @@
+import MessageCenter from '../components/MessageCenter'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   Alert,
@@ -314,6 +315,7 @@ export default function HeaderBar({
         </div>
       </div>
       <div className={styles.actions}>
+        <MessageCenter />
         <TimeZoneSwitcher />
         {!mobile && (
           <Tooltip title={copyTitle} placement="bottom">

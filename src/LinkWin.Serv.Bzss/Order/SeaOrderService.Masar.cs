@@ -12,9 +12,6 @@ public sealed partial class SeaOrderService
     string MasarEnv => config["Jobs:EnvCode"] ?? config["ASPNETCORE_ENVIRONMENT"] ?? "Production";
     bool Automatic => config.GetValue<bool>("Masar:AutoRegister");
 
-    public Task<object> MasarInbox(int? read) =>
-        db.RunTransactionAsync<object>(async () => await db.MasarInbox(read));
-
     public Task<List<int>> DueMasar(int size, CancellationToken ct) =>
         db.RunTransactionAsync(async () => (await db.DueMasar(MasarEnv, size)).Select(r => r.Number("Id")).ToList(), ct);
 

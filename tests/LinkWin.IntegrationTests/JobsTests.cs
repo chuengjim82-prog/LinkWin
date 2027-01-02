@@ -1,3 +1,4 @@
+using LinkWin.Repo.Base.Msg;
 using LinkWin.Repo.Base.Basc;
 using LinkWin.Repo.Base.Jobs;
 using LinkWin.Repo.Bzss.Order;
@@ -49,25 +50,25 @@ public class JobsTests(TestDatabase db)
             insert tb_Basc_Language values(1,'en',0),(2,'ar',0);
             create table tb_Basc_LangArea(Id int,AppsId int,AreaCode varchar(100),IsDeleted bit);
             insert tb_Basc_LangArea values(1,0,'Basc.OptionKind',0),(2,0,'Basc.OptionItem',0);
-            create table tb_Basc_LangText(Id int identity,AreaId int,TextName nvarchar(100),TextCode varchar(100),DefaultVal nvarchar(100),
+            create table tb_Basc_LangItem(Id int identity,AreaId int,TextName nvarchar(100),TextCode varchar(100),DefaultVal nvarchar(100) COLLATE Chinese_PRC_CI_AS,
                 SortIndex int,IsDeleted bit,CreatorId int,CreatorNic varchar(100),CreateTime datetime);
-            insert tb_Basc_LangText(AreaId) values(3),(4);
-            create table tb_Basc_LangTextItem(LangTextId int,LanguageId int,LangTextVal nvarchar(100),IsDeleted bit,CreatorId int,CreatorNic varchar(100),CreateTime datetime);
-            create table tb_Basc_OptionKind(Id int identity,AppsId int,KindCode varchar(100),NameLtId int,NameLtCn nvarchar(100),
+            insert tb_Basc_LangItem(AreaId) values(3),(4);
+            create table tb_Basc_LangText(LangItemId int,LanguageId int,LangTextVal nvarchar(100),IsDeleted bit,CreatorId int,CreatorNic varchar(100),CreateTime datetime);
+            create table tb_Basc_OptionKind(Id int identity,AppsId int,KindCode varchar(100),NameLtId int,NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS,
                 SortIndex int,IsDeleted bit,CreatorId int,CreatorNic varchar(100),CreateTime datetime);
-            create table tb_Basc_OptionItem(Id int identity,KindId int,ItemCode varchar(100),NameLtId int,NameLtCn nvarchar(100),
+            create table tb_Basc_OptionItem(Id int identity,KindId int,ItemCode varchar(100),NameLtId int,NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS,
                 SortIndex int,IsDeleted bit,CreatorId int,CreatorNic varchar(100),CreateTime datetime);
-            create table tb_Auth_CrudInfo(Id int identity,AppsId int,ParentId int,CrudCode varchar(100),NameLtId int,NameLtCn nvarchar(100),
+            create table tb_Auth_CrudInfo(Id int identity,AppsId int,ParentId int,CrudCode varchar(100),NameLtId int,NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS,
                 CrudType int,DataInfoId int,SortIndex int,IsDeleted bit,CreatorId int,CreatorNic varchar(100),CreateTime datetime);
             insert tb_Auth_CrudInfo(AppsId,CrudCode,NameLtId,IsDeleted) values(1,'settings.options.view',2,0);
             create table tb_Auth_CrudItem(ParentId int,CrudInfoId int,Method varchar(10),Action varchar(20),ApiPath varchar(200),
                 IsDeleted bit,CreatorId int,CreatorNic varchar(100),CreateTime datetime);
             create table tb_Auth_AppsMenu(Id int identity,AppsId int,ParentId int,CrudInfoId int,MenuCode varchar(100),NameLtId int,
-                NameLtCn nvarchar(100),MenuType varchar(10),IconName varchar(100) not null,RoutePath varchar(200),OpenType int,
+                NameLtCn nvarchar(250) COLLATE Chinese_PRC_CI_AS,MenuType varchar(10),IconName varchar(100) not null,RoutePath varchar(200),OpenType int,
                 SortIndex int,IsHided bit,AllowAny bit,IsDeleted bit,CreatorId int,CreatorNic varchar(100),CreateTime datetime);
             insert tb_Auth_AppsMenu(AppsId,MenuCode,NameLtId,IsDeleted,IconName) values(1,'settings',1,0,'SettingOutlined');
             """);
-        foreach (var script in new[] { "JobMenu.sql", "JobRunResult.sql" })
+        foreach (var script in new[] { "JobMenu.sql", "JobRunResult.sql", "MsgOptions.sql", "MsgMenu.sql" })
         {
             var sql = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sql", script))
                 .Replace("DB_NAME() <> N'LinkWinBase'", "DB_NAME() NOT LIKE 'LinkWinTests[_]%'");
@@ -75,8 +76,10 @@ public class JobsTests(TestDatabase db)
             await fixture.Sql(sql);
         }
         await fixture.Sql("""
-            if (select count(*) from tb_Auth_CrudItem)<>5 or (select count(*) from tb_Auth_AppsMenu)<>5
-                or (select count(*) from tb_Basc_OptionItem)<>7 throw 51000,'Seed count mismatch',1;
+            if (select count(*) from tb_Auth_CrudItem)<>10 or (select count(*) from tb_Auth_AppsMenu)<>6
+                or (select count(*) from tb_Auth_CrudItem i join tb_Auth_CrudInfo c on c.Id=i.CrudInfoId
+                    where c.CrudCode='settings.messages.send' and i.Action='send')<>2
+                or (select count(*) from tb_Basc_OptionItem)<>15 throw 51000,'Seed count mismatch',1;
             """);
     }
 
@@ -138,7 +141,7 @@ public class JobsTests(TestDatabase db)
         client.Outcome = MasarOutcome.Online;
         client.During = () => db.Sql($"update tb_Order_BaseInfo set UpdateTime=sysutcdatetime() where Id={id}");
         Assert.Equal("Stale", await service.QueryMasar(id, null, run, default));
-        await db.Sql($"if exists(select 1 from tb_Order_MasarNotice where OrderId={id}) throw 51000,'Stale notice',1");
+        await db.Sql($"if exists(select 1 from tb_Msgs_Message where BizId={id}) throw 51000,'Stale notice',1");
         var detail = System.Text.Json.JsonSerializer.SerializeToElement(await manual.Detail(id));
         version = detail.GetProperty("header").GetProperty("RowVer").GetString()!;
         client.During = async () => Assert.Equal("Skipped", await service.QueryMasar(id, null, run, default));
@@ -166,15 +169,28 @@ public class JobsTests(TestDatabase db)
         config["Masar:AutoRegister"] = "true";
         Assert.Equal("Documents", await service.QueryMasar(id, null, run, default));
         await db.Sql($"update tb_Order_ServiceAttn set IsNeedful=0 where OrderId={id};update tb_Order_Waybill set MasarNextAt=null where OrderId={id}");
+        await db.Sql("update TestMessageApps set IsDeleted=1");
         Assert.Equal("Registered", await service.QueryMasar(id, null, run, default));
+        await db.Sql($"""
+            if not exists(select 1 from tb_Order_MasarMsgOutbox where OrderId={id} and ResultCode='Registered')
+                throw 51000,'Missing retry event',1;
+            update TestMessageApps set IsDeleted=0;
+            """);
+        await new JobRepository(config).DeliverMessages(default);
+        await new JobRepository(config).DeliverMessages(default);
         Assert.Equal(9, client.Calls);
         Assert.DoesNotContain(id, await service.DueMasar(10, default));
-        var notices = (List<Row>)await manual.MasarInbox(null);
-        var notice = Assert.Single(notices, row => row.Number("OrderId") == id);
-        Assert.Equal("Registered", notice.Text("ResultCode"));
-        Assert.Empty((List<Row>)await service.MasarInbox(notice.Number("Id")));
-        Assert.Contains((List<Row>)await manual.MasarInbox(null), row => row.Number("Id") == notice.Number("Id"));
-        Assert.DoesNotContain((List<Row>)await manual.MasarInbox(notice.Number("Id")), row => row.Number("Id") == notice.Number("Id"));
+        config["Db:Base"] = config["Db:Bzss"];
+        var inbox = new MessageRepository(config);
+        var uid = db.User.UserId;
+        var notices = await inbox.Inbox(2, uid, "all", 1, 100, default);
+        var notice = Assert.Single(notices, row => Equals(row["bizId"], id) && Equals(row["msgCode"], "Order.Masar.Registered"));
+        Assert.Contains(notices, row => Equals(row["bizId"], id) && Equals(row["msgCode"], "Order.Masar.Documents") && Equals(row["isHandled"], true));
+        var mid = (int)notice["id"]!;
+        Assert.False(await inbox.Change(2, uid+1, "other", mid, "read", default));
+        Assert.False(await inbox.Change(1, uid, "wrong app", mid, "read", default));
+        Assert.True(await inbox.Change(2, uid, "owner", mid, "read", default));
+        Assert.DoesNotContain(await inbox.Inbox(2, uid, "unread", 1, 100, default), row => Equals(row["id"], mid));
         var logs = new JobRepository(config);
         var connection = config["Db:Logs"];
         config["Db:Logs"] = "invalid-test-connection";
