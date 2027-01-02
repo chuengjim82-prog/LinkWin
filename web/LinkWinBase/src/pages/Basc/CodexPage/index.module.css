@@ -28,13 +28,15 @@
 }
 .card dl div {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
 }
 .card dt {
   color: var(--app-text-secondary);
   flex: none;
 }
 .card dd {
+  overflow-wrap: anywhere;
   margin: 0;
   min-width: 0;
 }

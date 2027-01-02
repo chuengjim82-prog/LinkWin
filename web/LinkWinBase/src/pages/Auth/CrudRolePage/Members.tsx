@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { Button, DatePicker, Empty, Select, Space, Tag } from 'antd'
 import dayjs from 'dayjs'
 import { useState } from 'react'
@@ -12,6 +13,10 @@ interface Props {
   onChange: (members: Member[]) => void
 }
 export default function Members({ data, members, onChange, readOnly }: Props) {
+  const {
+    reference: { text }
+  } = useLanguage()
+
   const [users, setUsers] = useState<number[]>([])
   const existing = new Set(members.map((m) => m.userId))
   const accounts = new Map(data.users.map((u) => [u.id, u]))
@@ -23,9 +28,7 @@ export default function Members({ data, members, onChange, readOnly }: Props) {
     <>
       {!data.readOnlyReason && (
         <div className={styles.hint}>
-          {readOnly
-            ? '成员及有效期由「应用授权」中的「应用管理员」自动同步。'
-            : '添加角色不会开通应用访问权限。起止日期包含当天，留空表示不限。'}
+          {readOnly ? text('CrudRole.Auto') : text('CrudRole.MemberHelp')}
         </div>
       )}
       {!readOnly && (
@@ -34,7 +37,7 @@ export default function Members({ data, members, onChange, readOnly }: Props) {
             mode="multiple"
             maxTagCount="responsive"
             optionFilterProp="label"
-            placeholder="按账号或姓名选择成员"
+            placeholder={text('CrudRole.SelectMember')}
             value={users}
             onChange={setUsers}
             options={data.users
@@ -42,11 +45,11 @@ export default function Members({ data, members, onChange, readOnly }: Props) {
               .map((u) => ({ value: u.id, label: u.label }))}
           />
           <Button onClick={add} disabled={!users.length}>
-            添加成员
+            {text('RolePermission.AddMember')}
           </Button>
         </div>
       )}
-      {!members.length && <Empty description="尚未添加成员" />}
+      {!members.length && <Empty description={text('CrudRole.NoMembers')} />}
       {members.map((m) => {
         const user = accounts.get(m.userId)
         const invalid = m.begDate && m.endDate && dayjs(m.begDate).isAfter(dayjs(m.endDate), 'day')
@@ -54,14 +57,14 @@ export default function Members({ data, members, onChange, readOnly }: Props) {
         return (
           <div className={styles.member} key={m.userId}>
             <div className={styles.row}>
-              <strong>{user?.label ?? '用户 #' + m.userId}</strong>
+              <strong>{user?.label ?? text('CrudRole.User', { id: m.userId })}</strong>
               {!readOnly && (
                 <Button
                   danger
                   type="link"
                   onClick={() => onChange(members.filter((x) => x.userId !== m.userId))}
                 >
-                  移除
+                  {text('RolePermission.Remove')}
                 </Button>
               )}
             </div>
@@ -71,7 +74,9 @@ export default function Members({ data, members, onChange, readOnly }: Props) {
                   key={k}
                   disabled={readOnly || !user?.enabled}
                   value={m[k] ? dayjs(m[k]) : null}
-                  placeholder={k === 'begDate' ? '开始日期' : '结束日期'}
+                  placeholder={
+                    k === 'begDate' ? text('RolePermission.Start') : text('RolePermission.End')
+                  }
                   onChange={(date) =>
                     onChange(
                       members.map((x) =>
@@ -84,15 +89,15 @@ export default function Members({ data, members, onChange, readOnly }: Props) {
                 />
               ))}
               {!user?.enabled ? (
-                <Tag>账号不可用</Tag>
+                <Tag>{text('CrudRole.Unavailable')}</Tag>
               ) : invalid ? (
-                <Tag color="red">有效期错误</Tag>
+                <Tag color="red">{text('CrudRole.Invalid')}</Tag>
               ) : m.endDate && today.isAfter(dayjs(m.endDate), 'day') ? (
-                <Tag>已过期</Tag>
+                <Tag>{text('RolePermission.Expired')}</Tag>
               ) : m.begDate && today.isBefore(dayjs(m.begDate), 'day') ? (
-                <Tag>未生效</Tag>
+                <Tag>{text('RolePermission.Pending')}</Tag>
               ) : (
-                <Tag color="green">有效期内</Tag>
+                <Tag color="green">{text('CrudRole.Valid')}</Tag>
               )}
             </Space>
           </div>

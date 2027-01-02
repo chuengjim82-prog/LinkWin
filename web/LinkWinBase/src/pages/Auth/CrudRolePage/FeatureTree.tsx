@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useMemo, useRef, useState } from 'react'
 import { Button, Checkbox, Empty, Input, Modal, Segmented, Tooltip } from 'antd'
 import {
@@ -8,13 +9,11 @@ import {
   MinusCircleOutlined,
   RightOutlined
 } from '@ant-design/icons'
-import useLanguage from '@shared/i18n/useLanguage'
 import type { Feature, RoleGrants } from '@/types/Auth/CrudGrant'
 
 import {
   branches,
   filterBranches,
-  lookupLabel,
   menuGroups,
   matching,
   remainingOperations,
@@ -29,40 +28,57 @@ interface Props {
   checked: Set<number>
   onChange: (ids: Set<number>) => void
 }
-const actions: Record<string, string> = {
-  view: '查询',
-  create: '新增',
-  edit: '编辑',
-  delete: '删除',
-  lookup: '列表引用',
-  grant: '授权维护',
-  inspect: '权限诊断',
-  disconnect: '强制下线',
-  dashboard: '日志看板',
-  purge: '彻底删除',
-  download: '下载'
-}
-
-function operationLabel(feature: Feature, root: Feature, chinese: boolean) {
-  const module = root.code.replace(/\.view$/, '')
-  if (chinese && root.code.endsWith('.view') && feature.code.startsWith(module + '.'))
-    return actions[feature.code.slice(module.length + 1)] ?? feature.name
-  return chinese ? lookupLabel(feature) : feature.name
-}
-
 export default function FeatureTree({ data, checked, onChange }: Props) {
-  const { langCode } = useLanguage()
-  const accessLabel = langCode.startsWith('zh')
-    ? '菜单访问'
-    : langCode.startsWith('ar')
-      ? 'الوصول إلى القائمة'
-      : 'Menu access'
+  const {
+    reference: { text },
+    ui
+  } = useLanguage()
+
+  const actions: Record<string, string> = {
+    view: ui('Button.Search'),
+    create: ui('Button.Create'),
+    edit: ui('Button.Edit'),
+    delete: ui('Button.Delete'),
+    lookup: text('CrudRole.Lookup'),
+    grant: text('CrudRole.Grant'),
+    inspect: text('CrudRole.Inspect'),
+    disconnect: text('CrudRole.Disconnect'),
+    dashboard: text('CrudRole.Dashboard'),
+    purge: text('CrudRole.Purge'),
+    download: text('CrudRole.Download')
+  }
+
+  const accessLabel = text('CrudRole.Access')
+  const lookups = new Map([
+    ['fee-item.lookup', text('CrudRole.Fee')],
+    ['fee-item-x-view.lookup', text('CrudRole.Income')],
+    ['serv1-kind.lookup', text('CrudRole.Kind')],
+    ['serv2-type.lookup', text('CrudRole.Type')],
+    ['serv3-name.lookup', text('CrudRole.Product')],
+    ['serv4-item.lookup', text('CrudRole.Service')]
+  ])
+  function lookup(f: Feature) {
+    return lookups.get(f.code) ?? f.name
+  }
+  function operationLabel(feature: Feature, root: Feature) {
+    const module = root.code.replace(/\.view$/, '')
+    if (root.code.endsWith('.view') && feature.code.startsWith(module + '.'))
+      return actions[feature.code.slice(module.length + 1)] ?? feature.name
+    return lookup(feature)
+  }
   const [pending, setPending] = useState<{ next: Set<number>; operations: Feature[] }>()
   const list = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState<Scope>('all')
   const [collapsed, setCollapsed] = useState(new Set<number>())
-  const groups = useMemo(() => menuGroups(branches(data)), [data])
+  const groups = useMemo(
+    () =>
+      menuGroups(
+        branches(data, { hidden: text('CrudRole.Hidden'), publicMenu: text('CrudRole.Public') }),
+        text('CrudRole.Unlinked')
+      ),
+    [data, text]
+  )
   const canAssign = (f: Feature) =>
     !data.readOnlyReason && (!data.assignable || data.assignable.includes(f.id))
   const word = query.trim().toLowerCase()
@@ -72,7 +88,9 @@ export default function FeatureTree({ data, checked, onChange }: Props) {
       const matchMenu = [title, root.menu, title + ' / ' + root.menu].some((name) =>
         name.toLowerCase().includes(word)
       )
-      const items = matching([root], matchMenu ? '' : word, checked, scope, accessLabel)
+      const items = matching([root], matchMenu ? '' : word, checked, scope, accessLabel, (f) =>
+        operationLabel(f, root.feature)
+      )
       return items.length ? [{ root, items }] : []
     })
     return pages.length ? [{ id, title, pages, items: pages.flatMap((page) => page.items) }] : []
@@ -117,7 +135,7 @@ export default function FeatureTree({ data, checked, onChange }: Props) {
   }
   function render(node: Branch, root: Feature): React.ReactNode {
     const f = node.feature
-    const label = node.group ? accessLabel : operationLabel(f, root, langCode.startsWith('zh'))
+    const label = node.group ? accessLabel : operationLabel(f, root)
     const deeper = f.id !== root.id && !!node.children.length
     return (
       <li key={f.id} className={deeper ? styles.nested : undefined}>
@@ -152,13 +170,25 @@ export default function FeatureTree({ data, checked, onChange }: Props) {
     <div className={styles.features}>
       <Segmented<Scope>
         className={styles.scopeTabs ?? ''}
-        aria-label="授权状态"
+        aria-label={text('CrudRole.State')}
         block
         value={scope}
         options={[
-          { label: '全部功能', value: 'all', icon: <AppstoreOutlined aria-hidden /> },
-          { label: '已授权', value: 'selected', icon: <CheckCircleOutlined aria-hidden /> },
-          { label: '未授权', value: 'available', icon: <MinusCircleOutlined aria-hidden /> }
+          {
+            label: text('RolePermission.All'),
+            value: 'all',
+            icon: <AppstoreOutlined aria-hidden />
+          },
+          {
+            label: text('RolePermission.Granted'),
+            value: 'selected',
+            icon: <CheckCircleOutlined aria-hidden />
+          },
+          {
+            label: text('RolePermission.Denied'),
+            value: 'available',
+            icon: <MinusCircleOutlined aria-hidden />
+          }
         ]}
         onChange={(value) => {
           setScope(value)
@@ -168,7 +198,7 @@ export default function FeatureTree({ data, checked, onChange }: Props) {
       <div className={styles.tools}>
         <Input
           allowClear
-          placeholder="搜索菜单、功能或编码"
+          placeholder={text('CrudRole.Search')}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)
@@ -176,17 +206,26 @@ export default function FeatureTree({ data, checked, onChange }: Props) {
           }}
         />
         <div className={styles.selectAll}>
-          {selection(matches, filtered ? '全选匹配项' : '全选')}
+          {selection(
+            matches,
+            filtered ? text('RolePermission.AllMatches') : text('RolePermission.SelectAll')
+          )}
           <span>
-            {filtered ? '匹配' : '全选'}（{matches.length}）
+            {filtered ? text('CrudRole.Match') : text('RolePermission.SelectAll')}（{matches.length}
+            ）
           </span>
-          <Tooltip title="菜单访问包含页面查询。勾选新增、编辑或删除会自动勾选菜单访问。首次勾选菜单访问会带上列表引用，列表引用可单独调整。">
-            <Button type="text" size="small" aria-label="授权说明" icon={<InfoCircleOutlined />} />
+          <Tooltip title={text('CrudRole.Help')}>
+            <Button
+              type="text"
+              size="small"
+              aria-label={text('CrudRole.HelpTitle')}
+              icon={<InfoCircleOutlined />}
+            />
           </Tooltip>
         </div>
         <div className={styles.expandTools}>
           <Button size="small" type="link" disabled={!collapsed.size} onClick={resetView}>
-            全部展开
+            {text('CrudRole.Expand')}
           </Button>
           <Button
             size="small"
@@ -194,15 +233,19 @@ export default function FeatureTree({ data, checked, onChange }: Props) {
             disabled={!visible.some((g) => !collapsed.has(g.id))}
             onClick={() => setCollapsed(new Set(visible.map((g) => g.id)))}
           >
-            全部收起
+            {text('CrudRole.Collapse')}
           </Button>
         </div>
       </div>
-      <div ref={list} className={styles.permissionList} role="region" aria-label="权限列表">
+      <div
+        ref={list}
+        className={styles.permissionList}
+        role="region"
+        aria-label={text('CrudRole.List')}
+      >
         {missing.length > 0 && (
           <div className={styles.warning}>
-            缺少列表引用 ·{' '}
-            {missing.map((f) => (langCode.startsWith('zh') ? lookupLabel(f) : f.name)).join('、')}
+            {text('CrudRole.Missing')} · {missing.map((f) => lookup(f)).join('、')}
           </div>
         )}
         {visible.map(({ id, title, pages, items }) => {
@@ -211,7 +254,7 @@ export default function FeatureTree({ data, checked, onChange }: Props) {
           return (
             <section key={id} className={styles.group}>
               <div className={styles.groupHeader}>
-                {selection(items, '全选本组 · ' + title)}
+                {selection(items, text('CrudRole.Group') + ' · ' + title)}
                 <button
                   type="button"
                   aria-expanded={open}
@@ -234,7 +277,7 @@ export default function FeatureTree({ data, checked, onChange }: Props) {
                     <div key={root.feature.id} className={styles.pageRow}>
                       {!standalone && (
                         <div className={styles.pageTitle}>
-                          {selection(operations, '全选菜单 · ' + name)}
+                          {selection(operations, text('CrudRole.Menu') + ' · ' + name)}
                           <span>{name}</span>
                         </div>
                       )}
@@ -251,30 +294,28 @@ export default function FeatureTree({ data, checked, onChange }: Props) {
           <Empty
             description={
               !word && scope === 'available' && data.features.length
-                ? '当前应用的功能已全部授权'
+                ? text('CrudRole.Full')
                 : !word && scope === 'selected'
-                  ? '尚未授权任何功能'
-                  : '没有匹配的功能'
+                  ? text('CrudRole.None')
+                  : text('RolePermission.NoMatch')
             }
           />
         )}
       </div>
       <Modal
-        title="同时撤销下属操作权限？"
+        title={text('CrudRole.RevokeTitle')}
         open={!!pending}
         onCancel={() => setPending(undefined)}
         footer={[
           <Button key="keep" onClick={() => revoke(false)}>
-            保留操作权限
+            {text('CrudRole.Keep')}
           </Button>,
           <Button key="remove" danger type="primary" onClick={() => revoke(true)}>
-            同时撤销
+            {text('CrudRole.Revoke')}
           </Button>
         ]}
       >
-        <p>
-          取消菜单访问后，保留的操作仍有对应的接口权限。同时撤销仅影响下列操作，不会额外撤销列表引用。
-        </p>
+        <p>{text('CrudRole.RevokeHelp')} </p>
         <div className={styles.review}>
           {pending?.operations.map((f) => (
             <div key={f.id}>

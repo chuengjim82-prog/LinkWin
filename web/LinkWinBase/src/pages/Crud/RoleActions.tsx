@@ -1,12 +1,17 @@
+import { getLanguage } from '@shared/i18n/useLanguage'
 import { KeyOutlined } from '@ant-design/icons'
 import { Button, Tooltip } from 'antd'
 import styles from './RoleActions.module.css'
 
 function memberAction(open: () => void) {
+  const {
+    reference: { text }
+  } = getLanguage()
+
   return (
-    <Tooltip title="角色成员">
+    <Tooltip title={text('RolePermission.Members')}>
       <Button
-        aria-label="角色成员"
+        aria-label={text('RolePermission.Members')}
         className={styles.membersButton ?? ''}
         type="text"
         size="small"

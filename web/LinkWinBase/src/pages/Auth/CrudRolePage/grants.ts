@@ -23,13 +23,17 @@ export interface Branch {
   children: Branch[]
 }
 
-export function branches(data: RoleGrants) {
+export function branches(
+  data: RoleGrants,
+  labels = { hidden: '（隐藏）', publicMenu: '（公开菜单）' }
+) {
   const menus = new Map(data.menus.map((m) => [m.id, m]))
   const titles = new Map<number, string[]>()
   const groups = new Map<number, { id: number; title: string }>()
   for (const menu of data.menus) {
     if (!menu.featureId) continue
-    let path = menu.name + (menu.isHided ? '（隐藏）' : '') + (menu.allowAny ? '（公开菜单）' : '')
+    let path =
+      menu.name + (menu.isHided ? labels.hidden : '') + (menu.allowAny ? labels.publicMenu : '')
     const seen = new Set([menu.id])
     let top = menu
     let parent = menus.get(menu.parentId)
@@ -65,10 +69,10 @@ export function branches(data: RoleGrants) {
 
 export type Scope = 'all' | 'selected' | 'available'
 
-export function menuGroups(nodes: Branch[]) {
+export function menuGroups(nodes: Branch[], unlinked = '未关联菜单') {
   const groups = new Map<number, { id: number; title: string; roots: Branch[] }>()
   for (const node of nodes) {
-    const group = node.group ?? { id: 0, title: '未关联菜单' }
+    const group = node.group ?? { id: 0, title: unlinked }
     const entry = groups.get(group.id)
     if (entry) entry.roots.push(node)
     else groups.set(group.id, { ...group, roots: [node] })
@@ -140,13 +144,16 @@ export function matching(
   query: string,
   checked: Set<number>,
   scope: Scope,
-  accessLabel = '菜单访问'
+  accessLabel = '菜单访问',
+  displayLabel?: (feature: Feature) => string
 ): Feature[] {
   const word = query.trim().toLowerCase()
   return flatten(nodes).filter(
     (f) =>
       (scope === 'all' || checked.has(f.id) === (scope === 'selected')) &&
-      ([f.code, f.name, lookupLabel(f)].some((s) => s.toLowerCase().includes(word)) ||
+      ([f.code, f.name, lookupLabel(f), displayLabel?.(f)].some((s) =>
+        s?.toLowerCase().includes(word)
+      ) ||
         (accessLabel.toLowerCase().includes(word) &&
           nodes.some((node) => node.group && node.feature.id === f.id)))
   )

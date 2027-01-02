@@ -1,0 +1,226 @@
+-- 在 LinkWinBase 执行。只补充前端语言资源，保留现有译文和模块配置。
+SET XACT_ABORT ON;
+SET NOCOUNT ON;
+IF DB_NAME()<>N'LinkWinBase' THROW 51000,'Expected LinkWinBase',1;
+BEGIN TRY
+    BEGIN TRAN;
+    DECLARE @lock int;
+    EXEC @lock=sys.sp_getapplock @Resource='LinkWin.LanguageAdmin',
+        @LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000;
+    IF @lock<0 THROW 51001,'Language configuration busy',1;
+    DECLARE @creator int,@nick varchar(50),@now datetime=SYSUTCDATETIME(),
+        @en int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='en' AND IsDeleted=0 AND IsActived=1),
+        @ar int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='ar' AND IsDeleted=0 AND IsActived=1);
+    SELECT TOP 1 @creator=Id,@nick=NickName FROM dbo.tb_Auth_User WHERE IsAdmin=1 AND IsDeleted=0 ORDER BY Id;
+    IF @nick IS NULL OR @en IS NULL OR @ar IS NULL
+        THROW 51002,'Missing administrator or languages',1;
+
+    DECLARE @areas TABLE(AreaCode varchar(50) PRIMARY KEY,Title nvarchar(50),AreaId int);
+    INSERT @areas(AreaCode,Title) VALUES ('Common.RolePermission',N'角色权限公共文案'),('Page.CrudRole',N'功能角色页面'),('Page.DataRole',N'数据角色页面'),('Page.User',N'用户管理页面');
+    INSERT dbo.tb_Basc_LangArea(AppsId,ParentId,AreaType,AreaCode,AreaName,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    SELECT 0,0,1,s.AreaCode,s.Title,0,0,@creator,@nick,@now FROM @areas s
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangArea a WHERE a.AppsId=0 AND a.AreaCode=s.AreaCode AND a.IsDeleted=0);
+    UPDATE s SET AreaId=(SELECT Id FROM dbo.tb_Basc_LangArea a WHERE a.AppsId=0 AND a.AreaCode=s.AreaCode AND a.IsDeleted=0 AND a.AreaType=1) FROM @areas s;
+    IF EXISTS(SELECT 1 FROM @areas WHERE AreaId IS NULL) THROW 51003,'Expected public frontend areas',1;
+
+    DECLARE @seed TABLE(AreaCode varchar(50),Code varchar(200),Zh nvarchar(250),En nvarchar(250),Ar nvarchar(250),PRIMARY KEY(AreaCode,Code));
+    INSERT @seed VALUES
+    ('Common.RolePermission','Members',N'角色成员',N'Role members',N'أعضاء الدور'),
+    ('Common.RolePermission','AddMember',N'添加成员',N'Add member',N'إضافة عضو'),
+    ('Common.RolePermission','Remove',N'移除',N'Remove',N'إزالة'),
+    ('Common.RolePermission','Start',N'开始日期',N'Start date',N'تاريخ البدء'),
+    ('Common.RolePermission','End',N'结束日期',N'End date',N'تاريخ الانتهاء'),
+    ('Common.RolePermission','Unlimited',N'不限',N'No limit',N'بلا حدود'),
+    ('Common.RolePermission','Period',N'{start} 至 {end}',N'{start} to {end}',N'من {start} إلى {end}'),
+    ('Common.RolePermission','Expired',N'已过期',N'Expired',N'منتهي الصلاحية'),
+    ('Common.RolePermission','Pending',N'未生效',N'Not yet active',N'لم يبدأ السريان'),
+    ('Common.RolePermission','Review',N'核对并保存',N'Review and save',N'مراجعة وحفظ'),
+    ('Common.RolePermission','Confirm',N'确认保存',N'Confirm and save',N'تأكيد الحفظ'),
+    ('Common.RolePermission','Back',N'返回编辑',N'Back to editing',N'العودة للتعديل'),
+    ('Common.RolePermission','All',N'全部功能',N'All functions',N'كل الوظائف'),
+    ('Common.RolePermission','Granted',N'已授权',N'Granted',N'ممنوح'),
+    ('Common.RolePermission','Denied',N'未授权',N'Not granted',N'غير ممنوح'),
+    ('Common.RolePermission','NoMatch',N'没有匹配的功能',N'No matching functions',N'لا توجد وظائف مطابقة'),
+    ('Common.RolePermission','AllMatches',N'全选匹配项',N'Select matches',N'تحديد كل النتائج'),
+    ('Common.RolePermission','SelectAll',N'全选',N'Select all',N'تحديد الكل'),
+    ('Common.RolePermission','Scope',N'数据范围',N'Data scope',N'نطاق البيانات'),
+    ('Common.RolePermission','Self',N'本人',N'Self',N'المستخدم نفسه'),
+    ('Common.RolePermission','Department',N'本部门',N'My department',N'قسمي'),
+    ('Common.RolePermission','DepartmentTree',N'本部门及下级',N'My department and subdepartments',N'قسمي والأقسام التابعة له'),
+    ('Common.RolePermission','Company',N'本公司',N'My company',N'شركتي'),
+    ('Common.RolePermission','Companies',N'指定公司',N'Selected companies',N'شركات محددة'),
+    ('Common.RolePermission','Departments',N'指定部门',N'Selected departments',N'أقسام محددة'),
+    ('Common.RolePermission','Employees',N'指定员工',N'Selected employees',N'موظفون محددون'),
+    ('Common.RolePermission','AllData',N'全部数据',N'All data',N'كل البيانات'),
+    ('Common.RolePermission','Children',N'（含下级）',N' (including subdepartments)',N' (بما فيها الأقسام التابعة)'),
+    ('Common.RolePermission','Enabled',N'启用',N'Enabled',N'مفعّل'),
+    ('Common.RolePermission','Disabled',N'停用',N'Disabled',N'معطّل'),
+    ('Page.CrudRole','Assign',N'分配功能',N'Assign functions',N'تعيين الوظائف'),
+    ('Page.CrudRole','AdminOnly',N'内置系统管理员仅允许调整功能权限',N'Only function permissions can be changed for the built-in system administrator.',N'يمكن تعديل صلاحيات الوظائف فقط لمسؤول النظام المدمج.'),
+    ('Page.CrudRole','Lookup',N'列表引用',N'List lookup',N'الاستعلام من القوائم'),
+    ('Page.CrudRole','Grant',N'授权维护',N'Manage permissions',N'إدارة الصلاحيات'),
+    ('Page.CrudRole','Inspect',N'权限诊断',N'Check permissions',N'فحص الصلاحيات'),
+    ('Page.CrudRole','Disconnect',N'强制下线',N'Force sign-out',N'فرض تسجيل الخروج'),
+    ('Page.CrudRole','Dashboard',N'日志看板',N'Log dashboard',N'لوحة السجلات'),
+    ('Page.CrudRole','Purge',N'彻底删除',N'Delete permanently',N'حذف نهائي'),
+    ('Page.CrudRole','Download',N'下载',N'Download',N'تنزيل'),
+    ('Page.CrudRole','Access',N'菜单访问',N'Menu access',N'الوصول إلى القائمة'),
+    ('Page.CrudRole','Hidden',N'（隐藏）',N' (hidden)',N' (مخفي)'),
+    ('Page.CrudRole','Public',N'（公开菜单）',N' (public menu)',N' (قائمة عامة)'),
+    ('Page.CrudRole','Unlinked',N'未关联菜单',N'No linked menu',N'بلا قائمة مرتبطة'),
+    ('Page.CrudRole','Fee',N'引用费用项目',N'Look up fee items',N'استعلام عن بنود الرسوم'),
+    ('Page.CrudRole','Income',N'引用业务收支定义',N'Look up business income and expense definitions',N'استعلام عن تعريفات الإيرادات والمصروفات التشغيلية'),
+    ('Page.CrudRole','Kind',N'引用业务类型',N'Look up business types',N'استعلام عن أنواع الأعمال'),
+    ('Page.CrudRole','Type',N'引用业务子类',N'Look up business subtypes',N'استعلام عن أنواع الأعمال الفرعية'),
+    ('Page.CrudRole','Product',N'引用产品服务',N'Look up product services',N'استعلام عن خدمات المنتجات'),
+    ('Page.CrudRole','Service',N'引用基础服务',N'Look up base services',N'استعلام عن الخدمات الأساسية'),
+    ('Page.CrudRole','State',N'授权状态',N'Permission status',N'حالة الصلاحية'),
+    ('Page.CrudRole','Search',N'搜索菜单、功能或编码',N'Search menus, functions or codes',N'البحث في القوائم والوظائف والرموز'),
+    ('Page.CrudRole','Match',N'匹配',N'Matches',N'النتائج'),
+    ('Page.CrudRole','Help',N'菜单访问包含页面查询。勾选新增、编辑或删除会自动勾选菜单访问。首次勾选菜单访问会带上列表引用，列表引用可单独调整。',N'Menu access includes page queries. Adding, editing or deleting requires menu access and selects it automatically. Selecting menu access for the first time also selects list lookups, which you can adjust separately.',N'يشمل الوصول إلى القائمة الاستعلام في الصفحة. يُحدّد الوصول تلقائيًا عند اختيار الإضافة أو التعديل أو الحذف. عند اختياره لأول مرة تُحدّد استعلامات القوائم أيضًا ويمكن تعديلها بشكل مستقل.'),
+    ('Page.CrudRole','HelpTitle',N'授权说明',N'About permissions',N'شرح الصلاحيات'),
+    ('Page.CrudRole','Expand',N'全部展开',N'Expand all',N'توسيع الكل'),
+    ('Page.CrudRole','Collapse',N'全部收起',N'Collapse all',N'طي الكل'),
+    ('Page.CrudRole','List',N'权限列表',N'Permissions',N'قائمة الصلاحيات'),
+    ('Page.CrudRole','Missing',N'缺少列表引用',N'Missing list lookups',N'استعلامات القوائم الناقصة'),
+    ('Page.CrudRole','Group',N'全选本组',N'Select group',N'تحديد المجموعة'),
+    ('Page.CrudRole','Menu',N'全选菜单',N'Select menu',N'تحديد القائمة'),
+    ('Page.CrudRole','Full',N'当前应用的功能已全部授权',N'All functions in this app are granted',N'تم منح جميع وظائف التطبيق'),
+    ('Page.CrudRole','None',N'尚未授权任何功能',N'No functions granted yet',N'لم تُمنح أي وظائف بعد'),
+    ('Page.CrudRole','RevokeTitle',N'同时撤销下属操作权限？',N'Also revoke the related action permissions?',N'هل تريد أيضًا إلغاء صلاحيات الإجراءات التابعة؟'),
+    ('Page.CrudRole','Keep',N'保留操作权限',N'Keep action permissions',N'الاحتفاظ بصلاحيات الإجراءات'),
+    ('Page.CrudRole','Revoke',N'同时撤销',N'Revoke both',N'إلغاء كليهما'),
+    ('Page.CrudRole','RevokeHelp',N'取消菜单访问后，保留的操作仍有对应的接口权限。同时撤销仅影响下列操作，不会额外撤销列表引用。',N'After menu access is removed, retained actions still allow the corresponding API calls. Revoking both affects only the actions below and keeps list lookups intact.',N'بعد إلغاء الوصول إلى القائمة تبقى صلاحيات الواجهات للإجراءات المحتفظ بها. يقتصر الإلغاء المشترك على الإجراءات التالية ولا يؤثر في استعلامات القوائم.'),
+    ('Page.CrudRole','DiscardAsk',N'放弃尚未保存的授权变更？',N'Discard unsaved permission changes?',N'هل تريد تجاهل تغييرات الصلاحيات غير المحفوظة؟'),
+    ('Page.CrudRole','Discard',N'放弃变更',N'Discard changes',N'تجاهل التغييرات'),
+    ('Page.CrudRole','Continue',N'继续编辑',N'Keep editing',N'متابعة التعديل'),
+    ('Page.CrudRole','Saved',N'已保存 {count} 项变更',N'Changes saved: {count}',N'التغييرات المحفوظة: {count}'),
+    ('Page.CrudRole','Summary',N'新增功能 {added} · 撤销 {removed} · 成员变更 {members}',N'Functions added {added} · Revoked {removed} · Member changes {members}',N'الوظائف المضافة {added} · الملغاة {removed} · تغييرات الأعضاء {members}'),
+    ('Page.CrudRole','Authorization',N'角色授权',N'Role permissions',N'صلاحيات الدور'),
+    ('Page.CrudRole','Inactive',N'角色已停用，保存的配置将在启用后生效',N'This role is disabled. Saved settings will apply when enabled.',N'الدور معطّل. تسري الإعدادات المحفوظة عند تفعيله.'),
+    ('Page.CrudRole','InvalidDates',N'成员结束日期不能早于开始日期',N'Membership cannot end before it starts',N'لا يمكن أن تنتهي العضوية قبل بدئها'),
+    ('Page.CrudRole','Functions',N'功能权限（{granted}/{total}）',N'Function permissions ({granted}/{total})',N'صلاحيات الوظائف ({granted}/{total})'),
+    ('Page.CrudRole','Confirm',N'确认授权变更',N'Confirm permission changes',N'تأكيد تغييرات الصلاحيات'),
+    ('Page.CrudRole','Add',N'新增功能',N'Add function',N'إضافة وظيفة'),
+    ('Page.CrudRole','Remove',N'撤销功能',N'Revoke function',N'إلغاء وظيفة'),
+    ('Page.CrudRole','UpdatePeriod',N'更新有效期',N'Update validity period',N'تحديث فترة الصلاحية'),
+    ('Page.CrudRole','RemoveMember',N'移除成员',N'Remove member',N'إزالة عضو'),
+    ('Page.CrudRole','Auto',N'成员及有效期由「应用授权」中的「应用管理员」自动同步。',N'Members and validity periods sync automatically from App administrators in App access.',N'تتم مزامنة الأعضاء وفترات الصلاحية تلقائيًا من مسؤولي التطبيق في صلاحيات التطبيقات.'),
+    ('Page.CrudRole','MemberHelp',N'添加角色不会开通应用访问权限。起止日期包含当天，留空表示不限。',N'Assigning a role does not grant app access. Both dates are inclusive. Leave a date blank for no limit.',N'لا يمنح تعيين الدور حق الوصول للتطبيق. يشمل النطاق يومي البدء والانتهاء. اترك التاريخ فارغًا لعدم تقييده.'),
+    ('Page.CrudRole','SelectMember',N'按账号或姓名选择成员',N'Select a member by account or name',N'اختر عضوًا بالحساب أو الاسم'),
+    ('Page.CrudRole','NoMembers',N'尚未添加成员',N'No members added',N'لم تتم إضافة أعضاء'),
+    ('Page.CrudRole','User',N'用户 #{id}',N'User #{id}',N'مستخدم رقم {id}'),
+    ('Page.CrudRole','Unavailable',N'账号不可用',N'Account unavailable',N'الحساب غير متاح'),
+    ('Page.CrudRole','Invalid',N'有效期错误',N'Invalid validity period',N'فترة صلاحية غير صحيحة'),
+    ('Page.CrudRole','Valid',N'有效期内',N'Valid',N'ساري المفعول'),
+    ('Page.DataRole','Invalid',N'已失效 #{id}',N'Inactive #{id}',N'غير صالح رقم {id}'),
+    ('Page.DataRole','Saved',N'已保存 {count} 项资源规则',N'Resource rules saved: {count}',N'قواعد الموارد المحفوظة: {count}'),
+    ('Page.DataRole','Removed',N'已移除',N'Removed',N'تمت الإزالة'),
+    ('Page.DataRole','Dates',N'开始日期不能晚于结束日期',N'Start date cannot be after end date',N'لا يمكن أن يكون تاريخ البدء بعد تاريخ الانتهاء'),
+    ('Page.DataRole','Authorization',N'数据授权',N'Data permissions',N'صلاحيات البيانات'),
+    ('Page.DataRole','Inactive',N'角色已停用，授权暂不生效',N'This role is disabled. Permissions are inactive.',N'الدور معطّل وصلاحياته غير سارية حاليًا'),
+    ('Page.DataRole','Batch',N'批量设置范围',N'Set scopes in bulk',N'تعيين النطاقات دفعة واحدة'),
+    ('Page.DataRole','AppUser',N'应用用户',N'App user',N'مستخدم التطبيق'),
+    ('Page.DataRole','SelectUser',N'选择已关联该应用的用户',N'Select a user linked to this app',N'اختر مستخدمًا مرتبطًا بالتطبيق'),
+    ('Page.DataRole','Resource',N'数据资源',N'Data resource',N'مورد البيانات'),
+    ('Page.DataRole','Required',N'请至少选择一个资源',N'Select at least one resource',N'اختر موردًا واحدًا على الأقل'),
+    ('Page.DataRole','SelectResource',N'选择当前应用的数据资源',N'Select a resource in this app',N'اختر مورد بيانات من التطبيق'),
+    ('Page.DataRole','Scope',N'范围',N'Scope',N'النطاق'),
+    ('Page.DataRole','Targets',N'指定对象',N'Selected targets',N'العناصر المحددة'),
+    ('Page.DataRole','Children',N'以下部门同时包含下级',N'Include subdepartments for these departments',N'تضمين الأقسام التابعة للأقسام التالية'),
+    ('Page.DataRole','NoMembers',N'尚未分配成员',N'No members assigned',N'لم يتم تعيين أعضاء'),
+    ('Page.DataRole','NoScopes',N'尚未配置范围',N'No scopes configured',N'لم يتم إعداد نطاقات'),
+    ('Page.DataRole','Disabled',N'（已停用）',N' (disabled)',N' (معطّل)'),
+    ('Page.DataRole','Remove',N'确定移除此授权？',N'Remove this permission?',N'هل تريد إزالة هذه الصلاحية؟'),
+    ('Page.DataRole','Confirm',N'确认数据范围',N'Confirm data scope',N'تأكيد نطاق البيانات'),
+    ('Page.DataRole','Count',N'新增 {added} 项，替换 {replaced} 项',N'Add {added}, replace {replaced}',N'إضافة {added} واستبدال {replaced}'),
+    ('Page.DataRole','Explanation',N'只替换相同类型的规则及其明细。其他范围继续生效，最终可见数据取各项授权的并集。',N'Only rules of the same type and their details are replaced. Other scopes remain active. Users see all data granted by any active rule.',N'تُستبدل فقط القواعد من النوع نفسه وتفاصيلها. تبقى النطاقات الأخرى سارية وتظهر جميع البيانات التي تمنحها أي قاعدة سارية.'),
+    ('Page.DataRole','Replace',N'替换',N'Replace',N'استبدال'),
+    ('Page.DataRole','Old',N'原设置',N'Previous settings',N'الإعدادات السابقة'),
+    ('Page.DataRole','KeepAll',N'保留已启用的全部数据权限',N'Keep active access to all data',N'الإبقاء على صلاحية الوصول المفعّلة لكل البيانات'),
+    ('Page.DataRole','Existing',N'已有同类规则',N'Rule of this type exists',N'توجد قاعدة من هذا النوع'),
+    ('Page.DataRole','Search',N'搜索目录、资源名称或编码',N'Search folders, resource names or codes',N'البحث في المجلدات وأسماء الموارد ورموزها'),
+    ('Page.DataRole','Selected',N'已选 {count} 项',N'Selected: {count}',N'المحدد: {count}'),
+    ('Page.DataRole','Deselect',N'取消匹配项',N'Deselect matches',N'إلغاء تحديد النتائج'),
+    ('Page.DataRole','Clear',N'清空选择',N'Clear selection',N'مسح التحديد'),
+    ('Page.DataRole','NoMatches',N'未找到匹配的资源',N'No matching resources',N'لا توجد موارد مطابقة'),
+    ('Page.DataRole','NoResources',N'当前应用尚未配置数据资源',N'No data resources configured for this app',N'لم يتم إعداد موارد بيانات لهذا التطبيق'),
+    ('Page.User','DiagRestricted',N'受限操作',N'Restricted actions',N'الإجراءات المقيّدة'),
+    ('Page.User','DiagSearch',N'功能、角色或接口路径',N'Function, role or API path',N'الوظيفة أو الدور أو مسار الواجهة'),
+    ('Page.User','DiagTotal',N'共 {count} 项',N'Total: {count}',N'المجموع: {count}'),
+    ('Page.User','DiagSource',N'授权来源',N'Granted by',N'مصدر الصلاحية'),
+    ('Page.User','DiagAdmin',N'系统管理员',N'System administrator',N'مسؤول النظام'),
+    ('Page.User','DiagNoRole',N'没有关联角色',N'No linked role',N'لا يوجد دور مرتبط'),
+    ('Page.User','DiagResource',N'关联资源',N'Linked resource',N'المورد المرتبط'),
+    ('Page.User','DiagNoApi',N'未直接绑定接口',N'No API directly linked',N'لا توجد واجهة مرتبطة مباشرة'),
+    ('Page.User','DiagAllowed',N'通过',N'Allowed',N'مسموح'),
+    ('Page.User','DiagDenied',N'拒绝',N'Denied',N'مرفوض'),
+    ('Page.User','DiagNoRules',N'未配置范围规则',N'No scope rules configured',N'لم يتم إعداد قواعد النطاق'),
+    ('Page.User','DiagUnknown',N'未知范围',N'Unknown scope',N'نطاق غير معروف'),
+    ('Page.User','DiagInvalid',N'（无有效明细）',N' (no valid entries)',N' (لا توجد تفاصيل صالحة)'),
+    ('Page.User','DiagRuleOff',N'规则停用',N'Rule disabled',N'القاعدة معطّلة'),
+    ('Page.User','DiagEmpty',N'没有分配角色',N'No roles assigned',N'لم يتم تعيين أدوار'),
+    ('Page.User','DiagNoApps',N'没有可访问的应用，请在上方选择应用排查',N'No accessible apps. Select an app above to investigate.',N'لا توجد تطبيقات متاحة. اختر تطبيقًا أعلاه للفحص.'),
+    ('Page.User','DiagExternal',N'外部应用仅显示授权配置',N'Only configured permissions are shown for external apps',N'تظهر الصلاحيات المعدّة فقط للتطبيقات الخارجية'),
+    ('Page.User','DiagUnavailable',N'当前应用不可访问',N'App inaccessible',N'التطبيق غير متاح'),
+    ('Page.User','DiagConfig',N'以下为角色配置，不代表当前可用权限。',N'These role settings may differ from effective permissions.',N'قد تختلف إعدادات الأدوار التالية عن الصلاحيات الفعلية.'),
+    ('Page.User','DiagHelp',N'接口检查显示功能授权结果。实际请求还需满足数据范围和业务条件。',N'API checks show function permissions. Requests must also meet data scope and business conditions.',N'تعرض فحوص الواجهات صلاحيات الوظائف. يجب أن تستوفي الطلبات أيضًا شروط نطاق البيانات والعمل.'),
+    ('Page.User','DiagMenus',N'可见菜单',N'Visible menus',N'القوائم المرئية'),
+    ('Page.User','DiagNoMenus',N'没有可见菜单',N'No visible menus',N'لا توجد قوائم مرئية'),
+    ('Page.User','DiagFunctions',N'功能权限',N'Function permissions',N'صلاحيات الوظائف'),
+    ('Page.User','DiagRoles',N'角色与有效期',N'Roles and validity periods',N'الأدوار وفترات الصلاحية'),
+    ('Page.User','DiagListAllowed',N'列表功能通过',N'List access allowed',N'عرض القائمة مسموح'),
+    ('Page.User','DiagListDenied',N'列表功能拒绝',N'List access denied',N'عرض القائمة مرفوض'),
+    ('Page.User','DiagDetails',N'查看范围明细（{count}）',N'View scope details ({count})',N'عرض تفاصيل النطاق ({count})'),
+    ('Page.User','DiagModules',N'暂无已接入的模块',N'No connected modules',N'لا توجد وحدات مرتبطة'),
+    ('Page.User','DiagFailed',N'查询失败',N'Query failed',N'فشل الاستعلام'),
+    ('Page.User','DiagApp',N'诊断应用',N'App to inspect',N'التطبيق المراد فحصه'),
+    ('Page.User','DiagSelect',N'选择应用',N'Select app',N'اختر التطبيق'),
+    ('Page.User','DiagActive',N'生效中',N'Active',N'ساري المفعول'),
+    ('Page.User','DiagAccountOff',N'账号停用',N'Account disabled',N'الحساب معطّل'),
+    ('Page.User','DiagRoleOff',N'角色停用',N'Role disabled',N'الدور معطّل'),
+    ('Page.User','DiagAppAdmin',N'应用管理员',N'App administrator',N'مسؤول التطبيق'),
+    ('Page.User','DiagUnbound',N'未绑定数据资源',N'No linked data resource',N'لا يوجد مورد بيانات مرتبط'),
+    ('Page.User','DiagBadResource',N'资源无效',N'Invalid resource',N'المورد غير صالح'),
+    ('Page.User','DiagNoScope',N'无匹配范围',N'No matching scope',N'لا يوجد نطاق مطابق'),
+    ('Page.User','DiagCompany',N'指定公司范围',N'Selected companies',N'نطاق الشركات المحددة'),
+    ('Page.User','DiagCreators',N'可见记录的创建人',N'Creators of visible records',N'منشئو السجلات المرئية'),
+    ('Page.CrudRole','Title',N'功能角色',N'Function role',N'دور الوظائف'),
+    ('Page.CrudRole','Manage',N'功能角色管理',N'Function roles',N'إدارة أدوار الوظائف'),
+    ('Page.CrudRole','appsId',N'应用',N'Application',N'التطبيق'),
+    ('Page.CrudRole','parentId',N'上级',N'Parent role',N'الدور الأعلى'),
+    ('Page.CrudRole','roleCode',N'角色编码',N'Role code',N'رمز الدور'),
+    ('Page.CrudRole','names',N'角色名称',N'Role name',N'اسم الدور'),
+    ('Page.CrudRole','sortIndex',N'排序',N'Sort order',N'الترتيب'),
+    ('Page.CrudRole','isActived',N'启用',N'Enabled',N'مفعّل'),
+    ('Page.CrudRole','isSystem',N'系统角色',N'System role',N'دور النظام'),
+    ('Page.CrudRole','remark',N'备注',N'Notes',N'ملاحظات'),
+    ('Page.DataRole','Title',N'数据角色',N'Data role',N'دور البيانات'),
+    ('Page.DataRole','Manage',N'数据角色管理',N'Data roles',N'إدارة أدوار البيانات'),
+    ('Page.DataRole','appsId',N'应用',N'Application',N'التطبيق'),
+    ('Page.DataRole','parentId',N'上级',N'Parent role',N'الدور الأعلى'),
+    ('Page.DataRole','roleCode',N'角色编码',N'Role code',N'رمز الدور'),
+    ('Page.DataRole','names',N'角色名称',N'Role name',N'اسم الدور'),
+    ('Page.DataRole','sortIndex',N'排序',N'Sort order',N'الترتيب'),
+    ('Page.DataRole','isActived',N'启用',N'Enabled',N'مفعّل'),
+    ('Page.DataRole','isSystem',N'系统角色',N'System role',N'دور النظام'),
+    ('Page.DataRole','remark',N'备注',N'Notes',N'ملاحظات');
+
+    DECLARE @added int,@translated int;
+    INSERT dbo.tb_Basc_LangItem(AreaId,TextCode,TextName,DefaultVal,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    SELECT a.AreaId,s.Code,s.Code,s.Zh,0,0,@creator,@nick,@now FROM @seed s JOIN @areas a ON s.AreaCode=a.AreaCode
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem t WHERE t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0);
+    SET @added=@@ROWCOUNT;
+    INSERT dbo.tb_Basc_LangText(LangItemId,LanguageId,LangTextVal,IsDeleted,CreatorId,CreatorNic,CreateTime)
+    SELECT t.Id,v.LanguageId,v.Val,0,@creator,@nick,@now FROM @seed s JOIN @areas a ON s.AreaCode=a.AreaCode
+    JOIN dbo.tb_Basc_LangItem t ON t.AreaId=a.AreaId AND t.TextCode=s.Code AND t.IsDeleted=0 AND t.DefaultVal=s.Zh
+    CROSS APPLY (VALUES (@en,s.En),(@ar,s.Ar)) v(LanguageId,Val)
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangText i WHERE i.LangItemId=t.Id AND i.LanguageId=v.LanguageId AND i.IsDeleted=0);
+    SET @translated=@@ROWCOUNT;
+    COMMIT;
+    SELECT @added NewTexts,@translated NewTranslations;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT>0 ROLLBACK;
+    THROW;
+END CATCH;

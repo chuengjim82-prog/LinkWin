@@ -209,7 +209,7 @@ LinkWinBzss 的 tb_Finis_FeeUnit 和 tb_Finis_FeeItem 均使用非空 int 字段
 | 脚本 | 内容 |
 |---|---|
 | [LanguageSetup.sql](../sql/LanguageSetup.sql) | 初始语言、语言管理目录及两个页面 |
-| [HomeMenu.sql](../sql/HomeMenu.sql) | 两套系统的首页，新增时仅顺移连续占用的排序号 |
+| [HomeMenu.sql](../sql/HomeMenu.sql) | 基础、业务及已登记财务应用的首页，新增时仅顺移连续占用的排序号 |
 | [CodexMenu.sql](../sql/CodexMenu.sql) | 管理后台系统设置和单据编码 |
 | [DeveloperMenus.sql](../sql/DeveloperMenus.sql) | 开发管理、组件展示和组件手册 |
 | [LogsMenu.sql](../sql/LogsMenu.sql) | 系统日志及五个日志页面 |

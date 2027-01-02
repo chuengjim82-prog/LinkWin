@@ -1,3 +1,4 @@
+import { rolePermissions } from './rolePermissions'
 import { homeLogs } from './homeLogs'
 import { fileAdmin } from './fileAdmin'
 import { parameterCompany } from './parameterCompany'
@@ -12,6 +13,27 @@ import { optionFee } from './optionFee'
 import { formatText, type Parameters } from './common'
 
 const texts = {
+  'Codex.Title': ['单据编码', 'Document numbering', 'ترقيم المستندات'],
+  'Codex.Manage': ['单据编码管理', 'Manage document numbering', 'إدارة ترقيم المستندات'],
+  'Codex.code': ['编码', 'Code', 'الرمز'],
+  'Codex.name': ['名称', 'Name', 'الاسم'],
+  'Codex.prefix': ['前缀', 'Prefix', 'البادئة'],
+  'Codex.datePart': ['日期格式', 'Date format', 'تنسيق التاريخ'],
+  'Codex.numBreak': ['分隔符', 'Separator', 'الفاصل'],
+  'Codex.numLength': ['值长度', 'Digit count', 'عدد الخانات'],
+  'Codex.numStart': ['开始值', 'Start value', 'القيمة الأولى'],
+  'Codex.numLast': ['最后值', 'Last value', 'آخر قيمة'],
+  'Codex.dateLast': ['日期值', 'Date value', 'قيمة التاريخ'],
+  'Codex.isActived': ['启用', 'Enabled', 'مفعّل'],
+  'Codex.remark': ['备注', 'Remarks', 'ملاحظات'],
+  'Codex.DateNone': ['无', 'None', 'بدون'],
+  'Codex.DateY': ['4位年', 'Year (YYYY)', 'السنة (YYYY)'],
+  'Codex.DateYM': ['4位年月', 'Year and month (YYMM)', 'السنة والشهر (YYMM)'],
+  'Codex.DateM1': ['6位年月', 'Year and month (YYYYMM)', 'السنة والشهر (YYYYMM)'],
+  'Codex.DateM2': ['2位月份', 'Month (MM)', 'الشهر (MM)'],
+  'Codex.DateD1': ['6位年月日', 'Date (YYMMDD)', 'التاريخ (YYMMDD)'],
+  'Codex.DateD2': ['8位年月日', 'Date (YYYYMMDD)', 'التاريخ (YYYYMMDD)'],
+  ...rolePermissions,
   ...homeLogs,
   ...fileAdmin,
   ...parameterCompany,
@@ -242,6 +264,9 @@ const texts = {
 
 const areas = new Map<
   string,
+  | 'Codex'
+  | 'CrudRole'
+  | 'DataRole'
   | 'FeeUnit'
   | 'FeeItem'
   | 'CrudInfo'
@@ -265,6 +290,9 @@ const areas = new Map<
   | 'CsReceiver'
   | 'Consignee'
 >([
+  ['/basc/codex', 'Codex'],
+  ['/auth/crud-role', 'CrudRole'],
+  ['/auth/data-role', 'DataRole'],
   ['/finis/fee-unit', 'FeeUnit'],
   ['/finis/fee-item', 'FeeItem'],
   ['/auth/crud-info', 'CrudInfo'],
@@ -299,7 +327,14 @@ export function referenceTexts(
 ) {
   function text(key: Key, params?: Parameters) {
     const [page, code] = key.split('.')
-    return formatText(t('Page.' + page, code ?? key, texts[key][index] ?? texts[key][0]), params)
+    return formatText(
+      t(
+        page === 'RolePermission' ? 'Common.RolePermission' : 'Page.' + page,
+        code ?? key,
+        texts[key][index] ?? texts[key][0]
+      ),
+      params
+    )
   }
   function page(path: string, listTitle = false) {
     const area = areas.get(path)

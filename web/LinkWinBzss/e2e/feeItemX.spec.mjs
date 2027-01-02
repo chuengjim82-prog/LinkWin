@@ -379,3 +379,57 @@ test('业务收支定义联动、查重、局部刷新与移除', async ({ page 
   await expect(dialog.getByText('当前范围没有可添加的收支项目')).toBeVisible()
   await expect(confirm).toBeDisabled()
 })
+
+for (const langCode of ['en', 'ar']) {
+  test('页面字段跟随登录语言 ' + langCode, async ({ page }) => {
+    const ar = langCode === 'ar'
+    const login = {
+      token: 'fixture',
+      userName: 'test',
+      nickName: 'Test',
+      expiresIn: 3600,
+      language: ar ? 3 : 2,
+      langCode,
+      isFromRtl: ar,
+      langName: ar ? 'العربية' : 'English'
+    }
+    await page.route('**/api/auth/**', (route) => {
+      const path = new URL(route.request().url()).pathname.split('/').at(-1)
+      const data = ['refresh', 'me'].includes(path)
+        ? login
+        : path === 'language-resources'
+          ? {}
+          : []
+      return route.fulfill({ json: { code: 0, data } })
+    })
+    await page.route('**/bzss/api/**', (route) => {
+      const path = new URL(route.request().url()).pathname.split('/').at(-1)
+      const items =
+        path === 'serv1-kind'
+          ? [{ id: 1, code: 'K', displayName: 'Sea' }]
+          : path === 'fee-item-x-view'
+            ? [
+                {
+                  id: 1,
+                  feeItemId: 1,
+                  servKindId: 1,
+                  servTypeIds: [],
+                  isCommon: true,
+                  feeItemDisplayName: 'Freight',
+                  isReimb: true,
+                  isSale: true,
+                  feeItemIsActived: null,
+                  sortIndex: 3
+                }
+              ]
+            : []
+      return route.fulfill({ json: { code: 0, data: { items, total: items.length } } })
+    })
+    await page.goto('/finis/fee-item-x')
+    await expect(
+      page.getByText(ar ? 'غير متاح' : 'Unavailable', { exact: true }).first()
+    ).toBeVisible({ timeout: 20000 })
+    await expect(page.locator('body')).toContainText(ar ? 'حسب التكلفة الفعلية' : 'At actual cost')
+    await expect(page.locator('body')).toContainText(ar ? 'الجهة المفوترة' : 'Billed party')
+  })
+}

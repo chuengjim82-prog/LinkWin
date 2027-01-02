@@ -1,3 +1,4 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import type { CodexDto, CodexInput } from '@/types/Basc/Codex'
 import { fieldsFor } from './fields'
 import * as codex from './forms/Basc/Codex'
@@ -546,7 +547,9 @@ export const crudRoleResource = {
   relations: { appsId: (row) => row.appsId },
   load: () => crudRoleApi.all(),
   readOnlyReason: (row) =>
-    row.roleCode?.toLowerCase() === 'system.admin' ? '内置系统管理员仅允许调整功能权限' : undefined,
+    row.roleCode?.toLowerCase() === 'system.admin'
+      ? getLanguage().reference.text('CrudRole.AdminOnly')
+      : undefined,
   toForm: authForms.crudRoleToForm,
   toCreate: authForms.crudRoleToCreate,
   toUpdate: authForms.crudRoleToUpdate,

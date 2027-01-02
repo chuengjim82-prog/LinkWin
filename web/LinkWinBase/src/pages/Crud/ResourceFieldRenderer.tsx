@@ -12,7 +12,7 @@ import CrudInfoSelect from './CrudInfoSelect'
 import CrudRelationSelect from './CrudRelationSelect'
 import type { referenceTexts } from '@shared/i18n/reference'
 import { appsMenuTypeOptions, localizedMenuType } from './menuType'
-import { dateParts } from '@/resources/forms/Basc/Codex'
+import { datePartOptions } from '@/resources/forms/Basc/Codex'
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
 
@@ -40,7 +40,7 @@ export function renderControl<E, F>(
   if (field.formControl === 'crudType')
     return <Select disabled={!active || saving} options={featureTypes(reference.text)} />
   if (field.formControl === 'datePart')
-    return <Select options={dateParts} disabled={!active || saving} />
+    return <Select options={datePartOptions(reference.text)} disabled={!active || saving} />
   if (field.formControl === 'dataType')
     return <Select options={resourceTypes(reference.text)} disabled={!active || saving} />
   if (field.formControl === 'menuType') {

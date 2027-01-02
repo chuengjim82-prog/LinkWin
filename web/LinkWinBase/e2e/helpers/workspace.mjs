@@ -186,7 +186,10 @@ function records() {
 
 export const success = (data) => ({ code: 200, message: 'ok', data })
 
-export async function installWorkspace(context) {
+export async function installWorkspace(
+  context,
+  language = { language: 1, langCode: 'zh', langName: '中文', isFromRtl: false }
+) {
   let signedIn = false
   const user = { userName: 'ui-review', nickName: '界面验收' }
   const data = records()
@@ -231,10 +234,7 @@ export async function installWorkspace(context) {
               code: 0,
               data: {
                 ...user,
-                language: 1,
-                langCode: 'zh',
-                langName: '中文',
-                isFromRtl: false,
+                ...language,
                 token: 'mock-ui-token',
                 expiresIn: 3600
               }
@@ -249,10 +249,7 @@ export async function installWorkspace(context) {
               code: 0,
               data: {
                 userName: 'ui-review',
-                language: 1,
-                langCode: 'zh',
-                langName: '中文',
-                isFromRtl: false
+                ...language
               }
             }
           : { code: 401 }
@@ -347,7 +344,7 @@ export async function loginWorkspace(page) {
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page).toHaveURL(/#\/home$/)
   // Hash 已变化时路由模块仍可能在加载；等工作区挂载后再开始下一次导航。
-  await expect(page.getByRole('heading', { name: /^欢迎，/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(欢迎，|Welcome,|مرحبًا،)/ })).toBeVisible()
 }
 
 export async function openResource(page, path, title) {

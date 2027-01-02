@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import { useState } from 'react'
 import { Button, Checkbox, Empty, Input, Space, Tag } from 'antd'
 import type { Grants } from '@/types/Auth/DataGrant'
@@ -13,6 +14,10 @@ interface Props {
 }
 
 export default function ResourceTree({ data, scope, value = [], onChange }: Props) {
+  const {
+    reference: { text }
+  } = useLanguage()
+
   const [search, setSearch] = useState('')
   const tree = resourceTree(data, search)
   const visible = resourceIds(tree)
@@ -36,7 +41,7 @@ export default function ResourceTree({ data, scope, value = [], onChange }: Prop
         {node.selectable ? (
           <>
             {box}
-            {existing.has(node.key) && <Tag color="orange">已有同类规则</Tag>}
+            {existing.has(node.key) && <Tag color="orange">{text('DataRole.Existing')}</Tag>}
           </>
         ) : (
           <details open>
@@ -53,24 +58,24 @@ export default function ResourceTree({ data, scope, value = [], onChange }: Prop
         allowClear
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="搜索目录、资源名称或编码"
+        placeholder={text('DataRole.Search')}
       />
       <div className={styles.tools}>
-        <span>已选 {value.length} 项</span>
+        <span>{text('DataRole.Selected', { count: value.length })}</span>
         <Space wrap>
           <Button
             size="small"
             disabled={!visible.length}
             onClick={() => onChange?.(selectResources(value, visible, true))}
           >
-            {search.trim() ? '全选匹配项' : '全选'}
+            {search.trim() ? text('RolePermission.AllMatches') : text('RolePermission.SelectAll')}
           </Button>
           <Button
             size="small"
             disabled={!value.length}
             onClick={() => onChange?.(selectResources(value, visible, false))}
           >
-            {search.trim() ? '取消匹配项' : '清空选择'}
+            {search.trim() ? text('DataRole.Deselect') : text('DataRole.Clear')}
           </Button>
         </Space>
       </div>
@@ -78,7 +83,9 @@ export default function ResourceTree({ data, scope, value = [], onChange }: Prop
         <ul className={styles.tree}>{tree.map(render)}</ul>
       ) : (
         <Empty
-          description={data.resources.length ? '未找到匹配的资源' : '当前应用尚未配置数据资源'}
+          description={
+            data.resources.length ? text('DataRole.NoMatches') : text('DataRole.NoResources')
+          }
         />
       )}
     </div>

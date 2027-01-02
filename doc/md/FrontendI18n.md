@@ -6,12 +6,12 @@
 
 | 范围 | 文件 | 注册页 | 直接文案涉及注册页 | 直接文案 | 配置待核 | 逻辑待核 | 合计 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 管理端 | 356 | 38 | 4 | 312 | 154 | 150 | 616 |
-| 业务端 | 339 | 27 | 1 | 30 | 252 | 31 | 313 |
-| 共享代码 | 104 | 0 | 0 | 2 | 0 | 38 | 40 |
-| 总计 | 799 | 65 | 5 | 344 | 406 | 219 | 969 |
+| 管理端 | 357 | 38 | 0 | 105 | 154 | 103 | 362 |
+| 业务端 | 345 | 27 | 0 | 4 | 252 | 31 | 287 |
+| 共享代码 | 105 | 0 | 0 | 2 | 0 | 38 | 40 |
+| 总计 | 807 | 65 | 0 | 111 | 406 | 172 | 689 |
 
-每个命中的字符串、模板或 JSX 文本节点计一次。同一文案出现多次会重复计数，拼接的片段也可能属于同一条消息。共有 **232** 种不同的直接文案片段。数量不能直接换算为要新增的翻译键。
+每个命中的字符串、模板或 JSX 文本节点计一次。同一文案出现多次会重复计数，拼接的片段也可能属于同一条消息。共有 **62** 种不同的直接文案片段。数量不能直接换算为要新增的翻译键。
 
 - **直接文案**包括按钮、正文、标签、提示、校验参数等优先复核项。实际可见性与权限、数据和触发条件有关。
 - **配置待核**包括资源定义、表单与列配置等。通用组件可能根据路由和字段键覆盖中文默认值，先核对映射再决定是否修改。
@@ -21,11 +21,6 @@
 
 | 应用 | 页面 | 直接文案 | 涉及最多的文件 | 示例 |
 | --- | --- | ---: | --- | --- |
-| 管理端 | 功能角色 | 67 | [GrantDrawer.tsx L112](../../web/LinkWinBase/src/pages/Auth/CrudRolePage/GrantDrawer.tsx#L112) | 核对并保存 |
-| 管理端 | 数据角色 | 64 | [GrantDrawer.tsx L188](../../web/LinkWinBase/src/pages/Auth/DataRolePage/GrantDrawer.tsx#L188) | · 数据授权 |
-| 管理端 | 用户管理 | 45 | [PermissionDrawer.tsx L64](../../web/LinkWinBase/src/pages/Auth/UserPage/PermissionDrawer.tsx#L64) | 功能、角色或接口路径 |
-| 业务端 | 业务收支定义 | 26 | [DesktopTable.tsx L23](../../web/LinkWinBzss/src/pages/Finis/FeeItemXPage/DesktopTable.tsx#L23) | 基础服务 |
-| 管理端 | 单据编码 | 22 | [DesktopTable.tsx L11](../../web/LinkWinBase/src/pages/Basc/CodexPage/DesktopTable.tsx#L11) | 日期格式 |
 
 ## 注册页面以外的重点文件
 
@@ -33,12 +28,12 @@
 | --- | --- | ---: | --- |
 | 管理端 | [resources/forms/auth.ts](../../web/LinkWinBase/src/resources/forms/auth.ts#L55) | 47 | 校验提示 |
 | 管理端 | [pages/Crud/PermissionCheck.tsx](../../web/LinkWinBase/src/pages/Crud/PermissionCheck.tsx#L37) | 14 | 标题与标签 |
-| 管理端 | [resources/forms/Basc/Codex.ts](../../web/LinkWinBase/src/resources/forms/Basc/Codex.ts#L5) | 10 | 标题与标签 |
 | 管理端 | [resources/forms/unit.ts](../../web/LinkWinBase/src/resources/forms/unit.ts#L29) | 8 | 校验提示 |
 | 管理端 | [components/RemoteEntitySelect.tsx](../../web/LinkWinBase/src/components/RemoteEntitySelect.tsx#L291) | 7 | 页面正文 |
 | 管理端 | [resources/formValues.ts](../../web/LinkWinBase/src/resources/formValues.ts#L14) | 6 | 校验提示 |
 | 管理端 | [feedback/errorNotice.ts](../../web/LinkWinBase/src/feedback/errorNotice.ts#L37) | 3 | 消息与确认 |
 | 管理端 | [pages/Crud/CrudRelationSelect.tsx](../../web/LinkWinBase/src/pages/Crud/CrudRelationSelect.tsx#L58) | 3 | 页面正文 |
+| 管理端 | [resources/forms/Basc/Codex.ts](../../web/LinkWinBase/src/resources/forms/Basc/Codex.ts#L56) | 3 | 校验提示 |
 | 管理端 | [resources/forms/Basc/Company.ts](../../web/LinkWinBase/src/resources/forms/Basc/Company.ts#L33) | 3 | 校验提示 |
 | 业务端 | [errorNotice.ts](../../web/LinkWinBzss/src/errorNotice.ts#L37) | 3 | 消息与确认 |
 
@@ -46,8 +41,8 @@
 
 | 应用 | 模块 | 页面数 | 直接文案 | 配置待核 | 逻辑待核 | 合计 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 管理端 | Auth | 11 | 176 | 0 | 56 | 232 |
-| 管理端 | Basc | 9 | 22 | 22 | 0 | 44 |
+| 管理端 | Auth | 11 | 0 | 0 | 11 | 11 |
+| 管理端 | Basc | 9 | 0 | 22 | 0 | 22 |
 | 管理端 | File | 3 | 0 | 0 | 1 | 1 |
 | 管理端 | Logs | 5 | 0 | 0 | 0 | 0 |
 | 管理端 | OcrAi | 6 | 0 | 0 | 0 | 0 |
@@ -55,7 +50,7 @@
 | 管理端 | Jobs | 3 | 0 | 0 | 0 | 0 |
 | 业务端 | Basc | 5 | 0 | 11 | 0 | 11 |
 | 业务端 | Base | 13 | 0 | 69 | 2 | 71 |
-| 业务端 | Finis | 2 | 26 | 9 | 0 | 35 |
+| 业务端 | Finis | 2 | 0 | 9 | 0 | 9 |
 | 业务端 | FinsCg | 3 | 0 | 0 | 2 | 2 |
 | 业务端 | FinsXs | 3 | 0 | 0 | 2 | 2 |
 | 业务端 | Order | 1 | 0 | 0 | 7 | 7 |
@@ -68,23 +63,23 @@
 
 | 页面或目录 | 路由 | 直接文案 | 配置待核 | 逻辑待核 | 合计 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 功能角色 | /auth/crud-role | 67 | 0 | 26 | 93 |
-| 数据角色 | /auth/data-role | 64 | 0 | 17 | 81 |
-| 用户管理 | /auth/user | 45 | 0 | 13 | 58 |
-| 单据编码 | /basc/codex | 22 | 0 | 0 | 22 |
+| 功能角色 | /auth/crud-role | 0 | 0 | 10 | 10 |
 | 公司主体 | /basc/company | 0 | 10 | 0 | 10 |
 | 国家信息 | /basc/country | 0 | 5 | 0 | 5 |
 | 币种列表 | /basc/currency | 0 | 4 | 0 | 4 |
 | 城市信息 | /basc/city | 0 | 3 | 0 | 3 |
+| 用户管理 | /auth/user | 0 | 0 | 1 | 1 |
 | 文件列表 | /file/file | 0 | 0 | 1 | 1 |
 | 应用授权 | /auth/app-access | 0 | 0 | 0 | 0 |
 | 应用管理 | /auth/apps-info | 0 | 0 | 0 | 0 |
 | 菜单管理 | /auth/apps-menu | 0 | 0 | 0 | 0 |
 | 功能列表 | /auth/crud-info | 0 | 0 | 0 | 0 |
 | 数据资源 | /auth/data-info | 0 | 0 | 0 | 0 |
+| 数据角色 | /auth/data-role | 0 | 0 | 0 | 0 |
 | 组织部门 | /auth/department | 0 | 0 | 0 | 0 |
 | 员工管理 | /auth/employee | 0 | 0 | 0 | 0 |
 | 在线用户 | /auth/session | 0 | 0 | 0 | 0 |
+| 单据编码 | /basc/codex | 0 | 0 | 0 | 0 |
 | 语言维护 | /basc/lang-item | 0 | 0 | 0 | 0 |
 | 语言配置 | /basc/language | 0 | 0 | 0 | 0 |
 | 选项管理 | /basc/option | 0 | 0 | 0 | 0 |
@@ -106,8 +101,8 @@
 | AI 费用统计 | /ocrai/ai-usage | 0 | 0 | 0 | 0 |
 | 识别方案管理 | /ocrai/profile | 0 | 0 | 0 | 0 |
 | AI识别记录 | /ocrai/recognition | 0 | 0 | 0 | 0 |
-| resources | — | 76 | 128 | 4 | 208 |
-| pages/Crud | — | 23 | 3 | 56 | 82 |
+| resources | — | 69 | 128 | 2 | 199 |
+| pages/Crud | — | 21 | 3 | 56 | 80 |
 | components | — | 9 | 0 | 9 | 18 |
 | feedback | — | 3 | 0 | 1 | 4 |
 | api | — | 2 | 0 | 8 | 10 |
@@ -122,7 +117,6 @@
 
 | 页面或目录 | 路由 | 直接文案 | 配置待核 | 逻辑待核 | 合计 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 业务收支定义 | /finis/fee-item-x | 26 | 0 | 0 | 26 |
 | 客户信息 | /base/customer | 0 | 27 | 0 | 27 |
 | 供应商信息 | /base/supplier | 0 | 23 | 0 | 23 |
 | 业务附件定义 | /base/serv5-attn | 0 | 19 | 0 | 19 |
@@ -145,10 +139,11 @@
 | 卸货港口 | /base/pod-port | 0 | 0 | 0 | 0 |
 | 业务状态定义 | /base/serv6-status | 0 | 0 | 0 | 0 |
 | 业务服务定义 | /base/services | 0 | 0 | 0 | 0 |
+| 业务收支定义 | /finis/fee-item-x | 0 | 0 | 0 | 0 |
 | 采购报价模板 | /finscg/bj-tpl-info | 0 | 0 | 0 | 0 |
-| 应付确认 | /finscg/payable | 0 | 0 | 0 | 0 |
+| 采购应付确认 | /finscg/payable | 0 | 0 | 0 | 0 |
 | 销售报价模板 | /finsxs/bj-tpl-info | 0 | 0 | 0 | 0 |
-| 应收确认 | /finsxs/receivable | 0 | 0 | 0 | 0 |
+| 销售应收确认 | /finsxs/receivable | 0 | 0 | 0 | 0 |
 | 应用入口 | — | 4 | 1 | 6 | 11 |
 | resources.ts | — | 0 | 161 | 2 | 163 |
 | api | — | 0 | 0 | 7 | 7 |

@@ -1,3 +1,4 @@
+import useLanguage, { getLanguage } from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Drawer, Modal, Space, Spin, Tabs, message } from 'antd'
 import type { CrudRoleDto } from '@/types/Auth/CrudRole'
@@ -19,6 +20,11 @@ export default function GrantDrawer({
   initialTab: 'features' | 'members'
   onClose: () => void
 }) {
+  const {
+    reference: { text },
+    ui
+  } = useLanguage()
+
   const { isCurrentSession, refreshMenus } = useApp()
   const can = useFunctionAccess()
   const [data, setData] = useState<RoleGrants>()
@@ -39,7 +45,8 @@ export default function GrantDrawer({
         setMembers(result.members)
       })
       .catch((e: unknown) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : '加载失败')
+        if (!controller.signal.aborted)
+          setError(e instanceof Error ? e.message : getLanguage().ui('Message.LoadFailed'))
       })
     return () => controller.abort()
   }, [role.id, version])
@@ -57,9 +64,9 @@ export default function GrantDrawer({
     if (busy) return
     if (!dirty) return action()
     modal.confirm({
-      title: '放弃尚未保存的授权变更？',
-      okText: '放弃变更',
-      cancelText: '继续编辑',
+      title: text('CrudRole.DiscardAsk'),
+      okText: text('CrudRole.Discard'),
+      cancelText: text('CrudRole.Continue'),
       onOk: action
     })
   }
@@ -78,12 +85,12 @@ export default function GrantDrawer({
     try {
       const count = await saveGrants(role.id, delta)
       if (!isCurrentSession()) return
-      message.success('已保存 ' + count + ' 项变更')
+      message.success(text('CrudRole.Saved', { count }))
       refreshMenus()
       onClose()
     } catch (e) {
       setReview(false)
-      setError(e instanceof Error ? e.message : '保存失败')
+      setError(e instanceof Error ? e.message : ui('Message.SaveFailed'))
     } finally {
       setBusy(false)
     }
@@ -92,24 +99,23 @@ export default function GrantDrawer({
     <div className={styles.row}>
       <span>
         {delta
-          ? '新增功能 ' +
-            delta.add.length +
-            ' · 撤销 ' +
-            delta.remove.length +
-            ' · 成员变更 ' +
-            (delta.members.length + delta.removeUsers.length)
+          ? text('CrudRole.Summary', {
+              added: delta.add.length,
+              removed: delta.remove.length,
+              members: delta.members.length + delta.removeUsers.length
+            })
           : ''}
       </span>
       <Space>
         <Button disabled={busy} onClick={() => discard(onClose)}>
-          取消
+          {ui('Button.Cancel')}
         </Button>
         <Button
           type="primary"
           disabled={!!data?.readOnlyReason || !can('grant') || !dirty || invalid || busy}
           onClick={() => setReview(true)}
         >
-          核对并保存
+          {text('RolePermission.Review')}
         </Button>
       </Space>
     </div>
@@ -119,7 +125,7 @@ export default function GrantDrawer({
       open
       size={760}
       classNames={{ body: styles.drawerBody ?? '' }}
-      title={'角色授权 · ' + role.roleName}
+      title={text('CrudRole.Authorization') + ' · ' + role.roleName}
       onClose={() => discard(onClose)}
       footer={footer}
       extra={
@@ -133,7 +139,7 @@ export default function GrantDrawer({
             })
           }
         >
-          重新加载
+          {ui('Button.Reload')}
         </Button>
       }
     >
@@ -143,22 +149,23 @@ export default function GrantDrawer({
       {!data && !error && <Spin />}
       {data && (
         <>
-          {!data.isActived && (
-            <Alert type="warning" message="角色已停用，保存的配置将在启用后生效" />
-          )}
-          {invalid && <Alert type="error" message="成员结束日期不能早于开始日期" />}
+          {!data.isActived && <Alert type="warning" message={text('CrudRole.Inactive')} />}
+          {invalid && <Alert type="error" message={text('CrudRole.InvalidDates')} />}
           <Tabs
             className={styles.grantTabs ?? ''}
             defaultActiveKey={initialTab}
             items={[
               {
                 key: 'features',
-                label: `功能权限（${checked.size}/${data.features.length}）`,
+                label: text('CrudRole.Functions', {
+                  granted: checked.size,
+                  total: data.features.length
+                }),
                 children: <FeatureTree data={data} checked={checked} onChange={setChecked} />
               },
               {
                 key: 'members',
-                label: '角色成员 (' + members.length + ')',
+                label: text('RolePermission.Members') + ' (' + members.length + ')',
                 children: (
                   <Members
                     data={data}
@@ -175,7 +182,7 @@ export default function GrantDrawer({
         </>
       )}
       <Modal
-        title={'确认授权变更 · ' + role.roleName}
+        title={text('CrudRole.Confirm') + ' · ' + role.roleName}
         open={review}
         onCancel={() => {
           if (!busy) setReview(false)
@@ -184,28 +191,35 @@ export default function GrantDrawer({
         onOk={() => {
           void save()
         }}
-        okText="确认保存"
-        cancelText="返回编辑"
+        okText={text('RolePermission.Confirm')}
+        cancelText={text('RolePermission.Back')}
       >
         <div className={styles.review}>
           {delta?.add.map((id) => (
-            <div key={id}>新增功能 · {feature(id)}</div>
+            <div key={id}>
+              {text('CrudRole.Add')} · {feature(id)}
+            </div>
           ))}
           {delta?.remove.map((id) => (
             <div className={styles.warning} key={id}>
-              撤销功能 · {feature(id)}
+              {text('CrudRole.Remove')} · {feature(id)}
             </div>
           ))}
           {delta?.members.map((m) => (
             <div key={'member-' + m.userId}>
-              {data?.members.some((x) => x.userId === m.userId) ? '更新有效期' : '添加成员'} ·{' '}
-              {account(m.userId)} · {m.begDate?.slice(0, 10) || '不限'} 至{' '}
-              {m.endDate?.slice(0, 10) || '不限'}
+              {data?.members.some((x) => x.userId === m.userId)
+                ? text('CrudRole.UpdatePeriod')
+                : text('RolePermission.AddMember')}{' '}
+              · {account(m.userId)} ·{' '}
+              {text('RolePermission.Period', {
+                start: m.begDate?.slice(0, 10) || text('RolePermission.Unlimited'),
+                end: m.endDate?.slice(0, 10) || text('RolePermission.Unlimited')
+              })}
             </div>
           ))}
           {delta?.removeUsers.map((id) => (
             <div className={styles.warning} key={'remove-' + id}>
-              移除成员 · {account(id)}
+              {text('CrudRole.RemoveMember')} · {account(id)}
             </div>
           ))}
         </div>

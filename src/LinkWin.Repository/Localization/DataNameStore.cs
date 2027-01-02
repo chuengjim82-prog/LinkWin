@@ -11,6 +11,7 @@ public sealed class DataNameStore
     // 公共选项使用 Base 当前连接。业务库通过同一事务跨库访问语言表。
     public static DataNameStore Public { get; } = new("dbo", null);
     public static DataNameStore Bzss { get; } = new("LinkWinBase.dbo", "BZSS");
+    public static DataNameStore Fmis { get; } = new("LinkWinBase.dbo", "FMIS");
 
     private readonly string _schema;
     private readonly string? _appCode;

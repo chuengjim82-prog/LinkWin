@@ -81,3 +81,60 @@ test('单据编码单行查询、编辑和连续新增', async ({ page }) => {
   await dialog.getByRole('button', { name: /取\s*消/ }).click()
   await expect(page.getByText('采购单', { exact: true })).toBeVisible()
 })
+
+for (const langCode of ['en', 'ar']) {
+  test('页面字段跟随登录语言 ' + langCode, async ({ page }) => {
+    const ar = langCode === 'ar'
+    const login = {
+      token: 'fixture',
+      userName: 'test',
+      nickName: 'Test',
+      expiresIn: 3600,
+      language: ar ? 3 : 2,
+      langCode,
+      isFromRtl: ar,
+      langName: ar ? 'العربية' : 'English'
+    }
+    await page.route('**/api/auth/**', (route) => {
+      const path = new URL(route.request().url()).pathname.split('/').at(-1)
+      const data = ['refresh', 'me'].includes(path)
+        ? login
+        : path === 'language-resources'
+          ? {}
+          : []
+      return route.fulfill({ json: { code: 0, data } })
+    })
+    await page.route('**/api/basc/codex*', (route) =>
+      route.fulfill({
+        json: {
+          code: 0,
+          data: {
+            items: [
+              {
+                id: 1,
+                code: 'SO',
+                name: 'Test',
+                datePart: 'M1',
+                prefix: 'S',
+                numLength: 5,
+                numStart: 1,
+                isActived: true
+              }
+            ],
+            total: 1
+          }
+        }
+      })
+    )
+    await page.goto('/#/basc/codex')
+    const date = ar ? 'السنة والشهر (YYYYMM)' : 'Year and month (YYYYMM)'
+    await expect(page.getByText(date, { exact: true }).first()).toBeVisible({ timeout: 20000 })
+    await page
+      .getByRole('button', { name: ar ? 'تعديل' : 'Edit', exact: true })
+      .first()
+      .click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText(ar ? 'تنسيق التاريخ' : 'Date format')
+    await expect(dialog).toContainText(date)
+  })
+}

@@ -1,17 +1,21 @@
+import { getLanguage } from '@shared/i18n/languageStore'
 import type { CodexDto, CodexInput } from '@/types/Basc/Codex'
 import { nullableNumber, requiredNumber, type IntegerInputValue } from '@/resources/formValues'
 
 export const dateParts = [
-  { value: '', label: '无' },
-  { value: 'Y', label: '4位年' },
-  { value: 'YM', label: '4位年月' },
-  { value: 'M1', label: '6位年月' },
-  { value: 'M2', label: '2位月份' },
-  { value: 'D1', label: '6位年月日' },
-  { value: 'D2', label: '8位年月日' }
-]
-export function datePartLabel(value: unknown) {
-  return dateParts.find((item) => item.value === value)?.label ?? '无'
+  { value: '', key: 'Codex.DateNone' },
+  { value: 'Y', key: 'Codex.DateY' },
+  { value: 'YM', key: 'Codex.DateYM' },
+  { value: 'M1', key: 'Codex.DateM1' },
+  { value: 'M2', key: 'Codex.DateM2' },
+  { value: 'D1', key: 'Codex.DateD1' },
+  { value: 'D2', key: 'Codex.DateD2' }
+] as const
+export function datePartOptions(text: ReturnType<typeof getLanguage>['reference']['text']) {
+  return dateParts.map(({ value, key }) => ({ value, label: text(key) }))
+}
+export function datePartLabel(value: unknown, text = getLanguage().reference.text) {
+  return text(dateParts.find((item) => item.value === value)?.key ?? 'Codex.DateNone')
 }
 
 export interface CodexForm {

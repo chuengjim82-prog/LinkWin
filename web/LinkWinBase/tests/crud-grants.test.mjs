@@ -49,6 +49,19 @@ test('列表引用可按业务名称、原名和编码检索', () => {
   assert.equal(lookupLabel(data.features[1]), '引用客户')
 })
 
+test('翻译后的功能名称、中文别名和编码都能搜索，仍按授权状态过滤', () => {
+  const feature = { id: 5, parentId: 0, code: 'serv2-type.lookup', name: 'BZSS' }
+  const roots = branches({ menus: [], features: [feature] })
+  const selected = new Set([5])
+  for (const label of ['Look up business subtypes', 'استعلام عن أنواع الأعمال الفرعية']) {
+    const find = (word, scope) => matching(roots, word, selected, scope, 'Menu access', () => label)
+    for (const term of [label.toLowerCase(), '引用业务子类', feature.code]) {
+      assert.deepEqual(find(term, 'selected'), [feature])
+      assert.deepEqual(find(term, 'available'), [])
+    }
+  }
+})
+
 test('按一级菜单 ID 合并同级页面，保留深层路径和同名分组', () => {
   const tree = branches({
     ...data,

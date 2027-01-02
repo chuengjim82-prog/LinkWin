@@ -1,3 +1,5 @@
+import { scopeOptions } from '@/pages/Crud/scopeOptions'
+import useLanguage, { getLanguage } from '@shared/i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import {
   Alert,
@@ -26,18 +28,9 @@ import ResourceTree from './ResourceTree'
 import { resourceTree, selections } from './resourceSelection'
 import styles from './index.module.css'
 
-const scopes = [
-  '本人',
-  '本部门',
-  '本部门及下级',
-  '本公司',
-  '指定公司',
-  '指定部门',
-  '指定员工',
-  '全部数据'
-].map((label, index) => ({ value: index + 1, label }))
 const label = (options: Option[], id: number) =>
-  options.find((o) => o.value === id)?.label ?? '已失效 #' + id
+  options.find((o) => o.value === id)?.label ??
+  getLanguage().reference.text('DataRole.Invalid', { id })
 const optionsFor = (data: Grants, scope: number) =>
   scope === 5
     ? data.companies
@@ -59,8 +52,8 @@ interface Values {
   ids?: number[]
   childrenIds?: number[]
 }
-const required = [{ required: true, message: '请选择' }]
-const errorText = (error: unknown) => (error instanceof Error ? error.message : '操作失败')
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : getLanguage().ui('Message.OperationFailed')
 
 export default function GrantDrawer({
   role,
@@ -71,6 +64,12 @@ export default function GrantDrawer({
   initialTab: 'rules' | 'members'
   onClose: () => void
 }) {
+  const {
+    reference: { text },
+    ui
+  } = useLanguage()
+
+  const scopes = scopeOptions(text)
   const [data, setData] = useState<Grants>()
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
@@ -80,6 +79,7 @@ export default function GrantDrawer({
   const [review, setReview] = useState<RuleBatch>()
   const [saveError, setSaveError] = useState('')
   const batch = !members && editing?.id === 0
+  const required = [{ required: true, message: ui('Form.Select') }]
   const [form] = Form.useForm<Values>()
   const scope = Form.useWatch('scopeType', form)
   const ids = Form.useWatch('ids', form)
@@ -107,7 +107,7 @@ export default function GrantDrawer({
     setBusy(true)
     try {
       const count = await saveRules(role.id, review)
-      message.success('已保存 ' + count + ' 项资源规则')
+      message.success(text('DataRole.Saved', { count }))
       refresh()
     } catch (e) {
       setReview(undefined)
@@ -122,7 +122,7 @@ export default function GrantDrawer({
     try {
       if (remove) await removeGrant(role.id, row)
       else await saveGrant(role.id, row)
-      message.success(remove ? '已移除' : '已保存')
+      message.success(remove ? text('DataRole.Removed') : ui('Message.SavedShort'))
       refresh()
     } catch (e) {
       message.error(errorText(e))
@@ -156,7 +156,7 @@ export default function GrantDrawer({
     const id = editing.id
     if (members) {
       if (v.begDate && v.endDate && v.begDate.isAfter(v.endDate, 'day'))
-        return message.error('开始日期不能晚于结束日期')
+        return message.error(text('DataRole.Dates'))
       return commit({
         id,
         authUserId: v.authUserId,
@@ -185,15 +185,19 @@ export default function GrantDrawer({
     <Drawer
       open
       size={760}
-      title={role.roleName + ' · 数据授权'}
+      title={role.roleName + ' · ' + text('DataRole.Authorization')}
       onClose={() => {
         if (!busy) onClose()
       }}
     >
-      {!role.isActived && <Alert type="warning" message="角色已停用，授权暂不生效" />}
+      {!role.isActived && <Alert type="warning" message={text('DataRole.Inactive')} />}
       {data?.readOnlyReason && <Alert type="info" title={data.readOnlyReason} />}
       {error ? (
-        <Alert type="error" message={error} action={<Button onClick={refresh}>重试</Button>} />
+        <Alert
+          type="error"
+          message={error}
+          action={<Button onClick={refresh}>{ui('Button.TryAgain')}</Button>}
+        />
       ) : !data ? (
         <Spin />
       ) : (
@@ -201,8 +205,16 @@ export default function GrantDrawer({
           <Tabs
             activeKey={members ? 'members' : 'rules'}
             items={[
-              { key: 'rules', label: '数据范围 (' + data.rules.length + ')', disabled: busy },
-              { key: 'members', label: '角色成员 (' + data.members.length + ')', disabled: busy }
+              {
+                key: 'rules',
+                label: text('RolePermission.Scope') + ' (' + data.rules.length + ')',
+                disabled: busy
+              },
+              {
+                key: 'members',
+                label: text('RolePermission.Members') + ' (' + data.members.length + ')',
+                disabled: busy
+              }
             ]}
             onChange={(key) => {
               setMembers(key === 'members')
@@ -213,7 +225,7 @@ export default function GrantDrawer({
             <Alert
               type="error"
               message={saveError}
-              action={<Button onClick={refresh}>重新加载</Button>}
+              action={<Button onClick={refresh}>{ui('Button.Reload')}</Button>}
             />
           )}
           <Button
@@ -227,7 +239,7 @@ export default function GrantDrawer({
               )
             }
           >
-            {members ? '添加成员' : '批量设置范围'}
+            {members ? text('RolePermission.AddMember') : text('DataRole.Batch')}
           </Button>
           <Form
             form={form}
@@ -241,12 +253,12 @@ export default function GrantDrawer({
           >
             {members ? (
               <>
-                <Form.Item name="authUserId" label="应用用户" rules={required}>
+                <Form.Item name="authUserId" label={text('DataRole.AppUser')} rules={required}>
                   <Select
                     showSearch
                     optionFilterProp="label"
                     options={data.users}
-                    placeholder="选择已关联该应用的用户"
+                    placeholder={text('DataRole.SelectUser')}
                   />
                 </Form.Item>
                 <Space wrap>
@@ -254,9 +266,13 @@ export default function GrantDrawer({
                     <Form.Item
                       key={key}
                       name={key}
-                      label={key === 'begDate' ? '开始日期' : '结束日期'}
+                      label={
+                        key === 'begDate'
+                          ? text('RolePermission.Start')
+                          : text('RolePermission.End')
+                      }
                     >
-                      <DatePicker placeholder="不限" />
+                      <DatePicker placeholder={text('RolePermission.Unlimited')} />
                     </Form.Item>
                   ))}
                 </Space>
@@ -266,56 +282,60 @@ export default function GrantDrawer({
                 {batch ? (
                   <Form.Item
                     name="resourceIds"
-                    label="数据资源"
+                    label={text('DataRole.Resource')}
                     rules={[
-                      { type: 'array', required: true, min: 1, message: '请至少选择一个资源' }
+                      { type: 'array', required: true, min: 1, message: text('DataRole.Required') }
                     ]}
                   >
                     <ResourceTree data={data} scope={scope} />
                   </Form.Item>
                 ) : (
-                  <Form.Item name="dataInfoId" label="数据资源" rules={required}>
+                  <Form.Item name="dataInfoId" label={text('DataRole.Resource')} rules={required}>
                     <TreeSelect
                       showSearch
                       treeDefaultExpandAll
                       treeNodeFilterProp="title"
                       fieldNames={{ value: 'key' }}
                       treeData={resourceTree(data)}
-                      placeholder="选择当前应用的数据资源"
+                      placeholder={text('DataRole.SelectResource')}
                     />
                   </Form.Item>
                 )}
-                <Form.Item name="scopeType" label="范围" rules={required}>
+                <Form.Item name="scopeType" label={text('DataRole.Scope')} rules={required}>
                   <Select
                     options={scopes}
                     onChange={() => form.setFieldsValue({ ids: [], childrenIds: [] })}
                   />
                 </Form.Item>
                 {targets && (
-                  <Form.Item name="ids" label="指定对象" rules={required}>
+                  <Form.Item name="ids" label={text('DataRole.Targets')} rules={required}>
                     <Select mode="multiple" optionFilterProp="label" options={targets} />
                   </Form.Item>
                 )}
                 {scope === 6 && Boolean(ids?.length) && (
-                  <Form.Item name="childrenIds" label="以下部门同时包含下级">
+                  <Form.Item name="childrenIds" label={text('DataRole.Children')}>
                     <Checkbox.Group
                       options={data.departments.filter((d) => ids?.includes(d.value))}
                     />
                   </Form.Item>
                 )}
-                <Form.Item name="remark" label="备注">
+                <Form.Item name="remark" label={text('DataRole.remark')}>
                   <Input maxLength={255} />
                 </Form.Item>
-                <Form.Item name="isActived" label="启用" valuePropName="checked">
+                <Form.Item
+                  name="isActived"
+                  label={text('DataRole.isActived')}
+                  valuePropName="checked"
+                >
                   <Switch />
                 </Form.Item>
               </>
             )}
             <Space>
               <Button type="primary" htmlType="submit" loading={busy}>
-                {batch ? '核对并保存' : '保存'}
+                {batch ? text('RolePermission.Review') : ui('Button.Save')}
               </Button>
-              <Button onClick={() => setEditing(undefined)}>取消</Button>
+              <Button onClick={() => setEditing(undefined)}>{ui('Button.Cancel')}</Button>
             </Space>
           </Form>
           {review && (
@@ -332,7 +352,7 @@ export default function GrantDrawer({
             />
           )}
           {!rows.length && !editing && (
-            <Empty description={members ? '尚未分配成员' : '尚未配置范围'} />
+            <Empty description={members ? text('DataRole.NoMembers') : text('DataRole.NoScopes')} />
           )}
           {rows.map((row) => (
             <div className={styles.row} key={row.id}>
@@ -340,20 +360,23 @@ export default function GrantDrawer({
                 <div>
                   <strong>{label(data.users, row.authUserId)}</strong>
                   <div>
-                    {row.begDate?.slice(0, 10) || '不限'} 至 {row.endDate?.slice(0, 10) || '不限'}
+                    {text('RolePermission.Period', {
+                      start: row.begDate?.slice(0, 10) || text('RolePermission.Unlimited'),
+                      end: row.endDate?.slice(0, 10) || text('RolePermission.Unlimited')
+                    })}
                   </div>
                 </div>
               ) : (
                 <div>
                   <strong>{label(data.resources, row.dataInfoId)}</strong> ·{' '}
-                  {label(scopes, row.scopeType)} {!row.isActived && '（已停用）'}
+                  {label(scopes, row.scopeType)} {!row.isActived && text('DataRole.Disabled')}
                   <div>
                     {row.targets
                       .map(
                         (t) =>
                           label(optionsFor(data, row.scopeType) ?? [], t.targetDataId) +
-                          (t.includeChildren ? '（含下级）' : '') +
-                          (t.isActived === false ? '（已停用）' : '')
+                          (t.includeChildren ? text('RolePermission.Children') : '') +
+                          (t.isActived === false ? text('DataRole.Disabled') : '')
                       )
                       .join('、')}
                   </div>
@@ -362,17 +385,17 @@ export default function GrantDrawer({
               )}
               <Space>
                 <Button disabled={busy || !!data.readOnlyReason} onClick={() => open(row)}>
-                  编辑
+                  {ui('Button.Edit')}
                 </Button>
                 <Popconfirm
                   disabled={busy || !!data.readOnlyReason}
-                  title="确定移除此授权？"
+                  title={text('DataRole.Remove')}
                   onConfirm={() => {
                     void commit(row, true)
                   }}
                 >
                   <Button danger disabled={busy || !!data.readOnlyReason}>
-                    移除
+                    {text('RolePermission.Remove')}
                   </Button>
                 </Popconfirm>
               </Space>
@@ -397,16 +420,22 @@ function BatchReview({
   onSave: () => void
   onCancel: () => void
 }) {
+  const {
+    reference: { text },
+    ui
+  } = useLanguage()
+
+  const scopes = scopeOptions(text)
   const replaced = batch.resources.filter((r) => r.expectedRuleId > 0).length
   const targets = optionsFor(data, batch.scopeType) ?? []
   function describe(rule: Rule | RuleBatch) {
     return [
-      rule.isActived ? '启用' : '停用',
+      rule.isActived ? text('DataRole.isActived') : text('RolePermission.Disabled'),
       ...rule.targets.map(
         (t) =>
           label(targets, t.targetDataId) +
-          (t.includeChildren ? '（含下级）' : '') +
-          (t.isActived === false ? '（已停用）' : '')
+          (t.includeChildren ? text('RolePermission.Children') : '') +
+          (t.isActived === false ? text('DataRole.Disabled') : '')
       ),
       rule.remark
     ]
@@ -416,20 +445,20 @@ function BatchReview({
   return (
     <Modal
       open
-      title="确认数据范围"
+      title={text('DataRole.Confirm')}
       onCancel={onCancel}
       onOk={onSave}
       confirmLoading={busy}
-      okText="确认保存"
-      cancelText="返回编辑"
+      okText={text('RolePermission.Confirm')}
+      cancelText={text('RolePermission.Back')}
     >
       <p>
         <strong>{label(scopes, batch.scopeType)}</strong> · {describe(batch)}
       </p>
       <Alert
         type={replaced ? 'warning' : 'info'}
-        message={'新增 ' + (batch.resources.length - replaced) + ' 项，替换 ' + replaced + ' 项'}
-        description="只替换相同类型的规则及其明细。其他范围继续生效，最终可见数据取各项授权的并集。"
+        message={text('DataRole.Count', { added: batch.resources.length - replaced, replaced })}
+        description={text('DataRole.Explanation')}
       />
       <div className={styles.review}>
         {batch.resources.map((r) => {
@@ -437,16 +466,21 @@ function BatchReview({
           return (
             <div key={r.dataInfoId}>
               <strong>
-                {old ? '替换' : '新增'} · {label(data.resources, r.dataInfoId)}
+                {old ? text('DataRole.Replace') : ui('Button.Create')} ·{' '}
+                {label(data.resources, r.dataInfoId)}
               </strong>
-              {old && <div>原设置 · {describe(old)}</div>}
+              {old && (
+                <div>
+                  {text('DataRole.Old')} · {describe(old)}
+                </div>
+              )}
               {data.rules.some(
                 (x) =>
                   x.dataInfoId === r.dataInfoId &&
                   x.scopeType === 8 &&
                   x.isActived &&
                   batch.scopeType !== 8
-              ) && <div>保留已启用的全部数据权限</div>}
+              ) && <div>{text('DataRole.KeepAll')}</div>}
             </div>
           )
         })}

@@ -1,3 +1,4 @@
+import useLanguage from '@shared/i18n/useLanguage'
 import styles from './index.module.css'
 import { usePageSize } from '@shared/hooks/useListPreferences'
 import { presentationFor } from './DesktopTable'
@@ -10,7 +11,11 @@ import ResourceCrudPage from '@/pages/Crud/ResourceCrudPage'
 import GrantDrawer from './GrantDrawer'
 
 export default function DataRolePage() {
-  usePageTitle('数据角色')
+  const {
+    reference: { text }
+  } = useLanguage()
+
+  usePageTitle(text('DataRole.Title'))
   const [size, setSize] = usePageSize('/auth/data-role')
   const [drawer, setDrawer] = useState<{ role: DataRoleDto; initialTab: 'rules' | 'members' }>()
   const presentation = presentationFor((role, initialTab) => setDrawer({ role, initialTab }))
