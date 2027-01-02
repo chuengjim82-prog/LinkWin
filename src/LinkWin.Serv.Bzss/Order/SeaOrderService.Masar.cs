@@ -65,7 +65,7 @@ public sealed partial class SeaOrderService
         {
             ["EventId"] = lease,
             ["TraceId"] = Activity.Current?.TraceId.ToString() ?? lease.ToString("N"),
-            ["ServiceName"] = manual ? "LinkWin.Api.Bzss" : "LinkWin.Api.Jobs",
+            ["ServiceName"] = manual ? "LinkWin.Api.Bzss" : config["Jobs:ServiceName"] ?? "LinkWin.Job.Wkr",
             ["CreateTime"] = DateTime.UtcNow,
             ["EnvCode"] = MasarEnv,
             ["JobCode"] = manual ? null : "Order.MasarPoll",

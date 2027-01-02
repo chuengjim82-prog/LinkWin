@@ -62,9 +62,10 @@ BEGIN
         ELSE
         BEGIN
             IF NOT EXISTS(SELECT 1 FROM dbo.tb_Auth_AppsMenu WITH(UPDLOCK,HOLDLOCK) WHERE AppsId=@app AND MenuCode=@code AND IsDeleted=0)
-                INSERT dbo.tb_Auth_AppsMenu(AppsId,ParentId,CrudInfoId,MenuCode,NameLtId,NameLtCn,MenuType,RoutePath,OpenType,
+                INSERT dbo.tb_Auth_AppsMenu(AppsId,ParentId,CrudInfoId,MenuCode,NameLtId,NameLtCn,MenuType,IconName,RoutePath,OpenType,
                     SortIndex,IsHided,AllowAny,IsDeleted,CreatorId,CreatorNic,CreateTime)
-                VALUES(@app,IIF(@seq=1,@settings,@dir),@crud,@code,@lt,@zh,IIF(@seq=1,'dir','menu'),@path,0,
+                VALUES(@app,IIF(@seq=1,@settings,@dir),@crud,@code,@lt,@zh,IIF(@seq=1,'dir','menu'),
+                    CHOOSE(@seq,'ClockCircleOutlined','ScheduleOutlined','HistoryOutlined','FileSearchOutlined'),@path,0,
                     80+@seq,0,0,0,0,'system',@now);
             IF @seq=1 SET @dir=(SELECT Id FROM dbo.tb_Auth_AppsMenu WHERE AppsId=@app AND MenuCode='jobs' AND IsDeleted=0);
         END;

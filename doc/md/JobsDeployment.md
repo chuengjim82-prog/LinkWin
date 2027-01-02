@@ -8,9 +8,22 @@
 
 1. 备份并核对目标库。先在 LinkWinLogs 执行 [JobsLogs.sql](../sql/JobsLogs.sql)，在 LinkWinBase 执行 [JobsBase.sql](../sql/JobsBase.sql)、[JobRunResult.sql](../sql/JobRunResult.sql)、[JobMenu.sql](../sql/JobMenu.sql)，在 LinkWinBzss 执行 [JobsBzss.sql](../sql/JobsBzss.sql)。脚本使用逻辑关联，可重跑。不重复导入海运状态，不清空订单。历史 MasarSource 保持 NULL，是否登记依据 MasarSeenAt 判断。新增登记来源 1 为人工、2 为自动。
 2. 再更新 Base、Bzss 和对应前端。新版海运详情与手动登记依赖新字段。菜单位于系统设置 → 后台任务。安装不授权普通角色。单独授予 jobs.services.view、jobs.services.edit、jobs.services.run、jobs.runs.view、jobs.masar.view。最后一项可查看跨订单的提单号，仅授给需要排查的人员。权限变更后刷新会话。
-3. 独立发布 `dotnet publish src/LinkWin.Api.Jobs -c Release`，以常驻进程运行 `dotnet LinkWin.Api.Jobs.dll`。使用生产进程管理器负责开机启动和失败重启。Jobs 无公开 HTTP 端点，无需网关。文件维护与进程内队列仍由原服务承载。
+3. 选择下表中的一个项目发布和运行。两者均持续调度任务和投递日志，不需要浏览器或 HTTP 端口。文件维护与进程内队列仍由原服务承载。
 4. Jobs 通过环境变量 Db__Base、Db__Bzss、Db__Logs 配置三库。开发时在项目目录设 DOTNET_ENVIRONMENT=Development，可读取 appsettings.Development.Local.json。该文件不进入 Git、SVN、构建或发布目录。生产通过部署环境注入连接串。Jobs__EnvCode 设为唯一环境编码（最多 32 个 ASCII 字符），默认取运行环境。Jobs 和 Bzss 应配置相同的环境编码。
 5. 设 Jobs__Enabled=true 启动调度与日志投递。服务只登记代码中注册的任务，首次登记默认停用。配置在后台任务管理中修改。立即执行只将已启用且空闲任务设为到期，通常 5 秒内领取，仍然只查到期提单。停止调度某任务不会中断正在提交的事务。
+
+## 选择运行项目
+
+| 项目 | 发布命令 | 在发布目录启动 |
+| --- | --- | --- |
+| Worker | `dotnet publish src/LinkWin.Job.Wkr -c Release` | `dotnet LinkWin.Job.Wkr.dll` |
+| 控制台 | `dotnet publish src/LinkWin.Job.Con -c Release` | `dotnet LinkWin.Job.Con.dll` |
+
+两个项目共用 [任务注册](../../src/LinkWin.Job.Wkr/JobHost.cs)、调度和业务处理代码，分别读取各自目录的配置。控制台无需命令参数，按 Ctrl+C 可正常退出。
+
+在 Visual Studio 中将选中的项目设为启动项目，只把该项目的 `appsettings.json` 中 `Jobs.Enabled` 改为 `true`。另一项目保持 `false`。环境变量覆盖文件配置，需要分别控制开关时不要设置两个进程都会继承的全局 `Jobs__Enabled`。
+
+切换时先停止原进程，再启动另一项目。保持三库连接和 `Jobs.EnvCode` 一致即可沿用原任务登记、启停状态和租约。批次和自动查询日志的 `ServiceName` 标明实际执行项目。切换宿主不会自动开启 MASAR 查询或自动登记。
 
 ## 接入授权数据源
 

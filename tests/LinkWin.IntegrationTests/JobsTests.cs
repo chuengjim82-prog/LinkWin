@@ -63,9 +63,9 @@ public class JobsTests(TestDatabase db)
             create table tb_Auth_CrudItem(ParentId int,CrudInfoId int,Method varchar(10),Action varchar(20),ApiPath varchar(200),
                 IsDeleted bit,CreatorId int,CreatorNic varchar(100),CreateTime datetime);
             create table tb_Auth_AppsMenu(Id int identity,AppsId int,ParentId int,CrudInfoId int,MenuCode varchar(100),NameLtId int,
-                NameLtCn nvarchar(100),MenuType varchar(10),RoutePath varchar(200),OpenType int,
+                NameLtCn nvarchar(100),MenuType varchar(10),IconName varchar(100) not null,RoutePath varchar(200),OpenType int,
                 SortIndex int,IsHided bit,AllowAny bit,IsDeleted bit,CreatorId int,CreatorNic varchar(100),CreateTime datetime);
-            insert tb_Auth_AppsMenu(AppsId,MenuCode,NameLtId,IsDeleted) values(1,'settings',1,0);
+            insert tb_Auth_AppsMenu(AppsId,MenuCode,NameLtId,IsDeleted,IconName) values(1,'settings',1,0,'SettingOutlined');
             """);
         foreach (var script in new[] { "JobMenu.sql", "JobRunResult.sql" })
         {

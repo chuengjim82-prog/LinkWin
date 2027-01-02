@@ -1,6 +1,6 @@
 using LinkWin.Repo.Base.Jobs;
 
-namespace LinkWin.Api.Jobs;
+namespace LinkWin.Job.Wkr;
 
 internal sealed class LogDelivery(JobRepository db, ILogger<LogDelivery> logger) : BackgroundService
 {

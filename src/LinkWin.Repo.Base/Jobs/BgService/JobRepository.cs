@@ -91,7 +91,9 @@ public sealed partial class JobRepository(IConfiguration config)
             {
                 row["EventId"] = row["RunId"];
                 row["TraceId"] = row["RunId"]!.ToString();
-                row["ServiceName"] = "LinkWin.Api.Jobs";
+                // Delivery may be retried by the other host after a switch.
+                row["ServiceName"] = row["WorkerId"] is string worker && worker.StartsWith("LinkWin.Job.Con/", StringComparison.Ordinal)
+                    ? "LinkWin.Job.Con" : "LinkWin.Job.Wkr";
                 row["CreateTime"] = row["FinishedAt"];
             }
             var columns = runs ? fields + ",EventId,TraceId,ServiceName,CreateTime" : fields;

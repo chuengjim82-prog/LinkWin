@@ -1,6 +1,6 @@
 using LinkWin.Serv.Bzss.Order;
 
-namespace LinkWin.Api.Jobs;
+namespace LinkWin.Job.Wkr;
 
 internal sealed class MasarJob(IServiceScopeFactory scopes, IConfiguration config, ILogger<MasarJob> logger) : IJob
 {

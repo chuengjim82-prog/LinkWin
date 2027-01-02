@@ -1,6 +1,6 @@
 using LinkWin.Repo.Base.Jobs;
 
-namespace LinkWin.Api.Jobs;
+namespace LinkWin.Job.Wkr;
 
 internal interface IJob
 {
@@ -18,7 +18,7 @@ internal sealed class Progress
 internal sealed class JobWorker(JobRepository db, IConfiguration config, IEnumerable<IJob> jobs,
     ILogger<JobWorker> logger) : BackgroundService
 {
-    readonly string worker = $"{Environment.MachineName}-{Guid.NewGuid():N}";
+    readonly string worker = $"{config["Jobs:ServiceName"]}/{Environment.MachineName}-{Guid.NewGuid():N}";
 
     protected override Task ExecuteAsync(CancellationToken ct) =>
         Task.WhenAll(jobs.Select(job => Schedule(job, ct)));

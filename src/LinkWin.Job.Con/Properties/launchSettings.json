@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "LinkWin.Job.Con": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
