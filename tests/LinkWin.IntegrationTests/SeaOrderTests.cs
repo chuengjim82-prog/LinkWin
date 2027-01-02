@@ -97,11 +97,20 @@ public class SeaOrderTests(TestDatabase db)
             var manual = (await Read()).GetProperty("costs")[2];
             Assert.Equal(0, manual.GetProperty("ServItemCostId").GetInt32());
             Assert.Equal(0, manual.GetProperty("ServStatusId").GetInt32());
+            var temporary = await Command("feeApply", new { FeeItemId=30,PayFeeType=3,SupplierId=12,Currency="SAR",Amount=11,PayMethod="SADAD-ESAL" });
+            await Assert.ThrowsAsync<BusinessException>(() => service.Execute(temporary));
+            Assert.Equal(3, (await Read()).GetProperty("costs").GetArrayLength());
+            temporary = temporary with { Values=Values(new { FeeItemId=30,PayFeeType=3,SupplierId=12,Currency="SAR",Amount=11,PayMethod="SADAD-ESAL",SadadNo="00123" }) };
+            await service.Execute(temporary);
+            await service.Execute(temporary);
+            var applied = Assert.Single((await Read()).GetProperty("costs").EnumerateArray(), x => x.GetProperty("CostStatusi").GetInt32() == 1);
+            Assert.Equal("00123", applied.GetProperty("SadadNo").GetString());
+            Assert.Equal(0, applied.GetProperty("ServItemCostId").GetInt32());
             var remove = await Command("removeBox", new {}, 0);
             await Assert.ThrowsAsync<BusinessException>(() => service.Execute(remove));
             await db.Sql($"UPDATE dbo.tb_Order_TrackingInfo SET AfterJson=N'{{}}' WHERE OrderId={id} AND EventCode='create'");
             await service.Execute(await Command("box", new { ContainerNo="C" }));
-            Assert.Equal(3, (await Read()).GetProperty("costs").GetArrayLength());
+            Assert.Equal(4, (await Read()).GetProperty("costs").GetArrayLength());
         }
         finally
         {
@@ -195,8 +204,17 @@ public class SeaOrderTests(TestDatabase db)
             await Assert.ThrowsAsync<BusinessException>(() => service.Execute(invalidReturn));
             await service.Execute(await Command("confirm"));
             await Check(2,20);
+            await db.Sql("UPDATE dbo.tb_Auth_User SET IsAdmin=1 WHERE Id=1");
+            await service.Execute(await Command("rollback"));
+            await Check(1,10);
+            var pendingUndo = await Command("rollback");
+            await Assert.ThrowsAsync<BusinessException>(() => service.Execute(pendingUndo));
+            await service.Execute(await Command("confirm"));
             await service.Execute(await Command("advanceN"));
             await Check(9,90);
+            var cancelledUndo = await Command("rollback");
+            await Assert.ThrowsAsync<BusinessException>(() => service.Execute(cancelledUndo));
+            await db.Sql("UPDATE dbo.tb_Auth_User SET IsAdmin=0 WHERE Id=1");
             await db.Sql("""
                 insert dbo.tb_Base_Serv4ItemCost(Id,ServStatusId,ServItemId,FeeItemId,PayType,IsRequired,IsDeleted,SortIndex) values
                     (811,null,1,30,2,1,0,1),(812,140,1,31,1,1,0,2),(813,131,1,39,3,1,0,3);
@@ -209,7 +227,7 @@ public class SeaOrderTests(TestDatabase db)
                     r => r.GetProperty("ServItemCostId").GetInt32() == rule &&
                     r.GetProperty("ObjectId").GetInt32() == (command.ContainerId ?? id));
                 return command with { ItemId = cost.GetProperty("Id").GetInt32(),
-                    Values = Values(new { SupplierId = 12, Currency = "sar", Amount = 42.25m, Reason = "retry" }) };
+                    Values = Values(new { SupplierId = 12, Currency = "sar", Amount = 42.25m, PayMethod = "Cash", Reason = "retry" }) };
             }
             Assert.Equal(4, (await Read()).GetProperty("costs").GetArrayLength());
             await SetBillRequired(id, false);
@@ -222,6 +240,13 @@ public class SeaOrderTests(TestDatabase db)
             await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET IsNeedful=0 WHERE OrderId={id}");
             await service.Execute(review);
             await Check(3,30);
+            var undo = await Command("rollback");
+            await Assert.ThrowsAsync<BusinessException>(() => service.Execute(undo));
+            await db.Sql("INSERT dbo.tb_Auth_AppsUser VALUES(1,1,1,0,null,null)");
+            await service.Execute(undo);
+            await service.Execute(undo);
+            await Check(2,20);
+            await service.Execute((await Command("passDocs")) with { Values = review.Values });
             var manualId = id;
             id = await service.SaveEditor(Draft("BL-POLL"));
             await SetBillRequired(id, false);
@@ -237,6 +262,10 @@ public class SeaOrderTests(TestDatabase db)
             await service.Execute(masar);
             await Check(3,31);
             Assert.All((await Read()).GetProperty("boxes").EnumerateArray(), b => Assert.Equal(0, b.GetProperty("Status2i").GetInt32()));
+            await service.Execute(await Command("rollback"));
+            await Check(3,30);
+            await db.Sql($"IF NOT EXISTS(SELECT 1 FROM dbo.tb_Order_Waybill WHERE OrderId={id} AND MasarSeenAt IS NOT NULL AND MasarPaused=1) THROW 50000,'not paused',1");
+            await service.Execute((await Command("masar")) with { Values = masar.Values });
             var repeat = (await Command("masar")) with { Values = masar.Values };
             await Assert.ThrowsAsync<BusinessException>(() => service.Execute(repeat));
             await db.Sql($"UPDATE dbo.tb_Order_ServiceAttn SET ServStatusId=131,IsNeedful=1 WHERE OrderId={id}");
@@ -258,8 +287,13 @@ public class SeaOrderTests(TestDatabase db)
             await service.Execute(await CostCommand("feeApply", null, 813));
             await service.Execute(await CostCommand("feeApprove", null, 813));
             await service.Execute(await CostCommand("feePaid", null, 813));
+            await db.Sql($"IF (SELECT COUNT(*) FROM dbo.tb_Order_PaymentApply WHERE OrderId={id} AND Statusi IN (3,4))<>2 THROW 50001,'payment history lost',1");
             await service.Execute(declaration with { RowVer = (await Command("declare")).RowVer });
             await Check(4,40);
+            await service.Execute(await Command("rollback"));
+            await Check(3,31);
+            Assert.All((await Read()).GetProperty("boxes").EnumerateArray(), b => Assert.Equal(0, b.GetProperty("Status2i").GetInt32()));
+            await service.Execute((await Command("declare")) with { Values = declaration.Values });
             var invalid = await Command("advanceN",0);
             await Assert.ThrowsAsync<BusinessException>(() => service.Execute(invalid));
             var first = await Command("advanceY",0);
@@ -288,6 +322,14 @@ public class SeaOrderTests(TestDatabase db)
             await Check(4,40);
             await service.Execute(await Command("advanceY",1));
             await Check(4,41);
+            await service.Execute(await Command("rollback"));
+            await Check(4,40);
+            Assert.Equal(42, (await Read()).GetProperty("boxes")[0].GetProperty("Status2i").GetInt32());
+            await service.Execute(await Command("rollback"));
+            await Check(4,40);
+            Assert.Equal(41, (await Read()).GetProperty("boxes")[0].GetProperty("Status2i").GetInt32());
+            await service.Execute(await Command("advanceY",0));
+            await service.Execute(await Command("advanceY",1));
             var filtered = JsonSerializer.SerializeToElement(await service.Search(
                 new SeaSearch(4, "container", 42, "BL-FLOW-Y", null, null, null, null, null, null)));
             Assert.Equal(1, filtered.GetProperty("total").GetInt64());
@@ -311,8 +353,10 @@ public class SeaOrderTests(TestDatabase db)
                 await service.Execute(await Command("advanceY",1));
                 await Check(next==80?8:4,next);
             }
+            var closed = await Command("rollback");
+            await Assert.ThrowsAsync<BusinessException>(() => service.Execute(closed));
         }
-        finally { await db.Sql("DELETE FROM dbo.tb_Order_MasarOwner; DELETE FROM dbo.tb_Base_Serv4ItemCost WHERE Id BETWEEN 811 AND 813; DELETE FROM dbo.tb_Base_Serv6Status WHERE Id BETWEEN 101 AND 190"); }
+        finally { await db.Sql("UPDATE dbo.tb_Auth_User SET IsAdmin=0 WHERE Id=1; DELETE FROM dbo.tb_Auth_AppsUser; DELETE FROM dbo.tb_Order_MasarOwner; DELETE FROM dbo.tb_Base_Serv4ItemCost WHERE Id BETWEEN 811 AND 813; DELETE FROM dbo.tb_Base_Serv6Status WHERE Id BETWEEN 101 AND 190"); }
     }
 
     [Theory]

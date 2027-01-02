@@ -87,7 +87,7 @@ type OrderFields = {
   initialLine?: number
   draft: ReturnType<typeof init>
   setDraft: (value: ReturnType<typeof init>) => void
-  tab: Tab | 'attachments'
+  tab: Tab | 'attachments' | 'costs'
   footer: RefObject<HTMLElement | null>
   busy: boolean
   locked: boolean

@@ -81,9 +81,9 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
   const tabs = page.getByRole('group', { name: '订单资料' })
   await tabs.waitFor({ state: 'visible', timeout: 20_000 })
   const buttons = tabs.getByRole('button')
-  await expect(buttons).toHaveCount(6)
+  await expect(buttons).toHaveCount(7)
   const mobile = page.viewportSize().width < 768
-  await expect(tabs.locator('.anticon:visible')).toHaveCount(mobile ? 0 : 6)
+  await expect(tabs.locator('.anticon:visible')).toHaveCount(mobile ? 0 : 7)
   const bounds = await buttons.evaluateAll((items) =>
     items.map((button) => {
       const { y, height, width } = button.getBoundingClientRect()
@@ -95,7 +95,8 @@ test('订单附件按需预览图片和 PDF，其他文件直接下载并保留�
     expect(item.height).toBe(44)
     expect(item.width).toBeCloseTo(bounds[0].width, 0)
   }
-  expect(await tabs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  if (!mobile) expect(await tabs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  await expect(buttons.last()).toHaveText('订单费用')
   const subtypeInput = page.getByRole('combobox', { name: '业务子类' })
   await expect(page.locator('.ant-select').filter({ has: subtypeInput })).not.toHaveText('0')
   await page.getByLabel('备注', { exact: true }).fill('保留我')

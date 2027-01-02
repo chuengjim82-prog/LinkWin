@@ -11,7 +11,7 @@ import type { ServiceItem } from '@/types/Base/ServiceCatalog'
 import guide from '@/components/Service/ServicesPage.module.css'
 import tabs from '@/components/Service/ServiceItemPage.module.css'
 import styles from './index.module.css'
-import { feeColumns } from './DesktopTable'
+import { useFeeColumns } from './DesktopTable'
 import MobileCards from './MobileCards'
 import Editor from './Editor'
 import { useFeeItems } from './useFeeItems'
@@ -72,7 +72,7 @@ function FeePanel({
     row.isCommon
       ? text('FeeItemX.isCommon')
       : row.servTypeIds.map((id) => names.get(id) || '#' + id).join(' / ')
-  const columns = feeColumns(text('Serv4ItemCost.feeItemId'))
+  const columns = useFeeColumns()
   columns.splice(1, 0, {
     key: 'servTypeIds',
     title: text('Serv2Type.Title'),

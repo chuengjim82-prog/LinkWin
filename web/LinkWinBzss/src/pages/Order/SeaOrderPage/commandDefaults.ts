@@ -16,7 +16,11 @@ function initialValues({ action: a, row, box }: Edit, d?: Detail) {
     ...box,
     ...row
   }
-  if (a === 'masar') defaults.MasarSeenAt = d?.bill?.MasarCandidateAt
+  if (a === 'masar') defaults.MasarSeenAt = d?.bill?.MasarSeenAt ?? d?.bill?.MasarCandidateAt
+  if (a === 'declare') {
+    for (const key of ['DeclarationNo', 'SubmittedAt', 'ExternalRefNo'])
+      defaults[key] = d?.bill?.[key]
+  }
   if (a === 'file' || a === 'fee' || a === 'goods')
     defaults.ContainerId = row?.ContainerId ?? box?.Id ?? undefined
   if (a.startsWith('fee')) {

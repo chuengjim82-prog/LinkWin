@@ -2,6 +2,18 @@ import useLanguage, { getLanguage } from '@shared/i18n/useLanguage'
 import { formatText, type Parameters } from '@shared/i18n/common'
 
 const texts = {
+  AutoLeave: [
+    '修改尚未保存，请重试或放弃修改后再离开',
+    'Changes are unsaved. Retry or discard before leaving.',
+    'لم تُحفظ التغييرات. أعد المحاولة أو تجاهل التغييرات قبل المغادرة.'
+  ],
+  AutoSaved: ['已自动保存', 'Auto-saved', 'تم الحفظ تلقائيًا'],
+  AutoRetry: ['保存失败，点击重试', 'Save failed. Retry', 'فشل الحفظ، أعد المحاولة'],
+  AutoOffline: ['等待网络恢复', 'Waiting for connection', 'بانتظار الاتصال'],
+  AutoDirty: ['未保存', 'Unsaved', 'لم يتم الحفظ'],
+  AutoUndo: ['撤销', 'Undo', 'تراجع'],
+  AutoUndone: ['已撤销', 'Undone', 'تم التراجع'],
+  AutoSaving: ['保存中…', 'Saving…', 'جارٍ الحفظ…'],
   InvalidPartner: [
     '客户或供应商数据异常，请重新加载',
     'Invalid customer or supplier data. Please reload.',
@@ -232,6 +244,17 @@ const texts = {
   EditLine: ['编辑明细', 'Edit line', 'تعديل البند'],
   DeleteLine: ['删除明细', 'Delete line', 'حذف البند'],
   EditDetails: ['编辑报价明细', 'Edit line item', 'تعديل بند العرض'],
+  DeleteLines: ['批量删除明细', 'Delete selected', 'حذف البنود المحددة'],
+  ConfirmDeleteLines: [
+    '确认删除选中的 {count} 条报价明细？',
+    'Delete the {count} selected items?',
+    'هل تريد حذف البنود المحددة وعددها {count}؟'
+  ],
+  DeleteLinesFailed: [
+    '已删除 {done} 条，剩余 {left} 条仍已勾选，请重试。',
+    'Deleted {done}. The remaining {left} items are still selected for retry.',
+    'تم حذف {done}. ما زال {left} من البنود محددًا لإعادة المحاولة.'
+  ],
   ConfirmRemoval: ['确认删除这条明细？', 'Delete this line item?', 'هل تريد حذف هذا البند؟'],
   Missing: ['该报价明细已不存在', 'This line item no longer exists.', 'هذا البند لم يعد موجودًا.'],
   LoadFailed: ['报价资料加载失败', 'Could not load quote information', 'تعذّر تحميل بيانات العرض'],

@@ -25,6 +25,18 @@ public class SettlementTests
         [{"Id":6,"FeeItemId":4,"PriceMode":2,"RecMethod":2,"Price":95.125,"Currency":"SAR","Tiers":[],"Routes":[]}]
         """ };
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("[]")]
+    public void EmptyQuoteHasNoItemsForApprovalOrPricing(string? json)
+    {
+        var quote = Quote(9);
+        quote["Items"] = json;
+        Assert.Empty(Items(quote));
+    }
+
     [Fact]
     public void ReimbursedSalesUseActualCostWithoutRecordingCustomerPayment()
     {

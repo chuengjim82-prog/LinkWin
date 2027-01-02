@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Alert, Button, Select, Space } from 'antd'
+import { Button, Select, Space, Tabs } from 'antd'
 import DataList, { type ListColumn } from '@shared/components/DataList'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
-import { settlement } from '@/api/Common/Settlement'
+import { ApiError } from '@/api'
+import { settlementList } from '@/api/Common/Settlement'
 import type { OrderRow, Page, Side } from '@/types/Common/Settlement'
 import { tr, statuses } from '@/i18n/settlement'
 import Editor from './Editor'
@@ -26,7 +27,7 @@ export default function Workspace({ side, columns, card, cardClassName }: Props)
   const [config, setConfig] = useState(false)
   useEffect(() => {
     const ac = new AbortController()
-    settlement<Page>(side, 'view', 'list', query, ac.signal)
+    settlementList(side, query, ac.signal)
       .then((res) => {
         if (ac.signal.aborted) return
         if (!res.rows.length && query.page > 1) {
@@ -36,8 +37,13 @@ export default function Workspace({ side, columns, card, cardClassName }: Props)
         setData(res)
         setError('')
       })
-      .catch((e) => {
-        if (!ac.signal.aborted) setError(e instanceof Error ? e.message : tr('操作失败'))
+      .catch((e: unknown) => {
+        if (ac.signal.aborted) return
+        const fallback = tr('列表加载失败，请重新加载')
+        if (e instanceof ApiError) {
+          const message = e.message === '请求失败' ? fallback : e.message
+          setError(e.status >= 400 ? message + ' (HTTP ' + e.status + ')' : message)
+        } else setError(fallback)
       })
       .finally(() => {
         if (!ac.signal.aborted) setLoading(false)
@@ -49,10 +55,24 @@ export default function Workspace({ side, columns, card, cardClassName }: Props)
     setQuery({ ...query, page: 1, ...p })
   }
   const rights = data.rights.filter((op) => can(op))
+  const settings = rights.includes('configure') && (
+    <Button onClick={() => setConfig(true)}>{tr('计费设置')}</Button>
+  )
   return (
     <>
-      {error && <Alert type="error" title={error} />}
+      {side === 'AR' && (
+        <Tabs
+          aria-label={tr('确认状态')}
+          activeKey={String(query.status)}
+          onChange={(key) => search({ status: Number(key) })}
+          items={statuses.map((s, value) => ({ key: String(value), label: tr(s) }))}
+          tabBarExtraContent={settings}
+          tabBarStyle={{ margin: 0 }}
+        />
+      )}
       <DataList<OrderRow>
+        error={error}
+        retry={() => search({ page: query.page })}
         stickyHeader
         columns={columns}
         cardClassName={cardClassName}
@@ -65,17 +85,17 @@ export default function Workspace({ side, columns, card, cardClassName }: Props)
         dataSource={data.rows}
         loading={loading}
         toolbar={
-          <Space wrap>
-            <Select
-              style={{ minWidth: 120 }}
-              value={query.status}
-              onChange={(status) => search({ status })}
-              options={statuses.map((s, value) => ({ value, label: tr(s) }))}
-            />
-            {rights.includes('configure') && (
-              <Button onClick={() => setConfig(true)}>{tr('计费设置')}</Button>
-            )}
-          </Space>
+          side === 'AP' ? (
+            <Space wrap>
+              <Select
+                style={{ minWidth: 120 }}
+                value={query.status}
+                onChange={(status) => search({ status })}
+                options={statuses.map((s, value) => ({ value, label: tr(s) }))}
+              />
+              {settings}
+            </Space>
+          ) : undefined
         }
         actions={(item) => (
           <Button type="link" onClick={() => setRow(item)}>

@@ -24,6 +24,6 @@
   { "name": "FinsXs/BjInfoPage", "path": "/finsxs/bj-info", "title": "销售报价" },
   { "name": "FinsXs/BjTplInfoPage", "path": "/finsxs/bj-tpl-info", "title": "销售报价模板" },
   { "name": "Order/SeaOrderPage", "path": "/order/sea-order", "title": "海运订单管理" },
-  { "name": "FinsXs/ReceivablePage", "path": "/finsxs/receivable", "title": "应收确认" },
-  { "name": "FinsCg/PayablePage", "path": "/finscg/payable", "title": "应付确认" }
+  { "name": "FinsXs/ReceivablePage", "path": "/finsxs/receivable", "title": "销售应收确认" },
+  { "name": "FinsCg/PayablePage", "path": "/finscg/payable", "title": "采购应付确认" }
 ]

@@ -273,6 +273,7 @@ export const fields: Record<string, string> = {
   reject: 'Reason*',
   cancel: 'Reason*',
   rejectDocs: 'Reason*',
+  rollback: 'Reason*',
   returnDocs: 'Reason*',
   bulkClose: 'Reason*',
   passDocs: 'ClearanceMode* BrokerId',

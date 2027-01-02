@@ -28,6 +28,7 @@ public sealed partial class SeaOrderService(ISeaRepository db, ICurrentUser user
         await ResolveCatalogAsync(rows["fees"], ct, ("ItemLtId", "DisplayName"), ("NameLtId", "FeeUnitName"));
         return new
         {
+            canRollback = rows["rollback"].Count == 1,
             canApprove = rows["approval"].Count == 1,
             statuses = rows["statuses"],
             customers = rows["customers"], suppliers = rows["suppliers"], custAgents = rows["custAgents"],

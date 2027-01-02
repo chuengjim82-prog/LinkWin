@@ -187,6 +187,7 @@ const actions: Record<string, Translation> = {
   cancel: ['取消委托', 'Cancel booking', 'إلغاء التكليف'],
   sendDocs: ['提交资料审核', 'Submit documents for review', 'إرسال المستندات للمراجعة'],
   passDocs: ['资料审核通过', 'Approve documents', 'اعتماد المستندات'],
+  rollback: ['退回上一步', 'Undo last step', 'تراجع عن الخطوة الأخيرة'],
   returnDocs: ['退回资料上传', 'Return for upload', 'إرجاع لرفع المستندات'],
   rejectDocs: ['退回补件', 'Request more documents', 'طلب مستندات إضافية'],
   masar: ['登记 MASAR', 'Record MASAR', 'تسجيل MASAR'],

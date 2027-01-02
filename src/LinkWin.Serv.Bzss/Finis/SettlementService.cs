@@ -99,11 +99,13 @@ public sealed class SettlementService(ISeaRepository db, ILanguageResourceServic
                         ["Paid"] = bill.Sum(l => l.Paid),
                         ["LinesJson"] = Serialize(bill)
                     });
+                if (next == 3) await db.FinanceEventAsync(id, "confirm", side);
                 return new { revision = key, status = next };
             }
             if (access == "approve" && req.Action == "reopen")
             {
                 Check(status == 3 && reason.Length > 0, "请核对已确认状态并填写反确认原因");
+                await db.FinanceEventAsync(id, "reopen", side, reason);
                 return await Save(1, original, stored!);
             }
             if (access == "approve" && req.Action == "reject" || access == "edit" && req.Action == "withdraw")
@@ -223,7 +225,7 @@ public sealed class SettlementService(ISeaRepository db, ILanguageResourceServic
         Check(req.Action == "config", "配置操作无效");
         var suppliers = side == "AP" ? await db.SettlementSuppliers() : new List<Row>();
         await Translate(suppliers, ct);
-        foreach (var quote in quotes) quote["Items"] = JsonSerializer.Deserialize<JsonElement>(quote.Text("Items"));
+        foreach (var quote in quotes) quote["Items"] = JsonSerializer.Deserialize<JsonElement>(QuoteItemsJson(quote));
         return new { quotes, rules = await db.SettlementRules(side, 0), suppliers };
     }
 }

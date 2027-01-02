@@ -42,6 +42,7 @@ export type Options = {
   carriers: Row[]
   customs: Row[]
   fees: Row[]
+  canRollback?: boolean
   canApprove: boolean
 }
 export type StatusDef = {

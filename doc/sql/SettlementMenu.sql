@@ -2,8 +2,9 @@ SET XACT_ABORT ON;
 SET NOCOUNT ON;
 IF DB_NAME()<>'LinkWinBase' THROW 51000,'Expected LinkWinBase',1;
 BEGIN TRAN;
-EXEC dbo.usp_LinkWinSeedMenu 'BZSS','bzss.customers','bzss.receivable',N'应收确认',N'Receivables',N'تأكيد المستحقات','AccountBookOutlined','/finsxs/receivable',NULL,0;
-EXEC dbo.usp_LinkWinSeedMenu 'BZSS','bzss.suppliers','bzss.payable',N'应付确认',N'Payables',N'تأكيد المدفوعات','AccountBookOutlined','/finscg/payable',NULL,0;
+-- 已安装的菜单使用 SalesReceivableName.sql 和 PurchasePayableName.sql 原位升级。
+EXEC dbo.usp_LinkWinSeedMenu 'BZSS','bzss.customers','bzss.receivable',N'销售应收确认',N'Sales Receivables Confirmation',N'تأكيد مستحقات المبيعات','AccountBookOutlined','/finsxs/receivable',NULL,0;
+EXEC dbo.usp_LinkWinSeedMenu 'BZSS','bzss.suppliers','bzss.payable',N'采购应付确认',N'Purchase Payables Confirmation',N'تأكيد مستحقات المشتريات','AccountBookOutlined','/finscg/payable',NULL,0;
 DECLARE @app int=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BZSS' AND IsDeleted=0),
  @area int=(SELECT Id FROM dbo.tb_Basc_LangArea WHERE AppsId=0 AND AreaType=3 AND AreaCode='Auth.CrudInfo' AND IsDeleted=0),
  @en int=(SELECT Id FROM dbo.tb_Basc_Language WHERE LangCode='en' AND IsDeleted=0),
@@ -13,8 +14,8 @@ DECLARE @app int=(SELECT Id FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='BZSS' AND 
  @zh nvarchar(150),@english nvarchar(150),@arabic nvarchar(150),@id int,@parent int,@text int;
 DECLARE ops CURSOR LOCAL FAST_FORWARD FOR
  SELECT p.module,'/api/'+p.route+'/'+a.op,a.op,a.seq,N'BZSS · '+a.zh+p.zh,a.en+' '+p.en,a.ar+' '+p.ar
- FROM (VALUES('receivable','finsxs/receivable',N'应收确认',N'receivables',N'المستحقات'),
- ('payable','finscg/payable',N'应付确认',N'payables',N'المدفوعات'))p(module,route,zh,en,ar)
+ FROM (VALUES('receivable','finsxs/receivable',N'销售应收确认',N'sales receivables',N'مستحقات المبيعات'),
+ ('payable','finscg/payable',N'采购应付确认',N'purchase payables',N'مستحقات المشتريات'))p(module,route,zh,en,ar)
  CROSS JOIN (VALUES(1,'view',N'查看',N'View',N'عرض'),(2,'edit',N'经办',N'Edit',N'تحرير'),
  (3,'approve',N'审批',N'Approve',N'اعتماد'),(4,'configure',N'配置计费与报价审核·',N'Configure pricing for',N'إعداد تسعير'))a(seq,op,zh,en,ar)
  ORDER BY p.module,a.seq;

@@ -1,3 +1,4 @@
+import removeQuoteItems from '@/components/Quote/removeQuoteItems'
 import type { Kind, Serv3Name } from '@/types/Common/Quote'
 import { loadKinds, loadFees, loadTypes, loadProducts } from '@/api/Common/Quote'
 import {
@@ -213,17 +214,9 @@ function TemplateEditor({
     )
   }
 
-  async function removeItem(row: TemplateItem) {
+  async function removeItem(row: TemplateItem | TemplateItem[]) {
     if (!id) return
-    await inline.deleteRow(row.id, async () => {
-      try {
-        await removeLine(row.id)
-        setItems((current) => current.filter((item) => item.id !== row.id))
-        message.success(ui('Message.Deleted'))
-      } catch (error) {
-        fail(error, getQuoteText('DeleteItemFailed'))
-      }
-    })
+    await removeQuoteItems(row, inline, removeLine, setItems)
   }
 
   const back = () => navigate('/finscg/bj-tpl-info')

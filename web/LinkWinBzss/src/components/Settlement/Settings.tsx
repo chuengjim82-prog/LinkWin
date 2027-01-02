@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Button, Card, Drawer, Input, Popconfirm, Select, Space, Spin, Tabs, message } from 'antd'
+import {
+  Alert,
+  Button,
+  Card,
+  Drawer,
+  Input,
+  Popconfirm,
+  Select,
+  Space,
+  Spin,
+  Tabs,
+  message
+} from 'antd'
 import { settlement } from '@/api/Common/Settlement'
 import type { Config, Rule, Side } from '@/types/Common/Settlement'
 import { bases, tr } from '@/i18n/settlement'
@@ -7,17 +19,22 @@ import { bases, tr } from '@/i18n/settlement'
 export default function Settings({ side, close }: { side: Side; close: () => void }) {
   const [data, setData] = useState<Config>()
   const [busy, setBusy] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const [keyword, setKeyword] = useState('')
   const [changes, setChanges] = useState<Record<number, Rule>>({})
   useEffect(() => {
     const ac = new AbortController()
     settlement<Config>(side, 'configure', 'config', {}, ac.signal)
-      .then(setData)
+      .then((result) => {
+        if (!ac.signal.aborted) setData(result)
+      })
       .catch((e) => {
-        if (!ac.signal.aborted) message.error(e instanceof Error ? e.message : tr('操作失败'))
+        if (!ac.signal.aborted)
+          setLoadError(e instanceof Error && e.message ? e.message : tr('操作失败'))
       })
     return () => ac.abort()
-  }, [side])
+  }, [side, attempt])
   async function update(action: string, params: object, id?: number) {
     setBusy(true)
     try {
@@ -84,6 +101,7 @@ export default function Settings({ side, close }: { side: Side; close: () => voi
           {q.Party} · {q.Currency} · {q.SettType} · {q.BegDate.slice(0, 10)} —{' '}
           {q.EndDate.slice(0, 10)}
         </p>
+        {!q.Items.length && <p>{tr('暂无报价明细')}</p>}
         {q.Items.map((i) => (
           <p key={i.Id}>
             {i.FeeName} · {i.Currency} / {i.Unit} · {tr(i.WithTax ? '含税' : '未税')} {i.TaxRate} ·{' '}
@@ -110,7 +128,9 @@ export default function Settings({ side, close }: { side: Side; close: () => voi
               })
             }
           >
-            <Button disabled={busy}>{tr(q.Active ? '停用' : '审核生效')}</Button>
+            <Button disabled={busy || (!q.Active && !q.Items.length)}>
+              {tr(q.Active ? '停用' : '审核生效')}
+            </Button>
           </Popconfirm>
         </Space>
       </Card>
@@ -125,23 +145,41 @@ export default function Settings({ side, close }: { side: Side; close: () => voi
           close()
       }}
     >
-      <Spin spinning={busy || !data}>
-        <Input.Search allowClear placeholder={tr('搜索')} onSearch={setKeyword} />
-        <Tabs
-          items={[
-            {
-              key: 'rule',
-              label: tr('计费规则'),
-              children: ruleList?.length ? ruleList : tr('无数据')
-            },
-            {
-              key: 'quotes',
-              label: tr('报价审核'),
-              children: quotes?.length ? quotes : tr('无数据')
-            }
-          ]}
+      {loadError ? (
+        <Alert
+          type="error"
+          showIcon
+          title={loadError}
+          action={
+            <Button
+              onClick={() => {
+                setLoadError('')
+                setAttempt((value) => value + 1)
+              }}
+            >
+              {tr('重新加载')}
+            </Button>
+          }
         />
-      </Spin>
+      ) : (
+        <Spin spinning={busy || !data}>
+          <Input.Search allowClear placeholder={tr('搜索')} onSearch={setKeyword} />
+          <Tabs
+            items={[
+              {
+                key: 'rule',
+                label: tr('计费规则'),
+                children: ruleList?.length ? ruleList : tr('无数据')
+              },
+              {
+                key: 'quotes',
+                label: tr('报价审核'),
+                children: quotes?.length ? quotes : tr('无数据')
+              }
+            ]}
+          />
+        </Spin>
+      )}
     </Drawer>
   )
 }

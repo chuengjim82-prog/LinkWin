@@ -12,6 +12,15 @@ import {
   type ResourceFormDef
 } from '@/resources'
 const texts = {
+  'FeeItemX.Usage': ['用途', 'Usage', 'الاستخدام'],
+  'FeeItemX.FeeStatus': ['费用状态', 'Fee status', 'حالة الرسوم'],
+  'FeeItemX.Unavailable': ['不可用', 'Unavailable', 'غير متاح'],
+  'FeeItemX.Added': ['已新增{count}项费用', 'Fees added: {count}', 'الرسوم المضافة: {count}'],
+  'FeeItemX.SortRange': [
+    '请输入 0 至 255 的整数',
+    'Enter an integer from 0 to 255',
+    'أدخل عددًا صحيحًا من 0 إلى 255'
+  ],
   'Serv3Name.PartTitle': ['产品服务组成', 'Product components', 'مكونات المنتج'],
   'Serv3Name.Sequence': ['执行顺序', 'Execution order', 'ترتيب التنفيذ'],
   'Serv3Name.Added': [

@@ -1,3 +1,4 @@
+import { PlusOutlined } from '@ant-design/icons'
 import { ReviewDocument, ReviewProgress, reviewItems } from './ReviewSections'
 import SelectableTable from '@shared/components/DataList/SelectableTable'
 import { fieldLabel } from '@/i18n/seaFields'
@@ -8,7 +9,7 @@ import useFilePicker from '@shared/useFilePicker'
 import useSeaText from './useSeaText'
 import { useState, type ReactNode } from 'react'
 import { Alert, Button, Descriptions, Empty, Space, Tabs, Tag, message } from 'antd'
-import { isSeaRow } from '@/types/Order/SeaOrder'
+import diff from './trackingDiff'
 import OrderAttachments from './OrderAttachments'
 import OrderCosts, { useCostOptions, canHandleCosts } from './OrderCosts'
 import {
@@ -66,26 +67,6 @@ function printReceipt(d: Detail, b: Row, o: Options) {
   popup.print()
 }
 
-function diff(r: Row) {
-  try {
-    const before: unknown = JSON.parse(String(r.BeforeJson))
-    const after: unknown = JSON.parse(String(r.AfterJson))
-    if (!isSeaRow(before) || !isSeaRow(after)) return seaText('Snapshot')
-    return (
-      <div>
-        {Object.keys(after)
-          .filter((k) => before[k] !== after[k])
-          .map((k) => (
-            <div key={k}>
-              {fieldLabel(k) || k} {String(before[k] ?? '—')} → {String(after[k] ?? '—')}
-            </div>
-          ))}
-      </div>
-    )
-  } catch {
-    return seaText('Snapshot')
-  }
-}
 type DetailProps = {
   d: Detail
   o: Options
@@ -142,6 +123,7 @@ function useDetailSections({ d, o, edit, standalone, onRefresh, focus }: DetailP
         type={primary ? 'primary' : 'default'}
         size={size}
         danger={[
+          'rollback',
           'advanceN',
           'cancel',
           'reject',
@@ -224,11 +206,12 @@ function useDetailSections({ d, o, edit, standalone, onRefresh, focus }: DetailP
   const dictionary = useCostOptions()
   const addFee = (box?: Row) => (
     <Button
+      icon={<PlusOutlined aria-hidden />}
       size="small"
       disabled={!dictionary.payTypes.length}
       onClick={() => edit({ action: 'fee', box, payTypes: dictionary.payTypes })}
     >
-      {seaText('AddFee')}
+      {tr('NewPayment', '新增付款申请', 'New payment request', 'طلب دفع جديد')}
     </Button>
   )
   const boxRows = d.boxes
@@ -491,6 +474,18 @@ export default function DetailDrawer(props: DetailProps) {
       {seaText('Waybill')} {d.bill?.WaybillNo || seaText('NoEntry')}
     </Space>
   )
+  const rollback =
+    o.canRollback &&
+    [2, 3, 4].includes(status) &&
+    button(
+      'rollback',
+      undefined,
+      undefined,
+      undefined,
+      false,
+      undefined,
+      standalone ? 'medium' : 'small'
+    )
   const controls = orderActions(d, o.canApprove, o).map((a, i) =>
     button(
       a,
@@ -531,7 +526,10 @@ export default function DetailDrawer(props: DetailProps) {
         {!standalone && (
           <div className={styles.summary}>
             {summary}
-            <Space wrap>{controls}</Space>
+            <Space wrap>
+              {rollback}
+              {controls}
+            </Space>
           </div>
         )}
         <Tabs
@@ -573,11 +571,12 @@ export default function DetailDrawer(props: DetailProps) {
           </div>
         </div>
         <div className={editor.tabBody}>{body}</div>
-        {!syncState && (primary || files.length > 0) && (
+        {!syncState && (rollback || primary || files.length > 0) && (
           <footer className={editor.footer}>
             <div className={editor.bar}>
               {files.length > 0 && <ReviewProgress files={files} uploaded={uploadedCount} />}
               <div className={editor.actions}>
+                {rollback}
                 {secondary}
                 {primary}
               </div>

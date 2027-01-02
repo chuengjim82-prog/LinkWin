@@ -75,6 +75,12 @@ public sealed partial class SeaRepository
             """, new { id, box, uid = user.UserId, nick = user.UserNic });
     }
 
+    public Task<List<Row>> LockPaymentAsync(int id, int cost) =>
+        Query("""
+            select top 1 Id,Statusi from dbo.tb_Order_PaymentApply with(updlock)
+            where OrderId=@id and ServiceCostId=@cost and IsDeleted=0 order by Id desc
+            """, new { id, cost });
+
     public Task<Row> LockCostAsync(int id, int item) =>
         One("""
             select Id,ObjType,ObjectId,FeeItemId,ServStatusId,PayFeeType,CostStatusi,SuppType,SupplierId,Currency,Amount,Remark

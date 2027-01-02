@@ -94,6 +94,7 @@ public sealed partial class SeaRepository
 
     public Task<Dictionary<string, List<Row>>> OptionsAsync(bool configuredApprover, CancellationToken ct) =>
         ReadBatchAsync(new { uid = user.UserId }, ct,
+            ("rollback", RollbackAdminSql),
             ("approval", configuredApprover ? "select 1 Id" : AdminSql),
             ("customers", "select Id,Code,NameCn from dbo.tb_Base_Customer where IsDeleted=0 and IsActived=1"),
             ("custAgents", "select Id,Code,NameLtId from dbo.vw_Base_SuppCustAgent order by Code,Id"),
@@ -231,9 +232,12 @@ public sealed partial class SeaRepository
 
     public Task<Dictionary<string, List<Row>>> DetailAsync(int id, CancellationToken ct)
     {
+        var finance = FinanceEnabled
+            ? "CAST(CASE WHEN EXISTS (SELECT 1 FROM LinkWinFmis.dbo.tb_Fins_OrderCompany WHERE OrderId=@id) THEN 1 ELSE 0 END AS bit)"
+            : "CAST(0 AS bit)";
         return ReadBatchAsync(new { id }, ct,
             ("header", $"""
-                select {HeaderColumns},v.CustomerName,v.ServNameLtId,v.ServNameLtCn,v.ServTypeNameLtId,v.ServTypeNameLtCn,t.Code TypeCode,isnull(t.DetailType,3) DetailType
+                select {HeaderColumns},{finance} FinanceEnabled,v.CustomerName,v.ServNameLtId,v.ServNameLtCn,v.ServTypeNameLtId,v.ServTypeNameLtCn,t.Code TypeCode,isnull(t.DetailType,3) DetailType
                 from dbo.tb_Order_BaseInfo b with(holdlock) join dbo.vw_Order_BaseInfoHy v on v.Id=b.Id
                 left join dbo.tb_Base_Serv2Type t on t.Id=b.ServTypeId where b.Id=@id
                 """),
@@ -250,12 +254,15 @@ public sealed partial class SeaRepository
                 select c.Id,c.OrderId,c.ObjType,c.ObjectId,isnull(c.ServItemCostId,0) ServItemCostId,c.ServStatusId,
                     c.FeeItemId,c.CostStatusi,c.PayFeeType,c.IsRequired,c.SuppType,c.SupplierId,c.Currency,
                     c.Amount,c.Remark,f.NameLtId FeeLtId,f.NameLtCn FeeLtCn,s.NameLtId SupplierLtId,s.NameLtCn SupplierLtCn,st.NameLtId StageLtId,st.NameLtCn StageLtCn,
-                    s.Code SupplierCode,c.UpdaterNic,c.UpdateTime,c.CanDiscard,ret.ReturnReason
+                    s.Code SupplierCode,c.UpdaterNic,c.UpdateTime,c.CanDiscard,ret.ReturnReason,
+                    p.ApplyNo,p.PayMethod,p.SadadNo,p.InvoiceFileId,p.InvoiceFileName,p.ApplyTime,p.CreatorNic ApplyUserName
                 from (select *,convert(bit,case when {UnusedCost} then 1 else 0 end) CanDiscard
                       from dbo.{Cost} where OrderId=@id and IsDeleted=0) c
                 left join dbo.tb_Finis_FeeItem f on f.Id=c.FeeItemId
                 left join dbo.tb_Base_Supplier s on s.Id=c.SupplierId
                 left join dbo.tb_Base_Serv6Status st on st.Id=c.ServStatusId
+                outer apply (select top 1 a.ApplyNo,a.PayMethod,a.SadadNo,a.InvoiceFileId,a.InvoiceFileName,a.ApplyTime,a.CreatorNic
+                    from dbo.{PaymentApply} a where a.ServiceCostId=c.Id and a.OrderId=c.OrderId and a.IsDeleted=0 order by a.Id desc) p
                 outer apply (select top 1 e.Remark ReturnReason from dbo.tb_Order_TrackingInfo e
                     where c.CostStatusi=4 and e.OrderId=c.OrderId and e.EventCode='feeReturn' and e.IsDeleted=0
                     and try_convert(int,json_value(e.AfterJson,'$.Id'))=c.Id order by e.Id desc) ret

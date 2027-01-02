@@ -49,7 +49,7 @@ public sealed partial class SeaOrderService
     {
         var id = cmd.OrderId;
         var box = cmd.ContainerId;
-        if (cmd.Action == "fee")
+        if (cmd.Action == "fee" || (cmd.ItemId == null && cmd.Action is "feeApply" or "feeCustomer"))
         {
             Require(cmd.ItemId == null, "登记费用不能指定已有记录");
             var entry = Fields(cmd, "FeeItemId* PayFeeType*");
@@ -63,11 +63,14 @@ public sealed partial class SeaOrderService
             entry["ObjectId"] = box ?? id;
             entry["ServItemCostId"] = 0;
             entry["ServStatusId"] = 0;
-            entry["CostStatusi"] = 0;
+            if (cmd.Action != "fee")
+                Require((cmd.Action == "feeCustomer") == (entry.Number("PayFeeType") == 2), "缴费类型与操作不符");
+            entry["CostStatusi"] = cmd.Action switch { "feeApply" => 1, "feeCustomer" => 3, _ => 0 };
             entry["SuppType"] = category;
             entry["IsRequired"] = false;
             entry["IsDeleted"] = false;
             await SaveRow(cmd, id, Cost, new(), entry, box);
+            if (cmd.Action == "feeApply") await CreatePayment(cmd, entry, entry);
             return;
         }
 
@@ -87,6 +90,7 @@ public sealed partial class SeaOrderService
         }
         else
         {
+            if (cmd.Action == "feePaid") await db.FinanceEventAsync(id, "feePaid");
             Require(await CanApprove(), "无费用审核或确认付款权限");
             Require(payType is 1 or 3 && status == (cmd.Action == "feePaid" ? 2 : 1), "请核对当前费用状态");
             if (cmd.Action == "feeReturn")
@@ -99,5 +103,9 @@ public sealed partial class SeaOrderService
             data["CostStatusi"] = cmd.Action switch { "feeReturn" => 4, "feeApprove" => 2, _ => 3 };
         }
         await SaveRow(cmd, id, Cost, cost, data, box);
+        if (cmd.Action == "feeApply") await CreatePayment(cmd, cost, data);
+        if (cmd.Action is "feeApprove" or "feeReturn" or "feePaid")
+            await UpdatePayment(cmd, cost, data.Number("CostStatusi"), reason);
+        if (cmd.Action == "feeApprove") await db.FinanceEventAsync(id, "cost");
     }
 }

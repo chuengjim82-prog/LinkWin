@@ -13,6 +13,8 @@ public partial interface ISeaRepository : IRepository, IAsyncDisposable
     Task NoticeMasar(int order, int bill, string code, DateTime? seen);
     void MasarSavepoint(bool rollback);
     Task<bool> IsAdminAsync();
+    bool FinanceEnabled { get; }
+    Task FinanceEventAsync(int orderId, string operation, string? side = null, string? reason = null);
     Task<Dictionary<string, List<Row>>> OptionsAsync(bool configuredApprover, CancellationToken ct);
     Task<Dictionary<string, List<Row>>> SearchAsync(SeaSearch q, string[] numbers, string[] containerNumbers, CancellationToken ct);
     Task<Dictionary<string, List<Row>>> DetailAsync(int id, CancellationToken ct);
@@ -32,11 +34,14 @@ public partial interface ISeaRepository : IRepository, IAsyncDisposable
     Task<string?> SavedCostRulesAsync(int id);
     Task<bool> GenerateCostsAsync(int id, string rules, bool replace);
     Task RemoveUnusedCostsAsync(int id, int box);
+    Task<List<Row>> LockPaymentAsync(int id, int cost);
     Task<Row> LockCostAsync(int id, int item);
     Task<string> FeeSupplierTypeAsync(int fee);
     Task<bool> IsCostSupplierAsync(int supplier, string category);
     Task<List<Row>> OutstandingCostsAsync(int id, int? box, int stage, int finalStage, bool completing);
     Task<Row> LockOrderAsync(int id);
+    Task<bool> CanRollbackAsync();
+    Task<List<Row>> LastTransitionAsync(int id);
     Task<List<Row>> ReadPriorActionsAsync(int id, string request);
     Task<List<Row>> ReadBillAsync(int id);
     Task<List<Row>> LockContainersAsync(int id);

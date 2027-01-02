@@ -10,6 +10,7 @@ export default function MobileCards({
   actions: ReactNode
   columns: ListColumn<FeeItemX>[]
 }) {
+  const title = (key: string) => columns.find((c) => c.key === key)?.title
   const cell = (key: string) => columns.find((c) => c.key === key)?.render(row)
   return (
     <>
@@ -20,16 +21,17 @@ export default function MobileCards({
         {cell('feeItemIsActived')}
       </div>
       <p>
-        {columns.find((c) => c.key === 'servTypeIds')?.title} {cell('servTypeIds')} · 基础服务{' '}
-        {cell('servItemId')}
+        {title('servTypeIds')} {cell('servTypeIds')} · {title('servItemId')} {cell('servItemId')}
       </p>
       <p>
-        费用单位 {cell('feeUnitId')} · 收费对象 {cell('suppType')}
-        {row.isReimb ? ' · 实报实销' : ''}
+        {title('feeUnitId')} {cell('feeUnitId')} · {title('suppType')} {cell('suppType')}
+        {row.isReimb ? ' · ' + title('isReimb') : ''}
       </p>
       {row.remark && <p>{row.remark}</p>}
       <footer>
-        <small>排序 {row.sortIndex}</small>
+        <small>
+          {title('sortIndex')} {row.sortIndex}
+        </small>
         {actions}
       </footer>
     </>

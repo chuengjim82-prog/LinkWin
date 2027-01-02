@@ -1,6 +1,8 @@
+import AttachmentLink from './AttachmentLink'
 import SelectableTable from '@shared/components/DataList/SelectableTable'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Alert, Button, Empty, Space, Tag } from 'antd'
+import { PayCircleOutlined } from '@ant-design/icons'
+import { Alert, Button, Empty, Space, Tag, Tooltip } from 'antd'
 import { loadOrderCostOptions } from '@/api/Basc/Option'
 import type { OptionItem } from '@/types/Basc/Option'
 import { seaText } from '@/i18n/seaText'
@@ -59,12 +61,12 @@ export function useCostOptions() {
 export const canHandleCosts = (status: number) =>
   [1, 2, 3, 4, 8, 10, 20, 30, 40, 90].includes(status)
 
-function actions(row: Row, approve: boolean) {
+function actions(row: Row, approve: boolean, financeEnabled: boolean) {
   if (row.CostStatusi === 0 || row.CostStatusi === 4)
     return [row.PayFeeType === 2 ? 'feeCustomer' : 'feeApply']
   if (!approve) return []
   if (row.CostStatusi === 1) return ['feeApprove', 'feeReturn']
-  if (row.CostStatusi === 2) return ['feePaid']
+  if (row.CostStatusi === 2 && !financeEnabled) return ['feePaid']
   return []
 }
 
@@ -135,6 +137,19 @@ export default function OrderCosts({
               </span>
             )}
           </Space>
+          {row.ApplyNo && (
+            <Space wrap size={10}>
+              <bdi>{row.ApplyNo}</bdi>
+              <span>{row.ApplyUserName}</span>
+              <bdi>{row.PayMethod}</bdi>
+              {row.SadadNo && <bdi>SADAD · {row.SadadNo}</bdi>}
+              {!!row.InvoiceFileId && (
+                <AttachmentLink
+                  row={{ FormFileId: row.InvoiceFileId, FileNameO: row.InvoiceFileName }}
+                />
+              )}
+            </Space>
+          )}
           {row.Remark && <span>{row.Remark}</span>}
           {row.ReturnReason && (
             <span className={styles.returnReason}>
@@ -153,16 +168,23 @@ export default function OrderCosts({
         <Space wrap className={styles.actions}>
           {canHandle &&
             (row.ObjType === 1 || box) &&
-            actions(row, o.canApprove).map((action) => (
-              <Button
-                key={action}
-                danger={action === 'feeReturn'}
-                type={action === 'feeReturn' ? 'default' : 'primary'}
-                onClick={() => edit({ action, box, row })}
-              >
-                {actionLabel(action)}
-              </Button>
-            ))}
+            actions(row, o.canApprove, !!d.header.FinanceEnabled).map((action) => {
+              const title = actionLabel(action)
+              const apply = action === 'feeApply'
+              return (
+                <Tooltip key={action} title={apply ? title : null}>
+                  <Button
+                    aria-label={title}
+                    icon={apply ? <PayCircleOutlined aria-hidden /> : undefined}
+                    danger={action === 'feeReturn'}
+                    type={action === 'feeReturn' ? 'default' : 'primary'}
+                    onClick={() => edit({ action, box, row, payTypes })}
+                  >
+                    {apply ? null : title}
+                  </Button>
+                </Tooltip>
+              )
+            })}
         </Space>
       )
     }

@@ -12,6 +12,21 @@ public sealed partial class SeaRepository(IConfiguration config, ICurrentUser us
     readonly SqlConnection connection = new(DatabaseServiceCollectionExtensions.ResolveConnection(config, DbKeys.Bzss));
     SqlTransaction? transaction;
 
+    public bool FinanceEnabled => bool.TryParse(config["Finance:Enabled"], out var enabled) && enabled;
+
+    public async Task FinanceEventAsync(int orderId, string operation, string? side = null, string? reason = null)
+    {
+        if (!FinanceEnabled) return;
+        const string sql = "EXEC LinkWinFmis.dbo.usp_Fins_ImportOrder @orderId,@uid,@operation,@side,@reason";
+        await using var cmd = new SqlCommand(sql, connection, transaction);
+        Bind(cmd, new { orderId, uid = user.UserId, operation, side, reason });
+        try { await cmd.ExecuteNonQueryAsync(); }
+        catch (SqlException ex) when (ex.Number is >= 52201 and <= 52209)
+        {
+            throw new BusinessException(FinanceMessages.Error(ex.Number));
+        }
+    }
+
     public async Task<T> RunTransactionAsync<T>(Func<Task<T>> work, CancellationToken ct = default)
     {
         if (connection.State != ConnectionState.Open) await connection.OpenAsync(ct);

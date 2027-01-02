@@ -36,3 +36,37 @@
     justify-content: flex-end;
   }
 }
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-block-end: 16px;
+  border-bottom: 1px solid var(--app-divider);
+}
+.payment {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+  padding-block-start: 12px;
+  overflow-wrap: anywhere;
+}
+.payment :global(.ant-form-item) {
+  margin-block-end: 16px;
+  min-width: 0;
+}
+.full {
+  grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+  .payment {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .payment {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

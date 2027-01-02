@@ -808,7 +808,7 @@ test('无审核权限时待审核订单只显示详情入口', async ({ page }) 
   await expect(page.getByRole('button', { name: '审核', exact: true })).toHaveCount(0)
 })
 
-async function openReviewList(page) {
+async function openReviewList(page, canRollback = false) {
   const stage = {
     ObjectType: 1,
     Code: 'PendingDocs',
@@ -842,6 +842,7 @@ async function openReviewList(page) {
   ]
   const requests = await openList(page, () => reviewListResult(order.header), {
     canApprove: true,
+    canRollback,
     suppliers: [{ Id: 71, Code: 'DEL', DisplayName: '派送公司' }],
     custAgents: [{ Id: 72, Code: 'CG', DisplayName: '清关公司' }],
     statuses: [
@@ -899,6 +900,20 @@ async function openReviewList(page) {
   })
   return { order, requests }
 }
+
+test('管理员退回上一步与原资料退回并列', async ({ page }) => {
+  const { order } = await openReviewList(page, true)
+  await page.route('**/bzss/api/order/sea-order/88', (route) =>
+    route.fulfill({ json: { code: 0, data: order } })
+  )
+  await page.getByRole('button', { name: '审核', exact: true }).click()
+  const buttons = page.locator('footer').getByRole('button')
+  await expect(buttons).toHaveText(['退回上一步', '取消委托', '退回资料上传', '资料审核通过'])
+  await buttons.first().click()
+  const dialog = page.getByRole('dialog', { name: '退回上一步' })
+  await dialog.getByRole('button', { name: '确认退回' }).click()
+  await expect(dialog.getByText('请填写退回原因')).toBeVisible()
+})
 
 test('退回资料上传需填写原因，退回后回到列表可编辑', async ({ page }) => {
   const { order } = await openReviewList(page)

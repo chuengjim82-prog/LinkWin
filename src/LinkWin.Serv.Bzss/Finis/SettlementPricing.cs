@@ -33,7 +33,13 @@ public static class SettlementPricing
         return null;
     }
 
-    public static Item[] Items(Row quote) => JsonSerializer.Deserialize<Item[]>(quote.Text("Items")) ?? [];
+    internal static string QuoteItemsJson(Row quote)
+    {
+        var json = quote.Text("Items");
+        return string.IsNullOrWhiteSpace(json) ? "[]" : json;
+    }
+
+    public static Item[] Items(Row quote) => JsonSerializer.Deserialize<Item[]>(QuoteItemsJson(quote)) ?? [];
 
     public static Result Calculate(string side, Row order, List<Row> boxes, List<Row> costs, List<Row> rules,
         List<Row> quotes, List<Row> fees, SettlementInput input)

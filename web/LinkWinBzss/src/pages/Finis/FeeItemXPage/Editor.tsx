@@ -40,7 +40,7 @@ export default function Editor({
   onSaved
 }: Props) {
   const text = useServiceText()
-  const { ui, actionName } = useLanguage()
+  const { ui, actionName, reference } = useLanguage()
   const { feeOption } = useFeeName()
   const [form] = Form.useForm<Values>()
   const [isCommon, setCommon] = useState(row?.isCommon ?? subtypeId === undefined)
@@ -124,7 +124,7 @@ export default function Editor({
           sortIndex: values.sortIndex
         })
       } else await createFeeItems({ ...input, feeItemIds: ids })
-      message.success(row ? ui('Message.Saved') : '已新增' + ids.length + '项费用')
+      message.success(row ? ui('Message.Saved') : text('FeeItemX.Added', { count: ids.length }))
       onSaved()
       onClose()
     } catch (reason) {
@@ -292,7 +292,7 @@ export default function Editor({
           {loadError ||
             (options && !ready && <Alert type="info" title={text('FeeItem.NoOptions')} />)}
           <Form.Item
-            label="排序"
+            label={reference.text('FeeItem.sortIndex')}
             name="sortIndex"
             rules={[
               {
@@ -300,13 +300,13 @@ export default function Editor({
                 type: 'integer',
                 min: 0,
                 max: 255,
-                message: '请输入 0 至 255 的整数'
+                message: text('FeeItemX.SortRange')
               }
             ]}
           >
             <InputNumber className={local.sort} min={0} max={255} />
           </Form.Item>
-          <Form.Item name="remark" label="备注">
+          <Form.Item name="remark" label={reference.text('FeeItem.remark')}>
             <Input.TextArea rows={3} maxLength={255} />
           </Form.Item>
         </div>

@@ -1,13 +1,19 @@
 import { getLanguage } from '@shared/i18n/useLanguage'
 
 const labels: Record<string, [string, string]> = {
+  '列表加载失败，请重新加载': [
+    'Failed to load the list. Please retry.',
+    'تعذر تحميل القائمة. يرجى إعادة المحاولة.'
+  ],
   反确认: ['Reopen', 'إعادة فتح'],
   反确认原因: ['Reason to reopen', 'سبب إعادة الفتح'],
   查看订单: ['View order', 'عرض الطلب'],
   费用差异: ['Difference', 'الفرق'],
-  应收确认: ['Receivables', 'المستحقات'],
-  应付确认: ['Payables', 'المدفوعات'],
+  销售应收确认: ['Sales Receivables Confirmation', 'تأكيد مستحقات المبيعات'],
+  采购应付确认: ['Purchase Payables Confirmation', 'تأكيد مستحقات المشتريات'],
   全部: ['All', 'الكل'],
+  重新加载: ['Reload', 'إعادة التحميل'],
+  暂无报价明细: ['No quote items', 'لا توجد بنود لعرض السعر'],
   待确认: ['Pending', 'قيد التأكيد'],
   待审批: ['In review', 'قيد المراجعة'],
   已确认: ['Confirmed', 'تم التأكيد'],

@@ -9,6 +9,7 @@ import {
   FileTextOutlined,
   PaperClipOutlined,
   ProductOutlined,
+  WalletOutlined,
   ProfileOutlined
 } from '@ant-design/icons'
 import { useRef, useState } from 'react'
@@ -26,11 +27,12 @@ import {
 } from './model'
 import { checks, init, payload, tabs, validate, type Tab } from './editor'
 import useBillWorkflow from './useBillWorkflow'
+import EditorCosts from './EditorCosts'
 import OrderAttachments from './OrderAttachments'
 import css from './Editor.module.css'
 import { useOrderFields } from './useOrderFields'
 
-const editorTabs = { ...tabs, attachments: 'Attachments' } as const
+const editorTabs = { ...tabs, attachments: 'Attachments', costs: 'OrderCosts' } as const
 type EditorTab = keyof typeof editorTabs
 const tabOrder = [
   ['create', ProfileOutlined],
@@ -38,7 +40,8 @@ const tabOrder = [
   ['bill', FileTextOutlined],
   ['invoice', AccountBookOutlined],
   ['box', ContainerOutlined],
-  ['goods', ProductOutlined]
+  ['goods', ProductOutlined],
+  ['costs', WalletOutlined]
 ] as const
 
 // 提交校验也会切换页签，窄屏下只滚动页签栏，不移动表单。
@@ -55,6 +58,53 @@ function revealTab(button: HTMLButtonElement | null) {
   observer.observe(bar)
   observer.observe(button)
   return () => observer.disconnect()
+}
+
+function EditorTabs({
+  tab,
+  visible,
+  disabled,
+  changeTab,
+  counts
+}: {
+  tab: EditorTab
+  visible: (t: EditorTab) => boolean
+  disabled: boolean
+  changeTab: (t: EditorTab) => void
+  counts: Partial<Record<EditorTab, number>>
+}) {
+  return (
+    <div className={css.tabs} role="group" aria-label={seaText('Documents')}>
+      {tabOrder
+        .filter(([key]) => visible(key))
+        .map(([t, Icon]) => (
+          <button
+            type="button"
+            key={t}
+            ref={tab === t ? revealTab : undefined}
+            disabled={disabled}
+            aria-pressed={tab === t}
+            onClick={() => changeTab(t)}
+          >
+            <Icon aria-hidden className={css.tabIcon} />
+            <span>
+              {seaText(editorTabs[t])}
+              {!!counts[t] && <b>{counts[t]}</b>}
+            </span>
+          </button>
+        ))}
+    </div>
+  )
+}
+
+function hasProductChanged(d: Detail | undefined, create: Row) {
+  return (
+    !!d && (create.ServNameId !== d.header.ServNameId || create.ServTypeId !== d.header.ServTypeId)
+  )
+}
+
+function customerName(o: Options, create: Row, d?: Detail) {
+  return o.customers.find((r) => r.Id === create.CustomerId)?.NameCn ?? d?.header.CustomerName
 }
 
 type SaveAction = 'save' | 'submit-review'
@@ -95,15 +145,14 @@ export default function OrderEditor({
   const tab = visible(active) ? active : 'create'
   const [dirty, setDirty] = useState(false)
   const [pending, setPending] = useState<SaveAction | 'check' | 'reload' | 'attachment'>()
-  const [needsReload, setNeedsReload] = useState(false)
-  const busy = pending !== undefined || needsReload
+  const [needsReload, setNeedsReload] = useState<'order' | 'costs'>()
+  const busy = pending !== undefined || !!needsReload
   const canSubmit = [1, 10].includes(Number(d?.header.Status1i))
   const [requestId, setRequestId] = useState(newRequestId)
   const [error, setError] = useState('')
   const locked = d?.header.Status1i === 30
   const summary = checks(draft, details)
-  const customer =
-    o.customers.find((r) => r.Id === draft.create.CustomerId)?.NameCn ?? d?.header.CustomerName
+  const customer = customerName(o, draft.create, d)
   const [modal, holder] = Modal.useModal()
   function leave() {
     if (!dirty) return close()
@@ -141,27 +190,22 @@ export default function OrderEditor({
     mark
   })
   const ai = useBillWorkflow(d, draft, o, busy, onReloadOptions)
-  async function reloadSavedOrder() {
+  async function reloadSavedOrder(source: 'order' | 'costs' = 'order') {
     setPending('reload')
     try {
       // 同步版本号和新增明细的正式 ID，保留当前页签。
       const latest = await onReloadOrder()
-      setDraft(init(latest))
+      if (source === 'order') setDraft(init(latest))
       setRequestId(newRequestId())
-      setNeedsReload(false)
+      setNeedsReload(undefined)
     } catch {
-      setNeedsReload(true)
+      setNeedsReload(source)
     } finally {
       setPending(undefined)
     }
   }
   async function checkDraft(forReview: boolean, current: typeof draft) {
-    if (
-      forReview &&
-      d &&
-      current.create.ServNameId === d.header.ServNameId &&
-      current.create.ServTypeId === d.header.ServTypeId
-    ) {
+    if (forReview && d && !hasProductChanged(d, current.create)) {
       const missing = missingRequiredAttachments(d.files, d.header)
       if (missing.length) {
         changeTab('attachments')
@@ -212,6 +256,7 @@ export default function OrderEditor({
     // React 尚未提交 setDraft，直接保存本次核对合并后的数据。
     void runAction('save', next)
   }
+  const productChanged = hasProductChanged(d, draft.create)
   const form = (
     <Form component={false} layout="vertical" disabled={busy}>
       {optionsError && (
@@ -225,14 +270,24 @@ export default function OrderEditor({
           }
         />
       )}
-      {tab === 'attachments' ? (
+      {tab === 'costs' ? (
+        d && (
+          <EditorCosts
+            busy={busy}
+            d={d}
+            o={o}
+            productChanged={productChanged}
+            onSaved={() => {
+              saved(Number(d.header.Id), 'save')
+              void reloadSavedOrder('costs')
+            }}
+          />
+        )
+      ) : tab === 'attachments' ? (
         d && (
           <OrderAttachments
             order={d}
-            productChanged={
-              draft.create.ServNameId !== d.header.ServNameId ||
-              draft.create.ServTypeId !== d.header.ServTypeId
-            }
+            productChanged={productChanged}
             busy={busy}
             onBusy={(value) => {
               if (value) setError('')
@@ -325,28 +380,13 @@ export default function OrderEditor({
             </span>
           </Space>
         </div>
-        <div className={css.tabs} role="group" aria-label={seaText('Documents')}>
-          {tabOrder
-            .filter(([key]) => visible(key))
-            .map(([t, Icon]) => (
-              <button
-                type="button"
-                key={t}
-                ref={tab === t ? revealTab : undefined}
-                disabled={pending === 'attachment'}
-                aria-pressed={tab === t}
-                onClick={() => changeTab(t)}
-              >
-                <Icon aria-hidden className={css.tabIcon} />
-                <span>
-                  {seaText(editorTabs[t])}
-                  {(t === 'box' || t === 'goods') && draft[t].length > 0 && (
-                    <b>{draft[t].length}</b>
-                  )}
-                </span>
-              </button>
-            ))}
-        </div>
+        <EditorTabs
+          tab={tab}
+          visible={visible}
+          disabled={pending === 'attachment'}
+          changeTab={changeTab}
+          counts={{ box: draft.box.length, goods: draft.goods.length, costs: d.costs.length }}
+        />
       </div>
       {ai.renderModals(saveRecognition)}
       <div className={css.tabBody}>
@@ -359,7 +399,10 @@ export default function OrderEditor({
             type="warning"
             title={seaText('SavedRefreshError')}
             action={
-              <Button loading={pending === 'reload'} onClick={() => void reloadSavedOrder()}>
+              <Button
+                loading={pending === 'reload'}
+                onClick={() => void reloadSavedOrder(needsReload)}
+              >
                 {seaText('Reload')}
               </Button>
             }

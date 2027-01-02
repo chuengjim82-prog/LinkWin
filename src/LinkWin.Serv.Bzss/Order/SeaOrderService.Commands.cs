@@ -255,6 +255,7 @@ public sealed partial class SeaOrderService
             return id;
         }
         var order = await db.LockOrderAsync(id);
+        if (action == "rollback") Require(await db.CanRollbackAsync(), "仅管理员可退回上一步");
         var prior = await db.ReadPriorActionsAsync(id, cmd.RequestId.ToString());
         if (prior.Count > 0)
         {
@@ -287,6 +288,11 @@ public sealed partial class SeaOrderService
         }
         switch (action)
         {
+            case "rollback":
+                Require(cmd.ContainerId == null && cmd.ItemId == null && cmd.Values.GetValueOrDefault("Reason").ValueKind == JsonValueKind.String
+                    && reason.Length is > 0 and <= 500, "请填写退回原因，最多 500 字");
+                await Rollback(cmd, order, boxes, bill);
+                return id;
             case "advanceY" or "advanceN" or "cancel" when configured:
                 Require(action != "advanceY" || box != null, "请使用对应的提交审核、资料审核或申报操作");
                 Require(action == "advanceY" || reason != "", "请填写原因");

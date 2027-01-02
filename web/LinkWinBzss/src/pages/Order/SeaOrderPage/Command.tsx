@@ -1,3 +1,5 @@
+import PaymentApply from './PaymentApply'
+import ReturnNotice from './ReturnNotice'
 import type { CommandFields } from './CommandFields'
 import { MasarCheck } from './Masar'
 import { fieldLabel } from '@/i18n/seaFields'
@@ -58,7 +60,7 @@ function useCommandFields(
 ) {
   const { ui, tr } = useSeaText()
   const { docs, delivery } = config
-  const returnDocs = a === 'returnDocs'
+  const returnDocs = ['returnDocs', 'rollback'].includes(a)
   function input(k: string) {
     if (k === 'BrokerAuthCode') return <FormBrokerAuthSelect />
     if (a.startsWith('fee')) {
@@ -292,7 +294,13 @@ function useCommandFields(
   }
   return renderField
 }
-export default function Command({
+export default function Command(props: Parameters<typeof StandardCommand>[0]) {
+  if (props.d && ['fee', 'feeApply'].includes(props.edit.action))
+    return <PaymentApply {...props} d={props.d} />
+  return <StandardCommand {...props} />
+}
+
+function StandardCommand({
   edit,
   d,
   o,
@@ -419,17 +427,7 @@ export default function Command({
             description={row.ReturnReason || row.Remark || undefined}
           />
         )}
-        {returnDocs && (
-          <Alert
-            type="info"
-            title={tr(
-              'ReturnDocsInfo',
-              '订单将退回「待确认」，保留已上传的文件和逐项审核结果。补齐资料后可重新提交审核。',
-              'The order will return to pending confirmation. Uploaded files and individual reviews will be kept. You can resubmit after updating the documents.',
-              'سيعود الطلب إلى حالة انتظار التأكيد مع الاحتفاظ بالملفات المرفوعة ونتائج مراجعتها. يمكن إعادة تقديمه بعد استكمال المستندات.'
-            )}
-          />
-        )}
+        <ReturnNotice action={a} />
         {a === 'declare' && (
           <Alert
             type="info"
@@ -578,7 +576,7 @@ export default function Command({
       okText={
         a === 'masar'
           ? tr('ManualRegister', '手动登记', 'Register manually', 'تسجيل يدوي')
-          : returnDocs
+          : ['returnDocs', 'rollback'].includes(a)
             ? tr('ConfirmReturnDocs', '确认退回', 'Confirm return', 'تأكيد الإرجاع')
             : isAudit
               ? tr('ConfirmFileAudit', '确认审核', 'Confirm review', 'تأكيد المراجعة')

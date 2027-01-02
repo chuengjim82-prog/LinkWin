@@ -1,13 +1,17 @@
+import useLanguage from '@shared/i18n/useLanguage'
+import { useServiceText } from '@/i18n/serviceLanguage'
 import { Tag } from 'antd'
 import MultiLangText from '@shared/components/MultiLangText'
 import type { ListColumn } from '@shared/components/DataList'
 import type { FeeItemX } from '@/types/Finis/FeeItemX'
 import styles from './index.module.css'
-export function feeColumns(title: string): ListColumn<FeeItemX>[] {
+export function useFeeColumns(): ListColumn<FeeItemX>[] {
+  const { ui, reference } = useLanguage()
+  const text = useServiceText()
   return [
     {
       key: 'feeItemId',
-      title,
+      title: text('Serv4ItemCost.feeItemId'),
       width: 230,
       render: (r) => (
         <strong className={styles.name}>
@@ -20,7 +24,7 @@ export function feeColumns(title: string): ListColumn<FeeItemX>[] {
     },
     {
       key: 'servItemId',
-      title: '基础服务',
+      title: text('Serv4ItemCost.servItemId'),
       width: 150,
       render: (r) =>
         r.servItemId ? (
@@ -29,47 +33,66 @@ export function feeColumns(title: string): ListColumn<FeeItemX>[] {
             empty={r.servItemDisplayName || r.servItemCode || '#' + r.servItemId}
           />
         ) : (
-          '未指定'
+          ui('Fee.None')
         )
     },
     {
       key: 'feeUnitId',
-      title: '费用单位',
+      title: reference.text('FeeItem.feeUnitId'),
       width: 112,
       render: (r) => (
         <MultiLangText value={r.feeUnitNames ?? {}} empty={r.feeUnitDisplayName || '—'} />
       )
     },
-    { key: 'suppType', title: '收费对象', width: 115, render: (r) => r.suppType || '—' },
+    {
+      key: 'suppType',
+      title: reference.text('FeeItem.suppType'),
+      width: 140,
+      render: (r) => r.suppType || '—'
+    },
     {
       key: 'usage',
-      title: '用途',
-      width: 140,
+      title: text('FeeItemX.Usage'),
+      width: 195,
       render: (r) => (
         <>
-          {r.isSale && <Tag color="blue">销售</Tag>}
-          {r.isBuy && <Tag color="cyan">采购</Tag>}
+          {r.isSale && <Tag color="blue">{ui('Fee.Sales')}</Tag>}
+          {r.isBuy && <Tag color="cyan">{ui('Fee.Purchase')}</Tag>}
           {!r.isSale && !r.isBuy && '—'}
         </>
       )
     },
     {
       key: 'isReimb',
-      title: '实报实销',
-      width: 95,
-      render: (r) => (r.isReimb == null ? '—' : r.isReimb ? '是' : '否')
+      title: reference.text('FeeItem.isReimb'),
+      width: 148,
+      render: (r) => (r.isReimb == null ? '—' : r.isReimb ? ui('Form.Yes') : ui('Form.No'))
     },
     {
       key: 'feeItemIsActived',
-      title: '费用状态',
-      width: 105,
+      title: text('FeeItemX.FeeStatus'),
+      width: 132,
       render: (r) => (
         <Tag color={r.feeItemIsActived ? 'green' : 'default'}>
-          {r.feeItemIsActived == null ? '不可用' : r.feeItemIsActived ? '启用' : '停用'}
+          {r.feeItemIsActived == null
+            ? text('FeeItemX.Unavailable')
+            : r.feeItemIsActived
+              ? ui('Form.Enabled')
+              : ui('Form.Disabled')}
         </Tag>
       )
     },
-    { key: 'sortIndex', title: '排序', width: 78, render: (r) => r.sortIndex },
-    { key: 'remark', title: '备注', width: 186, render: (r) => r.remark || '—' }
+    {
+      key: 'sortIndex',
+      title: reference.text('FeeItem.sortIndex'),
+      width: 78,
+      render: (r) => r.sortIndex
+    },
+    {
+      key: 'remark',
+      title: reference.text('FeeItem.remark'),
+      width: 186,
+      render: (r) => r.remark || '—'
+    }
   ]
 }
