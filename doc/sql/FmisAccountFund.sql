@@ -20,7 +20,7 @@ IF @app IS NULL OR @uid IS NULL OR @en IS NULL OR @ar IS NULL
 
 INSERT dbo.tb_Basc_LangArea(AppsId,ParentId,AreaType,AreaCode,AreaName,SortIndex,IsDeleted,CreatorId,CreatorNic,CreateTime)
 SELECT @app,0,v.Kind,v.Code,N'资金账户',45,0,@uid,@nic,@now
-FROM (VALUES (1,'Page.AccountFund'),(2,'Bzss.AccountFund')) v(Kind,Code)
+FROM (VALUES (1,'Page.AccountFund'),(2,'Base.AccountFund')) v(Kind,Code)
 WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangArea WHERE AppsId=@app AND AreaCode=v.Code AND IsDeleted=0);
 DECLARE @page int=(SELECT Id FROM dbo.tb_Basc_LangArea WHERE AppsId=@app AND AreaType=1 AND AreaCode='Page.AccountFund' AND IsDeleted=0);
 IF @page IS NULL
@@ -38,7 +38,7 @@ INSERT @seed(Seq,Area,Code,SortIndex,Zh,En,Ar) VALUES
 (6,'Auth.AppsMenu','fmis.account-fund',45,N'资金账户',N'Fund accounts',N'حسابات الأموال');
 
 DECLARE @seq int=1,@area int,@code varchar(50),@sort int,@zh nvarchar(100),
-    @id int,@text int,@view int,@route varchar(80)='/bzss/account-fund';
+    @id int,@text int,@view int,@route varchar(80)='/base/account-fund';
 WHILE @seq<=6
 BEGIN
     SELECT @area=NULL,@id=NULL,@text=NULL;
@@ -85,10 +85,10 @@ IF (SELECT COUNT(*) FROM dbo.tb_Auth_AppsMenu WHERE AppsId=@app AND RoutePath=@r
     THROW 51507,'Conflicting AccountFund menu',1;
 
 DECLARE @api TABLE(Seq int,Verb varchar(8),Act varchar(10),ApiPath varchar(100));
-INSERT @api VALUES (1,'GET','query','/api/bzss/account-fund'),(1,'GET','query','/api/bzss/account-fund/{id}'),
-    (1,'GET','query','/api/bzss/account-fund/choices'),
-    (2,'POST','create','/api/bzss/account-fund'),(3,'PUT','edit','/api/bzss/account-fund/{id}'),
-    (4,'DELETE','delete','/api/bzss/account-fund/{id}');
+INSERT @api VALUES (1,'GET','query','/api/base/account-fund'),(1,'GET','query','/api/base/account-fund/{id}'),
+    (1,'GET','query','/api/base/account-fund/choices'),
+    (2,'POST','create','/api/base/account-fund'),(3,'PUT','edit','/api/base/account-fund/{id}'),
+    (4,'DELETE','delete','/api/base/account-fund/{id}');
 IF EXISTS(SELECT 1 FROM @api r JOIN @seed s ON s.Seq=r.Seq
     JOIN dbo.tb_Auth_CrudItem i ON i.Method=r.Verb AND i.ApiPath=r.ApiPath AND i.IsDeleted=0
     JOIN dbo.tb_Auth_CrudInfo f ON f.Id=i.CrudInfoId AND f.AppsId=@app AND f.IsDeleted=0
@@ -141,7 +141,7 @@ SELECT @page,l.Code,l.Code,l.Zh,0,0,@uid,@nic,@now FROM @labels l
 WHERE NOT EXISTS(SELECT 1 FROM dbo.tb_Basc_LangItem t WHERE t.AreaId=@page AND t.TextCode=l.Code AND t.IsDeleted=0);
 
 DECLARE @backend int=(SELECT Id FROM dbo.tb_Basc_LangArea WHERE AppsId=@app AND AreaType=2
-    AND AreaCode='Bzss.AccountFund' AND IsDeleted=0);
+    AND AreaCode='Base.AccountFund' AND IsDeleted=0);
 IF @backend IS NULL THROW 51509,'Missing backend language area',1;
 DECLARE @errors TABLE(Code varchar(50) PRIMARY KEY,Zh nvarchar(250),En nvarchar(250),Ar nvarchar(250));
 INSERT @errors SELECT 'InvalidReference',Zh,En,Ar FROM @labels WHERE Code='invalid';

@@ -4,10 +4,10 @@ using LinkWin.Api.Shared.Logging;
 using LinkWin.Api.Shared.Middlewares;
 using LinkWin.Api.Shared.Services;
 using LinkWin.Repository;
-using LinkWin.Repo.Fmis.Bzss;
+using LinkWin.Repo.Fmis.Base;
 using Microsoft.Data.SqlClient;
 using LinkWin.Service;
-using LinkWin.Serv.Fmis.Bzss;
+using LinkWin.Serv.Fmis.Base;
 using Mapster;
 using Serilog;
 

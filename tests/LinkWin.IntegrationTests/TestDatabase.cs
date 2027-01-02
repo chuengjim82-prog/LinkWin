@@ -45,6 +45,7 @@ public sealed class TestDatabase : IAsyncLifetime
     public IConfiguration Config => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
         ["Db:Bzss"] = Connection,
+        ["Db:Base"] = Connection,
         ["SeaOrders:Approvers:0"] = User.UserId.ToString()
     }).Build();
 
@@ -68,6 +69,13 @@ public sealed class TestDatabase : IAsyncLifetime
             await Sql(Script("FileMaintenance.sql"));
             await Sql(Script("FileMaintenance.sql"));
             await Sql(Script("Fixtures.sql"));
+            await Sql("""
+                CREATE TABLE dbo.tb_Auth_User(Id int,IsAdmin bit,IsDeleted bit,IsActived bit);
+                CREATE TABLE dbo.tb_Auth_AppsInfo(Id int,AppsCode varchar(20),IsDeleted bit);
+                CREATE TABLE dbo.tb_Auth_AppsUser(UserId int,AppsId int,IsAdmin bit,IsDeleted bit,BegDate date,EndDate date);
+                INSERT dbo.tb_Auth_User VALUES(1,0,0,1);
+                INSERT dbo.tb_Auth_AppsInfo VALUES(1,'BZSS',0);
+                """);
             foreach (var code in new[] { "AUTH", "OFF", "DEL" })
                 await Orm.Insert(new ConsigneeNo
                 {
@@ -78,6 +86,7 @@ public sealed class TestDatabase : IAsyncLifetime
 
             // Run the repository's SQLCMD schema and view, keeping the database guard in place.
             var schema = Script("OrderSchema.sql").Replace(":ON ERROR EXIT", "")
+                .Replace(":r doc/sql/OrderPaymentApply.sql", Script("OrderPaymentApply.sql"))
                 .Replace("DB_NAME() <> N'LinkWinBzss'", $"DB_NAME() <> N'{name}'")
                 .Replace(":r doc/sql/vw_Order_BaseInfoHy.sql", Script("vw_Order_BaseInfoHy.sql"));
             await Sql(schema);

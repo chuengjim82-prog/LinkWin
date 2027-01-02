@@ -1,1 +1,43 @@
-[{ "name": "Bzss/AccountFundPage", "path": "/bzss/account-fund", "title": "资金账户" }]
+[
+  { "name": "Base/AccountFundPage", "path": "/base/account-fund", "title": "资金账户" },
+  { "name": "Fins/CompanyPage", "path": "/fins/company", "title": "公司财务设置" },
+  { "name": "Base/PartyInfoPage", "path": "/base/party-info", "title": "往来方管理" },
+  { "name": "Base/FundItemPage", "path": "/base/fund-item", "title": "资金收支项目" },
+  { "name": "Base/ExchangeRatePage", "path": "/base/exchange-rate", "title": "汇率管理" },
+  { "name": "Fund/JournalPage", "path": "/fund/journal", "title": "资金日记账" },
+  { "name": "Fund/TransferPage", "path": "/fund/transfer", "title": "账户转账" },
+  { "name": "Fund/ExchangePage", "path": "/fund/exchange", "title": "货币兑换" },
+  { "name": "Fund/OtherPage", "path": "/fund/other", "title": "其他收支" },
+  { "name": "Fund/InventoryPage", "path": "/fund/inventory", "title": "资金盘点" },
+  { "name": "Pays/PayablePage", "path": "/pays/payable", "title": "应付单" },
+  {
+    "name": "Pays/SupplierStatementPage",
+    "path": "/pays/supplier-statement",
+    "title": "供应商对账"
+  },
+  { "name": "Pays/PaymentPage", "path": "/pays/payment", "title": "付款管理" },
+  { "name": "Pays/PayWriteOffPage", "path": "/pays/pay-write-off", "title": "应付核销" },
+  { "name": "Pays/SupplierLedgerPage", "path": "/pays/supplier-ledger", "title": "供应商往来账" },
+  {
+    "name": "Pays/EmployeeAdvancePage",
+    "path": "/pays/employee-advance",
+    "title": "员工垫付及报销"
+  },
+  { "name": "Recs/ReceivablePage", "path": "/recs/receivable", "title": "应收单" },
+  { "name": "Recs/CustomerStatementPage", "path": "/recs/customer-statement", "title": "客户对账" },
+  { "name": "Recs/ReceiptPage", "path": "/recs/receipt", "title": "收款管理" },
+  { "name": "Recs/RecWriteOffPage", "path": "/recs/rec-write-off", "title": "应收核销" },
+  { "name": "Recs/CustomerLedgerPage", "path": "/recs/customer-ledger", "title": "客户往来账" },
+  { "name": "Bank/TransactionPage", "path": "/bank/transaction", "title": "银行流水" },
+  { "name": "Bank/ReconcilePage", "path": "/bank/reconcile", "title": "流水勾对" },
+  { "name": "Bank/AdjustmentPage", "path": "/bank/adjustment", "title": "余额调节表" },
+  { "name": "Report/ArBalancePage", "path": "/report/ar-balance", "title": "应收余额表" },
+  { "name": "Report/ApBalancePage", "path": "/report/ap-balance", "title": "应付余额表" },
+  { "name": "Report/ArAgePage", "path": "/report/ar-age", "title": "应收账龄表" },
+  { "name": "Report/ApAgePage", "path": "/report/ap-age", "title": "应付账龄表" },
+  { "name": "Report/CashFlowPage", "path": "/report/cash-flow", "title": "资金收支表" },
+  { "name": "Report/DailyPage", "path": "/report/daily", "title": "资金日报表" },
+  { "name": "Report/MarginPage", "path": "/report/margin", "title": "订单毛利表" },
+  { "name": "Report/OutlayPage", "path": "/report/outlay", "title": "代缴资金占用表" },
+  { "name": "Fins/DeskPage", "path": "/fins/desk", "title": "订单接入与异常" }
+]

@@ -1,0 +1,9 @@
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.line > span {
+  opacity: 0.75;
+}

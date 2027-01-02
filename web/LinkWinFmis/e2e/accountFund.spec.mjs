@@ -12,7 +12,7 @@ test('资金账户下拉分类与提交编码', async ({ page }) => {
           id: 2,
           menuCode: 'fmis.account-fund',
           menuName: '资金账户',
-          menuUrl: '/bzss/account-fund',
+          menuUrl: '/base/account-fund',
           children: []
         }
       ]
@@ -42,7 +42,7 @@ test('资金账户下拉分类与提交编码', async ({ page }) => {
   ].map(([kind, code, label]) => ({ kind, code, label }))
   const queries = []
   let saved
-  await page.route('**/fmis/api/bzss/account-fund**', (route) => {
+  await page.route('**/fmis/api/base/account-fund**', (route) => {
     const req = route.request()
     if (req.method() === 'POST') {
       saved = req.postDataJSON()
@@ -51,7 +51,7 @@ test('资金账户下拉分类与提交编码', async ({ page }) => {
     if (!req.url().endsWith('/choices')) queries.push(new URL(req.url()).searchParams)
     return data(route, req.url().endsWith('/choices') ? choices : { items: [], total: 0 })
   })
-  await page.goto('/bzss/account-fund')
+  await page.goto('/base/account-fund')
   await page.getByRole('tab', { name: '员工备用金' }).click()
   await expect.poll(() => queries.at(-1)?.get('accountType')).toBe('4')
   expect(queries.at(-1).get('page')).toBe('1')

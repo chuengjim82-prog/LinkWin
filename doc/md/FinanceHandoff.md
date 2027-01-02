@@ -189,7 +189,7 @@ WHERE h.rn = 1 AND h.Statusi = 3;
 
 ## 6. FMIS 已有资金账户
 
-现有表 `LinkWinFmis.dbo.tb_Base_AccountFund`。前端 `/bzss/account-fund`，网关 `/fmis/api/bzss/account-fund`。该表归属 FMIS。
+现有表 `LinkWinFmis.dbo.tb_Base_AccountFund`。前端 `/base/account-fund`，网关 `/fmis/api/base/account-fund`。该表归属 FMIS。
 
 | 字段 | 现有含义 |
 |---|---|
@@ -254,4 +254,4 @@ WHERE h.rn = 1 AND h.Statusi = 3;
 - [确认部署和操作](Settlement.md) · [确认表结构](../sql/Settlement.sql) · [双向运输费规则](../sql/SettlementDelivery.sql) · [菜单与权限](../sql/SettlementMenu.sql)
 - [确认业务状态和版本](../../src/LinkWin.Serv.Bzss/Finis/SettlementService.cs) · [计费及明细定义](../../src/LinkWin.Serv.Bzss/Finis/SettlementPricing.cs) · [来源查询](../../src/LinkWin.Repo.Bzss/Order/Sea/SeaRepository.Settlement.cs)
 - [应收接口](../../src/LinkWin.Api.Bzss/Controllers/FinsXs/ReceivableController.cs) · [应付接口](../../src/LinkWin.Api.Bzss/Controllers/FinsCg/PayableController.cs) · [确认请求](../../src/LinkWin.Dtos.Bzss/Finis/Settlement/SettlementRequest.cs) · [计算输入](../../src/LinkWin.Dtos.Bzss/Finis/Settlement/SettlementInput.cs)
-- [财务系统入口](Fmis.md) · [资金账户实体](../../src/LinkWin.Ent.Fmis/Bzss/AccountFund.cs) · [资金账户服务](../../src/LinkWin.Serv.Fmis/Bzss/AccountFundService.cs) · [数据库规范](../../rule/Database.md) · [权限](../../rule/Permission.md) · [日期与时区](../../rule/DateTime.md)
+- [财务系统入口](Fmis.md) · [资金账户实体](../../src/LinkWin.Ent.Fmis/Base/AccountFund.cs) · [资金账户服务](../../src/LinkWin.Serv.Fmis/Base/AccountFundService.cs) · [数据库规范](../../rule/Database.md) · [权限](../../rule/Permission.md) · [日期与时区](../../rule/DateTime.md)

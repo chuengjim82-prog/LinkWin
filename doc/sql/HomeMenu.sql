@@ -10,4 +10,8 @@ EXEC dbo.usp_LinkWinSeedMenu 'BASE',NULL,'home',
 EXEC dbo.usp_LinkWinSeedMenu 'BZSS',NULL,'bzss.home',
     N'首页',N'Home',N'الرئيسية',
     'HomeOutlined','/home',1,1;
+IF EXISTS (SELECT 1 FROM dbo.tb_Auth_AppsInfo WHERE AppsCode='FMIS' AND IsDeleted=0)
+    EXEC dbo.usp_LinkWinSeedMenu 'FMIS',NULL,'fmis.home',
+        N'首页',N'Home',N'الرئيسية',
+        'HomeOutlined','/home',1,1;
 COMMIT;

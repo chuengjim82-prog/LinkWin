@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { choicesFor, accountPayload } from '../src/types/Bzss/AccountFund.ts'
+import { choicesFor, accountPayload } from '../src/types/Base/AccountFund.ts'
 test('账户类型和审核模式按类别分开并提交数字编码', () => {
   const options = [
     { kind: 'FundAcctType', code: '4', label: '员工备用金' },
