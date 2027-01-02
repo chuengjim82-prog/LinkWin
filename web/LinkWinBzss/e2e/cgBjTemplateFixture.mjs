@@ -143,7 +143,8 @@ async function mockTemplates(page, count = 2) {
     if (request.method() === 'DELETE') {
       calls.deletes.push(target)
       if (calls.waitForDelete) await calls.waitForDelete
-      if (calls.fail) return route.fulfill({ json: { code: 400, message: '模拟删除失败' } })
+      if (calls.fail || calls.deletes.length === calls.failDeleteAt)
+        return route.fulfill({ json: { code: 400, message: '模拟删除失败' } })
       const index = records.indexOf(record)
       if (index < 0) return route.fulfill({ json: { code: 404, message: '记录不存在' } })
       records.splice(index, 1)

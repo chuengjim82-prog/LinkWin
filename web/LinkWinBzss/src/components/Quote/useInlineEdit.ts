@@ -8,6 +8,9 @@ type Activation = 'dropdown' | 'click' | 'tab' | 'shiftTab' | 'clear'
 type Target<T extends Row> = { row: T; field: Field<T>; via?: Activation }
 type SaveResult<T> = { updated: T; refreshed?: readonly T[] }
 type Draft<T extends Row> = Target<T> & {
+  offline?: boolean
+  direct?: boolean
+  undo?: boolean
   original: T
   input: ReturnType<typeof createInput>
   open?: boolean
@@ -78,6 +81,12 @@ export default function useInlineEdit<T extends Row>(
   // 失焦、点击、路由拦截可能发生在同一次渲染前，三者必须等待同一次提交。
   const active = useRef<Draft<T> | undefined>(undefined)
   const [batchTask, setBatchTask] = useState<Promise<boolean>>()
+  const [lastChange, setLastChange] = useState<{
+    original: T
+    updated: T
+    field: Field<T>
+    undone: boolean
+  }>()
   const lastSaved = useRef<T | undefined>(undefined)
   const pending = useRef<Promise<boolean> | null>(null)
   const deleting = useRef<{ id: number; cancelled: boolean } | undefined>(undefined)
@@ -149,7 +158,7 @@ export default function useInlineEdit<T extends Row>(
     const { row, field, original, input } = edit
     let updated: T
     try {
-      updated = readInput(row, field, input.read())
+      updated = edit.direct ? row : readInput(row, field, input.read())
     } catch (error) {
       show({
         ...edit,
@@ -166,7 +175,7 @@ export default function useInlineEdit<T extends Row>(
     const previous = retry ? document.activeElement : null
     const focusMoved = () => document.activeElement !== previous && hasExternalInputFocus()
     const request =
-      field.kind === 'currency'
+      !edit.direct && field.kind === 'currency'
         ? resolveCurrency(input.read()).then((code) =>
             save({ ...updated, [field.key]: code }, original)
           )
@@ -174,6 +183,7 @@ export default function useInlineEdit<T extends Row>(
     const result = request.then(
       (saved) => {
         lastSaved.current = saved.updated
+        setLastChange({ original, updated: saved.updated, field, undone: !!edit.undo })
         pending.current = null
         const removal = deleting.current
         if (removal && saved.refreshed && !saved.refreshed.some((r) => r.id === removal.id))
@@ -187,6 +197,7 @@ export default function useInlineEdit<T extends Row>(
         show({
           ...edit,
           open: false,
+          offline: !navigator.onLine,
           keepExternalFocus: focusMoved(),
           error:
             error instanceof Error && !(error instanceof TypeError) && error.message.trim()
@@ -240,25 +251,37 @@ export default function useInlineEdit<T extends Row>(
     void commit({ row: updated, field })
   }
 
+  // 联动计价字段和撤销必须整行提交，保留原有阶梯或路线数据。
+  function saveDirect(row: T, original: T, field: Field<T>, undo = false) {
+    if (pending.current || deleting.current || changed(active.current)) return
+    show({ ...createDraft({ row, field }), original, direct: true, undo })
+    void commit()
+  }
+
   function saveHere(retry = false) {
     const edit = active.current
     onActivate?.()
-    if (edit) void commit({ row: edit.row, field: edit.field }, retry)
+    if (edit) void commit(edit.direct ? undefined : { row: edit.row, field: edit.field }, retry)
   }
 
   function saveBatch(changes: { row: T; original: T }[], done?: (id: number) => void) {
     if (pending.current || active.current) return Promise.resolve(false)
-    const task = (async () => {
+    return trackBatch(async () => {
       for (const { row, original } of changes) {
         try {
           await save(row, original)
+          setLastChange(undefined)
           done?.(row.id)
         } catch {
           return false
         }
       }
       return true
-    })().finally(() => {
+    })
+  }
+
+  function trackBatch(work: () => Promise<boolean>) {
+    const task = work().finally(() => {
       pending.current = null
       setBatchTask(undefined)
     })
@@ -311,6 +334,8 @@ export default function useInlineEdit<T extends Row>(
 
   return {
     draft,
+    lastChange,
+    saveDirect,
     deletingId,
     deleteRow,
     onActivate,
@@ -320,6 +345,7 @@ export default function useInlineEdit<T extends Row>(
     choose,
     batchTask,
     saveBatch,
+    trackBatch,
     saveHere,
     leave,
     run,

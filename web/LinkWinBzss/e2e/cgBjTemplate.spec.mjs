@@ -137,6 +137,7 @@ test.describe('采购报价模板行内编辑', () => {
         recMethod: 2,
         priceMode: 2,
         tiers: [],
+        routes: [],
         price: 136.125,
         currency: 'CNY',
         taxRate: 0.13,
@@ -796,4 +797,91 @@ test('批量路线价写入整线价格，手机卡片展开修改单价', async
   await drawer.getByRole('button', { name: save }).click()
   await expect(drawer).toBeHidden()
   expect(calls.writes[2].body.routes).toEqual([{ dlvRouteId: 12, cityStationId: 0, price: 89 }])
+})
+
+test('批量删除明细仅处理已勾选行，取消不发送请求', async ({ page }) => {
+  const calls = await mockTemplates(page)
+  await page.goto(path + '/1')
+  const del = page.getByRole('button', { name: '批量删除明细' })
+  await expect(del).toBeDisabled()
+  await page.getByRole('checkbox', { name: '选择明细 51' }).check()
+  await del.click()
+  const popup = page.locator('.ant-popconfirm:visible')
+  await expect(popup).toContainText('确认删除选中的 1 条报价明细')
+  await popup.getByRole('button', { name: /取\s*消/ }).click()
+  await expect(popup).toBeHidden()
+  expect(calls.deletes).toEqual([])
+  await del.click()
+  await popup.getByRole('button', { name: /删\s*除/ }).click()
+  await expect(del).toBeDisabled()
+  await expect(page.getByRole('checkbox', { name: '选择明细 51' })).toHaveCount(0)
+  await expect(page.getByRole('checkbox', { name: '选择明细 52' })).not.toBeChecked()
+  expect(calls.deletes).toEqual([itemApi + '/51'])
+})
+test('批量删除明细中断后仅重试未删除的行', async ({ page }) => {
+  const calls = await mockTemplates(page)
+  calls.failDeleteAt = 2
+  await page.goto(path + '/1')
+  await page.getByRole('checkbox', { name: '全选报价明细' }).check()
+  const del = page.getByRole('button', { name: '批量删除明细' })
+  const confirm = async () => {
+    await del.click()
+    await page
+      .locator('.ant-popconfirm:visible')
+      .getByRole('button', { name: /删\s*除/ })
+      .click()
+  }
+  await confirm()
+  await expect(page.getByText(/剩余 1 条仍已勾选/)).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: '全选报价明细' })).toBeChecked()
+  await confirm()
+  await expect(page.getByText('暂无报价明细')).toBeVisible()
+  expect(calls.deletes).toHaveLength(3)
+  expect(calls.deletes[0]).not.toBe(calls.deletes[1])
+  expect(calls.deletes[1]).toBe(calls.deletes[2])
+})
+
+test('行内自动保存失败可重试，撤销恢复收费和计价方式', async ({ page }) => {
+  const calls = await mockTemplates(page)
+  await page.goto(path + '/1')
+  const row = rowAt(page)
+  const original = { ...calls.lines[0] }
+  calls.fail = true
+  await row.getByRole('combobox', { name: '收费方式' }).click()
+  await choice(page, '实报').click()
+  const retry = page.getByText('保存失败，点击重试')
+  await expect(retry).toBeVisible()
+  await expect(row.getByText('实报').first()).toBeVisible()
+  calls.fail = false
+  await retry.click()
+  await expect(page.getByText('已自动保存')).toBeVisible()
+  expect(calls.lines[0].recMethod).toBe(1)
+  await page.keyboard.press('Control+z')
+  await expect(page.getByText('已撤销')).toBeVisible()
+  expect(calls.lines[0]).toMatchObject({
+    recMethod: original.recMethod,
+    priceMode: original.priceMode,
+    price: original.price
+  })
+})
+
+test('单价自动保存后可用按钮撤销，断网失败恢复连接后重试', async ({ page, context }) => {
+  const calls = await mockTemplates(page)
+  await page.goto(path + '/1')
+  const row = rowAt(page)
+  const original = calls.lines[0].price
+  await button(row, '编辑单价').click()
+  await field(row, '单价').fill('91.9')
+  calls.fail = true
+  await context.setOffline(true)
+  await expect(page.getByText('等待网络恢复')).toBeVisible()
+  await field(row, '单价').press('Enter')
+  await expect(row.getByRole('alert')).toBeVisible()
+  calls.fail = false
+  await context.setOffline(false)
+  await expect(page.getByText('已自动保存')).toBeVisible()
+  expect(calls.lines[0].price).toBe(91.9)
+  await button(page, '撤销').click()
+  await expect(page.getByText('已撤销')).toBeVisible()
+  expect(calls.lines[0].price).toBe(original)
 })

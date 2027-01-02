@@ -1,3 +1,5 @@
+import AutoSaveStatus from './AutoSaveStatus'
+import { ItemSelection } from './ItemSelection'
 import { QuoteItemApi } from './QuoteItemApi'
 import usePricingOptions from './usePricingOptions'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
@@ -51,7 +53,7 @@ type Props<T extends ItemRow> = {
   retry: () => void
   openNewItem: () => void
   setItemEditing: (row: T) => void
-  removeItem: (row: T) => Promise<void>
+  removeItem: (row: T | T[]) => Promise<void>
   editInfo: () => void
   children: ReactNode
 }
@@ -129,11 +131,18 @@ function BjDetail<T extends ItemRow>({
       return false
     }
   })
+  const selection = useState<number[]>([])
+  const selectedIds = new Set(selection[0])
+  const selectedItems = items.filter((row) => selectedIds.has(row.id))
+  const canDeleteBatch =
+    desktop && canEdit && tableMode && can('delete') && items.length > 0 && !loading && !loadFailed
+  const deleteDisabled = blocked || saving || !!inline.batchTask || !selectedItems.length
   const [priceId, setPriceId] = useState<number>()
   const priceRow = priceId == null ? undefined : items.find((item) => item.id === priceId)
   const showTable = desktop && canEdit && tableMode
   function toggleView() {
     switchView(() => {
+      selection[1]([])
       setTableMode(!tableMode)
       try {
         sessionStorage.setItem(tablePreference, String(!tableMode))
@@ -212,6 +221,33 @@ function BjDetail<T extends ItemRow>({
             {text(tableMode ? 'CardView' : 'TableEdit')}
           </Button>
         )}
+        {showTable && items.length > 0 && (
+          <AutoSaveStatus
+            editor={inline}
+            rows={items}
+            blocked={blocked || saving || loading || loadFailed}
+          />
+        )}
+        {canDeleteBatch && (
+          <Popconfirm
+            title={text('ConfirmDeleteLines', { count: selectedItems.length })}
+            disabled={deleteDisabled}
+            okText={ui('Button.Delete')}
+            okButtonProps={{ danger: true }}
+            onConfirm={() => {
+              if (!deleteDisabled) void removeItem(selectedItems)
+            }}
+          >
+            <Button
+              danger
+              className={view.batchDelete}
+              disabled={deleteDisabled}
+              icon={<DeleteOutlined />}
+            >
+              {text('DeleteLines')}
+            </Button>
+          </Popconfirm>
+        )}
         {canAddLine && (
           <Button
             type="primary"
@@ -246,7 +282,9 @@ function BjDetail<T extends ItemRow>({
       ) : (
         <>
           {/* 缩窄窗口时保留表格编辑草稿，移动端仍展示卡片。 */}
-          {canEdit && tableMode && itemTable}
+          {canEdit && tableMode && (
+            <ItemSelection.Provider value={selection}>{itemTable}</ItemSelection.Provider>
+          )}
           {!showTable && (
             <ol ref={listRef} className={view.list} aria-label={text('Lines')}>
               {items.map((row, index) => (

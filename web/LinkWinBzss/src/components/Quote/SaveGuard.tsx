@@ -1,3 +1,5 @@
+import { message } from 'antd'
+import { getQuoteText } from '@/i18n/useQuoteText'
 import {
   useContext,
   useEffect,
@@ -48,6 +50,9 @@ export default function SaveGuard<T extends Row>({
       if (beforeLogoutRef.current === beforeLogout) beforeLogoutRef.current = null
     }
   }, [beforeLogoutRef, dirty, leave, waitingTask, form])
+  const remind = useEffectEvent(() => {
+    if (editor.hasChanges()) message.warning(getQuoteText('AutoLeave'))
+  })
   const finish = useEffectEvent(() => waiting.current ?? leave())
   const closeIdleCell = useEffectEvent(() => {
     if (editor.draft && !editor.hasChanges()) editor.discard()
@@ -64,7 +69,10 @@ export default function SaveGuard<T extends Row>({
     void finish().then((ok) => {
       if (!active) return
       if (ok) blocker.proceed()
-      else blocker.reset()
+      else {
+        remind()
+        blocker.reset()
+      }
     })
     return () => {
       active = false

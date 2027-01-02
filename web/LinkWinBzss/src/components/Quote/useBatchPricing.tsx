@@ -1,5 +1,6 @@
 import RouteTable from './RouteTable'
-import { useState } from 'react'
+import { ItemSelection } from './ItemSelection'
+import { useState, useContext } from 'react'
 import { Alert, Button, Checkbox, Form, Select, message } from 'antd'
 import { EditOutlined } from '@ant-design/icons'
 import useLanguage from '@shared/i18n/useLanguage'
@@ -37,12 +38,14 @@ export default function useBatchPricing<T extends Item>(
 ) {
   const text = useQuoteText()
   const { ui } = useLanguage()
-  const [ids, setIds] = useState<number[]>([])
+  const selection = useContext(ItemSelection)
   const [target, setTarget] = useState<Target>()
   const [failedId, setFailedId] = useState<number>()
   const [form] = Form.useForm<Input>()
   const value = Form.useWatch('value', form)
   const options = usePricingOptions()
+  if (!selection) throw new Error('Missing ItemSelection')
+  const [ids, setIds] = selection
   const selected = new Set(ids)
   const items = rows.filter((row) => selected.has(row.id))
   const saving = !!editor.batchTask

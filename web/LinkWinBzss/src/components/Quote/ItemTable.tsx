@@ -4,7 +4,7 @@ import ItemDialog from './ItemDialog'
 import { useFunctionAccess } from '@shared/useFunctionAccess'
 import useLanguage from '@shared/i18n/useLanguage'
 import useQuoteText, { getQuoteText } from '@/i18n/useQuoteText'
-import { Button, Popconfirm, Select, message } from 'antd'
+import { Button, Popconfirm, Select } from 'antd'
 import { DeleteOutlined, DownOutlined, EditOutlined } from '@ant-design/icons'
 import useEditorDrawer from '@shared/components/useEditorDrawer'
 import DataList from '@shared/components/DataList'
@@ -56,11 +56,16 @@ export default function ItemTable<T extends Item>({
     editor.runRow(row, (original) => {
       const updated = applyPricing(original, target, { value })
       if (updated === original) return
-      void editor.saveBatch([{ row: updated, original }]).then((ok) => {
-        if (!ok) message.error(text('SaveItemFailed'))
+      editor.saveDirect(updated, original, {
+        key: target === 'RecMethod' ? 'recMethod' : 'priceMode',
+        title: text(target),
+        kind: 'integer',
+        width: 116
       })
     })
   }
+  const direct = editor.draft?.direct ? editor.draft.row : undefined
+  const preview = (row: T) => (direct?.id === row.id ? direct : row)
   const batch = useBatchPricing(rows, editor, actionsDisabled)
   const { methods, modes, loading } = batch.options
   const currencyField: Field<T> = {
@@ -105,9 +110,9 @@ export default function ItemTable<T extends Item>({
         <Select
           style={{ width: '100%' }}
           aria-label={text('RecMethod')}
-          value={row.recMethod}
+          value={preview(row).recMethod}
           loading={loading}
-          disabled={actionsDisabled}
+          disabled={actionsDisabled || !!direct}
           options={methods}
           onChange={(value: number) => change(row, 'RecMethod', value)}
         />
@@ -122,10 +127,12 @@ export default function ItemTable<T extends Item>({
         <Select
           style={{ width: '100%' }}
           aria-label={text('PriceMode')}
-          value={row.priceMode}
+          value={preview(row).priceMode}
           loading={loading}
-          disabled={actionsDisabled || row.recMethod === 1}
-          options={modes.filter((o) => (row.recMethod === 1 ? o.value === 1 : o.value !== 1))}
+          disabled={actionsDisabled || !!direct || preview(row).recMethod === 1}
+          options={modes.filter((o) =>
+            preview(row).recMethod === 1 ? o.value === 1 : o.value !== 1
+          )}
           onChange={(value: number) => change(row, 'PriceMode', value)}
         />
       )
@@ -200,7 +207,23 @@ export default function ItemTable<T extends Item>({
             dataSource={rows}
             // 送审等待明细失焦保存时，由编辑器锁定输入。此时整表 inert 会阻止失败后恢复焦点。
             interactionBlocked={!!editor.batchTask || (blocked && !editor.draft)}
-            columns={columns}
+            columns={columns.map((column) => ({
+              ...column,
+              render: (row: T) => {
+                const saved = editor.lastChange
+                const highlight =
+                  saved?.updated === row &&
+                  !editor.draft?.saving &&
+                  (saved.field.key === column.key ||
+                    (saved.field.key === 'currency' && column.key === 'price'))
+                return (
+                  <>
+                    {column.render(preview(row))}
+                    {highlight && <span hidden className={styles.savedCell} />}
+                  </>
+                )
+              }
+            }))}
             stickyHeader
             scrollListOnly
             selectedId={editor.draft?.row.id}

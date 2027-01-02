@@ -26,7 +26,7 @@ function EditorCell<T extends Row>({ row, field, editor, move }: CellProps<T>) {
   const label = useQuoteText()
   const box = useRef<HTMLDivElement>(null)
   const edit = editor.draft
-  const current = edit?.field.key === field.key
+  const current = !edit?.direct && edit?.field.key === field.key
   const value = useSyncExternalStore(current ? edit.input.subscribe : noSubscription, () =>
     current ? edit.input.read() : fieldText(row, field)
   )
@@ -362,7 +362,9 @@ export function NarrowDraft<T extends Row>({ editor }: { editor: InlineEdit<T> }
   return (
     <div className={styles.narrow} role="group" aria-label={text('Unsaved')}>
       <span>{draft.saving ? text('SavePending') : draft.field.title}</span>
-      <EditorCell row={draft.row} field={draft.field} editor={editor} move={() => false} />
+      {!draft.direct && (
+        <EditorCell row={draft.row} field={draft.field} editor={editor} move={() => false} />
+      )}
       <div onMouseDown={(event) => event.preventDefault()}>
         <InlineActions editor={editor} id={draft.row.id}>
           <Button disabled={draft.saving} onClick={editor.discard}>
